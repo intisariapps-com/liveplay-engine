@@ -17,6 +17,10 @@ Linux Node 24, pnpm 11.25.0. TypeScript lulus. node --test tests/*.test.ts lulus
 
 Berikutnya jalankan U01–U10. Catat hasil dan kendala versi Desktop dengan data anonim. Utamakan perbaikan kegagalan isolasi, render, antrean atau skor sebelum rilis stabil. Tinjau pemulihan crash, lisensi distribusi dan kebijakan platform. Jangan mengubah mode bawaan menjadi LIVE. Perubahan harus diuji, di-commit, di-push dan diverifikasi sesuai AGENTS.md.
 
+## Diagnostik UAT · P06
+
+- Warung tampil di OBS tetapi komentar belum memunculkan pelanggan di PC pengguna. Ikuti [diagnosis lokal](TIKFINITY.md). scripts/diagnostic.ts dan Cek LivePlay.cmd memantau dua socket loopback selama 30 detik. node --test tests/diagnostic.test.ts dan tsc --noEmit lulus. Selanjutnya cocokkan ringkasan pengguna dengan status mode dan sesi. Penyebab pada PC pengguna belum dikonfirmasi.
+
 ## Setelah stabilisasi · S08 belum aktif
 
 - [ ] Prioritas tetap U01–U10 serta perbaikan masalah kritis beta. Setelah stabil, tinjau [S08 antrean dan bangku](SRS-ANTREAN.md) dan uji dahulu apakah 10 posisi antre terlihat tanpa mengganggu empat bangku. Lanjutkan ke perintah keluar dan batas waktu sebelum menguji suara.
