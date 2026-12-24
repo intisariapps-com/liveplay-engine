@@ -1,3 +1,4 @@
+import {monitor} from './monitor.ts'
 import {createTikFinity,type TikStatus} from '../../packages/connectors/tikfinity/index.ts'
 import {isPreset,defaults} from '../../games/warung-bakso/preset.ts'
 import {DatabaseSync} from 'node:sqlite'
@@ -9,6 +10,7 @@ import {createSession} from '../../packages/core/index.ts'
 import {restaurant} from '../../games/warung-bakso/play.ts'
 
 interface ServerOptions {
+  report?:(line:string)=>void
   database?:string
   tikPort?:number
   token: string
@@ -16,7 +18,7 @@ interface ServerOptions {
   requestsPerSecond?: number
 }
 
-export function buildServer({database=':memory:',tikPort,token, clock = true, requestsPerSecond = 100}: ServerOptions) {
+export function buildServer({report,database=':memory:',tikPort,token, clock = true, requestsPerSecond = 100}: ServerOptions) {
   if (!token.trim()) throw new Error('Operator token required')
   const app = Fastify({bodyLimit:8192})
   // Store only operator configuration. Viewer identifiers stay in memory.
@@ -25,14 +27,24 @@ export function buildServer({database=':memory:',tikPort,token, clock = true, re
   const row=db.prepare('SELECT config FROM presets WHERE game=?').get('warung-bakso/v1')
   const config:unknown=row ? JSON.parse(String(row.config)) : defaults
   let preset=isPreset(config)?config:defaults
-  const game=createSession({gameId:'warung-bakso',create:()=>restaurant(preset)})
+  const log=report ? monitor(report) : undefined
+  let reason:string|undefined
+  const game=createSession({gameId:'warung-bakso',create:()=>restaurant(preset,value=>{reason=value})})
+  function dispatch(event:unknown,id:string){
+    reason=undefined
+    const result=game.dispatch(event,id)
+    if((event as {type?:unknown})?.type==='COMMENT') log?.comment(reason??result)
+    if(result==='accepted') broadcast()
+    return result
+  }
   let mode:'simulator'|'tikfinity'='simulator'
   let connection:TikStatus='stopped'
   const bridge=createTikFinity({
     port:tikPort,
-    onStatus:status=>{connection=status},
+    onFrame:log?.frame,
+    onStatus:status=>{connection=status;log?.connection(status)},
     onEvent:event=>{
-      if(mode==='tikfinity' && game.dispatch(event,game.snapshot().sessionId)==='accepted') broadcast()
+      if(mode==='tikfinity') dispatch(event,game.snapshot().sessionId)
     }
   })
   let expires = 0
@@ -100,6 +112,8 @@ export function buildServer({database=':memory:',tikPort,token, clock = true, re
     preset=next.preset
     mode=next.mode
     game.reset()
+    log?.source(mode==='tikfinity')
+    log?.session('ready')
     if(mode==='tikfinity') bridge.start()
     broadcast()
     return {result:'accepted'}
@@ -110,6 +124,7 @@ export function buildServer({database=':memory:',tikPort,token, clock = true, re
       if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)
           || Object.keys(req.body).length) return reply.code(400).send({result:'invalid'})
       if (!game[action]()) return reply.code(409).send({result:game.snapshot().status})
+      log?.session(game.snapshot().status)
       if (action==='reset' && mode==='tikfinity') { bridge.stop(); bridge.start() }
       broadcast()
       return {result:'accepted'}
@@ -120,13 +135,22 @@ export function buildServer({database=':memory:',tikPort,token, clock = true, re
     if (typeof sessionId !== 'string' || !event) return reply.code(400).send({result:'invalid'})
     if(mode!=='simulator') return reply.code(409).send({result:'disabled'})
     if((event as {source?:string}).source!=='simulator') return reply.code(400).send({result:'invalid'})
-    const result = game.dispatch(event,sessionId)
-    if (result === 'accepted') broadcast()
+    const result = dispatch(event,sessionId)
     if (result === 'invalid') reply.code(400)
     if (['stale','ready','paused','destroyed'].includes(result)) reply.code(409)
     return {result}
   })
   const timer = clock ? setInterval(()=>{ if(game.tick(100)) broadcast() },100).unref() : undefined
-  app.addHook('onClose',async ()=>{ clearInterval(timer); bridge.stop(); game.destroy(); db.close() })
+  let summary:ReturnType<typeof setInterval>|undefined
+  app.addHook('onListen',async()=>{
+    if(!log) return
+    log.source(false)
+    log.session('ready')
+    summary=setInterval(()=>{
+      const s=game.snapshot()
+      log.summary(s.status,s.state?.customers.length??0)
+    },15000).unref()
+  })
+  app.addHook('onClose',async ()=>{ clearInterval(summary); clearInterval(timer); bridge.stop(); game.destroy(); db.close() })
   return app
 }

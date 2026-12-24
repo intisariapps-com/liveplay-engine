@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-echo Salin tautan Dashboard lengkap di bawah ke browser pribadi Anda.
+echo LivePlay - Monitor lokal
 echo Biarkan jendela ini tetap terbuka selama sesi.
 "%~dp0node.exe" "apps\server\cli.ts"
 if errorlevel 1 (

@@ -69,7 +69,8 @@ test('bridge → server → overlay discards pre-reset connections and duplicate
     routes.get('/',{websocket:true},()=>{ count++ })
   })
   const url=await upstream.listen({host:'127.0.0.1',port:0})
-  const server=buildServer({token:'test',clock:false,tikPort:Number(new URL(url).port)})
+  const logs:string[]=[]
+  const server=buildServer({report:line=>logs.push(line),token:'test',clock:false,tikPort:Number(new URL(url).port)})
   const origin=await server.listen({host:'127.0.0.1',port:0})
   const overlay=new WebSocket(origin.replace('http','ws')+'/ws')
   const received:string[]=[]
@@ -92,12 +93,20 @@ test('bridge → server → overlay discards pre-reset connections and duplicate
   await until(()=>count===1)
   await post('session/start')
   for(const client of upstream.websocketServer.clients){
+    client.send(JSON.stringify({event:'chat',data:{uniqueId:'PrivateName',comment:'PrivateComment'}}))
     client.send(JSON.stringify(chat))
     client.send(JSON.stringify(chat))
     client.send(JSON.stringify({event:'follow',data:{...base,msgId:'43'}}))
   }
   await until(()=>received.some(s=>s.includes('"lamp":10000')))
   const last=JSON.parse(received.at(-1)!)
+  const output=logs.join('\n')
+  assert.match(output,/TikFinity.*terhubung/)
+  assert.match(output,/Sesi.*Berjalan/)
+  assert.match(output,/Chat ditolak.*msgId.*userId/)
+  assert.match(output,/Pesanan diterima/)
+  assert.match(output,/Duplikat/)
+  assert.doesNotMatch(output,/PrivateName|PrivateComment|Adi|99999999999999999999|token=|Bearer/)
   assert.equal(last.seq,3)
   assert.equal(last.state.customers.length,1)
   assert.equal(last.state.customers[0].username,'Adi')

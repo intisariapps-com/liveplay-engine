@@ -1,10 +1,10 @@
-# LivePlay v0.9.0-beta.1 • Uji penerimaan Windows x64
+# LivePlay v0.9.0-beta.2 • Uji penerimaan Windows x64
 
 Mulai dari WINDOWS.md. Lakukan pengujian lokal dahulu. Jangan gunakan gift berbayar untuk pengujian. Jangan merekam terminal atau URL dashboard. Nama penonton terlihat pada layar game. Gunakan akun uji dan data fiktif.
 
 | ID | Langkah | Hasil yang diharapkan |
 |---|---|---|
-| U01 | Ekstrak ke folder baru, jalankan Start LivePlay.cmd, buka dashboard di Chrome atau Edge | Status terhubung, simulator lokal, warung tampil tanpa memerlukan TikTok |
+| U01 | Ekstrak ke folder baru, jalankan Start LivePlay.cmd, ketik link dan tekan Enter, buka dashboard di Chrome atau Edge | Status terhubung, simulator lokal, warung tampil tanpa memerlukan TikTok |
 | U02 | Mulai, kirim bakso 1 dua kali sebagai Budi, lalu kirim halo | Hanya satu Budi. Kiriman kedua saat aktif ditolak, halo diabaikan |
 | U03 | Kirim 10 pesanan, perhatikan sekitar satu menit | Antrean maju berurutan. Pelanggan menerima mangkuk, duduk, makan dan keluar. Satu poin per pesanan. Pesan lagi setelah keluar |
 | U04 | Coba Suka, Ikuti, Hadiah dengan preset bawaan | Uap bertambah, lampu berubah dan hujan bakso sementara. Bagikan dan Gabung belum memicu efek |

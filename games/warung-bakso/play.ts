@@ -11,7 +11,7 @@ type Restaurant = {
   effects: {lamp:number,steam:number,rain:number}
 }
 
-export function restaurant(preset=defaults):GamePlugin<Restaurant> {
+export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void):GamePlugin<Restaurant> {
   const blocked=preset.blocked.toLowerCase().split(',').map(w=>w.trim()).filter(Boolean)
   let clock=0
   const nextOrder=new Map<string,number>()
@@ -67,12 +67,12 @@ export function restaurant(preset=defaults):GamePlugin<Restaurant> {
   return {
     onEvent(e) {
       const text=(e.user.username+' '+(e.type==='COMMENT'?e.data.message:'')).toLowerCase()
-      if(blocked.some(w=>text.includes(w))) return 'ignored'
+      if(blocked.some(w=>text.includes(w))) { explain?.('blocked'); return 'ignored' }
       switch(e.type){
         case 'COMMENT':
-          if(!/^bakso(?:\s+1)?$/i.test(e.data.message.trim())) return 'ignored'
+          if(!/^bakso(?:\s+1)?$/i.test(e.data.message.trim())) { explain?.('other'); return 'ignored' }
           if(customers.some(p=>p.id===e.user.id)) return 'active'
-          if(nextOrder.has(e.user.id)) return 'ignored'
+          if(nextOrder.has(e.user.id)) { explain?.('cooldown'); return 'ignored' }
           if(customers.length>=preset.limit) return 'full'
           if(preset.cooldown) nextOrder.set(e.user.id,clock+preset.cooldown*1000)
           customers.push({id:e.user.id,username:e.user.username,source:e.source,phase:'SPAWN',remaining:1000,seat:null})

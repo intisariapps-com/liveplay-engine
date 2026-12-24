@@ -1,4 +1,4 @@
-# LivePlay • SRS dan blueprint v0.9.0-beta.1
+# LivePlay • SRS dan blueprint v0.9.0-beta.2
 Spesifikasi target. Lihat STATUS.md untuk cakupan yang sudah berjalan.
 
 ## Batas komponen
@@ -64,6 +64,10 @@ Operator memakai URL terminal dengan fragmen token acak. Browser memindahkannya 
 Mode simulator atau tikfinity, koneksi stopped, connecting, connected atau retrying. Preset berisi limit 1–30, cooldown 0–120 detik sejak pesanan diterima, blocked daftar substring dipisah koma maksimal 500 karakter, giftId kosong atau satu ID dan quality low, medium atau high. SQLite bawaan Node 24 menyimpan satu preset warung versi 1. Mode tidak disimpan. Node SQLite dipilih untuk memudahkan distribusi tanpa komponen native tambahan. Skor, antrean dan cache hanya selama sesi, belum ada migrasi Prisma.
 
 Event adapter mengikuti TIKFINITY.md. JOIN dan SHARE simulator diabaikan oleh warung. LIKE memperpanjang uap hingga 8 detik, FOLLOW mengaktifkan lampu 10 detik, GIFT final memicu hujan maksimal 10 detik. Dua cache per sesi menyimpan 4096 kunci event dan 4096 streak final terakhir. Satu sumber per sesi. Snapshot baru dikirim setelah event diterima. Belum ada agregasi like lintas event atau antrean tunggu terpisah.
+
+## Monitor terminal beta 2 · P06
+
+Server mencetak sumber, status sesi dan koneksi Desktop, hasil pemrosesan komentar, serta ringkasan setiap 15 detik tanpa nama, isi chat atau ID. Maksimal 12 baris rincian per interval. Angka dihitung ulang pada pergantian sumber dan reset. Jumlah data mencakup semua frame dari Desktop, termasuk event selain chat. Koneksi Desktop tidak membuktikan siaran TikTok sudah terhubung. URL pribadi hanya dimunculkan lewat perintah link di terminal dan harus dirahasiakan.
 
 ## S08 · Usulan setelah stabilisasi — belum aktif
 

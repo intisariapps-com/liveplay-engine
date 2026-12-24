@@ -53,9 +53,10 @@ export function mapTikFinity(frame: unknown, timestamp=Date.now()):TikEvent|null
 }
 
 export type TikStatus = 'connecting'|'connected'|'retrying'|'stopped'
-export function createTikFinity({onEvent,onStatus,port=21213,retryMs=1000}:{
+export function createTikFinity({onEvent,onStatus,onFrame,port=21213,retryMs=1000}:{
   onEvent:(event:TikEvent)=>void
   onStatus:(status:TikStatus)=>void
+  onFrame?:(chat:boolean,error?:string)=>void
   port?:number
   retryMs?:number
 }) {
@@ -69,10 +70,25 @@ export function createTikFinity({onEvent,onStatus,port=21213,retryMs=1000}:{
     socket = ws
     ws.onopen = ()=>{ if (ws===socket) onStatus('connected') }
     ws.onmessage = ({data})=>{
-      if (socket!==ws || typeof data!=='string' || data.length>262144) return
+      if (socket!==ws) return
+      if (typeof data!=='string' || data.length>262144) {
+        onFrame?.(false,'Biner atau terlalu besar')
+        return
+      }
       let raw:unknown
-      try { raw = JSON.parse(data) } catch { return }
+      try { raw = JSON.parse(data) } catch { onFrame?.(false,'JSON tidak valid'); return }
       const event = mapTikFinity(raw)
+      const chat=record(raw) && raw.event==='chat'
+      if(chat && !event){
+        // Only report known field names, never keys or values supplied by the viewer.
+        const d=record(raw) && record(raw.data)?raw.data:{}
+        const fields=[]
+        if(!identifier(d.msgId)) fields.push('msgId')
+        if(!identifier(d.userId)) fields.push('userId')
+        if(typeof d.uniqueId!=='string'||!d.uniqueId.trim()||d.uniqueId.length>64) fields.push('uniqueId')
+        if(typeof d.comment!=='string'||!d.comment.trim()||d.comment.length>280) fields.push('comment')
+        onFrame?.(true,'Periksa '+fields.join(', ')+(record(d.user)?' (user bertingkat)':''))
+      }else onFrame?.(chat)
       if (event) onEvent(event)
     }
     function disconnected() {

@@ -1,4 +1,4 @@
-# LivePlay v0.9.0-beta.1 • Serah terima
+# LivePlay v0.9.0-beta.2 • Serah terima
 
 Kandidat uji lokal Windows x64 di develop. Main tetap pada rilis stabil sebelumnya selama proses UAT. Mulai dari README.md, AGENTS.md dan MANUAL_TESTING.md. Versi ini belum divalidasi untuk siaran publik.
 
@@ -18,6 +18,8 @@ Linux Node 24, pnpm 11.25.0. TypeScript lulus. node --test tests/*.test.ts lulus
 Berikutnya jalankan U01–U10. Catat hasil dan kendala versi Desktop dengan data anonim. Utamakan perbaikan kegagalan isolasi, render, antrean atau skor sebelum rilis stabil. Tinjau pemulihan crash, lisensi distribusi dan kebijakan platform. Jangan mengubah mode bawaan menjadi LIVE. Perubahan harus diuji, di-commit, di-push dan diverifikasi sesuai AGENTS.md.
 
 ## Diagnostik UAT · P06
+
+- Beta 2 menambahkan monitor ke terminal utama di apps/server/monitor.ts dan apps/server/cli.ts. Ketik link lalu Enter hanya untuk URL pribadi. Uji tests/tikfinity.test.ts memeriksa koneksi tiruan dan hasil chat anonim. tests/monitor.test.ts memeriksa pembatasan rincian. TypeScript, build dan 26 tes lokal lulus. Verifikasi CI untuk commit terbaru. Langkah berikutnya masih U08 dengan TikFinity Desktop nyata.
 
 - Warung tampil di OBS tetapi komentar belum memunculkan pelanggan di PC pengguna. Ikuti [diagnosis lokal](TIKFINITY.md). scripts/diagnostic.ts dan Cek LivePlay.cmd memantau dua socket loopback selama 30 detik. node --test tests/diagnostic.test.ts dan tsc --noEmit lulus. Selanjutnya cocokkan ringkasan pengguna dengan status mode dan sesi. Penyebab pada PC pengguna belum dikonfirmasi.
 
