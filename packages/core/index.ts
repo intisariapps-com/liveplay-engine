@@ -7,14 +7,23 @@ function validText(x:unknown, max:number) {
 }
 function valid(input:unknown): input is LiveEvent {
   const e = input as LiveEvent
-  return e?.type === 'COMMENT' && e.source === 'simulator'
-    && validText(e.id,128) && validText(e.user?.id,128)
-    && validText(e.user?.username,64) && validText(e.data?.message,280)
-    && Number.isSafeInteger(e.timestamp) && e.timestamp >= 0
+  if (!(e?.source === 'simulator' && validText(e.id,128) && validText(e.user?.id,128)
+    && validText(e.user?.username,64) && e.data && typeof e.data==='object' && !Array.isArray(e.data)
+    && Number.isSafeInteger(e.timestamp) && e.timestamp >= 0)) return false
+  switch(e.type){
+    case 'COMMENT': return validText(e.data.message,280)
+    case 'GIFT':
+      if(!validText(e.data.streakId,128)||!validText(e.data.giftId,128)||typeof e.data.final!=='boolean') return false
+      return Number.isSafeInteger(e.data.count) && e.data.count>0
+    case 'LIKE': return Number.isSafeInteger(e.data.count) && e.data.count>0
+    case 'FOLLOW': case 'JOIN': case 'SHARE': return !Object.keys(e.data).length
+    default: return false
+  }
 }
 
 export function session<T>(game:GamePlugin<T>) {
   const seen = new Set<string>()
+  const gifts = new Set<string>()
   return {
     dispatch(input:unknown) {
       if (!valid(input)) return 'invalid'
@@ -22,6 +31,13 @@ export function session<T>(game:GamePlugin<T>) {
       if (seen.has(key)) return 'duplicate'
       seen.add(key)
       if (seen.size > 4096) seen.delete(seen.values().next().value!)
+      if(input.type==='GIFT'){
+        if(!input.data.final) return 'ignored'
+        const streak = JSON.stringify([input.source,input.user.id,input.data.streakId,input.data.giftId])
+        if(gifts.has(streak)) return 'duplicate'
+        gifts.add(streak)
+        if(gifts.size>4096) gifts.delete(gifts.values().next().value!)
+      }
       return game.onEvent(input)
     },
     snapshot: () => game.snapshot()
@@ -63,6 +79,12 @@ export function createSession<T>({gameId, create}: GameDefinition<T>) {
     pause: () => transition('running','paused','pause'),
     resume: () => transition('paused','running','resume'),
     destroy,
+    tick(ms:number) {
+      if(!current || status!=='running' || !Number.isSafeInteger(ms) || ms<=0 || ms>1000) return false
+      const changed = current.plugin.tick?.(ms) ?? false
+      if(changed) seq++
+      return changed
+    },
     reset() {
       if (!destroy()) return false
       current = initialize()

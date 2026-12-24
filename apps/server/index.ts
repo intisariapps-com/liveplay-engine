@@ -3,17 +3,18 @@ import websocket from '@fastify/websocket'
 import staticFiles from '@fastify/static'
 import {fileURLToPath} from 'node:url'
 import {createSession} from '../../packages/core/index.ts'
-import {bakso} from '../../games/warung-bakso/index.ts'
+import {restaurant} from '../../games/warung-bakso/play.ts'
 
 interface ServerOptions {
   token: string
+  clock?: boolean
   requestsPerSecond?: number
 }
 
-export function buildServer({token, requestsPerSecond = 100}: ServerOptions) {
+export function buildServer({token, clock = true, requestsPerSecond = 100}: ServerOptions) {
   if (!token.trim()) throw new Error('Operator token required')
   const app = Fastify({bodyLimit:8192})
-  const game = createSession({gameId:'warung-bakso',create:bakso})
+  const game = createSession({gameId:'warung-bakso',create:restaurant})
   let expires = 0
   let requests = 0
 
@@ -86,6 +87,7 @@ export function buildServer({token, requestsPerSecond = 100}: ServerOptions) {
     if (['stale','ready','paused','destroyed'].includes(result)) reply.code(409)
     return {result}
   })
-  app.addHook('onClose',async ()=>{ game.destroy() })
+  const timer = clock ? setInterval(()=>{ if(game.tick(100)) broadcast() },100).unref() : undefined
+  app.addHook('onClose',async ()=>{ clearInterval(timer); game.destroy() })
   return app
 }

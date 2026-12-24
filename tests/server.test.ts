@@ -4,7 +4,7 @@ import {buildServer} from '../apps/server/index.ts'
 import type {SessionSnapshot} from '../packages/game-sdk/index.ts'
 
 async function setup(t: TestContext, requestsPerSecond = 100) {
-  const app = buildServer({token:'test', requestsPerSecond})
+  const app = buildServer({clock:false,token:'test', requestsPerSecond})
   const url = await app.listen({host:'127.0.0.1', port:0})
   t.after(() => app.close())
   async function post(route:string, body:unknown={}, expected=200) {

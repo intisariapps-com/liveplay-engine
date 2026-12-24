@@ -1,12 +1,16 @@
-export interface LiveEvent {
+export type LiveEvent = {
   id: string
   source: 'simulator'
-  type: 'COMMENT'
   timestamp: number
   user: {id:string, username:string}
-  data: {message:string}
-}
+ } & (
+  | {type:'COMMENT',data:{message:string}}
+  | {type:'LIKE',data:{count:number}}
+  | {type:'GIFT',data:{giftId:string,count:number,streakId:string,final:boolean}}
+  | {type:'FOLLOW'|'JOIN'|'SHARE',data:Record<string,never>}
+)
 export interface GamePlugin<T> {
+  tick?(ms:number):boolean
   start?(): void
   pause?(): void
   resume?(): void
