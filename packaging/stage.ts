@@ -1,0 +1,25 @@
+import { cpSync, lstatSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+export const files = [
+  'package.json', 'pnpm-lock.yaml', 'apps/server/cli.ts', 'apps/server/index.ts',
+  'packages/core/index.ts', 'packages/game-sdk/index.ts', 'games/warung-bakso/play.ts',
+  ...['dashboard','game'].flatMap(name => ['html','js','css'].map(ext=>'dist/'+name+'.'+ext))
+]
+
+export function stage(source:string,target:string) {
+  for (const path of files) {
+    const from = join(source,path)
+    if (!lstatSync(from).isFile()) throw Error('Expected regular file '+path)
+    cpSync(from,join(target,path))
+  }
+}
+
+// GitHub artifact ZIPs cannot reliably preserve links on Windows.
+export function assertPortable(folder:string) {
+  for (const entry of readdirSync(folder,{withFileTypes:true})) {
+    const path = join(folder,entry.name)
+    if (entry.isSymbolicLink()) throw Error('Unexpected link '+path)
+    if (entry.isDirectory()) assertPortable(path)
+  }
+}

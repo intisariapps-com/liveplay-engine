@@ -1,3 +1,4 @@
+import {disposeAssets} from './resources.ts'
 import * as T from 'three'
 import {subscribe,type Snapshot} from '../../packages/client/index.ts'
 import {actor,market,meal} from './art.ts'
@@ -15,15 +16,16 @@ view.lookAt(0,0,1.4)
 view.updateMatrixWorld()
 const screen=new T.WebGLRenderer({alpha:true,antialias:true})
 stage.prepend(screen.domElement)
-new ResizeObserver(()=>{
+const observer=new ResizeObserver(()=>{
   const scale=Math.min(1080/stage.clientWidth,devicePixelRatio*1.5)
   screen.setSize(Math.max(1,stage.clientWidth*scale),Math.max(1,stage.clientHeight*scale),false)
-}).observe(stage)
+})
+observer.observe(stage)
 const sun=new T.DirectionalLight(0xffeedb,1.86)
 sun.position.set(-7,10,4)
 scene.add(sun,new T.HemisphereLight(0xfffaff,0xffdac3,1.94),market())
 const chef=actor(-1)
-chef.position.set(-.56,.72,-2.46)
+chef.position.set(-.56,.96,-2.46)
 chef.scale.setScalar(1.03)
 scene.add(chef)
 const canvas=document.createElement('canvas')
@@ -58,8 +60,10 @@ for(const sign of [-1,1]){
 const puff=new T.Mesh(new T.IcosahedronGeometry(.13,1),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.64}))
 const steam=Array.from({length:16},()=>puff.clone())
 const meat=new T.Mesh(new T.IcosahedronGeometry(.17,1),new T.MeshLambertMaterial({color:0xcb7846}))
-const rain=Array.from({length:34},()=>meat.clone())
-scene.add(...rain,...steam)
+const rain=new T.InstancedMesh(meat.geometry,meat.material,34)
+rain.frustumCulled=false
+const transform=new T.Matrix4()
+scene.add(rain,...steam)
 
 const shoe=new T.Mesh(new T.SphereGeometry(.145,7,5),new T.MeshLambertMaterial({color:0x3e2631}))
 const shade=new T.Mesh(new T.CircleGeometry(.57,16),new T.MeshBasicMaterial({color:0x681a1a,transparent:true,opacity:.19}))
@@ -135,17 +139,20 @@ function frame(now:number){
   const advance=running&&online?dt:0
   time+=advance
   chef.rotation.y=.28*Math.sin(time*2)
-  chef.position.y=.72+.044*Math.sin(time*4)
+  chef.position.y=.96+.044*Math.sin(time*4)
   steam.forEach((m,i)=>{
     m.visible=steaming||i<3
     const h=(time*.72+i*.217)%1
     m.position.set(1.86+.24*Math.sin(time+i*5),2.1+h*(steaming?2:.88),-2.14+h)
     m.scale.setScalar((1-h)*(steaming?2:1))
   })
-  rain.forEach((m,i)=>{
-    m.visible=raining
-    m.position.set((i*7.33)%9-4.5,14-((time*7+i*3.78)%14),i%8)
-  })
+  rain.visible=raining
+  if(raining){
+    for(let i=0;i<rain.count;i++){
+      rain.setMatrixAt(i,transform.makeTranslation((i*7.33)%9-4.5,14-((time*7+i*3.78)%14),i%8))
+    }
+    rain.instanceMatrix.needsUpdate=true
+  }
   for(const v of visitors.values()){
     const {group,target,body,feet,label}=v
     const diff=target.clone().sub(group.position)
@@ -154,7 +161,7 @@ function frame(now:number){
     if(v.walking){
       group.position.addScaledVector(diff,Math.min(1,v.velocity*advance/dist))
       group.rotation.y=Math.atan2(diff.x,diff.z)
-    }else group.rotation.y=v.phase==='EATING'?Math.PI-.48:Math.PI
+    }else group.rotation.y=v.phase==='EATING'?Math.PI-.94:v.phase==='WAITING'?Math.PI+Math.sign(group.position.x)*.95:Math.PI
     const stride=v.walking?Math.sin(time*13):0
     body.position.y=Math.abs(stride)*.09
     body.rotation.x=v.phase==='EATING'?.13+.12*Math.sin(time*6):0
@@ -172,5 +179,13 @@ window.addEventListener('pagehide',e=>{
   if(e.persisted)return
   stop()
   screen.setAnimationLoop(null)
+  observer.disconnect()
+  const assets:{dispose():void}[]=[rain,board.material.map!]
+  for(const object of [scene,shoe,shade,...costumes]){
+    object.traverse(node=>{
+      if(node instanceof T.Mesh) assets.push(node.geometry,node.material)
+    })
+  }
+  disposeAssets(assets)
   screen.dispose()
 })

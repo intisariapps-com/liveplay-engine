@@ -17,3 +17,11 @@ test('antrean tidak menumpuk dan bergerak ke loket sebelum duduk', ()=>{
   assert.ok(spots.every(([,z])=>z>position('ORDERING',null,0)[1]))
   assert.deepEqual(position('ORDERING',null,0),position('RECEIVING',2,0))
 })
+
+test('geometri dan material yang dipakai bersama dilepas satu kali saat keluar',async()=>{
+  const {disposeAssets}=await import('../apps/renderer/resources.ts')
+  let count=0
+  const shared={dispose(){count++}}
+  disposeAssets([shared,shared,{dispose(){count++}}])
+  assert.equal(count,2)
+})
