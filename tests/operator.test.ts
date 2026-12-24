@@ -48,3 +48,21 @@ test('moderasi, batas pesanan, gift dan cooldown mengikuti jam simulasi',()=>{
   for(let i=0;i<40;i++) s.tick(1000)
   assert.equal(send('Ali'),'accepted')
 })
+
+test('terminal memberi petunjuk akses satu kali tanpa mencetak token atau setiap polling',async t=>{
+  const lines:string[]=[]
+  const app=buildServer({token:'valid-key',report:line=>lines.push(line)})
+  t.after(()=>app.close())
+  const base=await app.listen({host:'127.0.0.1',port:0})
+  for(const credential of ['old-key','old-key','valid-key','valid-key']){
+    const res=await fetch(base+'/api/operator',{method:'POST',headers:{
+      authorization:'Bearer '+credential,'content-type':'application/json'},body:'{}'})
+    assert.equal(res.status,credential==='valid-key'?200:401)
+    await res.text()
+  }
+  const access=lines.filter(line=>line.startsWith('[Operator]'))
+  assert.equal(access.length,2)
+  assert.match(access[0],/link/)
+  assert.match(access[1],/aktif/)
+  assert.doesNotMatch(lines.join(' '),/old-key|valid-key|Bearer/)
+})

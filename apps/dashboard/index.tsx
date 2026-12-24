@@ -2,16 +2,12 @@ import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { subscribe, type Snapshot } from '../../packages/client/index.ts'
 import { simulate, burst } from './simulator.ts'
-import {Settings,useOperator} from './settings.tsx'
+import {operatorToken} from './access.ts'
+import {AccessPanel,Settings,useOperator} from './settings.tsx'
 import {Ambience} from './ambience.tsx'
 import './theme.css'
 
-const incoming = new URLSearchParams(location.hash.slice(1)).get('token')
-if (incoming) {
-  history.replaceState(null, '', location.pathname)
-  sessionStorage.setItem('operator', incoming)
-}
-const token = sessionStorage.getItem('operator')
+let token = operatorToken(window)
 const url = location.origin + '/game'
 const controls = {
   ready:['start','Mulai'], paused:['resume','Lanjutkan'], running:['pause','Jeda'], destroyed:['','Selesai']
@@ -74,7 +70,7 @@ function Dashboard(){
   const [action,title] = controls[status]
   const {operator,issue,saving,apply} = useOperator(request,!!token)
   const simulator = operator?.mode==='simulator' && !issue
-  const unavailable = saving || !connected || !session || !token || busy || status === 'destroyed'
+  const unavailable = !operator || !!issue || saving || !connected || !session || !token || busy || status === 'destroyed'
   const empty = !name.trim()
   const customers = session?.state?.customers ?? []
   const scores = session?.state?.scores ?? []
@@ -99,7 +95,7 @@ function Dashboard(){
 
   return <>
     <header><nav>
-      <strong><i><Icon path="M8 6v12l10-6z"/></i>LivePlay<small>Beta 3</small></strong>
+      <strong><i><Icon path="M8 6v12l10-6z"/></i>LivePlay<small>Beta 4</small></strong>
       <div className={'connection '+(connected?'online':'')}><b/>{connected?'Server lokal terhubung':'Menghubungkan…'}</div>
     </nav></header>
     <main>
@@ -110,7 +106,6 @@ function Dashboard(){
           })[operator.connection] : 'SIMULATOR LOKAL'
         }</div>
         <h1>Warung Bakso Nusantara</h1>
-        {!token && <p role="alert">Buka tautan dashboard lengkap dari terminal untuk mengaktifkan kontrol.</p>}
         <section className="session">
           <span><b className={status}/>{{ready:'Siap',paused:'Dijeda',running:'Berjalan',destroyed:'Selesai'}[status]}</span>
           {confirming ? <>
@@ -123,8 +118,9 @@ function Dashboard(){
           </>}
         </section>
         {confirming && <p role="alert">Reset menghapus antrean dan skor sesi ini.</p>}
-        {issue && <p role="alert">{issue}</p>}
-        {operator && <Settings operator={operator} disabled={unavailable || status!=='ready' || !!issue} apply={apply}/>}
+        {operator && !issue
+          ? <Settings operator={operator} disabled={unavailable || status!=='ready'} apply={apply}/>
+          : <AccessPanel state={!token?'missing':issue ? issue : 'checking'}/>}
         <Ambience key={session?.sessionId} sound={session?.state?.ambience} disabled={unavailable} post={post}/>
         <section className="panel">
           <div className="row"><h2>Interaksi penonton</h2><output>{feedback}</output></div>
@@ -164,4 +160,12 @@ function Dashboard(){
     </main>
   </>
 }
-createRoot(document.getElementById('root')!).render(<Dashboard/>)
+const root = createRoot(document.getElementById('root')!)
+let generation = 0
+root.render(<Dashboard key={generation}/>)
+window.addEventListener('hashchange',()=>{
+  if (!new URLSearchParams(location.hash.slice(1)).has('token')) return
+  token = operatorToken(window)
+  // Discard operator state and pending poll handlers from the previous session.
+  root.render(<Dashboard key={++generation}/>)
+})

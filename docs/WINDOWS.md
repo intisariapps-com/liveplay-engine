@@ -2,7 +2,7 @@
 
 1. Unduh artefak LivePlay-Windows-x64 dari proses GitHub Actions yang berhasil. Ekstrak seluruh ZIP ke folder baru dengan jalur pendek, misalnya C:\LivePlay.
 2. Jalankan Start LivePlay.cmd. Node.js sudah disertakan. Biarkan jendela terminal terbuka.
-3. Ketik link lalu tekan Enter di terminal. Salin tautan Dashboard pribadi lengkap termasuk #token= dari terminal ke Edge atau Chrome pada PC yang sama. Jangan bagikan tautan, tangkapan terminal atau rekaman layar yang menampilkan token.
+3. Salin seluruh baris di bawah DASHBOARD PRIBADI termasuk #token= ke Edge atau Chrome pada PC yang sama. Token hilang dari bilah alamat setelah dibaca. Ketik link lalu Enter di terminal untuk melihat tautan itu lagi. Jangan bagikan tautan, tangkapan terminal atau rekaman layar yang menampilkan token.
 4. Tekan Mulai lalu Kirim untuk menguji pesanan. Uji Jeda, Lanjutkan, dan Reset. Reset menghapus antrean dan skor sesi aktif.
 5. Gunakan Salin URL untuk tampilan game vertikal. Hanya tautan /game ini yang boleh digunakan sebagai sumber browser. Uji lokal dengan ukuran 1080 × 1920. Adaptor TikFinity eksperimental dapat dipilih saat Siap melalui Sumber & pengaturan. Baca MANUAL_TESTING.md sebelum mencoba.
 6. Untuk berhenti tekan Ctrl+C di terminal. Setiap peluncuran memerlukan tautan operator baru.
@@ -13,10 +13,10 @@ Untuk pembaruan, ekstrak ZIP ke folder baru. Simpan versi sebelumnya untuk pemul
 
 Preset berada di %LOCALAPPDATA%\.liveplay\settings.db. Tutup server sebelum membuat salinan cadangan. Untuk mengembalikan nilai bawaan, pindahkan settings.db ke folder cadangan dan buka kembali. Reset sesi mempertahankan preset. Berkas aplikasi tidak menyimpan skor atau riwayat chat di disk.
 
-## Beta 3 • Monitor dan suasana
-Saat sesi lama selesai, hentikan server lama sebelum membuka folder baru. Skor dan antrean sesi lama akan hilang. Periksa baris LivePlay 0.9.0-beta.3 dan tanda Beta 3 di dashboard. Jika tautan pribadi langsung muncul tanpa mengetik link, periksa kembali folder atau pintasan. Server lama yang masih memakai port 3210 harus dihentikan. Buka kembali URL operator dari terminal baru.
+## Beta 4 • Monitor dan suasana
+Saat sesi lama selesai, hentikan server lama sebelum membuka folder baru. Skor dan antrean sesi lama akan hilang. Periksa baris LivePlay 0.9.0-beta.4 dan tanda Beta 4 di dashboard. Jika Sumber & pengaturan terkunci karena tautan lama, buka URL pribadi yang baru di tab yang sama. Server lama yang masih memakai port 3210 harus dihentikan. Buka kembali URL operator dari terminal baru.
 
-Ketik status lalu Enter kapan saja. WS menunjukkan jumlah koneksi browser, termasuk pratinjau dan dashboard, bukan jumlah penonton. Kursi termasuk reservasi. Selesai dihitung sejak awal sesi. Ringkasan 15 detik menghitung chat dan interaksi selama interval terakhir. Baris Suasana menunjukkan perintah pemutaran, bukan konfirmasi perangkat mengeluarkan suara.
+Perintah bersih membersihkan tampilan terminal. Hindari merekam jendela ini karena sebagian terminal bisa menyimpan riwayat. Ketik bantuan untuk melihat perintah. Ketik status lalu Enter kapan saja. WS menunjukkan jumlah koneksi browser, termasuk pratinjau dan dashboard, bukan jumlah penonton. Kursi termasuk reservasi. Selesai dihitung sejak awal sesi. Ringkasan 15 detik muncul jika ada data, interaksi atau rincian yang diringkas. Perintah status membaca penghitung interval berjalan. Baris Suasana menunjukkan perintah pemutaran, bukan konfirmasi perangkat mengeluarkan suara.
 
 Pilih Suasana warung, atur mode dan volume, lalu klik Simpan suara. Otomatis memutar warung ramai 60 detik, angin 30 detik dan hujan 30 detik, berulang mulai saat sesi berjalan. Gunakan mode manual untuk mencoba setiap suara. Pilih Mati untuk senyap. Mode dan volume disimpan. Mengubahnya tidak memerlukan reset.
 

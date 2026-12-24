@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {monitor} from '../apps/server/monitor.ts'
 
-test('ringkasan tetap menghitung saat rincian dibatasi, lalu kembali nol',()=>{
+test('ringkasan tetap menghitung saat rincian dibatasi, lalu senyap saat sepi',()=>{
   const lines:string[]=[]
   const log=monitor(s=>lines.push(s))
   log.source(true)
@@ -13,10 +13,15 @@ test('ringkasan tetap menghitung saat rincian dibatasi, lalu kembali nol',()=>{
   }
   log.frame(true,'Periksa userId')
   assert.ok(lines.length<=13)
-  log.summary('running',3)
-  assert.match(lines.at(-1)!,/data 101.*chat 101.*format ditolak 1.*pesanan diterima 100.*pelanggan aktif 3/)
-  log.summary('running',0)
-  assert.match(lines.at(-1)!,/data 0.*chat 0.*pesanan diterima 0/)
+  log.summary()
+  const summary=lines.slice(13).join(' ')
+  assert.match(summary,/data 101.*chat 101.*format ditolak 1.*pesanan diterima 100.*pelanggan aktif 0/)
+  assert.ok(lines.every(line=>line.length<=69))
+  const length=lines.length
+  log.summary()
+  assert.equal(lines.length,length)
+  log.status()
+  assert.match(lines.slice(length).join(' '),/data 0.*chat 0.*pesanan diterima 0/)
   log.source(false)
   log.comment('cooldown')
   assert.match(lines.at(-1)!,/Simulator lokal.*Jeda pesanan/)
@@ -37,10 +42,10 @@ test('aktivitas, hasil event dan status anonim tanpa menghapus ringkasan',()=>{
   log.activity([{id:'rahasia',phase:'LEAVING',seat:null}])
   log.activity([])
   log.status()
-  assert.match(lines.at(-1)!,/Berjalan.*kursi 0.*selesai 1.*WS 1/)
+  assert.match(lines.join(' '),/Berjalan.*kursi 0.*selesai 1.*WS 1/)
   log.viewer(false)
-  log.summary('running',0)
-  assert.match(lines.at(-1)!,/pesanan diterima 1.*like 5.*follow 1.*gift 0.*WS 0/)
+  log.summary()
+  assert.match(lines.join(' '),/pesanan diterima 1.*like 5.*follow 1.*gift 0.*WS 0/)
   const all=lines.join('\n')
   assert.match(all,/Like x5.*Uap/)
   assert.match(all,/Follow.*Lampu/)
@@ -50,4 +55,18 @@ test('aktivitas, hasil event dan status anonim tanpa menghapus ringkasan',()=>{
   log.session('ready')
   log.status()
   assert.match(lines.at(-1)!,/selesai 0/)
+})
+
+test('status bisa dipanggil saat sepi dan WS tidak memicu ringkasan kosong',()=>{
+  const lines:string[]=[]
+  const log=monitor(s=>lines.push(s))
+  log.source(false)
+  log.session('ready')
+  log.viewer(true)
+  const count=lines.length
+  for(let i=0;i<12;i++) log.summary()
+  assert.equal(lines.length,count)
+  log.status()
+  assert.match(lines.slice(count).join(' '),/Simulator lokal.*Siap.*chat 0.*WS 1/)
+  assert.ok(lines.every(line=>line.length<=69))
 })

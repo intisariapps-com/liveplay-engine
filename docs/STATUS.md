@@ -1,4 +1,4 @@
-# LivePlay v0.9.0-beta.3 • Serah terima
+# LivePlay v0.9.0-beta.4 • Serah terima
 
 Kandidat uji Windows x64 berada di main. Riwayat develop dan tujuh branch fitur sampai 5105040 digabungkan tanpa mengubah kode Beta 3. Gunakan main untuk melanjutkan UAT. Mulai dari README.md, AGENTS.md dan MANUAL_TESTING.md. Versi ini belum divalidasi untuk siaran publik.
 
@@ -11,6 +11,12 @@ Kandidat uji Windows x64 berada di main. Riwayat develop dan tujuh branch fitur 
 | 7 | Uji beban REST/WS selama 60 detik per skenario dan uji Chromium. Perlu sesi 60 menit di PC target dengan LIVE Studio. |
 | 8 | Paket portabel x64 dengan Node 24 dan launcher. Tanpa installer atau tanda tangan. Verifikasi artefak dari CI commit yang diuji. |
 | 9 · P08 | Ditunda hingga validasi beta game pertama. Belum ada katalog atau game kedua. |
+
+## Beta 4 · P05–P07 · Akses operator dan monitor
+
+- apps/server/cli.ts dan terminal.ts memisahkan tautan pribadi dari OBS, menampilkan ulang lewat link dan menyediakan bersih. apps/server/monitor.ts melewati interval kosong. apps/dashboard/access.ts dan settings.tsx menangani tautan baru pada tab yang sama dan memberi petunjuk saat akses terkunci. Sumber bawaan dan aturan permainan tetap.
+- Linux Node 24, tsc --noEmit, node --test tests/*.test.ts (37/37), node scripts/build.mjs, node scripts/browser.mjs dan node scripts/check-sound.mjs lulus. Terminal interaktif Linux diuji dengan tautan valid, status saat ada log masuk, link, bersih, interval sepi dan Ctrl+C. Chromium melewati token kosong, kedaluwarsa dan pemulihan di tab yang sama hingga pesanan selesai.
+- Verifikasi CI untuk HEAD, lalu jalankan U01, U10 dan U11 pada PC Windows. Lulus jika tautan pribadi muncul otomatis, tab lama bisa dipulihkan, ringkasan kosong tidak berulang dan OBS hanya memakai /game. Uji ini belum membuktikan LIVE atau mixer di PC pengguna.
 
 ## Bukti dan langkah berikutnya
 Linux Node 24, pnpm 11.25.0. TypeScript lulus. node --test tests/*.test.ts lulus 24/24 pada 368b58f. pnpm build dan uji Playwright lokal melewati pesanan sampai reset. node scripts/load.mjs lulus 3 skenario. Periksa run GitHub Actions pada HEAD sebelum membagikan artefak. Workflow memeriksa Linux dan Windows, menjalankan Chromium di Linux serta smoke test paket di Windows. Ini tidak menguji GPU, TTS atau akses akun pemilik.

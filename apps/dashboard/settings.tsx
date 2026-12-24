@@ -1,10 +1,28 @@
 import { useEffect, useState } from 'react'
 import { readConfig, type Configuration, type Operator } from './config.ts'
 
+import { resolveIssue } from './access.ts'
+
+type AccessIssue = ReturnType<typeof resolveIssue>
+export function AccessPanel({state}:{state:AccessIssue|'missing'|'checking'}) {
+  const checking = state==='checking'
+  return <section className="settings panel access">
+    <div className="row"><h2>Sumber &amp; pengaturan</h2>
+      <em>{checking?'Memeriksa akses':'Terkunci'}</em>
+    </div>
+    {state==='network' ? <p role="status">Server lokal belum merespons. Pastikan LivePlay berjalan. Dashboard akan mencoba lagi otomatis.</p>
+      : !checking && <div role="alert">
+        <p>{state==='missing'?'Tautan dashboard pribadi diperlukan untuk membuka kontrol.':
+          state==='expired'?'Tautan operator kedaluwarsa atau tidak valid.':'Akses ditolak. Gunakan alamat lokal dari terminal LivePlay.'}</p>
+        <p>Di terminal LivePlay, ketik <kbd>link</kbd> lalu tekan <kbd>Enter</kbd>. Salin dan buka URL lengkap Dashboard pribadi di tab ini. Jangan bagikan tautan tersebut.</p>
+      </div>}
+  </section>
+}
+
 type Request = (path:string,body:unknown)=>Promise<Response>
 export function useOperator(request:Request, enabled:boolean){
   const [operator,set] = useState<Operator>()
-  const [issue,error] = useState('')
+  const [issue,error] = useState<AccessIssue|''>('')
   const [saving,save] = useState(false)
   useEffect(()=>{
     if (!enabled || saving) return
@@ -12,11 +30,21 @@ export function useOperator(request:Request, enabled:boolean){
     async function poll() {
       try {
         const response = await request('operator',{})
-        if (!response.ok) throw Error()
+        if (!response.ok) {
+          if (active) {
+            const reason = resolveIssue(response.status)
+            error(reason)
+            if (reason!=='network') {
+              set(undefined)
+              clearInterval(timer)
+            }
+          }
+          return
+        }
         const state = await response.json()
         if (active) {set(state);error('')}
       } catch {
-        if (active) error('Status operator belum tersedia. Periksa tautan dashboard dari terminal.')
+        if (active) error('network')
       }
     }
     void poll()
@@ -37,7 +65,7 @@ export function useOperator(request:Request, enabled:boolean){
       save(false)
     }
   }
-  return {operator,issue,saving,apply}
+  return {operator,issue,saving,apply} as const
 }
 
 export function Settings({operator,disabled,apply}:{

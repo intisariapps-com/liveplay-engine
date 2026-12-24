@@ -12,6 +12,7 @@ const outcomes:Record<string,string>={
 export function monitor(write:(line:string)=>void){
   let frames=0, chats=0, rejected=0, accepted=0, skipped=0, lines=0
   let likes=0, follows=0, gifts=0, viewers=0
+  let events=0
   let active=0, seats=0, completed=0
   let leaving=new Set<string>()
   let phase:SessionStatus='ready'
@@ -22,7 +23,7 @@ export function monitor(write:(line:string)=>void){
     else skipped++
   }
   function clear(){
-    likes=follows=gifts=0
+    events=likes=follows=gifts=0
     frames=chats=rejected=accepted=skipped=lines=0
   }
   function totals(){
@@ -31,9 +32,27 @@ export function monitor(write:(line:string)=>void){
   function sourceLabel(){
     return mode==='TikFinity'?'TikFinity '+connections[connection]+' | data '+frames:mode
   }
+  function stats(full:boolean){
+    const counts=['chat '+chats, 'format ditolak '+rejected, 'pesanan diterima '+accepted]
+    if(!full && mode==='TikFinity') counts.unshift('data '+frames)
+    if(full || likes || follows || gifts) counts.push('like '+likes,'follow '+follows,'gift '+gifts)
+    counts.push('pelanggan aktif '+active,totals())
+    if(skipped) counts.push('rincian diringkas '+skipped)
+    const label=full?'[Status] ':'[15 dtk] '
+    let row=''
+    for(const item of counts){
+      if(row.length+item.length+3>69){
+        write(row)
+        row='         '+item
+      }else row+=row?' | '+item:label+item
+    }
+    write(row)
+  }
   return {
     status(){
-      write('[Status] '+sourceLabel()+' | '+sessions[phase]+' | pelanggan aktif '+active+' | '+totals())
+      write('[Status] '+sourceLabel())
+      write('[Sesi] '+sessions[phase])
+      stats(true)
     },
     viewer(connected:boolean){
       viewers+=connected?1:-1
@@ -52,6 +71,7 @@ export function monitor(write:(line:string)=>void){
       detail('[Warung] Pelanggan aktif '+active+' | '+totals())
     },
     event(input:unknown,result:string){
+      events++
       const e=input as {type?:unknown,data?:{count?:unknown}}|null
       const count=e?.data?.count
       const n=typeof count==='number' && Number.isSafeInteger(count) && count>0?count:0
@@ -99,11 +119,8 @@ export function monitor(write:(line:string)=>void){
       if(result==='accepted') accepted++
       detail('['+mode+'] Chat | '+(outcomes[result]??'Diabaikan'))
     },
-    summary(status:SessionStatus,active:number){
-      const source=sourceLabel()
-      write('[15 dtk] '+source+' | '+sessions[status]+' | chat '+chats+' | format ditolak '+rejected+
-        ' | pesanan diterima '+accepted+' | pelanggan aktif '+active+
-        ' | like '+likes+' | follow '+follows+' | gift '+gifts+' | '+totals()+(skipped?' | rincian diringkas '+skipped:''))
+    summary(){
+      if(frames || chats || events || skipped) stats(false)
       clear()
     }
   }

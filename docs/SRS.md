@@ -1,4 +1,4 @@
-# LivePlay • SRS dan blueprint v0.9.0-beta.3
+# LivePlay • SRS dan blueprint v0.9.0-beta.4
 Spesifikasi target. Lihat STATUS.md untuk cakupan yang sudah berjalan.
 
 ## Batas komponen
@@ -65,9 +65,11 @@ Mode simulator atau tikfinity, koneksi stopped, connecting, connected atau retry
 
 Event adapter mengikuti TIKFINITY.md. JOIN dan SHARE simulator diabaikan oleh warung. LIKE memperpanjang uap hingga 8 detik, FOLLOW mengaktifkan lampu 10 detik, GIFT final memicu hujan maksimal 10 detik. Dua cache per sesi menyimpan 4096 kunci event dan 4096 streak final terakhir. Satu sumber per sesi. Snapshot baru dikirim setelah event diterima. Belum ada agregasi like lintas event atau antrean tunggu terpisah.
 
-## Monitor terminal beta 2 · P06
+## Monitor terminal beta 4 · P05–P07
 
-Server mencetak sumber, status sesi dan koneksi Desktop, hasil pemrosesan komentar, serta ringkasan setiap 15 detik tanpa nama, isi chat atau ID. Maksimal 12 baris rincian per interval. Angka dihitung ulang pada pergantian sumber dan reset. Jumlah data mencakup semua frame dari Desktop, termasuk event selain chat. Koneksi Desktop tidak membuktikan siaran TikTok sudah terhubung. URL pribadi hanya dimunculkan lewat perintah link di terminal dan harus dirahasiakan.
+Server mencetak sumber, status sesi dan koneksi Desktop, hasil pemrosesan komentar, serta ringkasan per 15 detik bila ada frame, interaksi atau rincian yang dilewati. Log tampil tanpa nama, isi chat atau ID. Maksimal 12 baris rincian per interval. Angka dihitung ulang pada pergantian sumber dan reset. Jumlah data mencakup semua frame dari Desktop, termasuk event selain chat. Koneksi Desktop tidak membuktikan siaran TikTok sudah terhubung. URL pribadi muncul saat mulai di terminal interaktif dan melalui perintah link. Tautan memakai 30 byte acak dalam base64url agar muat dalam 80 kolom. Tampilkan pada baris terpisah dari URL game. Jangan cetak tautan pribadi jika stdin atau stdout dialihkan. Perintah bersih membersihkan layar dan meminta terminal menghapus riwayat gulir. Perintah status tidak mereset penghitung.
+
+Saat token tidak ada atau ditolak, dashboard menampilkan panel Sumber & pengaturan terkunci dengan cara memperoleh URL baru. Perubahan fragmen token pada tab terbuka mengganti akses dan memulai ulang pemeriksaan operator tanpa reset game. Gangguan jaringan dicoba ulang. Server membatasi petunjuk 401 untuk /api/operator menjadi satu kali per menit.
 
 ## Beta 3 · P05–P07 · aktivitas dan audio suasana
 

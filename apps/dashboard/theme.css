@@ -75,3 +75,7 @@ nav strong small{padding:4px 7px;font:700 11px/1.1 system-ui;letter-spacing:.2px
   .connection{max-width:106px}
   .connection b{flex:none}
 }
+.access h2{font-size:15px}
+.access em{color:#8b381b;background:#ffe4d1}
+.access kbd{padding:1px 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:#fff;color:var(--teal);font-weight:700}
+.access p{line-height:1.6;margin-top:8px}

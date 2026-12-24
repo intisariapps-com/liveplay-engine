@@ -55,6 +55,8 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
   })
   let expires = 0
   let requests = 0
+  let nextAccessHint=0
+  let accessReported=false
 
   app.addHook('onRequest',async (req, reply) => {
     const {origin, host, authorization} = req.headers
@@ -66,8 +68,15 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
     reply.header('Cache-Control','no-store')
     reply.header('X-Content-Type-Options','nosniff')
     if (req.method !== 'POST') return
-    if (authorization !== 'Bearer '+token) return reply.code(401).send({result:'unauthorized'})
     const now = performance.now()
+    if (authorization !== 'Bearer '+token) {
+      if(req.url==='/api/operator' && now>=nextAccessHint){
+        report?.('[Operator] Tautan ditolak. Ketik link lalu tekan Enter.')
+        nextAccessHint=now+60000
+        accessReported=false
+      }
+      return reply.code(401).send({result:'unauthorized'})
+    }
     if (now >= expires) {
       expires = now + 1000
       requests = 0
@@ -131,7 +140,11 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
     }
   }
 
-  app.post('/api/operator',async ()=>({result:'accepted',mode,connection,preset}))
+  app.post('/api/operator',async ()=>{
+    if(!accessReported) report?.('[Operator] Akses dashboard aktif')
+    accessReported=true
+    return {result:'accepted',mode,connection,preset}
+  })
   app.post<{Body:{mode?:string,preset?:unknown}}>('/api/config',async(req,reply)=>{
     const next=req.body
     if(!next || !isPreset(next.preset) || (next.mode!=='simulator' && next.mode!=='tikfinity'))
@@ -176,10 +189,7 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
     if(!log) return
     log.source(false)
     log.session('ready')
-    summary=setInterval(()=>{
-      const s=game.snapshot()
-      log.summary(s.status,s.state?.customers.length??0)
-    },15000).unref()
+    summary=setInterval(log.summary,15000).unref()
   })
   app.addHook('onClose',async ()=>{ clearInterval(summary); clearInterval(timer); bridge.stop(); game.destroy(); db.close() })
   return app

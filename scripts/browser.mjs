@@ -19,7 +19,20 @@ try {
   page.setDefaultTimeout(15000)
   const click=name=>{console.log(name);return page.getByRole('button',{name,exact:true}).click()}
   const game=page.frameLocator('iframe')
+  const settings=page.getByText('Sumber & pengaturan',{exact:false}).first()
+  const start=page.getByRole('button',{name:'Mulai',exact:true})
+  for(const suffix of ['', '#token=expired']){
+    await page.goto(origin+'/dashboard'+suffix)
+    await page.locator('.access').getByText(suffix?/kedaluwarsa/:/pribadi diperlukan/).waitFor()
+    await page.locator('.access kbd',{hasText:'link'}).waitFor()
+    await settings.waitFor()
+    assert.ok(await start.isDisabled())
+    assert.equal(page.url(),origin+'/dashboard')
+  }
   await page.goto(origin+'/dashboard#token='+token)
+  await settings.waitFor()
+  await page.locator('select[name=mode]').waitFor({state:'attached'})
+  console.log('OK pengaturan terkunci → tautan baru di tab yang sama')
   await click('Mulai')
   assert.equal(page.url(),origin+'/dashboard')
   await click('Kirim')
