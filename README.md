@@ -1,4 +1,4 @@
-# LivePlay Engine v0.1
+# LivePlay Engine v0.1.1
 Fondasi game interaktif TikTok LIVE lokal. Game pertama Warung Bakso Nusantara. Versi ini menjalankan simulasi komentar di terminal.
 
 ## Mulai
