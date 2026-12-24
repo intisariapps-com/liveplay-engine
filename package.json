@@ -1,1 +1,32 @@
-{"name":"liveplay","private":true,"type":"module","scripts":{"test":"node --test tests/*.test.ts","demo":"node apps/simulator/demo.ts","check":"tsc --noEmit"},"devDependencies":{"@types/node":"^24.19.5","typescript":"~5.9.3"}}
+{
+  "name": "liveplay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.ts",
+    "demo": "node apps/simulator/demo.ts",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "typescript": "~5.9.3"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@fastify/websocket": "^11.3.8",
+    "fastify": "^5.12.10",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
+  },
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24"
+  }
+}

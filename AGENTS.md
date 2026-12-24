@@ -9,3 +9,8 @@ Setiap serah terima harus memperbarui STATUS dengan bagian yang selesai, ID kebu
 Pemilik mengizinkan commit dan push rutin ke repo privat intisariapps-com/liveplay-engine. Segera setelah setiap perubahan proyek oleh agen, sekecil apa pun, termasuk dokumentasi, konfigurasi dan tes, tinjau diff, jalankan pemeriksaan yang relevan, commit berkas terkait dan push ke branch kerja di origin. Jangan menunggu akhir sesi atau milestone. Jangan sertakan rahasia atau perubahan pengguna yang tidak terkait.
 
 Setelah setiap push, cocokkan git rev-parse HEAD dengan git ls-remote origin pada branch tersebut. Periksa git status termasuk berkas baru sebelum serah terima. Laporkan branch dan hash terverifikasi. Jika gagal, perbaiki dan coba lagi tanpa force push. Jika tetap terblokir, jelaskan penyebab, hash dan perubahan yang masih lokal. Jangan menyatakan sinkron sebelum terverifikasi.
+
+## Multi-agent, TDD, CI dan UAT
+Koordinator menetapkan kontrak dan area berkas tiap agen. Jalankan tugas independen paralel di worktree dan branch feature/* terpisah. Tulis tes perilaku dahulu, amati kegagalan, implementasikan lalu uji ulang. Koordinator menggabungkan ke develop untuk uji integrasi. Jaga main untuk versi stabil. Periksa hasil CI di GitHub dan bedakan hasil lokal dari CI. Jika CI terblokir, tetap jalankan pemeriksaan lokal dan laporkan kendala.
+
+Lanjutkan fase yang dependensinya siap tanpa meminta izin rutin. Koordinator memperbarui STATUS saat serah terima. Sisakan UAT pengguna untuk kandidat rilis terintegrasi dengan daftar uji manual. Jangan menyatakan koneksi LIVE atau kompatibilitas Windows lulus tanpa bukti.
