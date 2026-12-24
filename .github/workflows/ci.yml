@@ -23,8 +23,8 @@ jobs:
       - run: pnpm check
       - run: pnpm test
       - run: pnpm demo
-      - run: pnpm run --if-present build
+      - run: pnpm run build
       - if: runner.os == 'Linux'
         run: |
           pnpm exec playwright install --with-deps chromium
-          pnpm run --if-present e2e
+          pnpm run e2e
