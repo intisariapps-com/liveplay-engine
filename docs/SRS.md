@@ -65,6 +65,10 @@ Mode simulator atau tikfinity, koneksi stopped, connecting, connected atau retry
 
 Event adapter mengikuti TIKFINITY.md. JOIN dan SHARE simulator diabaikan oleh warung. LIKE memperpanjang uap hingga 8 detik, FOLLOW mengaktifkan lampu 10 detik, GIFT final memicu hujan maksimal 10 detik. Dua cache per sesi menyimpan 4096 kunci event dan 4096 streak final terakhir. Satu sumber per sesi. Snapshot baru dikirim setelah event diterima. Belum ada agregasi like lintas event atau antrean tunggu terpisah.
 
+## S08 · Usulan setelah stabilisasi — belum aktif
+
+[Lampiran S08](SRS-ANTREAN.md) merinci batas sepuluh orang yang terlihat mengantre, reservasi empat bangku, perintah keluar, pengingat pemilik kedai dan animasi keluar otomatis. Dahulukan stabilitas beta dan validasi U01–U10. Uji bertahap di simulator sebelum LIVE, mulai dari antrean dan teks. TTS bersifat opsional. Durasi usulan perlu diuji terhadap laju pelayanan. Kontrak beta saat ini tetap berlaku.
+
 ## S07 · Tugas terakhir setelah fase 9 — ditunda
 
 [Lampiran GDD tentang hiburan penonton](GDD-BACKLOG.md) menyimpan usulan antrean virtual, menu, emote, progres pemain, interaksi sosial, acara komunitas, mini-game dan perubahan dunia. Setelah fase 9, tinjau manfaat dan kompleksitasnya berdasarkan hasil UAT. Catat keputusan untuk mengarsipkan atau memisahkan satu ide menjadi tugas baru. Tidak ada perubahan kontrak beta, syarat UAT atau jadwal rilis. Agen tidak menjalankan implementasi lampiran ini secara otomatis.

@@ -17,6 +17,11 @@ Linux Node 24, pnpm 11.25.0. TypeScript lulus. node --test tests/*.test.ts lulus
 
 Berikutnya jalankan U01–U10. Catat hasil dan kendala versi Desktop dengan data anonim. Utamakan perbaikan kegagalan isolasi, render, antrean atau skor sebelum rilis stabil. Tinjau pemulihan crash, lisensi distribusi dan kebijakan platform. Jangan mengubah mode bawaan menjadi LIVE. Perubahan harus diuji, di-commit, di-push dan diverifikasi sesuai AGENTS.md.
 
+## Setelah stabilisasi · S08 belum aktif
+
+- [ ] Prioritas tetap U01–U10 serta perbaikan masalah kritis beta. Setelah stabil, tinjau [S08 antrean dan bangku](SRS-ANTREAN.md) dan uji dahulu apakah 10 posisi antre terlihat tanpa mengganggu empat bangku. Lanjutkan ke perintah keluar dan batas waktu sebelum menguji suara.
+- Hanya docs/SRS.md, docs/SRS-ANTREAN.md dan docs/STATUS.md berubah. Verifikasi mencakup referensi berkas, urutan prioritas, angka waktu dan git diff --check. Belum ada perubahan runtime atau pengujian LIVE untuk S08. Tinjauan S07 tetap terakhir.
+
 ## Tugas terakhir · S07 ditunda
 
 - [ ] Setelah fase 9, tinjau [ide hiburan penonton](GDD-BACKLOG.md) sesuai [SRS](SRS.md). Pemilik menunda usulan karena kompleksitasnya. UAT U01–U10 tetap menjadi langkah berikutnya. Jangan otomatis mengimplementasikan ide atau menjadikannya penghalang rilis.
