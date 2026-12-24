@@ -1,0 +1,90 @@
+import { useEffect, useState } from 'react'
+import { readConfig, type Configuration, type Operator } from './config.ts'
+
+type Request = (path:string,body:unknown)=>Promise<Response>
+export function useOperator(request:Request, enabled:boolean){
+  const [operator,set] = useState<Operator>()
+  const [issue,error] = useState('')
+  const [saving,save] = useState(false)
+  useEffect(()=>{
+    if (!enabled || saving) return
+    let active = true
+    async function poll() {
+      try {
+        const response = await request('operator',{})
+        if (!response.ok) throw Error()
+        const state = await response.json()
+        if (active) {set(state);error('')}
+      } catch {
+        if (active) error('Status operator belum tersedia. Periksa tautan dashboard dari terminal.')
+      }
+    }
+    void poll()
+    const timer = setInterval(poll,3000)
+    return ()=>{active=false;clearInterval(timer)}
+  },[request,enabled,saving])
+  async function apply(config:Configuration) {
+    save(true)
+    try {
+      const response = await request('config',config)
+      if (response.status === 409) return 'Reset sesi dahulu.'
+      if (!response.ok || (await response.json()).result !== 'accepted') return 'Pengaturan ditolak.'
+      set({...config,connection:config.mode==='tikfinity'?'connecting':'stopped'})
+      return 'Tersimpan'
+    } catch {
+      return 'Pengaturan gagal disimpan.'
+    } finally {
+      save(false)
+    }
+  }
+  return {operator,issue,saving,apply}
+}
+
+export function Settings({operator,disabled,apply}:{
+  operator:Operator, disabled:boolean, apply:(data:Configuration)=>Promise<string>
+}) {
+  const [info,notify] = useState('')
+  const [draft,select] = useState(operator.mode)
+  const {preset} = operator
+  return <details className="settings panel">
+    <summary>Sumber &amp; pengaturan</summary>
+    {disabled && <p>Pengaturan dapat diubah saat sesi siap.</p>}
+    <form onChange={()=>notify('')} onSubmit={async e=>{
+      e.preventDefault()
+      if (disabled) return
+      const data = readConfig(new FormData(e.currentTarget))
+      notify(data ? await apply(data) : 'Periksa data pengaturan.')
+    }}>
+      <fieldset disabled={disabled}>
+        <label>Sumber interaksi
+          <select name="mode" value={draft} onChange={e=>select(e.target.value as Operator['mode'])}>
+            <option value="simulator">Simulator lokal</option>
+            <option value="tikfinity">TikFinity (eksperimental)</option>
+          </select>
+        </label>
+        <label>Kualitas tampilan
+          <select name="quality" defaultValue={preset.quality}>
+            <option value="low">Rendah</option>
+            <option value="medium">Sedang</option>
+            <option value="high">Tinggi</option>
+          </select>
+        </label>
+        <label>Batas pelanggan
+          <input name="limit" type="number" required min="1" max="30" defaultValue={preset.limit}/>
+        </label>
+        <label>Jeda pesanan (detik)
+          <input name="cooldown" type="number" required min="0" max="120" defaultValue={preset.cooldown}/>
+        </label>
+        <label>Kata diblokir
+          <input name="blocked" placeholder="Pisahkan dengan koma" maxLength={500} defaultValue={preset.blocked}/>
+        </label>
+        <label>ID hadiah
+          <input name="giftId" placeholder="Kosong untuk semua" maxLength={64} defaultValue={preset.giftId}/>
+        </label>
+        {draft==='tikfinity' && <p>TikFinity eksperimental. Menyimpan pilihan ini akan menggunakan sumber lokal TikFinity dan menonaktifkan simulasi.</p>}
+        <button className="send">Simpan pengaturan</button>
+      </fieldset>
+      <span role="status">{info}</span>
+    </form>
+  </details>
+}

@@ -57,3 +57,10 @@ iframe{width:100%;display:block;border:0;border-radius:12px;aspect-ratio:9/16;ba
 .tools a:hover,.tools button:enabled:hover{background:#ffffff22}
 @media(max-width:950px){.quick{grid-template-columns:repeat(2,1fr)}.fields{grid-template-columns:1fr 1fr}.fields button{grid-column:span 2}.session button{min-width:0;padding:0 10px}}
 @media(max-width:800px){main{grid-template-columns:100%;width:min(560px,94%);padding:16px 0}.kicker{margin-top:0}h1{margin-bottom:14px}aside{width:min(390px,100%);justify-self:center;grid-row:2}.session,.panel,aside{padding:13px}.panel{margin-top:11px}.fields{margin:10px 0}.quick{padding-top:10px;gap:6px}.quick button{height:41px}.connection{font-size:11px}nav strong{font-size:20px}nav{height:56px}.session{gap:5px}.session span{font-size:13px}.session button{gap:4px;font-size:13px}.session svg{width:14px}}
+.settings.panel{padding:14px 20px}
+summary{font-size:14px;font-weight:700;cursor:pointer}
+.settings fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 4px}
+.settings button,.settings p{grid-column:1/-1}
+.settings select{display:block;margin-top:7px;width:100%;height:44px;font:inherit;background:white;border:1px solid var(--line);color:var(--teal);padding:0 11px;border-radius:11px}
+.settings span{font-size:13px;color:#94401c}
+@media(max-width:480px){.settings fieldset{grid-template-columns:1fr}}
