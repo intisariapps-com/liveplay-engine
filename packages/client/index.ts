@@ -1,0 +1,45 @@
+import type {SessionSnapshot} from '../game-sdk/index.ts'
+
+export type State = {
+  customers: {source:string,id:string,username:string,phase:string,seat:number|null}[]
+  scores: {id:string,username:string,points:number}[]
+  effects: {steam:number,lamp:number,rain:number}
+}
+export type Snapshot = SessionSnapshot<State>
+type Cursor = Pick<Snapshot,'sessionId'|'seq'>
+export function acceptSnapshot(last:Cursor|undefined, next:Cursor) {
+  return !last || last.sessionId !== next.sessionId || next.seq > last.seq
+}
+
+// Only one connection is active. WebSocket preserves order across a session reset.
+export function subscribe(onSnapshot:(s:Snapshot)=>void, onConnected:(online:boolean)=>void) {
+  let socket:WebSocket
+  let retry:number|undefined
+  let stopped = false
+  let delay = 300
+  function connect() {
+    socket = new WebSocket(new URL('/ws',location.href.replace(/^http/,'ws')))
+    let previous:Cursor|undefined
+    socket.onmessage = ({data}) => {
+      if (stopped) return
+      const next:Snapshot = JSON.parse(data)
+      if (next.version !== 1 || !acceptSnapshot(previous,next)) return
+      if (!previous) onConnected(true)
+      previous = next
+      delay = 300
+      onSnapshot(next)
+    }
+    socket.onclose = () => {
+      if (stopped) return
+      onConnected(false)
+      retry = window.setTimeout(connect,delay)
+      delay = Math.min(5000,delay*2)
+    }
+  }
+  connect()
+  return () => {
+    stopped = true
+    window.clearTimeout(retry)
+    socket.close()
+  }
+}
