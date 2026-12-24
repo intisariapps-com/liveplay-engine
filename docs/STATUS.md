@@ -1,6 +1,6 @@
 # LivePlay v0.9.0-beta.3 • Serah terima
 
-Kandidat uji lokal Windows x64 di develop. Main tetap pada rilis stabil sebelumnya selama proses UAT. Mulai dari README.md, AGENTS.md dan MANUAL_TESTING.md. Versi ini belum divalidasi untuk siaran publik.
+Kandidat uji Windows x64 berada di main. Riwayat develop dan tujuh branch fitur sampai 5105040 digabungkan tanpa mengubah kode Beta 3. Gunakan main untuk melanjutkan UAT. Mulai dari README.md, AGENTS.md dan MANUAL_TESTING.md. Versi ini belum divalidasi untuk siaran publik.
 
 | Tahap | Bukti dan batasan |
 |---|---|
