@@ -7,7 +7,7 @@ Kandidat uji lokal Windows x64 di develop. Main tetap pada rilis stabil sebelumn
 | 0–1B | packages/core, game-sdk dan apps/server. Lifecycle, server loopback, REST serta sinkronisasi dua klien dan reconnect teruji. |
 | 2–4 · P01–04 | Simulator React, Three.js, empat meja, skor per sesi, efek sementara. Satu loket dan maksimal 30 pelanggan aktif. Lihat PERFORMANCE.md untuk batas kapasitas. |
 | 5 · P05, P07 sebagian | Dashboard, preset SQLite, filter substring, pemetaan satu gift dan kualitas. Tanpa TTS, inventori atau histori. |
-| 6 · P06 sebagian | TikFinity opsional dengan koneksi ulang. Tes fixture dan WebSocket tiruan sampai overlay. Belum diuji pada Desktop asli. |
+| 6 · P06 sebagian | TikFinity opsional dengan koneksi ulang. Tes fixture dan WebSocket tiruan sampai overlay. Pengguna mengonfirmasi pesanan bakso pada mode TikFinity di Windows. U08 masih sebagian. |
 | 7 | Uji beban REST/WS selama 60 detik per skenario dan uji Chromium. Perlu sesi 60 menit di PC target dengan LIVE Studio. |
 | 8 | Paket portabel x64 dengan Node 24 dan launcher. Tanpa installer atau tanda tangan. Verifikasi artefak dari CI commit yang diuji. |
 | 9 · P08 | Ditunda hingga validasi beta game pertama. Belum ada katalog atau game kedua. |
@@ -19,9 +19,10 @@ Berikutnya jalankan U01–U10. Catat hasil dan kendala versi Desktop dengan data
 
 ## Diagnostik UAT · P06
 
-- Beta 2 menambahkan monitor ke terminal utama di apps/server/monitor.ts dan apps/server/cli.ts. Ketik link lalu Enter hanya untuk URL pribadi. Uji tests/tikfinity.test.ts memeriksa koneksi tiruan dan hasil chat anonim. tests/monitor.test.ts memeriksa pembatasan rincian. TypeScript, build dan 26 tes lokal lulus. Verifikasi CI untuk commit terbaru. Langkah berikutnya masih U08 dengan TikFinity Desktop nyata.
+- Beta 2 menambahkan monitor ke terminal utama di apps/server/monitor.ts dan apps/server/cli.ts. Ketik link lalu Enter hanya untuk URL pribadi. Uji tests/tikfinity.test.ts memeriksa koneksi tiruan dan hasil chat anonim. tests/monitor.test.ts memeriksa pembatasan rincian. TypeScript, build dan 26 tes lokal lulus. Verifikasi CI untuk commit terbaru. Lanjutkan U08 dengan uji duplikasi dan sambung ulang.
 
-- Warung tampil di OBS tetapi komentar belum memunculkan pelanggan di PC pengguna. Ikuti [diagnosis lokal](TIKFINITY.md). scripts/diagnostic.ts dan Cek LivePlay.cmd memantau dua socket loopback selama 30 detik. node --test tests/diagnostic.test.ts dan tsc --noEmit lulus. Selanjutnya cocokkan ringkasan pengguna dengan status mode dan sesi. Penyebab pada PC pengguna belum dikonfirmasi.
+- **U08 · Pesanan berhasil.** Pengguna melaporkan komentar `bakso` berhasil. Dashboard menunjukkan TikFinity terhubung, sesi berjalan dan satu pelanggan duduk di pratinjau. Versi aplikasi yang dipakai dan penyebab kegagalan awal belum diketahui. Jika masalah muncul kembali, ikuti [diagnosis lokal](TIKFINITY.md).
+- Selanjutnya kirim pesanan ulang saat pemain masih aktif, lalu sekali lagi setelah keluar. Harapkan satu pelanggan aktif dan satu poin per pesanan selesai. Uji putus-sambung saat aman. Like, follow, gift dan stabilitas jangka panjang belum terkonfirmasi. Pembaruan dokumentasi saja, diperiksa dengan git diff --check.
 
 ## Setelah stabilisasi · S08 belum aktif
 
