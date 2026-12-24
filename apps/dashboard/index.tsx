@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { subscribe, type Snapshot } from '../../packages/client/index.ts'
 import { simulate, burst } from './simulator.ts'
+import {Settings,useOperator} from './settings.tsx'
 import './theme.css'
 
 const incoming = new URLSearchParams(location.hash.slice(1)).get('token')
@@ -33,12 +34,16 @@ function Icon({path}:{path:string}) {
     strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d={path}/></svg>
 }
 
+function request(path:string,body:unknown) {
+  return fetch('/api/'+path, {
+    method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer '+token},
+    body:JSON.stringify(body), signal:AbortSignal.timeout(path==='operator'?2800:5000)
+  })
+}
+
 async function post(path:string, body:unknown) {
   try {
-    const response = await fetch('/api/'+path, {
-      method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer '+token},
-      body:JSON.stringify(body), signal:AbortSignal.timeout(5000)
-    })
+    const response = await request(path,body)
     if (response.status === 429) return 'rate'
     if ([401,403].includes(response.status)) return 'denied'
     const {result} = await response.json()
@@ -66,7 +71,9 @@ function Dashboard(){
   },[copyLabel])
   const status = session?.status ?? 'ready'
   const [action,title] = controls[status]
-  const unavailable = !connected || !session || !token || busy || status === 'destroyed'
+  const {operator,issue,saving,apply} = useOperator(request,!!token)
+  const simulator = operator?.mode==='simulator' && !issue
+  const unavailable = saving || !connected || !session || !token || busy || status === 'destroyed'
   const empty = !name.trim()
   const customers = session?.state?.customers ?? []
   const scores = session?.state?.scores ?? []
@@ -80,7 +87,7 @@ function Dashboard(){
   }
 
   async function send(events:ReturnType<typeof simulate>[]) {
-    if (unavailable || status !== 'running') return
+    if (!simulator || unavailable || status !== 'running') return
     lock(true)
     const replies = await Promise.all(events.map(event=>post('simulate',{sessionId:session.sessionId,event})))
     const count = replies.filter(x=>x==='accepted').length
@@ -96,7 +103,11 @@ function Dashboard(){
     </nav></header>
     <main>
       <article>
-        <div className="kicker">SIMULATOR LOKAL</div>
+        <div className="kicker">{
+          operator?.mode==='tikfinity' ? 'TIKFINITY · '+({
+            connecting:'Menghubungkan',connected:'Terhubung',retrying:'Mencoba kembali',stopped:'Terhenti'
+          })[operator.connection] : 'SIMULATOR LOKAL'
+        }</div>
         <h1>Warung Bakso Nusantara</h1>
         {!token && <p role="alert">Buka tautan dashboard lengkap dari terminal untuk mengaktifkan kontrol.</p>}
         <section className="session">
@@ -111,10 +122,12 @@ function Dashboard(){
           </>}
         </section>
         {confirming && <p role="alert">Reset menghapus antrean dan skor sesi ini.</p>}
+        {issue && <p role="alert">{issue}</p>}
+        {operator && <Settings operator={operator} disabled={unavailable || status!=='ready' || !!issue} apply={apply}/>}
         <section className="panel">
           <div className="row"><h2>Interaksi penonton</h2><output>{feedback}</output></div>
           <form onSubmit={e=>{e.preventDefault(); void send([simulate('COMMENT',name,message)])}}>
-            <fieldset disabled={unavailable || status!=='running'}>
+            <fieldset disabled={!simulator || unavailable || status!=='running'}>
               <div className="fields">
                 <label>Nama penonton<input maxLength={64} value={name} onChange={e=>rename(e.target.value)} required/></label>
                 <label>Komentar<input maxLength={280} value={message} onChange={e=>write(e.target.value)} required/></label>
@@ -130,7 +143,7 @@ function Dashboard(){
         <section className="panel">
           <div className="row"><h2>Pelanggan aktif</h2><em>{customers.length}</em></div>
           {customers.length ? <div className="people">{customers.map(c=><span key={c.id}>{c.username}</span>)}</div> :
-            <p>{status==='ready'?'Mulai sesi, lalu kirim komentar “bakso 1”.':'Belum ada pesanan aktif.'}</p>}
+            <p>{simulator && status==='ready'?'Mulai sesi, lalu kirim komentar “bakso 1”.':'Belum ada pesanan aktif.'}</p>}
           {scores.length>0 && <div className="ranking"><h3>Skor tertinggi</h3>{scores.slice(0,3).map((s,i)=>
             <div className="row" key={s.id}><span>{i+1}. {s.username}</span><strong>{s.points} poin</strong></div>)}</div>}
         </section>

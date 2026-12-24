@@ -1,0 +1,21 @@
+export type Configuration = {
+  mode:'simulator'|'tikfinity'
+  preset:{limit:number,cooldown:number,quality:'low'|'medium'|'high',blocked:string,giftId:string}
+}
+export type Operator = Configuration & {connection:'connected'|'connecting'|'retrying'|'stopped'}
+
+export function readConfig(data:FormData): Configuration|null {
+  const field = (key:string)=>String(data.get(key) ?? '').trim()
+  const mode = field('mode')
+  const quality = field('quality')
+  const limit = Number(field('limit'))
+  const cooldown = Number(field('cooldown'))
+  const blocked = field('blocked')
+  const giftId = field('giftId')
+  if (mode!=='simulator' && mode!=='tikfinity') return null
+  if (quality!=='low' && quality!=='medium' && quality!=='high') return null
+  if (!Number.isInteger(limit) || limit<1 || limit>30) return null
+  if (!field('cooldown') || !Number.isInteger(cooldown) || cooldown<0 || cooldown>120) return null
+  if (blocked.length>500 || giftId.length>64) return null
+  return {mode,preset:{limit,cooldown,quality,blocked,giftId}}
+}
