@@ -57,3 +57,54 @@ test('opt-in loopback socket reconnects and stop cancels any retry',{timeout:500
   assert.deepEqual(events,['42','42'])
   assert.deepEqual(states,['connecting','connected','retrying','connecting','connected','retrying','stopped'])
 })
+
+import {buildServer} from '../apps/server/index.ts'
+import {defaults} from '../games/warung-bakso/preset.ts'
+
+test('bridge → server → overlay discards pre-reset connections and duplicate orders',{timeout:10000},async t=>{
+  const upstream=Fastify()
+  upstream.register(websocket)
+  let count=0
+  upstream.register(async routes=>{
+    routes.get('/',{websocket:true},()=>{ count++ })
+  })
+  const url=await upstream.listen({host:'127.0.0.1',port:0})
+  const server=buildServer({token:'test',clock:false,tikPort:Number(new URL(url).port)})
+  const origin=await server.listen({host:'127.0.0.1',port:0})
+  const overlay=new WebSocket(origin.replace('http','ws')+'/ws')
+  const received:string[]=[]
+  overlay.onmessage=e=>received.push(e.data)
+  t.after(async()=>{overlay.close();await server.close();await upstream.close()})
+  async function post(route:string,body:unknown={}){
+    const res=await fetch(origin+'/api/'+route,{method:'POST',body:JSON.stringify(body),
+      headers:{authorization:'Bearer test','content-type':'application/json'}})
+    assert.equal(res.status,200)
+  }
+  async function until(check:()=>boolean){
+    for(let i=0;i<350;i++){
+      if(check()) return
+      await wait(10)
+    }
+    assert.fail('Timed out waiting for test socket')
+  }
+  await until(()=>received.length>0)
+  await post('config',{mode:'tikfinity',preset:defaults})
+  await until(()=>count===1)
+  await post('session/start')
+  for(const client of upstream.websocketServer.clients){
+    client.send(JSON.stringify(chat))
+    client.send(JSON.stringify(chat))
+    client.send(JSON.stringify({event:'follow',data:{...base,msgId:'43'}}))
+  }
+  await until(()=>received.some(s=>s.includes('"lamp":10000')))
+  const last=JSON.parse(received.at(-1)!)
+  assert.equal(last.seq,3)
+  assert.equal(last.state.customers.length,1)
+  assert.equal(last.state.customers[0].username,'Adi')
+  await post('session/reset')
+  await until(()=>count===2)
+  await until(()=>JSON.parse(received.at(-1)!).status==='ready')
+  assert.deepEqual(JSON.parse(received.at(-1)!).state.customers,[])
+  await post('config',{mode:'simulator',preset:defaults})
+  await until(()=>upstream.websocketServer.clients.size===0)
+})

@@ -110,6 +110,7 @@ export function buildServer({database=':memory:',tikPort,token, clock = true, re
       if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)
           || Object.keys(req.body).length) return reply.code(400).send({result:'invalid'})
       if (!game[action]()) return reply.code(409).send({result:game.snapshot().status})
+      if (action==='reset' && mode==='tikfinity') { bridge.stop(); bridge.start() }
       broadcast()
       return {result:'accepted'}
     })
