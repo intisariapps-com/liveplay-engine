@@ -1,4 +1,4 @@
-# LivePlay Engine v0.9.0-beta.1.1
+# LivePlay Engine v0.9.0-beta.1
 Fondasi game interaktif TikTok LIVE lokal. Game pertama Warung Bakso Nusantara. Dashboard React mengendalikan simulator, warung Three.js dan adaptor TikFinity Desktop eksperimental.
 
 ## Mulai
@@ -19,7 +19,7 @@ Demo juga bisa dijalankan langsung dengan Node 24 tanpa instalasi dependensi.
     node apps/simulator/demo.ts
 
 ## Pindah ke model AI lain
-Berikan seluruh folder proyek versi terbaru. Untuk model yang hanya menerima teks, kirim AGENTS.md, ketiga berkas docs, lalu kode dan tes terkait. Gunakan pesan berikut.
+Berikan seluruh folder proyek versi terbaru. Untuk model yang hanya menerima teks, kirim AGENTS.md, PRD.md, SRS.md, STATUS.md dan panduan terkait di docs, lalu kode dan tes terkait. Gunakan pesan berikut.
 
 > Lanjutkan LivePlay Engine. Baca AGENTS.md dan dokumen yang dirujuk. Periksa kondisi kode serta hasil tes. Kerjakan tugas berikutnya di docs/STATUS.md sampai syarat lulusnya terpenuhi. Perbarui dokumentasi dan laporkan bukti pengujian serta pekerjaan tersisa dalam bahasa Indonesia.
 
