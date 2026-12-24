@@ -20,3 +20,6 @@ Bukti di Linux dengan Node 24.22.3 dan pnpm 11.25.0 — pnpm check lulus, pnpm t
 - Disepakati — fondasi lintas game, Warung Bakso 3D dahulu, Windows lokal, modular monolith, SDK, simulator dan satu dashboard. Mengurangi kebutuhan infrastruktur dan memungkinkan uji tanpa LIVE.
 - Sementara — nama LivePlay, batas 30, cache 4096, perintah bakso 1 berarti satu pesanan. Node test runner dipakai untuk tes awal karena tersedia di Node 24. Vitest dapat ditambahkan saat UI hadir. Satu package root sampai modul perlu build terpisah.
 - Terbuka — spesifikasi PC, versi dan kontrak TikFinity, akses LIVE Studio, lisensi aset, durasi retensi dan aturan poin. Jangan menganggap integrasi sudah tersedia.
+
+## Alur Git
+Commit awal a0e758e memuat fondasi v0.1. Ikuti AGENTS.md untuk commit, push dan verifikasi setiap perubahan agar pekerjaan tidak tertinggal di cloud. Langkah produk berikutnya tetap 1A.
