@@ -1,0 +1,176 @@
+import * as T from 'three'
+import {subscribe,type Snapshot} from '../../packages/client/index.ts'
+import {actor,market,meal} from './art.ts'
+import {position,tables} from './layout.ts'
+import './style.css'
+
+const stage=document.getElementById('root')!
+stage.innerHTML='<div id="score"></div><div id="call">Ketik <b>BAKSO</b> untuk main!</div>'
+const score=document.getElementById('score')!
+score.textContent="★   WARUNG NUSANTARA   ★"
+const scene=new T.Scene()
+const view=new T.OrthographicCamera(-5,5,80/9,-80/9,.1,90)
+view.position.set(3.9,17.8,28)
+view.lookAt(0,0,1.4)
+view.updateMatrixWorld()
+const screen=new T.WebGLRenderer({alpha:true,antialias:true})
+stage.prepend(screen.domElement)
+new ResizeObserver(()=>{
+  const scale=Math.min(1080/stage.clientWidth,devicePixelRatio*1.5)
+  screen.setSize(Math.max(1,stage.clientWidth*scale),Math.max(1,stage.clientHeight*scale),false)
+}).observe(stage)
+const sun=new T.DirectionalLight(0xffeedb,1.86)
+sun.position.set(-7,10,4)
+scene.add(sun,new T.HemisphereLight(0xfffaff,0xffdac3,1.94),market())
+const chef=actor(-1)
+chef.position.set(-.56,.72,-2.46)
+chef.scale.setScalar(1.03)
+scene.add(chef)
+const canvas=document.createElement('canvas')
+canvas.width=1024
+canvas.height=256
+const ctx=canvas.getContext('2d')!
+ctx.textAlign='center'
+ctx.fillStyle='#fff8da'
+ctx.font='1000 108px sans-serif'
+ctx.fillText('WARUNG BAKSO',512,122,996)
+ctx.fillStyle='#ffdd71'
+ctx.font='bold 83px sans-serif'
+ctx.fillText('N U S A N T A R A',512,218)
+const board=new T.Mesh(new T.PlaneGeometry(4.97,1.19),new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas),transparent:true}))
+board.material.map!.colorSpace=T.SRGBColorSpace
+board.position.set(0,5.33,-2.325)
+scene.add(board)
+const food=meal()
+const meals=tables.map(([x,z])=>{
+  const m=food.clone()
+  scene.add(m)
+  m.position.set(x,1,z+.37)
+  return m
+})
+const light=new T.MeshBasicMaterial({color:0xffb234})
+const bulb=new T.Mesh(new T.SphereGeometry(.19,8,6),light)
+for(const sign of [-1,1]){
+  const l=bulb.clone()
+  scene.add(l)
+  l.position.set(sign*2.96,3.26,-1.49)
+}
+const puff=new T.Mesh(new T.IcosahedronGeometry(.13,1),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.64}))
+const steam=Array.from({length:16},()=>puff.clone())
+const meat=new T.Mesh(new T.IcosahedronGeometry(.17,1),new T.MeshLambertMaterial({color:0xcb7846}))
+const rain=Array.from({length:34},()=>meat.clone())
+scene.add(...rain,...steam)
+
+const shoe=new T.Mesh(new T.SphereGeometry(.145,7,5),new T.MeshLambertMaterial({color:0x3e2631}))
+const shade=new T.Mesh(new T.CircleGeometry(.57,16),new T.MeshBasicMaterial({color:0x681a1a,transparent:true,opacity:.19}))
+shade.rotation.x=-Math.PI/2
+const costumes=Array.from({length:5},(_,i)=>actor(i))
+function visitor(index:number){
+  const group=new T.Group(), body=costumes[index%5].clone()
+  const feet=[shoe.clone(),shoe.clone()]
+  const shadow=shade.clone()
+  shadow.position.y=.05
+  const bowl=food.clone()
+  bowl.position.set(0,.54,.5)
+  const label=document.createElement('div')
+  label.className='label'
+  stage.append(label)
+  group.add(body,...feet,shadow,bowl)
+  scene.add(group)
+  return {label,group,body,feet,bowl,target:new T.Vector3(),phase:'',walking:false,velocity:0}
+}
+const visitors=new Map<string,ReturnType<typeof visitor>>()
+let session='',running=false,online=false,raining=false,steaming=false
+let scores=''
+function refresh(s:Snapshot){
+  running=s.status==='running'
+  const state=s.state
+  const people=state?.customers??[]
+  const active=new Set(people.map(p=>p.id))
+  for(const [id,v] of visitors){
+    if(session!==s.sessionId||!active.has(id)){
+      scene.remove(v.group)
+      v.label.remove()
+      visitors.delete(id)
+    }
+  }
+  let queue=0
+  for(const p of people){
+    const [x,z]=position(p.phase,p.seat,queue)
+    if(['WAITING','SPAWN','WALK_TO_QUEUE'].includes(p.phase)) queue++
+    let v=visitors.get(p.id)
+    if(!v){
+      v=visitor([...p.username].reduce((a,c)=>a+c.charCodeAt(0),0))
+      v.label.textContent=p.username
+      visitors.set(p.id,v)
+      v.group.position.set(x,0,z)
+    }
+    const y=p.phase==='EATING'?.39:0
+    if(!v.target.equals(new T.Vector3(x,y,z))){
+      v.target.set(x,y,z)
+      const duration=p.phase.startsWith('WALK')||p.phase==='LEAVING'?1.83:.55
+      v.velocity=v.group.position.distanceTo(v.target)/duration
+    }
+    v.phase=p.phase
+    v.bowl.visible=p.phase==='WALK_TO_SEAT'||p.phase==='RECEIVING'
+  }
+  session=s.sessionId
+  meals.forEach((m,i)=>m.visible=people.some(p=>p.phase==='EATING'&&p.seat===i))
+  steaming=!!state?.effects.steam
+  raining=!!state?.effects.rain
+  light.color.set(state?.effects.lamp?0xffffcf:0xe78033)
+  bulb.material.color.multiplyScalar(state?.effects.lamp?3:1)
+  const text=state?.scores.slice(0,3).map((p,i)=>(i+1)+'. '+p.username.slice(0,10)+'  '+p.points).join('   •   ')||'★   WARUNG NUSANTARA   ★'
+  if(text!==scores){
+    score.textContent=text
+    scores=text
+  }
+}
+const stop=subscribe(refresh,active=>online=active)
+let previous=0,time=0
+function frame(now:number){
+  const dt=Math.min(.15,(now-previous)/1000)
+  if(dt<.031) return
+  previous=now
+  const advance=running&&online?dt:0
+  time+=advance
+  chef.rotation.y=.28*Math.sin(time*2)
+  chef.position.y=.72+.044*Math.sin(time*4)
+  steam.forEach((m,i)=>{
+    m.visible=steaming||i<3
+    const h=(time*.72+i*.217)%1
+    m.position.set(1.86+.24*Math.sin(time+i*5),2.1+h*(steaming?2:.88),-2.14+h)
+    m.scale.setScalar((1-h)*(steaming?2:1))
+  })
+  rain.forEach((m,i)=>{
+    m.visible=raining
+    m.position.set((i*7.33)%9-4.5,14-((time*7+i*3.78)%14),i%8)
+  })
+  for(const v of visitors.values()){
+    const {group,target,body,feet,label}=v
+    const diff=target.clone().sub(group.position)
+    const dist=diff.length()
+    v.walking=dist>.01
+    if(v.walking){
+      group.position.addScaledVector(diff,Math.min(1,v.velocity*advance/dist))
+      group.rotation.y=Math.atan2(diff.x,diff.z)
+    }else group.rotation.y=v.phase==='EATING'?Math.PI-.48:Math.PI
+    const stride=v.walking?Math.sin(time*13):0
+    body.position.y=Math.abs(stride)*.09
+    body.rotation.x=v.phase==='EATING'?.13+.12*Math.sin(time*6):0
+    feet.forEach((f,i)=>f.position.set(i?.164:-.164,.19,.03+(i?1:-1)*stride*.2))
+    const p=group.position.clone()
+    p.y+=2.2
+    p.project(view)
+    label.style.left=(p.x+1)*50+'%'
+    label.style.top=(1-p.y)*50+'%'
+  }
+  screen.render(scene,view)
+}
+screen.setAnimationLoop(frame)
+window.addEventListener('pagehide',e=>{
+  if(e.persisted)return
+  stop()
+  screen.setAnimationLoop(null)
+  screen.dispose()
+})
