@@ -1,3 +1,4 @@
+import {validMix,defaultMix,scenes} from '../../games/warung-bakso/ambience.ts'
 import {monitor} from './monitor.ts'
 import {createTikFinity,type TikStatus} from '../../packages/connectors/tikfinity/index.ts'
 import {isPreset,defaults} from '../../games/warung-bakso/preset.ts'
@@ -27,13 +28,18 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
   const row=db.prepare('SELECT config FROM presets WHERE game=?').get('warung-bakso/v1')
   const config:unknown=row ? JSON.parse(String(row.config)) : defaults
   let preset=isPreset(config)?config:defaults
+  const stored=db.prepare('SELECT config FROM presets WHERE game=?').get('warung-bakso/audio-v1')
+  const audio:unknown=stored?JSON.parse(String(stored.config)):defaultMix
+  let mix=validMix(audio)?audio:defaultMix
   const log=report ? monitor(report) : undefined
+  app.decorate('printStatus',()=>log?.status())
   let reason:string|undefined
-  const game=createSession({gameId:'warung-bakso',create:()=>restaurant(preset,value=>{reason=value})})
+  const game=createSession({gameId:'warung-bakso',create:()=>restaurant(preset,value=>{reason=value},mix)})
   function dispatch(event:unknown,id:string){
     reason=undefined
     const result=game.dispatch(event,id)
     if((event as {type?:unknown})?.type==='COMMENT') log?.comment(reason??result)
+    else log?.event(event,reason??result)
     if(result==='accepted') broadcast()
     return result
   }
@@ -76,6 +82,18 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
     root:fileURLToPath(new URL('../../dist/', import.meta.url)),
     serve:false
   })
+  const audioRoot=fileURLToPath(new URL('../../assets/ambience/',import.meta.url))
+  for(const scene of scenes){
+    app.get('/'+scene+'.mp3',async(req,reply)=>reply.sendFile(scene+'.mp3',audioRoot))
+  }
+  app.post('/api/ambience',async (req,reply)=>{
+    if(!validMix(req.body)) return reply.code(400).send({result:'invalid'})
+    db.prepare('INSERT OR REPLACE INTO presets VALUES(?,?)').run('warung-bakso/audio-v1',JSON.stringify(req.body))
+    mix=req.body
+    game.configure(mix)
+    broadcast()
+    return {result:'accepted'}
+  })
   app.get('/health',async ()=>({result:'ok'}))
   app.get('/',async (req,reply)=>reply.redirect('/dashboard'))
   for (const page of ['dashboard','game']) {
@@ -88,13 +106,25 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
   app.register(websocket,{options:{maxPayload:1024}})
   app.register(async routes=>{
     routes.get('/ws',{websocket:true},socket=>{
+      log?.viewer(true)
+      socket.once('close',()=>log?.viewer(false))
       socket.on('message',()=>socket.close(1008,'Read only'))
       socket.send(JSON.stringify(game.snapshot()))
     })
   })
 
+  let lastSound=''
   function broadcast() {
-    const data = JSON.stringify(game.snapshot())
+    const snapshot = game.snapshot()
+    const sound=snapshot.state?.ambience
+    if(sound && report){
+      const text=snapshot.status==='running' && sound.mode!=='off' && sound.volume>0
+        ? sound.scene+' | volume '+sound.volume+'% | mode '+sound.mode : 'senyap'
+      if(lastSound!==text) report('[Suasana] '+text)
+      lastSound=text
+    }
+    log?.activity(snapshot.state?.customers??[])
+    const data = JSON.stringify(snapshot)
     for (const client of app.websocketServer.clients) {
       if (client.bufferedAmount > 1024*1024) client.terminate()
       else if (client.readyState === client.OPEN) client.send(data)

@@ -1,4 +1,4 @@
-# LivePlay Engine v0.9.0-beta.2
+# LivePlay Engine v0.9.0-beta.3
 Fondasi game interaktif TikTok LIVE lokal. Game pertama Warung Bakso Nusantara. Dashboard React mengendalikan simulator, warung Three.js dan adaptor TikFinity Desktop eksperimental.
 
 ## Mulai
@@ -11,6 +11,8 @@ Gunakan Node.js 24 dan pnpm 11 di direktori yang berisi package.json.
     pnpm start
 
 Ketik `link` lalu Enter di terminal untuk menampilkan URL pribadi. Buka URL dashboard lengkap dari terminal. Rahasiakan bagian #token=. Untuk overlay gunakan hanya http://127.0.0.1:3210/game. [Paket Windows](docs/WINDOWS.md) · [Uji penerimaan](docs/MANUAL_TESTING.md) · [Uji beban](docs/PERFORMANCE.md).
+
+Sejak Beta 3, perintah `status` menampilkan kondisi sesi di terminal. Atur suara lewat **Suasana warung**. Audio hanya di halaman game mandiri ketika sesi berjalan. Gunakan node scripts/check-sound.mjs untuk uji browser setelah build.
 
 Untuk tes browser gunakan pnpm exec playwright install chromium lalu pnpm run e2e. Jalankan node scripts/load.mjs untuk uji beban 60 detik.
 

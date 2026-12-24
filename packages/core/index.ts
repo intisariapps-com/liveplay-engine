@@ -79,6 +79,11 @@ export function createSession<T>({gameId, create}: GameDefinition<T>) {
     pause: () => transition('running','paused','pause'),
     resume: () => transition('paused','running','resume'),
     destroy,
+    configure(settings:unknown){
+      if(!current?.plugin.configure?.(settings)) return false
+      seq++
+      return true
+    },
     tick(ms:number) {
       if(!current || status!=='running' || !Number.isSafeInteger(ms) || ms<=0 || ms>1000) return false
       const changed = current.plugin.tick?.(ms) ?? false

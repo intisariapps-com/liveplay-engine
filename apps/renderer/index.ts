@@ -1,3 +1,4 @@
+import {playback} from './ambience.ts'
 import {disposeAssets} from './resources.ts'
 import * as T from 'three'
 import {subscribe,type Snapshot} from '../../packages/client/index.ts'
@@ -7,6 +8,7 @@ import './style.css'
 
 const stage=document.getElementById('root')!
 stage.innerHTML='<div id="score"></div><div id="call">Ketik <b>BAKSO</b> untuk main!</div>'
+const sound=playback(stage)
 const score=document.getElementById('score')!
 score.textContent="★   WARUNG NUSANTARA   ★"
 const scene=new T.Scene()
@@ -91,6 +93,7 @@ let scores=''
 function refresh(s:Snapshot){
   running=s.status==='running'
   const state=s.state
+  sound(running && online ? state?.ambience : undefined)
   const scale=state?.quality==="low"?0.8:state?.quality==="high"?2:1.5
   if(scale!==quality){quality=scale;resize()}
   const people=state?.customers??[]
@@ -134,7 +137,10 @@ function refresh(s:Snapshot){
     scores=text
   }
 }
-const stop=subscribe(refresh,active=>online=active)
+const stop=subscribe(refresh,active=>{
+  online=active
+  if(!active) sound()
+})
 let previous=0,time=0
 function frame(now:number){
   const dt=Math.min(.15,(now-previous)/1000)

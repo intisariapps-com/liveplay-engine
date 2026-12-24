@@ -1,4 +1,4 @@
-# LivePlay v0.9.0-beta.2 • Serah terima
+# LivePlay v0.9.0-beta.3 • Serah terima
 
 Kandidat uji lokal Windows x64 di develop. Main tetap pada rilis stabil sebelumnya selama proses UAT. Mulai dari README.md, AGENTS.md dan MANUAL_TESTING.md. Versi ini belum divalidasi untuk siaran publik.
 
@@ -16,6 +16,11 @@ Kandidat uji lokal Windows x64 di develop. Main tetap pada rilis stabil sebelumn
 Linux Node 24, pnpm 11.25.0. TypeScript lulus. node --test tests/*.test.ts lulus 24/24 pada 368b58f. pnpm build dan uji Playwright lokal melewati pesanan sampai reset. node scripts/load.mjs lulus 3 skenario. Periksa run GitHub Actions pada HEAD sebelum membagikan artefak. Workflow memeriksa Linux dan Windows, menjalankan Chromium di Linux serta smoke test paket di Windows. Ini tidak menguji GPU, TTS atau akses akun pemilik.
 
 Berikutnya jalankan U01–U10. Catat hasil dan kendala versi Desktop dengan data anonim. Utamakan perbaikan kegagalan isolasi, render, antrean atau skor sebelum rilis stabil. Tinjau pemulihan crash, lisensi distribusi dan kebijakan platform. Jangan mengubah mode bawaan menjadi LIVE. Perubahan harus diuji, di-commit, di-push dan diverifikasi sesuai AGENTS.md.
+
+## Beta 3 · P05–P07
+
+- Monitor di apps/server menerima status dan menunjukkan aktivitas tanpa identitas. Suara dari assets/ambience dipilih melalui dashboard dan dimainkan oleh apps/renderer/ambience.ts. Jadwal mengikuti jam warung. Kode pesanan dan sumber bawaan tetap.
+- TypeScript, build dan 31 tes lokal lulus. Periksa juga CI pada HEAD, uji Chromium dan U11 di PC Windows. Konfirmasi versi yang benar di terminal, audio OBS tanpa gema serta aktivitas selama siaran. Belum ada verifikasi mixer OBS di perangkat pemilik.
 
 ## Diagnostik UAT · P06
 

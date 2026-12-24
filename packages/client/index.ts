@@ -1,6 +1,8 @@
+import type {Mix,Scene} from '../../games/warung-bakso/ambience.ts'
 import type {SessionSnapshot} from '../game-sdk/index.ts'
 
 export type State = {
+  ambience?:Mix & {scene:Scene}
   quality?:string
   customers: {source:string,id:string,username:string,phase:string,seat:number|null}[]
   scores: {id:string,username:string,points:number}[]

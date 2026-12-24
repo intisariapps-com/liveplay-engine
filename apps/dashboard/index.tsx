@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { subscribe, type Snapshot } from '../../packages/client/index.ts'
 import { simulate, burst } from './simulator.ts'
 import {Settings,useOperator} from './settings.tsx'
+import {Ambience} from './ambience.tsx'
 import './theme.css'
 
 const incoming = new URLSearchParams(location.hash.slice(1)).get('token')
@@ -98,7 +99,7 @@ function Dashboard(){
 
   return <>
     <header><nav>
-      <strong><i><Icon path="M8 6v12l10-6z"/></i>LivePlay</strong>
+      <strong><i><Icon path="M8 6v12l10-6z"/></i>LivePlay<small>Beta 3</small></strong>
       <div className={'connection '+(connected?'online':'')}><b/>{connected?'Server lokal terhubung':'Menghubungkan…'}</div>
     </nav></header>
     <main>
@@ -124,6 +125,7 @@ function Dashboard(){
         {confirming && <p role="alert">Reset menghapus antrean dan skor sesi ini.</p>}
         {issue && <p role="alert">{issue}</p>}
         {operator && <Settings operator={operator} disabled={unavailable || status!=='ready' || !!issue} apply={apply}/>}
+        <Ambience key={session?.sessionId} sound={session?.state?.ambience} disabled={unavailable} post={post}/>
         <section className="panel">
           <div className="row"><h2>Interaksi penonton</h2><output>{feedback}</output></div>
           <form onSubmit={e=>{e.preventDefault(); void send([simulate('COMMENT',name,message)])}}>

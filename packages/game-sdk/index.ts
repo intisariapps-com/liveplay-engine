@@ -10,6 +10,7 @@ export type LiveEvent = {
   | {type:'FOLLOW'|'JOIN'|'SHARE',data:Record<string,never>}
 )
 export interface GamePlugin<T> {
+  configure?(settings:unknown):boolean
   tick?(ms:number):boolean
   start?(): void
   pause?(): void

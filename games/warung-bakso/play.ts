@@ -1,3 +1,4 @@
+import {defaultMix, sceneAt, validMix, type Mix, type Scene} from './ambience.ts'
 import {defaults} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 
@@ -5,13 +6,14 @@ type Phase = 'SPAWN'|'WALK_TO_QUEUE'|'WAITING'|'ORDERING'|'RECEIVING'|'WALK_TO_S
 type Customer = {id:string, source:string, username:string, seat:number|null, phase:Phase, remaining:number}
 type Score = {id:string, username:string, points:number}
 type Restaurant = {
+  ambience:Mix & {scene:Scene}
   quality:string
   customers: Omit<Customer,'remaining'>[]
   scores: Score[]
   effects: {lamp:number,steam:number,rain:number}
 }
 
-export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void):GamePlugin<Restaurant> {
+export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void, mix:Mix=defaultMix):GamePlugin<Restaurant> {
   const blocked=preset.blocked.toLowerCase().split(',').map(w=>w.trim()).filter(Boolean)
   let clock=0
   const nextOrder=new Map<string,number>()
@@ -25,7 +27,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   function step(ms:number){
     clock+=ms
     for(const [id,due] of nextOrder) if(due<=clock) nextOrder.delete(id)
-    let changed=false
+    let changed=sceneAt(clock-ms,mix.mode)!==sceneAt(clock,mix.mode)
     for(const name of ['steam','lamp','rain'] as const) {
       if(effects[name]>0) {
         effects[name]=Math.max(0,effects[name]-ms)
@@ -86,9 +88,15 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       }
       return 'accepted'
     },
+    configure(value){
+      if(!validMix(value)) return false
+      mix=value
+      return true
+    },
     tick:step,
     snapshot:()=>({
       quality:preset.quality,
+      ambience:{...mix,scene:sceneAt(clock,mix.mode)},
       customers:customers.map(({remaining,...rest})=>rest),
       effects:{...effects},
       scores:[...scores.values()].sort((a,b)=>b.points-a.points).slice(0,30)

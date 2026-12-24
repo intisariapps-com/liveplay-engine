@@ -7,3 +7,4 @@ body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;f
 #call{bottom:9%;font-size:4.5cqw}
 #call b{color:#ffca46;letter-spacing:.14cqw;font-weight:950}
 .label{background:#fffbe8;color:#6e3222;box-shadow:0 .5cqw #6e3222;transform:translate(-50%,-50%);padding:.37cqw 2cqw;font-size:3cqw;max-width:25%}
+#enable-sound{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);cursor:pointer;font:700 3.3cqw system-ui;color:#fff;background:#134a43;border:1px solid #ffe899;border-radius:2em;padding:1.2cqw 3cqw}

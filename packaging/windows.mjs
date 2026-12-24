@@ -41,6 +41,10 @@ try {
     const app = buildServer({token:'test-only'})
     const base = await app.listen({host:'127.0.0.1',port:0})
     try {
+      for(const scene of ['warung','angin','hujan']){
+        const response=await fetch(base+'/'+scene+'.mp3')
+        if(!response.ok || (await response.arrayBuffer()).byteLength<100000) throw Error('Missing audio: '+scene)
+      }
       for (const page of ['dashboard','game']) {
         for (const ext of ['','.js','.css']) {
           const response = await fetch(base+'/'+page+ext)

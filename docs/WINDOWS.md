@@ -12,3 +12,12 @@ Jika server gagal, pastikan tidak ada sesi lain yang menggunakan port 3210. Past
 Untuk pembaruan, ekstrak ZIP ke folder baru. Simpan versi sebelumnya untuk pemulihan. Hentikan server sebelum mengganti versi.
 
 Preset berada di %LOCALAPPDATA%\.liveplay\settings.db. Tutup server sebelum membuat salinan cadangan. Untuk mengembalikan nilai bawaan, pindahkan settings.db ke folder cadangan dan buka kembali. Reset sesi mempertahankan preset. Berkas aplikasi tidak menyimpan skor atau riwayat chat di disk.
+
+## Beta 3 • Monitor dan suasana
+Saat sesi lama selesai, hentikan server lama sebelum membuka folder baru. Skor dan antrean sesi lama akan hilang. Periksa baris LivePlay 0.9.0-beta.3 dan tanda Beta 3 di dashboard. Jika tautan pribadi langsung muncul tanpa mengetik link, periksa kembali folder atau pintasan. Server lama yang masih memakai port 3210 harus dihentikan. Buka kembali URL operator dari terminal baru.
+
+Ketik status lalu Enter kapan saja. WS menunjukkan jumlah koneksi browser, termasuk pratinjau dan dashboard, bukan jumlah penonton. Kursi termasuk reservasi. Selesai dihitung sejak awal sesi. Ringkasan 15 detik menghitung chat dan interaksi selama interval terakhir. Baris Suasana menunjukkan perintah pemutaran, bukan konfirmasi perangkat mengeluarkan suara.
+
+Pilih Suasana warung, atur mode dan volume, lalu klik Simpan suara. Otomatis memutar warung ramai 60 detik, angin 30 detik dan hujan 30 detik, berulang mulai saat sesi berjalan. Gunakan mode manual untuk mencoba setiap suara. Pilih Mati untuk senyap. Mode dan volume disimpan. Mengubahnya tidak memerlukan reset.
+
+Gunakan Buka game atau sumber browser OBS dengan URL /game. Pratinjau di dashboard selalu senyap. Jika perlu, klik Aktifkan suara di halaman game. Di OBS gunakan Interact bila tombol ini terlihat. Untuk pemisahan audio, aktifkan Control audio via OBS pada Browser Source lalu periksa Audio Mixer dan trek siaran. Hindari dua halaman game bersuara sekaligus. Periksa dengan rekaman lokal singkat sebelum LIVE.

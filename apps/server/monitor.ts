@@ -11,6 +11,10 @@ const outcomes:Record<string,string>={
 
 export function monitor(write:(line:string)=>void){
   let frames=0, chats=0, rejected=0, accepted=0, skipped=0, lines=0
+  let likes=0, follows=0, gifts=0, viewers=0
+  let active=0, seats=0, completed=0
+  let leaving=new Set<string>()
+  let phase:SessionStatus='ready'
   let mode='Simulator lokal'
   let connection:TikStatus='stopped'
   function detail(text:string){
@@ -18,9 +22,51 @@ export function monitor(write:(line:string)=>void){
     else skipped++
   }
   function clear(){
+    likes=follows=gifts=0
     frames=chats=rejected=accepted=skipped=lines=0
   }
+  function totals(){
+    return 'kursi '+seats+' | selesai '+completed+' | WS '+viewers
+  }
+  function sourceLabel(){
+    return mode==='TikFinity'?'TikFinity '+connections[connection]+' | data '+frames:mode
+  }
   return {
+    status(){
+      write('[Status] '+sourceLabel()+' | '+sessions[phase]+' | pelanggan aktif '+active+' | '+totals())
+    },
+    viewer(connected:boolean){
+      viewers+=connected?1:-1
+      detail('[WS] '+(connected?'Tersambung':'Terputus')+' | klien '+viewers)
+    },
+    activity(customers:{id:string,phase:string,seat:number|null}[]){
+      const occupied=customers.filter(c=>c.seat!==null).length
+      // Count transitions instead of summing the truncated top-30 leaderboard.
+      const next=new Set(customers.filter(c=>c.phase==='LEAVING').map(c=>c.id))
+      const finished=[...next].filter(id=>!leaving.has(id)).length
+      leaving=next
+      if(active===customers.length && seats===occupied && !finished) return
+      active=customers.length
+      seats=occupied
+      completed+=finished
+      detail('[Warung] Pelanggan aktif '+active+' | '+totals())
+    },
+    event(input:unknown,result:string){
+      const e=input as {type?:unknown,data?:{count?:unknown}}|null
+      const count=e?.data?.count
+      const n=typeof count==='number' && Number.isSafeInteger(count) && count>0?count:0
+      const ok=result==='accepted'
+      let label='Event'
+      let effect='Diterima'
+      switch(e?.type){
+        case 'LIKE': label='Like x'+n; effect='Uap bertambah'; if(ok) likes+=n; break
+        case 'FOLLOW': label='Follow'; effect='Lampu menyala'; if(ok) follows++; break
+        case 'GIFT': label='Gift x'+n; effect='Hujan bakso'; if(ok) gifts+=n; break
+        case 'JOIN': label='Join'; break
+        case 'SHARE': label='Share'; break
+      }
+      detail('['+mode+'] '+label+' | '+(ok?effect:outcomes[result]??'Diabaikan'))
+    },
     source(live:boolean){
       clear()
       mode=live?'TikFinity':'Simulator lokal'
@@ -32,7 +78,12 @@ export function monitor(write:(line:string)=>void){
       detail('[TikFinity] '+connections[status])
     },
     session(status:SessionStatus){
-      if(status==='ready') clear()
+      phase=status
+      if(status==='ready'){
+        clear()
+        active=seats=completed=0
+        leaving.clear()
+      }
       write('[Sesi] '+sessions[status])
     },
     frame(isChat:boolean,error?:string){
@@ -49,9 +100,10 @@ export function monitor(write:(line:string)=>void){
       detail('['+mode+'] Chat | '+(outcomes[result]??'Diabaikan'))
     },
     summary(status:SessionStatus,active:number){
-      const source=mode==='TikFinity'?'TikFinity '+connections[connection]+' | data '+frames:mode
+      const source=sourceLabel()
       write('[15 dtk] '+source+' | '+sessions[status]+' | chat '+chats+' | format ditolak '+rejected+
-        ' | pesanan diterima '+accepted+' | pelanggan aktif '+active+(skipped?' | rincian diringkas '+skipped:''))
+        ' | pesanan diterima '+accepted+' | pelanggan aktif '+active+
+        ' | like '+likes+' | follow '+follows+' | gift '+gifts+' | '+totals()+(skipped?' | rincian diringkas '+skipped:''))
       clear()
     }
   }

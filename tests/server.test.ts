@@ -80,3 +80,29 @@ test('S04 Host, Origin, token, payload and rate checks',async t=>{
   await post('simulate',{},400)
   await post('session/start',{},429)
 })
+
+test('operator mengatur suara tanpa memulai ulang pesanan', {timeout:8000}, async t=>{
+  const {viewer,post,url}=await setup(t)
+  const a=viewer()
+  const first=await a.next()
+  try {
+    assert.equal((await fetch(url+'/api/ambience',{method:'POST'})).status,401)
+    await post('session/start')
+    await a.next()
+    await post('ambience',{mode:'bad',volume:42},400)
+    await post('ambience',{mode:'auto',volume:101},400)
+    await post('ambience',{mode:'hujan',volume:42})
+    const next=await a.next()
+    assert.equal(next.sessionId,first.sessionId)
+    assert.equal(next.seq,2)
+    assert.deepEqual((next.state as any).ambience,{mode:'hujan',volume:42,scene:'hujan'})
+    await post('session/reset')
+    assert.equal(((await a.next()).state as any).ambience.volume,42)
+    for(const name of ['warung','hujan','angin']){
+      const response=await fetch(url+'/'+name+'.mp3',{headers:{range:'bytes=0-128'}})
+      assert.equal(response.status,206)
+      assert.match(response.headers.get('content-type')??'',/audio\/mpeg/)
+      await response.arrayBuffer()
+    }
+  } finally {a.close()}
+})

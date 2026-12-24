@@ -1,4 +1,4 @@
-# LivePlay • SRS dan blueprint v0.9.0-beta.2
+# LivePlay • SRS dan blueprint v0.9.0-beta.3
 Spesifikasi target. Lihat STATUS.md untuk cakupan yang sudah berjalan.
 
 ## Batas komponen
@@ -68,6 +68,14 @@ Event adapter mengikuti TIKFINITY.md. JOIN dan SHARE simulator diabaikan oleh wa
 ## Monitor terminal beta 2 · P06
 
 Server mencetak sumber, status sesi dan koneksi Desktop, hasil pemrosesan komentar, serta ringkasan setiap 15 detik tanpa nama, isi chat atau ID. Maksimal 12 baris rincian per interval. Angka dihitung ulang pada pergantian sumber dan reset. Jumlah data mencakup semua frame dari Desktop, termasuk event selain chat. Koneksi Desktop tidak membuktikan siaran TikTok sudah terhubung. URL pribadi hanya dimunculkan lewat perintah link di terminal dan harus dirahasiakan.
+
+## Beta 3 · P05–P07 · aktivitas dan audio suasana
+
+Terminal mencetak versi dan menerima status. WS menghitung klien lokal. Log kursi mencakup reservasi dan jumlah selesai berasal dari transisi LEAVING. Ringkasan berkala juga mencakup like, follow, gift.
+
+POST /api/ambience dilindungi token operator dan menerima {mode,volume}. Mode auto, warung, angin, hujan atau off. Volume bilangan bulat 0–100. Bawaan auto dan 30. SQLite menyimpan setelan audio terpisah dari aturan antrean. Perubahan langsung memperbarui seq, tanpa mengubah ID sesi. Snapshot versi 1 menambah state.ambience dengan mode, volume dan scene. Jam server mengulang 60 detik warung, 30 angin dan 30 hujan. Pause membekukan jam. Reset mengembalikan jam ke nol tanpa menghapus pilihan.
+
+Browser /game memutar klip suasana lokal dari Sound dengan transisi 1,2 detik. Pengulangan klip dilakukan di perangkat. Begitu sesi dijeda, terputus atau volume nol, pemutaran berhenti. Pratinjau iframe dibisukan. Kegagalan audio tidak boleh menghambat permainan. Tidak ada TTS atau perubahan antrean.
 
 ## S08 · Usulan setelah stabilisasi — belum aktif
 

@@ -21,13 +21,14 @@ jobs:
       - run: npm install --global pnpm@11.25.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - run: pnpm run build
       - run: pnpm test
       - run: pnpm demo
-      - run: pnpm run build
       - if: runner.os == 'Linux'
         run: |
           pnpm exec playwright install --with-deps chromium
           pnpm run e2e
+          node scripts/check-sound.mjs
       - if: runner.os == 'Windows'
         run: node packaging/windows.mjs
       - if: runner.os == 'Windows'
