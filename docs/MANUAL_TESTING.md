@@ -1,0 +1,22 @@
+# LivePlay v0.9.0-beta.1 • Uji penerimaan Windows x64
+
+Mulai dari WINDOWS.md. Lakukan pengujian lokal dahulu. Jangan gunakan gift berbayar untuk pengujian. Jangan merekam terminal atau URL dashboard. Nama penonton terlihat pada layar game. Gunakan akun uji dan data fiktif.
+
+| ID | Langkah | Hasil yang diharapkan |
+|---|---|---|
+| U01 | Ekstrak ke folder baru, jalankan Start LivePlay.cmd, buka dashboard di Chrome atau Edge | Status terhubung, simulator lokal, warung tampil tanpa memerlukan TikTok |
+| U02 | Mulai, kirim bakso 1 dua kali sebagai Budi, lalu kirim halo | Hanya satu Budi. Kiriman kedua saat aktif ditolak, halo diabaikan |
+| U03 | Kirim 10 pesanan, perhatikan sekitar satu menit | Antrean maju berurutan. Pelanggan menerima mangkuk, duduk, makan dan keluar. Satu poin per pesanan. Pesan lagi setelah keluar |
+| U04 | Coba Suka, Ikuti, Hadiah dengan preset bawaan | Uap bertambah, lampu berubah dan hujan bakso sementara. Bagikan dan Gabung belum memicu efek |
+| U05 | Jeda saat makan, tunggu 10 detik, buka /game di tab lain, lanjutkan, reset | Selama jeda skor dan tahap tetap. Setelah lanjut skor masuk sekali. Reset mengosongkan pelanggan dan skor di kedua tampilan |
+| U06 | Saat Siap, set batas 1, jeda 60, blokir tes, pilih kualitas rendah. Simpan dan jalankan ulang aplikasi | Preset tetap ada. Nama Tes ditolak dan pelanggan ke-2 tidak masuk saat penuh. Kembalikan batas 30, jeda 0 dan blokir kosong |
+| U07 | Salin URL game dan masukkan ke sumber browser LIVE Studio dalam pratinjau 1080 × 1920 | URL berakhir /game, nama dan instruksi terbaca, tidak ada panel operator, token atau layar hitam |
+| U08 | Opsional dengan TikFinity Desktop di PC yang sama dan lingkungan uji yang diizinkan. Pilih TikFinity saat Siap, simpan, mulai, coba komentar sintetis lalu putus dan sambungkan kembali Desktop | Status lokal berubah dan pulih. Tombol simulasi nonaktif. Cek pesanan dan duplikasi. Jika payload tidak cocok, kembali ke simulator dan catat versi. Jangan memulai siaran publik untuk uji ini |
+| U09 | Jalankan 60 menit bersama pratinjau LIVE Studio. Catat CPU, GPU, RAM, FPS tiap 10 menit dan saat pesanan ramai | Target 30 FPS, RAM stabil, kontrol responsif, tidak ada crash. Catat penolakan saat kapasitas penuh |
+| U10 | Hentikan dengan Ctrl+C, jalankan salinan baru dan buka tautan operator baru | Mode kembali ke simulator, preset tersimpan, antrean dan skor lama hilang sesuai desain |
+
+## Laporan
+Catat versi paket dan Windows, CPU/GPU/RAM, browser, versi TikFinity dan LIVE Studio, ID langkah, lulus/gagal/belum diuji, harapan, hasil nyata dan cara mengulang. Samarkan identitas. Jangan kirim token, berkas database, rekaman chat atau cookie. Jika ada skor ganda, kebocoran identitas, crash atau kontrol tanpa token, hentikan pengujian LIVE.
+
+## Batas beta
+Kapasitas awal 30 pelanggan aktif. Uji 1.000 pesanan per menit menerima 45 dan menolak 955. Ini uji aturan penerimaan dan latensi pada komputer cloud. Grafik 3D dan kecepatan PC pengguna diuji terpisah. Belum ada TTS, installer bertanda tangan, pemulihan sesi setelah crash atau game kedua.

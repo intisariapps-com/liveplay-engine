@@ -1,4 +1,4 @@
-# LivePlay • SRS dan blueprint v0.1.1
+# LivePlay • SRS dan blueprint v0.9.0-beta.1
 Spesifikasi target. Lihat STATUS.md untuk cakupan yang sudah berjalan.
 
 ## Batas komponen
@@ -47,4 +47,20 @@ Gunakan createSession({gameId, create}) untuk aplikasi. Fungsi session(plugin) l
 
 Snapshot versi 1 dimulai pada ready dengan UUID baru dan seq 0. start hanya dari ready, pause dari running dan resume dari paused. Transisi sah mengembalikan true, transisi salah false. seq naik sekali per transisi sah atau event accepted. Hasil lain tidak boleh mengubah state game. dispatch(event, sessionId) menolak ID lama dengan stale dan mengembalikan status bila sesi tidak berjalan sebelum menyentuh cache event.
 
-Reset dari sesi aktif termasuk ready dan paused memanggil destroy lalu membuat sesi ready baru. Operator perlu memulai ulang dengan start agar game tidak langsung berjalan setelah reset. Destroy eksplisit bersifat final dengan state null. Saat berganti game panggil destroy lalu buat pengendali baru. Belum ada jam simulasi atau pemuatan preset dari disk.
+Reset dari sesi aktif termasuk ready dan paused memanggil destroy lalu membuat sesi ready baru. Operator perlu memulai ulang dengan start agar game tidak langsung berjalan setelah reset. Destroy eksplisit bersifat final dengan state null. Saat berganti game panggil destroy lalu buat pengendali baru. Fase berikutnya menambahkan jam dan penyimpanan preset di bawah.
+
+## Kontrak implementasi beta • S01–06
+Bagian ini memperinci baseline 1A. Target yang lebih luas tetap ada di atas. Pengendali sesi menerima maksimal 1000 ms per tick, server memanggil tick(100) tiap 100 ms waktu proses. Ketika proses terbebani waktu simulasi dapat melambat. Waktu bermain berhenti selama pause. seq bertambah saat ada perubahan yang terlihat. Snapshot WS versi 1 memuat state berupa customers (id, source, username, phase, seat), scores (id, username, points, maksimal 30), quality dan effects (lamp, rain, steam dalam ms). Jangan paparkan server ke jaringan. Setiap klien lokal /ws bisa melihat ID dan nama yang ikut bermain.
+
+Operator memakai URL terminal dengan fragmen token acak. Browser memindahkannya ke sessionStorage. Semua POST memakai Bearer dan JSON. URL utama /dashboard dan /game, WS /ws, status GET /health. Host 127.0.0.1 atau localhost dengan port aktual, Origin browser wajib sama. Maksimal 100 POST/detik bersama, batas payload 8192 byte. Kode 401 untuk token salah dan 403 untuk host atau origin asing.
+
+| POST | Body | Dampak |
+|---|---|---|
+| /api/operator | {} | Mengembalikan mode, connection dan preset |
+| /api/config | {mode,preset} | Hanya ready. Ganti sumber, simpan preset, buat ulang sesi |
+| /api/session/start, pause, resume, reset di prefiks yang sama | {} | Transisi, reset mengganti ID dan soket TikFinity |
+| /api/simulate | {sessionId,event} | Hanya mode dan sumber simulator |
+
+Mode simulator atau tikfinity, koneksi stopped, connecting, connected atau retrying. Preset berisi limit 1–30, cooldown 0–120 detik sejak pesanan diterima, blocked daftar substring dipisah koma maksimal 500 karakter, giftId kosong atau satu ID dan quality low, medium atau high. SQLite bawaan Node 24 menyimpan satu preset warung versi 1. Mode tidak disimpan. Node SQLite dipilih untuk memudahkan distribusi tanpa komponen native tambahan. Skor, antrean dan cache hanya selama sesi, belum ada migrasi Prisma.
+
+Event adapter mengikuti TIKFINITY.md. JOIN dan SHARE simulator diabaikan oleh warung. LIKE memperpanjang uap hingga 8 detik, FOLLOW mengaktifkan lampu 10 detik, GIFT final memicu hujan maksimal 10 detik. Dua cache per sesi menyimpan 4096 kunci event dan 4096 streak final terakhir. Satu sumber per sesi. Snapshot baru dikirim setelah event diterima. Belum ada agregasi like lintas event atau antrean tunggu terpisah.

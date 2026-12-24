@@ -20,6 +20,7 @@ try {
   rmSync(join(cwd,'node_modules','.bin'),{recursive:true,force:true})
   rmSync(join(cwd,'pnpm-lock.yaml'))
   cpSync(join(root,'docs','WINDOWS.md'),join(cwd,'README.txt'))
+  cpSync(join(root,'docs','MANUAL_TESTING.md'),join(cwd,'MANUAL_TESTING.md'))
   cpSync(join(root,'packaging','Start LivePlay.cmd'),join(cwd,'Start LivePlay.cmd'))
   const node = join(cwd,windows?'node.exe':'node')
   cpSync(process.execPath,node)

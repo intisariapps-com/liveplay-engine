@@ -20,3 +20,5 @@ Jalankan `node scripts/load.mjs` dari direktori proyek setelah `pnpm install --f
 Ketiga p95 memenuhi target. Seluruh event diterima atau ditolak dengan alasan `full`. Kapasitas pengalaman bermain tetap terbatas. Dalam skenario terbesar, 95,5% permintaan ditolak karena 30 tempat aktif terisi dan layanan loket bertahap. Angka diterima menghitung pelanggan yang masuk, termasuk yang belum selesai makan. Uji penyesuaian kapasitas dan laju layanan sebelum menargetkan partisipasi lebih tinggi.
 
 Uji ini belum mewakili 1.000 koneksi WebSocket serentak, burst, TikFinity, perangkat Windows atau performa renderer. Uji LIVE Studio 60 menit dengan pencatatan FPS dan RAM di PC target masih diperlukan.
+
+Uji ulang commit 368b58f pada Linux setelah integrasi mode dan preset menghasilkan p95 8,50 ms, 9,00 ms dan 9,00 ms untuk 100, 500 dan 1.000 kiriman. Jumlah diterima dan ditolak tetap sama. Ketiga pemeriksaan koneksi ulang lulus.
