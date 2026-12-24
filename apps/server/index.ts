@@ -28,12 +28,14 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
   const config:unknown=row ? JSON.parse(String(row.config)) : defaults
   let preset=isPreset(config)?config:defaults
   const log=report ? monitor(report) : undefined
+  app.decorate('printStatus',()=>log?.status())
   let reason:string|undefined
   const game=createSession({gameId:'warung-bakso',create:()=>restaurant(preset,value=>{reason=value})})
   function dispatch(event:unknown,id:string){
     reason=undefined
     const result=game.dispatch(event,id)
     if((event as {type?:unknown})?.type==='COMMENT') log?.comment(reason??result)
+    else log?.event(event,reason??result)
     if(result==='accepted') broadcast()
     return result
   }
@@ -88,13 +90,17 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
   app.register(websocket,{options:{maxPayload:1024}})
   app.register(async routes=>{
     routes.get('/ws',{websocket:true},socket=>{
+      log?.viewer(true)
+      socket.once('close',()=>log?.viewer(false))
       socket.on('message',()=>socket.close(1008,'Read only'))
       socket.send(JSON.stringify(game.snapshot()))
     })
   })
 
   function broadcast() {
-    const data = JSON.stringify(game.snapshot())
+    const snapshot = game.snapshot()
+    log?.activity(snapshot.state?.customers??[])
+    const data = JSON.stringify(snapshot)
     for (const client of app.websocketServer.clients) {
       if (client.bufferedAmount > 1024*1024) client.terminate()
       else if (client.readyState === client.OPEN) client.send(data)
