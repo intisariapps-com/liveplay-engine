@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 export const files = [
   'package.json', 'pnpm-lock.yaml', 'apps/server/cli.ts', 'apps/server/index.ts',
-  'packages/core/index.ts', 'packages/game-sdk/index.ts', 'games/warung-bakso/play.ts',
+  'games/warung-bakso/preset.ts','packages/connectors/tikfinity/index.ts', 'packages/core/index.ts', 'packages/game-sdk/index.ts', 'games/warung-bakso/play.ts',
   ...['dashboard','game'].flatMap(name => ['html','js','css'].map(ext=>'dist/'+name+'.'+ext))
 ]
 

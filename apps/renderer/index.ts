@@ -16,10 +16,12 @@ view.lookAt(0,0,1.4)
 view.updateMatrixWorld()
 const screen=new T.WebGLRenderer({alpha:true,antialias:true})
 stage.prepend(screen.domElement)
-const observer=new ResizeObserver(()=>{
-  const scale=Math.min(1080/stage.clientWidth,devicePixelRatio*1.5)
+let quality=1.5
+function resize(){
+  const scale=Math.min(1080/stage.clientWidth,devicePixelRatio*quality)
   screen.setSize(Math.max(1,stage.clientWidth*scale),Math.max(1,stage.clientHeight*scale),false)
-})
+}
+const observer=new ResizeObserver(resize)
 observer.observe(stage)
 const sun=new T.DirectionalLight(0xffeedb,1.86)
 sun.position.set(-7,10,4)
@@ -89,6 +91,8 @@ let scores=''
 function refresh(s:Snapshot){
   running=s.status==='running'
   const state=s.state
+  const scale=state?.quality==="low"?0.8:state?.quality==="high"?2:1.5
+  if(scale!==quality){quality=scale;resize()}
   const people=state?.customers??[]
   const active=new Set(people.map(p=>p.id))
   for(const [id,v] of visitors){

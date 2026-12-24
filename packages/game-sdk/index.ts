@@ -1,6 +1,6 @@
 export type LiveEvent = {
   id: string
-  source: 'simulator'
+  source: 'simulator'|'tikfinity'
   timestamp: number
   user: {id:string, username:string}
  } & (

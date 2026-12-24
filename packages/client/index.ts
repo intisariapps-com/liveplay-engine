@@ -1,6 +1,7 @@
 import type {SessionSnapshot} from '../game-sdk/index.ts'
 
 export type State = {
+  quality?:string
   customers: {source:string,id:string,username:string,phase:string,seat:number|null}[]
   scores: {id:string,username:string,points:number}[]
   effects: {steam:number,lamp:number,rain:number}

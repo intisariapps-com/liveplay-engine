@@ -1,15 +1,20 @@
+import {defaults} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 
 type Phase = 'SPAWN'|'WALK_TO_QUEUE'|'WAITING'|'ORDERING'|'RECEIVING'|'WALK_TO_SEAT'|'EATING'|'LEAVING'
 type Customer = {id:string, source:string, username:string, seat:number|null, phase:Phase, remaining:number}
 type Score = {id:string, username:string, points:number}
 type Restaurant = {
+  quality:string
   customers: Omit<Customer,'remaining'>[]
   scores: Score[]
   effects: {lamp:number,steam:number,rain:number}
 }
 
-export function restaurant():GamePlugin<Restaurant> {
+export function restaurant(preset=defaults):GamePlugin<Restaurant> {
+  const blocked=preset.blocked.toLowerCase().split(',').map(w=>w.trim()).filter(Boolean)
+  let clock=0
+  const nextOrder=new Map<string,number>()
   const customers:Customer[]=[]
   const scores = new Map<string,Score>()
   const effects = {lamp:0,steam:0,rain:0}
@@ -18,6 +23,8 @@ export function restaurant():GamePlugin<Restaurant> {
     c.remaining=ms
   }
   function step(ms:number){
+    clock+=ms
+    for(const [id,due] of nextOrder) if(due<=clock) nextOrder.delete(id)
     let changed=false
     for(const name of ['steam','lamp','rain'] as const) {
       if(effects[name]>0) {
@@ -59,22 +66,29 @@ export function restaurant():GamePlugin<Restaurant> {
   }
   return {
     onEvent(e) {
+      const text=(e.user.username+' '+(e.type==='COMMENT'?e.data.message:'')).toLowerCase()
+      if(blocked.some(w=>text.includes(w))) return 'ignored'
       switch(e.type){
         case 'COMMENT':
           if(!/^bakso(?:\s+1)?$/i.test(e.data.message.trim())) return 'ignored'
           if(customers.some(p=>p.id===e.user.id)) return 'active'
-          if(customers.length>=30) return 'full'
+          if(nextOrder.has(e.user.id)) return 'ignored'
+          if(customers.length>=preset.limit) return 'full'
+          if(preset.cooldown) nextOrder.set(e.user.id,clock+preset.cooldown*1000)
           customers.push({id:e.user.id,username:e.user.username,source:e.source,phase:'SPAWN',remaining:1000,seat:null})
           return 'accepted'
         case 'LIKE': effects.steam=Math.min(8000,effects.steam+1500+100*e.data.count); break
         case 'FOLLOW': effects.lamp=10000; break
-        case 'GIFT': effects.rain=Math.min(10000,2000+500*e.data.count); break
+        case 'GIFT':
+          if(preset.giftId && preset.giftId!==e.data.giftId) return 'ignored'
+          effects.rain=Math.min(10000,2000+500*e.data.count); break
         default: return 'ignored'
       }
       return 'accepted'
     },
     tick:step,
     snapshot:()=>({
+      quality:preset.quality,
       customers:customers.map(({remaining,...rest})=>rest),
       effects:{...effects},
       scores:[...scores.values()].sort((a,b)=>b.points-a.points).slice(0,30)

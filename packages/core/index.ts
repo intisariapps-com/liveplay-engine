@@ -7,7 +7,7 @@ function validText(x:unknown, max:number) {
 }
 function valid(input:unknown): input is LiveEvent {
   const e = input as LiveEvent
-  if (!(e?.source === 'simulator' && validText(e.id,128) && validText(e.user?.id,128)
+  if (!((e?.source === 'simulator'|| e?.source === 'tikfinity') && validText(e.id,128) && validText(e.user?.id,128)
     && validText(e.user?.username,64) && e.data && typeof e.data==='object' && !Array.isArray(e.data)
     && Number.isSafeInteger(e.timestamp) && e.timestamp >= 0)) return false
   switch(e.type){
