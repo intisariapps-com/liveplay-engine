@@ -15,4 +15,9 @@ Kandidat uji lokal Windows x64 di develop. Main tetap pada rilis stabil sebelumn
 ## Bukti dan langkah berikutnya
 Linux Node 24, pnpm 11.25.0. TypeScript lulus. node --test tests/*.test.ts lulus 24/24 pada 368b58f. pnpm build dan uji Playwright lokal melewati pesanan sampai reset. node scripts/load.mjs lulus 3 skenario. Periksa run GitHub Actions pada HEAD sebelum membagikan artefak. Workflow memeriksa Linux dan Windows, menjalankan Chromium di Linux serta smoke test paket di Windows. Ini tidak menguji GPU, TTS atau akses akun pemilik.
 
-Berikutnya jalankan U01–U10. Catat hasil dan kendala versi Desktop dengan data anonim. Utamakan perbaikan kegagalan isolasi, render, antrean atau skor sebelum rilis stabil. Tinjau kebutuhan antrean tunggu untuk sesi ramai, TTS setelah moderasi, pemulihan crash, lisensi distribusi dan kebijakan platform. Jangan mengubah mode bawaan menjadi LIVE. Perubahan harus diuji, di-commit, di-push dan diverifikasi sesuai AGENTS.md.
+Berikutnya jalankan U01–U10. Catat hasil dan kendala versi Desktop dengan data anonim. Utamakan perbaikan kegagalan isolasi, render, antrean atau skor sebelum rilis stabil. Tinjau pemulihan crash, lisensi distribusi dan kebijakan platform. Jangan mengubah mode bawaan menjadi LIVE. Perubahan harus diuji, di-commit, di-push dan diverifikasi sesuai AGENTS.md.
+
+## Tugas terakhir · S07 ditunda
+
+- [ ] Setelah fase 9, tinjau [ide hiburan penonton](GDD-BACKLOG.md) sesuai [SRS](SRS.md). Pemilik menunda usulan karena kompleksitasnya. UAT U01–U10 tetap menjadi langkah berikutnya. Jangan otomatis mengimplementasikan ide atau menjadikannya penghalang rilis.
+- Perubahan dokumentasi saja. Tautan lokal, urutan S07 dan format diff diperiksa. Perilaku beta tetap sama.

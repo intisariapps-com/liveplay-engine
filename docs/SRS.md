@@ -64,3 +64,7 @@ Operator memakai URL terminal dengan fragmen token acak. Browser memindahkannya 
 Mode simulator atau tikfinity, koneksi stopped, connecting, connected atau retrying. Preset berisi limit 1–30, cooldown 0–120 detik sejak pesanan diterima, blocked daftar substring dipisah koma maksimal 500 karakter, giftId kosong atau satu ID dan quality low, medium atau high. SQLite bawaan Node 24 menyimpan satu preset warung versi 1. Mode tidak disimpan. Node SQLite dipilih untuk memudahkan distribusi tanpa komponen native tambahan. Skor, antrean dan cache hanya selama sesi, belum ada migrasi Prisma.
 
 Event adapter mengikuti TIKFINITY.md. JOIN dan SHARE simulator diabaikan oleh warung. LIKE memperpanjang uap hingga 8 detik, FOLLOW mengaktifkan lampu 10 detik, GIFT final memicu hujan maksimal 10 detik. Dua cache per sesi menyimpan 4096 kunci event dan 4096 streak final terakhir. Satu sumber per sesi. Snapshot baru dikirim setelah event diterima. Belum ada agregasi like lintas event atau antrean tunggu terpisah.
+
+## S07 · Tugas terakhir setelah fase 9 — ditunda
+
+[Lampiran GDD tentang hiburan penonton](GDD-BACKLOG.md) menyimpan usulan antrean virtual, menu, emote, progres pemain, interaksi sosial, acara komunitas, mini-game dan perubahan dunia. Setelah fase 9, tinjau manfaat dan kompleksitasnya berdasarkan hasil UAT. Catat keputusan untuk mengarsipkan atau memisahkan satu ide menjadi tugas baru. Tidak ada perubahan kontrak beta, syarat UAT atau jadwal rilis. Agen tidak menjalankan implementasi lampiran ini secara otomatis.
