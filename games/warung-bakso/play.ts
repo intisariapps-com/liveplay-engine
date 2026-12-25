@@ -1,6 +1,7 @@
 import {chefActivity,type ChefSnapshot} from './activity.ts'
 import {defaultMix, sceneAt, validMix, type Mix, type Scene} from './ambience.ts'
 import {npcSpawner} from './npc.ts'
+import {resolveGift} from './gifts.ts'
 import {isBaksoOrder} from './phrases.ts'
 import {defaults, isLiveRules} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
@@ -17,7 +18,8 @@ type Restaurant = {
   tables: Omit<TableState,'spilledMs'>[]
   customers: Omit<Customer,'remaining'>[]
   scores: Score[]
-  effects: {lamp:number,steam:number,rain:number}
+  effects: {lamp:number,steam:number,rain:number,flower?:number,coffee?:number,party?:number}
+  thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number}
 }
 
 export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void, mix:Mix=defaultMix):GamePlugin<Restaurant> & {
@@ -34,7 +36,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const customers:Customer[]=[]
   const tables:TableState[]=[0,1,2,3].map(()=>({bowls:0,spilled:false,spilledMs:0}))
   const scores = new Map<string,Score>()
-  const effects = {lamp:0,steam:0,rain:0}
+  const effects = {lamp:0,steam:0,rain:0,flower:0,coffee:0,party:0}
+  let thanks: Restaurant['thanks']
+  let thanksMs=0
+  let likeCooldown=0
   function advance(c:Customer,phase:Phase,ms:number) {
     c.phase=phase
     c.remaining=ms
@@ -49,7 +54,12 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         tables[seat].spilledMs=0
       }
     }) || sceneAt(clock-ms,mix.mode)!==sceneAt(clock,mix.mode)
-    for(const name of ['steam','lamp','rain'] as const) {
+    if(likeCooldown>0) likeCooldown=Math.max(0,likeCooldown-ms)
+    if(thanksMs>0){
+      thanksMs=Math.max(0,thanksMs-ms)
+      if(thanksMs===0){thanks=undefined;changed=true}
+    }
+    for(const name of ['steam','lamp','rain','flower','coffee','party'] as const) {
       if(effects[name]>0) {
         effects[name]=Math.max(0,effects[name]-ms)
         changed=true
@@ -152,11 +162,31 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           npc.onRealOrder()
           customers.push({id:e.user.id,username:e.user.username,source:e.source,phase:'SPAWN',remaining:1000,seat:null})
           return 'accepted'
-        case 'LIKE': effects.steam=Math.min(8000,effects.steam+1500+100*e.data.count); break
-        case 'FOLLOW': effects.lamp=10000; break
-        case 'GIFT':
+        case 'LIKE':
+          effects.steam=Math.min(8000,effects.steam+1500+100*e.data.count)
+          if(likeCooldown<=0){
+            thanks={kind:'LIKE',username:e.user.username,count:e.data.count}
+            thanksMs=3500
+            likeCooldown=6000
+          }
+          break
+        case 'FOLLOW':
+          effects.lamp=10000
+          thanks={kind:'FOLLOW',username:e.user.username}
+          thanksMs=3500
+          break
+        case 'SHARE':
+          thanks={kind:'SHARE',username:e.user.username}
+          thanksMs=3500
+          break
+        case 'GIFT': {
           if(activePreset.giftId && activePreset.giftId!==e.data.giftId) return 'ignored'
-          effects.rain=Math.min(10000,2000+500*e.data.count); break
+          const mapped=resolveGift(e.data.giftId,e.data.giftName)
+          effects[mapped.kind]=Math.min(10000,2000+500*e.data.count)
+          thanks={kind:'GIFT',username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}),count:e.data.count}
+          thanksMs=3500
+          break
+        }
         default: return 'ignored'
       }
       return 'accepted'
@@ -186,7 +216,15 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       ambience:{...mix,scene:sceneAt(clock,mix.mode)},
       tables:tables.map(({bowls,spilled})=>({bowls,spilled})),
       customers:customers.map(({remaining,...rest})=>rest),
-      effects:{...effects},
+      effects:{
+        lamp:effects.lamp,
+        steam:effects.steam,
+        rain:effects.rain,
+        ...(effects.flower>0?{flower:effects.flower}:{}),
+        ...(effects.coffee>0?{coffee:effects.coffee}:{}),
+        ...(effects.party>0?{party:effects.party}:{})
+      },
+      ...(thanks?{thanks}:{}),
       scores:[...scores.values()].sort((a,b)=>b.points-a.points).slice(0,30)
     })
   }

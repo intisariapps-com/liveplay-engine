@@ -48,7 +48,7 @@ test('pause membekukan makan dan efek, streak final dihitung satu kali',()=>{
   gift.final=true
   assert.equal(send('a','GIFT',gift),'accepted')
   assert.equal(send('a','GIFT',gift),'duplicate')
-  assert.ok(Object.values(state().effects).every(v=>v>0))
+  assert.ok(state().effects.steam>0 && state().effects.lamp>0 && (state().effects.flower??0)>0)
   s.pause()
   const frozen=s.snapshot()
   s.tick(1000)

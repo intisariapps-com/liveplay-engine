@@ -10,7 +10,8 @@ export type State = {
   tables?: {bowls:number,spilled:boolean}[]
   customers: {source:string,id:string,username:string,phase:string,seat:number|null}[]
   scores: {id:string,username:string,points:number}[]
-  effects: {steam:number,lamp:number,rain:number}
+  effects: {steam:number,lamp:number,rain:number,flower?:number,coffee?:number,party?:number}
+  thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number}
 }
 export type Snapshot = SessionSnapshot<State>
 type Cursor = Pick<Snapshot,'sessionId'|'seq'>

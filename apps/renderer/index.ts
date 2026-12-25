@@ -9,6 +9,7 @@ import * as T from 'three'
 import {subscribe,type Snapshot} from '../../packages/client/index.ts'
 import {chefStation,type ChefState} from './chef.ts'
 import {createTableStacks} from './tables.ts'
+import {giftEffects3d} from './gifts3d.ts'
 import {actor,market,meal,flowers} from './art.ts'
 import {position,tables} from './layout.ts'
 import './style.css'
@@ -40,6 +41,7 @@ const weather=createWeather(scene,stage,sun,hemi)
 const station=chefStation()
 scene.add(station.group)
 const tableStacks=createTableStacks(scene,stage)
+const giftFx=giftEffects3d(scene,stage)
 const flower=flowers()
 const plants=[-4.18,4.18].flatMap(x=>[.17,4.64].map(z=>{
   const plant=flower.clone()
@@ -153,6 +155,8 @@ function refresh(s:Snapshot){
   meals.forEach((m,i)=>m.visible=people.some(p=>p.phase==='EATING'&&p.seat===i))
   steaming=!!state?.effects.steam
   raining=!!state?.effects.rain
+  giftFx.update(state?.effects)
+  giftFx.syncThanks(state?.thanks)
   sceneName=state?.ambience?.scene??'warung'
   const lampOn=!!state?.effects.lamp || weatherTarget(sceneName).nightLamp
   light.color.set(lampOn?0xffffcf:0xe78033)
@@ -183,6 +187,7 @@ function frame(now:number){
   leadMs=Math.min(100,leadMs+advance*1000)
   station.pose(action,leadMs,time)
   weather.step(advance,sceneName,time,()=>sound.thunder())
+  giftFx.step(time)
   plants.forEach((plant,i)=>{
     plant.rotation.z=quality<1?0:.082*Math.sin(time*1.6+i*.7)+.03*Math.sin(time*3.12+i)
   })
@@ -229,7 +234,7 @@ window.addEventListener('pagehide',e=>{
   stop()
   screen.setAnimationLoop(null)
   observer.disconnect()
-  const assets:{dispose():void}[]=[rain,board.material.map!]
+  const assets:{dispose():void}[]=[rain,board.material.map!,giftFx]
   for(const object of [scene,shoe,shade,tableStacks.baseBowl,...costumes]){
     object.traverse(node=>{
       if(node instanceof T.Mesh) assets.push(node.geometry,node.material)
