@@ -41,3 +41,18 @@ Setiap perubahan posisi HUD di `apps/renderer/style.css` atau kamera di `apps/re
 1. Memastikan papan 3D `WARUNG BAKSO NUSANTARA` (`10%–19%`) tidak tertutup elemen HUD permanen.
 2. Memastikan `#call` tidak berada di zona `bottom: 0%–15%` (area tombol TikTok LIVE).
 3. Memperbarui dokumen ini (`docs/UI-UX.md`) dan `docs/SRS.md` bila koordinat zona berubah.
+
+---
+
+## 5. Katalog Lengkap Teks di Layar `/game`
+
+| Elemen / Selektor | Isi Teks Aktual | Kondisi Tampil | Posisi & Gaya |
+|---|---|---|---|
+| Papan 3D (`board`) | `WARUNG BAKSO` / `N U S A N T A R A` | Selalu tampil di atap gerobak | Mesh 3D (`y=5.33, z=-2.325`), area `10%–19%` |
+| `#score` | `★   WARUNG NUSANTARA   ★` atau 3 skor tertinggi (`1. <nama>  <poin>`) | Selalu tampil | Pill hijau tua `#134a43`, `top: 3.5%` (rekomendasi) |
+| `#call` | `Ketik BAKSO untuk main!` | Selalu tampil | Pill hijau tua `#134a43`, `bottom: 19%` (rekomendasi) |
+| `.label` | `<username>` penonton | Selama karakter aktif di layar | Pill krem `#fffbe8`, mengikuti proyeksi kepala karakter 3D |
+| `.label.npc` | `Tamu Warung`, `Pelanggan Tetap`, `Pembeli Lokal` (rotasi) | Saat `npcCount > 0` & tidak ada pelanggan nyata | Pill abu-abu `#eef2f6` dengan garis putus-putus |
+| `.table-alert` | `Meja penuh mangkuk! Ketik BERSIH!` | Saat ada meja `spilled === true` | Pill merah `#fee2e2`, teks `#991b1b`, `top: 34%` (rekomendasi) |
+| `.table-alert.inspect` | 1) `Waduh, bersih semua kok! Siapa nih yang jail?!`<br/>2) `Mejanya kinclong semua! Jangan iseng ketik BERSIH!`<br/>3) `Capek-capek dicek, nggak ada mangkuk sama sekali!` | Saat `chef.phase === 'inspect'` (komentar `bersih` ketika semua meja bersih) | Pill kuning amber `#fef3c7`, teks `#92400e`, `top: 34%` (rekomendasi) |
+| `#enable-sound` | `Aktifkan suara` / `Coba suara lagi` | Hanya di `/game` mandiri saat browser memblokir autoplay audio | Pill hijau tua `#134a43`, `bottom: 2%` |
