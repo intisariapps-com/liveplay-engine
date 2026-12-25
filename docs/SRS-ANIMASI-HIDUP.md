@@ -2,15 +2,16 @@
 
 Status: **rancangan spesifikasi (SRS), belum diimplementasikan ke runtime**. Acuan gerak dan ritme interaksi berasal dari analisis video referensi berdurasi `41,9 detik` (`828 × 1792`, `60 FPS`, audio + visual) yang ditinjau bersama pemilik pada 25 Desember 2026.
 
-> **Mandat Gaya Visual Tetap (Non-Negotiable):**
-> Seluruh identitas visual, perspektif kamera isometrik Three.js, karakter chibi bertopi/berkostum, gerobak merah-putih **Warung Bakso Nusantara**, empat meja bundar dengan lorong antrean tengah, palet warna hijau-krem-emas, serta pembagian zona aman 9:16 yang sudah ada **wajib dipertahankan**. Video referensi **hanya** dijadikan acuan prinsip animasi hidup, kepadatan umpan balik mikro, ritme progres kolektif, dan koreografi suara. Berkas video, nama akun/penonton nyata, rekaman suara, musik, teks merek, serta komposisi aset referensi tidak dimasukkan ke repositori.
+> **Mandat Gaya Visual Tetap & Penyesuaian Sudut Kamera Panggung (`S15.0`):**
+> Identitas visual *low-poly* Three.js, karakter chibi bertopi/berkostum, gerobak merah-putih **Warung Bakso Nusantara**, empat meja bundar, palet warna hijau-krem-emas, serta pembagian zona aman 9:16 **wajib dipertahankan**. Namun, **sudut kemiringan kamera (*pitch*) dan arah hadap kursi meja wajib disesuaikan** (`S15.0`) karena kamera aktual saat ini terlalu menukik dari atas (`~33,5°`) dan kursi berada di depan meja (`z + 1.02`) membelakangi penonton, sehingga wajah koki tertutup tepi kanopi dan wajah/tangan pelanggan yang makan tertutup bagian belakang topi mereka sendiri. Video referensi dipakai sebagai acuan koreografi panggung menghadap penonton; berkas video, nama penonton nyata, audio, dan aset referensi tidak dimasukkan ke repositori.
 
 ---
 
-## 1. Hasil Analisis Referensi vs Kondisi LivePlay Saat Ini
+## 1. Hasil Analisis Referensi vs Kondisi 3D Aktual Saat Ini
 
-| Lapisan Pengalaman | Pola pada Video Referensi (`41,9 dtk`) | Kondisi LivePlay Beta 6 Saat Ini | Selisih yang Diangkat ke `S15` |
+| Lapisan Pengalaman | Pola pada Video Referensi (`41,9 dtk`) | Kondisi 3D Aktual LivePlay Beta 6 | Selisih yang Diangkat ke `S15` |
 |---|---|---|---|
+| **0. Sudut kamera 3D & arah hadap karakter (`index.ts`, `layout.ts`, `art.ts`)** | Kamera menghadap panggung lebih rendah/frontal (*stage view* `~14°–18°`) dan hampir simetris (`x ≈ 0`); pelanggan duduk **di belakang meja menghadap kamera**, sehingga wajah koki, panci/tungku, wajah pelanggan, gerakan tangan makan, dan sajian di atas meja terlihat 100% dari depan. | `OrthographicCamera` di `(3.9, 17.8, 28.05)` → `lookAt(0, 0, 1.45)` (sudut atas `~33,5°`, miring kanan); kursi di `[x, z + 1.02]` sehingga pelanggan makan **membelakangi kamera** (`rotation.y = π - 0.94`), wajah koki separuh tertutup kanopi (`y = 3.65, z = -1.46`), dan `actor()` mem-*bake* mata/tangan jadi satu mesh kaku. | `S15.0`: Turunkan *pitch* kamera ke sudut panggung (`~18°–22°`, `x` lebih sentral), pindahkan kursi ke sisi belakang/samping-belakang meja (`z - 0.95`) agar pelanggan makan **menghadap kamera**, dan pisahkan sub-mesh mata + tangan dari `bake()` badan. |
 | **1. Ekspresi wajah & gerak makan karakter** | Mata berkedip berkala, menyipit senang (*happy squint* / *wink*) saat menyantap, mulut mengunyah/menyeruput, tangan mengangkat sajian ke mulut bergantian, bahu bergoyang ritmis mengikuti irama, dan efek kilau kecil saat sajian baru mendarat di meja. | Karakter `EATING` menganggukkan badan (`body.rotation.x`) secara periodik; mata statis tanpa kedipan, belum ada tangan menyuap atau kilau sajian baru. Emote `lompat`/`joget`/`mantap` dipicu manual lewat chat. | `S15.1`: Kedipan mata prosedural, ekspresi mata menyipit senang saat makan/emote, gerak tangan menyuap bakso, *idle sway* ritmis, dan *pop-in* kilau mangkuk baru. |
 | **2. Koreografi koki & stasiun masak** | Koki bergoyang ritmis saat siaga, menoleh & menggerakkan tangan meracik saat pesanan diproses, lalu menghadap depan menyapa saat pesanan matang; tungku/alat masak menyala dan beruap aktif sepanjang racikan. | Koki bergerak penuh saat host/penonton memicu aksi `cook` atau `clean` (`chef.ts`); saat melayani antrean reguler (`ORDERING → RECEIVING`), koki baru melakukan ayunan *idle* dasar dan uap panci membesar saat `LIKE`/`cook`. | `S15.2`: Reaksi otomatis koki & centong panci terikat langsung pada fase `ORDERING` dan `RECEIVING` pelanggan, ditambah gelembung kuah mendidih aktif. |
 | **3. Status racikan & balon bicara lokal** | Pil status dua tahap di bawah atap (`[Sedang dibuat] <menu> buat <nama>` → `[Baru jadi ✓] <menu> buat <nama>`) serta balon bicara putih berekor di samping koki (`3–4 dtk`) untuk mengumumkan pesanan matang, membalas sapaan, atau menawarkan menu saat sepi. | Kartu `.spotlight` di zona langit atas (`top: 5.5%`) untuk Gift/Follow/Like/teguran/tips, serta dua papan bawah (`BERIKUTNYA` & `PORSI TERBANYAK`). Belum ada pil status racikan loket atau balon bicara lokal di dekat koki. | `S15.3`: Pil status loket (`Sedang diracik` → `Baru matang ✓`) di bawah kanopi dan balon bicara kontekstual koki yang tidak menutupi papan 3D maupun wajah koki. |
@@ -21,7 +22,25 @@ Status: **rancangan spesifikasi (SRS), belum diimplementasikan ke runtime**. Acu
 
 ---
 
-## 2. Spesifikasi Rinci Tujuh Modul Animasi (`S15.1–S15.7`)
+## 2. Spesifikasi Rinci Modul Kamera & Animasi (`S15.0–S15.7`)
+
+### `S15.0` · Koreksi Sudut Kamera Panggung 3D, Arah Duduk & Rig Sub-Mesh (`index.ts`, `layout.ts`, `art.ts`)
+1. **Penurunan Sudut *Pitch* & Sentralisasi Kamera (`OrthographicCamera`)**:
+   - Kamera saat ini `(3.9, 17.8, 28.05)` memiliki sudut tukik `~33,5°` yang membuat tepi depan kanopi (`y = 3.65, z = -1.46`) menutupi mata/wajah koki dan memperlihatkan puncak topi pelanggan lebih dominan daripada wajah.
+   - Turunkan elevasi `y` kamera ke rentang sudut panggung **`~18°–22°`** (mis. `position(0.8..1.4, 10.5..12.2, 28.05)` dengan penyesuaian `lookAt` & *frustum* vertikal) sehingga:
+     - Wajah penuh koki, topi koki, panci bakso, dan centong di balik loket terbuka jelas di bawah kanopi merah-putih.
+     - Zona langit atas (`top: 5.5%–13.5%` untuk `.spotlight`), papan 3D `WARUNG BAKSO NUSANTARA` (`14%–23%`), keempat meja bundar, serta 2 papan bawah `.boards` (`bottom: 24.4%`) tetap berada pada zona aman 9:16 tanpa tumpang tindih.
+2. **Pembalikan Kursi Makan Menghadap Penonton (*Stage-Facing Seats*)**:
+   - Pindahkan koordinat kursi `projectSeat` di `layout.ts` dari sisi depan meja (`[x, z + 1.02]` yang memunggungi kamera) ke **sisi belakang/serong-belakang meja (`[x, z - 0.95]`)**, dan pindahkan mangkuk makan meja sedikit ke sisi pelanggan (`z - 0.25`) sementara tumpukan mangkuk kotor di sisi samping meja.
+   - Ubah rotasi hadap karakter `EATING` menjadi **menghadap kamera/meja ke arah `+Z`** (`group.rotation.y ≈ 0`, sedikit serong `∓0.22 rad` ke tengah panggung) agar wajah, mata, ekspresi, dan tangan menyuap bakso terlihat langsung oleh penonton LIVE.
+   - Untuk pengantre di Baris 1 (`z = 0.65`) dan Baris 2 lorong tengah, arahkan rotasi `WAITING` serong menghadap loket-kamera (`±0.55 rad` dari `+Z`/`-Z`) sehingga profil wajah tetap terbaca dan tidak 100% membelakangi layar.
+   - Uji kembali seluruh jarak Euclidean anti-tabrakan (`renderer.test.ts`) antara kursi baru (`z - 0.95`), antrean Baris 1 (`z = 0.65`), antrean Baris 2, dan jalur koki membersihkan meja (`x = ±3.85`).
+3. **Pemisahan Sub-Mesh Wajah & Tangan pada `actor()` (`art.ts`)**:
+   - Saat ini `actor()` menggabungkan badan, kepala, topi, mata, dan tangan ke dalam satu `BufferGeometry` tunggal (`mergeGeometries`), sehingga mata tidak bisa berkedip dan tangan tidak bisa diangkat terpisah dari badan.
+   - Pisahkan `actor()` menjadi 3 bagian ringan dalam `Group` karakter:
+     1. **Mesh Badan + Kepala + Topi** (`1 draw call` statis per karakter seperti sekarang).
+     2. **Mesh Sepasang Mata** (geometri bersama untuk skala vertikal `blink` & pose *happy squint*).
+     3. **Mesh Tangan Kanan/Kiri** (geometri bola bersama untuk gerakan menyuap bakso & mengipas).
 
 ### `S15.1` · Ekspresi Wajah & Koreografi Makan Karakter Chibi
 1. **Kedipan Mata Prosedural (`Blink` & `Happy Squint`)**:
@@ -109,9 +128,9 @@ Status: **rancangan spesifikasi (SRS), belum diimplementasikan ke runtime**. Acu
 
 Implementasi `S15` dibagi menjadi empat gelombang kecil yang masing-masing wajib didahului unit test dan diakhiri build + E2E Chromium:
 
-1. **Gelombang 1 (`S15.1` + `S15.2`) · Karakter & Koki Hidup**:
-   - Kedipan mata, *happy squint*, gerak tangan makan, *idle sway*, kilau mangkuk baru, serta reaksi otomatis koki & centong saat `ORDERING`/`RECEIVING`.
-   - *Syarat lulus*: animasi membeku total saat `advance === 0` (`paused`/offline), `disposeAssets` melepas seluruh geometri baru tanpa kebocoran, dan tes `renderer.test.ts` lulus.
+1. **Gelombang 1 (`S15.0` + `S15.1` + `S15.2`) · Kamera Panggung, Kursi Menghadap Penonton, Karakter & Koki Hidup**:
+   - Penyesuaian sudut *pitch* kamera (`~18°–22°`) agar wajah koki terbuka penuh di bawah kanopi, pemindahan kursi ke belakang meja (`z - 0.95`) menghadap kamera, pemisahan sub-mesh mata & tangan di `art.ts`, kedipan mata, *happy squint*, gerak tangan makan, kilau mangkuk baru, serta reaksi otomatis koki & centong saat `ORDERING`/`RECEIVING`.
+   - *Syarat lulus*: keempat meja & 10 titik antrean lulus uji jarak anti-tabrakan Euclidean (`renderer.test.ts`), wajah koki tidak tertutup kanopi, pelanggan makan menghadap kamera tanpa menabrak 2 papan `.boards` bawah, animasi membeku total saat `advance === 0` (`paused`/offline), dan `disposeAssets` melepas seluruh geometri baru tanpa kebocoran.
 2. **Gelombang 2 (`S15.3`) · Pil Racikan (`Sedang diracik` → `Baru matang ✓`) & Balon Bicara Koki**:
    - Komponen HUD kontekstual di area loket yang membaca fase pelanggan aktif tanpa menghalangi papan 3D atas maupun 4 meja.
    - *Syarat lulus*: teks aman `textContent`, menghormati filter moderasi, tidak tumpang tindih dengan `.spotlight` langit atas pada resolusi `1080 × 1920` dan pratinjau `270 × 480`.
