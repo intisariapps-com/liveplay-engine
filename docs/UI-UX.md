@@ -22,9 +22,7 @@ Berdasarkan `OrthographicCamera(-5, 5, 80/9, -80/9, 0.1, 90)` pada posisi `(3.9,
 
 ## 2. Kondisi Aktual Saat Ini (`style.css`) & Temuan
 
-- `#score`: `top: 6%` → mulai menyentuh bagian atas papan `WARUNG BAKSO NUSANTARA`.
-- `#call`: `top: 12.2%` → **menutupi langsung** tulisan `WARUNG BAKSO NUSANTARA` (terkonfirmasi dari screenshot pratinjau).
-- `.table-alert`: `top: 19%` → berada di tepi bawah papan nama / atas kanopi.
+Koordinat lama `#score top: 6%`, `#call top: 12.2%`, dan `.table-alert top: 19%` adalah masalah yang telah diperbaiki. Pada Beta 6, `style.css` memakai `#score top: 3.5%`, `#call bottom: 19%`, `.table-alert top: 34%`, dan `.thanks-banner bottom: 26%`. Ukuran akhir masih perlu diuji pada keluaran LIVE Studio target.
 
 ---
 
@@ -33,6 +31,10 @@ Berdasarkan `OrthographicCamera(-5, 5, 80/9, -80/9, 0.1, 90)` pada posisi `(3.9,
 1. **`#score` (Papan Skor)**: `top: 3.5%` (ukuran `font-size: 3cqw`, `padding: 1.3cqw 3.4cqw`) → selesai di ~`8%`, **tidak menyentuh papan nama warung (`10%`)**.
 2. **`#call` (*Ketik BAKSO untuk main!*)**: `bottom: 19%` (dengan `top: auto`, `font-size: 3.6cqw`, `padding: 1.3cqw 3.4cqw`) → berada di lantai depan kosong (`72%–82%` dari atas), **bebas dari bar tombol TikTok (`bottom: 0%–12%`)** dan **tidak menutupi papan nama warung maupun meja**.
 3. **`.table-alert` (Alert Darurat / Gerutu)**: `top: 34%` (tepat di bawah loket/atas meja) atau `bottom: 26%` — hanya muncul sementara saat meja tumpah atau inspeksi, sehingga tidak bentrok dengan `#score`, papan nama warung, maupun `#call`.
+
+### Rancangan S13: papan menu, antrean dan peringkat
+
+[S13](SRS-HUD-WARUNG.md) memakai urutan informasi dari gambar referensi pemilik: menu yang mudah ditemukan, status antrean, lalu peringkat porsi. Ini masih rancangan. Menu pertama hanya satu item **Bakso**, karena input aktif hanya bakso/baso. Panel status memakai pelanggan dalam snapshot; panel peringkat memakai maksimal tiga skor sesi. Koordinat dan ukuran baru belum ditetapkan karena area 19–36% berisi koki/loket, 36–72% berisi empat meja, dan 82–100% rawan tertutup UI TikTok. Mockup harus membuktikan panel tidak menutupi aksi atau papan nama sebelum CSS diubah. Foto referensi tidak dimasukkan ke aset aplikasi.
 
 ---
 
@@ -56,3 +58,6 @@ Setiap perubahan posisi HUD di `apps/renderer/style.css` atau kamera di `apps/re
 | `.table-alert` | `Meja penuh mangkuk! Ketik BERSIH!` | Saat ada meja `spilled === true` | Pill merah `#fee2e2`, teks `#991b1b`, `top: 34%` (rekomendasi) |
 | `.table-alert.inspect` | 1) `Waduh, bersih semua kok! Siapa nih yang jail?!`<br/>2) `Mejanya kinclong semua! Jangan iseng ketik BERSIH!`<br/>3) `Capek-capek dicek, nggak ada mangkuk sama sekali!` | Saat `chef.phase === 'inspect'` (komentar `bersih` ketika semua meja bersih) | Pill kuning amber `#fef3c7`, teks `#92400e`, `top: 34%` (rekomendasi) |
 | `#enable-sound` | `Aktifkan suara` / `Coba suara lagi` | Hanya di `/game` mandiri saat browser memblokir autoplay audio | Pill hijau tua `#134a43`, `bottom: 2%` |
+| `.thanks-banner` | Ucapan Follow/Gift/Like/Share dari `state.thanks` | Sementara saat event diterima | Pill hijau tua, `bottom: 26%`; bersih saat reset |
+
+Panel menu/antrean/peringkat S13 belum ada pada daftar elemen aktual di atas. Tambahkan ke katalog ini setelah implementasi dan verifikasi koordinatnya.
