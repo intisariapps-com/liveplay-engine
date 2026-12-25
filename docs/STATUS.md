@@ -49,3 +49,7 @@ Berikutnya jalankan U01–U10. Catat hasil dan kendala versi Desktop dengan data
 
 - SRS.md dan MANUAL_TESTING.md memisahkan risiko monetisasi dan rekomendasi. Pada Beta 4, apps/renderer/index.ts menggerakkan koki dan uap saat berjalan dan terhubung. Saat jeda atau koneksi server putus, jam animasi berhenti. Belum ada bukti penyebab peringatan spesifik.
 - Dokumentasi saja. Panduan resmi, kode renderer, referensi S09 dan U12 serta git diff --check diperiksa. Langkah berikutnya adalah U12 di pratinjau lokal. Catat apakah aktivitas saat sepi bermakna dan apakah operator dapat menangani gambar beku. Belum diuji di PC pengguna.
+
+## Phase 10 · Pembagian kerja S08–S09
+
+[Daftar tugas 10A–10E](PHASE-10.md) memetakan pemilik, dependensi, area berkas dan bukti penerimaan. Seluruh tugas masih dalam tahap diskusi. Belum ada penugasan aktif atau perubahan runtime. Referensi berkas, ID unik, urutan dependensi dan git diff --check diperiksa. Setelah keputusan mulai, koordinator mengerjakan A1 dahulu. A2, A3 dan A4 bisa berjalan paralel setelah contoh data dan uji kompatibilitas A1 lulus. Syarat stabilisasi S08 tetap berlaku.
