@@ -1,0 +1,43 @@
+# Panduan & Peta Koordinat UI/UX 9:16 (`apps/renderer`)
+
+Dokumen ini menjadi acuan wajib sebelum mengubah tata letak HUD 2D (`#score`, `#call`, `.table-alert`) atau kamera 3D di `apps/renderer/` agar tidak menutupi elemen warung 3D maupun tertutup antarmuka TikTok LIVE.
+
+---
+
+## 1. Peta Zona Vertikal Layar 9:16 (`0%` Atas → `100%` Bawah)
+
+Berdasarkan `OrthographicCamera(-5, 5, 80/9, -80/9, 0.1, 90)` pada posisi `(3.9, 17.8, 28)` melihat ke `(0, 0, 1.4)` di [index.ts](file:///d:/liveplay-engine/apps/renderer/index.ts):
+
+| Rentang Vertikal | Isi Layar 3D Aktual | Risiko UI TikTok LIVE (HP 9:16) | Aturan Penempatan HUD 2D |
+|---|---|---|---|
+| **`0% – 4%`** | Langit atas | Bar status / notch HP & tombol tutup | Hindari teks penting di `< 3%` |
+| **`4% – 10%`** | Langit di atas atap warung | Sisi kiri ada pill profil host; tengah-kanan relatif lega | **Zona ideal `#score`** (`top: 4%`, tinggi ~`4.5%`) |
+| **`10% – 19%`** | **Papan nama 3D `WARUNG BAKSO NUSANTARA`** (`y=5.33, z=-2.325`) | Aman dari UI TikTok | **TERLARANG untuk HUD permanen** (pasti menutupi papan nama!) |
+| **`19% – 36%`** | Kanopi merah-putih, lampu, & loket koki | Aman dari UI TikTok | **Hindari HUD permanen**; hanya boleh alert sementara bila perlu |
+| **`36% – 72%`** | 4 meja pelanggan (`tables 0–3`) & jalur antrean tengah | Aman di tengah; kiri bawah mulai area chat | Jangan taruh HUD permanen |
+| **`72% – 82%`** | Lantai depan kosong di bawah meja `2` & `3` | Di atas bar tombol bawah (`0%–12%` dari bawah) | **Zona ideal `#call` bawah** (`bottom: 18%–20%`) atau alert sementara |
+| **`82% – 100%`** | Tepi bawah panggung & rumput | **Tertutup** kolom ketik, Gift, Share, Like (`bottom: 0%–12%`) & chat (`12%–20%`) | **TERLARANG untuk `#call`** (`bottom: 9%` sebelumnya tertutup UI TikTok) |
+
+---
+
+## 2. Kondisi Aktual Saat Ini (`style.css`) & Temuan
+
+- `#score`: `top: 6%` → mulai menyentuh bagian atas papan `WARUNG BAKSO NUSANTARA`.
+- `#call`: `top: 12.2%` → **menutupi langsung** tulisan `WARUNG BAKSO NUSANTARA` (terkonfirmasi dari screenshot pratinjau).
+- `.table-alert`: `top: 19%` → berada di tepi bawah papan nama / atas kanopi.
+
+---
+
+## 3. Rekomendasi Penempatan Presisi (Anti-Tabrakan)
+
+1. **`#score` (Papan Skor)**: `top: 3.5%` (ukuran `font-size: 3cqw`, `padding: 1.3cqw 3.4cqw`) → selesai di ~`8%`, **tidak menyentuh papan nama warung (`10%`)**.
+2. **`#call` (*Ketik BAKSO untuk main!*)**: `bottom: 19%` (dengan `top: auto`, `font-size: 3.6cqw`, `padding: 1.3cqw 3.4cqw`) → berada di lantai depan kosong (`72%–82%` dari atas), **bebas dari bar tombol TikTok (`bottom: 0%–12%`)** dan **tidak menutupi papan nama warung maupun meja**.
+3. **`.table-alert` (Alert Darurat / Gerutu)**: `top: 34%` (tepat di bawah loket/atas meja) atau `bottom: 26%` — hanya muncul sementara saat meja tumpah atau inspeksi, sehingga tidak bentrok dengan `#score`, papan nama warung, maupun `#call`.
+
+---
+
+## 4. Aturan Perubahan UI/UX ke Depan
+Setiap perubahan posisi HUD di `apps/renderer/style.css` atau kamera di `apps/renderer/index.ts` **wajib**:
+1. Memastikan papan 3D `WARUNG BAKSO NUSANTARA` (`10%–19%`) tidak tertutup elemen HUD permanen.
+2. Memastikan `#call` tidak berada di zona `bottom: 0%–15%` (area tombol TikTok LIVE).
+3. Memperbarui dokumen ini (`docs/UI-UX.md`) dan `docs/SRS.md` bila koordinat zona berubah.
