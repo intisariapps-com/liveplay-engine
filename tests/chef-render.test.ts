@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {chefStation,type ChefState} from '../apps/renderer/chef.ts'
+import {chefStation,type ChefState,type CounterServicePhase} from '../apps/renderer/chef.ts'
 
 function state(phase:ChefState['phase'],elapsedMs:number){
   return {phase,elapsedMs,durationMs:4000,batches:0,cleanups:0}
@@ -44,4 +44,33 @@ test('C4 lap bergerak di permukaan meja, selesai hanya sekali, reset mengembalik
   assert.equal(station.glints.visible,false)
   assert.equal(station.ladle.visible,false)
   assert.equal(station.cloth.visible,false)
+})
+
+test('S15.2 koki bereaksi otomatis pada ORDERING dan RECEIVING saat idle namun mengutamakan aksi host',()=>{
+  const station=chefStation()
+  const orderingPhase:CounterServicePhase='ORDERING'
+  station.pose(undefined,0,1.2,orderingPhase)
+  assert.ok(station.chef.position.x>-0.5)
+  assert.ok(station.chef.rotation.x>0.05)
+  assert.equal(station.ladle.visible,false)
+
+  const receivingPhase:CounterServicePhase='RECEIVING'
+  station.pose(undefined,0,1.2,receivingPhase)
+  assert.ok(station.chef.position.x>0.5)
+  assert.equal(station.ladle.visible,true)
+  assert.ok(station.bowl.position.z>-2)
+  const frozenChef=station.chef.position.clone()
+  const frozenLadle=station.ladle.position.clone()
+  station.pose(undefined,0,1.2,receivingPhase)
+  assert.deepEqual(station.chef.position,frozenChef)
+  assert.deepEqual(station.ladle.position,frozenLadle)
+
+  station.pose(state('clean',1000),0,1.2,receivingPhase)
+  assert.equal(station.cloth.visible,true)
+  assert.equal(station.ladle.visible,false)
+
+  station.pose(undefined,0,1.2,null)
+  assert.equal(station.chef.position.x,-0.56)
+  assert.equal(station.ladle.visible,false)
+  assert.deepEqual(station.bowl.position.toArray(),[0,1.28,-2])
 })

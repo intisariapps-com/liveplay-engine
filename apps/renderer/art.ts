@@ -124,19 +124,95 @@ export function market(){
     tub(cream,x,1.77,-2.12,.055,.19,.136)
   }
   for(const [x,z] of tables){
-    ball(0xe3aa71,x,.012,z+.27,1.19,.025,1.56)
+    ball(0xe3aa71,x,.012,z-.27,1.19,.025,1.56)
     tub(wood,x,.4,z,.22,.8)
     tub(wood,x,.82,z,1,.16)
     tub(honey,x,.92,z,1,.07)
     box(red,x,.967,z,.55,.03,1.94)
     tub(0x179789,x+.43,1.17,z-.24,.19,.39,.15)
     box(cream,x+.43,1.5,z-.24,.038,.47,.038,0,.18)
-    tub(wood,x,.23,z+1.02,.25,.46)
-    tub(teal,x,.52,z+1.02,.48,.15)
+    tub(wood,x,.23,z-.92,.25,.46)
+    tub(teal,x,.52,z-.92,.48,.15)
   }
   return b.bake()
 }
-export function actor(index:number,npc=false){
+export type ActorRig = {
+  group: T.Group
+  torso: T.Mesh
+  eyes: T.Mesh
+  happyEyes: T.Mesh
+  leftHand: T.Mesh
+  rightHand: T.Mesh
+  clone(): ActorRig
+}
+function assembleRig(torsoSrc:T.Mesh,eyesSrc:T.Mesh,happySrc:T.Mesh,handSrc:T.Mesh,cloneMeshes:boolean):ActorRig{
+  const torso=cloneMeshes?torsoSrc.clone():torsoSrc
+  const eyes=cloneMeshes?eyesSrc.clone():eyesSrc
+  const happyEyes=cloneMeshes?happySrc.clone():happySrc
+  const leftHand=cloneMeshes?handSrc.clone():handSrc
+  const rightHand=handSrc.clone()
+  torso.position.set(0,0,0)
+  torso.rotation.set(0,0,0)
+  torso.scale.set(1,1,1)
+  torso.visible=true
+  eyes.position.set(0,1.092,.431)
+  eyes.rotation.set(0,0,0)
+  eyes.scale.set(1,1,1)
+  eyes.visible=true
+  happyEyes.position.set(0,1.095,.433)
+  happyEyes.rotation.set(0,0,0)
+  happyEyes.scale.set(1,1,1)
+  happyEyes.visible=false
+  leftHand.position.set(-.34,.49,.112)
+  leftHand.rotation.set(0,0,0)
+  leftHand.scale.set(1,1,1)
+  leftHand.visible=true
+  rightHand.position.set(.34,.49,.112)
+  rightHand.rotation.set(0,0,0)
+  rightHand.scale.set(1,1,1)
+  rightHand.visible=true
+  const group=new T.Group()
+  group.add(torso,eyes,happyEyes,leftHand,rightHand)
+  return {
+    group,
+    torso,
+    eyes,
+    happyEyes,
+    leftHand,
+    rightHand,
+    clone:()=>assembleRig(torsoSrc,eyesSrc,happySrc,handSrc,true)
+  }
+}
+export function actorRig(index:number,npc=false):ActorRig{
+  const b=builder(),chef=index<0
+  const skin=[0xfcb779,0xcb7746,0xe9a96d][Math.abs(index)%3]
+  const top=chef?cream:npc?0x64748b:[0xf1533d,0x078b91,0x9954be,0x4280c2,0xf9ac32][index%5]
+  b.tub(top,0,.55,0,.305,.52,.36)
+  for(const x of [-.34,.34]) b.ball(top,x,.68,0,.146,.18)
+  b.ball(skin,0,1.12,0,.493,.47,.456)
+  b.ball(dark,0,1.32,-.081,.52,.37,.462)
+  for(const x of [-.171,.171]) b.ball(0xf28265,x*1.61,1,.366,.07,.035,.032)
+  b.ball(dark,0,.97,.43,.068,.022,.021)
+  if(chef){
+    b.box(red,0,.54,.28,.46,.44,.11)
+    b.tub(cream,0,1.58,0,.471,.21)
+    for(const x of [-.29,0,.29])b.ball(cream,x,1.76,0,.27,.28,.433)
+  }else{
+    b.ball(top,0,1.51,-.03,.51,.254,.46)
+    b.ball(top,0,1.434,.36,.42,.063,.285)
+  }
+  const eb=builder()
+  for(const x of [-.171,.171]) eb.ball(dark,x,0,0,.05,.068,.034)
+  const hb=builder()
+  for(const x of [-.171,.171]){
+    hb.box(dark,x-.024,0,0,.058,.022,.034,0,.28)
+    hb.box(dark,x+.024,0,0,.058,.022,.034,0,-.28)
+  }
+  const hnd=builder()
+  hnd.ball(skin,0,0,0,.134)
+  return assembleRig(b.bake(),eb.bake(),hb.bake(),hnd.bake(),false)
+}
+export function actor(index:number,npc=false):T.Mesh{
   const b=builder(),chef=index<0
   const skin=[0xfcb779,0xcb7746,0xe9a96d][Math.abs(index)%3]
   const top=chef?cream:npc?0x64748b:[0xf1533d,0x078b91,0x9954be,0x4280c2,0xf9ac32][index%5]

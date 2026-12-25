@@ -1,8 +1,8 @@
 type Point = [number, number]
-export const tables:Point[] = [[-2.95,2.85],[2.95,2.85],[-2.95,6.15],[2.95,6.15]]
+export const tables:Point[] = [[-2.95,2.92],[2.95,2.92],[-2.95,6.20],[2.95,6.20]]
 export function projectSeat(seat:number|null):Point {
   const [x,z]=tables[seat??0]??tables[0]
-  return [x,z+1.02]
+  return [x,z-0.92]
 }
 export function position(phase:string,seat:number|null,index:number):Point {
   switch (phase){

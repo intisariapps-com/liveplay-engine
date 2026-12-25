@@ -3,6 +3,7 @@ import {actor,meal,kitchenTools} from './art.ts'
 import {tables} from './layout.ts'
 
 export type ChefState=NonNullable<import('../../packages/client/index.ts').State['chef']>
+export type CounterServicePhase = 'ORDERING' | 'RECEIVING' | null
 
 const up=new T.Vector3(0,1,0)
 const ease=(x:number)=>T.MathUtils.smoothstep(x,0,1)
@@ -52,7 +53,7 @@ export function chefStation(){
   const shoulder=new T.Vector3(),direction=new T.Vector3(),target=new T.Vector3()
 
   // Absolute phase progress keeps late-joining screens in sync without queued tweens.
-  function pose(action:ChefState|undefined,leadMs:number,time:number){
+  function pose(action: ChefState | undefined, leadMs: number, time: number, service: CounterServicePhase = null){
     const phase=action?.phase??'idle'
     const p=action && action.durationMs>0 ? T.MathUtils.clamp((action.elapsedMs+leadMs)/action.durationMs,0,1) : 0
     const wave=Math.sin(Math.PI*p)
@@ -127,6 +128,25 @@ export function chefStation(){
       target.set(.08,2.23+.13*Math.sin(5*Math.PI*p),-2.28)
       glints.position.set(-.12,2.23+.5*p,-1.75)
       glints.scale.setScalar(wave)
+    }else if(phase==='idle' && service==='ORDERING'){
+      x=-0.22
+      lean=0.11+0.04*Math.sin(time*6)
+      yaw=0.12*Math.sin(time*4)
+      reach=0.45
+      target.set(0.05,1.55,-1.95)
+    }else if(phase==='idle' && service==='RECEIVING'){
+      x=0.68
+      yaw=0.28
+      lean=0.08
+      ladle.visible=true
+      const stirAngle=time*7
+      ladle.position.set(1.87+0.22*Math.sin(stirAngle),2.02+0.08*Math.abs(Math.cos(stirAngle)),-2.2+0.2*Math.cos(stirAngle))
+      reach=0.9
+      target.set(x+0.5,2.12,-2.32)
+      direction.subVectors(target,ladle.position)
+      ladle.scale.y=direction.length()/.91
+      ladle.quaternion.setFromUnitVectors(up,direction.normalize())
+      bowl.position.set(0.18,1.32,-1.86)
     }
     chef.position.set(x,y+rise,z)
     chef.rotation.set(lean,yaw,0)

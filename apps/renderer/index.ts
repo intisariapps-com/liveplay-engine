@@ -7,13 +7,13 @@ import {createWeather, weatherTarget} from './weather.ts'
 import {disposeAssets} from './resources.ts'
 import * as T from 'three'
 import {subscribe,type Snapshot} from '../../packages/client/index.ts'
-import {chefStation,type ChefState} from './chef.ts'
+import {chefStation,type ChefState,type CounterServicePhase} from './chef.ts'
 import {createTableStacks} from './tables.ts'
 import {giftEffects3d} from './gifts3d.ts'
 import {createTts} from './tts.ts'
 import {createHud, playerBadge} from './hud.ts'
 import {createSignBoard} from './board.ts'
-import {actor,market,meal,flowers} from './art.ts'
+import {actorRig,market,meal,flowers,kitchenTools} from './art.ts'
 import {position,tables} from './layout.ts'
 import './style.css'
 
@@ -24,8 +24,8 @@ const tts=createTts(window.top!==window.self)
 const hud=createHud(stage)
 const scene=new T.Scene()
 const view=new T.OrthographicCamera(-5.05,5.05,5.05*16/9,-5.05*16/9,.1,90)
-view.position.set(3.9,17.8,28.05)
-view.lookAt(0,0,1.45)
+view.position.set(.9,11.2,28.05)
+view.lookAt(0,.95,1.45)
 view.updateMatrixWorld()
 const screen=new T.WebGLRenderer({alpha:true,antialias:true})
 stage.prepend(screen.domElement)
@@ -52,15 +52,26 @@ const plants=[-4.18,4.18].flatMap(x=>[-3.6].map(z=>{
   scene.add(plant)
   return plant
 }))
-let action:ChefState|undefined,leadMs=0
+let action:ChefState|undefined,leadMs=0,counterService:CounterServicePhase=null
 const sign=createSignBoard(scene)
 const food=meal()
+const sparkleSrc=kitchenTools().glints
 const meals=tables.map(([x,z])=>{
   const m=food.clone()
   scene.add(m)
-  m.position.set(x,1,z+.37)
+  m.position.set(x,1,z-.20)
   return m
 })
+const mealSparkles=tables.map(([x,z])=>{
+  const s=sparkleSrc.clone()
+  s.visible=false
+  s.position.set(x,1.35,z-.20)
+  scene.add(s)
+  return s
+})
+const mealOccupant:(string|null)[]=[null,null,null,null]
+const mealPopAt:number[]=[-10,-10,-10,-10]
+const mealJumbo:boolean[]=[false,false,false,false]
 const light=new T.MeshBasicMaterial({color:0xffb234})
 const bulb=new T.Mesh(new T.SphereGeometry(.19,8,6),light)
 for(const sign of [-1,1]){
@@ -79,10 +90,11 @@ scene.add(rain,...steam)
 const shoe=new T.Mesh(new T.SphereGeometry(.145,7,5),new T.MeshLambertMaterial({color:0x3e2631}))
 const shade=new T.Mesh(new T.CircleGeometry(.57,16),new T.MeshBasicMaterial({color:0x681a1a,transparent:true,opacity:.19}))
 shade.rotation.x=-Math.PI/2
-const costumes=Array.from({length:5},(_,i)=>actor(i))
-const npcCostume=actor(0,true)
+const costumes=Array.from({length:5},(_,i)=>actorRig(i))
+const npcCostume=actorRig(0,true)
 function visitor(index:number,npc=false){
-  const group=new T.Group(), body=(npc?npcCostume:costumes[index%5]).clone()
+  const rig=(npc?npcCostume:costumes[index%5]).clone()
+  const group=new T.Group(), body=rig.group
   const feet=[shoe.clone(),shoe.clone()]
   const shadow=shade.clone()
   shadow.position.y=.05
@@ -94,7 +106,7 @@ function visitor(index:number,npc=false){
   group.add(body,...feet,shadow,bowl)
   scene.add(group)
   return {
-    label,group,body,feet,bowl,target:new T.Vector3(),phase:'',walking:false,velocity:0,
+    label,group,body,rig,seed:index,eatStart:-10,feet,bowl,target:new T.Vector3(),phase:'',walking:false,velocity:0,
     lastSeat:null as number|null,npc,emote:undefined as string|undefined,variant:undefined as string|undefined
   }
 }
@@ -108,11 +120,12 @@ function refresh(s:Snapshot){
   action=state?.chef
   leadMs=0
   stage.dataset.chef=action?.phase??'idle'
-  station.pose(action,0,time)
+  const people=state?.customers??[]
+  counterService=people.some(p=>p.phase==='RECEIVING')?'RECEIVING':people.some(p=>p.phase==='ORDERING')?'ORDERING':null
+  station.pose(action,0,time,counterService)
   sound(running && online ? state?.ambience : undefined)
   const scale=state?.quality==="low"?0.8:state?.quality==="high"?2:1.5
   if(scale!==quality){quality=scale;resize()}
-  const people=state?.customers??[]
   const active=new Set(people.map(p=>p.id))
   for(const [id,v] of visitors){
     if(session!==s.sessionId||!active.has(id)){
@@ -157,12 +170,20 @@ function refresh(s:Snapshot){
       const duration=p.phase.startsWith('WALK')||p.phase==='LEAVING'?1.83:.55
       v.velocity=v.group.position.distanceTo(v.target)/duration
     }
+    if(p.phase==='EATING' && v.phase!=='EATING') v.eatStart=time
     v.phase=p.phase
     v.bowl.visible=p.phase==='WALK_TO_SEAT'||p.phase==='RECEIVING'
   }
   session=s.sessionId
   tableStacks.update(state?.tables)
-  meals.forEach((m,i)=>m.visible=people.some(p=>p.phase==='EATING'&&p.seat===i))
+  meals.forEach((m,i)=>{
+    const eater=people.find(p=>p.phase==='EATING'&&p.seat===i)
+    m.visible=!!eater
+    mealJumbo[i]=eater?.variant==='jumbo'
+    const nextId=eater?.id??null
+    if(nextId && nextId!==mealOccupant[i]) mealPopAt[i]=time
+    mealOccupant[i]=nextId
+  })
   steaming=!!state?.effects.steam
   raining=!!state?.effects.rain
   cheering=!!state?.effects.cheer
@@ -198,13 +219,27 @@ function frame(now:number){
   if(sec!==lastHudSec){lastHudSec=sec;hud.tick(sec)}
   // Smooth one 100 ms simulation step only. Never finish an action locally.
   leadMs=Math.min(100,leadMs+advance*1000)
-  station.pose(action,leadMs,time)
+  station.pose(action,leadMs,time,counterService)
   weather.step(advance,sceneName,time,()=>sound.thunder())
   giftFx.step(time)
+  meals.forEach((m,i)=>{
+    if(!m.visible){mealSparkles[i].visible=false;return}
+    const age=Math.max(0,time-mealPopAt[i])
+    const base=mealJumbo[i]?1.35:1
+    const pop=age<.34?base*(.45+.73*Math.sin(Math.PI*Math.min(1,age/.24))):base
+    m.scale.setScalar(pop)
+    const sp=mealSparkles[i]
+    sp.visible=age<.55
+    if(sp.visible){
+      const k=age/.55
+      sp.position.y=1.28+k*.42
+      sp.scale.setScalar(Math.sin(Math.PI*k)*.95)
+    }
+  })
   plants.forEach((plant,i)=>{
     plant.rotation.z=quality<1?0:.082*Math.sin(time*1.6+i*.7)+.03*Math.sin(time*3.12+i)
   })
-  const hot=steaming || action?.phase==='cook'
+  const hot=steaming || action?.phase==='cook' || counterService==='RECEIVING'
   steam.forEach((m,i)=>{
     m.visible=i<(hot?(quality<1?6:quality<2?11:16):3)
     const h=(time*.72+i*.217)%1
@@ -219,23 +254,40 @@ function frame(now:number){
     rain.instanceMatrix.needsUpdate=true
   }
   for(const v of visitors.values()){
-    const {group,target,body,feet,label}=v
+    const {group,target,body,rig,feet,label}=v
     const diff=target.clone().sub(group.position)
     const dist=diff.length()
     v.walking=dist>.01
     if(v.walking){
       group.position.addScaledVector(diff,Math.min(1,v.velocity*advance/dist))
       group.rotation.y=Math.atan2(diff.x,diff.z)
-    }else group.rotation.y=v.phase==='EATING'?Math.PI-.94:v.phase==='WAITING'?Math.PI+Math.sign(group.position.x)*.95:Math.PI
+    }else group.rotation.y=v.phase==='EATING'?-Math.sign(group.position.x)*.18
+      :v.phase==='WAITING'?Math.sign(group.position.x||1)*.58
+      :Math.PI*.78
     const stride=v.walking?Math.sin(time*13):0
     const hop=v.emote==='jump'?Math.abs(Math.sin(time*11))*.95
       :cheering?Math.abs(Math.sin(time*13))*.65
       :v.emote==='dance'?Math.abs(Math.sin(time*10))*.35
       :v.emote==='thumb'?Math.abs(Math.sin(time*12))*.25:0
     if(!v.walking && v.emote==='dance') group.rotation.y+=.38*Math.sin(time*5)
+    const sway=v.phase==='EATING'?.055*Math.sin(time*2.4+v.seed):.025*Math.sin(time*1.9+v.seed)
     body.position.y=Math.abs(stride)*.09+hop
-    body.rotation.x=v.emote==='thumb'?.28*Math.sin(time*14):v.phase==='EATING'?.13+.12*Math.sin(time*6):0
-    body.rotation.z=v.emote==='dance'?.42*Math.sin(time*10):v.emote==='spicy'?.16*Math.sin(time*24):0
+    body.rotation.x=v.emote==='thumb'?.28*Math.sin(time*14):v.phase==='EATING'?.10+.09*Math.sin(time*4.6+v.seed):0
+    body.rotation.z=v.emote==='dance'?.42*Math.sin(time*10):v.emote==='spicy'?.16*Math.sin(time*24):sway
+    const happy=v.emote==='thumb'||(v.phase==='EATING'&&time-v.eatStart<1.8)
+    const blinkCycle=3.1+(v.seed%7)*.31
+    const blinking=((time+v.seed*.47)%blinkCycle)<.14
+    rig.happyEyes.visible=happy
+    rig.eyes.visible=!happy
+    rig.eyes.scale.y=blinking?.12:1
+    if(v.phase==='EATING'){
+      const lift=Math.max(0,Math.sin(time*4.6+v.seed))
+      rig.rightHand.position.set(.34-.24*lift,.49+.44*lift,.112+.31*lift)
+      rig.leftHand.position.set(-.30,.54,.26)
+    }else{
+      rig.rightHand.position.set(.34,.49+(v.walking?.05*stride:0),.112-(v.walking?.08*stride:0))
+      rig.leftHand.position.set(-.34,.49-(v.walking?.05*stride:0),.112+(v.walking?.08*stride:0))
+    }
     feet.forEach((f,i)=>f.position.set(i?.164:-.164,.19+hop*.85,.03+(i?1:-1)*stride*.2))
     const p=group.position.clone()
     p.y+=2.2+body.position.y
@@ -254,7 +306,7 @@ window.addEventListener('pagehide',e=>{
   screen.setAnimationLoop(null)
   observer.disconnect()
   const assets:{dispose():void}[]=[rain,giftFx,tts,weather,hud,sign]
-  for(const object of [scene,shoe,shade,tableStacks.baseBowl,...costumes]){
+  for(const object of [scene,shoe,shade,sparkleSrc,tableStacks.baseBowl,npcCostume.group,...costumes.map(c=>c.group)]){
     object.traverse(node=>{
       if(node instanceof T.Mesh) assets.push(node.geometry,node.material)
     })
