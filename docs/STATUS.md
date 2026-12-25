@@ -72,3 +72,9 @@ Berikutnya lakukan [U01–U13](MANUAL_TESTING.md) di PC Windows dengan ZIP CI da
 [Laporan S10](SRS-TIKFINITY.md) membandingkan tujuh nama event di dokumentasi Desktop, empat pemetaan LivePlay, parameter, batas identitas dan jalur aksi pihak ketiga. Dokumentasi saja, tanpa penambahan penyimpanan data penonton. Rujukan di SRS.md dan TIKFINITY.md.
 
 Pada 197d5ac, node --test tests/{tikfinity,core,play,diagnostic}.test.ts lulus 10/10. Percobaan sintetis dua akun berlabel sama memberi satu poin per akun. Replay pesan dan rangkaian hadiah terduplikasi ditolak. Langkah berikutnya T01–T02 dengan versi Desktop tercatat dan dua akun uji. T03–T08 tetap butuh bukti sesuai jenis pengujian. UAT Beta 5 dan syarat S08 tetap berlaku.
+
+## Persiapan pengembangan lokal · alur kerja agen
+
+Enam skill proyek di .agents/skills, pemilihan sesuai tugas di AGENTS.md, [panduan lokal](LOCAL.md), Cek Lingkungan.cmd, scripts/local-check.ts, pnpm run doctor dan tes di tests/local.test.ts. Penghematan konteks memakai pembacaan terarah dan ringkasan keluaran. Tidak mengubah pengaturan model atau perilaku Beta 5. Gunakan clone main terpisah jika komputer lokal sedang mengerjakan branch lain.
+
+Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm run doctor lulus. Codex CLI 0.172.0-alpha.2 dengan CODEX_HOME sementara mendeteksi enam skill proyek aktif lewat skills/list. CI memeriksa launcher pada runner Windows repo utama. Selanjutnya verifikasi Cek Lingkungan.cmd pada PC target, pastikan tidak ada CEK dan periksa daftar skill pada sesi Codex lokal baru. Autentikasi Git lokal, OBS, TikFinity serta UAT Windows tetap perlu bukti di PC tersebut. Syarat Phase 10D tetap berlaku.

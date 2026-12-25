@@ -20,6 +20,10 @@ jobs:
           node-version: 24
       - run: npm install --global pnpm@11.25.0
       - run: pnpm install --frozen-lockfile
+      - name: Check Windows developer launcher
+        if: runner.os == 'Windows' && github.repository == 'intisariapps-com/liveplay-engine'
+        shell: cmd
+        run: call "Cek Lingkungan.cmd" --ci
       - run: pnpm check
       - run: pnpm run build
       - run: pnpm test

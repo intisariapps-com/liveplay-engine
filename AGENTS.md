@@ -1,9 +1,19 @@
 # Panduan melanjutkan LivePlay
-Baca README.md, docs/STATUS.md, docs/PRD.md dan docs/SRS.md. Tidak perlu riwayat chat. Instruksi terbaru pemilik menentukan tujuan. PRD menyatakan kebutuhan, SRS menyatakan desain dan STATUS mencatat progres. Periksa kode dan tes untuk kemampuan aktual. Catat selisih sebelum memperbarui klaim.
+Mulai dari README.md dan bagian terbaru docs/STATUS.md. Baca bagian terkait di docs/PRD.md dan docs/SRS.md sesuai tugas. Tidak perlu riwayat chat. Instruksi terbaru pemilik menentukan tujuan. PRD menyatakan kebutuhan, SRS menyatakan desain dan STATUS mencatat progres. Periksa kode dan tes untuk kemampuan aktual. Catat selisih sebelum memperbarui klaim.
 
 Kerjakan pekerjaan berikutnya dari STATUS sesuai urutan dependensi. Pertahankan perubahan pengguna. Pisahkan logika game dari core dan format vendor dari SDK. Gunakan simulator untuk pengujian lokal. Jangan masukkan kredensial, data penonton nyata atau media referensi ke repositori.
 
 Setiap serah terima harus memperbarui STATUS dengan bagian yang selesai, ID kebutuhan terkait, file utama, perintah dan hasil tes, keterbatasan dan satu langkah berikutnya beserta syarat lulus. Catat alasan dan dampak keputusan baru. Jika kontrak berubah, perbarui SRS, versi dan tes terkait. Jika tujuan berubah, sinkronkan PRD. Jangan tandai target selesai tanpa bukti. Buat ulang paket saat membagikan versi baru.
+
+## Skill wajib sesuai pekerjaan
+Gunakan petunjuk di .agents/skills/<nama>/SKILL.md sesuai cakupan berikut. Bila klien tidak mendeteksi skill, baca berkas yang relevan langsung. Jangan memuat semua skill tanpa kebutuhan.
+
+- token-efficiency untuk setiap tugas. Pilih konteks minimum, simpan hasil tes ringkas dan perluas hanya saat perlu.
+- coding-standards dan test-driven-development saat mengubah kode atau perilaku.
+- git-workflow dan code-review untuk setiap perubahan sebelum commit dan saat integrasi.
+- multi-agent-workflow untuk koordinasi paralel bila tugas independen dan delegasi diizinkan.
+
+Untuk pindah komputer atau cek prasyarat, lihat docs/LOCAL.md. Periksa branch di awal. Jangan gabungkan pekerjaan lokal lain secara otomatis.
 
 ## Wajib commit dan push setiap perubahan
 Pemilik mengizinkan commit dan push rutin ke repo privat intisariapps-com/liveplay-engine. Segera setelah setiap perubahan proyek oleh agen, sekecil apa pun, termasuk dokumentasi, konfigurasi dan tes, tinjau diff, jalankan pemeriksaan yang relevan, commit berkas terkait dan push ke branch kerja di origin. Jangan menunggu akhir sesi atau milestone. Jangan sertakan rahasia atau perubahan pengguna yang tidak terkait.
