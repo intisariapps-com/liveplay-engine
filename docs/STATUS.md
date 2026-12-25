@@ -72,3 +72,13 @@ Berikutnya lakukan [U01–U13](MANUAL_TESTING.md) di PC Windows dengan ZIP CI da
 [Laporan S10](SRS-TIKFINITY.md) membandingkan tujuh nama event di dokumentasi Desktop, empat pemetaan LivePlay, parameter, batas identitas dan jalur aksi pihak ketiga. Dokumentasi saja, tanpa penambahan penyimpanan data penonton. Rujukan di SRS.md dan TIKFINITY.md.
 
 Pada 197d5ac, node --test tests/{tikfinity,core,play,diagnostic}.test.ts lulus 10/10. Percobaan sintetis dua akun berlabel sama memberi satu poin per akun. Replay pesan dan rangkaian hadiah terduplikasi ditolak. Langkah berikutnya T01–T02 dengan versi Desktop tercatat dan dua akun uji. T03–T08 tetap butuh bukti sesuai jenis pengujian. UAT Beta 5 dan syarat S08 tetap berlaku.
+
+## UAT Windows x64 · Sesi Lokal, OBS & TikFinity LIVE (Anonim)
+
+- **Lingkungan uji**: Windows 11 Pro `10.0.26200` x64 (i5-12400, RAM 16 GB), Node `v24.13.0`, OBS Studio `33.0.1` (Virtual Camera `1080×1920`), TikTok LIVE Studio, TikFinity Desktop. Basis kode: `cbbd638` (`v0.9.0-beta.5`) pada branch `antigravity`.
+- **Pemeriksaan otomatis lokal**: `corepack pnpm check`, `corepack pnpm test` (**65/65**), `corepack pnpm build`, `node scripts/browser.mjs` (Playwright Chromium), dan `node scripts/check-sound.mjs` seluruhnya lulus.
+- **Hasil uji interaktif & LIVE (data anonim)**:
+  - Sesi simulator lokal melewati 10 pesanan selesai, kendali koki (*Masak bakso*, *Bersihkan meja*), jeda, lanjut, reset, dan rotasi suasana otomatis (`warung` → `angin` → `hujan`, volume `18%`).
+  - Sesi TikFinity Desktop terhubung dan menerima event LIVE nyata dengan `format ditolak 0` dan `WS 3` stabil: 4 pesanan chat selesai, 1 penolakan pemain masih aktif, 162 Like (*Uap bertambah*), 1 Follow (*Lampu menyala*), dan 1 Gift (*Hujan bakso*).
+- **Temuan integrasi LIVE Studio**: Menu *Tambah tautan* di TikTok LIVE Studio menolak `http://127.0.0.1:3210/game` karena mewajibkan `https://` berdomain; jalur uji memakai Browser Source OBS (`1080×1920`) → OBS Virtual Camera → sumber Kamera LIVE Studio (dengan *Mirror* dimatikan).
+- **Keterbatasan & satu langkah berikutnya**: Uji stabilitas `U09` 60 menit (CPU/GPU/RAM/FPS tiap 10 menit), putus-sambung TikFinity saat LIVE (`U08`), konfirmasi audio mixer OBS (`U11`), serta pencatatan versi eksplisit TikFinity Desktop dan LIVE Studio belum selesai. Lanjutkan pencatatan `U01–U13` sebelum membuka Phase 10D (`D1–D6`).
