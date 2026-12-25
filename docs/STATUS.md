@@ -103,3 +103,13 @@ Pada 197d5ac, node --test tests/{tikfinity,core,play,diagnostic}.test.ts lulus 1
 - `apps/renderer/weather.ts`, `index.ts`, dan `style.css` menyelaraskan gradien langit, pencahayaan 3D (`sun`, `HemisphereLight`), lampu warung otomatis saat `malam`/`hujan`/`petir`, rintik hujan, serta kilatan petir singkat.
 - `apps/renderer/ambience.ts` memetakan klip lokal yang tersedia (`warung.mp3`, `angin.mp3`, `hujan.mp3`) serta menyintesis suara petir Web Audio yang mematuhi volume dan jeda; `apps/dashboard/sound.ts` & `ambience.tsx` menampilkan pilihan lengkap.
 - `corepack pnpm check`, `corepack pnpm test` (**71/71**), `corepack pnpm build`, `node scripts/browser.mjs`, dan `node scripts/check-sound.mjs` lulus di branch `antigravity`. Keterbatasan: klip khusus `pagi`/`malam` masih memakai fallback ke klip bawaan sampai aset audio terpisah ditambahkan; verifikasi visual/audio langsung di OBS belum dilakukan.
+
+## S11 · Usulan Fitur Baru · Tumpukan Mangkuk, Meja Berantakan & Bersih via Komentar (Belum Aktif)
+
+- **Status**: Usulan baru tercatat dari pemilik (belum diimplementasikan; perilaku Beta 5 tidak berubah).
+- **Konsep inti**:
+  - Setiap pelanggan selesai makan di meja `0–3`, mangkuk kotor menumpuk di meja tersebut (`bowls[0..3]`) secara vertikal.
+  - Batas tinggi tumpukan mangkuk (`maxBowls`, misal `0` = mati, `1–15` aktif) dapat diatur dari Dashboard.
+  - Ketika tumpukan mencapai batas, mangkuk tumpah/meja berantakan (`spilled[i] = true`), antrean/penempatan ke meja berhenti, dan pemilik warung (koki) keluar berjalan ke meja berantakan untuk membersihkannya.
+  - Aksi bersih meja dapat dipicu oleh **komentar penonton** (misal `bersih`) maupun tombol **Bersihkan meja** host di Dashboard.
+- **Langkah berikutnya bila disetujui**: Perbarui kontrak `docs/SRS.md` (`tables` & `chef.targetSeat`), tulis plan detail + unit test TDD sebelum implementasi di branch `antigravity`.
