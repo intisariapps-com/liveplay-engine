@@ -55,19 +55,25 @@ test('S13 formatQueueRows & formatRankRows mengisi 2 papan berdampingan secara a
   ])
 })
 
-test('S13/S12/S08 resolveBoardMessage memprioritaskan spilled, teguran, thanks, dan normal', () => {
+test('S13/S12/S08 resolveBoardMessage menjaga identitas WARUNG BAKSO sambil mengubah tone warna tema', () => {
   assert.deepEqual(resolveBoardMessage(snap('running'), false), {
     tone: 'normal', title: 'WARUNG BAKSO', sub: 'N U S A N T A R A'
   })
-  assert.equal(resolveBoardMessage(snap('running', [], {
+  const bThanks = resolveBoardMessage(snap('running', [], {
     thanks: {kind: 'GIFT', username: 'Bima', giftName: 'Rose', count: 3}
-  }), false).tone, 'thanks')
-  assert.equal(resolveBoardMessage(snap('running', [], {
+  }), false)
+  assert.equal(bThanks.tone, 'thanks')
+  assert.equal(bThanks.title, 'WARUNG BAKSO')
+  const bWarn = resolveBoardMessage(snap('running', [], {
     reminder: {id: 'u1', username: 'Hanad719', text: 'Hanad719, yuk selesaikan'}
-  }), false).tone, 'warn')
-  assert.equal(resolveBoardMessage(snap('running', [], {
+  }), false)
+  assert.equal(bWarn.tone, 'warn')
+  assert.equal(bWarn.title, 'WARUNG BAKSO')
+  const bSpilled = resolveBoardMessage(snap('running', [], {
     tables: [{bowls: 3, spilled: true}, {bowls: 0, spilled: false}, {bowls: 0, spilled: false}, {bowls: 0, spilled: false}]
-  }), false).tone, 'spilled')
+  }), false)
+  assert.equal(bSpilled.tone, 'spilled')
+  assert.equal(bSpilled.title, 'WARUNG BAKSO')
 })
 
 test('S13 resolveSpotlight menampilkan kartu besar untuk thanks, teguran, dan meja penuh serta null saat normal', () => {
@@ -86,9 +92,9 @@ test('S13 resolveSpotlight menampilkan kartu besar untuk thanks, teguran, dan me
   assert.ok(spilled && spilled.tone === 'spilled')
 })
 
-test('S13 koordinat CSS 2 papan, Spotlight 2D & #call berada di zona aman 9:16', () => {
+test('S13 koordinat CSS 2 papan, Spotlight 2D atas & #call berada di zona aman 9:16', () => {
   const css = readFileSync('apps/renderer/style.css', 'utf8')
-  assert.match(css, /\.spotlight\{[^}]*bottom:43\.5%/)
+  assert.match(css, /\.spotlight\{[^}]*top:5\.5%/)
   assert.match(css, /\.boards\{[^}]*bottom:24\.4%/)
   assert.match(css, /#call\{[^}]*bottom:18\.8%/)
   assert.equal(css.includes('#menu-badge'), false)

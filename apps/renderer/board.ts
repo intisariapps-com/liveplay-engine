@@ -4,34 +4,14 @@ import type {Snapshot} from '../../packages/client/index.ts'
 export type BoardTone = 'normal' | 'thanks' | 'warn' | 'spilled'
 export type BoardMessage = {tone: BoardTone; title: string; sub: string}
 
-function clip(text: string, max: number): string {
-  const clean = text.replace(/[\r\n\t]+/g, ' ').trim()
-  return clean.length > max ? clean.slice(0, max - 1) + '…' : clean
-}
-
 export function resolveBoardMessage(snapshot: Snapshot, inspecting: boolean): BoardMessage {
   const state = snapshot.state
-  if (state?.tables?.some(t => t.spilled)) {
-    return {tone: 'spilled', title: 'MEJA PENUH!', sub: 'KETIK BERSIH SEKARANG'}
-  }
-  if (inspecting) {
-    return {tone: 'warn', title: 'MEJA SUDAH BERSIH', sub: 'JANGAN ISENG KETIK BERSIH'}
-  }
-  if (state?.reminder) {
-    const who = clip(state.reminder.username, 14).toUpperCase()
-    return {tone: 'warn', title: 'YUK SELESAIKAN!', sub: `${who} • TEMAN ANTRE`}
-  }
-  if (state?.thanks) {
-    const t = state.thanks
-    const who = clip(t.username, 12).toUpperCase()
-    if (t.kind === 'GIFT') {
-      return {tone: 'thanks', title: `MAKASIH ${who}!`, sub: `${t.count ?? 1}x ${clip(t.giftName || 'HADIAH', 16).toUpperCase()}`}
-    }
-    if (t.kind === 'FOLLOW') return {tone: 'thanks', title: `MAKASIH ${who}!`, sub: 'SUDAH FOLLOW'}
-    if (t.kind === 'SHARE') return {tone: 'thanks', title: `MAKASIH ${who}!`, sub: 'SUDAH SHARE LIVE'}
-    return {tone: 'thanks', title: `MAKASIH ${who}!`, sub: `${t.count ?? 1} TAP-TAP LAYAR`}
-  }
-  return {tone: 'normal', title: 'WARUNG BAKSO', sub: 'N U S A N T A R A'}
+  const title = 'WARUNG BAKSO'
+  const sub = 'N U S A N T A R A'
+  if (state?.tables?.some(t => t.spilled)) return {tone: 'spilled', title, sub}
+  if (inspecting || state?.reminder) return {tone: 'warn', title, sub}
+  if (state?.thanks) return {tone: 'thanks', title, sub}
+  return {tone: 'normal', title, sub}
 }
 
 const PALETTE: Record<BoardTone, {bg: string; border: string; title: string; sub: string}> = {

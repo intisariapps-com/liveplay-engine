@@ -250,3 +250,9 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 
 - `apps/renderer/tts.ts` mengganti pola `cancel()`-sebelum-`speak()` dengan antrean pendek terkelola (`MAX_QUEUE = 2`), menyimpan referensi `current` `SpeechSynthesisUtterance` hingga `onend`/`onerror` (dengan *fallback* pengaman `12 detik`) sehingga audio peneguran/ucapan dibacakan sampai habis dan tidak terpotong oleh event lain atau GC browser; `cancel()` hanya dipanggil saat jeda, putus koneksi, TTS dimatikan, atau `dispose()`.
 - `tests/tts.test.ts` diperbarui untuk memverifikasi perilaku antrean non-potong; `corepack pnpm check`, `corepack pnpm test` (**122/122**), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di `main`. Langkah berikutnya: uji dengar peneguran & ucapan berurutan di `/game` mandiri.
+
+## Posisi Papan Nama Bawah Atap & Spotlight 2D di Zona Langit Atas (`top: 5.5%`)
+
+- `apps/renderer/index.ts` menyesuaikan kamera (`-5.05..5.05`, `lookAt(0, 0, 1.45)`) agar atap warung turun memberi ruang langit atas (`5.5%–13.5%`) tanpa membuat 4 meja menabrak 2 papan bawah.
+- `apps/renderer/board.ts` menjaga teks papan 3D selalu konsisten menampilkan **`WARUNG BAKSO NUSANTARA`** sambil mengubah warna tema saat event berlangsung; `apps/renderer/style.css` memindahkan Kartu Spotlight 2D (`.spotlight`) ke zona langit atas (`top: 5.5%`) agar area bermain 100% bebas halangan.
+- `docs/SRS.md`, `docs/UI-UX.md`, dan `tests/hud.test.ts` diperbarui; `corepack pnpm check`, `corepack pnpm test` (**122/122**), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di `main`. Langkah berikutnya: verifikasi tampilan baru di `/game` & TikTok LIVE Studio.
