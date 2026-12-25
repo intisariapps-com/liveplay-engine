@@ -13,3 +13,12 @@ export const inspectGrumbles = [
 
 export const spilledAlert = 'Meja penuh mangkuk! Ketik BERSIH!'
 export const callToAction = 'Ketik <b>BAKSO</b> untuk main!'
+
+const orderWord = /(?:bak+s+o+|bas+o+)/i
+const nonSingleQty = /\b(?:bak+s+o+|bas+o+)\s+(?!1\b)\d+/i
+
+/** Matches any comment containing bakso/baso variants unless a quantity != 1 is given. */
+export function isBaksoOrder(message: string): boolean {
+  const text = message.trim()
+  return orderWord.test(text) && !nonSingleQty.test(text)
+}

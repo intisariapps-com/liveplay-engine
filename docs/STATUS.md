@@ -130,3 +130,9 @@ Pada 197d5ac, node --test tests/{tikfinity,core,play,diagnostic}.test.ts lulus 1
 - `apps/server/index.ts` mengizinkan akses baca-saja `/game`, aset `/game`, `/ws`, serta `POST /api/display` (origin HTTPS sama) saat melewati header `x-forwarded-proto: https`, sambil tetap menolak `/dashboard` dan seluruh API kontrol (`403`).
 - `apps/server/tunnel.ts`, `cli.ts`, `terminal.ts`, dan `package.json` menambahkan `npm run start:tunnel` (`--tunnel`) serta perintah interaktif `tunnel` di terminal, otomatis mencari `cloudflared`, mencetak URL `https://.../game`, dan menghentikan tunnel saat `Ctrl+C`. Quick Tunnel menghasilkan URL acak tiap sesi; Named Tunnel permanen didukung via `CLOUDFLARED_TOKEN` & `LIVEPLAY_TUNNEL_URL`.
 - `corepack pnpm check`, `corepack pnpm test` (**79/79** termasuk `tests/tunnel.test.ts`), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di branch `antigravity`. Uji `npm run start:tunnel` langsung dari terminal interaktif pengguna menjadi langkah berikutnya.
+
+## NPC bebas (`0–15`) & perluasan kata `bakso`/`baso`
+
+- `games/warung-bakso/phrases.ts` menambahkan `isBaksoOrder` yang menerima komentar bervariasi `bakso`/`baso` beserta imbuhannya (`beli bakso`, `mau baso`, `baksonya`, `ngebakso`, `baksooo`, `pesan baso 1`) sambil menolak angka selain `1` (`bakso 2`).
+- `games/warung-bakso/npc.ts`, `preset.ts`, `play.ts`, `apps/dashboard/config.ts`, & `settings.tsx` memperluas `npcCount` menjadi `0–15` dengan jeda kedatangan `1,5 detik`, tetap mengisi saat pelanggan nyata `< 3` dan meja tidak tumpah, serta mendahulukan pelanggan nyata di loket (`WAITING → ORDERING`).
+- `corepack pnpm check`, `corepack pnpm test` (**81/81** termasuk `tests/npc.test.ts`), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di branch `antigravity`. Uji langsung pada sesi LIVE nyata menjadi langkah berikutnya.

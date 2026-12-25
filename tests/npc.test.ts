@@ -82,3 +82,43 @@ test('D4 npcCount=3 memunculkan hingga 3 NPC dan menyebar ke beberapa meja', () 
   assert.equal(npcs.length <= 3, true)
   assert.equal(seats.size > 1, true)
 })
+
+test('D4 npcCount=6 memunculkan lebih dari 3 NPC (jeda 1.5s) dan mendahulukan user nyata', () => {
+  const game = restaurant({...defaults, npcCount: 6})
+  for (let i = 0; i < 120; i++) game.tick?.(100)
+  const npcs = game.snapshot().customers.filter(c => c.npc)
+  assert.equal(npcs.length > 3, true)
+
+  // Tambah 1 pelanggan nyata -> tetap diterima dan didahulukan ke loket sebelum NPC WAITING berikutnya
+  const res = game.onEvent({
+    id: 'real-1', source: 'simulator', timestamp: 1,
+    user: {id: 'u1', username: 'Budi'}, type: 'COMMENT', data: {message: 'beli bakso'}
+  })
+  assert.equal(res, 'accepted')
+  for (let i = 0; i < 30; i++) game.tick?.(100)
+  const b1 = game.snapshot().customers.find(c => c.id === 'u1')!
+  assert.equal(b1.phase, 'WAITING')
+  // Tunggu loket kosong -> Budi harus masuk ORDERING sebelum NPC yang masih WAITING
+  for (let i = 0; i < 35; i++) {
+    game.tick?.(100)
+    const ord = game.snapshot().customers.find(c => c.phase === 'ORDERING')
+    if (ord?.id === 'u1') break
+  }
+  assert.equal(game.snapshot().customers.some(c => c.id === 'u1' && (c.phase === 'ORDERING' || c.phase === 'RECEIVING' || c.phase === 'WALK_TO_SEAT')), true)
+})
+
+test('S11.3 komentar bakso/baso beserta imbuhan diterima, angka != 1 dan obrolan diabaikan', () => {
+  const game = restaurant()
+  let seq = 0
+  const send = (id: string, message: string) => game.onEvent({
+    id: 'm-' + (++seq), source: 'simulator', timestamp: seq,
+    user: {id, username: id}, type: 'COMMENT', data: {message}
+  })
+
+  for (const [idx, msg] of ['beli bakso', 'mau baso dong', 'baksonya bang', 'ngebakso', 'baksooo', 'pesan baso 1'].entries()) {
+    assert.equal(send('ok-' + idx, msg), 'accepted', msg)
+  }
+  for (const [idx, msg] of ['bakso 2', 'baso 3', 'halo bang'].entries()) {
+    assert.equal(send('no-' + idx, msg), 'ignored', msg)
+  }
+})

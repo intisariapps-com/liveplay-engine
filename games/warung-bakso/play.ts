@@ -1,6 +1,7 @@
 import {chefActivity,type ChefSnapshot} from './activity.ts'
 import {defaultMix, sceneAt, validMix, type Mix, type Scene} from './ambience.ts'
 import {npcSpawner} from './npc.ts'
+import {isBaksoOrder} from './phrases.ts'
 import {defaults, isLiveRules} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 
@@ -97,12 +98,15 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       changed=true
     }
     if(!customers.some(c=>c.phase==='ORDERING'||c.phase==='RECEIVING')){
-      const first=customers.find(c=>c.phase==='WAITING')
+      const first=customers.find(c=>c.phase==='WAITING' && !c.npc) ?? customers.find(c=>c.phase==='WAITING')
       if(first){advance(first,'ORDERING',2000);changed=true}
     }
     const maxNpc=activePreset.npcCount||(activePreset.npc?1:0)
     if(maxNpc>0){
-      const guest=npc.tick(ms,customers.some(c=>!c.npc),customers.filter(c=>c.npc).length,maxNpc)
+      const realCount=customers.filter(c=>!c.npc).length
+      const npcCount=customers.length-realCount
+      const busyWithReal=realCount>=3 || tables.some(t=>t.spilled)
+      const guest=npc.tick(ms,busyWithReal,npcCount,maxNpc)
       if(guest){customers.push(guest);changed=true}
     }
     const autoSec=activePreset.autoCleanSec??0
@@ -139,7 +143,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             const dirty=dirtyTable()
             return (dirty>=0?chef.start('clean',dirty):chef.start('inspect'))?'accepted':'ignored'
           }
-          if(!/^bakso(?:\s+1)?$/i.test(e.data.message.trim())) { explain?.('other'); return 'ignored' }
+          if(!isBaksoOrder(e.data.message)) { explain?.('other'); return 'ignored' }
           if(customers.some(p=>p.id===e.user.id)) return 'active'
           if(nextOrder.has(e.user.id)) { explain?.('cooldown'); return 'ignored' }
           if(customers.filter(p=>!p.npc).length>=activePreset.limit) return 'full'

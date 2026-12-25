@@ -18,7 +18,7 @@ export function isPreset(input:unknown):input is Preset {
     typeof p.giftId==='string' && p.giftId.length<=64 &&
     ['low','medium','high'].includes(p.quality) &&
     (p.npc===undefined || typeof p.npc==='boolean') &&
-    (p.npcCount===undefined || (Number.isInteger(p.npcCount) && p.npcCount>=0 && p.npcCount<=3)) &&
+    (p.npcCount===undefined || (Number.isInteger(p.npcCount) && p.npcCount>=0 && p.npcCount<=15)) &&
     (p.maxBowls===undefined || (Number.isInteger(p.maxBowls) && p.maxBowls>=0 && p.maxBowls<=15)) &&
     (p.autoCleanSec===undefined || (Number.isInteger(p.autoCleanSec) && p.autoCleanSec>=0 && p.autoCleanSec<=60))
 }
@@ -30,7 +30,7 @@ export function isLiveRules(input:unknown):input is LiveRules {
   return keys.length>=1 && keys.every(k=>liveKeys.has(k)) &&
     Number.isInteger(r.cooldown) && r.cooldown>=0 && r.cooldown<=120 &&
     (r.npc===undefined || typeof r.npc==='boolean') &&
-    (r.npcCount===undefined || (Number.isInteger(r.npcCount) && r.npcCount>=0 && r.npcCount<=3)) &&
+    (r.npcCount===undefined || (Number.isInteger(r.npcCount) && r.npcCount>=0 && r.npcCount<=15)) &&
     (r.maxBowls===undefined || (Number.isInteger(r.maxBowls) && r.maxBowls>=0 && r.maxBowls<=15)) &&
     (r.autoCleanSec===undefined || (Number.isInteger(r.autoCleanSec) && r.autoCleanSec>=0 && r.autoCleanSec<=60))
 }

@@ -36,7 +36,7 @@ export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:n
   const maxBowls = num('maxBowls')
   const autoCleanSec = num('autoCleanSec')
   if (cooldown===null || cooldown<0 || cooldown>120) return null
-  if (npcCount===null || npcCount<0 || npcCount>3) return null
+  if (npcCount===null || npcCount<0 || npcCount>15) return null
   if (maxBowls===null || maxBowls<0 || maxBowls>15) return null
   if (autoCleanSec===null || autoCleanSec<0 || autoCleanSec>60) return null
   return {cooldown,npc:npcCount>0,npcCount,maxBowls,autoCleanSec}

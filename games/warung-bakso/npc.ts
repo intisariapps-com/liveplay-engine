@@ -1,6 +1,6 @@
 import {npcLabels} from './phrases.ts'
 
-const idleDelayMs = 4000
+const idleDelayMs = 1500
 
 export type NpcCustomer = {
   id: string
@@ -21,8 +21,8 @@ export function npcSpawner() {
     onRealOrder() {
       idleMs = 0
     },
-    tick(ms: number, hasRealCustomer: boolean, activeNpcCount: number, maxNpc: number): NpcCustomer | undefined {
-      if (hasRealCustomer || activeNpcCount >= maxNpc) {
+    tick(ms: number, busyWithReal: boolean, activeNpcCount: number, maxNpc: number): NpcCustomer | undefined {
+      if (busyWithReal || activeNpcCount >= maxNpc) {
         idleMs = 0
         return undefined
       }

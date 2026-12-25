@@ -139,8 +139,8 @@ export function Settings({operator,disabled,liveDisabled,apply,applyLive}:{
         <label>Jeda pesanan (detik)
           <input name="cooldown" type="number" required min="0" max="120" defaultValue={preset.cooldown}/>
         </label>
-        <label>Tamu NPC saat sepi (0 = mati)
-          <input name="npcCount" type="number" required min="0" max="3" defaultValue={preset.npcCount??(preset.npc?1:0)}/>
+        <label>Tamu NPC (0 = mati, maks 15)
+          <input name="npcCount" type="number" required min="0" max="15" defaultValue={preset.npcCount??(preset.npc?1:0)}/>
         </label>
         <label>Tinggi mangkuk (0 = mati)
           <input name="maxBowls" type="number" required min="0" max="15" defaultValue={preset.maxBowls??0}/>
