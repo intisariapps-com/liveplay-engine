@@ -58,3 +58,11 @@ Berikutnya jalankan U01–U10. Catat hasil dan kendala versi Desktop dengan data
 A1–A5 terintegrasi. packages/game-sdk dan client mendefinisikan kontrak. apps/server/displays.ts mengisolasi laporan layar dari kontrol, apps/renderer melaporkan frame dan apps/dashboard menampilkan kondisi per layar. Batas lokal 16 layar, 32 laporan/detik, kedaluwarsa setelah 60 detik. Laporan diagnostik tidak memverifikasi keluaran OBS. Perubahan token di tab yang sama memakai kembali ID pratinjau.
 
 TypeScript, build, 50 tes lokal dan uji suara lulus. Chromium menguji putus dan pulihnya laporan game saat pratinjau tetap aktif dalam sesi dijeda. Tes ID pratinjau ditambahkan setelah melihat baris lama di tangkapan uji. Lanjutkan B1–B4 lalu uji ulang paket terintegrasi. UAT perangkat Windows dan LIVE belum dilakukan.
+
+## Phase 10B–10C · P03–P07, S09 · Beta 5
+
+B1–B4 dan C1–C5 terintegrasi untuk pengujian simulator. games/warung-bakso/activity.ts menjalankan jam kerja koki. apps/renderer/chef.ts mengatur animasi, apps/renderer/ambience.ts mengelola pemutaran klip. packages/core menolak aksi duplikat dalam sesi. apps/server dan apps/dashboard menambahkan dua kendali host. Tanpa inventori, NPC atau modifikasi antrean. Aksi dimulai manual sehingga host dapat memilih kegiatan saat sepi.
+
+Node 24 Linux, tsc --noEmit, node scripts/build.mjs, node --test tests/*.test.ts (65/65), node scripts/browser.mjs, node scripts/check-sound.mjs dan node scripts/load.mjs lulus. Uji browser mendeteksi kunci React ganda pada panel koki dan suara. Setelah diperbaiki, Chromium lulus dari pemulihan token sampai masak, bersihkan, skor, reset dan hilangnya laporan game mandiri saat pratinjau tetap aktif. Batas waktu interaksi Playwright disesuaikan menjadi 45 detik setelah pengujian dengan renderer perangkat lunak melebihi 15 detik. Lihat PERFORMANCE.md untuk keterbatasan CPU cloud, FPS dan penolakan saat penuh.
+
+Berikutnya lakukan [U01–U13](MANUAL_TESTING.md) di PC Windows dengan ZIP CI dari main. U12 baru diuji sebagian di Chromium. Periksa gambar, mixer dan pemulihan OBS. 10D menunggu bukti U01–U10, termasuk U09 selama 60 menit dan penyelesaian masalah kritis sesuai S08. 10E menunggu D6. Periksa hasil CI pada commit paket. Tidak ada bukti bahwa fitur ini mencegah peringatan TikTok.

@@ -16,7 +16,7 @@ try {
   const page = await browser.newPage({deviceScaleFactor:0.5,viewport:{width:1140,height:720}})
   const errors=[]
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
-  page.setDefaultTimeout(15000)
+  page.setDefaultTimeout(45000)
   const click=name=>{console.log(name);return page.getByRole('button',{name,exact:true}).click()}
   const game=page.frameLocator('iframe')
   const settings=page.getByText('Sumber & pengaturan',{exact:false}).first()
@@ -33,8 +33,23 @@ try {
   await settings.waitFor()
   await page.locator('select[name=mode]').waitFor({state:'attached'})
   console.log('OK pengaturan terkunci → tautan baru di tab yang sama')
+  const host=name=>page.getByRole('button',{name,exact:true})
+  const cook=host('Masak bakso')
+  const clean=host('Bersihkan meja')
+  await cook.waitFor()
+  assert.ok(await cook.isDisabled())
   await click('Mulai')
   assert.equal(page.url(),origin+'/dashboard')
+  // Collect transitions even if Chromium paints slowly on a software GPU.
+  await game.locator('[data-chef]').evaluate(root=>{
+    window.phases=[]
+    new MutationObserver(()=>window.phases.push(root.dataset.chef))
+      .observe(root,{attributes:true,attributeFilter:['data-chef']})
+  })
+  await click('Masak bakso')
+  await page.locator('[data-batches="1"]').waitFor()
+  assert.equal(await page.getByText('1 poin',{exact:true}).count(),0)
+  await click('Bersihkan meja')
   await click('Kirim')
   await game.getByText('Budi',{exact:true}).waitFor()
   await click('Suka ×100')
@@ -43,12 +58,18 @@ try {
   await click('Jeda')
   if(process.env.PREVIEW) await page.screenshot({path:process.env.PREVIEW,fullPage:true})
   assert.equal(await page.locator('[data-kind="preview"]').count(),1)
+  assert.ok(await cook.isDisabled() && await clean.isDisabled())
   await click('Lanjutkan')
   await page.getByText('1 poin',{exact:true}).waitFor({timeout:30000})
+  await page.locator('[data-batches="1"][data-cleanups="1"]').waitFor()
+  const phases=await game.locator('[data-chef]').evaluate(()=>window.phases)
+  for(const phase of ['prepare','cook','done','clean']) assert.ok(phases.includes(phase),phase)
+  console.log('OK host, chef progress, concurrent order and score')
   await click('Reset')
   await click('Ya, reset')
   await page.getByRole('button',{name:'Mulai'}).waitFor()
   await game.locator('.label').waitFor({state:'detached'})
+  await page.locator('[data-batches="0"][data-cleanups="0"]').waitFor()
   // An active preview cannot substitute for a standalone game's heartbeat.
   const standalone=await browser.newPage({viewport:{width:270,height:480},deviceScaleFactor:.5})
   let dropReports=false

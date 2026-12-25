@@ -22,3 +22,16 @@ Ketiga p95 memenuhi target. Seluruh event diterima atau ditolak dengan alasan `f
 Uji ini belum mewakili 1.000 koneksi WebSocket serentak, burst, TikFinity, perangkat Windows atau performa renderer. Uji LIVE Studio 60 menit dengan pencatatan FPS dan RAM di PC target masih diperlukan.
 
 Uji ulang commit 368b58f pada Linux setelah integrasi mode dan preset menghasilkan p95 8,50 ms, 9,00 ms dan 9,00 ms untuk 100, 500 dan 1.000 kiriman. Jumlah diterima dan ditolak tetap sama. Ketiga pemeriksaan koneksi ulang lulus.
+
+## Phase 10B · Sampel renderer lokal
+
+Chromium Linux dengan SwiftShader, game mandiri 270 × 480, deviceScaleFactor 0,5, sesi berjalan tanpa pelanggan. Setelah 10 frame pertama, dua sampel masing-masing sekitar enam detik memakai jumlah clear buffer warna WebGL per detik sebagai perkiraan FPS. Ukuran heap berasal dari performance.memory.usedJSHeapSize di Chromium dengan --enable-precise-memory-info.
+
+| Versi | FPS perkiraan | Heap JS (MiB) |
+|---|---|---|
+| Renderer Beta 4 | 0,9 dan 3,8 | 12,3 dan 12,9 |
+| Renderer 10B | 4,8 dan 10,1 | 13,4 dan 14,2 |
+
+Beban cloud bervariasi dan kedua sampel berada di bawah target 30 FPS. Sampel terlalu pendek untuk kesimpulan mengenai regresi atau kebocoran memori. Uji U09 di Windows dengan perangkat grafis target masih dibutuhkan. Heap JS hanya mencakup sebagian penggunaan memori.
+
+Uji ulang node scripts/load.mjs dengan backend 09d0f85 untuk masing-masing 100, 500 dan 1.000 pesanan dalam 60 detik menghasilkan p95 110,09, 93,44 dan 115,23 ms. Masing-masing menerima 44 pesanan. Sebanyak 56, 456 dan 956 ditolak saat penuh. Semua skenario berhasil menyambung ulang dan p95 di bawah 250 ms. Hasil ini tidak menjamin daya tampung 1.000 pelanggan.

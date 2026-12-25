@@ -30,3 +30,11 @@ Kapasitas awal 30 pelanggan aktif. Uji 1.000 pesanan per menit menerima 45 dan m
 Uji di rekaman lokal OBS atau pratinjau LIVE Studio tanpa siaran publik. Periksa keluaran /game saat Siap, Berjalan tanpa komentar, setelah pesanan terakhir, saat Jeda, saat server putus dan setelah pulih. Bandingkan hasil rekaman dengan dashboard. Amati apakah host dapat menunjukkan aktivitas dengan hasil yang jelas saat sepi. Kirim satu pesanan simulator untuk memeriksa respons dan skor.
 
 Lulus jika aktivitas host terlihat dan bermakna, pesanan berjalan normal tanpa skor buatan, gangguan teridentifikasi dan operator dapat beralih ke adegan host atau mengakhiri siaran saat perlu. Catat kekurangan sebagai pekerjaan lanjutan. Uji lokal tidak membuktikan kelayakan rekomendasi atau monetisasi. Bila sudah ada peringatan, catat teks persis, waktunya, kondisi game dan status pembatasan tanpa identitas atau token. Jangan sengaja memancing peringatan.
+
+## U13 · Kendali host dan dua tampilan (Beta 5)
+
+1. Buka dashboard pribadi di PC uji. Tunggu Pratinjau aktif. Buka /game lewat Buka game atau sumber browser OBS. Periksa Game mandiri terpisah dari Pratinjau. Saat tidak membuka /game, status Belum terdeteksi wajar.
+2. Mulai di simulator. Tekan Masak bakso satu kali tanpa komentar. Periksa mangkuk, gerakan mengaduk, uap dan hasil satu kali setelah sekitar tujuh detik simulasi. Tidak ada pelanggan atau skor tambahan.
+3. Tekan Bersihkan meja dan kirim satu pesanan simulator. Jeda, pastikan kemajuan berhenti, lalu lanjutkan. Hasil bersih dan poin pelanggan masing-masing bertambah satu. Coba klik aksi berulang saat sibuk. Jangan sampai ada aksi ganda.
+4. Tutup halaman game mandiri sambil membiarkan pratinjau terbuka. Tunggu sekitar 12 detik dan periksa Laporan terhenti di dashboard. Buka lagi /game. Pastikan baris baru aktif. Baris lama hilang dalam sekitar satu menit. Periksa gambar aktual di OBS.
+5. Reset dan pastikan hasil koki, antrean dan skor kembali kosong. Uji U01–U12 termasuk 60 menit dengan pencatatan kinerja sebelum mengaktifkan rancangan S08.

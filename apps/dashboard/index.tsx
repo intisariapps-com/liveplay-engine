@@ -121,7 +121,7 @@ function Dashboard(){
           </>}
         </section>
         {confirming && <p role="alert">Reset menghapus antrean dan skor sesi ini.</p>}
-        {operator && !issue && session && <HostPanel key={session.sessionId}
+        {operator && !issue && session && <HostPanel key={'chef-'+session.sessionId}
           session={session} connected={connected} blocked={unavailable || confirming}
           execute={async command=>{
             const result=await post('host',command)

@@ -26,3 +26,6 @@ Gunakan Buka game atau sumber browser OBS dengan URL /game. Pratinjau di dashboa
 Setelah membuka dashboard, lihat baris Pratinjau dan Game mandiri. Tekan Buka game untuk menguji layar kedua. Tunggu dua laporan dan pembaruan dashboard. Game mandiri mencakup tab /game biasa dan browser source yang melapor sebagai halaman mandiri. Tutup tab yang tidak diperlukan. Laporan layar lama bisa tersisa sampai satu menit.
 
 Frame aktif berarti penghitung gambar maju. Jeda membekukan permainan tetapi layar dapat tetap menggambar. Frame berhenti berarti laporan masuk namun penghitung berhenti. Laporan terhenti berarti server tidak menerima kabar selama 8 detik. Periksa gambar di OBS, koneksi, tab tersembunyi dan sumber browser sebelum memuat ulang halaman bermasalah. Monitor tidak mengukur keluaran akhir OBS atau status TikTok.
+
+## Aktivitas koki
+Tekan Mulai lalu Masak bakso atau Bersihkan meja. Perintah hanya dapat berjalan satu per satu. Saat memasak, koki menyiapkan mangkuk lalu mengaduk panci. Saat membersihkan, koki mengelap meja loket. Pesanan tetap dilayani selama aktivitas ini. Jeda menghentikan jam permainan. Reset menghapus hasil kerja koki beserta antrean dan skor. Aksi tidak menggunakan stok atau memberi poin penonton.
