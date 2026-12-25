@@ -133,10 +133,10 @@ export function market(){
   }
   return b.bake()
 }
-export function actor(index:number){
+export function actor(index:number,npc=false){
   const b=builder(),chef=index<0
   const skin=[0xfcb779,0xcb7746,0xe9a96d][Math.abs(index)%3]
-  const top=chef?cream:[0xf1533d,0x078b91,0x9954be,0x4280c2,0xf9ac32][index%5]
+  const top=chef?cream:npc?0x64748b:[0xf1533d,0x078b91,0x9954be,0x4280c2,0xf9ac32][index%5]
   b.tub(top,0,.55,0,.305,.52,.36)
   for(const x of [-.34,.34]){
     b.ball(top,x,.68,0,.146,.18)

@@ -1,10 +1,11 @@
 import {chefActivity,type ChefSnapshot} from './activity.ts'
 import {defaultMix, sceneAt, validMix, type Mix, type Scene} from './ambience.ts'
+import {npcSpawner} from './npc.ts'
 import {defaults} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 
 type Phase = 'SPAWN'|'WALK_TO_QUEUE'|'WAITING'|'ORDERING'|'RECEIVING'|'WALK_TO_SEAT'|'EATING'|'LEAVING'
-type Customer = {id:string, source:string, username:string, seat:number|null, phase:Phase, remaining:number}
+type Customer = {id:string, source:string, username:string, seat:number|null, phase:Phase, remaining:number, npc?:boolean}
 type Score = {id:string, username:string, points:number}
 type Restaurant = {
   chef:ChefSnapshot
@@ -20,6 +21,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   hostAction(action:'cook'|'clean'):boolean
 } {
   const chef=chefActivity()
+  const npc=npcSpawner()
   const blocked=preset.blocked.toLowerCase().split(',').map(w=>w.trim()).filter(Boolean)
   let clock=0
   let startedAtMs=0
@@ -57,15 +59,17 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         }
         case 'WALK_TO_SEAT': advance(c,'EATING',5000); break
         case 'EATING': {
-          const {id,username}=c
-          scores.set(id,{id,username,points:(scores.get(id)?.points??0)+1})
+          if(!c.npc) {
+            const {id,username}=c
+            scores.set(id,{id,username,points:(scores.get(id)?.points??0)+1})
+          }
           c.seat=null
           advance(c,'LEAVING',2000)
           break
         }
         case 'LEAVING':
           customers.splice(customers.indexOf(c),1)
-          if(!customers.length) startedAtMs=clock
+          if(!c.npc && !customers.some(p=>!p.npc)) startedAtMs=clock
           break
       }
       changed=true
@@ -73,6 +77,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     if(!customers.some(c=>c.phase==='ORDERING'||c.phase==='RECEIVING')){
       const first=customers.find(c=>c.phase==='WAITING')
       if(first){advance(first,'ORDERING',2000);changed=true}
+    }
+    if(preset.npc){
+      const guest=npc.tick(ms,customers.length>0)
+      if(guest){customers.push(guest);changed=true}
     }
     return changed
   }
@@ -86,9 +94,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(!/^bakso(?:\s+1)?$/i.test(e.data.message.trim())) { explain?.('other'); return 'ignored' }
           if(customers.some(p=>p.id===e.user.id)) return 'active'
           if(nextOrder.has(e.user.id)) { explain?.('cooldown'); return 'ignored' }
-          if(customers.length>=preset.limit) return 'full'
+          if(customers.filter(p=>!p.npc).length>=preset.limit) return 'full'
           if(preset.cooldown) nextOrder.set(e.user.id,clock+preset.cooldown*1000)
-          if(!customers.length) startedAtMs=clock
+          if(!customers.some(p=>!p.npc)) startedAtMs=clock
+          npc.onRealOrder()
           customers.push({id:e.user.id,username:e.user.username,source:e.source,phase:'SPAWN',remaining:1000,seat:null})
           return 'accepted'
         case 'LIKE': effects.steam=Math.min(8000,effects.steam+1500+100*e.data.count); break
@@ -108,7 +117,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     tick:step,
     snapshot:()=>({
       chef:chef.snapshot(),
-      activity:{kind:customers.length?'serving':'idle',startedAtMs,durationMs:null},
+      activity:{kind:customers.some(p=>!p.npc)?'serving':'idle',startedAtMs,durationMs:null},
       quality:preset.quality,
       ambience:{...mix,scene:sceneAt(clock,mix.mode)},
       customers:customers.map(({remaining,...rest})=>rest),

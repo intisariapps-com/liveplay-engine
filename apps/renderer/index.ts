@@ -82,15 +82,16 @@ const shoe=new T.Mesh(new T.SphereGeometry(.145,7,5),new T.MeshLambertMaterial({
 const shade=new T.Mesh(new T.CircleGeometry(.57,16),new T.MeshBasicMaterial({color:0x681a1a,transparent:true,opacity:.19}))
 shade.rotation.x=-Math.PI/2
 const costumes=Array.from({length:5},(_,i)=>actor(i))
-function visitor(index:number){
-  const group=new T.Group(), body=costumes[index%5].clone()
+const npcCostume=actor(0,true)
+function visitor(index:number,npc=false){
+  const group=new T.Group(), body=(npc?npcCostume:costumes[index%5]).clone()
   const feet=[shoe.clone(),shoe.clone()]
   const shadow=shade.clone()
   shadow.position.y=.05
   const bowl=food.clone()
   bowl.position.set(0,.54,.5)
   const label=document.createElement('div')
-  label.className='label'
+  label.className=npc?'label npc':'label'
   stage.append(label)
   group.add(body,...feet,shadow,bowl)
   scene.add(group)
@@ -125,7 +126,7 @@ function refresh(s:Snapshot){
     if(['WAITING','SPAWN','WALK_TO_QUEUE'].includes(p.phase)) queue++
     let v=visitors.get(p.id)
     if(!v){
-      v=visitor([...p.username].reduce((a,c)=>a+c.charCodeAt(0),0))
+      v=visitor([...p.username].reduce((a,c)=>a+c.charCodeAt(0),0),Boolean((p as {npc?:boolean}).npc))
       v.label.textContent=p.username
       visitors.set(p.id,v)
       v.group.position.set(x,0,z)

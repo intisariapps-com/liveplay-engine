@@ -83,3 +83,10 @@ Pada 197d5ac, node --test tests/{tikfinity,core,play,diagnostic}.test.ts lulus 1
 - **Temuan integrasi LIVE Studio**: Menu *Tambah tautan* di TikTok LIVE Studio menolak `http://127.0.0.1:3210/game` karena mewajibkan `https://` berdomain; jalur uji memakai Browser Source OBS (`1080×1920`) → OBS Virtual Camera → sumber Kamera LIVE Studio (dengan *Mirror* dimatikan).
 - **Sampel awal sumber daya (`U09` parsial ~6 menit, `13:23` → `13:29 WIB`)**: `node` stabil `305.6 MB` → `305.0 MB` (CPU `3.5s` → `4.7s`), `obs64` `384.3 MB` → `352.5 MB` (CPU `32.2s` → `60.8s`), `TikTok LIVE Studio` `3016.3 MB` → `2688.4 MB` (`MediaSDK_Server` `3071.3 MB`), `TikFinity` `402.9 MB`, sisa RAM sistem `1.71 GB / 15.76 GB`.
 - **Keterbatasan & satu langkah berikutnya**: Uji stabilitas `U09` 60 menit penuh (baru sampel awal ~6 menit), putus-sambung TikFinity saat LIVE (`U08`), konfirmasi audio mixer OBS (`U11`), serta pencatatan versi eksplisit TikFinity Desktop dan LIVE Studio belum selesai. Lanjutkan `U09` 60 menit pada sesi uji berikutnya sebelum membuka Phase 10D (`D1–D6`).
+
+## Phase 10D · D4–D5 · Tamu NPC saat sepi (opsional, mati bawaan)
+
+- `games/warung-bakso/npc.ts` dan `play.ts` menambahkan tamu NPC berlabel khusus (`Tamu Warung`, `Pelanggan Tetap`, `Pembeli Lokal`) saat warung sepi setelah jeda idle simulasi 4 detik, tanpa identitas penonton, tanpa skor, tanpa mengubah `activity.kind`, dan berhenti datang otomatis saat ada pesanan nyata (tidak dihitung terhadap `preset.limit`).
+- `games/warung-bakso/preset.ts`, `apps/dashboard/config.ts`, dan `apps/dashboard/settings.tsx` menambahkan pengaturan **Tamu NPC saat sepi** (`npc`, mati secara bawaan untuk menjaga perilaku Beta 5).
+- `apps/renderer/art.ts`, `index.ts`, dan `style.css` membedakan warna pakaian NPC (`0x64748b`) serta gaya badge `.label.npc`.
+- `corepack pnpm check`, `corepack pnpm test` (**68/68** termasuk `tests/npc.test.ts`), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di Windows pada branch `antigravity`. `D1–D3` dan `D6` serta uji visual NPC di browser/OBS masih belum dijalankan.

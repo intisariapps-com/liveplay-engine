@@ -109,6 +109,12 @@ export function Settings({operator,disabled,apply}:{
         <label>ID hadiah
           <input name="giftId" placeholder="Kosong untuk semua" maxLength={64} defaultValue={preset.giftId}/>
         </label>
+        <label>Tamu NPC saat sepi
+          <select name="npc" defaultValue={preset.npc?'on':'off'}>
+            <option value="off">Mati (bawaan)</option>
+            <option value="on">Aktif</option>
+          </select>
+        </label>
         {draft==='tikfinity' && <p>TikFinity eksperimental. Menyimpan pilihan ini akan menggunakan sumber lokal TikFinity dan menonaktifkan simulasi.</p>}
         <button className="send">Simpan pengaturan</button>
       </fieldset>
