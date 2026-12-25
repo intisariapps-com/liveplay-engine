@@ -3,7 +3,8 @@ import test from 'node:test'
 import {createSession} from '../packages/core/index.ts'
 import {restaurant} from '../games/warung-bakso/play.ts'
 import {defaults, isLiveRules, isPreset} from '../games/warung-bakso/preset.ts'
-import {createTts, type SpeechSynthLike} from '../apps/renderer/tts.ts'
+import {createTts, type SpeechSynthLike, type SpeechUtteranceLike} from '../apps/renderer/tts.ts'
+import {CUSTOMER_PRAISES, formatCustomerPraise} from '../games/warung-bakso/phrases.ts'
 
 test('S06 TTS preset dan live configure mempertahankan sesi', () => {
   assert.equal(defaults.tts, false)
@@ -116,4 +117,106 @@ test('S06 phrases menyediakan 10 variasi unik per kategori dan TTS membacakan re
   tts.update(true, true, undefined, undefined, true)
   assert.equal(utterances.length, 2)
   tts.dispose()
+})
+
+test('S15.7 CUSTOMER_PRAISES berisi 6 sahutan pelanggan sopan dan formatCustomerPraise berputar modulo', () => {
+  assert.equal(CUSTOMER_PRAISES.length, 6)
+  assert.equal(new Set(CUSTOMER_PRAISES).size, 6)
+  assert.equal(formatCustomerPraise(0), 'Enak banget baksonya, Pak!')
+  assert.equal(formatCustomerPraise(1), 'Makasih Pak, kuah kaldunya mantap!')
+  assert.equal(formatCustomerPraise(5), 'Kuahnya gurih banget, terima kasih Pak!')
+  assert.equal(formatCustomerPraise(6), CUSTOMER_PRAISES[0])
+})
+
+test('S15.7 createTts membedakan karakter suara koki vs pelanggan dan praise hanya berjalan saat senggang dengan cooldown 20 dtk', () => {
+  const idVoiceChef = {lang: 'id-ID', name: 'ID Koki'}
+  const idVoiceCustomer = {lang: 'id-ID', name: 'ID Pelanggan'}
+  const enVoice = {lang: 'en-US', name: 'EN Voice'}
+  const spoken: SpeechUtteranceLike[] = []
+  let cancelled = 0
+
+  const synth: SpeechSynthLike = {
+    getVoices: () => [enVoice, idVoiceChef, idVoiceCustomer],
+    speak(u) {
+      spoken.push(u)
+    },
+    cancel() {
+      cancelled++
+    }
+  }
+
+  // Pratinjau tidak pernah bersuara
+  const previewTts = createTts(true, synth)
+  assert.equal(previewTts.praise(true, true, 'p1', 1000), false)
+  assert.equal(spoken.length, 0)
+
+  const tts = createTts(false, synth)
+  // Guard dasar praise
+  assert.equal(tts.praise(false, true, 'p1', 1000), false)
+  assert.equal(tts.praise(true, false, 'p1', 1000), false)
+  assert.equal(tts.praise(true, true, '', 1000), false)
+  assert.equal(spoken.length, 0)
+
+  // Ucapan koki memakai suara id pertama, pitch 0.96, rate 1.05
+  tts.update(true, true, {kind: 'FOLLOW', username: 'Rina'})
+  assert.equal(spoken.length, 1)
+  assert.equal(spoken[0].voice, idVoiceChef)
+  assert.equal(spoken[0].pitch, 0.96)
+  assert.equal(spoken[0].rate, 1.05)
+
+  // Saat koki sedang bicara (antrean tidak senggang), praise WAJIB ditolak agar tidak menunda/menggeser ucapan penting
+  assert.equal(tts.praise(true, true, 'eat-1', 2000), false)
+  assert.equal(spoken.length, 1)
+
+  // Tambahkan GIFT ke antrean koki -> setelah ucapan 1 selesai, ucapan 2 masih berjalan sehingga praise tetap ditolak
+  tts.update(true, true, {kind: 'GIFT', username: 'Doni', giftName: 'Bakso', count: 1})
+  spoken[0].onend?.()
+  assert.equal(spoken.length, 2)
+  assert.equal(spoken[1].voice, idVoiceChef)
+  assert.equal(tts.praise(true, true, 'eat-1', 3000), false)
+
+  // Setelah antrean benar-benar kosong, pelanggan bisa menyahut dengan suara karakter ke-2
+  spoken[1].onend?.()
+  assert.equal(tts.praise(true, true, 'eat-1', 5000), true)
+  assert.equal(spoken.length, 3)
+  assert.equal(spoken[2].voice, idVoiceCustomer)
+  assert.equal(spoken[2].pitch, 1.18)
+  assert.equal(spoken[2].rate, 1.08)
+  assert.equal(spoken[2].text, CUSTOMER_PRAISES[0])
+  spoken[2].onend?.()
+
+  // Key sama ditolak meski lewat 20 detik
+  assert.equal(tts.praise(true, true, 'eat-1', 30000), false)
+  // Key baru namun masih dalam cooldown < 20000ms ditolak
+  assert.equal(tts.praise(true, true, 'eat-2', 24999), false)
+  assert.equal(spoken.length, 3)
+
+  // Setelah >= 20000ms dengan key baru -> berhasil dengan variasi berikutnya
+  assert.equal(tts.praise(true, true, 'eat-2', 25000), true)
+  assert.equal(spoken.length, 4)
+  assert.equal(spoken[3].voice, idVoiceCustomer)
+  assert.equal(spoken[3].pitch, 1.18)
+  assert.equal(spoken[3].text, CUSTOMER_PRAISES[1])
+
+  // Jeda / toggle mati saat pelanggan berbicara ikut membatalkan ucapan
+  const beforeCancel = cancelled
+  tts.update(false, true)
+  assert.ok(cancelled > beforeCancel)
+
+  // Fallback jika browser hanya punya 1 suara Indonesia -> tetap memakai idVoices[0] dengan pitch 1.18
+  const singleVoiceSpoken: SpeechUtteranceLike[] = []
+  const soloSynth: SpeechSynthLike = {
+    getVoices: () => [idVoiceChef],
+    speak(u) {
+      singleVoiceSpoken.push(u)
+    },
+    cancel() {}
+  }
+  const soloTts = createTts(false, soloSynth)
+  assert.equal(soloTts.praise(true, true, 'solo-1', 1000), true)
+  assert.equal(singleVoiceSpoken.length, 1)
+  assert.equal(singleVoiceSpoken[0].voice, idVoiceChef)
+  assert.equal(singleVoiceSpoken[0].pitch, 1.18)
+  assert.equal(singleVoiceSpoken[0].rate, 1.08)
+  soloTts.dispose()
 })

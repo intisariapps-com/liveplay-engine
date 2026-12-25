@@ -1,4 +1,4 @@
-import {formatReminder, formatSpilled, formatThanks, type ThanksBanner} from '../../games/warung-bakso/phrases.ts'
+import {formatCustomerPraise, formatReminder, formatSpilled, formatThanks, type ThanksBanner} from '../../games/warung-bakso/phrases.ts'
 
 export type SpeechVoiceLike = {lang: string; name?: string}
 export type SpeechUtteranceLike = {
@@ -6,6 +6,7 @@ export type SpeechUtteranceLike = {
   lang: string
   volume: number
   rate: number
+  pitch?: number
   voice: SpeechVoiceLike | null
   onend?: (() => void) | null
   onerror?: (() => void) | null
@@ -22,11 +23,14 @@ export type ReminderLike = {id: string; username: string; text: string}
 const MAX_QUEUE = 2
 const FALLBACK_END_MS = 12000
 
+type SpeechRole = 'chef' | 'customer'
+type QueueItem = {text: string; role: SpeechRole}
+
 function makeUtterance(text: string): SpeechUtteranceLike {
   if (typeof globalThis.SpeechSynthesisUtterance === 'function') {
     return new globalThis.SpeechSynthesisUtterance(text) as unknown as SpeechUtteranceLike
   }
-  return {text, lang: 'id-ID', volume: 0.9, rate: 1.0, voice: null, onend: null, onerror: null}
+  return {text, lang: 'id-ID', volume: 0.9, rate: 1.0, pitch: 1.0, voice: null, onend: null, onerror: null}
 }
 
 export function createTts(isPreview: boolean, customSynth?: SpeechSynthLike) {
@@ -37,12 +41,15 @@ export function createTts(isPreview: boolean, customSynth?: SpeechSynthLike) {
   )
   let lastThanksKey = ''
   let lastReminderKey = ''
+  let lastPraiseKey = ''
+  let lastPraiseAt = -Infinity
   let wasSpilled = false
   let wasEnabled = false
   let variant = 0
+  let praiseVariant = 0
   let current: SpeechUtteranceLike | null = null
   let fallbackTimer: ReturnType<typeof setTimeout> | undefined
-  const queue: string[] = []
+  const queue: QueueItem[] = []
 
   function clearFallback() {
     if (fallbackTimer !== undefined) {
@@ -55,12 +62,20 @@ export function createTts(isPreview: boolean, customSynth?: SpeechSynthLike) {
     if (!synth || current || queue.length === 0) return
     const next = queue.shift()!
     try {
-      const utter = makeUtterance(next)
+      const utter = makeUtterance(next.text)
       utter.lang = 'id-ID'
       utter.volume = 0.9
-      utter.rate = 1.05
-      const idVoice = synth.getVoices().find(v => v.lang.toLowerCase().startsWith('id'))
-      if (idVoice) utter.voice = idVoice
+      const idVoices = synth.getVoices().filter(v => v.lang.toLowerCase().startsWith('id'))
+      if (next.role === 'customer') {
+        utter.pitch = 1.18
+        utter.rate = 1.08
+        if (idVoices.length >= 2) utter.voice = idVoices[1]
+        else if (idVoices.length >= 1) utter.voice = idVoices[0]
+      } else {
+        utter.pitch = 0.96
+        utter.rate = 1.05
+        if (idVoices.length >= 1) utter.voice = idVoices[0]
+      }
       current = utter
       const finish = () => {
         if (current !== utter) return
@@ -81,9 +96,9 @@ export function createTts(isPreview: boolean, customSynth?: SpeechSynthLike) {
     }
   }
 
-  function enqueue(text: string) {
+  function enqueue(text: string, role: SpeechRole = 'chef') {
     if (!synth || !text) return
-    queue.push(text)
+    queue.push({text, role})
     if (queue.length > MAX_QUEUE) queue.splice(0, queue.length - MAX_QUEUE)
     flush()
   }
@@ -101,6 +116,7 @@ export function createTts(isPreview: boolean, customSynth?: SpeechSynthLike) {
     }
     lastThanksKey = ''
     lastReminderKey = ''
+    lastPraiseKey = ''
     wasSpilled = false
   }
 
@@ -136,9 +152,27 @@ export function createTts(isPreview: boolean, customSynth?: SpeechSynthLike) {
     wasSpilled = spilled
   }
 
+  function praise(active: boolean, enabled: boolean, key: string, nowMs = Date.now()): boolean {
+    if (isPreview || !synth) return false
+    if (!active || !enabled) {
+      if (wasEnabled) stopSpeech()
+      wasEnabled = false
+      return false
+    }
+    if (!key) return false
+    if (current !== null || queue.length !== 0) return false
+    if (key === lastPraiseKey) return false
+    if (nowMs - lastPraiseAt < 20000) return false
+    wasEnabled = true
+    lastPraiseKey = key
+    lastPraiseAt = nowMs
+    enqueue(formatCustomerPraise(praiseVariant++), 'customer')
+    return true
+  }
+
   function dispose() {
     stopSpeech()
   }
 
-  return {update, dispose}
+  return {update, dispose, praise}
 }

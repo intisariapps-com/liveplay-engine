@@ -13,6 +13,7 @@ import {giftEffects3d} from './gifts3d.ts'
 import {createTts} from './tts.ts'
 import {createHud, playerBadge} from './hud.ts'
 import {createSignBoard} from './board.ts'
+import {createStageLife} from './stage-life.ts'
 import {actorRig,market,meal,flowers,kitchenTools} from './art.ts'
 import {position,tables} from './layout.ts'
 import './style.css'
@@ -54,6 +55,7 @@ const plants=[-4.18,4.18].flatMap(x=>[-3.6].map(z=>{
 }))
 let action:ChefState|undefined,leadMs=0,counterService:CounterServicePhase=null
 const sign=createSignBoard(scene)
+const stageLife=createStageLife(scene,stage)
 const food=meal()
 const sparkleSrc=kitchenTools().glints
 const meals=tables.map(([x,z])=>{
@@ -112,11 +114,23 @@ function visitor(index:number,npc=false){
 }
 const visitors=new Map<string,ReturnType<typeof visitor>>()
 let session='',running=false,online=false,raining=false,steaming=false,cheering=false
+let lastServed=0,lastScoreTotal=0
 let sceneName:Scene='warung'
 function refresh(s:Snapshot){
   running=s.status==='running'
   const state=s.state
-  if(session!==s.sessionId) time=0
+  const nextServed=state?.servedTotal??0
+  const nextScoreTotal=(state?.scores??[]).reduce((a,x)=>a+x.points,0)
+  if(session!==s.sessionId){
+    time=0
+    lastServed=nextServed
+    lastScoreTotal=nextScoreTotal
+  }else{
+    if(nextServed>lastServed && running && online) sound.ding()
+    if(nextScoreTotal>lastScoreTotal) tts.praise(running && online, !!state?.tts, `${s.sessionId}:${nextScoreTotal}`)
+    lastServed=nextServed
+    lastScoreTotal=nextScoreTotal
+  }
   action=state?.chef
   leadMs=0
   stage.dataset.chef=action?.phase??'idle'
@@ -195,6 +209,7 @@ function refresh(s:Snapshot){
   const lampOn=!!state?.effects.lamp || weatherTarget(sceneName).nightLamp
   light.color.set(lampOn?0xffffcf:0xe78033)
   bulb.material.color.multiplyScalar(lampOn?3:1)
+  stageLife.update({servedTotal:nextServed,lampOn,helper:state?.helper,lowQuality:scale<1})
 }
 const stop=subscribe(refresh,active=>{
   online=active
@@ -222,6 +237,11 @@ function frame(now:number){
   station.pose(action,leadMs,time,counterService)
   weather.step(advance,sceneName,time,()=>sound.thunder())
   giftFx.step(time)
+  stageLife.step(advance,time,{
+    windy:sceneName==='angin'||sceneName==='hujan'||sceneName==='petir',
+    cheering,
+    view
+  })
   meals.forEach((m,i)=>{
     if(!m.visible){mealSparkles[i].visible=false;return}
     const age=Math.max(0,time-mealPopAt[i])
@@ -305,7 +325,7 @@ window.addEventListener('pagehide',e=>{
   stop()
   screen.setAnimationLoop(null)
   observer.disconnect()
-  const assets:{dispose():void}[]=[rain,giftFx,tts,weather,hud,sign]
+  const assets:{dispose():void}[]=[rain,giftFx,tts,weather,hud,sign,stageLife]
   for(const object of [scene,shoe,shade,sparkleSrc,tableStacks.baseBowl,npcCostume.group,...costumes.map(c=>c.group)]){
     object.traverse(node=>{
       if(node instanceof T.Mesh) assets.push(node.geometry,node.material)

@@ -127,6 +127,20 @@ export function formatSpilled(variant = 0): string {
   return spilledPhrases[idx]
 }
 
+export const CUSTOMER_PRAISES: readonly string[] = [
+  'Enak banget baksonya, Pak!',
+  'Makasih Pak, kuah kaldunya mantap!',
+  'Baksonya segar banget, makasih ya Pak!',
+  'Wah porsinya pas dan hangat, makasih Pak!',
+  'Mantap betul baksonya, besok mampir lagi Pak!',
+  'Kuahnya gurih banget, terima kasih Pak!'
+]
+
+export function formatCustomerPraise(variantIndex = 0): string {
+  const idx = Math.abs(Math.trunc(variantIndex)) % CUSTOMER_PRAISES.length
+  return CUSTOMER_PRAISES[idx]
+}
+
 export type EmoteKind = 'dance' | 'jump' | 'thumb' | 'spicy'
 export type OrderVariant = 'spicy' | 'jumbo'
 export type WeatherVote = 'hujan' | 'malam' | 'pagi'

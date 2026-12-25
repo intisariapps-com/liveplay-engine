@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   calmVolume,
   clipGain,
+  dingGain,
   DUCK_FACTOR,
   playback,
   THUNDER_MAX_GAIN,
@@ -317,4 +318,144 @@ test('playback.thunder menggunakan gain terbatas dan merendah saat TTS aktif', a
   sound.thunder()
   assert.equal(env.thunderGains.length, 2)
   assert.ok(env.thunderGains[1] < env.thunderGains[0])
+})
+
+test('S15.7 dingGain membatasi puncak denting saji <= 0.14 dan merendah saat ducking', () => {
+  assert.equal(dingGain(0), 0)
+  assert.equal(dingGain(-15), 0)
+  assert.equal(dingGain(Number.NaN), 0)
+
+  const at30 = dingGain(30)
+  assert.ok(at30 > 0 && at30 <= 0.14, `dingGain(30) harus tenang <= 0.14, dapat ${at30}`)
+
+  const at100 = dingGain(100)
+  assert.ok(at100 > at30 && at100 <= 0.14, `dingGain(100) harus <= 0.14, dapat ${at100}`)
+  assert.equal(dingGain(150), at100)
+
+  const ducked = dingGain(50, true)
+  const normal = dingGain(50, false)
+  assert.ok(ducked > 0 && ducked < normal)
+})
+
+test('S15.7 playback.ding menghormati pratinjau, state suara, cooldown 2500ms, ducking, dan mendukung oscillator', async () => {
+  // Pratinjau iframe selalu menolak ding
+  const previewEnv = createFakeEnv({isPreview: true})
+  const previewSound = playback(previewEnv.stage, previewEnv.deps)
+  assert.equal(previewSound.ding(1000), false)
+  assert.equal(previewEnv.thunderGains.length, 0)
+
+  // Saat off tidak berbunyi
+  const env = createFakeEnv()
+  const sound = playback(env.stage, env.deps)
+  assert.equal(sound.ding(1000), false)
+  assert.equal(env.thunderGains.length, 0)
+
+  // Aktifkan suasana warung (memakai fallback buffer di fakeCtx bawaan)
+  sound({mode: 'auto', scene: 'warung', volume: 40})
+  await flushMicrotasks()
+  env.flushFrames()
+
+  assert.equal(sound.ding(1000), true)
+  assert.equal(env.thunderGains.length, 1)
+  assert.ok(env.thunderGains[0] > 0 && env.thunderGains[0] <= 0.14)
+
+  // Burst dalam cooldown < 2500ms ditolak
+  assert.equal(sound.ding(2500), false)
+  assert.equal(sound.ding(3499), false)
+  assert.equal(env.thunderGains.length, 1)
+
+  // Setelah >= 2500ms saat TTS berbicara -> gain diredam (ducked)
+  env.setSpeaking(true)
+  assert.equal(sound.ding(3500), true)
+  assert.equal(env.thunderGains.length, 2)
+  assert.ok(env.thunderGains[1] > 0 && env.thunderGains[1] < env.thunderGains[0])
+
+  // Bila tombol izin suara muncul (!button.hidden), ding ditolak
+  env.button.hidden = false
+  assert.equal(sound.ding(7000), false)
+  assert.equal(env.thunderGains.length, 2)
+
+  // Jalur Web Audio dengan createOscillator (880 Hz -> 1320 Hz, durasi 0.18 dtk)
+  const oscCalls: {freqs: number[]; started: number; stopped: number; peak: number}[] = []
+  const oscEnv = createFakeEnv()
+  oscEnv.deps.createAudioContext = () => {
+    let lastPeak = 0
+    return {
+      state: 'running',
+      currentTime: 2,
+      sampleRate: 44100,
+      destination: {},
+      resume: async () => {},
+      createGain() {
+        const g = {
+          gain: {
+            value: 0,
+            setValueAtTime(v: number) {
+              lastPeak = v
+            },
+            exponentialRampToValueAtTime() {}
+          },
+          connect(node: unknown) {
+            return node
+          }
+        }
+        Object.defineProperty(g.gain, 'value', {
+          set(v: number) {
+            lastPeak = v
+          },
+          get() {
+            return lastPeak
+          }
+        })
+        return g
+      },
+      createOscillator() {
+        const record = {freqs: [] as number[], started: -1, stopped: -1, peak: 0}
+        oscCalls.push(record)
+        let currentFreq = 0
+        const freqParam = {
+          setValueAtTime(v: number) {
+            record.freqs.push(v)
+          },
+          exponentialRampToValueAtTime(v: number) {
+            record.freqs.push(v)
+          }
+        }
+        Object.defineProperty(freqParam, 'value', {
+          set(v: number) {
+            currentFreq = v
+            record.freqs.push(v)
+          },
+          get() {
+            return currentFreq
+          }
+        })
+        return {
+          type: 'sine',
+          frequency: freqParam,
+          connect(node: unknown) {
+            return node
+          },
+          start(t = 0) {
+            record.started = t
+            record.peak = lastPeak
+          },
+          stop(t = 0) {
+            record.stopped = t
+          }
+        }
+      }
+    } as unknown as AudioContext
+  }
+  const oscSound = playback(oscEnv.stage, oscEnv.deps)
+  oscSound({mode: 'auto', scene: 'warung', volume: 50})
+  await flushMicrotasks()
+  oscEnv.flushFrames()
+
+  assert.equal(oscSound.ding(5000), true)
+  assert.equal(oscCalls.length, 1)
+  assert.ok(oscCalls[0].freqs.includes(880))
+  assert.ok(oscCalls[0].freqs.includes(1320))
+  assert.ok(Math.abs((oscCalls[0].stopped - oscCalls[0].started) - 0.18) < 1e-6)
+  assert.ok(oscCalls[0].peak > 0 && oscCalls[0].peak <= 0.14)
 })

@@ -35,6 +35,12 @@ export function thunderGain(volumeRatio:number,ducking=false):number {
   return ducking ? peak*DUCK_FACTOR : peak
 }
 
+export function dingGain(volumePercent:number,ducked=false):number {
+  if(!Number.isFinite(volumePercent) || volumePercent<=0) return 0
+  const norm=Math.min(100,Math.max(0,volumePercent))/100
+  return Math.min(0.14,norm*0.18)*(ducked ? 0.45 : 1)
+}
+
 export type PlaybackDeps={
   isPreview?:boolean
   createAudio?:(src:string)=>HTMLAudioElement
@@ -52,7 +58,7 @@ export function playback(stage:HTMLElement,deps?:PlaybackDeps) {
   const isPreview=deps?.isPreview ?? (window.top!==window.self)
   if(isPreview) {
     stage.dataset.playing='preview'
-    return Object.assign((_sound?:Sound)=>{},{thunder(){},setDucking(_active:boolean){}})
+    return Object.assign((_sound?:Sound)=>{},{thunder(){},setDucking(_active:boolean){},ding(_nowMs?:number){return false}})
   }
   const createButton=deps?.createButton ?? (()=>document.createElement('button'))
   const createAudio=deps?.createAudio ?? ((src:string)=>new Audio(src))
@@ -77,6 +83,7 @@ export function playback(stage:HTMLElement,deps?:PlaybackDeps) {
   let manualDucking=false
   let request=0
   let fade=0
+  let lastDingAt=-Infinity
   let ctx:AudioContext|undefined
   stage.dataset.playing='off'
 
@@ -194,6 +201,53 @@ export function playback(stage:HTMLElement,deps?:PlaybackDeps) {
     }
   }
 
+  function ding(nowMs=Date.now()):boolean {
+    if(!current || volumePercent<=0 || !button.hidden) return false
+    if(nowMs-lastDingAt<2500) return false
+    const peak=dingGain(volumePercent,isDucking())
+    if(peak<=0) return false
+    try{
+      ctx=ctx??createAudioContext()
+      if(!ctx) return false
+      if(ctx.state==='suspended') void ctx.resume()
+      if(typeof ctx.createOscillator==='function'){
+        const t0=typeof ctx.currentTime==='number' ? ctx.currentTime : 0
+        const gain=ctx.createGain()
+        gain.gain.value=peak
+        gain.gain.setValueAtTime?.(peak,t0)
+        gain.gain.exponentialRampToValueAtTime?.(0.0001,t0+0.18)
+        gain.connect(ctx.destination)
+        const osc=ctx.createOscillator()
+        osc.type='sine'
+        osc.frequency.value=880
+        osc.frequency.setValueAtTime?.(880,t0)
+        osc.frequency.setValueAtTime?.(1320,t0+0.06)
+        osc.connect(gain)
+        osc.start(t0)
+        osc.stop(t0+0.18)
+      }else{
+        const len=Math.max(1,Math.floor(ctx.sampleRate*0.18))
+        const buf=ctx.createBuffer(1,len,ctx.sampleRate)
+        const data=buf.getChannelData(0)
+        for(let i=0;i<len;i++){
+          const t=i/ctx.sampleRate
+          const env=Math.exp(-t/0.06)
+          data[i]=(0.65*Math.sin(2*Math.PI*880*t)+0.35*Math.sin(2*Math.PI*1320*t))*env
+        }
+        const src=ctx.createBufferSource()
+        src.buffer=buf
+        const gain=ctx.createGain()
+        gain.gain.value=peak
+        src.connect(gain).connect(ctx.destination)
+        src.start()
+      }
+      lastDingAt=nowMs
+      return true
+    }catch{
+      return false
+    }
+  }
+
   button.onclick=()=>{if(!button.hidden && current) void play(current)}
   onPageHide(silence)
   const update=(sound?:Sound)=>{
@@ -214,5 +268,5 @@ export function playback(stage:HTMLElement,deps?:PlaybackDeps) {
     lastTargetVolume=nextTarget
     void play(current)
   }
-  return Object.assign(update,{thunder,setDucking})
+  return Object.assign(update,{thunder,setDucking,ding})
 }

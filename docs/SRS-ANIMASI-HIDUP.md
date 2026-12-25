@@ -1,6 +1,6 @@
-# S15 · Rancangan koreografi animasi hidup, umpan balik mikro dan dialog panggung
+# S15 · Spesifikasi koreografi animasi hidup, umpan balik mikro dan dialog panggung
 
-Status: **rancangan spesifikasi (SRS), belum diimplementasikan ke runtime**. Acuan gerak dan ritme interaksi berasal dari analisis video referensi berdurasi `41,9 detik` (`828 × 1792`, `60 FPS`, audio + visual) yang ditinjau bersama pemilik pada 25 Desember 2026.
+Status: **aktif terintegrasi di runtime (`S15.0–S15.7`, Gelombang 1–4)**; menunggu verifikasi visual/audio UAT oleh pemilik pada sesi LIVE. Acuan gerak dan ritme interaksi berasal dari analisis video referensi berdurasi `41,9 detik` (`828 × 1792`, `60 FPS`, audio + visual) yang ditinjau bersama pemilik pada 25 Desember 2026.
 
 > **Mandat Gaya Visual Tetap & Penyesuaian Sudut Kamera Panggung (`S15.0`):**
 > Identitas visual *low-poly* Three.js, karakter chibi bertopi/berkostum, gerobak merah-putih **Warung Bakso Nusantara**, empat meja bundar, palet warna hijau-krem-emas, serta pembagian zona aman 9:16 **wajib dipertahankan**. Namun, **sudut kemiringan kamera (*pitch*) dan arah hadap kursi meja wajib disesuaikan** (`S15.0`) karena kamera aktual saat ini terlalu menukik dari atas (`~33,5°`) dan kursi berada di depan meja (`z + 1.02`) membelakangi penonton, sehingga wajah koki tertutup tepi kanopi dan wajah/tangan pelanggan yang makan tertutup bagian belakang topi mereka sendiri. Video referensi dipakai sebagai acuan koreografi panggung menghadap penonton; berkas video, nama penonton nyata, audio, dan aset referensi tidak dimasukkan ke repositori.

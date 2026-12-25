@@ -15,14 +15,14 @@ Bagian I mendeskripsikan kontrak implementasi terintegrasi; Bagian II menyimpan 
 | | Zona aman 9:16 ([UI-UX.md](UI-UX.md)) & Tunnel (`--tunnel`) | Aktif |
 | | `S12` · Ucapan terima kasih & 4 kategori animasi gift | Aktif; UAT gift nyata belum lengkap |
 | | `S06` sebagian · TTS Web Speech API opsional | Aktif; suara perangkat perlu UAT |
+| | `S13` · Papan menu, status antrean dan peringkat ([SRS-HUD-WARUNG.md](SRS-HUD-WARUNG.md)) | Aktif pada `/game` (1 menu bakso) |
+| | `S15` · Koreografi animasi hidup, balon bicara & lampu milestone ([SRS-ANIMASI-HIDUP.md](SRS-ANIMASI-HIDUP.md)) | Aktif terintegrasi (`S15.0–S15.7`); perlu UAT LIVE |
 | **Bagian II · Mendatang (Belum Diimplementasikan)** | `S10` · Pemetaan event TikFinity tambahan ([SRS-TIKFINITY.md](SRS-TIKFINITY.md)) | Riset; adapter saat ini empat jenis event |
 | | `S08` · Antrean 10 posisi & perintah `keluar` ([SRS-ANTREAN.md](SRS-ANTREAN.md)) | Terkunci (`U01–U10`) |
 | | `S05` (Penuh) · Skema Prisma & histori lintas sesi | Rencana |
 | | `S06` (Penuh) · Moderasi lanjut & Neural TTS backend | Rencana |
 | | `S07` · Hiburan penonton ([GDD-BACKLOG.md](GDD-BACKLOG.md)) & `P08` | Ditunda |
-| | `S13` · Papan menu, status antrean dan peringkat ([SRS-HUD-WARUNG.md](SRS-HUD-WARUNG.md)) | Aktif pada `/game` (1 menu bakso) |
 | | `S14` · Suasana hidup, audio tenang dan bersih otomatis ([SRS-SUASANA-OTOMATIS.md](SRS-SUASANA-OTOMATIS.md)) | Sebagian aktif; tahap verifikasi UAT |
-| | `S15` · Koreografi animasi hidup, balon bicara & lampu milestone ([SRS-ANIMASI-HIDUP.md](SRS-ANIMASI-HIDUP.md)) | Rancangan perilaku & animasi; belum aktif |
 
 ---
 
@@ -142,8 +142,8 @@ Adapter TikFinity meneruskan `giftName` setelah trim dan pemotongan 40 unit UTF-
 ## `S07` & Fase 9 · Hiburan penonton & katalog game kedua (Ditunda)
 [Lampiran GDD](GDD-BACKLOG.md) menyimpan usulan hiburan penonton (kucing, UFO, dinosaurus, acara komunitas) dan Fase 9 katalog game kedua (`P08`). Ditunda hingga seluruh beta game pertama stabil.
 
-## `S15` · Koreografi animasi hidup, balon bicara & lampu milestone (Rancangan)
-[Lampiran S15](SRS-ANIMASI-HIDUP.md) memetakan koreksi panggung 3D beserta tujuh peningkatan animasi dengan tetap mempertahankan gaya visual *low-poly* serta 4 meja bundar **Warung Bakso Nusantara**: (0) penurunan sudut *pitch* kamera (`~33,5° → ~18°–22°`) agar wajah koki tidak tertutup kanopi, pemindahan kursi ke belakang meja menghadap kamera (`z - 0.95`), dan pemisahan sub-mesh mata/tangan dari `bake()` kaku (`S15.0`), (1) kedipan mata, *happy squint*, gerak tangan menyuap & kilau mangkuk baru (`S15.1`), (2) reaksi otomatis koki & centong panci pada fase `ORDERING`/`RECEIVING` (`S15.2`), (3) pil status loket `Sedang diracik` → `Baru matang ✓` & balon bicara lokal koki (`S15.3`), (4) karakter asisten penonton di samping gerobak saat mengirim `LIKE` tanpa memakan kuota kursi/skor (`S15.4`), (5) progres 5 bohlam kanopi per porsi tersaji (`S15.5`), (6) maskot kucing warung *low-poly* berekor goyang di tepi halaman (`S15.6`), serta (7) SFX denting saji Web Audio tenang & dialog TTS dua peran Koki–Pelanggan ber-*cooldown* ketat (`S15.7`). Belum aktif di runtime; dibagi ke empat gelombang TDD bertahap tanpa menyalin media, merek, atau data penonton referensi.
+## `S15` · Koreografi animasi hidup, balon bicara & lampu milestone (Aktif Terintegrasi)
+[Lampiran S15](SRS-ANIMASI-HIDUP.md) mengimplementasikan koreksi panggung 3D beserta tujuh lapisan animasi hidup dengan tetap mempertahankan gaya visual *low-poly* serta 4 meja bundar **Warung Bakso Nusantara**: (0) penurunan sudut *pitch* kamera ke `(0.9, 11.2, 28.05)` → `lookAt(0, 0.95, 1.45)` agar wajah & topi koki terbuka penuh di bawah kanopi, pemindahan kursi ke belakang meja menghadap kamera (`z - 0.92`), dan pemisahan sub-mesh mata/tangan `actorRig` (`S15.0`), (1) kedipan mata prosedural, *happy squint*, gerak tangan menyuap & *pop-in* kilau mangkuk baru (`S15.1`), (2) reaksi otomatis koki & centong panci pada fase `ORDERING`/`RECEIVING` (`S15.2`), (3) pil status loket `.cook-pill` (`Sedang diracik` → `Baru matang ✓`) & balon bicara lokal koki `.chef-bubble` (`S15.3`), (4) karakter asisten penonton di samping kanan gerobak (`x = 4.52`) saat mengirim `LIKE` selama 7 detik (`<nama> bantu kipas!`) tanpa memakan kuota kursi/skor (`S15.4`), (5) progres 5 bohlam kanopi & indikator `.lamp-goal` per porsi pelanggan nyata tersaji (`S15.5`), (6) maskot kucing warung *low-poly* berekor goyang di tepi halaman depan kanan (`S15.6`), serta (7) SFX denting saji Web Audio tenang `ding()` (`cooldown` 2,5 dtk) & dialog TTS dua peran Koki–Pelanggan `praise()` saat antrean suara kosong (`cooldown` 20 dtk) (`S15.7`).
 
 ## Target pengujian penerimaan penuh (`U09` 60 menit & beban)
 Uji 60 menit penuh bersama TikTok LIVE Studio (`U09`: pantau RAM dan FPS, target minimal 30 FPS pada PC target). Batas saat ini 30 pelanggan nyata + sampai 15 NPC; kualitas tidak menaikkan kapasitas. Target High 60 FPS dengan 40–60 karakter adalah aspirasi, belum bukti kemampuan beta. `E1` mengukur p95 < 250 ms pada 100/500/1000 kiriman dalam 60 detik, bukan pelanggan atau koneksi serentak; penolakan `full` tetap dicatat. Lihat [PERFORMANCE.md](PERFORMANCE.md). Bukti U09 lama 37 menit belum meluluskan kandidat integrasi.
