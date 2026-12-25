@@ -227,3 +227,15 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 
 - `apps/renderer/layout.ts` mengubah `SPAWN` ke sisi kiri (`[-6.2, 0.45]`) dan menyusun 10 posisi antrean terlihat dalam 2 baris horizontal kiri-ke-kanan (`z = 0.45` untuk `index 0..4` dan `z = 4.05` untuk `index 5..9`) agar karakter tidak lagi turun menutupi 2 papan S13 (`BERIKUTNYA` / `PORSI TERBANYAK`) maupun `#call`.
 - `tests/renderer.test.ts` & `docs/UI-UX.md` diperbarui; `corepack pnpm check`, `corepack pnpm test` (**121/121**), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di `main`. Langkah berikutnya: verifikasi visual antrean kiri-ke-kanan di `/game` saat antrean ramai, lalu pilih opsi interaksi kreatif berikutnya atau lanjutkan **Phase 10E (`E1–E3`)**.
+
+## Rencana Opsi Interaksi Kreatif Penonton (Belum Diterapkan · Backlog Terukur)
+
+- **Gelombang A (Siap 100%, risiko rendah)**:
+  1. **Mahkota `#1` & Badge Gelar (`👑`, `⭐`, `🔥`)** di label karakter berdasarkan `state.scores`.
+  2. **Emote karakter saat antre/makan** (`joget`, `lompat`, `mantap`) selama 3 detik tanpa mengubah FIFO/skor.
+  3. **Varian bakso gratis** (`pedas`/`mercon` ikon `🌶️`, `jumbo` mangkuk `1.3x`) dari teks `isBaksoOrder`.
+  4. **Sorak serentak saat Gift** (*Hero Moment*, `cheerMs` 2,5 detik) agar koki & pelanggan ikut melompat gembira.
+- **Gelombang B (Siap 85%, perlu cooldown & balance)**:
+  5. **Target Like kolektif (`0/500`) → Mode Pesta** 15 detik (`effects.party` + papan 3D dinamis, membeku saat jeda, nol saat reset).
+  6. **Voting cuaca penonton** (`hujan` / `malam` / `pagi`, ambang 3 pemilih berbeda + cooldown 45 detik, hanya saat mode `auto`).
+- **Status**: Dicatat untuk dipilih dan dibuatkan plan eksekusi di sesi berikutnya; kode runtime dan tes tidak berubah pada commit ini. Langkah berikutnya: tentukan apakah memulai Gelombang A atau menjalankan **Phase 10E (`E1–E3`)** terlebih dahulu.
