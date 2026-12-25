@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import {resolveBoardMessage} from '../apps/renderer/board.ts'
-import {formatMenuStatus, formatQueueRows, formatRankRows} from '../apps/renderer/hud.ts'
+import {formatMenuStatus, formatQueueRows, formatRankRows, resolveSpotlight} from '../apps/renderer/hud.ts'
 import type {Snapshot} from '../packages/client/index.ts'
 
 function snap(
@@ -70,9 +70,26 @@ test('S13/S12/S08 resolveBoardMessage memprioritaskan spilled, teguran, thanks, 
   }), false).tone, 'spilled')
 })
 
-test('S13 koordinat CSS 2 papan & #call berada di zona aman 9:16', () => {
+test('S13 resolveSpotlight menampilkan kartu besar untuk thanks, teguran, dan meja penuh serta null saat normal', () => {
+  assert.equal(resolveSpotlight(snap('running'), false), null)
+  const gift = resolveSpotlight(snap('running', [], {
+    thanks: {kind: 'GIFT', username: 'Bima', giftName: 'Rose', count: 3}
+  }), false)
+  assert.ok(gift && gift.tone === 'thanks' && gift.title.includes('Bima') && gift.sub.includes('3x Rose'))
+  const warn = resolveSpotlight(snap('running', [], {
+    reminder: {id: 'u1', username: 'Hanad719', text: 'Hanad719, yuk selesaikan'}
+  }), false)
+  assert.ok(warn && warn.tone === 'warn' && warn.sub.includes('Hanad719'))
+  const spilled = resolveSpotlight(snap('running', [], {
+    tables: [{bowls: 3, spilled: true}, {bowls: 0, spilled: false}, {bowls: 0, spilled: false}, {bowls: 0, spilled: false}]
+  }), false)
+  assert.ok(spilled && spilled.tone === 'spilled')
+})
+
+test('S13 koordinat CSS 2 papan, Spotlight 2D & #call berada di zona aman 9:16', () => {
   const css = readFileSync('apps/renderer/style.css', 'utf8')
-  assert.match(css, /\.boards\{[^}]*bottom:25\.2%/)
-  assert.match(css, /#call\{[^}]*bottom:19%/)
+  assert.match(css, /\.spotlight\{[^}]*bottom:43\.5%/)
+  assert.match(css, /\.boards\{[^}]*bottom:24\.4%/)
+  assert.match(css, /#call\{[^}]*bottom:18\.8%/)
   assert.equal(css.includes('#menu-badge'), false)
 })

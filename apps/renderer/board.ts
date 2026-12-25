@@ -49,9 +49,9 @@ export function createSignBoard(scene: T.Scene) {
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
   const material = new T.MeshBasicMaterial({map: texture, transparent: true})
-  const geometry = new T.PlaneGeometry(5.55, 1.32)
+  const geometry = new T.PlaneGeometry(5.85, 1.48)
   const mesh = new T.Mesh(geometry, material)
-  mesh.position.set(0, 5.4, -2.28)
+  mesh.position.set(0, 5.42, -2.26)
   scene.add(mesh)
 
   let lastKey = ''
@@ -69,11 +69,11 @@ export function createSignBoard(scene: T.Scene) {
     ctx.strokeRect(16, 16, 992, 224)
     ctx.textAlign = 'center'
     ctx.fillStyle = p.title
-    ctx.font = '1000 92px sans-serif'
-    ctx.fillText(msg.title, 512, 122, 940)
+    ctx.font = '1000 104px sans-serif'
+    ctx.fillText(msg.title, 512, 126, 950)
     ctx.fillStyle = p.sub
-    ctx.font = 'bold 62px sans-serif'
-    ctx.fillText(msg.sub, 512, 206, 940)
+    ctx.font = 'bold 70px sans-serif'
+    ctx.fillText(msg.sub, 512, 212, 950)
     texture.needsUpdate = true
   }
 

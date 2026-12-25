@@ -239,3 +239,9 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   5. **Target Like kolektif (`0/500`) → Mode Pesta** 15 detik (`effects.party` + papan 3D dinamis, membeku saat jeda, nol saat reset).
   6. **Voting cuaca penonton** (`hujan` / `malam` / `pagi`, ambang 3 pemilih berbeda + cooldown 45 detik, hanya saat mode `auto`).
 - **Status**: Dicatat untuk dipilih dan dibuatkan plan eksekusi di sesi berikutnya; kode runtime dan tes tidak berubah pada commit ini. Langkah berikutnya: tentukan apakah memulai Gelombang A atau menjalankan **Phase 10E (`E1–E3`)** terlebih dahulu.
+
+## Penyempurnaan Papan 3D, Kartu Spotlight 2D & Proporsi 2 Papan Bawah
+
+- `apps/renderer/board.ts` & `index.ts` memperbesar papan 3D (`5.85 × 1.48`, font `104px/70px`) dan menyesuaikan kamera (`-4.6..4.6`, `lookAt(0, 0, 2.35)`) agar tersedia margin aman atas ~`4%` (bebas notch/profil host TikTok LIVE).
+- `apps/renderer/hud.ts` & `style.css` menambahkan **Kartu Spotlight 2D** (`.spotlight`, `bottom: 43.5%`, ikon besar + judul `4.1cqw` + animasi pop-in) yang tampil sementara untuk Gift/Follow/Like/Share, teguran 8d, dan meja penuh lalu hilang otomatis, serta merapikan `.boards` (`bottom: 24.4%`, `min-height: 15.2cqw`) agar tidak menyentuh kursi meja belakang.
+- `tests/hud.test.ts` & `docs/UI-UX.md` diperbarui; `corepack pnpm check`, `corepack pnpm test` (**122/122**), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di `main`. Langkah berikutnya: verifikasi visual langsung di `/game` & TikTok LIVE Studio.

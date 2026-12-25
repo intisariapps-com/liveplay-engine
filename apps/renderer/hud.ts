@@ -38,10 +38,43 @@ export function formatRankRows(snapshot: Snapshot): {name: string; score: string
   }))
 }
 
+export type SpotlightCard = {
+  tone: 'thanks' | 'warn' | 'spilled'
+  icon: string
+  title: string
+  sub: string
+}
+
+export function resolveSpotlight(snapshot: Snapshot, inspecting = false): SpotlightCard | null {
+  const state = snapshot.state
+  if (state?.tables?.some(t => t.spilled)) {
+    return {tone: 'spilled', icon: '🍽️', title: 'MEJA PENUH MANGKUK!', sub: 'Ketik BERSIH untuk bantu koki!'}
+  }
+  if (inspecting) {
+    return {tone: 'warn', icon: '✨', title: 'MEJA SUDAH BERSIH', sub: 'Jangan iseng ketik BERSIH ya!'}
+  }
+  if (state?.reminder) {
+    const who = clipName(state.reminder.username, 16)
+    return {tone: 'warn', icon: '⏳', title: 'YUK SELESAIKAN BAKSONYA!', sub: `${who}, teman-teman sudah antre!`}
+  }
+  if (state?.thanks) {
+    const t = state.thanks
+    const who = clipName(t.username, 16)
+    if (t.kind === 'GIFT') {
+      return {tone: 'thanks', icon: '🎁', title: `Makasih ${who}!`, sub: `${t.count ?? 1}x ${clipName(t.giftName || 'Hadiah', 20)}`}
+    }
+    if (t.kind === 'FOLLOW') return {tone: 'thanks', icon: '⭐', title: `Makasih ${who}!`, sub: 'Sudah follow Warung Bakso!'}
+    if (t.kind === 'SHARE') return {tone: 'thanks', icon: '📢', title: `Makasih ${who}!`, sub: 'Sudah bagikan siaran ini!'}
+    return {tone: 'thanks', icon: '❤️', title: `Makasih ${who}!`, sub: `${t.count ?? 1} tap-tap layar!`}
+  }
+  return null
+}
+
 export function createHud(stage: HTMLElement) {
   const callEl = stage.querySelector<HTMLElement>('#call')
   const boards = document.createElement('div')
   boards.className = 'boards'
+  let spotlightEl: HTMLDivElement | null = null
   const queueCard = document.createElement('div')
   queueCard.className = 'card queue'
   const queueTitle = document.createElement('h2')
@@ -64,8 +97,9 @@ export function createHud(stage: HTMLElement) {
   let lastMenu = ''
   let lastQueue = ''
   let lastRank = ''
+  let lastSpotlight = ''
 
-  function update(snapshot: Snapshot, online: boolean) {
+  function update(snapshot: Snapshot, online: boolean, inspecting = false) {
     const nextMenu = formatMenuStatus(snapshot, online)
     if (callEl && nextMenu !== lastMenu) {
       const warn = !online || snapshot.status !== 'running'
@@ -109,10 +143,39 @@ export function createHud(stage: HTMLElement) {
         }))
       }
     }
+
+    const spot = resolveSpotlight(snapshot, inspecting)
+    const sKey = spot ? `${spot.tone}|${spot.icon}|${spot.title}|${spot.sub}` : ''
+    if (!spot) {
+      if (spotlightEl) {
+        spotlightEl.remove()
+        spotlightEl = null
+        lastSpotlight = ''
+      }
+    } else if (sKey !== lastSpotlight) {
+      lastSpotlight = sKey
+      if (!spotlightEl) {
+        spotlightEl = document.createElement('div')
+        stage.append(spotlightEl)
+      }
+      spotlightEl.className = `spotlight ${spot.tone}`
+      const icon = document.createElement('span')
+      icon.className = 'sp-icon'
+      icon.textContent = spot.icon
+      const textWrap = document.createElement('div')
+      textWrap.className = 'sp-text'
+      const title = document.createElement('b')
+      title.textContent = spot.title
+      const sub = document.createElement('span')
+      sub.textContent = spot.sub
+      textWrap.append(title, sub)
+      spotlightEl.replaceChildren(icon, textWrap)
+    }
   }
 
   function dispose() {
     boards.remove()
+    spotlightEl?.remove()
   }
 
   return {update, dispose}
