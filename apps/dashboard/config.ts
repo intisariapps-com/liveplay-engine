@@ -21,3 +21,10 @@ export function readConfig(data:FormData): Configuration|null {
   if (blocked.length>500 || giftId.length>64) return null
   return {mode,preset:{limit,cooldown,quality,blocked,giftId,...(npc?{npc:true}:{})}}
 }
+
+export function readLive(data:FormData): {cooldown:number,npc:boolean}|null {
+  const raw = String(data.get('cooldown') ?? '').trim()
+  const cooldown = Number(raw)
+  if (!raw || !Number.isInteger(cooldown) || cooldown<0 || cooldown>120) return null
+  return {cooldown,npc:String(data.get('npc') ?? '')==='on'}
+}

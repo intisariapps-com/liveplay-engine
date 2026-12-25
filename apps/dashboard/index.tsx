@@ -71,7 +71,7 @@ function Dashboard(){
   },[copyLabel])
   const status = session?.status ?? 'ready'
   const [action,title] = controls[status]
-  const {operator,issue,saving,apply} = useOperator(request,!!token)
+  const {operator,issue,saving,apply,applyLive} = useOperator(request,!!token)
   const simulator = operator?.mode==='simulator' && !issue
   const unavailable = !operator || !!issue || saving || !connected || !session || !token || busy || status === 'destroyed'
   const empty = !name.trim()
@@ -129,7 +129,7 @@ function Dashboard(){
           }}/>}
         {operator && !issue && <DisplayPanel operator={operator} session={connected?session:undefined}/>}
         {operator && !issue
-          ? <Settings operator={operator} disabled={unavailable || status!=='ready'} apply={apply}/>
+          ? <Settings operator={operator} disabled={unavailable || status!=='ready'} liveDisabled={unavailable} apply={apply} applyLive={applyLive}/>
           : <AccessPanel state={!token?'missing':issue ? issue : 'checking'}/>}
         <Ambience key={session?.sessionId} sound={session?.state?.ambience} disabled={unavailable} post={post}/>
         <section className="panel">

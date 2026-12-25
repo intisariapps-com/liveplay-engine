@@ -77,6 +77,8 @@ Terminal mencetak versi dan menerima status. WS menghitung klien lokal. Log kurs
 
 POST /api/ambience dilindungi token operator dan menerima {mode,volume}. Mode auto, warung, angin, hujan atau off. Volume bilangan bulat 0–100. Bawaan auto dan 30. SQLite menyimpan setelan audio terpisah dari aturan antrean. Perubahan langsung memperbarui seq, tanpa mengubah ID sesi. Snapshot versi 1 menambah state.ambience dengan mode, volume dan scene. Jam server mengulang 60 detik warung, 30 angin dan 30 hujan. Pause membekukan jam. Reset mengembalikan jam ke nol tanpa menghapus pilihan.
 
+POST /api/live dilindungi token operator dan menerima {cooldown,npc} (cooldown bilangan bulat 0–120, npc boolean opsional). Dapat dipanggil saat sesi ready, running maupun paused tanpa mereset sesi atau skor, memperbarui preset SQLite dan meneruskannya ke plugin aktif melalui configure.
+
 Browser /game memutar klip suasana lokal dari Sound dengan transisi 1,2 detik. Pengulangan klip dilakukan di perangkat. Begitu sesi dijeda, terputus atau volume nol, pemutaran berhenti. Pratinjau iframe dibisukan. Kegagalan audio tidak boleh menghambat permainan. Tidak ada TTS atau perubahan antrean.
 
 ## S08 · Usulan setelah stabilisasi — belum aktif

@@ -90,3 +90,9 @@ Pada 197d5ac, node --test tests/{tikfinity,core,play,diagnostic}.test.ts lulus 1
 - `games/warung-bakso/preset.ts`, `apps/dashboard/config.ts`, dan `apps/dashboard/settings.tsx` menambahkan pengaturan **Tamu NPC saat sepi** (`npc`, mati secara bawaan untuk menjaga perilaku Beta 5).
 - `apps/renderer/art.ts`, `index.ts`, dan `style.css` membedakan warna pakaian NPC (`0x64748b`) serta gaya badge `.label.npc`.
 - `corepack pnpm check`, `corepack pnpm test` (**68/68** termasuk `tests/npc.test.ts`), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di Windows pada branch `antigravity`. `D1–D3` dan `D6` serta uji visual NPC di browser/OBS masih belum dijalankan.
+
+## Aturan langsung tanpa reset (`cooldown` & `npc`)
+
+- `docs/SRS.md`, `games/warung-bakso/preset.ts`, `games/warung-bakso/play.ts`, dan `apps/server/index.ts` menambahkan `POST /api/live` untuk mengubah `Jeda pesanan (detik)` (`cooldown` `0–120`) dan `Tamu NPC saat sepi` (`npc`) saat sesi `ready`, `running`, maupun `paused` tanpa reset sesi atau skor, serta menyimpannya ke SQLite.
+- `apps/dashboard/config.ts`, `settings.tsx`, dan `index.tsx` memisahkan form **Simpan aturan langsung** agar tetap aktif saat sesi berjalan/dijeda, sementara pengaturan inti (`Sumber interaksi`, `Kualitas`, `Batas pelanggan`, `Kata diblokir`, `ID hadiah`) tetap terkunci sampai Reset.
+- `corepack pnpm check`, `corepack pnpm test` (**70/70** termasuk `tests/live-settings.test.ts`), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di branch `antigravity`. Belum diuji manual pada sesi LIVE baru.

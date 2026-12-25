@@ -3,7 +3,7 @@ import {isDisplayReport} from '../../packages/game-sdk/index.ts'
 import {validMix,defaultMix,scenes} from '../../games/warung-bakso/ambience.ts'
 import {monitor} from './monitor.ts'
 import {createTikFinity,type TikStatus} from '../../packages/connectors/tikfinity/index.ts'
-import {isPreset,defaults} from '../../games/warung-bakso/preset.ts'
+import {isPreset,isLiveRules,defaults,type LiveRules} from '../../games/warung-bakso/preset.ts'
 import {DatabaseSync} from 'node:sqlite'
 import Fastify from 'fastify'
 import websocket from '@fastify/websocket'
@@ -118,6 +118,15 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
     mix=req.body
     game.configure(mix)
     broadcast()
+    return {result:'accepted'}
+  })
+  app.post<{Body:unknown}>('/api/live',async(req,reply)=>{
+    if(!isLiveRules(req.body)) return reply.code(400).send({result:'invalid'})
+    if(game.snapshot().status==='destroyed') return reply.code(409).send({result:'busy'})
+    const rules=req.body as LiveRules
+    preset={...preset,cooldown:rules.cooldown,...(rules.npc!==undefined?{npc:rules.npc}:{})}
+    db.prepare('INSERT OR REPLACE INTO presets VALUES(?,?)').run('warung-bakso/v1',JSON.stringify(preset))
+    game.configure(rules)
     return {result:'accepted'}
   })
   app.get('/health',async ()=>({result:'ok'}))

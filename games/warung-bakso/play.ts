@@ -1,7 +1,7 @@
 import {chefActivity,type ChefSnapshot} from './activity.ts'
 import {defaultMix, sceneAt, validMix, type Mix, type Scene} from './ambience.ts'
 import {npcSpawner} from './npc.ts'
-import {defaults} from './preset.ts'
+import {defaults, isLiveRules} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 
 type Phase = 'SPAWN'|'WALK_TO_QUEUE'|'WAITING'|'ORDERING'|'RECEIVING'|'WALK_TO_SEAT'|'EATING'|'LEAVING'
@@ -20,9 +20,10 @@ type Restaurant = {
 export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void, mix:Mix=defaultMix):GamePlugin<Restaurant> & {
   hostAction(action:'cook'|'clean'):boolean
 } {
+  let activePreset={...preset}
   const chef=chefActivity()
   const npc=npcSpawner()
-  const blocked=preset.blocked.toLowerCase().split(',').map(w=>w.trim()).filter(Boolean)
+  const blocked=activePreset.blocked.toLowerCase().split(',').map(w=>w.trim()).filter(Boolean)
   let clock=0
   let startedAtMs=0
   const nextOrder=new Map<string,number>()
@@ -78,7 +79,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       const first=customers.find(c=>c.phase==='WAITING')
       if(first){advance(first,'ORDERING',2000);changed=true}
     }
-    if(preset.npc){
+    if(activePreset.npc){
       const guest=npc.tick(ms,customers.length>0)
       if(guest){customers.push(guest);changed=true}
     }
@@ -94,8 +95,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(!/^bakso(?:\s+1)?$/i.test(e.data.message.trim())) { explain?.('other'); return 'ignored' }
           if(customers.some(p=>p.id===e.user.id)) return 'active'
           if(nextOrder.has(e.user.id)) { explain?.('cooldown'); return 'ignored' }
-          if(customers.filter(p=>!p.npc).length>=preset.limit) return 'full'
-          if(preset.cooldown) nextOrder.set(e.user.id,clock+preset.cooldown*1000)
+          if(customers.filter(p=>!p.npc).length>=activePreset.limit) return 'full'
+          if(activePreset.cooldown) nextOrder.set(e.user.id,clock+activePreset.cooldown*1000)
           if(!customers.some(p=>!p.npc)) startedAtMs=clock
           npc.onRealOrder()
           customers.push({id:e.user.id,username:e.user.username,source:e.source,phase:'SPAWN',remaining:1000,seat:null})
@@ -103,22 +104,26 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         case 'LIKE': effects.steam=Math.min(8000,effects.steam+1500+100*e.data.count); break
         case 'FOLLOW': effects.lamp=10000; break
         case 'GIFT':
-          if(preset.giftId && preset.giftId!==e.data.giftId) return 'ignored'
+          if(activePreset.giftId && activePreset.giftId!==e.data.giftId) return 'ignored'
           effects.rain=Math.min(10000,2000+500*e.data.count); break
         default: return 'ignored'
       }
       return 'accepted'
     },
     configure(value){
-      if(!validMix(value)) return false
-      mix=value
-      return true
+      if(validMix(value)){mix=value;return true}
+      if(isLiveRules(value)){
+        activePreset={...activePreset,cooldown:value.cooldown,...(value.npc!==undefined?{npc:value.npc}:{})}
+        if(!activePreset.cooldown) nextOrder.clear()
+        return true
+      }
+      return false
     },
     tick:step,
     snapshot:()=>({
       chef:chef.snapshot(),
       activity:{kind:customers.some(p=>!p.npc)?'serving':'idle',startedAtMs,durationMs:null},
-      quality:preset.quality,
+      quality:activePreset.quality,
       ambience:{...mix,scene:sceneAt(clock,mix.mode)},
       customers:customers.map(({remaining,...rest})=>rest),
       effects:{...effects},
