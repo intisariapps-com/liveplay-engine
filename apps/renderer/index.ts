@@ -1,6 +1,7 @@
 import {createDisplayReporter} from './display.ts'
 import {reportIntervalMs} from '../../packages/game-sdk/index.ts'
 import type {Scene} from '../../games/warung-bakso/ambience.ts'
+import {callToAction} from '../../games/warung-bakso/phrases.ts'
 import {playback} from './ambience.ts'
 import {createWeather, weatherTarget} from './weather.ts'
 import {disposeAssets} from './resources.ts'
@@ -13,7 +14,7 @@ import {position,tables} from './layout.ts'
 import './style.css'
 
 const stage=document.getElementById('root')!
-stage.innerHTML='<div id="score"></div><div id="call">Ketik <b>BAKSO</b> untuk main!</div>'
+stage.innerHTML=`<div id="score"></div><div id="call">${callToAction}</div>`
 const sound=playback(stage)
 const score=document.getElementById('score')!
 score.textContent="★   WARUNG NUSANTARA   ★"

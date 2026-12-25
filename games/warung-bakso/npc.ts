@@ -1,4 +1,5 @@
-const labels = ['Tamu Warung', 'Pelanggan Tetap', 'Pembeli Lokal'] as const
+import {npcLabels} from './phrases.ts'
+
 const idleDelayMs = 4000
 
 export type NpcCustomer = {
@@ -28,7 +29,7 @@ export function npcSpawner() {
       idleMs += ms
       if (idleMs < idleDelayMs) return undefined
       idleMs = 0
-      const label = labels[seq % labels.length]
+      const label = npcLabels[seq % npcLabels.length]
       seq += 1
       return {
         id: `npc:${seq}`,

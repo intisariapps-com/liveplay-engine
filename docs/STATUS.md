@@ -119,7 +119,8 @@ Pada 197d5ac, node --test tests/{tikfinity,core,play,diagnostic}.test.ts lulus 1
 - `apps/renderer/chef.ts`, `tables.ts`, `index.ts`, & `style.css` menganimasikan koki memeriksa meja satu per satu dan menampilkan banner gerutu jenaka ramah siaran (`.table-alert.inspect`); `apps/dashboard/index.tsx` & `host.ts` menambahkan tombol cepat **Bersih** dan status `Memeriksa meja`.
 - `corepack pnpm check`, `corepack pnpm test` (**77/77** termasuk `tests/tables.test.ts`), `corepack pnpm build`, `node scripts/browser.mjs`, dan `node scripts/check-sound.mjs` lulus di branch `antigravity`. Uji visual interaktif langsung di browser/OBS menjadi langkah berikutnya.
 
-## Zona aman 9:16 TikTok LIVE (`apps/renderer/style.css`)
+## Zona aman 9:16 TikTok LIVE & katalog ucapan (`phrases.ts`)
 
-- `docs/SRS.md` dan `apps/renderer/style.css` memindahkan `#score` ke `top: 6%`, `#call` (*Ketik BAKSO untuk main!*) ke `top: 12.2%`, dan `.table-alert` ke `top: 19%` agar bebas dari bilah chat dan tombol bawah TikTok LIVE 9:16.
+- `games/warung-bakso/phrases.ts` memusatkan seluruh ucapan/teks layar (`npcLabels`, `inspectGrumbles`, `spilledAlert`, `callToAction`) untuk memudahkan penambahan variasi ke depan.
+- `apps/renderer/style.css`, `docs/UI-UX.md`, dan `docs/SRS.md` menempatkan `#score` di `top: 3.5%`, `#call` di `bottom: 19%`, dan `.table-alert` di `top: 34%` agar papan nama 3D warung (`10%–19%`) serta bilah bawah TikTok LIVE tidak tertutup.
 - `corepack pnpm check`, `corepack pnpm test` (**77/77**), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di branch `antigravity`. Verifikasi tata letak visual langsung di pratinjau TikTok LIVE Studio menjadi langkah berikutnya.

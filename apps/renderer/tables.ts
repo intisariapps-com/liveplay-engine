@@ -1,13 +1,9 @@
 import * as T from 'three'
+import {inspectGrumbles, spilledAlert} from '../../games/warung-bakso/phrases.ts'
 import {meal} from './art.ts'
 import {tables} from './layout.ts'
 
 export type TableSnapshot = {bowls:number, spilled:boolean}
-const grumbles = [
-  'Waduh, bersih semua kok! Siapa nih yang jail?!',
-  'Mejanya kinclong semua! Jangan iseng ketik BERSIH!',
-  'Capek-capek dicek, nggak ada mangkuk sama sekali!'
-]
 
 export function createTableStacks(scene: T.Scene, stage: HTMLElement) {
   const baseBowl = meal()
@@ -52,15 +48,15 @@ export function createTableStacks(scene: T.Scene, stage: HTMLElement) {
           }
         })
       })
-      if (inspecting && !wasInspect) grumbleIdx = (grumbleIdx + 1) % grumbles.length
+      if (inspecting && !wasInspect) grumbleIdx = (grumbleIdx + 1) % inspectGrumbles.length
       wasInspect = inspecting
       if (anySpilled) {
         alert.className = 'table-alert'
-        alert.textContent = 'Meja penuh mangkuk! Ketik BERSIH!'
+        alert.textContent = spilledAlert
         if (!alert.isConnected) stage.append(alert)
       } else if (inspecting) {
         alert.className = 'table-alert inspect'
-        alert.textContent = grumbles[grumbleIdx]
+        alert.textContent = inspectGrumbles[grumbleIdx]
         if (!alert.isConnected) stage.append(alert)
       } else if (alert.isConnected) {
         alert.remove()
