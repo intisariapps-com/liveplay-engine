@@ -51,13 +51,36 @@ export function playerBadge(id: string, scores: {id: string; points: number}[] =
 }
 
 export type SpotlightCard = {
-  tone: 'thanks' | 'warn' | 'spilled'
+  tone: 'thanks' | 'warn' | 'spilled' | 'tip'
   icon: string
   title: string
   sub: string
 }
 
-export function resolveSpotlight(snapshot: Snapshot, inspecting = false): SpotlightCard | null {
+const IDLE_TIPS: SpotlightCard[] = [
+  {tone: 'tip', icon: '💃', title: 'Lagi Antre?', sub: 'Ketik JOGET / LOMPAT / MANTAP di chat!'},
+  {tone: 'tip', icon: '🎉', title: 'Pesta 500 Like!', sub: 'Tap-tap layar bareng untuk Mode Pesta!'},
+  {tone: 'tip', icon: '🌦️', title: 'Atur Cuaca Warung', sub: '3 orang ketik HUJAN / MALAM / PAGI!'},
+  {tone: 'tip', icon: '👑', title: 'Kejar Mahkota Emas', sub: 'Peringkat #1 dapat mahkota di atas kepala!'}
+]
+
+export function pickCallHint(timeSec: number, queueS08: boolean): string {
+  const hints = queueS08
+    ? [callToAction, 'Coba: <b>BAKSO PEDAS</b> 🌶️ / <b>JUMBO</b>!', 'Sudah selesai? Ketik <b>KELUAR</b>!']
+    : [callToAction, 'Coba: <b>BAKSO PEDAS</b> 🌶️ / <b>JUMBO</b>!', callToAction]
+  const idx = Math.floor(Math.max(0, timeSec) / 6) % hints.length
+  return hints[idx]
+}
+
+export function pickIdleTip(timeSec: number): SpotlightCard | null {
+  if (timeSec < 0) return null
+  const sec = Math.floor(timeSec)
+  const slot = sec % 16
+  if (slot >= 5) return null
+  return IDLE_TIPS[Math.floor(sec / 16) % IDLE_TIPS.length]
+}
+
+export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec = -1): SpotlightCard | null {
   const state = snapshot.state
   if (state?.likeParty) {
     return {tone: 'thanks', icon: '🎉', title: 'PESTA LIKE TERCAPAI!', sub: 'Target 500 Like tembus! Warung berpesta!'}
@@ -81,6 +104,9 @@ export function resolveSpotlight(snapshot: Snapshot, inspecting = false): Spotli
     if (t.kind === 'FOLLOW') return {tone: 'thanks', icon: '⭐', title: `Makasih ${who}!`, sub: 'Sudah follow Warung Bakso!'}
     if (t.kind === 'SHARE') return {tone: 'thanks', icon: '📢', title: `Makasih ${who}!`, sub: 'Sudah bagikan siaran ini!'}
     return {tone: 'thanks', icon: '❤️', title: `Makasih ${who}!`, sub: `${t.count ?? 1} tap-tap layar!`}
+  }
+  if (timeSec >= 0 && snapshot.status === 'running') {
+    return pickIdleTip(timeSec)
   }
   return null
 }
@@ -115,16 +141,53 @@ export function createHud(stage: HTMLElement) {
   let lastRank = ''
   let lastSpotlight = ''
   let lastLike = ''
+  let lastSnap: Snapshot | undefined
+  let lastOnline = false
+  let lastInspecting = false
 
-  function update(snapshot: Snapshot, online: boolean, inspecting = false) {
-    const nextMenu = formatMenuStatus(snapshot, online)
+  function syncSpotlight(snapshot: Snapshot, online: boolean, inspecting: boolean, timeSec: number) {
+    const warn = !online || snapshot.status !== 'running'
+    const nextMenu = warn ? formatMenuStatus(snapshot, online) : pickCallHint(timeSec, !!snapshot.state?.queueS08)
     if (callEl && nextMenu !== lastMenu) {
-      const warn = !online || snapshot.status !== 'running'
       callEl.classList.toggle('warn', warn)
       if (warn) callEl.textContent = nextMenu
-      else callEl.innerHTML = callToAction
+      else callEl.innerHTML = nextMenu
       lastMenu = nextMenu
     }
+    const spot = resolveSpotlight(snapshot, inspecting, online ? timeSec : -1)
+    const sKey = spot ? `${spot.tone}|${spot.icon}|${spot.title}|${spot.sub}` : ''
+    if (!spot) {
+      if (spotlightEl) {
+        spotlightEl.remove()
+        spotlightEl = null
+        lastSpotlight = ''
+      }
+    } else if (sKey !== lastSpotlight) {
+      lastSpotlight = sKey
+      if (!spotlightEl) {
+        spotlightEl = document.createElement('div')
+        stage.append(spotlightEl)
+      }
+      spotlightEl.className = `spotlight ${spot.tone}`
+      const icon = document.createElement('span')
+      icon.className = 'sp-icon'
+      icon.textContent = spot.icon
+      const textWrap = document.createElement('div')
+      textWrap.className = 'sp-text'
+      const title = document.createElement('b')
+      title.textContent = spot.title
+      const sub = document.createElement('span')
+      sub.textContent = spot.sub
+      textWrap.append(title, sub)
+      spotlightEl.replaceChildren(icon, textWrap)
+    }
+  }
+
+  function update(snapshot: Snapshot, online: boolean, inspecting = false, timeSec = 0) {
+    lastSnap = snapshot
+    lastOnline = online
+    lastInspecting = inspecting
+    syncSpotlight(snapshot, online, inspecting, timeSec)
 
     const qRows = formatQueueRows(snapshot, online)
     const qKey = qRows.join('\n')
@@ -161,34 +224,6 @@ export function createHud(stage: HTMLElement) {
       }
     }
 
-    const spot = resolveSpotlight(snapshot, inspecting)
-    const sKey = spot ? `${spot.tone}|${spot.icon}|${spot.title}|${spot.sub}` : ''
-    if (!spot) {
-      if (spotlightEl) {
-        spotlightEl.remove()
-        spotlightEl = null
-        lastSpotlight = ''
-      }
-    } else if (sKey !== lastSpotlight) {
-      lastSpotlight = sKey
-      if (!spotlightEl) {
-        spotlightEl = document.createElement('div')
-        stage.append(spotlightEl)
-      }
-      spotlightEl.className = `spotlight ${spot.tone}`
-      const icon = document.createElement('span')
-      icon.className = 'sp-icon'
-      icon.textContent = spot.icon
-      const textWrap = document.createElement('div')
-      textWrap.className = 'sp-text'
-      const title = document.createElement('b')
-      title.textContent = spot.title
-      const sub = document.createElement('span')
-      sub.textContent = spot.sub
-      textWrap.append(title, sub)
-      spotlightEl.replaceChildren(icon, textWrap)
-    }
-
     const goal = snapshot.state?.likeGoal
     const likeText = goal && goal.count > 0 ? `❤️ Like ${goal.count}/${goal.target} → Pesta` : ''
     if (!likeText) {
@@ -208,11 +243,15 @@ export function createHud(stage: HTMLElement) {
     }
   }
 
+  function tick(timeSec: number) {
+    if (lastSnap) syncSpotlight(lastSnap, lastOnline, lastInspecting, timeSec)
+  }
+
   function dispose() {
     boards.remove()
     spotlightEl?.remove()
     likeBarEl?.remove()
   }
 
-  return {update, dispose}
+  return {update, tick, dispose}
 }

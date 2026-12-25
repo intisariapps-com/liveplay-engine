@@ -103,3 +103,15 @@ test('Gelombang B (Opsi 2 & 6): target like kolektif memicu pesta dan voting cua
   session.reset()
   assert.deepEqual(session.snapshot().state!.likeGoal, {count: 0, target: 500})
 })
+
+test('Simulator dashboard mendukung voteBurst 3 pemilih berbeda dan simulateGift 4 kategori', async () => {
+  const {voteBurst, simulateGift} = await import('../apps/dashboard/simulator.ts')
+  const votes = voteBurst('hujan')
+  assert.equal(votes.length, 3)
+  assert.equal(new Set(votes.map(v => v.user.id)).size, 3)
+  assert.ok(votes.every(v => v.type === 'COMMENT' && v.data.message === 'hujan'))
+  const g = simulateGift('Budi', 'galaxy')
+  assert.equal(g.type, 'GIFT')
+  assert.equal(g.data.giftId, '5269')
+  assert.equal(g.data.giftName, 'Galaxy')
+})

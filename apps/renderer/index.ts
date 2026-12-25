@@ -169,7 +169,7 @@ function refresh(s:Snapshot){
   giftFx.update(state?.effects)
   sign.update(s, action?.phase==='inspect')
   tts.update(running && online, !!state?.tts, state?.thanks, state?.reminder, !!state?.tables?.some(t=>t.spilled))
-  hud.update(s, online, action?.phase==='inspect')
+  hud.update(s, online, action?.phase==='inspect', Math.floor(time))
   sceneName=state?.ambience?.scene??'warung'
   const lampOn=!!state?.effects.lamp || weatherTarget(sceneName).nightLamp
   light.color.set(lampOn?0xffffcf:0xe78033)
@@ -187,13 +187,15 @@ const display=createDisplayReporter(window.top!==window.self,fetch,window.name)
 const reportTimer=window.setInterval(()=>{
   void display.report(session,online,document.hidden)
 },reportIntervalMs)
-let previous=0,time=0
+let previous=0,time=0,lastHudSec=-1
 function frame(now:number){
   const dt=Math.min(.15,(now-previous)/1000)
   if(dt<.031) return
   previous=now
   const advance=running&&online?dt:0
   time+=advance
+  const sec=Math.floor(time)
+  if(sec!==lastHudSec){lastHudSec=sec;hud.tick(sec)}
   // Smooth one 100 ms simulation step only. Never finish an action locally.
   leadMs=Math.min(100,leadMs+advance*1000)
   station.pose(action,leadMs,time)

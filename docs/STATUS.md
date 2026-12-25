@@ -279,3 +279,11 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - `apps/dashboard/index.tsx`, `settings.tsx`, `ambience.tsx`, & `theme.css` mengganti panel dropdown `<details>` bertumpuk menjadi navigasi **4 Tab Horizontal** (`Utama`, `Aturan Live`, `Suasana`, `Sumber & pengaturan`) sambil menjaga seluruh form tetap terpasang di DOM (`hidden`).
 - Pada tab `Aturan Live`, opsi **Bersih otomatis**, **Suara ucapan (TTS)**, **Teguran & jam makan S08 (8d/15d)**, **Tamu NPC**, `cooldown`, `maxBowls`, dan `autoCleanSec` kini tampil langsung tanpa perlu membuka sub-accordion.
 - `corepack pnpm check`, `corepack pnpm test` (**125/125**), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di `main`. Langkah berikutnya: uji langsung navigasi tab di `/dashboard` saat LIVE.
+
+## Petunjuk Perintah Layar (Opsi A & B) & Simulator Penonton Lengkap
+
+- **Opsi A (`#call` rotasi pintar)** & **Opsi B (tips berkala di langit atas `.spotlight.tip`)**:
+  - `apps/renderer/hud.ts`, `index.ts`, & `style.css` memutar petunjuk singkat di pil `#call` setiap 7 detik (pesan bakso/pedas/jumbo, emote `joget`/`lompat`/`mantap`, `keluar` saat S08 aktif, serta `bersih`) dan menampilkan tips komunitas berkala (`5d` tampil / `11d` kosong) di zona langit atas tanpa menutupi event utama (Gift/Follow/Like/Share/teguran/meja penuh selalu memprioritaskan diri).
+- **Dashboard Interaksi Penonton Lengkap**:
+  - `apps/dashboard/simulator.ts` & `index.tsx` menambahkan `simulateGift` (4 kategori 3D: `rose`, `coffee`, `galaxy`, `doughnut`), `voteBurst` (3 pemilih unik agar voting cuaca `hujan`/`malam`/`pagi` langsung tembus 1 klik), serta tombol cepat **Bakso Pedas**, **Bakso Jumbo**, **Joget**, **Lompat**, **Mantap**, **Keluar**, **Vote Hujan/Malam/Pagi (3×)**, dan **Gift Kopi/Galaxy/Donat**.
+- `tests/hud.test.ts` & `tests/engagement.test.ts` diperbarui; `corepack pnpm check`, `corepack pnpm test` (**127/127**), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di `main`. Langkah berikutnya: uji langsung seluruh tombol simulator di `/dashboard` bersama pratinjau `/game`.

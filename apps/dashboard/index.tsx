@@ -3,7 +3,7 @@ import {DisplayPanel} from './display-panel.tsx'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { subscribe, type Snapshot } from '../../packages/client/index.ts'
-import { simulate, burst } from './simulator.ts'
+import { simulate, simulateGift, voteBurst, burst } from './simulator.ts'
 import {operatorToken} from './access.ts'
 import {AccessPanel,CoreSettingsPanel,LiveRulesPanel,useOperator} from './settings.tsx'
 import {Ambience} from './ambience.tsx'
@@ -150,6 +150,22 @@ function Dashboard(){
                 <div className="quick">
                   {quick.map(([kind,text,path])=><button key={kind} type="button" disabled={kind!=='BURST' && empty}
                     onClick={()=>send(kind==='BURST'?burst():kind==='BERSIH'?[simulate('COMMENT',name,'bersih')]:[simulate(kind,name)])}><Icon path={path}/>{text}</button>)}
+                </div>
+                <div className="quick">
+                  <button type="button" disabled={empty} onClick={()=>send([simulate('COMMENT',name,'bakso pedas')])}>Bakso Pedas 🌶️</button>
+                  <button type="button" disabled={empty} onClick={()=>send([simulate('COMMENT',name,'bakso jumbo')])}>Bakso Jumbo</button>
+                  <button type="button" disabled={empty} onClick={()=>send([simulate('COMMENT',name,'joget')])}>Joget 💃</button>
+                  <button type="button" disabled={empty} onClick={()=>send([simulate('COMMENT',name,'lompat')])}>Lompat 🦘</button>
+                  <button type="button" disabled={empty} onClick={()=>send([simulate('COMMENT',name,'mantap')])}>Mantap 👍</button>
+                  <button type="button" disabled={empty} onClick={()=>send([simulate('COMMENT',name,'keluar')])}>Keluar</button>
+                </div>
+                <div className="quick">
+                  <button type="button" onClick={()=>send(voteBurst('hujan'))}>Vote Hujan (3×)</button>
+                  <button type="button" onClick={()=>send(voteBurst('malam'))}>Vote Malam (3×)</button>
+                  <button type="button" onClick={()=>send(voteBurst('pagi'))}>Vote Pagi (3×)</button>
+                  <button type="button" disabled={empty} onClick={()=>send([simulateGift(name,'coffee',1)])}>Gift Kopi ☕</button>
+                  <button type="button" disabled={empty} onClick={()=>send([simulateGift(name,'galaxy',1)])}>Gift Galaxy 🌌</button>
+                  <button type="button" disabled={empty} onClick={()=>send([simulateGift(name,'doughnut',1)])}>Gift Donat 🍩</button>
                 </div>
               </fieldset>
             </form>

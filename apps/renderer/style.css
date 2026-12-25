@@ -20,6 +20,7 @@ body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;f
 .spotlight.thanks{background:linear-gradient(135deg,#0f4c43,#136b5e);color:#fffbe8;border-color:#facc15}
 .spotlight.warn{background:linear-gradient(135deg,#b45309,#d97706);color:#fffbeb;border-color:#fde68a}
 .spotlight.spilled{background:linear-gradient(135deg,#991b1b,#dc2626);color:#ffffff;border-color:#fecaca}
+.spotlight.tip{background:rgba(15,58,52,.9);color:#fef3c7;border-color:rgba(255,232,153,.8)}
 .sp-icon{font-size:6.2cqw;line-height:1;flex:none}
 .sp-text{min-width:0;display:flex;flex-direction:column;gap:.35cqw}
 .sp-text b{font-size:4.1cqw;font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import {resolveBoardMessage} from '../apps/renderer/board.ts'
-import {formatMenuStatus, formatQueueRows, formatRankRows, resolveSpotlight} from '../apps/renderer/hud.ts'
+import {formatMenuStatus, formatQueueRows, formatRankRows, pickCallHint, pickIdleTip, resolveSpotlight} from '../apps/renderer/hud.ts'
 import type {Snapshot} from '../packages/client/index.ts'
 
 function snap(
@@ -90,6 +90,21 @@ test('S13 resolveSpotlight menampilkan kartu besar untuk thanks, teguran, dan me
     tables: [{bowls: 3, spilled: true}, {bowls: 0, spilled: false}, {bowls: 0, spilled: false}, {bowls: 0, spilled: false}]
   }), false)
   assert.ok(spilled && spilled.tone === 'spilled')
+})
+
+test('S13 Opsi A & B: rotasi petunjuk #call dan tips langit atas saat idle', () => {
+  assert.match(pickCallHint(0, false), /BAKSO/)
+  assert.match(pickCallHint(6, false), /PEDAS|JUMBO/i)
+  assert.match(pickCallHint(12, true), /KELUAR/i)
+  const tip0 = pickIdleTip(1)
+  assert.ok(tip0 && tip0.tone === 'tip')
+  // Detik 6..15 dalam siklus 16 detik -> langit kosong (null)
+  assert.equal(pickIdleTip(8), null)
+  // Event nyata selalu mengalahkan tips idle
+  const giftSpot = resolveSpotlight(snap('running', [], {
+    thanks: {kind: 'GIFT', username: 'Bima', giftName: 'Rose', count: 1}
+  }), false, 1)
+  assert.equal(giftSpot?.tone, 'thanks')
 })
 
 test('S13 koordinat CSS 2 papan, Spotlight 2D atas & #call berada di zona aman 9:16', () => {
