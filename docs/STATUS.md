@@ -1,4 +1,4 @@
-# LivePlay v0.9.0-beta.4 • Serah terima
+# LivePlay v0.9.0-beta.5 • Serah terima
 
 Kandidat uji Windows x64 berada di main. Riwayat develop dan tujuh branch fitur sampai 5105040 digabungkan tanpa mengubah kode Beta 3. Gunakan main untuk melanjutkan UAT. Mulai dari README.md, AGENTS.md dan MANUAL_TESTING.md. Versi ini belum divalidasi untuk siaran publik.
 
@@ -52,4 +52,9 @@ Berikutnya jalankan U01–U10. Catat hasil dan kendala versi Desktop dengan data
 
 ## Phase 10 · Pembagian kerja S08–S09
 
-[Daftar tugas 10A–10E](PHASE-10.md) memetakan pemilik, dependensi, area berkas dan bukti penerimaan. Seluruh tugas masih dalam tahap diskusi. Belum ada penugasan aktif atau perubahan runtime. Referensi berkas, ID unik, urutan dependensi dan git diff --check diperiksa. Setelah keputusan mulai, koordinator mengerjakan A1 dahulu. A2, A3 dan A4 bisa berjalan paralel setelah contoh data dan uji kompatibilitas A1 lulus. Syarat stabilisasi S08 tetap berlaku.
+[Daftar tugas 10A–10E](PHASE-10.md) memetakan pemilik, dependensi, area berkas dan bukti penerimaan. Pembagian awal mendahului implementasi di bawah. Referensi berkas, ID unik, urutan dependensi dan git diff --check diperiksa. Setelah keputusan mulai, koordinator mengerjakan A1 dahulu. A2, A3 dan A4 bisa berjalan paralel setelah contoh data dan uji kompatibilitas A1 lulus. Syarat stabilisasi S08 tetap berlaku.
+
+## Phase 10A · P05–P06, S09 · Beta 5
+A1–A5 terintegrasi. packages/game-sdk dan client mendefinisikan kontrak. apps/server/displays.ts mengisolasi laporan layar dari kontrol, apps/renderer melaporkan frame dan apps/dashboard menampilkan kondisi per layar. Batas lokal 16 layar, 32 laporan/detik, kedaluwarsa setelah 60 detik. Laporan diagnostik tidak memverifikasi keluaran OBS. Perubahan token di tab yang sama memakai kembali ID pratinjau.
+
+TypeScript, build, 50 tes lokal dan uji suara lulus. Chromium menguji putus dan pulihnya laporan game saat pratinjau tetap aktif dalam sesi dijeda. Tes ID pratinjau ditambahkan setelah melihat baris lama di tangkapan uji. Lanjutkan B1–B4 lalu uji ulang paket terintegrasi. UAT perangkat Windows dan LIVE belum dilakukan.

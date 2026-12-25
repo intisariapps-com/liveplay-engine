@@ -1,4 +1,4 @@
-# LivePlay Engine v0.9.0-beta.4
+# LivePlay Engine v0.9.0-beta.5
 Fondasi game interaktif TikTok LIVE lokal. Game pertama Warung Bakso Nusantara. Dashboard React mengendalikan simulator, warung Three.js dan adaptor TikFinity Desktop eksperimental.
 
 ## Mulai

@@ -1,6 +1,6 @@
 # Phase 10 · Pembagian tugas LivePlay
 
-**Status perencanaan.** Semua tugas masih menunggu keputusan mulai. Pembagian ini tidak mengaktifkan fitur. Baseline Beta 4, [SRS S03–S09](SRS.md), [rincian S08](SRS-ANTREAN.md) dan [U01–U12](MANUAL_TESTING.md). Prioritas pertama tetap stabilitas beta. Fase 9 katalog game dan S07 tetap ditunda.
+**Pengerjaan dimulai.** Lihat [status integrasi](STATUS.md) untuk hasil setiap tahap. Baseline Beta 4, [SRS S03–S09](SRS.md), [rincian S08](SRS-ANTREAN.md) dan [U01–U12](MANUAL_TESTING.md). Prioritas pertama tetap stabilitas beta. Fase 9 katalog game dan S07 tetap ditunda.
 
 ## Cara membagi pekerjaan
 

@@ -1,7 +1,7 @@
 import {reportIntervalMs,type DisplayReport} from '../../packages/game-sdk/index.ts'
 
-export function createDisplayReporter(preview:boolean,post:typeof fetch=fetch){
-  const displayId=crypto.randomUUID()
+export function createDisplayReporter(preview:boolean,post:typeof fetch=fetch, name=''){
+  const displayId=preview && /^liveplay-[0-9a-f-]{36}$/.test(name) ? name : crypto.randomUUID()
   let frames=0
   let sending=false
   return {

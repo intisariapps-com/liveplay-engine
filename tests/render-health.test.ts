@@ -46,3 +46,17 @@ test('A3 hanya satu permintaan aktif dan pulih dari kegagalan tanpa antrean',asy
   await game.report('two',true,false)
   assert.equal(calls,2)
 })
+
+test('A5 penggantian token memakai kembali identitas pratinjau dashboard',async()=>{
+  const ids:string[]=[]
+  const post:typeof fetch=async(_,init)=>{
+    ids.push(JSON.parse(String(init?.body)).displayId)
+    return new Response(null,{status:204})
+  }
+  const name='liveplay-'+crypto.randomUUID()
+  for(const preview of [true,true,false]){
+    await createDisplayReporter(preview,post,name).report('session',true,false)
+  }
+  assert.equal(ids[0],ids[1])
+  assert.notEqual(ids[0],ids[2])
+})

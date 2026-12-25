@@ -9,6 +9,7 @@ import {Ambience} from './ambience.tsx'
 import './theme.css'
 
 let token = operatorToken(window)
+const previewName='liveplay-'+crypto.randomUUID()
 const url = location.origin + '/game'
 const controls = {
   ready:['start','Mulai'], paused:['resume','Lanjutkan'], running:['pause','Jeda'], destroyed:['','Selesai']
@@ -150,7 +151,7 @@ function Dashboard(){
       </article>
       <aside>
         <div className="row"><h2>Pratinjau game</h2><small>9 : 16</small></div>
-        <iframe title="Warung Bakso Nusantara" src="/game"/>
+        <iframe name={previewName} title="Warung Bakso Nusantara" src="/game"/>
         <div className="tools">
           <button onClick={async()=>{
             try { await navigator.clipboard.writeText(url); label('Tersalin') }

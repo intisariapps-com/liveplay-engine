@@ -143,7 +143,7 @@ const stop=subscribe(refresh,active=>{
   online=active
   if(!active) sound()
 })
-const display=createDisplayReporter(window.top!==window.self)
+const display=createDisplayReporter(window.top!==window.self,fetch,window.name)
 // Sampling outside the render loop lets a live page report a stalled canvas.
 const reportTimer=window.setInterval(()=>{
   void display.report(session,online,document.hidden)

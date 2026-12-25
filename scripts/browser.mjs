@@ -42,12 +42,37 @@ try {
   await click('Ikuti')
   await click('Jeda')
   if(process.env.PREVIEW) await page.screenshot({path:process.env.PREVIEW,fullPage:true})
+  assert.equal(await page.locator('[data-kind="preview"]').count(),1)
   await click('Lanjutkan')
   await page.getByText('1 poin',{exact:true}).waitFor({timeout:30000})
   await click('Reset')
   await click('Ya, reset')
   await page.getByRole('button',{name:'Mulai'}).waitFor()
   await game.locator('.label').waitFor({state:'detached'})
+  // An active preview cannot substitute for a standalone game's heartbeat.
+  const standalone=await browser.newPage({viewport:{width:270,height:480},deviceScaleFactor:.5})
+  let dropReports=false
+  let privateHeaders=false
+  await standalone.route('**/api/display',route=>{
+    if(route.request().headers().authorization) privateHeaders=true
+    return dropReports ? route.abort() : route.continue()
+  })
+  await standalone.goto(origin+'/game')
+  const display=(kind,status)=>page.locator('[data-kind="'+kind+'"][data-status="'+status+'"]').first()
+  const healthy=display('game','healthy')
+  await healthy.waitFor({state:'attached',timeout:30000})
+  await display('preview','healthy').waitFor({state:'attached',timeout:30000})
+  await click('Mulai')
+  await click('Jeda')
+  dropReports=true
+  await display('game','stale').waitFor({state:'attached',timeout:30000})
+  assert.equal(await healthy.count(),0)
+  assert.ok(await display('preview','healthy').count())
+  dropReports=false
+  await healthy.waitFor({state:'attached',timeout:30000})
+  assert.equal(privateHeaders,false)
+  await standalone.close()
+  console.log('OK preview healthy while game reports lost → recovery during pause')
   assert.deepEqual(errors,[])
   console.log('OK dashboard → WS → WebGL → order → pause → score → reset')
 } catch(err) { console.error(err); throw err } finally {

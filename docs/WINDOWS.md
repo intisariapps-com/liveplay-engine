@@ -13,11 +13,16 @@ Untuk pembaruan, ekstrak ZIP ke folder baru. Simpan versi sebelumnya untuk pemul
 
 Preset berada di %LOCALAPPDATA%\.liveplay\settings.db. Tutup server sebelum membuat salinan cadangan. Untuk mengembalikan nilai bawaan, pindahkan settings.db ke folder cadangan dan buka kembali. Reset sesi mempertahankan preset. Berkas aplikasi tidak menyimpan skor atau riwayat chat di disk.
 
-## Beta 4 • Monitor dan suasana
-Saat sesi lama selesai, hentikan server lama sebelum membuka folder baru. Skor dan antrean sesi lama akan hilang. Periksa baris LivePlay 0.9.0-beta.4 dan tanda Beta 4 di dashboard. Jika Sumber & pengaturan terkunci karena tautan lama, buka URL pribadi yang baru di tab yang sama. Server lama yang masih memakai port 3210 harus dihentikan. Buka kembali URL operator dari terminal baru.
+## Beta 5 • Monitor dan suasana
+Saat sesi lama selesai, hentikan server lama sebelum membuka folder baru. Skor dan antrean sesi lama akan hilang. Periksa baris LivePlay 0.9.0-beta.5 dan tanda Beta 5 di dashboard. Jika Sumber & pengaturan terkunci karena tautan lama, buka URL pribadi yang baru di tab yang sama. Server lama yang masih memakai port 3210 harus dihentikan. Buka kembali URL operator dari terminal baru.
 
 Perintah bersih membersihkan tampilan terminal. Hindari merekam jendela ini karena sebagian terminal bisa menyimpan riwayat. Ketik bantuan untuk melihat perintah. Ketik status lalu Enter kapan saja. WS menunjukkan jumlah koneksi browser, termasuk pratinjau dan dashboard, bukan jumlah penonton. Kursi termasuk reservasi. Selesai dihitung sejak awal sesi. Ringkasan 15 detik muncul jika ada data, interaksi atau rincian yang diringkas. Perintah status membaca penghitung interval berjalan. Baris Suasana menunjukkan perintah pemutaran, bukan konfirmasi perangkat mengeluarkan suara.
 
 Pilih Suasana warung, atur mode dan volume, lalu klik Simpan suara. Otomatis memutar warung ramai 60 detik, angin 30 detik dan hujan 30 detik, berulang mulai saat sesi berjalan. Gunakan mode manual untuk mencoba setiap suara. Pilih Mati untuk senyap. Mode dan volume disimpan. Mengubahnya tidak memerlukan reset.
 
 Gunakan Buka game atau sumber browser OBS dengan URL /game. Pratinjau di dashboard selalu senyap. Jika perlu, klik Aktifkan suara di halaman game. Di OBS gunakan Interact bila tombol ini terlihat. Untuk pemisahan audio, aktifkan Control audio via OBS pada Browser Source lalu periksa Audio Mixer dan trek siaran. Hindari dua halaman game bersuara sekaligus. Periksa dengan rekaman lokal singkat sebelum LIVE.
+
+## Monitor tampilan
+Setelah membuka dashboard, lihat baris Pratinjau dan Game mandiri. Tekan Buka game untuk menguji layar kedua. Tunggu dua laporan dan pembaruan dashboard. Game mandiri mencakup tab /game biasa dan browser source yang melapor sebagai halaman mandiri. Tutup tab yang tidak diperlukan. Laporan layar lama bisa tersisa sampai satu menit.
+
+Frame aktif berarti penghitung gambar maju. Jeda membekukan permainan tetapi layar dapat tetap menggambar. Frame berhenti berarti laporan masuk namun penghitung berhenti. Laporan terhenti berarti server tidak menerima kabar selama 8 detik. Periksa gambar di OBS, koneksi, tab tersembunyi dan sumber browser sebelum memuat ulang halaman bermasalah. Monitor tidak mengukur keluaran akhir OBS atau status TikTok.

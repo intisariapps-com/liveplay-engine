@@ -1,4 +1,4 @@
-# LivePlay • SRS dan blueprint v0.9.0-beta.4
+# LivePlay • SRS dan blueprint v0.9.0-beta.5
 Spesifikasi target. Lihat STATUS.md untuk cakupan yang sudah berjalan.
 
 ## Batas komponen
