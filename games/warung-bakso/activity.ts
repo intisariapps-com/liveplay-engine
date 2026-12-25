@@ -1,4 +1,4 @@
-const duration={idle:0,prepare:2000,cook:5000,clean:4000,done:2000} as const
+const duration={idle:0,prepare:2000,cook:5000,clean:4000,inspect:4800,done:2000} as const
 type Phase=keyof typeof duration
 export type ChefSnapshot={
   phase:Phase
@@ -14,9 +14,9 @@ export function chefActivity(){
   let elapsedMs=0, batches=0, cleanups=0
   let targetSeat:number|null=null
 
-  function start(action:'cook'|'clean', seat?:number){
-    if(phase!=='idle' || (action!=='cook' && action!=='clean')) return false
-    phase=action==='cook'?'prepare':'clean'
+  function start(action:'cook'|'clean'|'inspect', seat?:number){
+    if(phase!=='idle' || (action!=='cook' && action!=='clean' && action!=='inspect')) return false
+    phase=action==='cook'?'prepare':action
     targetSeat=action==='clean' && seat!==undefined ? seat : null
     return true
   }
@@ -31,6 +31,7 @@ export function chefActivity(){
         case 'prepare': phase='cook'; break
         case 'cook': batches++; phase='done'; break
         case 'clean': cleanups++; onClean?.(targetSeat); targetSeat=null; phase='done'; break
+        case 'inspect': phase='idle'; elapsedMs=0; return true
         case 'done': phase='idle'; elapsedMs=0; return true
       }
     }

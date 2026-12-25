@@ -112,10 +112,9 @@ Pada 197d5ac, node --test tests/{tikfinity,core,play,diagnostic}.test.ts lulus 1
 - `games/warung-bakso/npc.ts`, `play.ts`, `preset.ts`, `apps/dashboard/config.ts`, dan `settings.tsx` mendukung pengaturan jumlah maksimal NPC (`npcCount` `0–3`) serta pemilihan kursi acak untuk NPC agar menyebar di keempat meja.
 - `corepack pnpm check`, `corepack pnpm test` (**76/76** termasuk `tests/npc.test.ts` & `tests/tables.test.ts`), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di branch `antigravity`. Uji visual interaktif S11 & sebaran NPC langsung di browser/OBS menjadi langkah berikutnya.
 
-## S11.2 · Usulan Perluasan · Sebaran Meja Merata, Tombol Bersih & Inspeksi Kosong (Menunggu Review Plan)
+## S11.2 · Sebaran meja merata, tombol Bersih & inspeksi meja kosong
 
-- **Status**: Rencana kerja (`docs/plans/plan_s11_lanjutan_meja_bersih.md`) disiapkan, belum diimplementasikan.
-- **Cakupan**:
-  - Pemilihan kursi merata/acak untuk semua pelanggan (memprioritaskan meja kosong dengan mangkuk paling sedikit agar keempat meja terisi seimbang).
-  - Tombol cepat **Bersih** di panel *Interaksi penonton* Dashboard.
-  - Komentar `bersih` membersihkan meja dengan tumpukan mangkuk (`bowls > 0`), atau jika semua meja bersih memicu koki memeriksa meja `0–3` satu demi satu (`inspect`), menahan antrean sementara, dan menampilkan gerutu lucu ramah siaran.
+- `games/warung-bakso/play.ts` memilih kursi kosong secara bergiliran (*round-robin*) dengan prioritas mangkuk paling sedikit (`minBowls`) untuk semua pelanggan agar keempat meja terpakai merata.
+- `games/warung-bakso/activity.ts` & `play.ts` menambahkan fase `inspect` (4,8 detik): komentar `bersih` membersihkan meja dengan `bowls > 0` terbanyak, dan jika semua meja bersih memicu koki berkeliling mengecek meja `0–3` sambil menahan antrean kursi sementara.
+- `apps/renderer/chef.ts`, `tables.ts`, `index.ts`, & `style.css` menganimasikan koki memeriksa meja satu per satu dan menampilkan banner gerutu jenaka ramah siaran (`.table-alert.inspect`); `apps/dashboard/index.tsx` & `host.ts` menambahkan tombol cepat **Bersih** dan status `Memeriksa meja`.
+- `corepack pnpm check`, `corepack pnpm test` (**77/77** termasuk `tests/tables.test.ts`), `corepack pnpm build`, `node scripts/browser.mjs`, dan `node scripts/check-sound.mjs` lulus di branch `antigravity`. Uji visual interaktif langsung di browser/OBS menjadi langkah berikutnya.

@@ -76,6 +76,16 @@ export function chefStation(){
         reach=wipe
         target.copy(cloth.position).y+=.144
       }
+    }else if(phase==='inspect'){
+      const pts:[number,number,number][]=[[-.56,.96,-2.46],...tables.map(([tx,tz]):[number,number,number]=>[tx,0,tz+.55]),[-.56,.96,-2.46]]
+      const seg=Math.min(pts.length-2,Math.floor(p*(pts.length-1)))
+      const sp=ease((p*(pts.length-1))-seg)
+      const [ax,ay,az]=pts[seg], [bx,by,bz]=pts[seg+1]
+      x=T.MathUtils.lerp(ax,bx,sp)
+      y=T.MathUtils.lerp(ay,by,sp)
+      z=T.MathUtils.lerp(az,bz,sp)
+      yaw=Math.atan2(bx-ax,bz-az)+.2*Math.sin(10*Math.PI*p)
+      lean=.14*Math.sin(8*Math.PI*p)
     }else if(phase==='done'){
       rise+=.16*wave
       reach=wave

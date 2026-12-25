@@ -148,7 +148,7 @@ function refresh(s:Snapshot){
     v.bowl.visible=p.phase==='WALK_TO_SEAT'||p.phase==='RECEIVING'
   }
   session=s.sessionId
-  tableStacks.update(state?.tables)
+  tableStacks.update(state?.tables,action?.phase==='inspect')
   meals.forEach((m,i)=>m.visible=people.some(p=>p.phase==='EATING'&&p.seat===i))
   steaming=!!state?.effects.steam
   raining=!!state?.effects.rain

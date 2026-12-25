@@ -28,6 +28,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const blocked=activePreset.blocked.toLowerCase().split(',').map(w=>w.trim()).filter(Boolean)
   let clock=0
   let startedAtMs=0
+  let nextSeat=0
   const nextOrder=new Map<string,number>()
   const customers:Customer[]=[]
   const tables:TableState[]=[0,1,2,3].map(()=>({bowls:0,spilled:false,spilledMs:0}))
@@ -61,10 +62,14 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         case 'WALK_TO_QUEUE': advance(c,'WAITING',0); break
         case 'ORDERING': advance(c,'RECEIVING',1000); break
         case 'RECEIVING': {
-          if(tables.some(t=>t.spilled)) continue
+          if(tables.some(t=>t.spilled) || chef.snapshot().phase==='inspect') continue
           const free=[0,1,2,3].filter(i=>!tables[i].spilled && !customers.some(p=>p.seat===i))
           if(!free.length) continue
-          c.seat=c.npc?free[Math.floor(Math.random()*free.length)]:free[0]
+          const minBowls=Math.min(...free.map(i=>tables[i].bowls))
+          const best=free.filter(i=>tables[i].bowls===minBowls)
+          const seat=[0,1,2,3].map(o=>(nextSeat+o)%4).find(i=>best.includes(i))!
+          c.seat=seat
+          nextSeat=(seat+1)%4
           advance(c,'WALK_TO_SEAT',2000)
           break
         }
@@ -110,10 +115,17 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     }
     return changed
   }
+  function dirtyTable(){
+    const spilled=tables.findIndex(t=>t.spilled)
+    if(spilled>=0) return spilled
+    let best=-1,max=0
+    tables.forEach((t,i)=>{if(t.bowls>max){max=t.bowls;best=i}})
+    return best
+  }
   return {
     hostAction(action:'cook'|'clean'){
       if(action==='clean'){
-        const dirty=tables.findIndex(t=>t.spilled)
+        const dirty=dirtyTable()
         return chef.start('clean',dirty>=0?dirty:undefined)
       }
       return chef.start(action)
@@ -124,8 +136,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       switch(e.type){
         case 'COMMENT':
           if(/^bersih$/i.test(e.data.message.trim())){
-            const dirty=tables.findIndex(t=>t.spilled)
-            return dirty>=0 && chef.start('clean',dirty)?'accepted':'ignored'
+            const dirty=dirtyTable()
+            return (dirty>=0?chef.start('clean',dirty):chef.start('inspect'))?'accepted':'ignored'
           }
           if(!/^bakso(?:\s+1)?$/i.test(e.data.message.trim())) { explain?.('other'); return 'ignored' }
           if(customers.some(p=>p.id===e.user.id)) return 'active'

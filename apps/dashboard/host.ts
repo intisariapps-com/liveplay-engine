@@ -8,7 +8,7 @@ export function hostCommand(sessionId:string,action:HostAction){
 
 const phases={
   idle:'Siap bekerja', prepare:'Menyiapkan bahan', cook:'Memasak bakso',
-  clean:'Membersihkan meja', done:'Selesai'
+  clean:'Membersihkan meja', inspect:'Memeriksa meja', done:'Selesai'
 }
 export function chefControl(chef:ChefSnapshot|undefined,status:SessionStatus,blocked:boolean){
   const phase=chef ? phases[chef.phase] : 'Koki tidak tersedia'
