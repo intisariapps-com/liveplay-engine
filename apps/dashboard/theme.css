@@ -79,3 +79,14 @@ nav strong small{padding:4px 7px;font:700 11px/1.1 system-ui;letter-spacing:.2px
 .access em{color:#8b381b;background:#ffe4d1}
 .access kbd{padding:1px 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:#fff;color:var(--teal);font-weight:700}
 .access p{line-height:1.6;margin-top:8px}
+.health.panel{padding:14px 20px;font-size:13px}
+.health h2{font-size:15px}
+.health span,.health p{color:#526c62}
+.health p{font-size:12px;margin:6px 0 0}
+.screens{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:10px;margin-top:9px}
+.screens>div{padding:8px 10px;border-radius:10px;background:#f4f5ef}
+.screens .row{gap:5px;font-weight:600}
+.screens strong{color:#973f19;font-size:12px}
+.screens strong:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:5px}
+.screens [data-status=healthy] strong{color:#15704d}
+.screens :is([data-status=waiting],[data-status=missing]) strong{color:#526c62}

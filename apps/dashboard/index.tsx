@@ -1,3 +1,4 @@
+import {DisplayPanel} from './display-panel.tsx'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { subscribe, type Snapshot } from '../../packages/client/index.ts'
@@ -95,7 +96,7 @@ function Dashboard(){
 
   return <>
     <header><nav>
-      <strong><i><Icon path="M8 6v12l10-6z"/></i>LivePlay<small>Beta 4</small></strong>
+      <strong><i><Icon path="M8 6v12l10-6z"/></i>LivePlay<small>Beta 5</small></strong>
       <div className={'connection '+(connected?'online':'')}><b/>{connected?'Server lokal terhubung':'Menghubungkan…'}</div>
     </nav></header>
     <main>
@@ -118,6 +119,7 @@ function Dashboard(){
           </>}
         </section>
         {confirming && <p role="alert">Reset menghapus antrean dan skor sesi ini.</p>}
+        {operator && !issue && <DisplayPanel operator={operator} session={connected?session:undefined}/>}
         {operator && !issue
           ? <Settings operator={operator} disabled={unavailable || status!=='ready'} apply={apply}/>
           : <AccessPanel state={!token?'missing':issue ? issue : 'checking'}/>}
