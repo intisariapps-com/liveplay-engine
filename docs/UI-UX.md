@@ -22,7 +22,7 @@ Berdasarkan `OrthographicCamera(-4.45, 4.45, 4.45*16/9, -4.45*16/9, 0.1, 90)` pa
 
 ## 2. Kondisi Aktual Saat Ini (`style.css`) & Temuan
 
-Koordinat lama `#score top: 6%`, `#call top: 12.2%`, dan `.table-alert top: 19%` serta banner melayang di tengah layar telah diganti. Kini kios & 4 meja diperbesar (~14%) dan digeser naik, papan nama 3D (`board.ts`) menjadi papan sapaan/alert dinamis (normal, thanks, teguran, meja penuh), sementara HUD bawah memakai `.boards` (`BERIKUTNYA` & `PORSI TERBANYAK` di `bottom: 25.2%`) dan `#call` (`bottom: 19%`). Ukuran akhir masih perlu diuji pada keluaran LIVE Studio target.
+Koordinat lama `#score top: 6%`, `#call top: 12.2%`, dan `.table-alert top: 19%` serta banner melayang di tengah layar telah diganti. Kini kios & 4 meja diperbesar (~14%) dan digeser naik, papan nama 3D (`board.ts`) menjadi papan sapaan/alert dinamis (normal, thanks, teguran, meja penuh), jalur antrean (`layout.ts`) berjalan horizontal dari kiri ke kanan dalam 2 baris (`z = 0.45` & `z = 4.05`, `SPAWN` dari kiri `x = -6.2`) agar tidak turun menutupi papan bawah, sementara HUD bawah memakai `.boards` (`BERIKUTNYA` & `PORSI TERBANYAK` di `bottom: 25.2%`) dan `#call` (`bottom: 19%`). Ukuran akhir masih perlu diuji pada keluaran LIVE Studio target.
 
 ---
 
