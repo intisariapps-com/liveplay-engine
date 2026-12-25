@@ -68,3 +68,17 @@ test('D4 jeda membekukan NPC dan reset membersihkan NPC', () => {
   session.reset()
   assert.equal(session.snapshot().state!.customers.length, 0)
 })
+
+test('D4 npcCount=3 memunculkan hingga 3 NPC dan menyebar ke beberapa meja', () => {
+  const game = restaurant({...defaults, npcCount: 3})
+  const seats = new Set<number>()
+  for (let i = 0; i < 200; i++) {
+    game.tick?.(100)
+    for (const c of game.snapshot().customers) {
+      if (c.npc && c.seat !== null) seats.add(c.seat)
+    }
+  }
+  const npcs = game.snapshot().customers.filter(c => c.npc)
+  assert.equal(npcs.length <= 3, true)
+  assert.equal(seats.size > 1, true)
+})

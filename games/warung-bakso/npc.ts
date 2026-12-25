@@ -11,7 +11,7 @@ export type NpcCustomer = {
   npc: true
 }
 
-/** Spawns a single labeled NPC when the stall has been idle, stopping as soon as real orders exist. */
+/** Spawns labeled NPCs up to maxNpc when no real customers are present. */
 export function npcSpawner() {
   let idleMs = 0
   let seq = 0
@@ -20,8 +20,8 @@ export function npcSpawner() {
     onRealOrder() {
       idleMs = 0
     },
-    tick(ms: number, hasCustomers: boolean): NpcCustomer | undefined {
-      if (hasCustomers) {
+    tick(ms: number, hasRealCustomer: boolean, activeNpcCount: number, maxNpc: number): NpcCustomer | undefined {
+      if (hasRealCustomer || activeNpcCount >= maxNpc) {
         idleMs = 0
         return undefined
       }

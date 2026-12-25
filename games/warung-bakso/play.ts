@@ -62,9 +62,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         case 'ORDERING': advance(c,'RECEIVING',1000); break
         case 'RECEIVING': {
           if(tables.some(t=>t.spilled)) continue
-          const seat=[0,1,2,3].find(i=>!tables[i].spilled && !customers.some(p=>p.seat===i))
-          if(seat===undefined) continue
-          c.seat=seat
+          const free=[0,1,2,3].filter(i=>!tables[i].spilled && !customers.some(p=>p.seat===i))
+          if(!free.length) continue
+          c.seat=c.npc?free[Math.floor(Math.random()*free.length)]:free[0]
           advance(c,'WALK_TO_SEAT',2000)
           break
         }
@@ -95,8 +95,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       const first=customers.find(c=>c.phase==='WAITING')
       if(first){advance(first,'ORDERING',2000);changed=true}
     }
-    if(activePreset.npc){
-      const guest=npc.tick(ms,customers.length>0)
+    const maxNpc=activePreset.npcCount||(activePreset.npc?1:0)
+    if(maxNpc>0){
+      const guest=npc.tick(ms,customers.some(c=>!c.npc),customers.filter(c=>c.npc).length,maxNpc)
       if(guest){customers.push(guest);changed=true}
     }
     const autoSec=activePreset.autoCleanSec??0
@@ -151,6 +152,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           ...activePreset,
           cooldown:value.cooldown,
           ...(value.npc!==undefined?{npc:value.npc}:{}),
+          ...(value.npcCount!==undefined?{npcCount:value.npcCount}:value.npc!==undefined?{npcCount:value.npc?1:0}:{}),
           ...(value.maxBowls!==undefined?{maxBowls:value.maxBowls}:{}),
           ...(value.autoCleanSec!==undefined?{autoCleanSec:value.autoCleanSec}:{})
         }

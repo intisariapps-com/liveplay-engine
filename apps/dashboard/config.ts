@@ -3,7 +3,7 @@ export type Configuration = {
   mode:'simulator'|'tikfinity'
   preset:{
     limit:number,cooldown:number,quality:'low'|'medium'|'high',blocked:string,giftId:string,
-    npc?:boolean,maxBowls?:number,autoCleanSec?:number
+    npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number
   }
 }
 export type Operator = Configuration & DisplayState & {connection:'connected'|'connecting'|'retrying'|'stopped'}
@@ -25,17 +25,19 @@ export function readConfig(data:FormData): Configuration|null {
   return {mode,preset:{limit,cooldown,quality,blocked,giftId,...(npc?{npc:true}:{})}}
 }
 
-export function readLive(data:FormData): {cooldown:number,npc:boolean,maxBowls:number,autoCleanSec:number}|null {
+export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number}|null {
   const num=(key:string)=>{
     const raw=String(data.get(key)??'').trim()
     const val=Number(raw)
     return raw && Number.isInteger(val) ? val : null
   }
   const cooldown = num('cooldown')
+  const npcCount = num('npcCount')
   const maxBowls = num('maxBowls')
   const autoCleanSec = num('autoCleanSec')
   if (cooldown===null || cooldown<0 || cooldown>120) return null
+  if (npcCount===null || npcCount<0 || npcCount>3) return null
   if (maxBowls===null || maxBowls<0 || maxBowls>15) return null
   if (autoCleanSec===null || autoCleanSec<0 || autoCleanSec>60) return null
-  return {cooldown,npc:String(data.get('npc') ?? '')==='on',maxBowls,autoCleanSec}
+  return {cooldown,npc:npcCount>0,npcCount,maxBowls,autoCleanSec}
 }

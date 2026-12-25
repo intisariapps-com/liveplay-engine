@@ -128,6 +128,7 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
       ...preset,
       cooldown:rules.cooldown,
       ...(rules.npc!==undefined?{npc:rules.npc}:{}),
+      ...(rules.npcCount!==undefined?{npcCount:rules.npcCount}:{}),
       ...(rules.maxBowls!==undefined?{maxBowls:rules.maxBowls}:{}),
       ...(rules.autoCleanSec!==undefined?{autoCleanSec:rules.autoCleanSec}:{})
     }

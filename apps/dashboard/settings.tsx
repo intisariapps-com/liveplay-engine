@@ -65,7 +65,7 @@ export function useOperator(request:Request, enabled:boolean){
       save(false)
     }
   }
-  async function applyLive(rules:{cooldown:number,npc:boolean,maxBowls:number,autoCleanSec:number}) {
+  async function applyLive(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number}) {
     save(true)
     try {
       const response = await request('live',rules)
@@ -84,7 +84,7 @@ export function useOperator(request:Request, enabled:boolean){
 export function Settings({operator,disabled,liveDisabled,apply,applyLive}:{
   operator:Operator, disabled:boolean, liveDisabled:boolean,
   apply:(data:Configuration)=>Promise<string>,
-  applyLive:(rules:{cooldown:number,npc:boolean,maxBowls:number,autoCleanSec:number})=>Promise<string>
+  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number})=>Promise<string>
 }) {
   const [info,notify] = useState('')
   const [liveInfo,notifyLive] = useState('')
@@ -139,11 +139,8 @@ export function Settings({operator,disabled,liveDisabled,apply,applyLive}:{
         <label>Jeda pesanan (detik)
           <input name="cooldown" type="number" required min="0" max="120" defaultValue={preset.cooldown}/>
         </label>
-        <label>Tamu NPC saat sepi
-          <select name="npc" defaultValue={preset.npc?'on':'off'}>
-            <option value="off">Mati (bawaan)</option>
-            <option value="on">Aktif</option>
-          </select>
+        <label>Tamu NPC saat sepi (0 = mati)
+          <input name="npcCount" type="number" required min="0" max="3" defaultValue={preset.npcCount??(preset.npc?1:0)}/>
         </label>
         <label>Tinggi mangkuk (0 = mati)
           <input name="maxBowls" type="number" required min="0" max="15" defaultValue={preset.maxBowls??0}/>
