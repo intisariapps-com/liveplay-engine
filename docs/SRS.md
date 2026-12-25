@@ -20,8 +20,9 @@ Bagian I mendeskripsikan kontrak implementasi terintegrasi; Bagian II menyimpan 
 | | `S05` (Penuh) · Skema Prisma & histori lintas sesi | Rencana |
 | | `S06` (Penuh) · Moderasi lanjut & Neural TTS backend | Rencana |
 | | `S07` · Hiburan penonton ([GDD-BACKLOG.md](GDD-BACKLOG.md)) & `P08` | Ditunda |
-| | `S13` · Papan menu, status antrean dan peringkat ([SRS-HUD-WARUNG.md](SRS-HUD-WARUNG.md)) | Rancangan visual; belum aktif |
-| | `S14` · Suasana hidup, audio tenang dan bersih otomatis ([SRS-SUASANA-OTOMATIS.md](SRS-SUASANA-OTOMATIS.md)) | Rancangan perilaku; belum aktif |
+| | `S13` · Papan menu, status antrean dan peringkat ([SRS-HUD-WARUNG.md](SRS-HUD-WARUNG.md)) | Aktif pada `/game` (1 menu bakso) |
+| | `S14` · Suasana hidup, audio tenang dan bersih otomatis ([SRS-SUASANA-OTOMATIS.md](SRS-SUASANA-OTOMATIS.md)) | Sebagian aktif; tahap verifikasi UAT |
+| | `S15` · Koreografi animasi hidup, balon bicara & lampu milestone ([SRS-ANIMASI-HIDUP.md](SRS-ANIMASI-HIDUP.md)) | Rancangan perilaku & animasi; belum aktif |
 
 ---
 
@@ -140,6 +141,9 @@ Adapter TikFinity meneruskan `giftName` setelah trim dan pemotongan 40 unit UTF-
 
 ## `S07` & Fase 9 · Hiburan penonton & katalog game kedua (Ditunda)
 [Lampiran GDD](GDD-BACKLOG.md) menyimpan usulan hiburan penonton (kucing, UFO, dinosaurus, acara komunitas) dan Fase 9 katalog game kedua (`P08`). Ditunda hingga seluruh beta game pertama stabil.
+
+## `S15` · Koreografi animasi hidup, balon bicara & lampu milestone (Rancangan)
+[Lampiran S15](SRS-ANIMASI-HIDUP.md) memetakan tujuh peningkatan animasi dan umpan balik mikro dengan tetap mempertahankan gaya visual isometrik *low-poly* serta tata letak 4 meja **Warung Bakso Nusantara**: (1) kedipan mata, *happy squint*, gerak tangan menyuap & kilau mangkuk baru (`S15.1`), (2) reaksi otomatis koki & centong panci pada fase `ORDERING`/`RECEIVING` (`S15.2`), (3) pil status loket `Sedang diracik` → `Baru matang ✓` & balon bicara lokal koki (`S15.3`), (4) karakter asisten penonton di samping gerobak saat mengirim `LIKE` tanpa memakan kuota kursi/skor (`S15.4`), (5) progres 5 bohlam kanopi per porsi tersaji (`S15.5`), (6) maskot kucing warung *low-poly* berekor goyang di tepi halaman (`S15.6`), serta (7) SFX denting saji Web Audio tenang & dialog TTS dua peran Koki–Pelanggan ber-*cooldown* ketat (`S15.7`). Belum aktif di runtime; dibagi ke empat gelombang TDD bertahap tanpa menyalin media, merek, atau data penonton referensi.
 
 ## Target pengujian penerimaan penuh (`U09` 60 menit & beban)
 Uji 60 menit penuh bersama TikTok LIVE Studio (`U09`: pantau RAM dan FPS, target minimal 30 FPS pada PC target). Batas saat ini 30 pelanggan nyata + sampai 15 NPC; kualitas tidak menaikkan kapasitas. Target High 60 FPS dengan 40–60 karakter adalah aspirasi, belum bukti kemampuan beta. `E1` mengukur p95 < 250 ms pada 100/500/1000 kiriman dalam 60 detik, bukan pelanggan atau koneksi serentak; penolakan `full` tetap dicatat. Lihat [PERFORMANCE.md](PERFORMANCE.md). Bukti U09 lama 37 menit belum meluluskan kandidat integrasi.
