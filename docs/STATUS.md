@@ -111,5 +111,5 @@ Pada 197d5ac, node --test tests/{tikfinity,core,play,diagnostic}.test.ts lulus 1
   - Setiap pelanggan selesai makan di meja `0–3`, mangkuk kotor menumpuk di meja tersebut (`bowls[0..3]`) secara vertikal.
   - Batas tinggi tumpukan mangkuk (`maxBowls`, misal `0` = mati, `1–15` aktif) dapat diatur dari Dashboard.
   - Ketika tumpukan mencapai batas, mangkuk tumpah/meja berantakan (`spilled[i] = true`), antrean/penempatan ke meja berhenti, dan pemilik warung (koki) keluar berjalan ke meja berantakan untuk membersihkannya.
-  - Aksi bersih meja dapat dipicu oleh **komentar penonton** (misal `bersih`) maupun tombol **Bersihkan meja** host di Dashboard.
+  - Aksi bersih meja dapat dipicu oleh **komentar penonton** (misal `bersih`), tombol **Bersihkan meja** host di Dashboard, atau **auto-bersihkan** setelah batas waktu tunggu (fallback agar warung tidak macet permanen saat penonton diam).
 - **Langkah berikutnya bila disetujui**: Perbarui kontrak `docs/SRS.md` (`tables` & `chef.targetSeat`), tulis plan detail + unit test TDD sebelum implementasi di branch `antigravity`.
