@@ -36,7 +36,7 @@ export function Ambience({sound,disabled,post}:Props) {
           <input name="volume" type="range" min="0" max="100" step="1" disabled={mode==='off'}
             value={volume} onChange={e=>edit({mode,volume:e.target.valueAsNumber})}/>
         </label>
-        {mode==='auto' && <p>Otomatis mengulang suasana warung ramai 60 detik, angin 30 detik, lalu hujan 30 detik.</p>}
+        {mode==='auto' && <p>Otomatis memutar siklus suasana warung (siang, angin sore, hujan, petir, malam, dan pagi).</p>}
         <p>Untuk mendengar suara, pilih <strong>Buka game</strong> atau gunakan URL game di OBS. Pratinjau di sini selalu senyap.</p>
         <button className="send">{busy?'Menyimpan…':'Simpan suara'}</button>
       </fieldset>

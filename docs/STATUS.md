@@ -96,3 +96,10 @@ Pada 197d5ac, node --test tests/{tikfinity,core,play,diagnostic}.test.ts lulus 1
 - `docs/SRS.md`, `games/warung-bakso/preset.ts`, `games/warung-bakso/play.ts`, dan `apps/server/index.ts` menambahkan `POST /api/live` untuk mengubah `Jeda pesanan (detik)` (`cooldown` `0–120`) dan `Tamu NPC saat sepi` (`npc`) saat sesi `ready`, `running`, maupun `paused` tanpa reset sesi atau skor, serta menyimpannya ke SQLite.
 - `apps/dashboard/config.ts`, `settings.tsx`, dan `index.tsx` memisahkan form **Simpan aturan langsung** agar tetap aktif saat sesi berjalan/dijeda, sementara pengaturan inti (`Sumber interaksi`, `Kualitas`, `Batas pelanggan`, `Kata diblokir`, `ID hadiah`) tetap terkunci sampai Reset.
 - `corepack pnpm check`, `corepack pnpm test` (**70/70** termasuk `tests/live-settings.test.ts`), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di branch `antigravity`. Belum diuji manual pada sesi LIVE baru.
+
+## Suasana warung sinkron (Audio, Visual 3D, dan UI Dashboard)
+
+- `games/warung-bakso/ambience.ts` memperluas siklus `auto` menjadi 200 detik (`warung` 60s → `angin` 30s → `hujan` 30s → `petir` 20s → `malam` 30s → `pagi` 30s).
+- `apps/renderer/weather.ts`, `index.ts`, dan `style.css` menyelaraskan gradien langit, pencahayaan 3D (`sun`, `HemisphereLight`), lampu warung otomatis saat `malam`/`hujan`/`petir`, rintik hujan, serta kilatan petir singkat.
+- `apps/renderer/ambience.ts` memetakan klip lokal yang tersedia (`warung.mp3`, `angin.mp3`, `hujan.mp3`) serta menyintesis suara petir Web Audio yang mematuhi volume dan jeda; `apps/dashboard/sound.ts` & `ambience.tsx` menampilkan pilihan lengkap.
+- `corepack pnpm check`, `corepack pnpm test` (**71/71**), `corepack pnpm build`, `node scripts/browser.mjs`, dan `node scripts/check-sound.mjs` lulus di branch `antigravity`. Keterbatasan: klip khusus `pagi`/`malam` masih memakai fallback ke klip bawaan sampai aset audio terpisah ditambahkan; verifikasi visual/audio langsung di OBS belum dilakukan.

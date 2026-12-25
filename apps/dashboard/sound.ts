@@ -1,5 +1,14 @@
-export const modes = {auto:'Otomatis',warung:'Warung ramai',angin:'Angin',hujan:'Hujan',off:'Mati'}
-export type Sound = {mode:keyof typeof modes, volume:number, scene:'warung'|'angin'|'hujan'}
+export const modes = {
+  auto:'Otomatis',
+  pagi:'Pagi',
+  warung:'Warung ramai',
+  angin:'Angin',
+  malam:'Malam',
+  hujan:'Hujan',
+  petir:'Petir',
+  off:'Mati'
+} as const
+export type Sound = {mode:keyof typeof modes, volume:number, scene:'pagi'|'warung'|'angin'|'malam'|'hujan'|'petir'}
 
 export function currentSound(sound?:Sound) {
   if (!sound) return 'Menunggu'

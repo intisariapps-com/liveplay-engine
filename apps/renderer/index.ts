@@ -1,6 +1,8 @@
 import {createDisplayReporter} from './display.ts'
 import {reportIntervalMs} from '../../packages/game-sdk/index.ts'
+import type {Scene} from '../../games/warung-bakso/ambience.ts'
 import {playback} from './ambience.ts'
+import {createWeather, weatherTarget} from './weather.ts'
 import {disposeAssets} from './resources.ts'
 import * as T from 'three'
 import {subscribe,type Snapshot} from '../../packages/client/index.ts'
@@ -30,7 +32,9 @@ const observer=new ResizeObserver(resize)
 observer.observe(stage)
 const sun=new T.DirectionalLight(0xffeedb,1.86)
 sun.position.set(-7,10,4)
-scene.add(sun,new T.HemisphereLight(0xfffaff,0xffdac3,1.94),market())
+const hemi=new T.HemisphereLight(0xfffaff,0xffdac3,1.94)
+scene.add(sun,hemi,market())
+const weather=createWeather(scene,stage,sun,hemi)
 const station=chefStation()
 scene.add(station.group)
 const flower=flowers()
@@ -99,6 +103,7 @@ function visitor(index:number,npc=false){
 }
 const visitors=new Map<string,ReturnType<typeof visitor>>()
 let session='',running=false,online=false,raining=false,steaming=false
+let sceneName:Scene='warung'
 let scores=''
 function refresh(s:Snapshot){
   running=s.status==='running'
@@ -144,8 +149,10 @@ function refresh(s:Snapshot){
   meals.forEach((m,i)=>m.visible=people.some(p=>p.phase==='EATING'&&p.seat===i))
   steaming=!!state?.effects.steam
   raining=!!state?.effects.rain
-  light.color.set(state?.effects.lamp?0xffffcf:0xe78033)
-  bulb.material.color.multiplyScalar(state?.effects.lamp?3:1)
+  sceneName=state?.ambience?.scene??'warung'
+  const lampOn=!!state?.effects.lamp || weatherTarget(sceneName).nightLamp
+  light.color.set(lampOn?0xffffcf:0xe78033)
+  bulb.material.color.multiplyScalar(lampOn?3:1)
   const text=state?.scores.slice(0,3).map((p,i)=>(i+1)+'. '+p.username.slice(0,10)+'  '+p.points).join('   •   ')||'★   WARUNG NUSANTARA   ★'
   if(text!==scores){
     score.textContent=text
@@ -171,6 +178,7 @@ function frame(now:number){
   // Smooth one 100 ms simulation step only. Never finish an action locally.
   leadMs=Math.min(100,leadMs+advance*1000)
   station.pose(action,leadMs,time)
+  weather.step(advance,sceneName,time,()=>sound.thunder())
   plants.forEach((plant,i)=>{
     plant.rotation.z=quality<1?0:.082*Math.sin(time*1.6+i*.7)+.03*Math.sin(time*3.12+i)
   })
