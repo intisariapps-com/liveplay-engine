@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import {formatMenuStatus, formatQueueStatus} from '../apps/renderer/hud.ts'
 import type {Snapshot} from '../packages/client/index.ts'
@@ -55,4 +56,13 @@ test('S13 formatQueueStatus menangani 0, 1, 10, 30 pelanggan, nama panjang dan N
     source: 'simulator', id: String(i), username: `P${i}`, phase: i < 4 ? 'EATING' : 'WALK_TO_QUEUE', seat: i < 4 ? i : null
   }))
   assert.equal(formatQueueStatus(snap('running', thirty), true), 'Berikutnya: P4 (+25 menunggu)')
+})
+
+test('S13/S08 koordinat CSS HUD berada di zona aman 9:16 tanpa menutupi papan nama, koki, dan chat TikTok', () => {
+  const css = readFileSync('apps/renderer/style.css', 'utf8')
+  assert.equal(css.includes('#menu-badge'), false)
+  assert.match(css, /\.eat-reminder\{[^}]*top:34%/)
+  assert.match(css, /#queue-status\{[^}]*bottom:24\.8%/)
+  assert.match(css, /\.thanks-banner\{[^}]*bottom:30%/)
+  assert.match(css, /#call\{[^}]*bottom:19%/)
 })

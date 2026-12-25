@@ -1,4 +1,5 @@
 import type {Snapshot} from '../../packages/client/index.ts'
+import {callToAction} from '../../games/warung-bakso/phrases.ts'
 
 const QUEUE_PHASES = new Set(['WAITING', 'SPAWN', 'WALK_TO_QUEUE'])
 
@@ -28,12 +29,11 @@ export function formatQueueStatus(snapshot: Snapshot, online: boolean): string {
 }
 
 export function createHud(stage: HTMLElement) {
-  const menu = document.createElement('div')
-  menu.id = 'menu-badge'
+  const callEl = stage.querySelector<HTMLElement>('#call')
   const queue = document.createElement('div')
   queue.id = 'queue-status'
   let reminder: HTMLDivElement | null = null
-  stage.append(menu, queue)
+  stage.append(queue)
 
   let lastMenu = ''
   let lastQueue = ''
@@ -41,9 +41,11 @@ export function createHud(stage: HTMLElement) {
 
   function update(snapshot: Snapshot, online: boolean) {
     const nextMenu = formatMenuStatus(snapshot, online)
-    if (nextMenu !== lastMenu) {
-      menu.textContent = nextMenu
-      menu.classList.toggle('warn', !online || snapshot.status !== 'running')
+    if (callEl && nextMenu !== lastMenu) {
+      const warn = !online || snapshot.status !== 'running'
+      callEl.classList.toggle('warn', warn)
+      if (warn) callEl.textContent = nextMenu
+      else callEl.innerHTML = callToAction
       lastMenu = nextMenu
     }
     const nextQueue = formatQueueStatus(snapshot, online)
@@ -72,7 +74,6 @@ export function createHud(stage: HTMLElement) {
   }
 
   function dispose() {
-    menu.remove()
     queue.remove()
     reminder?.remove()
   }
