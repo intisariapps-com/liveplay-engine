@@ -1,4 +1,6 @@
 # TikFinity Desktop • adaptor eksperimental
+[Lihat S10 untuk matriks event, analisis per akun dan skenario pengujian Windows](SRS-TIKFINITY.md).
+
 
 Sumber resmi [TikTok LIVE API](https://tikfinity.zerody.one/tiktok/dapi) dan [contoh JavaScript](https://tikfinity.zerody.one/downloads/ws_api_example.zip) menjelaskan WebSocket di komputer yang sama pada ws://localhost:21213/ dengan JSON {event,data}. Adaptor menggunakan loopback IPv4 127.0.0.1. Data per event mengikuti [contoh payload datar TikTok-Live-Connector v1.1.9](https://github.com/zerodytrash/TikTok-Live-Connector/blob/v1.1.9/README.md#events). Pengguna mengonfirmasi satu alur pesanan bakso di Windows. Versi Desktop belum dicatat dan kompatibilitas payload bertingkat belum terverifikasi.
 

@@ -111,3 +111,7 @@ Snapshot state.chef bersifat opsional di klien. phase mencakup idle, prepare, co
 ## Phase 10C · Perintah host
 
 POST /api/host memakai JSON {sessionId,requestId,action}, Bearer operator dan pembatasan POST yang sama dengan /api/session/start. requestId adalah ID perintah unik 1–64 karakter ASCII huruf, angka, garis bawah atau tanda hubung. Untuk warung, action menerima cook atau clean. Tolak format salah dengan 400, token salah 401, sesi lama, status tidak berjalan, duplicate atau busy dengan 409. Sukses 200 dengan result accepted, menaikkan seq dan menyiarkan snapshot baru. Simpan 256 ID perintah sukses terakhir per sesi. Klik berikutnya selama koki sibuk tidak memulai tugas baru. Hanya host yang bisa memulai. Poin tetap khusus pelanggan. Tidak ada perulangan otomatis.
+
+## S10 · Interaksi TikFinity dan perilaku per akun · P01–P07
+
+[Laporan dan spesifikasi S10](SRS-TIKFINITY.md) membedakan event Desktop, contoh field konektor, pemicu Actions & Events, implementasi Beta 5 dan metrik turunan. Gunakan T01–T08 untuk validasi format. Keheningan akun tidak membuktikan akun keluar dari LIVE. Tidak ada perubahan kontrak runtime.

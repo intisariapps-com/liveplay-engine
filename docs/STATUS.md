@@ -66,3 +66,9 @@ B1–B4 dan C1–C5 terintegrasi untuk pengujian simulator. games/warung-bakso/a
 Node 24 Linux, tsc --noEmit, node scripts/build.mjs, node --test tests/*.test.ts (65/65), node scripts/browser.mjs, node scripts/check-sound.mjs dan node scripts/load.mjs lulus. Uji browser mendeteksi kunci React ganda pada panel koki dan suara. Setelah diperbaiki, Chromium lulus dari pemulihan token sampai masak, bersihkan, skor, reset dan hilangnya laporan game mandiri saat pratinjau tetap aktif. Batas waktu interaksi Playwright disesuaikan menjadi 45 detik setelah pengujian dengan renderer perangkat lunak melebihi 15 detik. Lihat PERFORMANCE.md untuk keterbatasan CPU cloud, FPS dan penolakan saat penuh.
 
 Berikutnya lakukan [U01–U13](MANUAL_TESTING.md) di PC Windows dengan ZIP CI dari main. U12 baru diuji sebagian di Chromium. Periksa gambar, mixer dan pemulihan OBS. 10D menunggu bukti U01–U10, termasuk U09 selama 60 menit dan penyelesaian masalah kritis sesuai S08. 10E menunggu D6. Periksa hasil CI pada commit paket. Tidak ada bukti bahwa fitur ini mencegah peringatan TikTok.
+
+## S10 · Riset TikFinity · P01–P07
+
+[Laporan S10](SRS-TIKFINITY.md) membandingkan tujuh nama event di dokumentasi Desktop, empat pemetaan LivePlay, parameter, batas identitas dan jalur aksi pihak ketiga. Dokumentasi saja, tanpa penambahan penyimpanan data penonton. Rujukan di SRS.md dan TIKFINITY.md.
+
+Pada 197d5ac, node --test tests/{tikfinity,core,play,diagnostic}.test.ts lulus 10/10. Percobaan sintetis dua akun berlabel sama memberi satu poin per akun. Replay pesan dan rangkaian hadiah terduplikasi ditolak. Langkah berikutnya T01–T02 dengan versi Desktop tercatat dan dua akun uji. T03–T08 tetap butuh bukti sesuai jenis pengujian. UAT Beta 5 dan syarat S08 tetap berlaku.
