@@ -1,7 +1,9 @@
+import type {ChefSnapshot} from '../../games/warung-bakso/activity.ts'
 import type {Mix,Scene} from '../../games/warung-bakso/ambience.ts'
 import type {SessionSnapshot} from '../game-sdk/index.ts'
 
 export type State = {
+  chef?:ChefSnapshot
   activity?:{kind:"idle"|"serving",startedAtMs:number,durationMs:number|null}
   ambience?:Mix & {scene:Scene}
   quality?:string
