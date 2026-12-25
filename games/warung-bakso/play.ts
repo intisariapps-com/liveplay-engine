@@ -7,7 +7,7 @@ import {defaults, isLiveRules} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 
 type Phase = 'SPAWN'|'WALK_TO_QUEUE'|'WAITING'|'ORDERING'|'RECEIVING'|'WALK_TO_SEAT'|'EATING'|'LEAVING'
-type Customer = {id:string, source:string, username:string, seat:number|null, phase:Phase, remaining:number, npc?:boolean}
+type Customer = {id:string, source:string, username:string, seat:number|null, phase:Phase, remaining:number, npc?:boolean, eatMs?:number, warned?:boolean}
 type Score = {id:string, username:string, points:number}
 type TableState = {bowls:number, spilled:boolean}
 type Restaurant = {
@@ -16,11 +16,13 @@ type Restaurant = {
   ambience:Mix & {scene:Scene}
   quality:string
   tables: TableState[]
-  customers: Omit<Customer,'remaining'>[]
+  customers: Omit<Customer,'remaining'|'eatMs'|'warned'>[]
   scores: Score[]
   effects: {lamp:number,steam:number,rain:number,flower?:number,coffee?:number,party?:number}
   thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number}
+  reminder?: {id:string,username:string,text:string}
   tts?: boolean
+  queueS08?: boolean
 }
 
 export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void, mix:Mix=defaultMix):GamePlugin<Restaurant> & {
@@ -41,10 +43,29 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const effects = {lamp:0,steam:0,rain:0,flower:0,coffee:0,party:0}
   let thanks: Restaurant['thanks']
   let thanksMs=0
+  let reminder: Restaurant['reminder']
+  let reminderMs=0
   let likeCooldown=0
   function advance(c:Customer,phase:Phase,ms:number) {
     c.phase=phase
     c.remaining=ms
+  }
+  function finishEating(c:Customer) {
+    if(c.phase!=='EATING') return false
+    if(!c.npc) {
+      const {id,username}=c
+      scores.set(id,{id,username,points:(scores.get(id)?.points??0)+1})
+    }
+    const maxBowls=activePreset.maxBowls??0
+    if(maxBowls>0 && c.seat!==null){
+      const t=tables[c.seat]
+      t.bowls+=1
+      if(t.bowls>=maxBowls){t.spilled=true}
+    }
+    c.seat=null
+    if(reminder?.id===c.id){reminder=undefined;reminderMs=0}
+    advance(c,'LEAVING',2000)
+    return true
   }
   function step(ms:number){
     clock+=ms
@@ -60,6 +81,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       thanksMs=Math.max(0,thanksMs-ms)
       if(thanksMs===0){thanks=undefined;changed=true}
     }
+    if(reminderMs>0){
+      reminderMs=Math.max(0,reminderMs-ms)
+      if(reminderMs===0){reminder=undefined;changed=true}
+    }
     for(const name of ['steam','lamp','rain','flower','coffee','party'] as const) {
       if(effects[name]>0) {
         effects[name]=Math.max(0,effects[name]-ms)
@@ -67,6 +92,19 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       }
     }
     for(const c of [...customers]) {
+      if(c.phase==='EATING' && activePreset.queueS08 && !c.npc){
+        c.eatMs=(c.eatMs??0)+ms
+        if(c.eatMs>=8000 && !c.warned && c.remaining>ms){
+          const hasQueue=customers.some(p=>p.id!==c.id && ['SPAWN','WALK_TO_QUEUE','WAITING','ORDERING','RECEIVING'].includes(p.phase))
+          if(hasQueue){
+            c.warned=true
+            const label=c.username.replace(/[\r\n\t]+/g,' ').trim().slice(0,20)||'Kak'
+            reminder={id:c.id,username:c.username,text:`${label}, yuk selesaikan baksonya. Teman-teman sudah antre!`}
+            reminderMs=4000
+            changed=true
+          }
+        }
+      }
       c.remaining=Math.max(0,c.remaining-ms)
       if(c.remaining>0 || c.phase==='WAITING') continue
       switch(c.phase){
@@ -87,22 +125,14 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           advance(c,'WALK_TO_SEAT',2000)
           break
         }
-        case 'WALK_TO_SEAT': advance(c,'EATING',5000); break
-        case 'EATING': {
-          if(!c.npc) {
-            const {id,username}=c
-            scores.set(id,{id,username,points:(scores.get(id)?.points??0)+1})
-          }
-          const maxBowls=activePreset.maxBowls??0
-          if(maxBowls>0 && c.seat!==null){
-            const t=tables[c.seat]
-            t.bowls+=1
-            if(t.bowls>=maxBowls){t.spilled=true}
-          }
-          c.seat=null
-          advance(c,'LEAVING',2000)
+        case 'WALK_TO_SEAT':
+          c.eatMs=0
+          c.warned=false
+          advance(c,'EATING',activePreset.queueS08 && !c.npc?15000:5000)
           break
-        }
+        case 'EATING':
+          finishEating(c)
+          break
         case 'LEAVING':
           customers.splice(customers.indexOf(c),1)
           if(!c.npc && !customers.some(p=>!p.npc)) startedAtMs=clock
@@ -171,6 +201,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       if(blocked.some(w=>text.includes(w))) { explain?.('blocked'); return 'ignored' }
       switch(e.type){
         case 'COMMENT':
+          if(/^keluar$/i.test(e.data.message.trim())){
+            const eating=customers.find(p=>p.id===e.user.id && !p.npc && p.phase==='EATING')
+            return eating && finishEating(eating) ? 'accepted' : 'ignored'
+          }
           if(/^bersih$/i.test(e.data.message.trim())){
             const dirty=dirtyTable()
             if(dirty<0) return 'ignored'
@@ -226,7 +260,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           ...(value.npcCount!==undefined?{npcCount:value.npcCount}:value.npc!==undefined?{npcCount:value.npc?1:0}:{}),
           ...(value.maxBowls!==undefined?{maxBowls:value.maxBowls}:{}),
           ...(value.autoCleanSec!==undefined?{autoCleanSec:value.autoCleanSec}:{}),
-          ...(value.tts!==undefined?{tts:value.tts}:{})
+          ...(value.tts!==undefined?{tts:value.tts}:{}),
+          ...(value.queueS08!==undefined?{queueS08:value.queueS08}:{})
         }
         if(!activePreset.cooldown) nextOrder.clear()
         if(!activePreset.maxBowls) for(const t of tables){t.bowls=0;t.spilled=false}
@@ -242,7 +277,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       quality:activePreset.quality,
       ambience:{...mix,scene:sceneAt(clock,mix.mode)},
       tables:tables.map(({bowls,spilled})=>({bowls,spilled})),
-      customers:customers.map(({remaining,...rest})=>rest),
+      customers:customers.map(({remaining,eatMs,warned,...rest})=>rest),
       effects:{
         lamp:effects.lamp,
         steam:effects.steam,
@@ -252,7 +287,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         ...(effects.party>0?{party:effects.party}:{})
       },
       tts:activePreset.tts??false,
+      ...(activePreset.queueS08?{queueS08:true}:{}),
       ...(thanks?{thanks}:{}),
+      ...(reminder?{reminder}:{}),
       scores:[...scores.values()].sort((a,b)=>b.points-a.points).slice(0,30)
     })
   }

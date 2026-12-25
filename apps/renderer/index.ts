@@ -108,7 +108,7 @@ function visitor(index:number,npc=false){
   stage.append(label)
   group.add(body,...feet,shadow,bowl)
   scene.add(group)
-  return {label,group,body,feet,bowl,target:new T.Vector3(),phase:'',walking:false,velocity:0}
+  return {label,group,body,feet,bowl,target:new T.Vector3(),phase:'',walking:false,velocity:0,lastSeat:null as number|null}
 }
 const visitors=new Map<string,ReturnType<typeof visitor>>()
 let session='',running=false,online=false,raining=false,steaming=false
@@ -136,15 +136,25 @@ function refresh(s:Snapshot){
   }
   let queue=0
   for(const p of people){
-    const [x,z]=position(p.phase,p.seat,queue)
-    if(['WAITING','SPAWN','WALK_TO_QUEUE'].includes(p.phase)) queue++
+    const queued=['WAITING','SPAWN','WALK_TO_QUEUE','ORDERING','RECEIVING'].includes(p.phase)
+    const visible=!queued || queue<10
+    if(p.seat!==null && p.seat!==undefined) {
+      // Simpan kursi asal agar LEAVING keluar ke sisi meja yang sama
+    }
     let v=visitors.get(p.id)
+    if(p.seat!==null && v) v.lastSeat=p.seat
+    const seatForPos=p.phase==='LEAVING' ? (v?.lastSeat ?? p.seat) : p.seat
+    const [x,z]=position(p.phase,seatForPos,queue)
+    if(['WAITING','SPAWN','WALK_TO_QUEUE'].includes(p.phase)) queue++
     if(!v){
       v=visitor([...p.username].reduce((a,c)=>a+c.charCodeAt(0),0),Boolean((p as {npc?:boolean}).npc))
       v.label.textContent=p.username
+      if(p.seat!==null) v.lastSeat=p.seat
       visitors.set(p.id,v)
       v.group.position.set(x,0,z)
     }
+    v.group.visible=visible
+    v.label.hidden=!visible
     const y=p.phase==='EATING'?.39:0
     if(!v.target.equals(new T.Vector3(x,y,z))){
       v.target.set(x,y,z)

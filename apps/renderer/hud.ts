@@ -32,10 +32,12 @@ export function createHud(stage: HTMLElement) {
   menu.id = 'menu-badge'
   const queue = document.createElement('div')
   queue.id = 'queue-status'
+  let reminder: HTMLDivElement | null = null
   stage.append(menu, queue)
 
   let lastMenu = ''
   let lastQueue = ''
+  let lastReminder = ''
 
   function update(snapshot: Snapshot, online: boolean) {
     const nextMenu = formatMenuStatus(snapshot, online)
@@ -49,11 +51,30 @@ export function createHud(stage: HTMLElement) {
       queue.textContent = nextQueue
       lastQueue = nextQueue
     }
+    const nextReminder = snapshot.state?.reminder?.text ?? ''
+    if (!nextReminder) {
+      if (reminder) {
+        reminder.remove()
+        reminder = null
+        lastReminder = ''
+      }
+    } else {
+      if (!reminder) {
+        reminder = document.createElement('div')
+        reminder.className = 'eat-reminder'
+        stage.append(reminder)
+      }
+      if (nextReminder !== lastReminder) {
+        reminder.textContent = nextReminder
+        lastReminder = nextReminder
+      }
+    }
   }
 
   function dispose() {
     menu.remove()
     queue.remove()
+    reminder?.remove()
   }
 
   return {update, dispose}

@@ -117,3 +117,23 @@ test('bridge → server → overlay discards pre-reset connections and duplicate
   await post('config',{mode:'simulator',preset:defaults})
   await until(()=>upstream.websocketServer.clients.size===0)
 })
+
+test('D6 TikFinity chat keluar memetakan COMMENT dan memicu keluar pada queueS08', async () => {
+  const {createSession} = await import('../packages/core/index.ts')
+  const {restaurant} = await import('../games/warung-bakso/play.ts')
+  const {defaults} = await import('../games/warung-bakso/preset.ts')
+  const session = createSession({
+    gameId: 'warung-bakso',
+    create: () => restaurant({...defaults, maxBowls: 0, autoCleanSec: 0, queueS08: true})
+  })
+  session.start()
+  const sid = session.snapshot().sessionId
+  const evOrder = mapTikFinity({event: 'chat', data: {...base, msgId: 'tk1', comment: 'bakso'}}, 100)!
+  assert.equal(session.dispatch(evOrder, sid), 'accepted')
+  for (let i = 0; i < 8; i++) session.tick(1000)
+  assert.equal(session.snapshot().state!.customers[0]?.phase, 'EATING')
+  const evLeave = mapTikFinity({event: 'chat', data: {...base, msgId: 'tk2', comment: 'keluar'}}, 200)!
+  assert.equal(session.dispatch(evLeave, sid), 'accepted')
+  assert.equal(session.snapshot().state!.customers[0]?.phase, 'LEAVING')
+  assert.equal(session.snapshot().state!.scores[0]?.points, 1)
+})

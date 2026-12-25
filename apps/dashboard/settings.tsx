@@ -65,7 +65,7 @@ export function useOperator(request:Request, enabled:boolean){
       save(false)
     }
   }
-  async function applyLive(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean}) {
+  async function applyLive(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,queueS08:boolean}) {
     save(true)
     try {
       const response = await request('live',rules)
@@ -84,7 +84,7 @@ export function useOperator(request:Request, enabled:boolean){
 export function Settings({operator,disabled,liveDisabled,apply,applyLive}:{
   operator:Operator, disabled:boolean, liveDisabled:boolean,
   apply:(data:Configuration)=>Promise<string>,
-  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean})=>Promise<string>
+  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,queueS08:boolean})=>Promise<string>
 }) {
   const [info,notify] = useState('')
   const [liveInfo,notifyLive] = useState('')
@@ -103,6 +103,7 @@ export function Settings({operator,disabled,liveDisabled,apply,applyLive}:{
         <input type="hidden" name="cooldown" value={preset.cooldown}/>
         <input type="hidden" name="npc" value={preset.npc?'on':'off'}/>
         <input type="hidden" name="tts" value={preset.tts?'on':'off'}/>
+        <input type="hidden" name="queueS08" value={preset.queueS08?'on':'off'}/>
         <label>Sumber interaksi
           <select name="mode" value={draft} onChange={e=>select(e.target.value as Operator['mode'])}>
             <option value="simulator">Simulator lokal</option>
@@ -170,6 +171,12 @@ export function Settings({operator,disabled,liveDisabled,apply,applyLive}:{
           </label>
           <label>Auto-bersih (detik)
             <input name="autoCleanSec" type="number" required min="0" max="60" defaultValue={preset.autoCleanSec??5}/>
+          </label>
+          <label>Antrean S08 (15d &amp; keluar)
+            <select name="queueS08" defaultValue={preset.queueS08?'on':'off'}>
+              <option value="off">Mati (bawaan)</option>
+              <option value="on">Aktif</option>
+            </select>
           </label>
         </details>
         <button className="send">Simpan aturan langsung</button>
