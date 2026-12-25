@@ -75,11 +75,11 @@ Saat token tidak ada atau ditolak, dashboard menampilkan panel Sumber & pengatur
 
 Terminal mencetak versi dan menerima status. WS menghitung klien lokal. Log kursi mencakup reservasi dan jumlah selesai berasal dari transisi LEAVING. Ringkasan berkala juga mencakup like, follow, gift.
 
-POST /api/ambience dilindungi token operator dan menerima {mode,volume}. Mode auto, warung, angin, hujan atau off. Volume bilangan bulat 0–100. Bawaan auto dan 30. SQLite menyimpan setelan audio terpisah dari aturan antrean. Perubahan langsung memperbarui seq, tanpa mengubah ID sesi. Snapshot versi 1 menambah state.ambience dengan mode, volume dan scene. Jam server mengulang 60 detik warung, 30 angin dan 30 hujan. Pause membekukan jam. Reset mengembalikan jam ke nol tanpa menghapus pilihan.
+POST /api/ambience dilindungi token operator dan menerima {mode,volume}. Mode auto, pagi, warung, angin, malam, hujan, petir atau off. Volume bilangan bulat 0–100. Bawaan auto dan 30. SQLite menyimpan setelan audio terpisah dari aturan antrean. Perubahan langsung memperbarui seq, tanpa mengubah ID sesi. Snapshot versi 1 menambah state.ambience dengan mode, volume dan scene. Jam server memutar siklus 30 detik pagi, 60 detik warung, 30 detik angin, 30 detik malam, 30 detik hujan dan 20 detik petir. Pause membekukan jam. Reset mengembalikan jam ke nol tanpa menghapus pilihan.
 
 POST /api/live dilindungi token operator dan menerima {cooldown,npc} (cooldown bilangan bulat 0–120, npc boolean opsional). Dapat dipanggil saat sesi ready, running maupun paused tanpa mereset sesi atau skor, memperbarui preset SQLite dan meneruskannya ke plugin aktif melalui configure.
 
-Browser /game memutar klip suasana lokal dari Sound dengan transisi 1,2 detik. Pengulangan klip dilakukan di perangkat. Begitu sesi dijeda, terputus atau volume nol, pemutaran berhenti. Pratinjau iframe dibisukan. Kegagalan audio tidak boleh menghambat permainan. Tidak ada TTS atau perubahan antrean.
+Browser /game menyelaraskan pencahayaan 3D, warna langit, lampu warung, hujan, dan kilat singkat dengan state.ambience.scene sambil memutar klip suasana lokal dari Sound dengan transisi 1,2 detik (fallback ke klip terdekat bila aset opsional belum tersedia, serta efek petir Web Audio yang mematuhi volume dan jeda). Pengulangan klip dilakukan di perangkat. Begitu sesi dijeda, terputus atau volume nol, pemutaran berhenti. Pratinjau iframe dibisukan. Kegagalan audio tidak boleh menghambat permainan. Tidak ada TTS atau perubahan antrean.
 
 ## S08 · Usulan setelah stabilisasi — belum aktif
 
