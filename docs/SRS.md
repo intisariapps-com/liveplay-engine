@@ -77,7 +77,11 @@ Terminal mencetak versi dan menerima status. WS menghitung klien lokal. Log kurs
 
 POST /api/ambience dilindungi token operator dan menerima {mode,volume}. Mode auto, pagi, warung, angin, malam, hujan, petir atau off. Volume bilangan bulat 0–100. Bawaan auto dan 30. SQLite menyimpan setelan audio terpisah dari aturan antrean. Perubahan langsung memperbarui seq, tanpa mengubah ID sesi. Snapshot versi 1 menambah state.ambience dengan mode, volume dan scene. Jam server memutar siklus 30 detik pagi, 60 detik warung, 30 detik angin, 30 detik malam, 30 detik hujan dan 20 detik petir. Pause membekukan jam. Reset mengembalikan jam ke nol tanpa menghapus pilihan.
 
-POST /api/live dilindungi token operator dan menerima {cooldown,npc} (cooldown bilangan bulat 0–120, npc boolean opsional). Dapat dipanggil saat sesi ready, running maupun paused tanpa mereset sesi atau skor, memperbarui preset SQLite dan meneruskannya ke plugin aktif melalui configure.
+POST /api/live dilindungi token operator dan menerima {cooldown,npc} (cooldown bilangan bulat 0–120, npc boolean opsional). Dapat dipanggil saat sesi ready, running maupun paused tanpa mereset sesi atau skor, memperbarui preset SQLite dan meneruskannya ke plugin aktif melalui configure. Untuk S11, POST /api/live juga menerima opsional maxBowls (0–15, 0 berarti mati) dan autoCleanSec (0–60, 0 berarti manual saja).
+
+## S11 · Tumpukan mangkuk, meja berantakan dan bersih meja
+
+Setiap meja (0–3) mencatat {bowls,spilled} di snapshot state.tables (opsional). Ketika maxBowls > 0, setiap pelanggan yang selesai makan (EATING ke LEAVING) di meja i menambah bowls[i]; saat mencapai maxBowls, spilled[i] menjadi true dan penempatan ke kursi berhenti sampai meja berantakan dibersihkan. Pembersihan dapat dipicu oleh komentar penonton `bersih` (tanpa poin), tombol host Bersihkan meja, atau timer autoCleanSec yang mengikuti jam simulasi (membeku saat jeda). Saat membersihkan meja berantakan, state.chef.targetSeat memuat indeks meja target.
 
 Browser /game menyelaraskan pencahayaan 3D, warna langit, lampu warung, hujan, dan kilat singkat dengan state.ambience.scene sambil memutar klip suasana lokal dari Sound dengan transisi 1,2 detik (fallback ke klip terdekat bila aset opsional belum tersedia, serta efek petir Web Audio yang mematuhi volume dan jeda). Pengulangan klip dilakukan di perangkat. Begitu sesi dijeda, terputus atau volume nol, pemutaran berhenti. Pratinjau iframe dibisukan. Kegagalan audio tidak boleh menghambat permainan. Tidak ada TTS atau perubahan antrean.
 
