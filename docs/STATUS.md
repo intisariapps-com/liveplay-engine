@@ -210,3 +210,9 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 
 - `apps/renderer/hud.ts` & `style.css` menghapus `#menu-badge` dari zona papan nama (`10%–19%`), menyatukan indikator status jeda/putus ke `#call` (`bottom: 19%`), memindahkan `.eat-reminder` ke `top: 34%` (bebas dari kepala koki `19%–33%`), menaikkan `#queue-status` ke `bottom: 24.8%` (di atas zona chat/tombol TikTok LIVE), dan menaikkan `.thanks-banner` ke `bottom: 30%`; `docs/UI-UX.md` & `tests/hud.test.ts` diselaraskan.
 - `corepack pnpm check`, `corepack pnpm test` (**119/119**), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di `main`. Langkah berikutnya: verifikasi tampilan baru `/game` langsung di TikTok LIVE Studio dan lanjutkan **Phase 10E (`E1–E3`)**.
+
+## S13 Penuh · Kios Diperbesar, Papan Nama 3D Dinamis & 2 Papan Bawah (`BERIKUTNYA` / `PORSI TERBANYAK`)
+
+- `apps/renderer/board.ts` menambahkan `createSignBoard` & `resolveBoardMessage`: papan nama 3D warung (`5.55 × 1.32`) kini menampilkan sapaan `thanks` (Follow/Gift/Like/Share), teguran 8 detik `reminder`, inspeksi, maupun peringatan meja penuh (`spilled`) secara dinamis dengan redraw hanya saat teks berubah, menggantikan banner melayang di tengah layar.
+- `apps/renderer/index.ts`, `hud.ts`, `style.css`, & `tables.ts` memperbesar kamera (~14%) dan menggeser titik pandang naik (`lookAt(0, 0, 2.75)`) agar kios & 4 meja lebih jelas, lalu mengganti `#score` atas menjadi 2 papan berdampingan di bawah meja (`.boards`: `BERIKUTNYA` kiri & `PORSI TERBANYAK` 1–5 kanan pada `bottom: 25.2%`) di atas `#call` (`bottom: 19%`).
+- `tests/hud.test.ts` & `docs/UI-UX.md` diperbarui untuk memverifikasi `resolveBoardMessage`, `formatQueueRows`, `formatRankRows`, dan zona aman CSS. Langkah berikutnya: verifikasi hasil rendering langsung di `/game` & TikTok LIVE Studio, lalu lanjutkan **Phase 10E (`E1–E3`)**.

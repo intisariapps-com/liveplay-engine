@@ -1,11 +1,10 @@
 import * as T from 'three'
-import {inspectGrumbles, spilledAlert} from '../../games/warung-bakso/phrases.ts'
 import {meal} from './art.ts'
 import {tables} from './layout.ts'
 
 export type TableSnapshot = {bowls:number, spilled:boolean}
 
-export function createTableStacks(scene: T.Scene, stage: HTMLElement) {
+export function createTableStacks(scene: T.Scene, _stage: HTMLElement) {
   const baseBowl = meal()
   const groups = tables.map(([x, z]) => {
     const group = new T.Group()
@@ -21,20 +20,13 @@ export function createTableStacks(scene: T.Scene, stage: HTMLElement) {
     return {group, items}
   })
 
-  const alert = document.createElement('div')
-  alert.className = 'table-alert'
-  let wasInspect = false
-  let grumbleIdx = 0
-
   return {
     baseBowl,
-    update(state?: TableSnapshot[], inspecting = false) {
-      let anySpilled = false
+    update(state?: TableSnapshot[]) {
       groups.forEach(({items}, idx) => {
         const t = state?.[idx]
         const count = Math.min(items.length, t?.bowls ?? 0)
         const spilled = !!t?.spilled
-        if (spilled) anySpilled = true
         items.forEach((m, k) => {
           m.visible = k < count
           if (!m.visible) return
@@ -48,19 +40,6 @@ export function createTableStacks(scene: T.Scene, stage: HTMLElement) {
           }
         })
       })
-      if (inspecting && !wasInspect) grumbleIdx = (grumbleIdx + 1) % inspectGrumbles.length
-      wasInspect = inspecting
-      if (anySpilled) {
-        alert.className = 'table-alert'
-        alert.textContent = spilledAlert
-        if (!alert.isConnected) stage.append(alert)
-      } else if (inspecting) {
-        alert.className = 'table-alert inspect'
-        alert.textContent = inspectGrumbles[grumbleIdx]
-        if (!alert.isConnected) stage.append(alert)
-      } else if (alert.isConnected) {
-        alert.remove()
-      }
     }
   }
 }

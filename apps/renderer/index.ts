@@ -12,21 +12,20 @@ import {createTableStacks} from './tables.ts'
 import {giftEffects3d} from './gifts3d.ts'
 import {createTts} from './tts.ts'
 import {createHud} from './hud.ts'
+import {createSignBoard} from './board.ts'
 import {actor,market,meal,flowers} from './art.ts'
 import {position,tables} from './layout.ts'
 import './style.css'
 
 const stage=document.getElementById('root')!
-stage.innerHTML=`<div id="score"></div><div id="call">${callToAction}</div>`
+stage.innerHTML=`<div id="call">${callToAction}</div>`
 const sound=playback(stage)
 const tts=createTts(window.top!==window.self)
 const hud=createHud(stage)
-const score=document.getElementById('score')!
-score.textContent="★   WARUNG NUSANTARA   ★"
 const scene=new T.Scene()
-const view=new T.OrthographicCamera(-5,5,80/9,-80/9,.1,90)
-view.position.set(3.9,17.8,28)
-view.lookAt(0,0,1.4)
+const view=new T.OrthographicCamera(-4.45,4.45,4.45*16/9,-4.45*16/9,.1,90)
+view.position.set(3.9,17.8,29.35)
+view.lookAt(0,0,2.75)
 view.updateMatrixWorld()
 const screen=new T.WebGLRenderer({alpha:true,antialias:true})
 stage.prepend(screen.domElement)
@@ -54,21 +53,7 @@ const plants=[-4.18,4.18].flatMap(x=>[.17,4.64].map(z=>{
   return plant
 }))
 let action:ChefState|undefined,leadMs=0
-const canvas=document.createElement('canvas')
-canvas.width=1024
-canvas.height=256
-const ctx=canvas.getContext('2d')!
-ctx.textAlign='center'
-ctx.fillStyle='#fff8da'
-ctx.font='1000 108px sans-serif'
-ctx.fillText('WARUNG BAKSO',512,122,996)
-ctx.fillStyle='#ffdd71'
-ctx.font='bold 83px sans-serif'
-ctx.fillText('N U S A N T A R A',512,218)
-const board=new T.Mesh(new T.PlaneGeometry(4.97,1.19),new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas),transparent:true}))
-board.material.map!.colorSpace=T.SRGBColorSpace
-board.position.set(0,5.33,-2.325)
-scene.add(board)
+const sign=createSignBoard(scene)
 const food=meal()
 const meals=tables.map(([x,z])=>{
   const m=food.clone()
@@ -113,7 +98,6 @@ function visitor(index:number,npc=false){
 const visitors=new Map<string,ReturnType<typeof visitor>>()
 let session='',running=false,online=false,raining=false,steaming=false
 let sceneName:Scene='warung'
-let scores=''
 function refresh(s:Snapshot){
   running=s.status==='running'
   const state=s.state
@@ -165,23 +149,18 @@ function refresh(s:Snapshot){
     v.bowl.visible=p.phase==='WALK_TO_SEAT'||p.phase==='RECEIVING'
   }
   session=s.sessionId
-  tableStacks.update(state?.tables,action?.phase==='inspect')
+  tableStacks.update(state?.tables)
   meals.forEach((m,i)=>m.visible=people.some(p=>p.phase==='EATING'&&p.seat===i))
   steaming=!!state?.effects.steam
   raining=!!state?.effects.rain
   giftFx.update(state?.effects)
-  giftFx.syncThanks(state?.thanks)
+  sign.update(s, action?.phase==='inspect')
   tts.update(running && online, !!state?.tts, state?.thanks)
   hud.update(s, online)
   sceneName=state?.ambience?.scene??'warung'
   const lampOn=!!state?.effects.lamp || weatherTarget(sceneName).nightLamp
   light.color.set(lampOn?0xffffcf:0xe78033)
   bulb.material.color.multiplyScalar(lampOn?3:1)
-  const text=state?.scores.slice(0,3).map((p,i)=>(i+1)+'. '+p.username.slice(0,10)+'  '+p.points).join('   •   ')||'★   WARUNG NUSANTARA   ★'
-  if(text!==scores){
-    score.textContent=text
-    scores=text
-  }
 }
 const stop=subscribe(refresh,active=>{
   online=active
@@ -253,7 +232,7 @@ window.addEventListener('pagehide',e=>{
   stop()
   screen.setAnimationLoop(null)
   observer.disconnect()
-  const assets:{dispose():void}[]=[rain,board.material.map!,giftFx,tts,weather,hud]
+  const assets:{dispose():void}[]=[rain,giftFx,tts,weather,hud,sign]
   for(const object of [scene,shoe,shade,tableStacks.baseBowl,...costumes]){
     object.traverse(node=>{
       if(node instanceof T.Mesh) assets.push(node.geometry,node.material)

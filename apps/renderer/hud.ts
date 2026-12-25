@@ -1,7 +1,7 @@
 import type {Snapshot} from '../../packages/client/index.ts'
 import {callToAction} from '../../games/warung-bakso/phrases.ts'
 
-const QUEUE_PHASES = new Set(['WAITING', 'SPAWN', 'WALK_TO_QUEUE'])
+const QUEUE_PHASES = new Set(['WAITING', 'SPAWN', 'WALK_TO_QUEUE', 'ORDERING', 'RECEIVING'])
 
 function clipName(name: string, max = 14): string {
   const clean = name.trim()
@@ -15,29 +15,55 @@ export function formatMenuStatus(snapshot: Snapshot, online: boolean): string {
   return 'Bakso · ketik BAKSO'
 }
 
-export function formatQueueStatus(snapshot: Snapshot, online: boolean): string {
+export function formatQueueRows(snapshot: Snapshot, online: boolean): string[] {
   const list = snapshot.state?.customers ?? []
   const waiting = list.filter(c => QUEUE_PHASES.has(c.phase))
-  if (!online) return waiting.length ? `Koneksi terputus (${waiting.length})` : 'Koneksi terputus'
-  if (snapshot.status === 'paused') return waiting.length ? `Antrean dijeda (${waiting.length})` : 'Sesi dijeda'
-  if (waiting.length === 0) return 'Belum ada antrean'
-  const first = waiting[0]
-  const isNpc = Boolean((first as {npc?: boolean}).npc) || first.source === 'npc'
-  const label = isNpc ? 'Tamu (NPC)' : clipName(first.username)
-  const extra = waiting.length > 1 ? ` (+${waiting.length - 1} menunggu)` : ''
-  return `Berikutnya: ${label}${extra}`
+  if (!online) return waiting.length ? ['Koneksi terputus.', `${waiting.length} pesanan tertahan.`] : ['Koneksi terputus.']
+  if (snapshot.status === 'paused') return waiting.length ? ['Sesi sedang dijeda.', `${waiting.length} pesanan menunggu.`] : ['Sesi sedang dijeda.']
+  if (waiting.length === 0) return ['Belum ada antrean.', 'Pesan langsung masuk!']
+  const top = waiting.slice(0, 3).map((c, idx) => {
+    const isNpc = Boolean((c as {npc?: boolean}).npc) || c.source === 'npc'
+    const label = isNpc ? 'Tamu (NPC)' : clipName(c.username, 13)
+    return `${idx + 1}. ${label}`
+  })
+  if (waiting.length > 3) top.push(`+${waiting.length - 3} menunggu`)
+  return top
+}
+
+export function formatRankRows(snapshot: Snapshot): {name: string; score: string}[] {
+  const scores = snapshot.state?.scores ?? []
+  return scores.slice(0, 5).map((s, idx) => ({
+    name: `${idx + 1}. ${clipName(s.username, 11)}`,
+    score: `${s.points} porsi`
+  }))
 }
 
 export function createHud(stage: HTMLElement) {
   const callEl = stage.querySelector<HTMLElement>('#call')
-  const queue = document.createElement('div')
-  queue.id = 'queue-status'
-  let reminder: HTMLDivElement | null = null
-  stage.append(queue)
+  const boards = document.createElement('div')
+  boards.className = 'boards'
+  const queueCard = document.createElement('div')
+  queueCard.className = 'card queue'
+  const queueTitle = document.createElement('h2')
+  queueTitle.textContent = 'BERIKUTNYA'
+  const queueBody = document.createElement('div')
+  queueBody.className = 'card-body'
+  queueCard.append(queueTitle, queueBody)
+
+  const rankCard = document.createElement('div')
+  rankCard.className = 'card rank'
+  const rankTitle = document.createElement('h2')
+  rankTitle.textContent = 'PORSI TERBANYAK'
+  const rankBody = document.createElement('div')
+  rankBody.className = 'card-body'
+  rankCard.append(rankTitle, rankBody)
+
+  boards.append(queueCard, rankCard)
+  stage.append(boards)
 
   let lastMenu = ''
   let lastQueue = ''
-  let lastReminder = ''
+  let lastRank = ''
 
   function update(snapshot: Snapshot, online: boolean) {
     const nextMenu = formatMenuStatus(snapshot, online)
@@ -48,34 +74,45 @@ export function createHud(stage: HTMLElement) {
       else callEl.innerHTML = callToAction
       lastMenu = nextMenu
     }
-    const nextQueue = formatQueueStatus(snapshot, online)
-    if (nextQueue !== lastQueue) {
-      queue.textContent = nextQueue
-      lastQueue = nextQueue
+
+    const qRows = formatQueueRows(snapshot, online)
+    const qKey = qRows.join('\n')
+    if (qKey !== lastQueue) {
+      lastQueue = qKey
+      queueBody.replaceChildren(...qRows.map(line => {
+        const row = document.createElement('div')
+        row.textContent = line
+        return row
+      }))
     }
-    const nextReminder = snapshot.state?.reminder?.text ?? ''
-    if (!nextReminder) {
-      if (reminder) {
-        reminder.remove()
-        reminder = null
-        lastReminder = ''
-      }
-    } else {
-      if (!reminder) {
-        reminder = document.createElement('div')
-        reminder.className = 'eat-reminder'
-        stage.append(reminder)
-      }
-      if (nextReminder !== lastReminder) {
-        reminder.textContent = nextReminder
-        lastReminder = nextReminder
+
+    const rRows = formatRankRows(snapshot)
+    const rKey = rRows.map(r => `${r.name}:${r.score}`).join('\n')
+    if (rKey !== lastRank) {
+      lastRank = rKey
+      if (rRows.length === 0) {
+        const empty = document.createElement('div')
+        empty.className = 'rank-empty'
+        empty.textContent = 'Belum ada porsi selesai'
+        rankBody.replaceChildren(empty)
+      } else {
+        rankBody.replaceChildren(...rRows.map(r => {
+          const row = document.createElement('div')
+          row.className = 'rank-row'
+          const name = document.createElement('span')
+          name.className = 'rank-name'
+          name.textContent = r.name
+          const score = document.createElement('span')
+          score.textContent = r.score
+          row.append(name, score)
+          return row
+        }))
       }
     }
   }
 
   function dispose() {
-    queue.remove()
-    reminder?.remove()
+    boards.remove()
   }
 
   return {update, dispose}

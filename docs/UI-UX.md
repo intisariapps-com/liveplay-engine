@@ -6,7 +6,7 @@ Dokumen ini menjadi acuan wajib sebelum mengubah tata letak HUD 2D (`#score`, `#
 
 ## 1. Peta Zona Vertikal Layar 9:16 (`0%` Atas → `100%` Bawah)
 
-Berdasarkan `OrthographicCamera(-5, 5, 80/9, -80/9, 0.1, 90)` pada posisi `(3.9, 17.8, 28)` melihat ke `(0, 0, 1.4)` di [index.ts](file:///d:/liveplay-engine/apps/renderer/index.ts):
+Berdasarkan `OrthographicCamera(-4.45, 4.45, 4.45*16/9, -4.45*16/9, 0.1, 90)` pada posisi `(3.9, 17.8, 29.35)` melihat ke `(0, 0, 2.75)` di [index.ts](file:///d:/liveplay-engine/apps/renderer/index.ts):
 
 | Rentang Vertikal | Isi Layar 3D Aktual | Risiko UI TikTok LIVE (HP 9:16) | Aturan Penempatan HUD 2D |
 |---|---|---|---|
@@ -22,7 +22,7 @@ Berdasarkan `OrthographicCamera(-5, 5, 80/9, -80/9, 0.1, 90)` pada posisi `(3.9,
 
 ## 2. Kondisi Aktual Saat Ini (`style.css`) & Temuan
 
-Koordinat lama `#score top: 6%`, `#call top: 12.2%`, dan `.table-alert top: 19%` adalah masalah yang telah diperbaiki. Pada pembaruan HUD S13/S08, `style.css` memakai `#score top: 3.5%`, `#call bottom: 19%`, `#queue-status bottom: 24.8%`, `.thanks-banner bottom: 30%`, serta `.table-alert` dan `.eat-reminder` pada `top: 34%` (tidak lagi memakai `#menu-badge` terpisah di `8.2%` agar papan nama 3D dan kepala koki bebas dari HUD). Ukuran akhir masih perlu diuji pada keluaran LIVE Studio target.
+Koordinat lama `#score top: 6%`, `#call top: 12.2%`, dan `.table-alert top: 19%` serta banner melayang di tengah layar telah diganti. Kini kios & 4 meja diperbesar (~14%) dan digeser naik, papan nama 3D (`board.ts`) menjadi papan sapaan/alert dinamis (normal, thanks, teguran, meja penuh), sementara HUD bawah memakai `.boards` (`BERIKUTNYA` & `PORSI TERBANYAK` di `bottom: 25.2%`) dan `#call` (`bottom: 19%`). Ukuran akhir masih perlu diuji pada keluaran LIVE Studio target.
 
 ---
 
@@ -54,16 +54,11 @@ Setiap perubahan posisi HUD di `apps/renderer/style.css` atau kamera di `apps/re
 
 | Elemen / Selektor | Isi Teks Aktual | Kondisi Tampil | Posisi & Gaya |
 |---|---|---|---|
-| Papan 3D (`board`) | `WARUNG BAKSO` / `N U S A N T A R A` | Selalu tampil di atap gerobak | Mesh 3D (`y=5.33, z=-2.325`), area `10%–19%` |
-| `#score` | `★   WARUNG NUSANTARA   ★` atau 3 skor tertinggi (`1. <nama>  <poin>`) | Selalu tampil | Pill hijau tua `#134a43`, `top: 3.5%` (rekomendasi) |
+| Papan 3D (`board.ts`) | `WARUNG BAKSO NUSANTARA` (normal), atau sapaan `MAKASIH <nama>`, teguran 8d, inspeksi, atau `MEJA PENUH!` | Selalu tampil di atap gerobak; berubah warna & teks otomatis | Mesh 3D (`5.55 × 1.32` di `y=5.4, z=-2.28`), tanpa menutupi koki/meja |
+| `.boards` (`.card.queue` & `.card.rank`) | Kiri `BERIKUTNYA` (maks 3 antrean + `+N menunggu`); Kanan `PORSI TERBANYAK` (maks 5 peringkat) | Selalu tampil di lantai depan di bawah meja | Grid 2 kolom `bottom: 25.2%`, aman di atas `#call` dan chat TikTok |
 | `#call` | `Ketik BAKSO untuk main!` (saat aktif) atau status `Sesi dijeda` / `Menunggu mulai` / `Koneksi terputus` | Selalu tampil | Pill hijau tua `#134a43`, `bottom: 19%` (kelas `.warn` saat jeda/putus) |
-| `#queue-status` | `Belum ada antrean` atau `Berikutnya: <nama> (+N menunggu)` | Selalu tampil | Pill hijau tua transparan, `bottom: 24.8%` (di atas `#call` dan zona chat TikTok) |
-| `.eat-reminder` | `<nama>, yuk selesaikan baksonya. Teman-teman sudah antre!` | Sementara (4 detik) pada detik ke-8 makan saat `queueS08` aktif & ada antrean | Pill kuning amber, `top: 34%` (di bawah kepala koki) |
 | `.label` | `<username>` penonton | Selama karakter aktif di layar | Pill krem `#fffbe8`, mengikuti proyeksi kepala karakter 3D |
 | `.label.npc` | `Tamu Warung`, `Pelanggan Tetap`, `Pembeli Lokal` (rotasi) | Saat `npcCount > 0` & tidak ada pelanggan nyata | Pill abu-abu `#eef2f6` dengan garis putus-putus |
-| `.table-alert` | `Meja penuh mangkuk! Ketik BERSIH!` | Saat ada meja `spilled === true` | Pill merah `#fee2e2`, teks `#991b1b`, `top: 34%` (rekomendasi) |
-| `.table-alert.inspect` | 1) `Waduh, bersih semua kok! Siapa nih yang jail?!`<br/>2) `Mejanya kinclong semua! Jangan iseng ketik BERSIH!`<br/>3) `Capek-capek dicek, nggak ada mangkuk sama sekali!` | Saat `chef.phase === 'inspect'` (komentar `bersih` ketika semua meja bersih) | Pill kuning amber `#fef3c7`, teks `#92400e`, `top: 34%` (rekomendasi) |
 | `#enable-sound` | `Aktifkan suara` / `Coba suara lagi` | Hanya di `/game` mandiri saat browser memblokir autoplay audio | Pill hijau tua `#134a43`, `bottom: 2%` |
-| `.thanks-banner` | Ucapan Follow/Gift/Like/Share dari `state.thanks` | Sementara saat event diterima | Pill hijau tua, `bottom: 30%`; bersih saat reset |
 
 Panel menu/antrean/peringkat S13 belum ada pada daftar elemen aktual di atas. Tambahkan ke katalog ini setelah implementasi dan verifikasi koordinatnya.

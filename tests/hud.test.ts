@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import test from 'node:test'
-import {formatMenuStatus, formatQueueStatus} from '../apps/renderer/hud.ts'
+import {resolveBoardMessage} from '../apps/renderer/board.ts'
+import {formatMenuStatus, formatQueueRows, formatRankRows} from '../apps/renderer/hud.ts'
 import type {Snapshot} from '../packages/client/index.ts'
 
-function snap(status: Snapshot['status'], customers: Snapshot['state'] extends undefined ? never : NonNullable<Snapshot['state']>['customers'] = []): Snapshot {
+function snap(
+  status: Snapshot['status'],
+  customers: NonNullable<Snapshot['state']>['customers'] = [],
+  extra: Partial<NonNullable<Snapshot['state']>> = {}
+): Snapshot {
   return {
     version: 1,
     gameId: 'warung-bakso',
@@ -14,7 +19,8 @@ function snap(status: Snapshot['status'], customers: Snapshot['state'] extends u
     state: {
       customers,
       scores: [],
-      effects: {steam: 0, lamp: 0, rain: 0}
+      effects: {steam: 0, lamp: 0, rain: 0},
+      ...extra
     }
   }
 }
@@ -26,43 +32,47 @@ test('S13 formatMenuStatus membedakan running, paused, ready dan putus koneksi',
   assert.equal(formatMenuStatus(snap('running'), false), 'Koneksi terputus')
 })
 
-test('S13 formatQueueStatus menangani 0, 1, 10, 30 pelanggan, nama panjang dan NPC', () => {
-  assert.equal(formatQueueStatus(snap('running', []), true), 'Belum ada antrean')
-  assert.equal(formatQueueStatus(snap('paused', [
-    {source: 'simulator', id: '1', username: 'Ayu', phase: 'WAITING', seat: null}
-  ]), true), 'Antrean dijeda (1)')
+test('S13 formatQueueRows & formatRankRows mengisi 2 papan berdampingan secara aman', () => {
+  assert.deepEqual(formatQueueRows(snap('running', []), true), ['Belum ada antrean.', 'Pesan langsung masuk!'])
+  assert.deepEqual(formatRankRows(snap('running', [])), [])
 
-  // 1 pelanggan menunggu dengan nama panjang
-  const longName = 'NamaPenontonYangSangatPanjangSekali'
-  const one = formatQueueStatus(snap('running', [
-    {source: 'simulator', id: '1', username: longName, phase: 'WAITING', seat: null}
-  ]), true)
-  assert.ok(one.startsWith('Berikutnya: '))
-  assert.ok(one.length <= 36)
-
-  // NPC diberi label tamu
-  const npc = formatQueueStatus(snap('running', [
-    {source: 'npc', id: 'npc-1', username: 'Tamu Warung', phase: 'SPAWN', seat: null}
-  ]), true)
-  assert.equal(npc, 'Berikutnya: Tamu (NPC)')
-
-  // 10 dan 30 pelanggan menunggu -> ada +N menunggu
   const ten = Array.from({length: 10}, (_, i) => ({
-    source: 'simulator', id: String(i), username: `User${i}`, phase: 'WAITING', seat: null
+    source: 'simulator', id: String(i), username: `UserPanjang${i}`, phase: 'WAITING', seat: null
   }))
-  assert.equal(formatQueueStatus(snap('running', ten), true), 'Berikutnya: User0 (+9 menunggu)')
+  const rows = formatQueueRows(snap('running', ten), true)
+  assert.equal(rows[0].startsWith('1. UserPanjang0'), true)
+  assert.equal(rows.at(-1), '+7 menunggu')
 
-  const thirty = Array.from({length: 30}, (_, i) => ({
-    source: 'simulator', id: String(i), username: `P${i}`, phase: i < 4 ? 'EATING' : 'WALK_TO_QUEUE', seat: i < 4 ? i : null
+  const ranks = formatRankRows(snap('running', [], {
+    scores: [
+      {id: 'u1', username: 'Siti', points: 12},
+      {id: 'u2', username: 'Budi', points: 5}
+    ]
   }))
-  assert.equal(formatQueueStatus(snap('running', thirty), true), 'Berikutnya: P4 (+25 menunggu)')
+  assert.deepEqual(ranks, [
+    {name: '1. Siti', score: '12 porsi'},
+    {name: '2. Budi', score: '5 porsi'}
+  ])
 })
 
-test('S13/S08 koordinat CSS HUD berada di zona aman 9:16 tanpa menutupi papan nama, koki, dan chat TikTok', () => {
+test('S13/S12/S08 resolveBoardMessage memprioritaskan spilled, teguran, thanks, dan normal', () => {
+  assert.deepEqual(resolveBoardMessage(snap('running'), false), {
+    tone: 'normal', title: 'WARUNG BAKSO', sub: 'N U S A N T A R A'
+  })
+  assert.equal(resolveBoardMessage(snap('running', [], {
+    thanks: {kind: 'GIFT', username: 'Bima', giftName: 'Rose', count: 3}
+  }), false).tone, 'thanks')
+  assert.equal(resolveBoardMessage(snap('running', [], {
+    reminder: {id: 'u1', username: 'Hanad719', text: 'Hanad719, yuk selesaikan'}
+  }), false).tone, 'warn')
+  assert.equal(resolveBoardMessage(snap('running', [], {
+    tables: [{bowls: 3, spilled: true}, {bowls: 0, spilled: false}, {bowls: 0, spilled: false}, {bowls: 0, spilled: false}]
+  }), false).tone, 'spilled')
+})
+
+test('S13 koordinat CSS 2 papan & #call berada di zona aman 9:16', () => {
   const css = readFileSync('apps/renderer/style.css', 'utf8')
-  assert.equal(css.includes('#menu-badge'), false)
-  assert.match(css, /\.eat-reminder\{[^}]*top:34%/)
-  assert.match(css, /#queue-status\{[^}]*bottom:24\.8%/)
-  assert.match(css, /\.thanks-banner\{[^}]*bottom:30%/)
+  assert.match(css, /\.boards\{[^}]*bottom:25\.2%/)
   assert.match(css, /#call\{[^}]*bottom:19%/)
+  assert.equal(css.includes('#menu-badge'), false)
 })
