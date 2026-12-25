@@ -228,13 +228,17 @@ function frame(now:number){
       group.rotation.y=Math.atan2(diff.x,diff.z)
     }else group.rotation.y=v.phase==='EATING'?Math.PI-.94:v.phase==='WAITING'?Math.PI+Math.sign(group.position.x)*.95:Math.PI
     const stride=v.walking?Math.sin(time*13):0
-    const hop=cheering||v.emote==='jump'?Math.abs(Math.sin(time*14))*.28:v.emote==='dance'?Math.abs(Math.sin(time*10))*.16:0
+    const hop=v.emote==='jump'?Math.abs(Math.sin(time*11))*.95
+      :cheering?Math.abs(Math.sin(time*13))*.65
+      :v.emote==='dance'?Math.abs(Math.sin(time*10))*.35
+      :v.emote==='thumb'?Math.abs(Math.sin(time*12))*.25:0
+    if(!v.walking && v.emote==='dance') group.rotation.y+=.38*Math.sin(time*5)
     body.position.y=Math.abs(stride)*.09+hop
-    body.rotation.x=v.phase==='EATING'?.13+.12*Math.sin(time*6):0
-    body.rotation.z=v.emote==='dance'?.22*Math.sin(time*12):0
-    feet.forEach((f,i)=>f.position.set(i?.164:-.164,.19,.03+(i?1:-1)*stride*.2))
+    body.rotation.x=v.emote==='thumb'?.28*Math.sin(time*14):v.phase==='EATING'?.13+.12*Math.sin(time*6):0
+    body.rotation.z=v.emote==='dance'?.42*Math.sin(time*10):v.emote==='spicy'?.16*Math.sin(time*24):0
+    feet.forEach((f,i)=>f.position.set(i?.164:-.164,.19+hop*.85,.03+(i?1:-1)*stride*.2))
     const p=group.position.clone()
-    p.y+=2.2
+    p.y+=2.2+body.position.y
     p.project(view)
     label.style.left=(p.x+1)*50+'%'
     label.style.top=(1-p.y)*50+'%'

@@ -79,6 +79,21 @@ function Dashboard(){
   const empty = !name.trim()
   const customers = session?.state?.customers ?? []
   const scores = session?.state?.scores ?? []
+  const realCustomers = customers.filter(c => !(c as {npc?:boolean}).npc)
+  const targetFor = (mode: 'emote' | 'leave') => {
+    const typed = name.trim()
+    const typedKey = typed.toLowerCase()
+    if (mode === 'leave') {
+      const eatingTyped = realCustomers.find(c => c.id === typedKey && c.phase === 'EATING')
+      if (eatingTyped) return eatingTyped.username
+      const eatingAny = realCustomers.find(c => c.phase === 'EATING')
+      if (eatingAny) return eatingAny.username
+    }
+    const activeTyped = realCustomers.find(c => c.id === typedKey)
+    if (activeTyped) return activeTyped.username
+    return realCustomers[0]?.username ?? typed
+  }
+  const hasTarget = !empty || realCustomers.length > 0
 
   async function change(action:string) {
     lock(true)
@@ -154,10 +169,10 @@ function Dashboard(){
                 <div className="quick">
                   <button type="button" disabled={empty} onClick={()=>send([simulate('COMMENT',name,'bakso pedas')])}>Bakso Pedas 🌶️</button>
                   <button type="button" disabled={empty} onClick={()=>send([simulate('COMMENT',name,'bakso jumbo')])}>Bakso Jumbo</button>
-                  <button type="button" disabled={empty} onClick={()=>send([simulate('COMMENT',name,'joget')])}>Joget 💃</button>
-                  <button type="button" disabled={empty} onClick={()=>send([simulate('COMMENT',name,'lompat')])}>Lompat 🦘</button>
-                  <button type="button" disabled={empty} onClick={()=>send([simulate('COMMENT',name,'mantap')])}>Mantap 👍</button>
-                  <button type="button" disabled={empty} onClick={()=>send([simulate('COMMENT',name,'keluar')])}>Keluar</button>
+                  <button type="button" disabled={!hasTarget} onClick={()=>send([simulate('COMMENT',targetFor('emote'),'joget')])}>Joget 💃</button>
+                  <button type="button" disabled={!hasTarget} onClick={()=>send([simulate('COMMENT',targetFor('emote'),'lompat')])}>Lompat 🦘</button>
+                  <button type="button" disabled={!hasTarget} onClick={()=>send([simulate('COMMENT',targetFor('emote'),'mantap')])}>Mantap 👍</button>
+                  <button type="button" disabled={!hasTarget} onClick={()=>send([simulate('COMMENT',targetFor('leave'),'keluar')])}>Keluar</button>
                 </div>
                 <div className="quick">
                   <button type="button" onClick={()=>send(voteBurst('hujan'))}>Vote Hujan (3×)</button>
@@ -172,7 +187,7 @@ function Dashboard(){
           </section>
           <section className="panel">
             <div className="row"><h2>Pelanggan aktif</h2><em>{customers.length}</em></div>
-            {customers.length ? <div className="people">{customers.map(c=><span key={c.id}>{c.username}</span>)}</div> :
+            {customers.length ? <div className="people">{customers.map(c=><span key={c.id} style={{cursor:'pointer'}} title="Klik untuk jadikan target nama penonton" onClick={()=>rename(c.username)}>{c.username}</span>)}</div> :
               <p>{simulator && status==='ready'?'Mulai sesi, lalu kirim komentar “bakso 1”.':'Belum ada pesanan aktif.'}</p>}
             {scores.length>0 && <div className="ranking"><h3>Skor tertinggi</h3>{scores.slice(0,3).map((s,i)=>
               <div className="row" key={s.id}><span>{i+1}. {s.username}</span><strong>{s.points} poin</strong></div>)}</div>}
