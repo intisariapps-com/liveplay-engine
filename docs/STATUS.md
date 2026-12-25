@@ -245,3 +245,8 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - `apps/renderer/board.ts` & `index.ts` memperbesar papan 3D (`5.85 × 1.48`, font `104px/70px`) dan menyesuaikan kamera (`-4.6..4.6`, `lookAt(0, 0, 2.35)`) agar tersedia margin aman atas ~`4%` (bebas notch/profil host TikTok LIVE).
 - `apps/renderer/hud.ts` & `style.css` menambahkan **Kartu Spotlight 2D** (`.spotlight`, `bottom: 43.5%`, ikon besar + judul `4.1cqw` + animasi pop-in) yang tampil sementara untuk Gift/Follow/Like/Share, teguran 8d, dan meja penuh lalu hilang otomatis, serta merapikan `.boards` (`bottom: 24.4%`, `min-height: 15.2cqw`) agar tidak menyentuh kursi meja belakang.
 - `tests/hud.test.ts` & `docs/UI-UX.md` diperbarui; `corepack pnpm check`, `corepack pnpm test` (**122/122**), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di `main`. Langkah berikutnya: verifikasi visual langsung di `/game` & TikTok LIVE Studio.
+
+## Perbaikan Antrean TTS Non-Potong (`tts.ts`)
+
+- `apps/renderer/tts.ts` mengganti pola `cancel()`-sebelum-`speak()` dengan antrean pendek terkelola (`MAX_QUEUE = 2`), menyimpan referensi `current` `SpeechSynthesisUtterance` hingga `onend`/`onerror` (dengan *fallback* pengaman `12 detik`) sehingga audio peneguran/ucapan dibacakan sampai habis dan tidak terpotong oleh event lain atau GC browser; `cancel()` hanya dipanggil saat jeda, putus koneksi, TTS dimatikan, atau `dispose()`.
+- `tests/tts.test.ts` diperbarui untuk memverifikasi perilaku antrean non-potong; `corepack pnpm check`, `corepack pnpm test` (**122/122**), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di `main`. Langkah berikutnya: uji dengar peneguran & ucapan berurutan di `/game` mandiri.
