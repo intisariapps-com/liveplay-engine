@@ -28,4 +28,12 @@ Setelah membuka dashboard, lihat baris Pratinjau dan Game mandiri. Tekan Buka ga
 Frame aktif berarti penghitung gambar maju. Jeda membekukan permainan tetapi layar dapat tetap menggambar. Frame berhenti berarti laporan masuk namun penghitung berhenti. Laporan terhenti berarti server tidak menerima kabar selama 8 detik. Periksa gambar di OBS, koneksi, tab tersembunyi dan sumber browser sebelum memuat ulang halaman bermasalah. Monitor tidak mengukur keluaran akhir OBS atau status TikTok.
 
 ## Aktivitas koki
+
+## LIVE Studio tanpa OBS (`--tunnel`)
+TikTok LIVE Studio menu **Tambah tautan** menolak `http://127.0.0.1:3210/game` karena mewajibkan `https://` berdomain. Untuk LIVE langsung tanpa OBS (membutuhkan `cloudflared`):
+
+1. Jalankan `npm run start:tunnel` (atau ketik `tunnel` di terminal `LivePlay > `).
+2. Salin tautan `https://....trycloudflare.com/game` yang muncul di terminal (hanya `/game` dan `/ws` yang dapat diakses lewat tunnel; `/dashboard` tetap terkunci lokal).
+3. Di TikTok LIVE Studio, pilih **Tambahkan sumber** → **Tambah tautan**, tempel URL tersebut, aktifkan **Resolusi khusus** ke `1080 × 1920`, klik **Terapkan**, lalu klik ikon **Penuhi layar / Fit** pada toolbar kanvas.
+4. Untuk URL tetap (tidak acak setiap sesi), gunakan Named Tunnel dengan variabel lingkungan `CLOUDFLARED_TOKEN` dan `LIVEPLAY_TUNNEL_URL`. Jangan gunakan `node --watch` saat sesi LIVE nyata agar skor, antrean, dan token operator tidak ter-reset.
 Tekan Mulai lalu Masak bakso atau Bersihkan meja. Perintah hanya dapat berjalan satu per satu. Saat memasak, koki menyiapkan mangkuk lalu mengaduk panci. Saat membersihkan, koki mengelap meja loket. Pesanan tetap dilayani selama aktivitas ini. Jeda menghentikan jam permainan. Reset menghapus hasil kerja koki beserta antrean dan skor. Aksi tidak menggunakan stok atau memberi poin penonton.
