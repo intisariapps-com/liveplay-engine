@@ -65,7 +65,7 @@ export function useOperator(request:Request, enabled:boolean){
       save(false)
     }
   }
-  async function applyLive(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number}) {
+  async function applyLive(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean}) {
     save(true)
     try {
       const response = await request('live',rules)
@@ -84,7 +84,7 @@ export function useOperator(request:Request, enabled:boolean){
 export function Settings({operator,disabled,liveDisabled,apply,applyLive}:{
   operator:Operator, disabled:boolean, liveDisabled:boolean,
   apply:(data:Configuration)=>Promise<string>,
-  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number})=>Promise<string>
+  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean})=>Promise<string>
 }) {
   const [info,notify] = useState('')
   const [liveInfo,notifyLive] = useState('')
@@ -102,6 +102,7 @@ export function Settings({operator,disabled,liveDisabled,apply,applyLive}:{
       <fieldset disabled={disabled}>
         <input type="hidden" name="cooldown" value={preset.cooldown}/>
         <input type="hidden" name="npc" value={preset.npc?'on':'off'}/>
+        <input type="hidden" name="tts" value={preset.tts?'on':'off'}/>
         <label>Sumber interaksi
           <select name="mode" value={draft} onChange={e=>select(e.target.value as Operator['mode'])}>
             <option value="simulator">Simulator lokal</option>
@@ -147,6 +148,12 @@ export function Settings({operator,disabled,liveDisabled,apply,applyLive}:{
         </label>
         <label>Auto-bersih (detik)
           <input name="autoCleanSec" type="number" required min="0" max="60" defaultValue={preset.autoCleanSec??15}/>
+        </label>
+        <label>Suara ucapan (TTS)
+          <select name="tts" defaultValue={preset.tts?'on':'off'}>
+            <option value="off">Mati</option>
+            <option value="on">Aktif</option>
+          </select>
         </label>
         <button className="send">Simpan aturan langsung</button>
       </fieldset>

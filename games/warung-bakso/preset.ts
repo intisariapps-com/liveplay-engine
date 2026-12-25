@@ -1,11 +1,11 @@
 export type Preset={
   limit:number,cooldown:number,blocked:string,giftId:string,quality:string,
-  npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number
+  npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean
 }
-export type LiveRules={cooldown:number,npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number}
-export const defaults:Preset={limit:30,cooldown:0,blocked:'',giftId:'',quality:'medium',npc:false,npcCount:0,maxBowls:0,autoCleanSec:15}
-const presetKeys=new Set(['limit','cooldown','blocked','giftId','quality','npc','npcCount','maxBowls','autoCleanSec'])
-const liveKeys=new Set(['cooldown','npc','npcCount','maxBowls','autoCleanSec'])
+export type LiveRules={cooldown:number,npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean}
+export const defaults:Preset={limit:30,cooldown:0,blocked:'',giftId:'',quality:'medium',npc:false,npcCount:0,maxBowls:0,autoCleanSec:15,tts:false}
+const presetKeys=new Set(['limit','cooldown','blocked','giftId','quality','npc','npcCount','maxBowls','autoCleanSec','tts'])
+const liveKeys=new Set(['cooldown','npc','npcCount','maxBowls','autoCleanSec','tts'])
 
 export function isPreset(input:unknown):input is Preset {
   const p=input as Preset
@@ -20,7 +20,8 @@ export function isPreset(input:unknown):input is Preset {
     (p.npc===undefined || typeof p.npc==='boolean') &&
     (p.npcCount===undefined || (Number.isInteger(p.npcCount) && p.npcCount>=0 && p.npcCount<=15)) &&
     (p.maxBowls===undefined || (Number.isInteger(p.maxBowls) && p.maxBowls>=0 && p.maxBowls<=15)) &&
-    (p.autoCleanSec===undefined || (Number.isInteger(p.autoCleanSec) && p.autoCleanSec>=0 && p.autoCleanSec<=60))
+    (p.autoCleanSec===undefined || (Number.isInteger(p.autoCleanSec) && p.autoCleanSec>=0 && p.autoCleanSec<=60)) &&
+    (p.tts===undefined || typeof p.tts==='boolean')
 }
 
 export function isLiveRules(input:unknown):input is LiveRules {
@@ -32,5 +33,6 @@ export function isLiveRules(input:unknown):input is LiveRules {
     (r.npc===undefined || typeof r.npc==='boolean') &&
     (r.npcCount===undefined || (Number.isInteger(r.npcCount) && r.npcCount>=0 && r.npcCount<=15)) &&
     (r.maxBowls===undefined || (Number.isInteger(r.maxBowls) && r.maxBowls>=0 && r.maxBowls<=15)) &&
-    (r.autoCleanSec===undefined || (Number.isInteger(r.autoCleanSec) && r.autoCleanSec>=0 && r.autoCleanSec<=60))
+    (r.autoCleanSec===undefined || (Number.isInteger(r.autoCleanSec) && r.autoCleanSec>=0 && r.autoCleanSec<=60)) &&
+    (r.tts===undefined || typeof r.tts==='boolean')
 }

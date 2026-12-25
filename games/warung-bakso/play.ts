@@ -20,6 +20,7 @@ type Restaurant = {
   scores: Score[]
   effects: {lamp:number,steam:number,rain:number,flower?:number,coffee?:number,party?:number}
   thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number}
+  tts?: boolean
 }
 
 export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void, mix:Mix=defaultMix):GamePlugin<Restaurant> & {
@@ -200,7 +201,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           ...(value.npc!==undefined?{npc:value.npc}:{}),
           ...(value.npcCount!==undefined?{npcCount:value.npcCount}:value.npc!==undefined?{npcCount:value.npc?1:0}:{}),
           ...(value.maxBowls!==undefined?{maxBowls:value.maxBowls}:{}),
-          ...(value.autoCleanSec!==undefined?{autoCleanSec:value.autoCleanSec}:{})
+          ...(value.autoCleanSec!==undefined?{autoCleanSec:value.autoCleanSec}:{}),
+          ...(value.tts!==undefined?{tts:value.tts}:{})
         }
         if(!activePreset.cooldown) nextOrder.clear()
         if(!activePreset.maxBowls) for(const t of tables){t.bowls=0;t.spilled=false;t.spilledMs=0}
@@ -224,6 +226,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         ...(effects.coffee>0?{coffee:effects.coffee}:{}),
         ...(effects.party>0?{party:effects.party}:{})
       },
+      tts:activePreset.tts??false,
       ...(thanks?{thanks}:{}),
       scores:[...scores.values()].sort((a,b)=>b.points-a.points).slice(0,30)
     })
