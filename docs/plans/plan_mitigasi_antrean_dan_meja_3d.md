@@ -14,6 +14,8 @@ Berdasarkan audit geometri kode aktual pada [apps/renderer/art.ts](file:///d:/li
    - Karakter datang dari kiri (`x = -6.2`), tetapi `index 0` berada di kanan (`x = +1.8`) lalu melangkah balik ke kiri menuju loket `[0, -0.64]`.
 4. **Ruang Plaza Depan Loket Terlalu Sempit**:
    - Jarak antara loket (`z = -0.64`) dan Meja 0/1 (`z = 1.85`) hanya `2.49` unit, terlalu sempit untuk menampung barisan horizontal + lintasan koki + pelanggan yang duduk.
+5. **Koki Menembus Meja Loket & Antrean saat Keluar Membersihkan Meja (`chef.ts`)**:
+   - Saat ini `chef.ts` memakai `lerp` lurus dari `(-0.56, 0.96, -2.46)` langsung ke `(tx, 0, tz + 0.55)`. Akibatnya koki melayang **menembus meja loket (`x = -3.55..+3.55, z = -2.25`), panci bakso, botol saus, pelanggan di loket, dan Baris 1 antrean**.
 
 ---
 
@@ -23,6 +25,7 @@ Berdasarkan audit geometri kode aktual pada [apps/renderer/art.ts](file:///d:/li
 |---|---:|---:|---:|---|
 | `apps/renderer/layout.ts` | 20 | 980 | +12 / -6 | Aman (< 35 baris) |
 | `apps/renderer/art.ts` | 184 | 816 | +8 / -4 | Aman (< 200 baris) |
+| `apps/renderer/chef.ts` | 107 | 893 | +28 / -10 | Aman (< 140 baris) |
 | `apps/renderer/index.ts` | 243 | 757 | +2 / -2 | Aman (< 250 baris) |
 | `tests/renderer.test.ts` | 31 | 969 | +14 | Aman (< 50 baris) |
 | `docs/UI-UX.md` | 65 | 935 | +6 / -2 | Aman (< 75 baris) |
@@ -59,8 +62,16 @@ flowchart LR
    - **Baris 2 (`index 5..9`, lorong tengah selang-seling `x = ±0.65`)**:
      `z = 2.35 + (index - 5) * 0.75` (`2.35, 3.10, 3.85, 4.60, 5.35`) dengan `x = (index % 2 === 0 ? 0.65 : -0.65)` — jarak aman `>= 1.3` unit dari ke-4 meja (`x = ±2.95`) dan **selalu berhenti di atas `.boards`** (`z <= 5.35`)!
    - **`LEAVING`**: keluar lurus lewat celah gerbang sisi meja asalnya (`[Math.sign(seatX) * 6.4, 5.5]`), tidak lagi menembus pagar!
-4. **Verifikasi Jarak Aman Matematis (Unit Test Anti-Tabrakan)**:
-   - Tambahkan tes jarak Euclidean di `tests/renderer.test.ts` yang memastikan **setiap titik antrean (`0..9`) berjarak `>= 1.35` unit dari pusat 4 meja dan `>= 1.25` unit dari 4 kursi**, serta tidak ada 2 titik antrean yang terlalu rapat (`>= 0.9` unit).
+4. **Animasi Jalur Keluar Koki Memutar Samping Gerobak (`chef.ts`)**:
+   - Ekstrak fungsi murni `chefCleanPath(seat)` (bisa diuji unit di Node!) yang memilih sisi sesuai meja target (`side = tx < 0 ? -1 : 1` → Meja 1 & 3 lewat samping kiri `x = -3.85`, Meja 2 & 4 lewat samping kanan `x = +3.85`).
+   - **5 Segmen Waypoint Realistis**:
+     1. `p = 0.00 → 0.14`: Bergeser ke samping belakang gerobak `(side * 3.85, 0.2, -2.65)` (keluar dari belakang loket, tidak menembus meja loket!).
+     2. `p = 0.14 → 0.24`: Berjalan lurus menyusuri lorong samping luar `(side * 3.85, 0, tz - 0.1)` (di antara pagar dan meja, 100% menghindari loket & antrean Baris 1/2!).
+     3. `p = 0.24 → 0.30`: Merapat ke sisi luar meja target `(tx + side * 0.85, 0, tz + 0.15)` dan menghadap ke meja.
+     4. `p = 0.30 → 0.70`: Berdiri tegak (`y = 0`), membungkuk halus, mengelap permukaan meja dengan kain lap (`cloth`).
+     5. `p = 0.70 → 1.00`: Berjalan pulang menyusuri rute samping yang sama kembali ke `(-0.56, 0.96, -2.46)` sambil mengayunkan langkah (`Math.abs(Math.sin(p * 36)) * 0.08`) dan arah hadap `yaw` mengikuti arah jalan.
+5. **Verifikasi Jarak Aman Matematis (Unit Test Anti-Tabrakan)**:
+   - Tambahkan tes jarak Euclidean di `tests/renderer.test.ts` yang memastikan **setiap titik antrean (`0..9`) berjarak `>= 1.35` unit dari pusat 4 meja dan `>= 1.25` unit dari 4 kursi**, tidak ada 2 titik antrean terlalu rapat (`>= 0.9` unit), dan **jalur keluar koki tidak pernah melewati kotak gerobak (`|x| < 3.55` saat `z > -2.35 && z < -1.55`)**.
 
 ---
 
@@ -76,7 +87,8 @@ flowchart LR
 
 ### Fase 3: Modifikasi Kode 3D
 - [ ] Perbarui `apps/renderer/layout.ts`: geser `tables` ke `x = ±2.95, z = 2.85 & 6.15`, perbarui `SPAWN`, Baris 1 horizontal plaza (`z = 0.65`), Baris 2 lorong tengah (`x = ±0.65, z = 2.35..5.35`), dan `LEAVING` menuju celah gerbang (`z = 5.5`).
-- [ ] Perbarui `apps/renderer/art.ts` & `apps/renderer/index.ts`: buka celah gerbang alami di pagar (`z = 0..1` kiri & `z = 5..6` kanan/kiri) dan geser posisi pot tanaman animasi (`z = 0.17` → `z = -1.25`) agar jalur masuk/keluar bersih 100%.
+- [ ] Perbarui `apps/renderer/art.ts` & `apps/renderer/index.ts`: buka celah gerbang alami di pagar (`z = 0..1` kiri & `z = 5..6` kanan/kiri) dan geser posisi pot tanaman animasi (`z = 0.17` → `z = -3.6`) agar jalur masuk/keluar & lorong samping koki bersih 100%.
+- [ ] Perbarui `apps/renderer/chef.ts`: implementasikan jalur waypoint memutar samping gerobak (`x = ±3.85`) dengan arah hadap `yaw` dan ayunan langkah berjalan untuk fase `clean` (`targetSeat`).
 
 ### Fase 4: Validasi & Pengujian
 - [ ] Jalankan `corepack pnpm check` (`tsc --noEmit`).
