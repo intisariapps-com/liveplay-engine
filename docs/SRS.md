@@ -97,3 +97,9 @@ Pertimbangan untuk semua game sebelum uji LIVE. Pemilik melaporkan peringatan ko
 Panduan tersebut tidak menetapkan durasi aman atau persentase perubahan gambar. Periksa ulang sumber sebelum rilis. Animasi kecil, audio berulang dan FPS tinggi tidak membuktikan kualitas siaran.
 
 **Kriteria desain untuk ditinjau.** Saat pesanan kosong, host tetap dapat memainkan dan menjelaskan aktivitas yang punya tujuan dan hasil terlihat, misalnya menyiapkan satu batch bakso lalu membuka layanan. Pesanan asli tetap diprioritaskan. Jangan membuat penonton, interaksi atau skor palsu. Hindari ketergantungan pada hadiah dan putaran otomatis tanpa pengawasan. Sediakan cara bagi operator untuk mengenali gambar beku atau sumber terputus. Pertahankan pembekuan simulasi saat jeda. Lihat U12 sebelum menguji siaran. Fitur baru ini belum diimplementasikan.
+
+## Phase 10A · Kontrak A1 · S09
+
+Snapshot v1 mempertahankan sessionId dan seq. state.activity opsional memuat kind (idle atau serving), startedAtMs waktu simulasi dan durationMs null untuk durasi terbuka. Klien menerima Beta 4 tanpa atribut itu. Contoh di tests/contract.test.ts.
+
+POST /api/display memakai JSON DisplayReport (packages/game-sdk/index.ts) dari origin lokal yang sama tiap 2 detik, tanpa token atau identitas penonton. ID layar sementara per dokumen. Balasan 204 jika diterima dan 409 bila sesi lama. Batasi ukuran, laju dan jumlah entri terpisah dari kontrol operator. Jangan ubah state game atau /ws. POST /api/operator tetap memerlukan token, menambah sessionId dan displays berupa DisplayHealth[] per sesi. Pada layar aktif, 8 detik tanpa laporan berarti stale, laporan berlanjut tanpa kemajuan frame berarti stalled setelah 8 detik. waiting menunggu bukti kemajuan. hidden dan disconnected dilaporkan terpisah. Nilai waktu adalah pilihan diagnosis lokal. Pratinjau dan game mandiri dibedakan. Data ini tidak memverifikasi OBS atau kelayakan siaran.

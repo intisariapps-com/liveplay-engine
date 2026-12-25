@@ -33,3 +33,26 @@ export interface SessionSnapshot<T> {
   status: SessionStatus
   state: T | null
 }
+
+export type DisplayReport = {
+  sessionId:string
+  displayId:string
+  kind:'game'|'preview'
+  frames:number
+  hidden:boolean
+  connected:boolean
+}
+export type DisplayHealth = Pick<DisplayReport,'displayId'|'kind'> & {
+  status:'healthy'|'waiting'|'hidden'|'stalled'|'disconnected'|'stale'
+  ageMs:number
+}
+export const reportIntervalMs=2000
+export const staleAfterMs=8000
+export function isDisplayReport(value:unknown):value is DisplayReport {
+  if(!value || typeof value!=='object' || Array.isArray(value)) return false
+  const r=value as Partial<DisplayReport>
+  const id=(s:unknown)=>typeof s==='string' && /^[A-Za-z0-9_-]{1,64}$/.test(s)
+  return Object.keys(r).length===6 && id(r.sessionId) && id(r.displayId) &&
+    (r.kind==='game'||r.kind==='preview') && typeof r.frames==='number' &&
+    Number.isSafeInteger(r.frames) && r.frames>=0 && typeof r.hidden==='boolean' && typeof r.connected==='boolean'
+}

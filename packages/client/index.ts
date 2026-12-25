@@ -2,6 +2,7 @@ import type {Mix,Scene} from '../../games/warung-bakso/ambience.ts'
 import type {SessionSnapshot} from '../game-sdk/index.ts'
 
 export type State = {
+  activity?:{kind:"idle"|"serving",startedAtMs:number,durationMs:number|null}
   ambience?:Mix & {scene:Scene}
   quality?:string
   customers: {source:string,id:string,username:string,phase:string,seat:number|null}[]
@@ -45,4 +46,8 @@ export function subscribe(onSnapshot:(s:Snapshot)=>void, onConnected:(online:boo
     window.clearTimeout(retry)
     socket.close()
   }
+}
+
+export function activityOf(snapshot:Snapshot){
+  return snapshot.state?.activity?.kind ?? 'idle'
 }
