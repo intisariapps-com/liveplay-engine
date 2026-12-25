@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Mockup UI/UX S13 · Warung Bakso Nusantara (9:16)</title>
+  <style>
+    :root{color-scheme:dark}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100dvh;background:#0b1f1c;color:#e2f8f5;font-family:system-ui,-apple-system,sans-serif;display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:center;padding:20px}
+    .controls{width:320px;background:#112e2a;border:1px solid #285e56;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
+    .controls h1{margin:0;font-size:16px;color:#ffe899}
+    .controls p{margin:0;font-size:13px;line-height:1.45;color:#b7dcd6}
+    .group{display:flex;flex-direction:column;gap:6px}
+    .group label{font-size:12px;font-weight:700;color:#9fd4cc;text-transform:uppercase;letter-spacing:.04em}
+    .btns{display:flex;flex-wrap:wrap;gap:6px}
+    button{cursor:pointer;border:1px solid #2f6c63;background:#173d38;color:#e2f8f5;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:700}
+    button.active{background:#ffe899;color:#134a43;border-color:#ffe899}
+    .legend{font-size:12px;line-height:1.5;background:#0c2320;padding:10px;border-radius:8px;border:1px solid #214e47}
+    .stage-wrap{display:grid;place-items:center}
+    #stage{width:min(92vw,420px);aspect-ratio:9/16;position:relative;overflow:hidden;container-type:inline-size;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.55);background:linear-gradient(#7edbfb,#fef3ae 18%,#98bf53 32%,#e8c897 33%,#e8c897 100%);transition:width .2s ease}
+    #stage.mini{width:270px}
+    /* Simulasi posisi elemen 3D setelah kamera sedikit dinaikkan */
+    .sim-board{position:absolute;top:7%;left:50%;transform:translateX(-50%);width:54%;padding:2cqw 2cqw;background:#9f2d20;border:.6cqw solid #ffe899;border-radius:2cqw;text-align:center;box-shadow:0 1cqw #5a1a12}
+    .sim-board b{display:block;font-size:4.2cqw;color:#fff8da;letter-spacing:.06em}
+    .sim-board span{display:block;font-size:2.4cqw;color:#ffdd71;font-weight:800;letter-spacing:.28em}
+    .sim-awning{position:absolute;top:16%;left:14%;width:72%;height:4.5%;background:repeating-linear-gradient(90deg,#c93424 0 8%,#fff8e8 8% 16%);border-radius:0 0 2cqw 2cqw;box-shadow:0 .8cqw rgba(0,0,0,.15)}
+    .sim-chef{position:absolute;top:21%;left:50%;transform:translateX(-50%);width:14%;aspect-ratio:1;border-radius:50%;background:#f5cba7;border:.6cqw solid #6e3222;display:grid;place-items:center;font-size:2.4cqw;font-weight:900;color:#6e3222}
+    .sim-counter{position:absolute;top:28%;left:14%;width:72%;height:5%;background:#b97745;border-bottom:1.2cqw solid #156058;border-radius:1cqw}
+    .sim-tables{position:absolute;top:36%;left:12%;width:76%;height:26%;display:grid;grid-template-columns:1fr 1fr;gap:14% 24%;place-items:center}
+    .sim-table{width:62%;aspect-ratio:1;border-radius:50%;background:#b26a36;border:.6cqw solid #6e3222;position:relative;display:grid;place-items:center;font-size:2.3cqw;font-weight:800;color:#fffbe8}
+    .sim-queue{position:absolute;top:37%;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:1.5cqw;align-items:center}
+    .sim-pill{background:#fffbe8;color:#6e3222;box-shadow:0 .4cqw #6e3222;border-radius:100px;padding:.35cqw 1.8cqw;font-size:2.5cqw;font-weight:850;white-space:nowrap}
+    .sim-pill.npc{background:#eef2f6;color:#334155;border:.3cqw dashed #64748b;box-shadow:0 .4cqw #475569}
+
+    /* HUD S13 baru: 2 papan berdampingan + CTA di atas zona aman TikTok */
+    .boards{position:absolute;bottom:25.2%;left:50%;transform:translateX(-50%);width:90%;display:grid;grid-template-columns:1fr 1fr;gap:2.2cqw}
+    .card{border-radius:2.4cqw;padding:1.6cqw 2cqw;box-shadow:0 .7cqw rgba(0,0,0,.35);border:.45cqw solid #ffe899;min-height:19cqw;display:flex;flex-direction:column;gap:.8cqw}
+    .card.queue{background:#134a43;color:#fffbe8}
+    .card.rank{background:#fff9e6;color:#4a2218;border-color:#b26a36}
+    .card h2{margin:0;font-size:2.5cqw;text-align:center;letter-spacing:.05em;padding-bottom:.6cqw;border-bottom:.3cqw solid currentColor;opacity:.92}
+    .card-body{font-size:2.35cqw;line-height:1.35;font-weight:750;display:flex;flex-direction:column;gap:.45cqw}
+    .card.queue .card-body{justify-content:center;align-items:center;text-align:center;flex:1}
+    .rank-row{display:flex;justify-content:space-between;gap:1cqw;white-space:nowrap}
+    .rank-name{overflow:hidden;text-overflow:ellipsis}
+
+    #call{position:absolute;bottom:19%;left:50%;transform:translateX(-50%);padding:1.1cqw 3.2cqw;color:#fff5c7;border:.5cqw solid #ffe899;box-shadow:0 .75cqw #5a291e;background:#134a43;border-radius:100px;font-size:3.3cqw;font-weight:850;white-space:nowrap;max-width:88%;overflow:hidden;text-overflow:ellipsis}
+    #call b{color:#ffca46;font-weight:950}
+    #call.warn{background:#92400e;border-color:#fde68a;box-shadow:0 .75cqw #451a03}
+
+    .alert{position:absolute;top:33.2%;left:50%;transform:translateX(-50%);border-radius:100px;padding:.5cqw 2.4cqw;font-size:2.6cqw;font-weight:850;white-space:nowrap;max-width:88%;overflow:hidden;text-overflow:ellipsis;display:none}
+    .alert.show{display:block}
+    .alert.spilled{background:#fee2e2;color:#991b1b;box-shadow:0 .45cqw #991b1b}
+    .alert.remind{background:#fef3c7;color:#78350f;border:.35cqw solid #f59e0b;box-shadow:0 .45cqw #78350f}
+    .thanks{position:absolute;bottom:39.5%;left:50%;transform:translateX(-50%);background:#0f3a34;color:#fef3c7;border:.4cqw solid #facc15;box-shadow:0 .5cqw #092622;border-radius:100px;padding:.6cqw 2.6cqw;font-size:2.8cqw;font-weight:850;white-space:nowrap;max-width:88%;overflow:hidden;text-overflow:ellipsis;display:none}
+    .thanks.show{display:block}
+
+    /* Simulasi zona TikTok LIVE (0-5% atas & 82-100% bawah) */
+    .tt-zone{position:absolute;left:0;right:0;pointer-events:none;display:none}
+    .tt-zone.show{display:flex}
+    .tt-top{top:0;height:5.5%;background:rgba(239,68,68,.24);border-bottom:1.5px dashed #fca5a5;align-items:center;justify-content:space-between;padding:0 3cqw;font-size:2.2cqw;font-weight:700;color:#fecaca}
+    .tt-bottom{bottom:0;height:18%;background:rgba(239,68,68,.26);border-top:1.5px dashed #fca5a5;flex-direction:column;justify-content:flex-end;padding:2cqw 3cqw;font-size:2.3cqw;font-weight:700;color:#fecaca;gap:1cqw}
+    .tt-chat{opacity:.85;font-weight:600}
+  </style>
+</head>
+<body>
+  <aside class="controls">
+    <h1>Mockup S13 · Warung Bakso</h1>
+    <p>Pratinjau tata letak 2 papan berdampingan (<code>BERIKUTNYA</code> &amp; <code>PORSI TERBANYAK</code>) tanpa menyentuh papan nama, kepala koki, maupun zona chat TikTok LIVE.</p>
+    <div class="group">
+      <label>Skenario Sesi</label>
+      <div class="btns" id="scene-btns">
+        <button data-scene="empty" class="active">Kosong</button>
+        <button data-scene="busy">Antrean Ramai</button>
+        <button data-scene="alert">Tumpah + Teguran</button>
+        <button data-scene="thanks">Ucapan Gift</button>
+        <button data-scene="paused">Jeda / Putus</button>
+      </div>
+    </div>
+    <div class="group">
+      <label>Ukuran Pratinjau</label>
+      <div class="btns" id="size-btns">
+        <button data-size="full" class="active">9:16 Penuh</button>
+        <button data-size="mini">270 × 480 (Dashboard)</button>
+      </div>
+    </div>
+    <div class="group">
+      <label>Overlay Zona TikTok LIVE</label>
+      <div class="btns">
+        <button id="toggle-tt" class="active">Zona TikTok: Aktif</button>
+      </div>
+    </div>
+    <div class="legend">
+      <strong>Zona aman yang diuji:</strong><br/>
+      • <code>0%–5.5%</code>: Notch / host pill<br/>
+      • <code>7%–33%</code>: Papan nama &amp; koki<br/>
+      • <code>33%–62%</code>: 4 meja &amp; antrean<br/>
+      • <code>bottom 25.2%</code>: 2 Papan S13<br/>
+      • <code>bottom 19%</code>: CTA <code>#call</code><br/>
+      • <code>bottom 0%–18%</code>: Chat &amp; tombol TikTok
+    </div>
+  </aside>
+
+  <main class="stage-wrap">
+    <section id="stage">
+      <div class="sim-board"><b>WARUNG BAKSO</b><span>NUSANTARA</span></div>
+      <div class="sim-awning"></div>
+      <div class="sim-chef">KOKI</div>
+      <div class="sim-counter"></div>
+      <div class="sim-tables" id="sim-tables">
+        <div class="sim-table">Meja 1</div>
+        <div class="sim-table">Meja 2</div>
+        <div class="sim-table">Meja 3</div>
+        <div class="sim-table">Meja 4</div>
+      </div>
+      <div class="sim-queue" id="sim-queue"></div>
+
+      <div class="alert spilled" id="alert-spilled">Meja penuh mangkuk! Ketik BERSIH!</div>
+      <div class="alert remind" id="alert-remind">Hanad719, yuk selesaikan baksonya. Teman-teman sudah antre!</div>
+      <div class="thanks" id="thanks-banner">Terima kasih Bima atas 3x Rose!</div>
+
+      <div class="boards">
+        <div class="card queue">
+          <h2>BERIKUTNYA</h2>
+          <div class="card-body" id="queue-body"></div>
+        </div>
+        <div class="card rank">
+          <h2>PORSI TERBANYAK</h2>
+          <div class="card-body" id="rank-body"></div>
+        </div>
+      </div>
+
+      <div id="call">Ketik <b>BAKSO</b> untuk main!</div>
+
+      <div class="tt-zone tt-top show"><span>● Host LIVE</span><span>120 Penonton</span></div>
+      <div class="tt-zone tt-bottom show">
+        <div class="tt-chat">💬 Siti: bakso bang!</div>
+        <div class="tt-chat">💬 Budi: keluar</div>
+        <div>[ Kolom Komentar &amp; Tombol Gift / Share TikTok LIVE (0%–18%) ]</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const stage = document.getElementById('stage')
+    const queueBody = document.getElementById('queue-body')
+    const rankBody = document.getElementById('rank-body')
+    const simQueue = document.getElementById('sim-queue')
+    const callEl = document.getElementById('call')
+    const alertSpilled = document.getElementById('alert-spilled')
+    const alertRemind = document.getElementById('alert-remind')
+    const thanksBanner = document.getElementById('thanks-banner')
+
+    const SCENES = {
+      empty: {
+        queueHtml: '<div>Belum ada antrean.<br/>Pesan langsung masuk!</div>',
+        ranks: [],
+        pills: [{text: 'Tamu Warung', npc: true}],
+        callHtml: 'Ketik <b>BAKSO</b> untuk main!',
+        warn: false
+      },
+      busy: {
+        queueHtml: '<div>1. Ayuf4ea<br/>2. Bimaf4ea<br/>3. Cacaf4ea<br/><b>+9 menunggu</b></div>',
+        ranks: [['1. siti', '65 porsi'], ['2. liaa', '36 porsi'], ['3. velli', '23 porsi'], ['4. nopalkanapi', '16 porsi'], ['5. Putri', '6 porsi']],
+        pills: [{text: 'Ayuf4ea'}, {text: 'Bimaf4ea'}, {text: 'Cacaf4ea'}],
+        callHtml: 'Ketik <b>BAKSO</b> untuk main!',
+        warn: false
+      },
+      alert: {
+        queueHtml: '<div>1. Ekaf4ea<br/>2. Fanif4ea<br/><b>+4 menunggu</b></div>',
+        ranks: [['1. Hanad719', '12 porsi'], ['2. Gilang', '9 porsi'], ['3. Joko', '5 porsi']],
+        pills: [{text: 'Ekaf4ea'}, {text: 'Fanif4ea'}],
+        callHtml: 'Ketik <b>BAKSO</b> untuk main!',
+        warn: false,
+        remind: true
+      },
+      thanks: {
+        queueHtml: '<div>1. Bima<br/>2. Caca</div>',
+        ranks: [['1. Bima', '15 porsi'], ['2. Ayu', '11 porsi'], ['3. Caca', '7 porsi']],
+        pills: [{text: 'Bima'}],
+        callHtml: 'Ketik <b>BAKSO</b> untuk main!',
+        warn: false,
+        thanks: true
+      },
+      paused: {
+        queueHtml: '<div>Sesi sedang dijeda.<br/>2 pesanan menunggu.</div>',
+        ranks: [['1. siti', '65 porsi'], ['2. liaa', '36 porsi'], ['3. velli', '23 porsi']],
+        pills: [{text: 'Ayuf4ea'}, {text: 'Bimaf4ea'}],
+        callHtml: 'Sesi dijeda',
+        warn: true
+      }
+    }
+
+    function render(key) {
+      const s = SCENES[key]
+      queueBody.innerHTML = s.queueHtml
+      rankBody.innerHTML = s.ranks.length
+        ? s.ranks.map(([n, p]) => `<div class="rank-row"><span class="rank-name">${n}</span><span>${p}</span></div>`).join('')
+        : '<div style="text-align:center;margin:auto">Belum ada porsi selesai</div>'
+      simQueue.innerHTML = s.pills.map(p => `<div class="sim-pill${p.npc ? ' npc' : ''}">${p.text}</div>`).join('')
+      callEl.innerHTML = s.callHtml
+      callEl.classList.toggle('warn', Boolean(s.warn))
+      alertSpilled.classList.toggle('show', Boolean(s.spilled))
+      alertRemind.classList.toggle('show', Boolean(s.remind))
+      thanksBanner.classList.toggle('show', Boolean(s.thanks))
+    }
+
+    document.getElementById('scene-btns').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-scene]')
+      if (!btn) return
+      for (const b of document.querySelectorAll('#scene-btns button')) b.classList.remove('active')
+      btn.classList.add('active')
+      render(btn.dataset.scene)
+    })
+
+    document.getElementById('size-btns').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-size]')
+      if (!btn) return
+      for (const b of document.querySelectorAll('#size-btns button')) b.classList.remove('active')
+      btn.classList.add('active')
+      stage.classList.toggle('mini', btn.dataset.size === 'mini')
+    })
+
+    document.getElementById('toggle-tt').addEventListener('click', e => {
+      const btn = e.currentTarget
+      const next = !btn.classList.contains('active')
+      btn.classList.toggle('active', next)
+      btn.textContent = `Zona TikTok: ${next ? 'Aktif' : 'Mati'}`
+      for (const el of document.querySelectorAll('.tt-zone')) el.classList.toggle('show', next)
+    })
+
+    render('empty')
+  </script>
+</body>
+</html>
