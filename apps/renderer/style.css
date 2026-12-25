@@ -4,6 +4,9 @@ body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;f
 #score,#call,.label{position:absolute;max-width:87%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;border-radius:100px;font-weight:850}
 #score,#call{left:50%;transform:translateX(-50%);padding:1.3cqw 3.4cqw;color:#fff5c7;border:.55cqw solid #ffe899;box-shadow:0 .83cqw #5a291e;background:#134a43}
 #score{top:3.5%;text-align:center;font-size:3cqw}
+#menu-badge{position:absolute;top:8.2%;left:50%;transform:translateX(-50%);padding:.45cqw 2.4cqw;border-radius:100px;background:rgba(19,74,67,.92);color:#fef3c7;border:.3cqw solid #ffe899;font-size:2.4cqw;font-weight:800;white-space:nowrap;max-width:85%;overflow:hidden;text-overflow:ellipsis}
+#menu-badge.warn{background:rgba(146,64,14,.95);color:#fef3c7;border-color:#fde68a}
+#queue-status{position:absolute;bottom:14.2%;left:50%;transform:translateX(-50%);padding:.5cqw 2.6cqw;border-radius:100px;background:rgba(15,58,52,.9);color:#e2f8f5;border:.3cqw solid rgba(255,232,153,.75);font-size:2.6cqw;font-weight:800;white-space:nowrap;max-width:86%;overflow:hidden;text-overflow:ellipsis}
 #call{bottom:19%;font-size:3.6cqw}
 #call b{color:#ffca46;letter-spacing:.14cqw;font-weight:950}
 .label{background:#fffbe8;color:#6e3222;box-shadow:0 .5cqw #6e3222;transform:translate(-50%,-50%);padding:.37cqw 2cqw;font-size:3cqw;max-width:25%}

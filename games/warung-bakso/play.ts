@@ -9,13 +9,13 @@ import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 type Phase = 'SPAWN'|'WALK_TO_QUEUE'|'WAITING'|'ORDERING'|'RECEIVING'|'WALK_TO_SEAT'|'EATING'|'LEAVING'
 type Customer = {id:string, source:string, username:string, seat:number|null, phase:Phase, remaining:number, npc?:boolean}
 type Score = {id:string, username:string, points:number}
-type TableState = {bowls:number, spilled:boolean, spilledMs:number}
+type TableState = {bowls:number, spilled:boolean}
 type Restaurant = {
   chef:ChefSnapshot
   activity:{kind:'idle'|'serving',startedAtMs:number,durationMs:null}
   ambience:Mix & {scene:Scene}
   quality:string
-  tables: Omit<TableState,'spilledMs'>[]
+  tables: TableState[]
   customers: Omit<Customer,'remaining'>[]
   scores: Score[]
   effects: {lamp:number,steam:number,rain:number,flower?:number,coffee?:number,party?:number}
@@ -35,7 +35,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   let nextSeat=0
   const nextOrder=new Map<string,number>()
   const customers:Customer[]=[]
-  const tables:TableState[]=[0,1,2,3].map(()=>({bowls:0,spilled:false,spilledMs:0}))
+  const tables:TableState[]=[0,1,2,3].map(()=>({bowls:0,spilled:false}))
+  let autoCleanMs=0
   const scores = new Map<string,Score>()
   const effects = {lamp:0,steam:0,rain:0,flower:0,coffee:0,party:0}
   let thanks: Restaurant['thanks']
@@ -52,7 +53,6 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       if(seat!==null && tables[seat]){
         tables[seat].bowls=0
         tables[seat].spilled=false
-        tables[seat].spilledMs=0
       }
     }) || sceneAt(clock-ms,mix.mode)!==sceneAt(clock,mix.mode)
     if(likeCooldown>0) likeCooldown=Math.max(0,likeCooldown-ms)
@@ -74,8 +74,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         case 'WALK_TO_QUEUE': advance(c,'WAITING',0); break
         case 'ORDERING': advance(c,'RECEIVING',1000); break
         case 'RECEIVING': {
-          if(tables.some(t=>t.spilled) || chef.snapshot().phase==='inspect') continue
-          const free=[0,1,2,3].filter(i=>!tables[i].spilled && !customers.some(p=>p.seat===i))
+          const chefSnap=chef.snapshot()
+          if(chefSnap.phase==='inspect') continue
+          const cleaningSeat=chefSnap.phase==='clean' && chefSnap.targetSeat!==undefined ? chefSnap.targetSeat : -1
+          const free=[0,1,2,3].filter(i=>!tables[i].spilled && i!==cleaningSeat && !customers.some(p=>p.seat===i))
           if(!free.length) continue
           const minBowls=Math.min(...free.map(i=>tables[i].bowls))
           const best=free.filter(i=>tables[i].bowls===minBowls)
@@ -95,7 +97,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(maxBowls>0 && c.seat!==null){
             const t=tables[c.seat]
             t.bowls+=1
-            if(t.bowls>=maxBowls){t.spilled=true;t.spilledMs=0}
+            if(t.bowls>=maxBowls){t.spilled=true}
           }
           c.seat=null
           advance(c,'LEAVING',2000)
@@ -116,32 +118,51 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     if(maxNpc>0){
       const realCount=customers.filter(c=>!c.npc).length
       const npcCount=customers.length-realCount
-      const busyWithReal=realCount>=3 || tables.some(t=>t.spilled)
+      const busyWithReal=realCount>=3 || [0,1,2,3].every(i=>tables[i].spilled || customers.some(p=>p.seat===i))
       const guest=npc.tick(ms,busyWithReal,npcCount,maxNpc)
       if(guest){customers.push(guest);changed=true}
     }
     const autoSec=activePreset.autoCleanSec??0
     if(autoSec>0 && chef.snapshot().phase==='idle'){
-      const dirty=tables.findIndex(t=>t.spilled)
+      const dirty=dirtyTable()
       if(dirty>=0){
-        tables[dirty].spilledMs+=ms
-        if(tables[dirty].spilledMs>=autoSec*1000 && chef.start('clean',dirty)) changed=true
+        autoCleanMs+=ms
+        if(autoCleanMs>=autoSec*1000 && chef.start('clean',dirty)){
+          autoCleanMs=0
+          changed=true
+        }
+      } else {
+        autoCleanMs=0
       }
+    } else {
+      autoCleanMs=0
     }
     return changed
   }
   function dirtyTable(){
-    const spilled=tables.findIndex(t=>t.spilled)
-    if(spilled>=0) return spilled
-    let best=-1,max=0
-    tables.forEach((t,i)=>{if(t.bowls>max){max=t.bowls;best=i}})
+    let best=-1
+    let bestSpilled=false
+    let bestBowls=0
+    for(let i=0;i<tables.length;i++){
+      if(customers.some(c=>c.seat===i)) continue
+      const t=tables[i]
+      if(!t.spilled && t.bowls<=0) continue
+      if(best<0 || (t.spilled && !bestSpilled) || (t.spilled===bestSpilled && t.bowls>bestBowls)){
+        best=i
+        bestSpilled=t.spilled
+        bestBowls=t.bowls
+      }
+    }
     return best
   }
   return {
     hostAction(action:'cook'|'clean'){
       if(action==='clean'){
         const dirty=dirtyTable()
-        return chef.start('clean',dirty>=0?dirty:undefined)
+        if(dirty<0) return false
+        const started=chef.start('clean',dirty)
+        if(started) autoCleanMs=0
+        return started
       }
       return chef.start(action)
     },
@@ -152,7 +173,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         case 'COMMENT':
           if(/^bersih$/i.test(e.data.message.trim())){
             const dirty=dirtyTable()
-            return (dirty>=0?chef.start('clean',dirty):chef.start('inspect'))?'accepted':'ignored'
+            if(dirty<0) return 'ignored'
+            const started=chef.start('clean',dirty)
+            if(started) autoCleanMs=0
+            return started?'accepted':'ignored'
           }
           if(!isBaksoOrder(e.data.message)) { explain?.('other'); return 'ignored' }
           if(customers.some(p=>p.id===e.user.id)) return 'active'
@@ -205,7 +229,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           ...(value.tts!==undefined?{tts:value.tts}:{})
         }
         if(!activePreset.cooldown) nextOrder.clear()
-        if(!activePreset.maxBowls) for(const t of tables){t.bowls=0;t.spilled=false;t.spilledMs=0}
+        if(!activePreset.maxBowls) for(const t of tables){t.bowls=0;t.spilled=false}
+        if(!activePreset.autoCleanSec || !activePreset.maxBowls) autoCleanMs=0
         return true
       }
       return false

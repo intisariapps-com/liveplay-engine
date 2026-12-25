@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {calmVolume} from '../apps/renderer/ambience.ts'
 import {playback} from '../apps/renderer/ambience.ts'
 import type {Scene} from '../games/warung-bakso/ambience.ts'
 
@@ -51,11 +52,11 @@ test('B3 perubahan volume tidak memanggil play ulang saat memuat atau memutar',a
   assert.equal(track.calls.length,1)
   track.calls[0].resolve()
   await finish()
-  assert.equal(track.volume,.6)
+  assert.equal(track.volume,calmVolume('warung',60))
   set('warung',45)
   await finish()
   assert.equal(track.calls.length,1)
-  assert.equal(track.volume,.45)
+  assert.equal(track.volume,calmVolume('warung',45))
   set('warung',0)
   assert.ok(track.paused)
 })
@@ -75,7 +76,7 @@ test('B3 play terlambat tidak membunyikan ulang sesi terputus atau mematikan ses
   await finish()
   assert.equal(stage.dataset.playing,'angin')
   assert.equal(track.paused,false)
-  assert.equal(track.volume,.3)
+  assert.equal(track.volume,calmVolume('angin',30))
 })
 
 test('B3 hanya penolakan terbaru menawarkan tombol dan klik ganda tidak menggandakan play',async()=>{
@@ -95,7 +96,7 @@ test('B3 hanya penolakan terbaru menawarkan tombol dan klik ganda tidak menggand
   assert.equal(rain.calls.length,2)
   rain.calls[1].resolve()
   await finish()
-  assert.equal(rain.volume,.7)
+  assert.equal(rain.volume,calmVolume('hujan',70))
 })
 
 test('B3 pratinjau tidak membuat elemen audio',()=>{

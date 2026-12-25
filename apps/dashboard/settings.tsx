@@ -137,17 +137,19 @@ export function Settings({operator,disabled,liveDisabled,apply,applyLive}:{
       notifyLive(rules ? await applyLive(rules) : 'Periksa jeda pesanan.')
     }}>
       <fieldset disabled={liveDisabled}>
-        <label>Jeda pesanan (detik)
-          <input name="cooldown" type="number" required min="0" max="120" defaultValue={preset.cooldown}/>
-        </label>
-        <label>Tamu NPC (0 = mati, maks 15)
-          <input name="npcCount" type="number" required min="0" max="15" defaultValue={preset.npcCount??(preset.npc?1:0)}/>
-        </label>
-        <label>Tinggi mangkuk (0 = mati)
-          <input name="maxBowls" type="number" required min="0" max="15" defaultValue={preset.maxBowls??0}/>
-        </label>
-        <label>Auto-bersih (detik)
-          <input name="autoCleanSec" type="number" required min="0" max="60" defaultValue={preset.autoCleanSec??15}/>
+        <label>Bersih otomatis
+          <select name="autoCleanMode" defaultValue={(preset.maxBowls??3)>0&&(preset.autoCleanSec??5)>0?'on':'off'} onChange={e=>{
+            const form=e.currentTarget.form
+            if(!form) return
+            const on=e.currentTarget.value==='on'
+            const bowls=form.elements.namedItem('maxBowls') as HTMLInputElement|null
+            const sec=form.elements.namedItem('autoCleanSec') as HTMLInputElement|null
+            if(bowls) bowls.value=on?'3':'0'
+            if(sec) sec.value=on?'5':'0'
+          }}>
+            <option value="on">Aktif</option>
+            <option value="off">Mati</option>
+          </select>
         </label>
         <label>Suara ucapan (TTS)
           <select name="tts" defaultValue={preset.tts?'on':'off'}>
@@ -155,6 +157,21 @@ export function Settings({operator,disabled,liveDisabled,apply,applyLive}:{
             <option value="on">Aktif</option>
           </select>
         </label>
+        <details>
+          <summary>Pengaturan lanjutan</summary>
+          <label>Jeda pesanan (detik)
+            <input name="cooldown" type="number" required min="0" max="120" defaultValue={preset.cooldown}/>
+          </label>
+          <label>Tamu NPC (0 = mati, maks 15)
+            <input name="npcCount" type="number" required min="0" max="15" defaultValue={preset.npcCount??(preset.npc?1:0)}/>
+          </label>
+          <label>Tinggi mangkuk (0 = mati)
+            <input name="maxBowls" type="number" required min="0" max="15" defaultValue={preset.maxBowls??3}/>
+          </label>
+          <label>Auto-bersih (detik)
+            <input name="autoCleanSec" type="number" required min="0" max="60" defaultValue={preset.autoCleanSec??5}/>
+          </label>
+        </details>
         <button className="send">Simpan aturan langsung</button>
       </fieldset>
       <span role="status">{liveInfo}</span>

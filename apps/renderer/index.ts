@@ -11,6 +11,7 @@ import {chefStation,type ChefState} from './chef.ts'
 import {createTableStacks} from './tables.ts'
 import {giftEffects3d} from './gifts3d.ts'
 import {createTts} from './tts.ts'
+import {createHud} from './hud.ts'
 import {actor,market,meal,flowers} from './art.ts'
 import {position,tables} from './layout.ts'
 import './style.css'
@@ -19,6 +20,7 @@ const stage=document.getElementById('root')!
 stage.innerHTML=`<div id="score"></div><div id="call">${callToAction}</div>`
 const sound=playback(stage)
 const tts=createTts(window.top!==window.self)
+const hud=createHud(stage)
 const score=document.getElementById('score')!
 score.textContent="★   WARUNG NUSANTARA   ★"
 const scene=new T.Scene()
@@ -160,6 +162,7 @@ function refresh(s:Snapshot){
   giftFx.update(state?.effects)
   giftFx.syncThanks(state?.thanks)
   tts.update(running && online, !!state?.tts, state?.thanks)
+  hud.update(s, online)
   sceneName=state?.ambience?.scene??'warung'
   const lampOn=!!state?.effects.lamp || weatherTarget(sceneName).nightLamp
   light.color.set(lampOn?0xffffcf:0xe78033)
@@ -240,7 +243,7 @@ window.addEventListener('pagehide',e=>{
   stop()
   screen.setAnimationLoop(null)
   observer.disconnect()
-  const assets:{dispose():void}[]=[rain,board.material.map!,giftFx,tts]
+  const assets:{dispose():void}[]=[rain,board.material.map!,giftFx,tts,weather,hud]
   for(const object of [scene,shoe,shade,tableStacks.baseBowl,...costumes]){
     object.traverse(node=>{
       if(node instanceof T.Mesh) assets.push(node.geometry,node.material)

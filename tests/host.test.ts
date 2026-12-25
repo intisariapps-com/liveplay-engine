@@ -36,7 +36,7 @@ test('C2 REST operator memerlukan akses, sesi tepat dan aksi valid',async t=>{
   const post=(path:string,body:unknown,privateAccess=true)=>fetch(origin+'/api/'+path,{
     method:'POST',headers:{origin,'content-type':'application/json',authorization:privateAccess?'Bearer test':''},body:JSON.stringify(body)})
   const {sessionId}=await (await post('operator',{})).json() as {sessionId:string}
-  const action={sessionId,action:'clean',requestId:'job1'}
+  const action={sessionId,action:'cook',requestId:'job1'}
   assert.equal((await post('host',action,false)).status,401)
   assert.equal((await post('host',action)).status,409)
   assert.equal((await post('session/start',{})).status,200)

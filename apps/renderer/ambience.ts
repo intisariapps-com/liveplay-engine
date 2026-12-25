@@ -4,31 +4,100 @@ type Sound=Mix & {scene:Scene}
 type Clip='warung'|'angin'|'hujan'
 const clipFor:Record<Scene,Clip>={pagi:'warung',warung:'warung',angin:'angin',malam:'angin',hujan:'hujan',petir:'hujan'}
 
+export const DUCK_FACTOR=0.35
+export const THUNDER_MULTIPLIER=0.35
+export const THUNDER_MAX_GAIN=0.25
+
+const SCENE_GAIN:Record<Scene,number>={
+  pagi:0.6,
+  warung:0.65,
+  angin:0.8,
+  malam:0.7,
+  hujan:0.55,
+  petir:0.55
+}
+
+export function clipGain(scene:Scene):number {
+  return SCENE_GAIN[scene]
+}
+
+export function calmVolume(scene:Scene,volumePercent:number,ducking=false):number {
+  if(!Number.isFinite(volumePercent) || volumePercent<=0) return 0
+  const clamped=Math.min(100,volumePercent)
+  const base=(clamped/100)*clipGain(scene)
+  return ducking ? base*DUCK_FACTOR : base
+}
+
+export function thunderGain(volumeRatio:number,ducking=false):number {
+  if(!Number.isFinite(volumeRatio) || volumeRatio<=0) return 0
+  const clamped=Math.min(1,volumeRatio)
+  const peak=Math.min(THUNDER_MAX_GAIN,clamped*THUNDER_MULTIPLIER)
+  return ducking ? peak*DUCK_FACTOR : peak
+}
+
+export type PlaybackDeps={
+  isPreview?:boolean
+  createAudio?:(src:string)=>HTMLAudioElement
+  createButton?:()=>HTMLButtonElement
+  createAudioContext?:()=>AudioContext|undefined
+  raf?:(cb:(now:number)=>void)=>number
+  cancelRaf?:(id:number)=>void
+  now?:()=>number
+  isSpeaking?:()=>boolean
+  onPageHide?:(handler:()=>void)=>void
+}
+
 // Playback only. Clips are bundled locally and no media is requested by the dashboard iframe.
-export function playback(stage:HTMLElement) {
-  if(window.top!==window.self) {
+export function playback(stage:HTMLElement,deps?:PlaybackDeps) {
+  const isPreview=deps?.isPreview ?? (window.top!==window.self)
+  if(isPreview) {
     stage.dataset.playing='preview'
-    return Object.assign((_sound?:Sound)=>{},{thunder(){}})
+    return Object.assign((_sound?:Sound)=>{},{thunder(){},setDucking(_active:boolean){}})
   }
-  const button=document.createElement('button')
+  const createButton=deps?.createButton ?? (()=>document.createElement('button'))
+  const createAudio=deps?.createAudio ?? ((src:string)=>new Audio(src))
+  const raf=deps?.raf ?? ((cb:(now:number)=>void)=>requestAnimationFrame(cb))
+  const cancelRaf=deps?.cancelRaf ?? ((id:number)=>cancelAnimationFrame(id))
+  const nowFn=deps?.now ?? (()=>performance.now())
+  const createAudioContext=deps?.createAudioContext ?? (()=>{
+    const AC=window.AudioContext || (window as unknown as {webkitAudioContext?:typeof AudioContext}).webkitAudioContext
+    return AC ? new AC() : undefined
+  })
+  const onPageHide=deps?.onPageHide ?? ((handler:()=>void)=>window.addEventListener('pagehide',handler))
+
+  const button=createButton()
   button.id='enable-sound'
   button.hidden=true
   stage.append(button)
   const tracks=new Map<Clip,HTMLAudioElement>()
   let current:Scene|undefined
   let playing:HTMLAudioElement|undefined
-  let volume=0
+  let volumePercent=0
+  let lastTargetVolume=0
+  let manualDucking=false
   let request=0
   let fade=0
   let ctx:AudioContext|undefined
   stage.dataset.playing='off'
 
+  function isDucking():boolean {
+    if(manualDucking) return true
+    if(deps?.isSpeaking) return deps.isSpeaking()
+    return typeof window!=='undefined' && Boolean(window.speechSynthesis?.speaking)
+  }
+
+  function effectiveVolume(scene=current):number {
+    if(!scene || volumePercent<=0) return 0
+    return calmVolume(scene,volumePercent,isDucking())
+  }
+
   function silence(){
     request++
     current=undefined
     playing=undefined
-    volume=0
-    cancelAnimationFrame(fade)
+    volumePercent=0
+    lastTargetVolume=0
+    cancelRaf(fade)
     button.hidden=true
     stage.dataset.playing='off'
     for(const track of tracks.values()){
@@ -38,30 +107,31 @@ export function playback(stage:HTMLElement) {
   }
 
   function transition(to:HTMLAudioElement){
-    cancelAnimationFrame(fade)
-    const start=performance.now()
+    cancelRaf(fade)
+    const start=nowFn()
+    const targetLevel=effectiveVolume(current)
     const levels=[...tracks.values()].map(track=>({track,from:track.volume}))
     function update(now:number){
       const weight=Math.max(0,Math.min(1,(now-start)/1200))
       for(const {track,from} of levels){
-        const target=track===to ? volume : 0
+        const target=track===to ? targetLevel : 0
         track.volume=from*(1-weight)+target*weight
         if(!target && weight===1) track.pause()
       }
-      if(weight<1) fade=requestAnimationFrame(update)
+      if(weight<1) fade=raf(update)
     }
-    fade=requestAnimationFrame(update)
+    fade=raf(update)
   }
 
   async function play(scene:Scene){
     const id=++request
     const clip=clipFor[scene]
-    cancelAnimationFrame(fade)
+    cancelRaf(fade)
     button.hidden=true
     playing=undefined
     let track=tracks.get(clip)
     if(!track){
-      track=new Audio('/'+clip+'.mp3')
+      track=createAudio('/'+clip+'.mp3')
       track.loop=true
       track.volume=0
       tracks.set(clip,track)
@@ -74,6 +144,7 @@ export function playback(stage:HTMLElement) {
       }
       playing=track
       stage.dataset.playing=scene
+      lastTargetVolume=effectiveVolume(scene)
       transition(track)
     }catch(err){
       if(id!==request) return
@@ -86,45 +157,62 @@ export function playback(stage:HTMLElement) {
   }
 
   function thunder(){
-    if(!current || !volume || !button.hidden) return
+    if(!current || volumePercent<=0 || !button.hidden) return
+    const peak=thunderGain(volumePercent/100,isDucking())
+    if(peak<=0) return
     try{
-      const AC=window.AudioContext || (window as unknown as {webkitAudioContext?:typeof AudioContext}).webkitAudioContext
-      if(!AC) return
-      ctx=ctx??new AC()
+      ctx=ctx??createAudioContext()
+      if(!ctx) return
       if(ctx.state==='suspended') void ctx.resume()
       const len=Math.floor(ctx.sampleRate*1.4)
       const buf=ctx.createBuffer(1,len,ctx.sampleRate)
       const data=buf.getChannelData(0)
-      for(let i=0;i<len;i++) data[i]=(Math.random()*2-1)*Math.exp(-i/(ctx.sampleRate*.45))
+      const attackSamples=Math.max(1,Math.floor(ctx.sampleRate*0.08))
+      for(let i=0;i<len;i++){
+        const attack=Math.min(1,i/attackSamples)
+        const decay=Math.exp(-i/(ctx.sampleRate*0.45))
+        data[i]=(Math.random()*2-1)*attack*decay
+      }
       const src=ctx.createBufferSource()
       src.buffer=buf
       const filter=ctx.createBiquadFilter()
       filter.type='lowpass'
-      filter.frequency.value=160
+      filter.frequency.value=120
       const gain=ctx.createGain()
-      gain.gain.value=Math.min(1,volume*1.1)
+      gain.gain.value=peak
       src.connect(filter).connect(gain).connect(ctx.destination)
       src.start()
     }catch{}
   }
 
+  function setDucking(active:boolean){
+    if(manualDucking===active) return
+    manualDucking=active
+    if(current && playing && volumePercent>0){
+      lastTargetVolume=effectiveVolume(current)
+      transition(playing)
+    }
+  }
+
   button.onclick=()=>{if(!button.hidden && current) void play(current)}
-  window.addEventListener('pagehide',silence)
+  onPageHide(silence)
   const update=(sound?:Sound)=>{
-    if(!sound || sound.mode==='off' || !sound.volume){
-      if(current) silence()
+    if(!sound || sound.mode==='off' || sound.volume<=0){
+      if(current || playing || volumePercent>0) silence()
       return
     }
-    const nextVolume=sound.volume/100
+    const nextTarget=calmVolume(sound.scene,sound.volume,isDucking())
     if(current===sound.scene){
-      if(volume===nextVolume) return
-      volume=nextVolume
+      if(volumePercent===sound.volume && Math.abs(lastTargetVolume-nextTarget)<1e-6) return
+      volumePercent=sound.volume
+      lastTargetVolume=nextTarget
       if(playing) transition(playing)
       return
     }
     current=sound.scene
-    volume=nextVolume
+    volumePercent=sound.volume
+    lastTargetVolume=nextTarget
     void play(current)
   }
-  return Object.assign(update,{thunder})
+  return Object.assign(update,{thunder,setDucking})
 }

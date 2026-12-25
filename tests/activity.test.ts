@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {restaurant} from '../games/warung-bakso/play.ts'
+import {defaults} from '../games/warung-bakso/preset.ts'
 import type {State} from '../packages/client/index.ts'
 
 test('B4 masak dan melayani bersamaan tanpa skor tambahan atau pelanggan tertahan',()=>{
-  const game=restaurant()
+  const game=restaurant({...defaults,autoCleanSec:0})
   const read=():State=>game.snapshot()
   assert.equal(read().chef?.phase,'idle')
   assert.ok(game.hostAction('cook'))
@@ -22,7 +23,7 @@ test('B4 masak dan melayani bersamaan tanpa skor tambahan atau pelanggan tertaha
       assert.equal(read().chef?.batches,1)
       assert.equal(read().scores.length,0)
     }
-    if(i===100) assert.ok(game.hostAction('clean'))
+    if(i===150) assert.ok(game.hostAction('clean'))
   }
   assert.equal(read().chef?.cleanups,1)
   assert.equal(read().chef?.batches,1)

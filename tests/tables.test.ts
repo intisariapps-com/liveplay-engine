@@ -8,8 +8,8 @@ import {buildServer} from '../apps/server/index.ts'
 import {restaurant} from '../games/warung-bakso/play.ts'
 import {defaults} from '../games/warung-bakso/preset.ts'
 
-test('S11 maxBowls=0 bawaan tidak menumpuk mangkuk dan tidak menghentikan antrean', () => {
-  const game = restaurant()
+test('S11 maxBowls=0 tidak menumpuk mangkuk dan tidak menghentikan antrean', () => {
+  const game = restaurant({...defaults, maxBowls: 0})
   assert.equal(game.onEvent({
     id: 'e1', source: 'simulator', timestamp: 1,
     user: {id: 'u1', username: 'Budi'}, type: 'COMMENT', data: {message: 'bakso'}
@@ -20,7 +20,7 @@ test('S11 maxBowls=0 bawaan tidak menumpuk mangkuk dan tidak menghentikan antrea
   assert.ok(snap.tables.every(t => t.bowls === 0 && !t.spilled))
 })
 
-test('S11 mangkuk menumpuk hingga tumpah, menghentikan antrean, lalu dibersihkan via komentar bersih', () => {
+test('S14 mangkuk menumpuk hingga tumpah hanya menutup meja itu, lalu dibersihkan via komentar bersih', () => {
   const game = restaurant({...defaults, maxBowls: 2, autoCleanSec: 0})
   const order = (id: string) => game.onEvent({
     id: 'o-' + id, source: 'simulator', timestamp: 1,
@@ -38,15 +38,13 @@ test('S11 mangkuk menumpuk hingga tumpah, menghentikan antrean, lalu dibersihkan
   assert.ok(dirty >= 0)
   assert.equal(snap.tables[dirty].bowls, 2)
 
-  // Pelanggan 6 masuk antrean, tapi tertahan di RECEIVING karena ada meja tumpah
+  // Pelanggan 6 tetap dapat duduk di meja lain yang belum spilled
   assert.equal(order('u6'), 'accepted')
-  for (let i = 0; i < 100; i++) game.tick?.(100)
+  for (let i = 0; i < 160; i++) game.tick?.(100)
   snap = game.snapshot()
-  const u6 = snap.customers.find(c => c.id === 'u6')!
-  assert.equal(u6.phase, 'RECEIVING')
-  assert.equal(u6.seat, null)
+  assert.equal(snap.scores.find(s => s.id === 'u6')?.points, 1)
 
-  // Komentar 'bersih' memicu koki keluar membersihkan meja berantakan tanpa poin
+  // Komentar 'bersih' memicu koki keluar membersihkan meja paling kotor (spilled) tanpa poin
   assert.equal(game.onEvent({
     id: 'clean-1', source: 'simulator', timestamp: 2,
     user: {id: 'u7', username: 'Sari'}, type: 'COMMENT', data: {message: '  BERSIH '}
@@ -54,10 +52,11 @@ test('S11 mangkuk menumpuk hingga tumpah, menghentikan antrean, lalu dibersihkan
   assert.equal(game.snapshot().chef.phase, 'clean')
   assert.equal(game.snapshot().chef.targetSeat, dirty)
 
-  // Selesaikan pembersihan (4 detik) + pelanggan u6 duduk & makan
-  for (let i = 0; i < 140; i++) game.tick?.(100)
+  // Selesaikan pembersihan (4 detik)
+  for (let i = 0; i < 65; i++) game.tick?.(100)
   snap = game.snapshot()
   assert.equal(snap.tables[dirty].spilled, false)
+  assert.equal(snap.tables[dirty].bowls, 0)
   assert.equal(snap.scores.some(s => s.id === 'u7'), false)
 })
 
@@ -120,51 +119,40 @@ test('S11 POST /api/live menerima maxBowls dan autoCleanSec tanpa reset', async 
   }
 })
 
-test('S11.2 bersih saat ada bowls>0 membersihkan meja bermangkuk, saat kosong memicu inspect dan menahan antrean', () => {
+test('S14 bersih saat semua meja bersih diabaikan tanpa inspect, saat ada bowls>0 membersihkan meja bermangkuk', () => {
   const session = createSession({
     gameId: 'warung-bakso',
     create: () => restaurant({...defaults, maxBowls: 5, autoCleanSec: 0})
   })
   session.start()
 
-  // Meja bersih semua -> komentar bersih memicu inspect, antrean ditahan, spam ditolak
+  // Meja bersih semua -> komentar bersih diabaikan tanpa inspect dan tanpa menahan antrean
   assert.equal(session.dispatch({
     id: 'b1', source: 'simulator', timestamp: 1,
     user: {id: 'u1', username: 'Budi'}, type: 'COMMENT', data: {message: 'bersih'}
-  }, session.snapshot().sessionId), 'accepted')
-  assert.equal(session.snapshot().state!.chef.phase, 'inspect')
-
-  assert.equal(session.dispatch({
-    id: 'b2', source: 'simulator', timestamp: 2,
-    user: {id: 'u2', username: 'Sari'}, type: 'COMMENT', data: {message: 'bersih'}
   }, session.snapshot().sessionId), 'ignored')
+  assert.equal(session.snapshot().state!.chef.phase, 'idle')
 
   assert.equal(session.dispatch({
     id: 'o1', source: 'simulator', timestamp: 3,
     user: {id: 'u3', username: 'Andi'}, type: 'COMMENT', data: {message: 'bakso'}
   }, session.snapshot().sessionId), 'accepted')
 
-  // Selama inspect (4.8 detik), Andi tertahan tidak langsung duduk
-  for (let i = 0; i < 4; i++) session.tick(1000)
-  assert.equal(session.snapshot().state!.chef.phase, 'inspect')
-  assert.equal(session.snapshot().state!.customers[0].seat, null)
-
-  // Jeda membekukan inspect
-  session.pause()
-  assert.equal(session.tick(2000), false)
-  assert.equal(session.snapshot().state!.chef.phase, 'inspect')
-  session.resume()
-
-  // Selesaikan inspect -> Andi duduk dan makan (1 mangkuk di salah satu meja)
+  // Andi tidak tertahan dan selesai makan (1 mangkuk di salah satu meja)
   for (let i = 0; i < 16; i++) session.tick(1000)
   assert.equal(session.snapshot().state!.tables.some(t => t.bowls === 1), true)
 
-  // Sekarang ada bowls > 0 (belum spilled) -> komentar bersih memicu clean (bukan inspect)
+  // Sekarang ada bowls > 0 (belum spilled) -> komentar bersih memicu clean, spam ditolak
   assert.equal(session.dispatch({
     id: 'b3', source: 'simulator', timestamp: 4,
     user: {id: 'u4', username: 'Dina'}, type: 'COMMENT', data: {message: 'bersih'}
   }, session.snapshot().sessionId), 'accepted')
   assert.equal(session.snapshot().state!.chef.phase, 'clean')
+  assert.equal(session.dispatch({
+    id: 'b4', source: 'simulator', timestamp: 5,
+    user: {id: 'u5', username: 'Eka'}, type: 'COMMENT', data: {message: 'bersih'}
+  }, session.snapshot().sessionId), 'ignored')
+
   for (let i = 0; i < 5; i++) session.tick(1000)
   assert.equal(session.snapshot().state!.tables.every(t => t.bowls === 0), true)
 

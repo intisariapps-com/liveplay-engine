@@ -1,0 +1,60 @@
+import type {Snapshot} from '../../packages/client/index.ts'
+
+const QUEUE_PHASES = new Set(['WAITING', 'SPAWN', 'WALK_TO_QUEUE'])
+
+function clipName(name: string, max = 14): string {
+  const clean = name.trim()
+  return clean.length > max ? clean.slice(0, max - 1) + '…' : clean
+}
+
+export function formatMenuStatus(snapshot: Snapshot, online: boolean): string {
+  if (!online) return 'Koneksi terputus'
+  if (snapshot.status === 'paused') return 'Sesi dijeda'
+  if (snapshot.status === 'ready') return 'Menunggu mulai'
+  return 'Bakso · ketik BAKSO'
+}
+
+export function formatQueueStatus(snapshot: Snapshot, online: boolean): string {
+  const list = snapshot.state?.customers ?? []
+  const waiting = list.filter(c => QUEUE_PHASES.has(c.phase))
+  if (!online) return waiting.length ? `Koneksi terputus (${waiting.length})` : 'Koneksi terputus'
+  if (snapshot.status === 'paused') return waiting.length ? `Antrean dijeda (${waiting.length})` : 'Sesi dijeda'
+  if (waiting.length === 0) return 'Belum ada antrean'
+  const first = waiting[0]
+  const isNpc = Boolean((first as {npc?: boolean}).npc) || first.source === 'npc'
+  const label = isNpc ? 'Tamu (NPC)' : clipName(first.username)
+  const extra = waiting.length > 1 ? ` (+${waiting.length - 1} menunggu)` : ''
+  return `Berikutnya: ${label}${extra}`
+}
+
+export function createHud(stage: HTMLElement) {
+  const menu = document.createElement('div')
+  menu.id = 'menu-badge'
+  const queue = document.createElement('div')
+  queue.id = 'queue-status'
+  stage.append(menu, queue)
+
+  let lastMenu = ''
+  let lastQueue = ''
+
+  function update(snapshot: Snapshot, online: boolean) {
+    const nextMenu = formatMenuStatus(snapshot, online)
+    if (nextMenu !== lastMenu) {
+      menu.textContent = nextMenu
+      menu.classList.toggle('warn', !online || snapshot.status !== 'running')
+      lastMenu = nextMenu
+    }
+    const nextQueue = formatQueueStatus(snapshot, online)
+    if (nextQueue !== lastQueue) {
+      queue.textContent = nextQueue
+      lastQueue = nextQueue
+    }
+  }
+
+  function dispose() {
+    menu.remove()
+    queue.remove()
+  }
+
+  return {update, dispose}
+}

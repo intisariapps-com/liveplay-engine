@@ -33,12 +33,12 @@ try {
   await page.goto(base+'/game')
   await page.locator('canvas').waitFor()
   await post('session/start')
-  const sound=async scene=>{
+  const sound=async (scene,clip=scene)=>{
     await page.locator('[data-playing="'+scene+'"], #enable-sound:not([hidden])').first().waitFor()
     if(await page.locator('#enable-sound').isVisible()) await page.locator('#enable-sound').click()
     await page.locator('[data-playing="'+scene+'"]').waitFor({state:'attached'})
     await page.waitForFunction(name=>window.playing.some(el=>el.src.endsWith(name+'.mp3') &&
-      !el.paused && el.volume>0.05 && el.currentTime>0),scene)
+      !el.paused && el.volume>0.05 && el.volume<=0.35 && el.currentTime>0),clip)
     console.log('playback',scene)
   }
   await sound('warung')
@@ -46,10 +46,12 @@ try {
     await post('ambience',{mode,volume:40})
     await sound(mode)
   }
+  await post('ambience',{mode:'petir',volume:40})
+  await sound('petir','hujan')
   await post('session/pause')
   await page.locator('[data-playing="off"]').waitFor({state:'attached'})
   await post('session/resume')
-  await sound('hujan')
+  await sound('petir','hujan')
   await post('ambience',{mode:'hujan',volume:0})
   await page.waitForFunction(()=>window.playing.every(el=>el.paused))
   await post('ambience',{mode:'hujan',volume:40})
