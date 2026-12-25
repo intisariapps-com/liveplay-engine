@@ -273,3 +273,9 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - `games/warung-bakso/play.ts`, `apps/renderer/hud.ts`, & `style.css` menambahkan target kolektif `likeGoal` (`0/500`) yang memicu **Mode Pesta Like** (`effects.party` 15 detik, `effects.cheer` 4 detik, dan Kartu Spotlight `🎉 PESTA LIKE TERCAPAI!`) beserta indikator `.like-bar` tipis saat `count > 0`.
   - `games/warung-bakso/phrases.ts` & `play.ts` menambahkan `parseWeatherVote` (`hujan`/`malam`/`pagi`): 3 pemilih unik mengaktifkan cuaca selama 30 detik (cooldown 45 detik, hanya saat mode `auto`), membeku saat jeda dan bersih saat reset.
 - `tests/engagement.test.ts`, `corepack pnpm check`, `corepack pnpm test` (**125/125**), `corepack pnpm build`, dan `node scripts/browser.mjs` seluruhnya lulus di `main`. Langkah berikutnya: uji visual/interaksi langsung di `/game` & lanjutkan **Phase 10E (`E1–E3`)**.
+
+## Dashboard 4 Tab Horizontal (Pengganti Accordion `<details>`)
+
+- `apps/dashboard/index.tsx`, `settings.tsx`, `ambience.tsx`, & `theme.css` mengganti panel dropdown `<details>` bertumpuk menjadi navigasi **4 Tab Horizontal** (`Utama`, `Aturan Live`, `Suasana`, `Sumber & pengaturan`) sambil menjaga seluruh form tetap terpasang di DOM (`hidden`).
+- Pada tab `Aturan Live`, opsi **Bersih otomatis**, **Suara ucapan (TTS)**, **Teguran & jam makan S08 (8d/15d)**, **Tamu NPC**, `cooldown`, `maxBowls`, dan `autoCleanSec` kini tampil langsung tanpa perlu membuka sub-accordion.
+- `corepack pnpm check`, `corepack pnpm test` (**125/125**), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di `main`. Langkah berikutnya: uji langsung navigasi tab di `/dashboard` saat LIVE.

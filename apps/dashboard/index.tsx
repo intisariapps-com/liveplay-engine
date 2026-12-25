@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { subscribe, type Snapshot } from '../../packages/client/index.ts'
 import { simulate, burst } from './simulator.ts'
 import {operatorToken} from './access.ts'
-import {AccessPanel,Settings,useOperator} from './settings.tsx'
+import {AccessPanel,CoreSettingsPanel,LiveRulesPanel,useOperator} from './settings.tsx'
 import {Ambience} from './ambience.tsx'
 import './theme.css'
 
@@ -63,6 +63,7 @@ function Dashboard(){
   const [confirming, confirm] = useState(false)
   const [feedback, tell] = useState('')
   const [copyLabel, label] = useState('Salin URL')
+  const [tab, setTab] = useState<'main'|'live'|'sound'|'core'>('main')
   useEffect(()=>subscribe(update,connect),[])
   useEffect(()=>{confirm(false)},[session?.sessionId])
   useEffect(()=>{
@@ -122,40 +123,54 @@ function Dashboard(){
           </>}
         </section>
         {confirming && <p role="alert">Reset menghapus antrean dan skor sesi ini.</p>}
-        {operator && !issue && session && <HostPanel key={'chef-'+session.sessionId}
-          session={session} connected={connected} blocked={unavailable || confirming}
-          execute={async command=>{
-            const result=await post('host',command)
-            return result==='accepted'?'':messages[result]
-          }}/>}
-        {operator && !issue && <DisplayPanel operator={operator} session={connected?session:undefined}/>}
-        {operator && !issue
-          ? <Settings operator={operator} disabled={unavailable || status!=='ready'} liveDisabled={unavailable} apply={apply} applyLive={applyLive}/>
-          : <AccessPanel state={!token?'missing':issue ? issue : 'checking'}/>}
-        <Ambience key={session?.sessionId} sound={session?.state?.ambience} disabled={unavailable} post={post}/>
-        <section className="panel">
-          <div className="row"><h2>Interaksi penonton</h2><output>{feedback}</output></div>
-          <form onSubmit={e=>{e.preventDefault(); void send([simulate('COMMENT',name,message)])}}>
-            <fieldset disabled={!simulator || unavailable || status!=='running'}>
-              <div className="fields">
-                <label>Nama penonton<input maxLength={64} value={name} onChange={e=>rename(e.target.value)} required/></label>
-                <label>Komentar<input maxLength={280} value={message} onChange={e=>write(e.target.value)} required/></label>
-                <button className="send" disabled={empty || !message.trim()}>Kirim<Icon path="M3 3l18 9-18 9 3-9zM6 12h15"/></button>
-              </div>
-              <div className="quick">
-                {quick.map(([kind,text,path])=><button key={kind} type="button" disabled={kind!=='BURST' && empty}
-                  onClick={()=>send(kind==='BURST'?burst():kind==='BERSIH'?[simulate('COMMENT',name,'bersih')]:[simulate(kind,name)])}><Icon path={path}/>{text}</button>)}
-              </div>
-            </fieldset>
-          </form>
-        </section>
-        <section className="panel">
-          <div className="row"><h2>Pelanggan aktif</h2><em>{customers.length}</em></div>
-          {customers.length ? <div className="people">{customers.map(c=><span key={c.id}>{c.username}</span>)}</div> :
-            <p>{simulator && status==='ready'?'Mulai sesi, lalu kirim komentar “bakso 1”.':'Belum ada pesanan aktif.'}</p>}
-          {scores.length>0 && <div className="ranking"><h3>Skor tertinggi</h3>{scores.slice(0,3).map((s,i)=>
-            <div className="row" key={s.id}><span>{i+1}. {s.username}</span><strong>{s.points} poin</strong></div>)}</div>}
-        </section>
+        {(!operator || issue) && <AccessPanel state={!token?'missing':issue ? issue : 'checking'}/>}
+        <div className="tabs" role="tablist" aria-label="Menu dashboard">
+          <button type="button" role="tab" aria-selected={tab==='main'} className={tab==='main'?'active':''} onClick={()=>setTab('main')}>Utama</button>
+          <button type="button" role="tab" aria-selected={tab==='live'} className={tab==='live'?'active':''} onClick={()=>setTab('live')}>Aturan Live</button>
+          <button type="button" role="tab" aria-selected={tab==='sound'} className={tab==='sound'?'active':''} onClick={()=>setTab('sound')}>Suasana</button>
+          <button type="button" role="tab" aria-selected={tab==='core'} className={tab==='core'?'active':''} onClick={()=>setTab('core')}>Sumber &amp; pengaturan</button>
+        </div>
+        <div hidden={tab!=='main'}>
+          {operator && !issue && session && <HostPanel key={'chef-'+session.sessionId}
+            session={session} connected={connected} blocked={unavailable || confirming}
+            execute={async command=>{
+              const result=await post('host',command)
+              return result==='accepted'?'':messages[result]
+            }}/>}
+          {operator && !issue && <DisplayPanel operator={operator} session={connected?session:undefined}/>}
+          <section className="panel">
+            <div className="row"><h2>Interaksi penonton</h2><output>{feedback}</output></div>
+            <form onSubmit={e=>{e.preventDefault(); void send([simulate('COMMENT',name,message)])}}>
+              <fieldset disabled={!simulator || unavailable || status!=='running'}>
+                <div className="fields">
+                  <label>Nama penonton<input maxLength={64} value={name} onChange={e=>rename(e.target.value)} required/></label>
+                  <label>Komentar<input maxLength={280} value={message} onChange={e=>write(e.target.value)} required/></label>
+                  <button className="send" disabled={empty || !message.trim()}>Kirim<Icon path="M3 3l18 9-18 9 3-9zM6 12h15"/></button>
+                </div>
+                <div className="quick">
+                  {quick.map(([kind,text,path])=><button key={kind} type="button" disabled={kind!=='BURST' && empty}
+                    onClick={()=>send(kind==='BURST'?burst():kind==='BERSIH'?[simulate('COMMENT',name,'bersih')]:[simulate(kind,name)])}><Icon path={path}/>{text}</button>)}
+                </div>
+              </fieldset>
+            </form>
+          </section>
+          <section className="panel">
+            <div className="row"><h2>Pelanggan aktif</h2><em>{customers.length}</em></div>
+            {customers.length ? <div className="people">{customers.map(c=><span key={c.id}>{c.username}</span>)}</div> :
+              <p>{simulator && status==='ready'?'Mulai sesi, lalu kirim komentar “bakso 1”.':'Belum ada pesanan aktif.'}</p>}
+            {scores.length>0 && <div className="ranking"><h3>Skor tertinggi</h3>{scores.slice(0,3).map((s,i)=>
+              <div className="row" key={s.id}><span>{i+1}. {s.username}</span><strong>{s.points} poin</strong></div>)}</div>}
+          </section>
+        </div>
+        <div hidden={tab!=='live'}>
+          {operator && !issue && <LiveRulesPanel operator={operator} liveDisabled={unavailable} applyLive={applyLive}/>}
+        </div>
+        <div hidden={tab!=='sound'}>
+          <Ambience key={session?.sessionId} sound={session?.state?.ambience} disabled={unavailable} post={post}/>
+        </div>
+        <div hidden={tab!=='core'}>
+          {operator && !issue && <CoreSettingsPanel operator={operator} disabled={unavailable || status!=='ready'} apply={apply}/>}
+        </div>
       </article>
       <aside>
         <div className="row"><h2>Pratinjau game</h2><small>9 : 16</small></div>

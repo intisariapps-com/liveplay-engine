@@ -81,18 +81,16 @@ export function useOperator(request:Request, enabled:boolean){
   return {operator,issue,saving,apply,applyLive} as const
 }
 
-export function Settings({operator,disabled,liveDisabled,apply,applyLive}:{
-  operator:Operator, disabled:boolean, liveDisabled:boolean,
-  apply:(data:Configuration)=>Promise<string>,
-  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,queueS08:boolean})=>Promise<string>
+export function CoreSettingsPanel({operator,disabled,apply}:{
+  operator:Operator, disabled:boolean,
+  apply:(data:Configuration)=>Promise<string>
 }) {
   const [info,notify] = useState('')
-  const [liveInfo,notifyLive] = useState('')
   const [draft,select] = useState(operator.mode)
   const {preset} = operator
-  return <details className="settings panel">
-    <summary>Sumber &amp; pengaturan</summary>
-    {disabled && <p>Pengaturan utama dapat diubah saat sesi siap.</p>}
+  return <section className="settings panel">
+    <div className="row"><h2>Sumber &amp; pengaturan dasar</h2></div>
+    {disabled && <p>Pengaturan utama dapat diubah saat sesi siap (tekan Reset dahulu).</p>}
     <form onChange={()=>notify('')} onSubmit={async e=>{
       e.preventDefault()
       if (disabled) return
@@ -131,11 +129,23 @@ export function Settings({operator,disabled,liveDisabled,apply,applyLive}:{
       </fieldset>
       <span role="status">{info}</span>
     </form>
+  </section>
+}
+
+export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
+  operator:Operator, liveDisabled:boolean,
+  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,queueS08:boolean})=>Promise<string>
+}) {
+  const [liveInfo,notifyLive] = useState('')
+  const {preset} = operator
+  return <section className="settings panel">
+    <div className="row"><h2>Aturan langsung (tanpa reset)</h2></div>
+    <p>Pengaturan di bawah ini dapat diubah kapan saja saat sesi sedang berjalan atau dijeda.</p>
     <form onChange={()=>notifyLive('')} onSubmit={async e=>{
       e.preventDefault()
       if (liveDisabled) return
       const rules = readLive(new FormData(e.currentTarget))
-      notifyLive(rules ? await applyLive(rules) : 'Periksa jeda pesanan.')
+      notifyLive(rules ? await applyLive(rules) : 'Periksa nilai aturan langsung.')
     }}>
       <fieldset disabled={liveDisabled}>
         <label>Bersih otomatis
@@ -158,30 +168,27 @@ export function Settings({operator,disabled,liveDisabled,apply,applyLive}:{
             <option value="on">Aktif</option>
           </select>
         </label>
-        <details>
-          <summary>Pengaturan lanjutan</summary>
-          <label>Jeda pesanan (detik)
-            <input name="cooldown" type="number" required min="0" max="120" defaultValue={preset.cooldown}/>
-          </label>
-          <label>Tamu NPC (0 = mati, maks 15)
-            <input name="npcCount" type="number" required min="0" max="15" defaultValue={preset.npcCount??(preset.npc?1:0)}/>
-          </label>
-          <label>Tinggi mangkuk (0 = mati)
-            <input name="maxBowls" type="number" required min="0" max="15" defaultValue={preset.maxBowls??3}/>
-          </label>
-          <label>Auto-bersih (detik)
-            <input name="autoCleanSec" type="number" required min="0" max="60" defaultValue={preset.autoCleanSec??5}/>
-          </label>
-          <label>Antrean S08 (15d &amp; keluar)
-            <select name="queueS08" defaultValue={preset.queueS08?'on':'off'}>
-              <option value="off">Mati (bawaan)</option>
-              <option value="on">Aktif</option>
-            </select>
-          </label>
-        </details>
+        <label>Teguran &amp; jam makan S08 (8d/15d)
+          <select name="queueS08" defaultValue={preset.queueS08?'on':'off'}>
+            <option value="off">Mati (bawaan)</option>
+            <option value="on">Aktif</option>
+          </select>
+        </label>
+        <label>Tamu NPC (0 = mati, maks 15)
+          <input name="npcCount" type="number" required min="0" max="15" defaultValue={preset.npcCount??(preset.npc?1:0)}/>
+        </label>
+        <label>Jeda pesanan (detik)
+          <input name="cooldown" type="number" required min="0" max="120" defaultValue={preset.cooldown}/>
+        </label>
+        <label>Tinggi mangkuk (0 = mati)
+          <input name="maxBowls" type="number" required min="0" max="15" defaultValue={preset.maxBowls??3}/>
+        </label>
+        <label>Auto-bersih (detik)
+          <input name="autoCleanSec" type="number" required min="0" max="60" defaultValue={preset.autoCleanSec??5}/>
+        </label>
         <button className="send">Simpan aturan langsung</button>
       </fieldset>
       <span role="status">{liveInfo}</span>
     </form>
-  </details>
+  </section>
 }

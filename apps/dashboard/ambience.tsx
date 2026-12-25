@@ -33,8 +33,8 @@ export function Ambience({sound,disabled,post}:Props) {
     save(false)
   }
 
-  return <details className="settings panel sound">
-    <summary>Suasana warung <em>{currentSound(sound)}</em></summary>
+  return <section className="settings panel sound">
+    <div className="row"><h2>Suasana warung &amp; audio</h2><em>{currentSound(sound)}</em></div>
     <form onSubmit={e=>{e.preventDefault();void apply()}} onChange={()=>tell('')}>
       <fieldset disabled={disabled || busy}>
         <label>Suara cepat
@@ -47,23 +47,20 @@ export function Ambience({sound,disabled,post}:Props) {
             <option value="off">Mati (Senyap)</option>
           </select>
         </label>
-        <details>
-          <summary>Pengaturan suara lanjutan</summary>
-          <label>Mode suara
-            <select name="soundMode" value={mode} onChange={e=>edit({mode:e.target.value,volume})}>
-              {Object.entries(modes).map(([key,label])=><option key={key} value={key}>{label}</option>)}
-            </select>
-          </label>
-          <label>Volume · {volume}%
-            <input name="volume" type="range" min="0" max="100" step="1" disabled={mode==='off'}
-              value={volume} onChange={e=>edit({mode,volume:e.target.valueAsNumber})}/>
-          </label>
-          <button className="send">{busy?'Menyimpan…':'Simpan suara'}</button>
-        </details>
+        <label>Mode suara
+          <select name="soundMode" value={mode} onChange={e=>edit({mode:e.target.value,volume})}>
+            {Object.entries(modes).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+          </select>
+        </label>
+        <label>Volume · {volume}%
+          <input name="volume" type="range" min="0" max="100" step="1" disabled={mode==='off'}
+            value={volume} onChange={e=>edit({mode,volume:e.target.valueAsNumber})}/>
+        </label>
+        <button className="send">{busy?'Menyimpan…':'Simpan suara'}</button>
         {mode==='auto' && <p>Otomatis memutar siklus suasana warung dengan level suara tenang.</p>}
         <p>Untuk mendengar suara, pilih <strong>Buka game</strong> atau gunakan URL game di OBS. Pratinjau di sini selalu senyap.</p>
       </fieldset>
       <span role="status">{notice}</span>
     </form>
-  </details>
+  </section>
 }
