@@ -222,3 +222,8 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - `games/warung-bakso/phrases.ts` menambahkan masing-masing **10 variasi kalimat unik** untuk `followPhrases`, `giftPhrases`, `likePhrases`, `sharePhrases`, `reminderPhrases`, dan `spilledPhrases` beserta helper `formatThanks`, `formatReminder`, dan `formatSpilled`.
 - `apps/renderer/tts.ts` & `index.ts` merotasi variasi kalimat setiap kali event baru muncul serta membacakan `reminder` (teguran makan 8 detik) dan `spilled` (meja penuh) saat TTS aktif, dengan deduplikasi agar snapshot berulang tidak mengulang suara.
 - `corepack pnpm check`, `corepack pnpm test` (**121/121**), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di `main`. Langkah berikutnya: uji dengar TTS di `/game` mandiri lalu lanjutkan **Phase 10E (`E1–E3`)**.
+
+## Jalur Antrean Horizontal Kiri ke Kanan (`layout.ts`)
+
+- `apps/renderer/layout.ts` mengubah `SPAWN` ke sisi kiri (`[-6.2, 0.45]`) dan menyusun 10 posisi antrean terlihat dalam 2 baris horizontal kiri-ke-kanan (`z = 0.45` untuk `index 0..4` dan `z = 4.05` untuk `index 5..9`) agar karakter tidak lagi turun menutupi 2 papan S13 (`BERIKUTNYA` / `PORSI TERBANYAK`) maupun `#call`.
+- `tests/renderer.test.ts` & `docs/UI-UX.md` diperbarui; `corepack pnpm check`, `corepack pnpm test` (**121/121**), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di `main`. Langkah berikutnya: verifikasi visual antrean kiri-ke-kanan di `/game` saat antrean ramai, lalu pilih opsi interaksi kreatif berikutnya atau lanjutkan **Phase 10E (`E1–E3`)**.
