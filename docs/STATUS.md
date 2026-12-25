@@ -124,3 +124,9 @@ Pada 197d5ac, node --test tests/{tikfinity,core,play,diagnostic}.test.ts lulus 1
 - `games/warung-bakso/phrases.ts` memusatkan seluruh ucapan/teks layar (`npcLabels`, `inspectGrumbles`, `spilledAlert`, `callToAction`) untuk memudahkan penambahan variasi ke depan.
 - `apps/renderer/style.css`, `docs/UI-UX.md`, dan `docs/SRS.md` menempatkan `#score` di `top: 3.5%`, `#call` di `bottom: 19%`, dan `.table-alert` di `top: 34%` agar papan nama 3D warung (`10%–19%`) serta bilah bawah TikTok LIVE tidak tertutup.
 - `corepack pnpm check`, `corepack pnpm test` (**77/77**), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di branch `antigravity`. Verifikasi tata letak visual langsung di pratinjau TikTok LIVE Studio menjadi langkah berikutnya.
+
+## Integrasi Cloudflare Tunnel LIVE Studio (`--tunnel`)
+
+- `apps/server/index.ts` mengizinkan akses baca-saja `/game`, aset `/game`, `/ws`, serta `POST /api/display` (origin HTTPS sama) saat melewati header `x-forwarded-proto: https`, sambil tetap menolak `/dashboard` dan seluruh API kontrol (`403`).
+- `apps/server/tunnel.ts`, `cli.ts`, `terminal.ts`, dan `package.json` menambahkan `npm run start:tunnel` (`--tunnel`) serta perintah interaktif `tunnel` di terminal, otomatis mencari `cloudflared`, mencetak URL `https://.../game`, dan menghentikan tunnel saat `Ctrl+C`. Quick Tunnel menghasilkan URL acak tiap sesi; Named Tunnel permanen didukung via `CLOUDFLARED_TOKEN` & `LIVEPLAY_TUNNEL_URL`.
+- `corepack pnpm check`, `corepack pnpm test` (**79/79** termasuk `tests/tunnel.test.ts`), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di branch `antigravity`. Uji `npm run start:tunnel` langsung dari terminal interaktif pengguna menjadi langkah berikutnya.

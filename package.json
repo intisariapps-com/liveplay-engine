@@ -9,6 +9,7 @@
     "check": "tsc --noEmit",
     "build": "node scripts/build.mjs",
     "start": "node apps/server/cli.ts",
+    "start:tunnel": "node apps/server/cli.ts --tunnel",
     "e2e": "node scripts/browser.mjs"
   },
   "devDependencies": {

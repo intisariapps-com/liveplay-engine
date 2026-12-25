@@ -13,8 +13,8 @@ export function terminal(origin:string,token:string,interactive:boolean){
   function help(){
     return [
       'link     Tautan pribadi         bersih   Bersihkan terminal',
-      'status   Sesi dan aktivitas     bantuan  Daftar perintah',
-      'Ctrl+C   Hentikan server'
+      'status   Sesi dan aktivitas     tunnel   Nyalakan/tutup tunnel',
+      'bantuan  Daftar perintah        Ctrl+C   Hentikan server'
     ].join('\n')
   }
   function start(version:string){

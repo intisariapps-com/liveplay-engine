@@ -63,11 +63,16 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
   let nextAccessHint=0
   let accessReported=false
 
+  const overlayPaths=new Set(['/game','/game.js','/game.css','/warung.mp3','/angin.mp3','/hujan.mp3','/ws'])
   app.addHook('onRequest',async (req, reply) => {
     const {origin, host, authorization} = req.headers
     const port = req.raw.socket.localPort
-    if ((host !== '127.0.0.1:'+port && host !== 'localhost:'+port)
-      || (origin !== undefined && origin !== 'http://'+host)) {
+    const path = req.url.split('?')[0]
+    const localHost = host === '127.0.0.1:'+port || host === 'localhost:'+port
+    const tunnelOverlay = !!host && req.headers['x-forwarded-proto'] === 'https' &&
+      (req.method === 'GET' && overlayPaths.has(path) || (req.method === 'POST' && path === '/api/display'))
+    if ((!localHost && !tunnelOverlay)
+      || (origin !== undefined && origin !== 'http://'+host && !(tunnelOverlay && origin === 'https://'+host))) {
       return reply.code(403).send({result:'forbidden'})
     }
     reply.header('Cache-Control','no-store')
