@@ -20,16 +20,19 @@
     .stage-wrap{display:grid;place-items:center}
     #stage{width:min(92vw,420px);aspect-ratio:9/16;position:relative;overflow:hidden;container-type:inline-size;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.55);background:linear-gradient(#7edbfb,#fef3ae 18%,#98bf53 32%,#e8c897 33%,#e8c897 100%);transition:width .2s ease}
     #stage.mini{width:270px}
-    /* Simulasi posisi elemen 3D setelah kamera sedikit dinaikkan */
-    .sim-board{position:absolute;top:7%;left:50%;transform:translateX(-50%);width:54%;padding:2cqw 2cqw;background:#9f2d20;border:.6cqw solid #ffe899;border-radius:2cqw;text-align:center;box-shadow:0 1cqw #5a1a12}
-    .sim-board b{display:block;font-size:4.2cqw;color:#fff8da;letter-spacing:.06em}
-    .sim-board span{display:block;font-size:2.4cqw;color:#ffdd71;font-weight:800;letter-spacing:.28em}
-    .sim-awning{position:absolute;top:16%;left:14%;width:72%;height:4.5%;background:repeating-linear-gradient(90deg,#c93424 0 8%,#fff8e8 8% 16%);border-radius:0 0 2cqw 2cqw;box-shadow:0 .8cqw rgba(0,0,0,.15)}
-    .sim-chef{position:absolute;top:21%;left:50%;transform:translateX(-50%);width:14%;aspect-ratio:1;border-radius:50%;background:#f5cba7;border:.6cqw solid #6e3222;display:grid;place-items:center;font-size:2.4cqw;font-weight:900;color:#6e3222}
-    .sim-counter{position:absolute;top:28%;left:14%;width:72%;height:5%;background:#b97745;border-bottom:1.2cqw solid #156058;border-radius:1cqw}
-    .sim-tables{position:absolute;top:36%;left:12%;width:76%;height:26%;display:grid;grid-template-columns:1fr 1fr;gap:14% 24%;place-items:center}
-    .sim-table{width:62%;aspect-ratio:1;border-radius:50%;background:#b26a36;border:.6cqw solid #6e3222;position:relative;display:grid;place-items:center;font-size:2.3cqw;font-weight:800;color:#fffbe8}
-    .sim-queue{position:absolute;top:37%;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:1.5cqw;align-items:center}
+    /* Simulasi posisi elemen 3D setelah kios diperbesar & kamera digeser naik */
+    .sim-board{position:absolute;top:5.5%;left:50%;transform:translateX(-50%);width:66%;padding:2.2cqw 2cqw;background:#9f2d20;border:.65cqw solid #ffe899;border-radius:2.2cqw;text-align:center;box-shadow:0 1cqw #5a1a12;transition:background .25s ease,border-color .25s ease}
+    .sim-board.thanks{background:#0f4c43;border-color:#facc15;box-shadow:0 1cqw #082924}
+    .sim-board.warn{background:#b45309;border-color:#fde68a;box-shadow:0 1cqw #451a03}
+    .sim-board.spilled{background:#991b1b;border-color:#fecaca;box-shadow:0 1cqw #450a0a}
+    .sim-board b{display:block;font-size:4.1cqw;color:#fff8da;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sim-board span{display:block;font-size:2.45cqw;color:#ffdd71;font-weight:850;letter-spacing:.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sim-awning{position:absolute;top:15.5%;left:8%;width:84%;height:5%;background:repeating-linear-gradient(90deg,#c93424 0 8%,#fff8e8 8% 16%);border-radius:0 0 2cqw 2cqw;box-shadow:0 .8cqw rgba(0,0,0,.15)}
+    .sim-chef{position:absolute;top:21%;left:50%;transform:translateX(-50%);width:15%;aspect-ratio:1;border-radius:50%;background:#f5cba7;border:.6cqw solid #6e3222;display:grid;place-items:center;font-size:2.6cqw;font-weight:900;color:#6e3222}
+    .sim-counter{position:absolute;top:28.5%;left:8%;width:84%;height:5.2%;background:#b97745;border-bottom:1.2cqw solid #156058;border-radius:1cqw}
+    .sim-tables{position:absolute;top:35.5%;left:8%;width:84%;height:24%;display:grid;grid-template-columns:1fr 1fr;gap:12% 24%;place-items:center}
+    .sim-table{width:64%;aspect-ratio:1;border-radius:50%;background:#b26a36;border:.65cqw solid #6e3222;position:relative;display:grid;place-items:center;font-size:2.5cqw;font-weight:800;color:#fffbe8}
+    .sim-queue{position:absolute;top:36.5%;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:1.5cqw;align-items:center}
     .sim-pill{background:#fffbe8;color:#6e3222;box-shadow:0 .4cqw #6e3222;border-radius:100px;padding:.35cqw 1.8cqw;font-size:2.5cqw;font-weight:850;white-space:nowrap}
     .sim-pill.npc{background:#eef2f6;color:#334155;border:.3cqw dashed #64748b;box-shadow:0 .4cqw #475569}
 
@@ -65,8 +68,8 @@
 </head>
 <body>
   <aside class="controls">
-    <h1>Mockup S13 · Warung Bakso</h1>
-    <p>Pratinjau tata letak 2 papan berdampingan (<code>BERIKUTNYA</code> &amp; <code>PORSI TERBANYAK</code>) tanpa menyentuh papan nama, kepala koki, maupun zona chat TikTok LIVE.</p>
+    <h1>Mockup S13 · Warung Besar + Papan Dinamis</h1>
+    <p>Kios &amp; 4 meja diperbesar, dan papan nama warung dipakai sebagai <b>papan sapaan/alert dinamis</b> sehingga tidak ada banner melayang di atas kepala koki atau meja.</p>
     <div class="group">
       <label>Skenario Sesi</label>
       <div class="btns" id="scene-btns">
@@ -93,8 +96,8 @@
     <div class="legend">
       <strong>Zona aman yang diuji:</strong><br/>
       • <code>0%–5.5%</code>: Notch / host pill<br/>
-      • <code>7%–33%</code>: Papan nama &amp; koki<br/>
-      • <code>33%–62%</code>: 4 meja &amp; antrean<br/>
+      • <code>5.5%–33.5%</code>: Kios besar + Papan Sapaan<br/>
+      • <code>35.5%–60%</code>: 4 meja besar &amp; antrean<br/>
       • <code>bottom 25.2%</code>: 2 Papan S13<br/>
       • <code>bottom 19%</code>: CTA <code>#call</code><br/>
       • <code>bottom 0%–18%</code>: Chat &amp; tombol TikTok
@@ -103,7 +106,7 @@
 
   <main class="stage-wrap">
     <section id="stage">
-      <div class="sim-board"><b>WARUNG BAKSO</b><span>NUSANTARA</span></div>
+      <div class="sim-board" id="sim-board"><b id="board-title">WARUNG BAKSO</b><span id="board-sub">NUSANTARA</span></div>
       <div class="sim-awning"></div>
       <div class="sim-chef">KOKI</div>
       <div class="sim-counter"></div>
@@ -114,10 +117,6 @@
         <div class="sim-table">Meja 4</div>
       </div>
       <div class="sim-queue" id="sim-queue"></div>
-
-      <div class="alert spilled" id="alert-spilled">Meja penuh mangkuk! Ketik BERSIH!</div>
-      <div class="alert remind" id="alert-remind">Hanad719, yuk selesaikan baksonya. Teman-teman sudah antre!</div>
-      <div class="thanks" id="thanks-banner">Terima kasih Bima atas 3x Rose!</div>
 
       <div class="boards">
         <div class="card queue">
@@ -147,12 +146,15 @@
     const rankBody = document.getElementById('rank-body')
     const simQueue = document.getElementById('sim-queue')
     const callEl = document.getElementById('call')
-    const alertSpilled = document.getElementById('alert-spilled')
-    const alertRemind = document.getElementById('alert-remind')
-    const thanksBanner = document.getElementById('thanks-banner')
+    const simBoard = document.getElementById('sim-board')
+    const boardTitle = document.getElementById('board-title')
+    const boardSub = document.getElementById('board-sub')
 
     const SCENES = {
       empty: {
+        boardClass: '',
+        boardTitle: 'WARUNG BAKSO',
+        boardSub: 'N U S A N T A R A',
         queueHtml: '<div>Belum ada antrean.<br/>Pesan langsung masuk!</div>',
         ranks: [],
         pills: [{text: 'Tamu Warung', npc: true}],
@@ -160,6 +162,9 @@
         warn: false
       },
       busy: {
+        boardClass: '',
+        boardTitle: 'WARUNG BAKSO',
+        boardSub: 'N U S A N T A R A',
         queueHtml: '<div>1. Ayuf4ea<br/>2. Bimaf4ea<br/>3. Cacaf4ea<br/><b>+9 menunggu</b></div>',
         ranks: [['1. siti', '65 porsi'], ['2. liaa', '36 porsi'], ['3. velli', '23 porsi'], ['4. nopalkanapi', '16 porsi'], ['5. Putri', '6 porsi']],
         pills: [{text: 'Ayuf4ea'}, {text: 'Bimaf4ea'}, {text: 'Cacaf4ea'}],
@@ -167,22 +172,29 @@
         warn: false
       },
       alert: {
+        boardClass: 'warn',
+        boardTitle: 'YUK SELESAIKAN!',
+        boardSub: 'HANAD719 • TEMAN ANTRE',
         queueHtml: '<div>1. Ekaf4ea<br/>2. Fanif4ea<br/><b>+4 menunggu</b></div>',
         ranks: [['1. Hanad719', '12 porsi'], ['2. Gilang', '9 porsi'], ['3. Joko', '5 porsi']],
         pills: [{text: 'Ekaf4ea'}, {text: 'Fanif4ea'}],
         callHtml: 'Ketik <b>BAKSO</b> untuk main!',
-        warn: false,
-        remind: true
+        warn: false
       },
       thanks: {
+        boardClass: 'thanks',
+        boardTitle: 'MAKASIH BIMA!',
+        boardSub: '3x ROSE • MANTAP!',
         queueHtml: '<div>1. Bima<br/>2. Caca</div>',
         ranks: [['1. Bima', '15 porsi'], ['2. Ayu', '11 porsi'], ['3. Caca', '7 porsi']],
         pills: [{text: 'Bima'}],
         callHtml: 'Ketik <b>BAKSO</b> untuk main!',
-        warn: false,
-        thanks: true
+        warn: false
       },
       paused: {
+        boardClass: 'spilled',
+        boardTitle: 'MEJA PENUH!',
+        boardSub: 'KETIK BERSIH SEKARANG',
         queueHtml: '<div>Sesi sedang dijeda.<br/>2 pesanan menunggu.</div>',
         ranks: [['1. siti', '65 porsi'], ['2. liaa', '36 porsi'], ['3. velli', '23 porsi']],
         pills: [{text: 'Ayuf4ea'}, {text: 'Bimaf4ea'}],
@@ -193,6 +205,9 @@
 
     function render(key) {
       const s = SCENES[key]
+      simBoard.className = 'sim-board' + (s.boardClass ? ' ' + s.boardClass : '')
+      boardTitle.textContent = s.boardTitle
+      boardSub.textContent = s.boardSub
       queueBody.innerHTML = s.queueHtml
       rankBody.innerHTML = s.ranks.length
         ? s.ranks.map(([n, p]) => `<div class="rank-row"><span class="rank-name">${n}</span><span>${p}</span></div>`).join('')
@@ -200,9 +215,6 @@
       simQueue.innerHTML = s.pills.map(p => `<div class="sim-pill${p.npc ? ' npc' : ''}">${p.text}</div>`).join('')
       callEl.innerHTML = s.callHtml
       callEl.classList.toggle('warn', Boolean(s.warn))
-      alertSpilled.classList.toggle('show', Boolean(s.spilled))
-      alertRemind.classList.toggle('show', Boolean(s.remind))
-      thanksBanner.classList.toggle('show', Boolean(s.thanks))
     }
 
     document.getElementById('scene-btns').addEventListener('click', e => {
