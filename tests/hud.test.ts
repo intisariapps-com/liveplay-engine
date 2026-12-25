@@ -2,7 +2,17 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import {resolveBoardMessage} from '../apps/renderer/board.ts'
-import {formatMenuStatus, formatQueueRows, formatRankRows, pickCallHint, pickIdleTip, resolveSpotlight} from '../apps/renderer/hud.ts'
+import {
+  createHud,
+  formatMenuStatus,
+  formatQueueRows,
+  formatRankRows,
+  pickCallHint,
+  pickIdleTip,
+  resolveChefBubble,
+  resolveCookPill,
+  resolveSpotlight
+} from '../apps/renderer/hud.ts'
 import type {Snapshot} from '../packages/client/index.ts'
 
 function snap(
@@ -113,4 +123,180 @@ test('S13 koordinat CSS 2 papan, Spotlight 2D atas & #call berada di zona aman 9
   assert.match(css, /\.boards\{[^}]*bottom:24\.4%/)
   assert.match(css, /#call\{[^}]*bottom:18\.8%/)
   assert.equal(css.includes('#menu-badge'), false)
+})
+
+test('S15.3 resolveCookPill menampilkan transisi Sedang diracik -> Baru matang ✓ sesuai varian dan null saat jeda/offline', () => {
+  const orderingSpicy = [
+    {source: 'simulator', id: 'u1', username: 'Rina', phase: 'ORDERING', seat: null, variant: 'spicy' as const}
+  ]
+  assert.deepEqual(resolveCookPill(snap('running', orderingSpicy), true), {
+    stage: 'cooking',
+    badge: 'Sedang diracik',
+    detail: 'BAKSO PEDAS buat Rina'
+  })
+
+  const receivingJumbo = [
+    {source: 'simulator', id: 'u2', username: 'Bagas', phase: 'ORDERING', seat: null},
+    {source: 'simulator', id: 'u1', username: 'Rina', phase: 'RECEIVING', seat: 0, variant: 'jumbo' as const}
+  ]
+  assert.deepEqual(resolveCookPill(snap('running', receivingJumbo), true), {
+    stage: 'ready',
+    badge: 'Baru matang ✓',
+    detail: 'BAKSO JUMBO buat Rina'
+  })
+
+  const npcAtCounter = [
+    {source: 'npc', id: 'npc-1', username: 'NPC 1', phase: 'ORDERING', seat: null, npc: true}
+  ]
+  assert.deepEqual(resolveCookPill(snap('running', npcAtCounter), true), {
+    stage: 'cooking',
+    badge: 'Sedang diracik',
+    detail: 'BAKSO buat Tamu Warung'
+  })
+
+  assert.equal(resolveCookPill(snap('paused', receivingJumbo), true), null)
+  assert.equal(resolveCookPill(snap('running', receivingJumbo), false), null)
+  assert.equal(
+    resolveCookPill(snap('running', [{source: 'simulator', id: 'u3', username: 'Adi', phase: 'WAITING', seat: null}]), true),
+    null
+  )
+})
+
+test('S15.3 resolveChefBubble menyapa pelanggan biasa, mengenali langganan (>=3 porsi), dan memutar ajakan saat sepi di slot 7..10', () => {
+  const recSpicy = [
+    {source: 'simulator', id: 'u1', username: 'Dina', phase: 'RECEIVING', seat: 1, variant: 'spicy' as const}
+  ]
+  assert.equal(
+    resolveChefBubble(snap('running', recSpicy, {scores: [{id: 'u1', username: 'Dina', points: 2}]}), true, 8),
+    'Bakso pedas buat Dina, monggo!'
+  )
+
+  const recRegularLoyal = [
+    {source: 'simulator', id: 'u1', username: 'Dina', phase: 'RECEIVING', seat: 1}
+  ]
+  assert.equal(
+    resolveChefBubble(snap('running', recRegularLoyal, {scores: [{id: 'u1', username: 'Dina', points: 3}]}), true, 2),
+    'Siap Dina, langganan balik lagi!'
+  )
+
+  // Saat sepi (tanpa pelanggan di ORDERING/RECEIVING), muncul ajakan berkala pada slot detik 7..10 (siklus 18 detik)
+  const call0 = resolveChefBubble(snap('running', []), true, 7)
+  const call0End = resolveChefBubble(snap('running', []), true, 10)
+  const call1 = resolveChefBubble(snap('running', []), true, 25)
+  const call2 = resolveChefBubble(snap('running', []), true, 43)
+  assert.equal(call0, 'Bakso hangat, pedas atau jumbo, monggo dipilih!')
+  assert.equal(call0End, call0)
+  assert.equal(call1, 'Kuah kaldu segar siap diracik, ketik BAKSO!')
+  assert.equal(call2, 'Mau mangkuk besar? Ketik BAKSO JUMBO di chat!')
+
+  // Di luar slot 7..10 harus null (tidak bertabrakan dengan pickIdleTip 0..4)
+  assert.equal(resolveChefBubble(snap('running', []), true, 0), null)
+  assert.equal(resolveChefBubble(snap('running', []), true, 6), null)
+  assert.equal(resolveChefBubble(snap('running', []), true, 11), null)
+  assert.equal(resolveChefBubble(snap('paused', []), true, 8), null)
+  assert.equal(resolveChefBubble(snap('running', []), false, 8), null)
+})
+
+test('S15.3 CSS .cook-pill & .chef-bubble menjaga zona aman 9:16 dengan animasi bubblePop tanpa translateX(-50%)', () => {
+  const css = readFileSync('apps/renderer/style.css', 'utf8')
+  assert.match(css, /\.cook-pill\{[^}]*top:24\.8%/)
+  assert.match(css, /\.cook-pill\.cooking b\{[^}]*#d97706/)
+  assert.match(css, /\.cook-pill\.ready b\{[^}]*#15803d/)
+  assert.match(css, /@keyframes bubblePop\{/)
+  const bubbleRule = css.match(/\.chef-bubble\{[^}]*\}/)?.[0] ?? ''
+  assert.match(bubbleRule, /top:31\.2%/)
+  assert.match(bubbleRule, /right:4\.8%/)
+  assert.match(bubbleRule, /animation:bubblePop/)
+  assert.equal(bubbleRule.includes('translateX(-50%)'), false)
+})
+
+test('S15.3 createHud merender .cook-pill & .chef-bubble dengan textContent aman, menyegarkan via tick(), dan membersihkan saat dispose()', () => {
+  class FakeEl {
+    tagName: string
+    className = ''
+    textContent = ''
+    innerHTML = ''
+    children: FakeEl[] = []
+    parent: FakeEl | null = null
+    classList = {
+      toggle: (cls: string, force?: boolean) => {
+        const set = new Set(this.className.split(/\s+/).filter(Boolean))
+        const on = force ?? !set.has(cls)
+        if (on) set.add(cls)
+        else set.delete(cls)
+        this.className = [...set].join(' ')
+      }
+    }
+    constructor(tag: string) {
+      this.tagName = tag
+    }
+    append(...nodes: FakeEl[]) {
+      for (const n of nodes) {
+        n.remove()
+        n.parent = this
+        this.children.push(n)
+      }
+    }
+    replaceChildren(...nodes: FakeEl[]) {
+      for (const c of this.children) c.parent = null
+      this.children = []
+      this.append(...nodes)
+    }
+    remove() {
+      if (!this.parent) return
+      this.parent.children = this.parent.children.filter(c => c !== this)
+      this.parent = null
+    }
+    querySelector() {
+      return null
+    }
+  }
+
+  const prevDoc = (globalThis as {document?: unknown}).document
+  ;(globalThis as {document?: unknown}).document = {
+    createElement: (tag: string) => new FakeEl(tag)
+  }
+  try {
+    const stage = new FakeEl('div')
+    const hud = createHud(stage as unknown as HTMLElement)
+
+    // 1. Saat sepi di detik 0 -> belum ada pil maupun balon koki
+    hud.update(snap('running', []), true, false, 0)
+    assert.equal(stage.children.some(c => c.className.startsWith('cook-pill')), false)
+    assert.equal(stage.children.some(c => c.className === 'chef-bubble'), false)
+
+    // 2. tick(8) memunculkan balon ajakan koki berkala
+    hud.tick(8)
+    const idleBubble = stage.children.find(c => c.className === 'chef-bubble')
+    assert.ok(idleBubble)
+    assert.equal(idleBubble.textContent, 'Bakso hangat, pedas atau jumbo, monggo dipilih!')
+    assert.equal(idleBubble.innerHTML, '')
+
+    // 3. Pelanggan dengan karakter HTML masuk RECEIVING -> wajib tersimpan di textContent, bukan innerHTML
+    hud.update(
+      snap('running', [
+        {source: 'simulator', id: 'u9', username: '<b>Raka</b>', phase: 'RECEIVING', seat: 0, variant: 'spicy' as const}
+      ]),
+      true,
+      false,
+      8
+    )
+    const pill = stage.children.find(c => c.className.startsWith('cook-pill'))
+    const bubble = stage.children.find(c => c.className === 'chef-bubble')
+    assert.ok(pill)
+    assert.equal(pill.className, 'cook-pill ready')
+    assert.equal(pill.children[0]?.textContent, 'Baru matang ✓')
+    assert.equal(pill.children[1]?.textContent, 'BAKSO PEDAS buat <b>Raka</b>')
+    assert.equal(pill.children[1]?.innerHTML, '')
+    assert.ok(bubble)
+    assert.equal(bubble.textContent, 'Bakso pedas buat <b>Raka</b>, monggo!')
+    assert.equal(bubble.innerHTML, '')
+
+    // 4. dispose() mencopot semua elemen HUD
+    hud.dispose()
+    assert.equal(stage.children.length, 0)
+  } finally {
+    if (prevDoc === undefined) delete (globalThis as {document?: unknown}).document
+    else (globalThis as {document?: unknown}).document = prevDoc
+  }
 })

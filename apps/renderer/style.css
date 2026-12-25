@@ -31,4 +31,11 @@ body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;f
 .label.hot{background:#ffedd5;color:#9a3412;box-shadow:0 .5cqw #c2410c;border:.3cqw solid #f97316}
 .label.star{background:#e0f2fe;color:#075985;box-shadow:0 .5cqw #0369a1;border:.3cqw solid #38bdf8}
 .like-bar{position:absolute;bottom:39.8%;left:50%;transform:translateX(-50%);background:rgba(15,58,52,.9);color:#fde047;border:.3cqw solid #facc15;border-radius:100px;padding:.35cqw 2.2cqw;font-size:2.1cqw;font-weight:800;white-space:nowrap}
+.cook-pill{position:absolute;top:24.8%;left:4.5%;max-width:62%;display:flex;align-items:center;gap:1.1cqw;background:rgba(255,251,232,.96);color:#3f1d14;border:.35cqw solid #b26a36;border-radius:100px;padding:.45cqw 1.6cqw .45cqw .7cqw;box-shadow:0 .5cqw rgba(0,0,0,.3);font-size:2.15cqw;font-weight:850;white-space:nowrap;overflow:hidden;pointer-events:none}
+.cook-pill b{border-radius:100px;padding:.25cqw 1.1cqw;color:#fff;font-size:1.95cqw;flex:none}
+.cook-pill.cooking b{background:#d97706}
+.cook-pill.ready b{background:#15803d}
+.cook-pill span{overflow:hidden;text-overflow:ellipsis}
+@keyframes bubblePop{0%{opacity:0;transform:scale(.88)}100%{opacity:1;transform:scale(1)}}
+.chef-bubble{position:absolute;top:31.2%;right:4.8%;max-width:40%;background:#ffffff;color:#29150e;border:.35cqw solid #6e3222;border-radius:2.1cqw 2.1cqw 2.1cqw .4cqw;padding:1cqw 1.5cqw;box-shadow:0 .6cqw rgba(0,0,0,.32);font-size:2.15cqw;line-height:1.25;font-weight:800;text-align:center;pointer-events:none;animation:bubblePop .18s ease-out}
 #enable-sound{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);cursor:pointer;font:700 3.3cqw system-ui;color:#fff;background:#134a43;border:1px solid #ffe899;border-radius:2em;padding:1.2cqw 3cqw}

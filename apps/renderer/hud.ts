@@ -64,6 +64,59 @@ const IDLE_TIPS: SpotlightCard[] = [
   {tone: 'tip', icon: '👑', title: 'Kejar Mahkota Emas', sub: 'Peringkat #1 dapat mahkota di atas kepala!'}
 ]
 
+const CHEF_CALLS = [
+  'Bakso hangat, pedas atau jumbo, monggo dipilih!',
+  'Kuah kaldu segar siap diracik, ketik BAKSO!',
+  'Mau mangkuk besar? Ketik BAKSO JUMBO di chat!'
+]
+
+export type CookPill = {stage: 'cooking' | 'ready'; badge: string; detail: string}
+
+function isNpcEntry(c: {npc?: boolean; source?: string}): boolean {
+  return Boolean(c.npc) || c.source === 'npc'
+}
+
+export function resolveCookPill(snapshot: Snapshot, online: boolean): CookPill | null {
+  if (!online || snapshot.status !== 'running') return null
+  const list = snapshot.state?.customers ?? []
+  const pick = (phase: string) =>
+    list.find(c => c.phase === phase && !isNpcEntry(c as {npc?: boolean; source?: string})) ??
+    list.find(c => c.phase === phase)
+  const rec = pick('RECEIVING')
+  const ord = rec ? null : pick('ORDERING')
+  const target = rec ?? ord
+  if (!target) return null
+  const isNpc = isNpcEntry(target as {npc?: boolean; source?: string})
+  const who = isNpc ? 'Tamu Warung' : clipName(target.username, 14)
+  const variant = (target as {variant?: string}).variant
+  const menu = variant === 'spicy' ? 'BAKSO PEDAS' : variant === 'jumbo' ? 'BAKSO JUMBO' : 'BAKSO'
+  return rec
+    ? {stage: 'ready', badge: 'Baru matang ✓', detail: `${menu} buat ${who}`}
+    : {stage: 'cooking', badge: 'Sedang diracik', detail: `${menu} buat ${who}`}
+}
+
+export function resolveChefBubble(snapshot: Snapshot, online: boolean, timeSec = -1): string | null {
+  if (!online || snapshot.status !== 'running') return null
+  const list = snapshot.state?.customers ?? []
+  const rec = list.find(c => c.phase === 'RECEIVING' && !isNpcEntry(c as {npc?: boolean; source?: string}))
+  if (rec) {
+    const who = clipName(rec.username, 14)
+    const points = (snapshot.state?.scores ?? []).find(s => s.id === rec.id)?.points ?? 0
+    if (points >= 3) return `Siap ${who}, langganan balik lagi!`
+    const variant = (rec as {variant?: string}).variant
+    const menuLabel = variant === 'spicy' ? 'Bakso pedas' : variant === 'jumbo' ? 'Bakso jumbo' : 'Bakso hangat'
+    return `${menuLabel} buat ${who}, monggo!`
+  }
+  if (!list.some(c => c.phase === 'ORDERING' || c.phase === 'RECEIVING') && timeSec >= 0) {
+    const sec = Math.floor(timeSec)
+    const slot = sec % 18
+    if (slot >= 7 && slot < 11) {
+      return CHEF_CALLS[Math.floor(sec / 18) % CHEF_CALLS.length]
+    }
+  }
+  return null
+}
+
 export function pickCallHint(timeSec: number, queueS08: boolean): string {
   const hints = queueS08
     ? [callToAction, 'Coba: <b>BAKSO PEDAS</b> 🌶️ / <b>JUMBO</b>!', 'Sudah selesai? Ketik <b>KELUAR</b>!']
@@ -117,6 +170,8 @@ export function createHud(stage: HTMLElement) {
   boards.className = 'boards'
   let spotlightEl: HTMLDivElement | null = null
   let likeBarEl: HTMLDivElement | null = null
+  let cookPillEl: HTMLDivElement | null = null
+  let chefBubbleEl: HTMLDivElement | null = null
   const queueCard = document.createElement('div')
   queueCard.className = 'card queue'
   const queueTitle = document.createElement('h2')
@@ -141,6 +196,8 @@ export function createHud(stage: HTMLElement) {
   let lastRank = ''
   let lastSpotlight = ''
   let lastLike = ''
+  let lastCookPill = ''
+  let lastChefBubble = ''
   let lastSnap: Snapshot | undefined
   let lastOnline = false
   let lastInspecting = false
@@ -180,6 +237,45 @@ export function createHud(stage: HTMLElement) {
       sub.textContent = spot.sub
       textWrap.append(title, sub)
       spotlightEl.replaceChildren(icon, textWrap)
+    }
+
+    const pill = resolveCookPill(snapshot, online)
+    const pKey = pill ? `${pill.stage}|${pill.badge}|${pill.detail}` : ''
+    if (!pill) {
+      if (cookPillEl) {
+        cookPillEl.remove()
+        cookPillEl = null
+        lastCookPill = ''
+      }
+    } else if (pKey !== lastCookPill) {
+      lastCookPill = pKey
+      if (!cookPillEl) {
+        cookPillEl = document.createElement('div')
+        stage.append(cookPillEl)
+      }
+      cookPillEl.className = `cook-pill ${pill.stage}`
+      const badge = document.createElement('b')
+      badge.textContent = pill.badge
+      const detail = document.createElement('span')
+      detail.textContent = pill.detail
+      cookPillEl.replaceChildren(badge, detail)
+    }
+
+    const bubble = resolveChefBubble(snapshot, online, online ? timeSec : -1)
+    if (!bubble) {
+      if (chefBubbleEl) {
+        chefBubbleEl.remove()
+        chefBubbleEl = null
+        lastChefBubble = ''
+      }
+    } else if (bubble !== lastChefBubble) {
+      lastChefBubble = bubble
+      if (!chefBubbleEl) {
+        chefBubbleEl = document.createElement('div')
+        chefBubbleEl.className = 'chef-bubble'
+        stage.append(chefBubbleEl)
+      }
+      chefBubbleEl.textContent = bubble
     }
   }
 
@@ -251,6 +347,8 @@ export function createHud(stage: HTMLElement) {
     boards.remove()
     spotlightEl?.remove()
     likeBarEl?.remove()
+    cookPillEl?.remove()
+    chefBubbleEl?.remove()
   }
 
   return {update, tick, dispose}
