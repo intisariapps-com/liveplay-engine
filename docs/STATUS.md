@@ -111,3 +111,11 @@ Pada 197d5ac, node --test tests/{tikfinity,core,play,diagnostic}.test.ts lulus 1
 - `apps/dashboard/config.ts`, `settings.tsx`, dan `apps/server/index.ts` mendukung ubah live `maxBowls` dan `autoCleanSec` melalui `POST /api/live` tanpa reset sesi.
 - `games/warung-bakso/npc.ts`, `play.ts`, `preset.ts`, `apps/dashboard/config.ts`, dan `settings.tsx` mendukung pengaturan jumlah maksimal NPC (`npcCount` `0–3`) serta pemilihan kursi acak untuk NPC agar menyebar di keempat meja.
 - `corepack pnpm check`, `corepack pnpm test` (**76/76** termasuk `tests/npc.test.ts` & `tests/tables.test.ts`), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di branch `antigravity`. Uji visual interaktif S11 & sebaran NPC langsung di browser/OBS menjadi langkah berikutnya.
+
+## S11.2 · Usulan Perluasan · Sebaran Meja Merata, Tombol Bersih & Inspeksi Kosong (Menunggu Review Plan)
+
+- **Status**: Rencana kerja (`docs/plans/plan_s11_lanjutan_meja_bersih.md`) disiapkan, belum diimplementasikan.
+- **Cakupan**:
+  - Pemilihan kursi merata/acak untuk semua pelanggan (memprioritaskan meja kosong dengan mangkuk paling sedikit agar keempat meja terisi seimbang).
+  - Tombol cepat **Bersih** di panel *Interaksi penonton* Dashboard.
+  - Komentar `bersih` membersihkan meja dengan tumpukan mangkuk (`bowls > 0`), atau jika semua meja bersih memicu koki memeriksa meja `0–3` satu demi satu (`inspect`), menahan antrean sementara, dan menampilkan gerutu lucu ramah siaran.
