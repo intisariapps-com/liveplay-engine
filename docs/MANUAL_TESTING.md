@@ -24,3 +24,9 @@ Catat versi paket dan Windows, CPU/GPU/RAM, browser, versi TikFinity dan LIVE St
 
 ## Batas beta
 Kapasitas awal 30 pelanggan aktif. Uji 1.000 pesanan per menit menerima 45 dan menolak 955. Ini uji aturan penerimaan dan latensi pada komputer cloud. Grafik 3D dan kecepatan PC pengguna diuji terpisah. Belum ada TTS, installer bertanda tangan, pemulihan sesi setelah crash atau game kedua.
+
+## U12 · Kualitas tampilan LIVE saat sepi (S09)
+
+Uji di rekaman lokal OBS atau pratinjau LIVE Studio tanpa siaran publik. Periksa keluaran /game saat Siap, Berjalan tanpa komentar, setelah pesanan terakhir, saat Jeda, saat server putus dan setelah pulih. Bandingkan hasil rekaman dengan dashboard. Amati apakah host dapat menunjukkan aktivitas dengan hasil yang jelas saat sepi. Kirim satu pesanan simulator untuk memeriksa respons dan skor.
+
+Lulus jika aktivitas host terlihat dan bermakna, pesanan berjalan normal tanpa skor buatan, gangguan teridentifikasi dan operator dapat beralih ke adegan host atau mengakhiri siaran saat perlu. Catat kekurangan sebagai pekerjaan lanjutan. Uji lokal tidak membuktikan kelayakan rekomendasi atau monetisasi. Bila sudah ada peringatan, catat teks persis, waktunya, kondisi game dan status pembatasan tanpa identitas atau token. Jangan sengaja memancing peringatan.

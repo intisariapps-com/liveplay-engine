@@ -44,3 +44,8 @@ Berikutnya jalankan U01–U10. Catat hasil dan kendala versi Desktop dengan data
 
 - [ ] Setelah fase 9, tinjau [ide hiburan penonton](GDD-BACKLOG.md) sesuai [SRS](SRS.md). Pemilik menunda usulan karena kompleksitasnya. UAT U01–U10 tetap menjadi langkah berikutnya. Jangan otomatis mengimplementasikan ide atau menjadikannya penghalang rilis.
 - Perubahan dokumentasi saja. Tautan lokal, urutan S07 dan format diff diperiksa. Perilaku beta tetap sama.
+
+## S09 · P05–P06 · Riset peringatan konten statis
+
+- SRS.md dan MANUAL_TESTING.md memisahkan risiko monetisasi dan rekomendasi. Pada Beta 4, apps/renderer/index.ts menggerakkan koki dan uap saat berjalan dan terhubung. Saat jeda atau koneksi server putus, jam animasi berhenti. Belum ada bukti penyebab peringatan spesifik.
+- Dokumentasi saja. Panduan resmi, kode renderer, referensi S09 dan U12 serta git diff --check diperiksa. Langkah berikutnya adalah U12 di pratinjau lokal. Catat apakah aktivitas saat sepi bermakna dan apakah operator dapat menangani gambar beku. Belum diuji di PC pengguna.

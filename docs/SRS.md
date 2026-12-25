@@ -86,3 +86,14 @@ Browser /game memutar klip suasana lokal dari Sound dengan transisi 1,2 detik. P
 ## S07 · Tugas terakhir setelah fase 9 — ditunda
 
 [Lampiran GDD tentang hiburan penonton](GDD-BACKLOG.md) menyimpan usulan antrean virtual, menu, emote, progres pemain, interaksi sosial, acara komunitas, mini-game dan perubahan dunia. Setelah fase 9, tinjau manfaat dan kompleksitasnya berdasarkan hasil UAT. Catat keputusan untuk mengarsipkan atau memisahkan satu ide menjadi tugas baru. Tidak ada perubahan kontrak beta, syarat UAT atau jadwal rilis. Agen tidak menjalankan implementasi lampiran ini secara otomatis.
+
+## S09 · Kualitas siaran LIVE saat sepi · P05–P06
+
+Pertimbangan untuk semua game sebelum uji LIVE. Pemilik melaporkan peringatan konten statis. Penyebab spesifik belum terkonfirmasi. Bedakan dua kebijakan berikut.
+
+- [Panduan Monetisasi LIVE TikTok](https://www.tiktok.com/live/creators/en-US/rules_and_guidance/live_monetization_guidelines) menyebut layar statis berkepanjangan yang memberi sedikit manfaat bagi penonton, siaran pasif atau tanpa pengawasan. TikTok dapat memberi peringatan dalam aplikasi atau membatasi fitur monetisasi.
+- [Panduan Komunitas Indonesia, Akun dan Fitur](https://www.tiktok.com/community-guidelines/id/accounts-features), bagian TikTok LIVE, mencantumkan tindakan berulang tanpa tujuan jelas atau tanpa interaksi langsung yang menarik serta layar hitam, kosong atau buram sebagai risiko ketidaklayakan rekomendasi FYF.
+
+Panduan tersebut tidak menetapkan durasi aman atau persentase perubahan gambar. Periksa ulang sumber sebelum rilis. Animasi kecil, audio berulang dan FPS tinggi tidak membuktikan kualitas siaran.
+
+**Kriteria desain untuk ditinjau.** Saat pesanan kosong, host tetap dapat memainkan dan menjelaskan aktivitas yang punya tujuan dan hasil terlihat, misalnya menyiapkan satu batch bakso lalu membuka layanan. Pesanan asli tetap diprioritaskan. Jangan membuat penonton, interaksi atau skor palsu. Hindari ketergantungan pada hadiah dan putaran otomatis tanpa pengawasan. Sediakan cara bagi operator untuk mengenali gambar beku atau sumber terputus. Pertahankan pembekuan simulasi saat jeda. Lihat U12 sebelum menguji siaran. Fitur baru ini belum diimplementasikan.
