@@ -81,6 +81,8 @@ POST /api/live dilindungi token operator dan menerima {cooldown,npc} (cooldown b
 
 Aturan prioritas NPC (usulan perluasan D4, siap implementasi): npcCount 0–15 dapat diubah secara live tanpa reset dengan jeda kedatangan lebih cepat (1,5 detik per NPC). NPC tetap boleh mengisi kekosongan selama antrean pelanggan nyata masih sedikit (< 3 pelanggan nyata aktif dan tidak ada meja tumpah), namun pelanggan nyata selalu diprioritaskan di loket/kursi, tidak pernah ditolak `full` karena NPC (`preset.limit` hanya menghitung pelanggan nyata), serta NPC tidak pernah mendapat skor atau identitas penonton.
 
+Pencocokan pesanan komentar (siap implementasi): seluruh komentar yang mengandung variasi `bakso` atau `baso` beserta imbuhannya (misal `beli bakso`, `mau baso`, `baksonya`, `ngebakso`, `baksooo`, `pesan bakso 1`) diterima sebagai pesanan, kecuali bila disertai angka selain `1` (misal `bakso 2`). Kata diblokir dan perintah `bersih` tetap diperiksa lebih dahulu.
+
 Dukungan opsional `--tunnel` (`npm run start:tunnel` atau perintah terminal `tunnel`) menjalankan Cloudflare Tunnel (`cloudflared`) dari CLI lokal. Saat diakses melalui header `x-forwarded-proto: https`, server hanya mengizinkan path baca-saja tampilan game (`/game`, `/game.js`, `/game.css`, `/warung.mp3`, `/angin.mp3`, `/hujan.mp3`, `/ws`) serta `POST /api/display` dari origin HTTPS yang sama; `/dashboard` dan seluruh API kontrol operator tetap wajib mengembalikan `403 Forbidden`.
 
 ## S11 · Tumpukan mangkuk, meja berantakan dan bersih meja
