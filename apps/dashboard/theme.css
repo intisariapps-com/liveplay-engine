@@ -90,3 +90,14 @@ nav strong small{padding:4px 7px;font:700 11px/1.1 system-ui;letter-spacing:.2px
 .screens strong:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:5px}
 .screens [data-status=healthy] strong{color:#15704d}
 .screens :is([data-status=waiting],[data-status=missing]) strong{color:#526c62}
+.host.panel{padding:14px 20px 12px}
+.host h2{font-size:15px}
+.host span{font-size:13px;color:#526c62}
+.host-track{margin:7px 0;height:4px}
+.host progress{display:block;width:100%;height:100%;accent-color:var(--orange)}
+.host-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;text-align:center}
+.host-actions button{width:100%;padding:0 5px;margin-bottom:4px;height:40px}
+.host-actions span{font-size:12px}
+.host-actions strong{color:var(--teal)}
+.host output{display:block;margin-top:6px}
+@media(max-width:420px){.host.panel{padding:12px}.host-actions button{font-size:13px}}

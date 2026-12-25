@@ -1,3 +1,4 @@
+import {HostPanel} from './host-panel.tsx'
 import {DisplayPanel} from './display-panel.tsx'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -23,7 +24,7 @@ const quick = [
   ['BURST','10 pesanan','M14 2 4 14h7l-1 8 10-12h-7z']
 ] as const
 const messages:Record<string,string> = {
-  accepted:'Diterima', ignored:'Diabaikan', full:'Antrean penuh', invalid:'Data tidak valid',
+  busy:'Koki masih bekerja', accepted:'Diterima', ignored:'Diabaikan', full:'Antrean penuh', invalid:'Data tidak valid',
   active:'Sudah antre', duplicate:'Duplikat', stale:'Sesi berganti', paused:'Sesi dijeda',
   ready:'Mulai sesi dahulu', rate:'Terlalu cepat', denied:'Periksa tautan operator', failed:'Gagal dikirim'
 }
@@ -120,6 +121,12 @@ function Dashboard(){
           </>}
         </section>
         {confirming && <p role="alert">Reset menghapus antrean dan skor sesi ini.</p>}
+        {operator && !issue && session && <HostPanel key={session.sessionId}
+          session={session} connected={connected} blocked={unavailable || confirming}
+          execute={async command=>{
+            const result=await post('host',command)
+            return result==='accepted'?'':messages[result]
+          }}/>}
         {operator && !issue && <DisplayPanel operator={operator} session={connected?session:undefined}/>}
         {operator && !issue
           ? <Settings operator={operator} disabled={unavailable || status!=='ready'} apply={apply}/>
