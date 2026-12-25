@@ -32,6 +32,24 @@ async function setup(t: TestContext, requestsPerSecond = 100) {
   return {viewer, post, url, app}
 }
 
+test('live TTS reaches paused viewers and survives reset', {timeout:3000}, async t => {
+  const {viewer,post}=await setup(t)
+  const screen=viewer()
+  t.after(screen.close)
+  const initial=await screen.next()
+  await post('session/start')
+  await screen.next()
+  await post('session/pause')
+  await screen.next()
+  await post('live',{cooldown:0,tts:true})
+  const updated=await screen.next()
+  assert.equal(updated.sessionId,initial.sessionId)
+  assert.equal(updated.status,'paused')
+  assert.equal((updated.state as {tts:boolean}).tts,true)
+  await post('session/reset')
+  assert.equal(((await screen.next()).state as {tts:boolean}).tts,true)
+})
+
 test('S04 two viewers, simulation, reconnect, reset and stale input', {timeout:8000}, async t => {
   const {viewer, post} = await setup(t)
   const a = viewer(), b = viewer()

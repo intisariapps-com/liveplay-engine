@@ -5,6 +5,7 @@ import {homedir} from 'node:os'
 import {randomBytes} from 'node:crypto'
 import {buildServer} from './index.ts'
 import {terminal} from './terminal.ts'
+import {startTunnel, type TunnelHandle} from './tunnel.ts'
 
 // 240 random bits, with the full URL fitting in 78 columns.
 const token = randomBytes(30).toString('base64url')
@@ -14,7 +15,9 @@ const {version}=JSON.parse(readFileSync(new URL('../../package.json',import.meta
 const interactive=!!(process.stdin.isTTY && process.stdout.isTTY)
 const pending:string[]=[]
 let input:ReturnType<typeof createInterface>|undefined
+let closing=false
 function report(line:string){
+  if(closing) return
   const row='['+new Date().toTimeString().slice(0,8)+'] '+line
   if(!input) return void pending.push(row)
   // Keep a partially typed command intact when a game event arrives.
@@ -23,20 +26,38 @@ function report(line:string){
     cursorTo(process.stdout,0)
   }
   console.log(row)
-  if(interactive) input.prompt(true)
+  if(interactive && !closing) input.prompt(true)
 }
 
 const app=buildServer({report,token,database:join(dir,'settings.db')})
 const origin=await app.listen({host:'127.0.0.1',port:3210})
+const port=Number(new URL(origin).port)
 const ui=terminal(origin,token,interactive)
+let activeTunnel:TunnelHandle|undefined
+function toggleTunnel(forceStart=false){
+  if(activeTunnel){
+    if(forceStart) return
+    activeTunnel.stop()
+    activeTunnel=undefined
+    report('[Tunnel] Dihentikan')
+    return
+  }
+  report('[Tunnel] Menyambungkan Cloudflare Tunnel...')
+  activeTunnel=startTunnel(port,{
+    onUrl(gameUrl){ report('[Tunnel] LIVE Studio (Tambah tautan 1080x1920): '+gameUrl) },
+    onError(msg){ report('[Tunnel] '+msg); activeTunnel=undefined }
+  })
+}
 console.log(ui.start(version))
 for(const row of pending) console.log(row)
+if(process.argv.includes('--tunnel')) toggleTunnel(true)
 input=createInterface({input:process.stdin,output:process.stdout,terminal:interactive,prompt:'LivePlay > '})
 if(interactive) input.prompt()
 input.on('line',line=>{
   switch(line.trim().toLowerCase()){
     case 'status': app.getDecorator<()=>void>('printStatus')(); return
     case 'link': console.log(ui.link()); break
+    case 'tunnel': toggleTunnel(); break
     case 'bersih':
       if(interactive){
         process.stdout.write('\x1b[2J\x1b[3J\x1b[H')
@@ -46,9 +67,12 @@ input.on('line',line=>{
     case '': break
     default: console.log(ui.help())
   }
-  if(interactive) input?.prompt()
+  if(interactive && !closing) input?.prompt()
 })
 function stop(){
+  if(closing) return
+  closing=true
+  activeTunnel?.stop()
   input?.close()
   void app.close()
 }

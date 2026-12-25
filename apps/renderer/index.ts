@@ -1,17 +1,24 @@
 import {createDisplayReporter} from './display.ts'
 import {reportIntervalMs} from '../../packages/game-sdk/index.ts'
+import type {Scene} from '../../games/warung-bakso/ambience.ts'
+import {callToAction} from '../../games/warung-bakso/phrases.ts'
 import {playback} from './ambience.ts'
+import {createWeather, weatherTarget} from './weather.ts'
 import {disposeAssets} from './resources.ts'
 import * as T from 'three'
 import {subscribe,type Snapshot} from '../../packages/client/index.ts'
 import {chefStation,type ChefState} from './chef.ts'
+import {createTableStacks} from './tables.ts'
+import {giftEffects3d} from './gifts3d.ts'
+import {createTts} from './tts.ts'
 import {actor,market,meal,flowers} from './art.ts'
 import {position,tables} from './layout.ts'
 import './style.css'
 
 const stage=document.getElementById('root')!
-stage.innerHTML='<div id="score"></div><div id="call">Ketik <b>BAKSO</b> untuk main!</div>'
+stage.innerHTML=`<div id="score"></div><div id="call">${callToAction}</div>`
 const sound=playback(stage)
+const tts=createTts(window.top!==window.self)
 const score=document.getElementById('score')!
 score.textContent="★   WARUNG NUSANTARA   ★"
 const scene=new T.Scene()
@@ -30,9 +37,13 @@ const observer=new ResizeObserver(resize)
 observer.observe(stage)
 const sun=new T.DirectionalLight(0xffeedb,1.86)
 sun.position.set(-7,10,4)
-scene.add(sun,new T.HemisphereLight(0xfffaff,0xffdac3,1.94),market())
+const hemi=new T.HemisphereLight(0xfffaff,0xffdac3,1.94)
+scene.add(sun,hemi,market())
+const weather=createWeather(scene,stage,sun,hemi)
 const station=chefStation()
 scene.add(station.group)
+const tableStacks=createTableStacks(scene,stage)
+const giftFx=giftEffects3d(scene,stage)
 const flower=flowers()
 const plants=[-4.18,4.18].flatMap(x=>[.17,4.64].map(z=>{
   const plant=flower.clone()
@@ -82,15 +93,16 @@ const shoe=new T.Mesh(new T.SphereGeometry(.145,7,5),new T.MeshLambertMaterial({
 const shade=new T.Mesh(new T.CircleGeometry(.57,16),new T.MeshBasicMaterial({color:0x681a1a,transparent:true,opacity:.19}))
 shade.rotation.x=-Math.PI/2
 const costumes=Array.from({length:5},(_,i)=>actor(i))
-function visitor(index:number){
-  const group=new T.Group(), body=costumes[index%5].clone()
+const npcCostume=actor(0,true)
+function visitor(index:number,npc=false){
+  const group=new T.Group(), body=(npc?npcCostume:costumes[index%5]).clone()
   const feet=[shoe.clone(),shoe.clone()]
   const shadow=shade.clone()
   shadow.position.y=.05
   const bowl=food.clone()
   bowl.position.set(0,.54,.5)
   const label=document.createElement('div')
-  label.className='label'
+  label.className=npc?'label npc':'label'
   stage.append(label)
   group.add(body,...feet,shadow,bowl)
   scene.add(group)
@@ -98,6 +110,7 @@ function visitor(index:number){
 }
 const visitors=new Map<string,ReturnType<typeof visitor>>()
 let session='',running=false,online=false,raining=false,steaming=false
+let sceneName:Scene='warung'
 let scores=''
 function refresh(s:Snapshot){
   running=s.status==='running'
@@ -125,7 +138,7 @@ function refresh(s:Snapshot){
     if(['WAITING','SPAWN','WALK_TO_QUEUE'].includes(p.phase)) queue++
     let v=visitors.get(p.id)
     if(!v){
-      v=visitor([...p.username].reduce((a,c)=>a+c.charCodeAt(0),0))
+      v=visitor([...p.username].reduce((a,c)=>a+c.charCodeAt(0),0),Boolean((p as {npc?:boolean}).npc))
       v.label.textContent=p.username
       visitors.set(p.id,v)
       v.group.position.set(x,0,z)
@@ -140,11 +153,17 @@ function refresh(s:Snapshot){
     v.bowl.visible=p.phase==='WALK_TO_SEAT'||p.phase==='RECEIVING'
   }
   session=s.sessionId
+  tableStacks.update(state?.tables,action?.phase==='inspect')
   meals.forEach((m,i)=>m.visible=people.some(p=>p.phase==='EATING'&&p.seat===i))
   steaming=!!state?.effects.steam
   raining=!!state?.effects.rain
-  light.color.set(state?.effects.lamp?0xffffcf:0xe78033)
-  bulb.material.color.multiplyScalar(state?.effects.lamp?3:1)
+  giftFx.update(state?.effects)
+  giftFx.syncThanks(state?.thanks)
+  tts.update(running && online, !!state?.tts, state?.thanks)
+  sceneName=state?.ambience?.scene??'warung'
+  const lampOn=!!state?.effects.lamp || weatherTarget(sceneName).nightLamp
+  light.color.set(lampOn?0xffffcf:0xe78033)
+  bulb.material.color.multiplyScalar(lampOn?3:1)
   const text=state?.scores.slice(0,3).map((p,i)=>(i+1)+'. '+p.username.slice(0,10)+'  '+p.points).join('   •   ')||'★   WARUNG NUSANTARA   ★'
   if(text!==scores){
     score.textContent=text
@@ -153,7 +172,10 @@ function refresh(s:Snapshot){
 }
 const stop=subscribe(refresh,active=>{
   online=active
-  if(!active) sound()
+  if(!active) {
+    sound()
+    tts.update(false,false)
+  }
 })
 const display=createDisplayReporter(window.top!==window.self,fetch,window.name)
 // Sampling outside the render loop lets a live page report a stalled canvas.
@@ -170,6 +192,8 @@ function frame(now:number){
   // Smooth one 100 ms simulation step only. Never finish an action locally.
   leadMs=Math.min(100,leadMs+advance*1000)
   station.pose(action,leadMs,time)
+  weather.step(advance,sceneName,time,()=>sound.thunder())
+  giftFx.step(time)
   plants.forEach((plant,i)=>{
     plant.rotation.z=quality<1?0:.082*Math.sin(time*1.6+i*.7)+.03*Math.sin(time*3.12+i)
   })
@@ -216,8 +240,8 @@ window.addEventListener('pagehide',e=>{
   stop()
   screen.setAnimationLoop(null)
   observer.disconnect()
-  const assets:{dispose():void}[]=[rain,board.material.map!]
-  for(const object of [scene,shoe,shade,...costumes]){
+  const assets:{dispose():void}[]=[rain,board.material.map!,giftFx,tts]
+  for(const object of [scene,shoe,shade,tableStacks.baseBowl,...costumes]){
     object.traverse(node=>{
       if(node instanceof T.Mesh) assets.push(node.geometry,node.material)
     })

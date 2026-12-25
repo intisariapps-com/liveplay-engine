@@ -1,7 +1,10 @@
 import type {DisplayState} from './health.ts'
 export type Configuration = {
   mode:'simulator'|'tikfinity'
-  preset:{limit:number,cooldown:number,quality:'low'|'medium'|'high',blocked:string,giftId:string}
+  preset:{
+    limit:number,cooldown:number,quality:'low'|'medium'|'high',blocked:string,giftId:string,
+    npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean
+  }
 }
 export type Operator = Configuration & DisplayState & {connection:'connected'|'connecting'|'retrying'|'stopped'}
 
@@ -13,10 +16,30 @@ export function readConfig(data:FormData): Configuration|null {
   const cooldown = Number(field('cooldown'))
   const blocked = field('blocked')
   const giftId = field('giftId')
+  const npc = field('npc')==='on'
+  const tts = field('tts')==='on'
   if (mode!=='simulator' && mode!=='tikfinity') return null
   if (quality!=='low' && quality!=='medium' && quality!=='high') return null
   if (!Number.isInteger(limit) || limit<1 || limit>30) return null
   if (!field('cooldown') || !Number.isInteger(cooldown) || cooldown<0 || cooldown>120) return null
   if (blocked.length>500 || giftId.length>64) return null
-  return {mode,preset:{limit,cooldown,quality,blocked,giftId}}
+  return {mode,preset:{limit,cooldown,quality,blocked,giftId,...(npc?{npc:true}:{}),...(tts?{tts:true}:{})}}
+}
+
+export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean}|null {
+  const num=(key:string)=>{
+    const raw=String(data.get(key)??'').trim()
+    const val=Number(raw)
+    return raw && Number.isInteger(val) ? val : null
+  }
+  const cooldown = num('cooldown')
+  const npcCount = num('npcCount')
+  const maxBowls = num('maxBowls')
+  const autoCleanSec = num('autoCleanSec')
+  const tts = String(data.get('tts')??'').trim()==='on'
+  if (cooldown===null || cooldown<0 || cooldown>120) return null
+  if (npcCount===null || npcCount<0 || npcCount>15) return null
+  if (maxBowls===null || maxBowls<0 || maxBowls>15) return null
+  if (autoCleanSec===null || autoCleanSec<0 || autoCleanSec>60) return null
+  return {cooldown,npc:npcCount>0,npcCount,maxBowls,autoCleanSec,tts}
 }

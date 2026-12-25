@@ -1,23 +1,26 @@
 import type {Scene,Mix} from '../../games/warung-bakso/ambience.ts'
 
 type Sound=Mix & {scene:Scene}
+type Clip='warung'|'angin'|'hujan'
+const clipFor:Record<Scene,Clip>={pagi:'warung',warung:'warung',angin:'angin',malam:'angin',hujan:'hujan',petir:'hujan'}
 
 // Playback only. Clips are bundled locally and no media is requested by the dashboard iframe.
 export function playback(stage:HTMLElement) {
   if(window.top!==window.self) {
     stage.dataset.playing='preview'
-    return (_sound?:Sound)=>{}
+    return Object.assign((_sound?:Sound)=>{},{thunder(){}})
   }
   const button=document.createElement('button')
   button.id='enable-sound'
   button.hidden=true
   stage.append(button)
-  const tracks=new Map<Scene,HTMLAudioElement>()
+  const tracks=new Map<Clip,HTMLAudioElement>()
   let current:Scene|undefined
   let playing:HTMLAudioElement|undefined
   let volume=0
   let request=0
   let fade=0
+  let ctx:AudioContext|undefined
   stage.dataset.playing='off'
 
   function silence(){
@@ -52,21 +55,21 @@ export function playback(stage:HTMLElement) {
 
   async function play(scene:Scene){
     const id=++request
+    const clip=clipFor[scene]
     cancelAnimationFrame(fade)
     button.hidden=true
     playing=undefined
-    let track=tracks.get(scene)
+    let track=tracks.get(clip)
     if(!track){
-      track=new Audio('/'+scene+'.mp3')
+      track=new Audio('/'+clip+'.mp3')
       track.loop=true
       track.volume=0
-      tracks.set(scene,track)
+      tracks.set(clip,track)
     }
     try{
       await track.play()
       if(id!==request){
-        // A resume may already own this same element.
-        if(scene!==current) track.pause()
+        if(!current || clipFor[current]!==clip) track.pause()
         return
       }
       playing=track
@@ -81,9 +84,33 @@ export function playback(stage:HTMLElement) {
       button.hidden=false
     }
   }
+
+  function thunder(){
+    if(!current || !volume || !button.hidden) return
+    try{
+      const AC=window.AudioContext || (window as unknown as {webkitAudioContext?:typeof AudioContext}).webkitAudioContext
+      if(!AC) return
+      ctx=ctx??new AC()
+      if(ctx.state==='suspended') void ctx.resume()
+      const len=Math.floor(ctx.sampleRate*1.4)
+      const buf=ctx.createBuffer(1,len,ctx.sampleRate)
+      const data=buf.getChannelData(0)
+      for(let i=0;i<len;i++) data[i]=(Math.random()*2-1)*Math.exp(-i/(ctx.sampleRate*.45))
+      const src=ctx.createBufferSource()
+      src.buffer=buf
+      const filter=ctx.createBiquadFilter()
+      filter.type='lowpass'
+      filter.frequency.value=160
+      const gain=ctx.createGain()
+      gain.gain.value=Math.min(1,volume*1.1)
+      src.connect(filter).connect(gain).connect(ctx.destination)
+      src.start()
+    }catch{}
+  }
+
   button.onclick=()=>{if(!button.hidden && current) void play(current)}
   window.addEventListener('pagehide',silence)
-  return (sound?:Sound)=>{
+  const update=(sound?:Sound)=>{
     if(!sound || sound.mode==='off' || !sound.volume){
       if(current) silence()
       return
@@ -92,7 +119,6 @@ export function playback(stage:HTMLElement) {
     if(current===sound.scene){
       if(volume===nextVolume) return
       volume=nextVolume
-      // A pending play or manual retry will pick up the new volume.
       if(playing) transition(playing)
       return
     }
@@ -100,4 +126,5 @@ export function playback(stage:HTMLElement) {
     volume=nextVolume
     void play(current)
   }
+  return Object.assign(update,{thunder})
 }

@@ -1,6 +1,6 @@
 {
   "name": "liveplay",
-  "version": "0.9.0-beta.5",
+  "version": "0.9.0-beta.6",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,6 +10,7 @@
     "check": "tsc --noEmit",
     "build": "node scripts/build.mjs",
     "start": "node apps/server/cli.ts",
+    "start:tunnel": "node apps/server/cli.ts --tunnel",
     "e2e": "node scripts/browser.mjs"
   },
   "devDependencies": {

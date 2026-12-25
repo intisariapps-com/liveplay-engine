@@ -21,6 +21,7 @@ const quick = [
   ['GIFT','Hadiah','M2 7h20v4H2zM4 11v10h16V11M12 21V7C3 7 4-3 12 7C20-3 21 7 12 7'],
   ['SHARE','Bagikan','M4 20Q3 8 14 8V3l8 8-8 6v-4Q7 13 4 20Z'],
   ['JOIN','Gabung','M4 12h11M10 7l5 5-5 5M14 3h6v18h-6'],
+  ['BERSIH','Bersih','M4 19h16M7 16l2-9h6l2 9M9 7V4h6v3'],
   ['BURST','10 pesanan','M14 2 4 14h7l-1 8 10-12h-7z']
 ] as const
 const messages:Record<string,string> = {
@@ -71,7 +72,7 @@ function Dashboard(){
   },[copyLabel])
   const status = session?.status ?? 'ready'
   const [action,title] = controls[status]
-  const {operator,issue,saving,apply} = useOperator(request,!!token)
+  const {operator,issue,saving,apply,applyLive} = useOperator(request,!!token)
   const simulator = operator?.mode==='simulator' && !issue
   const unavailable = !operator || !!issue || saving || !connected || !session || !token || busy || status === 'destroyed'
   const empty = !name.trim()
@@ -98,7 +99,7 @@ function Dashboard(){
 
   return <>
     <header><nav>
-      <strong><i><Icon path="M8 6v12l10-6z"/></i>LivePlay<small>Beta 5</small></strong>
+      <strong><i><Icon path="M8 6v12l10-6z"/></i>LivePlay<small>Beta 6</small></strong>
       <div className={'connection '+(connected?'online':'')}><b/>{connected?'Server lokal terhubung':'Menghubungkan…'}</div>
     </nav></header>
     <main>
@@ -129,7 +130,7 @@ function Dashboard(){
           }}/>}
         {operator && !issue && <DisplayPanel operator={operator} session={connected?session:undefined}/>}
         {operator && !issue
-          ? <Settings operator={operator} disabled={unavailable || status!=='ready'} apply={apply}/>
+          ? <Settings operator={operator} disabled={unavailable || status!=='ready'} liveDisabled={unavailable} apply={apply} applyLive={applyLive}/>
           : <AccessPanel state={!token?'missing':issue ? issue : 'checking'}/>}
         <Ambience key={session?.sessionId} sound={session?.state?.ambience} disabled={unavailable} post={post}/>
         <section className="panel">
@@ -143,7 +144,7 @@ function Dashboard(){
               </div>
               <div className="quick">
                 {quick.map(([kind,text,path])=><button key={kind} type="button" disabled={kind!=='BURST' && empty}
-                  onClick={()=>send(kind==='BURST'?burst():[simulate(kind,name)])}><Icon path={path}/>{text}</button>)}
+                  onClick={()=>send(kind==='BURST'?burst():kind==='BERSIH'?[simulate('COMMENT',name,'bersih')]:[simulate(kind,name)])}><Icon path={path}/>{text}</button>)}
               </div>
             </fieldset>
           </form>

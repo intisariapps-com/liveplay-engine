@@ -1,12 +1,12 @@
-# LivePlay v0.9.0-beta.5 • Serah terima
+# LivePlay v0.9.0-beta.6 • Serah terima
 
-Kandidat uji Windows x64 berada di main. Riwayat develop dan tujuh branch fitur sampai 5105040 digabungkan tanpa mengubah kode Beta 3. Gunakan main untuk melanjutkan UAT. Mulai dari README.md, AGENTS.md dan MANUAL_TESTING.md. Versi ini belum divalidasi untuk siaran publik.
+Kandidat integrasi Beta 6 menggabungkan antigravity sampai f8a4bec ke main. Mulai dari bagian integrasi terbaru di akhir dokumen, README.md dan MANUAL_TESTING.md. Catatan Beta 3–5 di bawah adalah riwayat, bukan kelulusan ulang Beta 6. Versi ini belum divalidasi untuk siaran publik.
 
 | Tahap | Bukti dan batasan |
 |---|---|
 | 0–1B | packages/core, game-sdk dan apps/server. Lifecycle, server loopback, REST serta sinkronisasi dua klien dan reconnect teruji. |
-| 2–4 · P01–04 | Simulator React, Three.js, empat meja, skor per sesi, efek sementara. Satu loket dan maksimal 30 pelanggan aktif. Lihat PERFORMANCE.md untuk batas kapasitas. |
-| 5 · P05, P07 sebagian | Dashboard, preset SQLite, filter substring, pemetaan satu gift dan kualitas. Tanpa TTS, inventori atau histori. |
+| 2–4 · P01–04 | Simulator React, Three.js, empat meja, skor per sesi, empat kategori gift dan ucapan. Satu loket, maksimal 30 pelanggan nyata + 15 NPC opsional. Lihat PERFORMANCE.md untuk batas kapasitas. |
+| 5 · P05, P07 sebagian | Dashboard, preset SQLite, filter substring, filter ID gift, kualitas dan TTS browser opsional. Tanpa Neural TTS backend, inventori atau histori. |
 | 6 · P06 sebagian | TikFinity opsional dengan koneksi ulang. Tes fixture dan WebSocket tiruan sampai overlay. Pengguna mengonfirmasi pesanan bakso pada mode TikFinity di Windows. U08 masih sebagian. |
 | 7 | Uji beban REST/WS selama 60 detik per skenario dan uji Chromium. Perlu sesi 60 menit di PC target dengan LIVE Studio. |
 | 8 | Paket portabel x64 dengan Node 24 dan launcher. Tanpa installer atau tanda tangan. Verifikasi artefak dari CI commit yang diuji. |
@@ -73,8 +73,101 @@ Berikutnya lakukan [U01–U13](MANUAL_TESTING.md) di PC Windows dengan ZIP CI da
 
 Pada 197d5ac, node --test tests/{tikfinity,core,play,diagnostic}.test.ts lulus 10/10. Percobaan sintetis dua akun berlabel sama memberi satu poin per akun. Replay pesan dan rangkaian hadiah terduplikasi ditolak. Langkah berikutnya T01–T02 dengan versi Desktop tercatat dan dua akun uji. T03–T08 tetap butuh bukti sesuai jenis pengujian. UAT Beta 5 dan syarat S08 tetap berlaku.
 
+## UAT Windows x64 · Sesi Lokal, OBS & TikFinity LIVE (Anonim)
+
+- **Lingkungan uji**: Windows 11 Pro `10.0.26200` x64 (i5-12400, RAM 16 GB), Node `v24.13.0`, OBS Studio `33.0.1` (Virtual Camera `1080×1920`), TikTok LIVE Studio, TikFinity Desktop. Basis kode: `cbbd638` (`v0.9.0-beta.5`) pada branch `antigravity`.
+- **Pemeriksaan otomatis lokal**: `corepack pnpm check`, `corepack pnpm test` (**65/65**), `corepack pnpm build`, `node scripts/browser.mjs` (Playwright Chromium), dan `node scripts/check-sound.mjs` seluruhnya lulus.
+- **Hasil uji interaktif & LIVE (data anonim)**:
+  - Sesi simulator lokal melewati 10 pesanan selesai, kendali koki (*Masak bakso*, *Bersihkan meja*), jeda, lanjut, reset, dan rotasi suasana otomatis (`warung` → `angin` → `hujan`, volume `18%`).
+  - Sesi TikFinity Desktop terhubung dan menerima event LIVE nyata dengan `format ditolak 0` dan `WS 3` stabil: 4 pesanan chat selesai, 1 penolakan pemain masih aktif, 162 Like (*Uap bertambah*), 1 Follow (*Lampu menyala*), dan 1 Gift (*Hujan bakso*).
+- **Temuan integrasi LIVE Studio**: Menu *Tambah tautan* di TikTok LIVE Studio menolak `http://127.0.0.1:3210/game` karena mewajibkan `https://` berdomain; jalur uji memakai Browser Source OBS (`1080×1920`) → OBS Virtual Camera → sumber Kamera LIVE Studio (dengan *Mirror* dimatikan).
+- **Sampel awal sumber daya (`U09` parsial ~6 menit, `13:23` → `13:29 WIB`)**: `node` stabil `305.6 MB` → `305.0 MB` (CPU `3.5s` → `4.7s`), `obs64` `384.3 MB` → `352.5 MB` (CPU `32.2s` → `60.8s`), `TikTok LIVE Studio` `3016.3 MB` → `2688.4 MB` (`MediaSDK_Server` `3071.3 MB`), `TikFinity` `402.9 MB`, sisa RAM sistem `1.71 GB / 15.76 GB`.
+- **Keterbatasan & satu langkah berikutnya**: Uji stabilitas `U09` 60 menit penuh (baru sampel awal ~6 menit), putus-sambung TikFinity saat LIVE (`U08`), konfirmasi audio mixer OBS (`U11`), serta pencatatan versi eksplisit TikFinity Desktop dan LIVE Studio belum selesai. Lanjutkan `U09` 60 menit pada sesi uji berikutnya sebelum membuka Phase 10D (`D1–D6`).
+
+## Phase 10D · D4–D5 · Tamu NPC saat sepi (opsional, mati bawaan)
+
+- `games/warung-bakso/npc.ts` dan `play.ts` menambahkan tamu NPC berlabel khusus (`Tamu Warung`, `Pelanggan Tetap`, `Pembeli Lokal`) saat warung sepi setelah jeda idle simulasi 4 detik, tanpa identitas penonton, tanpa skor, tanpa mengubah `activity.kind`, dan berhenti datang otomatis saat ada pesanan nyata (tidak dihitung terhadap `preset.limit`).
+- `games/warung-bakso/preset.ts`, `apps/dashboard/config.ts`, dan `apps/dashboard/settings.tsx` menambahkan pengaturan **Tamu NPC saat sepi** (`npc`, mati secara bawaan untuk menjaga perilaku Beta 5).
+- `apps/renderer/art.ts`, `index.ts`, dan `style.css` membedakan warna pakaian NPC (`0x64748b`) serta gaya badge `.label.npc`.
+- `corepack pnpm check`, `corepack pnpm test` (**68/68** termasuk `tests/npc.test.ts`), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di Windows pada branch `antigravity`. `D1–D3` dan `D6` serta uji visual NPC di browser/OBS masih belum dijalankan.
+
+## Aturan langsung tanpa reset (`cooldown` & `npc`)
+
+- `docs/SRS.md`, `games/warung-bakso/preset.ts`, `games/warung-bakso/play.ts`, dan `apps/server/index.ts` menambahkan `POST /api/live` untuk mengubah `Jeda pesanan (detik)` (`cooldown` `0–120`) dan `Tamu NPC saat sepi` (`npc`) saat sesi `ready`, `running`, maupun `paused` tanpa reset sesi atau skor, serta menyimpannya ke SQLite.
+- `apps/dashboard/config.ts`, `settings.tsx`, dan `index.tsx` memisahkan form **Simpan aturan langsung** agar tetap aktif saat sesi berjalan/dijeda, sementara pengaturan inti (`Sumber interaksi`, `Kualitas`, `Batas pelanggan`, `Kata diblokir`, `ID hadiah`) tetap terkunci sampai Reset.
+- `corepack pnpm check`, `corepack pnpm test` (**70/70** termasuk `tests/live-settings.test.ts`), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di branch `antigravity`. Belum diuji manual pada sesi LIVE baru.
+
+## Suasana warung sinkron (Audio, Visual 3D, dan UI Dashboard)
+
+- `games/warung-bakso/ambience.ts` memperluas siklus `auto` menjadi 200 detik (`warung` 60s → `angin` 30s → `hujan` 30s → `petir` 20s → `malam` 30s → `pagi` 30s).
+- `apps/renderer/weather.ts`, `index.ts`, dan `style.css` menyelaraskan gradien langit, pencahayaan 3D (`sun`, `HemisphereLight`), lampu warung otomatis saat `malam`/`hujan`/`petir`, rintik hujan, serta kilatan petir singkat.
+- `apps/renderer/ambience.ts` memetakan klip lokal yang tersedia (`warung.mp3`, `angin.mp3`, `hujan.mp3`) serta menyintesis suara petir Web Audio yang mematuhi volume dan jeda; `apps/dashboard/sound.ts` & `ambience.tsx` menampilkan pilihan lengkap.
+- `corepack pnpm check`, `corepack pnpm test` (**71/71**), `corepack pnpm build`, `node scripts/browser.mjs`, dan `node scripts/check-sound.mjs` lulus di branch `antigravity`. Keterbatasan: klip khusus `pagi`/`malam` masih memakai fallback ke klip bawaan sampai aset audio terpisah ditambahkan; verifikasi visual/audio langsung di OBS belum dilakukan.
+
+## S11 · Tumpukan mangkuk, meja berantakan & bersih meja (Aktif opsional, mati bawaan)
+
+- `games/warung-bakso/preset.ts`, `activity.ts`, dan `play.ts` menambahkan pelacakan mangkuk kotor per meja (`tables[0..3]`), batas tinggi `maxBowls` (`0–15`, bawaan `0` = mati), penahanan antrean saat ada meja tumpah (`spilled`), komentar penonton `bersih` (tanpa skor), tombol host `Bersihkan meja`, serta timer `autoCleanSec` (`0–60`, bawaan `15`) yang membeku saat jeda.
+- `apps/renderer/tables.ts`, `chef.ts`, `index.ts`, dan `style.css` menggambar tumpukan mangkuk per meja, mangkuk jatuh/tumpah saat `spilled`, banner peringatan `.table-alert`, serta animasi koki berjalan keluar ke meja target untuk membersihkan lalu kembali ke gerobak.
+- `apps/dashboard/config.ts`, `settings.tsx`, dan `apps/server/index.ts` mendukung ubah live `maxBowls` dan `autoCleanSec` melalui `POST /api/live` tanpa reset sesi.
+- `games/warung-bakso/npc.ts`, `play.ts`, `preset.ts`, `apps/dashboard/config.ts`, dan `settings.tsx` mendukung pengaturan jumlah maksimal NPC (`npcCount` `0–3`) serta pemilihan kursi acak untuk NPC agar menyebar di keempat meja.
+- `corepack pnpm check`, `corepack pnpm test` (**76/76** termasuk `tests/npc.test.ts` & `tests/tables.test.ts`), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di branch `antigravity`. Uji visual interaktif S11 & sebaran NPC langsung di browser/OBS menjadi langkah berikutnya.
+
+## S11.2 · Sebaran meja merata, tombol Bersih & inspeksi meja kosong
+
+- `games/warung-bakso/play.ts` memilih kursi kosong secara bergiliran (*round-robin*) dengan prioritas mangkuk paling sedikit (`minBowls`) untuk semua pelanggan agar keempat meja terpakai merata.
+- `games/warung-bakso/activity.ts` & `play.ts` menambahkan fase `inspect` (4,8 detik): komentar `bersih` membersihkan meja dengan `bowls > 0` terbanyak, dan jika semua meja bersih memicu koki berkeliling mengecek meja `0–3` sambil menahan antrean kursi sementara.
+- `apps/renderer/chef.ts`, `tables.ts`, `index.ts`, & `style.css` menganimasikan koki memeriksa meja satu per satu dan menampilkan banner gerutu jenaka ramah siaran (`.table-alert.inspect`); `apps/dashboard/index.tsx` & `host.ts` menambahkan tombol cepat **Bersih** dan status `Memeriksa meja`.
+- `corepack pnpm check`, `corepack pnpm test` (**77/77** termasuk `tests/tables.test.ts`), `corepack pnpm build`, `node scripts/browser.mjs`, dan `node scripts/check-sound.mjs` lulus di branch `antigravity`. Uji visual interaktif langsung di browser/OBS menjadi langkah berikutnya.
+
+## Zona aman 9:16 TikTok LIVE & katalog ucapan (`phrases.ts`)
+
+- `games/warung-bakso/phrases.ts` memusatkan seluruh ucapan/teks layar (`npcLabels`, `inspectGrumbles`, `spilledAlert`, `callToAction`) untuk memudahkan penambahan variasi ke depan.
+- `apps/renderer/style.css`, `docs/UI-UX.md`, dan `docs/SRS.md` menempatkan `#score` di `top: 3.5%`, `#call` di `bottom: 19%`, dan `.table-alert` di `top: 34%` agar papan nama 3D warung (`10%–19%`) serta bilah bawah TikTok LIVE tidak tertutup.
+- `corepack pnpm check`, `corepack pnpm test` (**77/77**), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di branch `antigravity`. Verifikasi tata letak visual langsung di pratinjau TikTok LIVE Studio menjadi langkah berikutnya.
+
+## Integrasi Cloudflare Tunnel LIVE Studio (`--tunnel`)
+
+- `apps/server/index.ts` mengizinkan akses baca-saja `/game`, aset `/game`, `/ws`, serta `POST /api/display` (origin HTTPS sama) saat melewati header `x-forwarded-proto: https`, sambil tetap menolak `/dashboard` dan seluruh API kontrol (`403`).
+- `apps/server/tunnel.ts`, `cli.ts`, `terminal.ts`, dan `package.json` menambahkan `npm run start:tunnel` (`--tunnel`) serta perintah interaktif `tunnel` di terminal, otomatis mencari `cloudflared`, mencetak URL `https://.../game`, dan menghentikan tunnel saat `Ctrl+C`. Quick Tunnel menghasilkan URL acak tiap sesi; Named Tunnel permanen didukung via `CLOUDFLARED_TOKEN` & `LIVEPLAY_TUNNEL_URL`.
+- `corepack pnpm check`, `corepack pnpm test` (**79/79** termasuk `tests/tunnel.test.ts`), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di branch `antigravity`. Uji `npm run start:tunnel` langsung dari terminal interaktif pengguna menjadi langkah berikutnya.
+
+## NPC bebas (`0–15`) & perluasan kata `bakso`/`baso`
+
+- `games/warung-bakso/phrases.ts` menambahkan `isBaksoOrder` yang menerima komentar bervariasi `bakso`/`baso` beserta imbuhannya (`beli bakso`, `mau baso`, `baksonya`, `ngebakso`, `baksooo`, `pesan baso 1`) sambil menolak angka selain `1` (`bakso 2`).
+- `games/warung-bakso/npc.ts`, `preset.ts`, `play.ts`, `apps/dashboard/config.ts`, & `settings.tsx` memperluas `npcCount` menjadi `0–15` dengan jeda kedatangan `1,5 detik`, tetap mengisi saat pelanggan nyata `< 3` dan meja tidak tumpah, serta mendahulukan pelanggan nyata di loket (`WAITING → ORDERING`).
+- `corepack pnpm check`, `corepack pnpm test` (**81/81** termasuk `tests/npc.test.ts`), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di branch `antigravity`. Uji langsung pada sesi LIVE nyata menjadi langkah berikutnya.
+
+## UAT Windows x64 · Uji Stabilitas Tunnel + TikFinity LIVE (37 Menit, Anonim)
+
+- **Durasi & konfigurasi**: `37 menit 20 detik` (`15:24:24` → `16:01:44 WIB`) menggunakan `npm run start:tunnel` (`cloudflared` + TikFinity Desktop + TikTok LIVE Studio tanpa OBS).
+- **Hasil anonim**: Cloudflare Tunnel dan TikFinity Desktop terhubung stabil selama sesi tanpa putus koneksi (`0` error/crash, `format ditolak 0`); memproses `36` pesanan chat TikFinity (`26` chat non-bakso diabaikan), `62` batch Like, `1` Follow, dan total `139` pelayanan selesai (termasuk NPC).
+- **Keterbatasan & satu langkah berikutnya**: Durasi baru mencapai `37 menit` dari target `60 menit` `U09`, dan belum menguji build terbaru (`cf0a1f5`, perluasan kata `bakso`/`baso` & `npcCount` `0–15`). Lanjutkan uji `U09` 60 menit penuh pada versi terbaru di sesi berikutnya.
+
+## S12 · Ucapan Terima Kasih Spesifik & 4 Animasi Gift 3D
+
+- `packages/game-sdk/index.ts`, `packages/connectors/tikfinity/index.ts`, dan `packages/client/index.ts` menambahkan penerusan `giftName` opsional (`<= 40` karakter) pada event `GIFT`, serta memperluas `State` dengan `thanks` (`FOLLOW`/`GIFT`/`LIKE`/`SHARE`) dan `effects.flower`/`coffee`/`party`.
+- `games/warung-bakso/gifts.ts`, `phrases.ts`, dan `play.ts` menambahkan pemetaan `resolveGift` ke 4 kategori animasi 3D (`flower`, `coffee`, `party`, `rain`), `formatThanks` untuk ucapan personal berbahasa Indonesia, durasi tampil `3,5 detik` (membeku saat `pause`, bersih saat `reset`), serta cooldown `6 detik` untuk `LIKE` agar tidak spam.
+- `apps/renderer/gifts3d.ts`, `index.ts`, dan `style.css` merender 3 animasi partikel 3D baru (`flower`, `coffee`, `party`) di samping `rain` serta menampilkan `.thanks-banner` di zona aman `bottom: 26%` (di atas `#call`), lengkap dengan pelepasan aset Three.js saat `pagehide`.
+- `corepack pnpm check`, `corepack pnpm test` (**84/84** termasuk `tests/s12.test.ts`), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di branch `antigravity`. Keterbatasan: uji visual keempat kategori gift (`flower`, `coffee`, `party`, `rain`) dan penerimaan `giftName` dari payload TikFinity nyata belum diuji di sesi LIVE. Langkah berikutnya: uji kirim gift/follow/like/share di `/dashboard` dan TikFinity LIVE, pastikan banner dan animasi tampil tanpa menutupi CTA.
+
+## S06 (TTS) · Suara Ucapan Terima Kasih Opsional (Web Speech API)
+
+- `games/warung-bakso/preset.ts`, `play.ts`, dan `packages/client/index.ts` menambahkan opsi `tts` (bawaan `false`) yang dapat diubah secara langsung tanpa reset sesi melalui `POST /api/live` dan `configure()`.
+- `apps/renderer/tts.ts` dan `index.ts` menambahkan modul TTS berbasis `window.speechSynthesis` (`id-ID`, deduplikasi ucapan sama, pembatalan antrean lama saat ucapan baru masuk, hening di iframe pratinjau dashboard, dan berhenti otomatis saat jeda/putus/`pagehide`).
+- `apps/dashboard/config.ts` dan `settings.tsx` menambahkan kontrol **Suara ucapan (TTS)** (`Mati`/`Aktif`) pada form aturan langsung di panel `Sumber & pengaturan`.
+- `corepack pnpm check`, `corepack pnpm test` (**86/86** termasuk `tests/tts.test.ts`), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di branch `antigravity`. Keterbatasan: ketersediaan suara bahasa Indonesia (`id-ID`) dan izin autoplay audio bergantung pada OS/browser/LIVE Studio target. Langkah berikutnya: aktifkan **Suara ucapan (TTS)** di dashboard saat sesi berjalan, lalu uji tombol **Follow**/**Like**/**Gift** di Simulator lokal atau TikFinity sambil memantau keluaran audio di `/game`.
+
 ## Persiapan pengembangan lokal · alur kerja agen
 
 Enam skill proyek di .agents/skills, pemilihan sesuai tugas di AGENTS.md, [panduan lokal](LOCAL.md), Cek Lingkungan.cmd, scripts/local-check.ts, pnpm run doctor dan tes di tests/local.test.ts. Penghematan konteks memakai pembacaan terarah dan ringkasan keluaran. Tidak mengubah pengaturan model atau perilaku Beta 5. Gunakan clone main terpisah jika komputer lokal sedang mengerjakan branch lain.
 
 Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm run doctor lulus. Codex CLI 0.172.0-alpha.2 dengan CODEX_HOME sementara mendeteksi enam skill proyek aktif lewat skills/list. CI memeriksa launcher pada runner Windows repo utama. Selanjutnya verifikasi Cek Lingkungan.cmd pada PC target, pastikan tidak ada CEK dan periksa daftar skill pada sesi Codex lokal baru. Autentikasi Git lokal, OBS, TikFinity serta UAT Windows tetap perlu bukti di PC tersebut. Syarat Phase 10D tetap berlaku.
+
+## Integrasi main · Beta 6 · 2026-12-25 · P02, P04–P07 / S02, S04, S06, S09, S11–S12
+
+- Menggabungkan `origin/antigravity` sampai `f8a4bec` (sebelumnya merge main ke antigravity) ke main. Seluruh riwayat dipertahankan; branch sumber tidak dihapus karena bukan branch sementara yang dibuat agen sesi ini. Penanda konflik lama dalam STATUS dihapus tanpa membuang catatan UAT.
+- Selisih sebelum perbaikan: S12 masih berlabel usulan, S06 TTS browser belum tercatat sebagai aktif, SHARE masih disebut diabaikan, serta deskripsi visual gift dan aksi bersih melebihi perilaku kode. `docs/SRS.md` kini membedakan kontrak aktif dan rencana; `docs/PRD.md`, README dan panduan Windows/UAT diselaraskan. Nomor paket/dashboard dinaikkan ke `0.9.0-beta.6` untuk membedakan kandidat gabungan; envelope snapshot tetap versi 1 karena tambahan field opsional.
+- Tinjauan integrasi menemukan TTS live tidak tersimpan, jumlah NPC lama berbeda antara preset server dan game, perubahan saat jeda tidak disiarkan, `giftName` bertipe salah dapat menyebabkan error dan nama gift belum terkena filter, serta empat modul runtime baru hilang dari paket. Perbaikan terbatas di `apps/server/index.ts`, `packages/core/index.ts`, `games/warung-bakso/play.ts`, `packaging/stage.ts`; tes di `live-settings`, `server`, `s12`, `packaging`. Tes regresi terlebih dahulu gagal pada persistensi, sinkronisasi, validasi dan kelengkapan impor, kemudian lulus setelah perbaikan.
+- Bukti lokal Windows x64, Node 24.13.0, pnpm 11.25.0: `corepack pnpm check`, `corepack pnpm build`, `corepack pnpm test` **93/93**, `corepack pnpm demo`, `node scripts/browser.mjs`, `node scripts/check-sound.mjs`, dan `node packaging/windows.mjs` lulus. Paket baru ada di `dist/LivePlay-Windows-x64` (diabaikan Git), versi Beta 6, smoke test portabel lulus. `git diff --check` lulus; peninjauan mencakup autentikasi kontrol tunnel, deduplikasi, moderasi, preset, pause/reset, cleanup dan impor runtime paket.
+- `node scripts/load.mjs` lulus untuk 100/500/1000 kiriman selama 60 detik: masing-masing menerima 44, menolak penuh 56/456/956, p95 3,16/2,86/4,52 ms, reconnect lulus. Ini simulator lokal, bukan bukti kapasitas 1.000 pelanggan atau sesi LIVE. Hasil CI pada commit integrasi diperiksa terpisah setelah push; angka di atas adalah hasil lokal.
+- Keterbatasan: UAT lama pada branch antigravity tetap sah sebagai catatan historis, bukan kelulusan Beta 6. TTS perangkat, giftName TikFinity nyata, keluaran LIVE Studio/mixer dan U09 60 menit kandidat baru belum diuji. NPC D4–D5 sudah ada, tetapi tidak berarti seluruh Phase 10D atau S08 selesai. Langkah berikutnya: jalankan `U01–U14` pada paket Beta 6 dengan versi perangkat dicatat; lulus bila kontrol/efek/TTS/preset sesuai SRS dan U09 60 menit stabil tanpa crash atau skor ganda.

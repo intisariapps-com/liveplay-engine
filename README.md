@@ -1,7 +1,7 @@
-# LivePlay Engine v0.9.0-beta.5
+# LivePlay Engine v0.9.0-beta.6
 Fondasi game interaktif TikTok LIVE lokal. Game pertama Warung Bakso Nusantara. Dashboard React mengendalikan simulator, warung Three.js dan adaptor TikFinity Desktop eksperimental.
 
-Beta 5 menambah monitor terpisah untuk pratinjau dan game mandiri, serta dua aksi host selama sesi berjalan. Lihat [uji U13](docs/MANUAL_TESTING.md) untuk mencoba memasak dan membersihkan meja.
+Beta 6 mengintegrasikan NPC opsional, mangkuk dan meja tumpah, suasana visual, tunnel LIVE Studio, ucapan gift dan TTS browser dari antigravity. Monitor dua tampilan dan kendali host tetap tersedia. Lihat [uji U13–U14](docs/MANUAL_TESTING.md). Kandidat ini masih memerlukan UAT perangkat dan sesi 60 menit.
 
 ## Pindah ke komputer lokal
 Buka [panduan pengembangan lokal](docs/LOCAL.md) untuk menyiapkan clone Git, enam skill agen dan pemeriksaan Windows. Klik dua kali **Cek Lingkungan.cmd** di direktori utama clone. Paket game portabel terpisah dari alat pengembangan.

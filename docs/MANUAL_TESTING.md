@@ -1,4 +1,4 @@
-# LivePlay v0.9.0-beta.5 • Uji penerimaan Windows x64
+# LivePlay v0.9.0-beta.6 • Uji penerimaan Windows x64
 
 Mulai dari WINDOWS.md. Lakukan pengujian lokal dahulu. Jangan gunakan gift berbayar untuk pengujian. Jangan merekam terminal atau URL dashboard. Nama penonton terlihat pada layar game. Gunakan akun uji dan data fiktif.
 
@@ -7,10 +7,10 @@ Mulai dari WINDOWS.md. Lakukan pengujian lokal dahulu. Jangan gunakan gift berba
 | U01 | Ekstrak ke folder baru, jalankan Start LivePlay.cmd, buka tautan DASHBOARD PRIBADI yang otomatis muncul di Chrome atau Edge | Status terhubung, simulator lokal, warung tampil tanpa memerlukan TikTok |
 | U02 | Mulai, kirim bakso 1 dua kali sebagai Budi, lalu kirim halo | Hanya satu Budi. Kiriman kedua saat aktif ditolak, halo diabaikan |
 | U03 | Kirim 10 pesanan, perhatikan sekitar satu menit | Antrean maju berurutan. Pelanggan menerima mangkuk, duduk, makan dan keluar. Satu poin per pesanan. Pesan lagi setelah keluar |
-| U04 | Coba Suka, Ikuti, Hadiah dengan preset bawaan | Uap bertambah, lampu berubah dan hujan bakso sementara. Bagikan dan Gabung belum memicu efek |
+| U04 | Coba Suka, Ikuti, Hadiah, Bagikan dan Gabung di simulator dengan preset bawaan | Uap bertambah, lampu berubah, gift memicu kategori efek dan ucapan sementara. Bagikan memberi ucapan; Gabung diabaikan. Adapter TikFinity belum memetakan Bagikan |
 | U05 | Jeda saat makan, tunggu 10 detik, buka /game di tab lain, lanjutkan, reset | Selama jeda skor dan tahap tetap. Setelah lanjut skor masuk sekali. Reset mengosongkan pelanggan dan skor di kedua tampilan |
 | U06 | Saat Siap, set batas 1, jeda 60, blokir tes, pilih kualitas rendah. Simpan dan jalankan ulang aplikasi | Preset tetap ada. Nama Tes ditolak dan pelanggan ke-2 tidak masuk saat penuh. Kembalikan batas 30, jeda 0 dan blokir kosong |
-| U07 | Salin URL game dan masukkan ke sumber browser LIVE Studio dalam pratinjau 1080 × 1920 | URL berakhir /game, nama dan instruksi terbaca, tidak ada panel operator, token atau layar hitam |
+| U07 | Masukkan `/game` ke LIVE Studio: via `Tambah tautan` dengan URL `https://.../game` dari `npm run start:tunnel` (atau Browser Source OBS `http://127.0.0.1:3210/game` + Virtual Camera) pada ukuran `1080 × 1920`, lalu klik Terapkan & Fit | URL berakhir `/game`, penuh vertikal 9:16, nama & instruksi terbaca tanpa menutupi papan warung, tidak ada panel operator, token, atau layar hitam |
 | U08 | Opsional dengan TikFinity Desktop di PC yang sama dan lingkungan uji yang diizinkan. Pilih TikFinity saat Siap, simpan, mulai, coba komentar sintetis lalu putus dan sambungkan kembali Desktop | Status lokal berubah dan pulih. Tombol simulasi nonaktif. Cek pesanan dan duplikasi. Jika payload tidak cocok, kembali ke simulator dan catat versi. Jangan memulai siaran publik untuk uji ini |
 | U09 | Jalankan 60 menit bersama pratinjau LIVE Studio. Catat CPU, GPU, RAM, FPS tiap 10 menit dan saat pesanan ramai | Target 30 FPS, RAM stabil, kontrol responsif, tidak ada crash. Catat penolakan saat kapasitas penuh |
 | U10 | Hentikan dengan Ctrl+C, jalankan salinan baru dan buka tautan operator baru | Mode kembali ke simulator, preset tersimpan, antrean dan skor lama hilang sesuai desain |
@@ -23,7 +23,7 @@ Periksa versi, ketik status dan pastikan tidak ada ringkasan nol berulang saat s
 Catat versi paket dan Windows, CPU/GPU/RAM, browser, versi TikFinity dan LIVE Studio, ID langkah, lulus/gagal/belum diuji, harapan, hasil nyata dan cara mengulang. Samarkan identitas. Jangan kirim token, berkas database, rekaman chat atau cookie. Jika ada skor ganda, kebocoran identitas, crash atau kontrol tanpa token, hentikan pengujian LIVE.
 
 ## Batas beta
-Kapasitas awal 30 pelanggan aktif. Uji 1.000 pesanan per menit menerima 45 dan menolak 955. Ini uji aturan penerimaan dan latensi pada komputer cloud. Grafik 3D dan kecepatan PC pengguna diuji terpisah. Belum ada TTS, installer bertanda tangan, pemulihan sesi setelah crash atau game kedua.
+Kapasitas 30 pelanggan nyata ditambah sampai 15 NPC opsional. Uji lama 1.000 pesanan per menit menerima 45 dan menolak 955. Ini uji aturan penerimaan dan latensi pada komputer cloud. Grafik 3D dan kecepatan PC pengguna diuji terpisah. TTS browser opsional tersedia; belum ada Neural TTS backend, installer bertanda tangan, pemulihan sesi setelah crash atau game kedua.
 
 ## U12 · Kualitas tampilan LIVE saat sepi (S09)
 
@@ -38,3 +38,11 @@ Lulus jika aktivitas host terlihat dan bermakna, pesanan berjalan normal tanpa s
 3. Tekan Bersihkan meja dan kirim satu pesanan simulator. Jeda, pastikan kemajuan berhenti, lalu lanjutkan. Hasil bersih dan poin pelanggan masing-masing bertambah satu. Coba klik aksi berulang saat sibuk. Jangan sampai ada aksi ganda.
 4. Tutup halaman game mandiri sambil membiarkan pratinjau terbuka. Tunggu sekitar 12 detik dan periksa Laporan terhenti di dashboard. Buka lagi /game. Pastikan baris baru aktif. Baris lama hilang dalam sekitar satu menit. Periksa gambar aktual di OBS.
 5. Reset dan pastikan hasil koki, antrean dan skor kembali kosong. Uji U01–U12 termasuk 60 menit dengan pencatatan kinerja sebelum mengaktifkan rancangan S08.
+
+## U14 · Kandidat integrasi Beta 6 (S06, S11, S12)
+
+1. Aktifkan TTS melalui aturan langsung, kirim Follow di simulator dan dengarkan `/game`. Pratinjau harus senyap. Uji jeda/lanjut, putus server, toggle mati, reset dan restart; pilihan TTS bertahan. Catat suara Indonesia dan izin audio di browser target.
+2. Uji gift sintetis `5655` (flower), `Coffee`, `5269` (party) dan ID tak dikenal (rain), lalu Like/Follow/Share. Verifikasi banner 3,5 detik, cooldown ucapan Like 6 detik, pembekuan saat jeda, dan CTA tetap terbaca. Untuk nama gift gunakan fixture simulator; penerusan gift nyata TikFinity tetap perlu bukti terpisah.
+3. Blokir kata uji, kirim nama pemain/nama gift yang memuatnya; tidak boleh tampil atau dibacakan. Kembalikan filter setelah pengujian.
+4. Atur NPC 0 lalu 15; kirim pesanan nyata dan pastikan mendapat prioritas loket, NPC tidak menambah skor. Aktifkan batas mangkuk, tunggu meja tumpah, uji pembersihan manual/otomatis. Saat semua meja bersih, komentar `bersih` memicu inspeksi; tombol host tetap melakukan bersih biasa.
+5. Jalankan paket baru dari folder terpisah, uji `/game` lokal dan URL tunnel dengan data sintetis. Dashboard/kontrol harus ditolak lewat host tunnel. Ulangi U09 60 menit pada kandidat ini; catatan versi lama bukan kelulusan Beta 6.

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { readConfig, type Configuration, type Operator } from './config.ts'
+import { readConfig, readLive, type Configuration, type Operator } from './config.ts'
 
 import { resolveIssue } from './access.ts'
 
@@ -65,18 +65,34 @@ export function useOperator(request:Request, enabled:boolean){
       save(false)
     }
   }
-  return {operator,issue,saving,apply} as const
+  async function applyLive(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean}) {
+    save(true)
+    try {
+      const response = await request('live',rules)
+      if (!response.ok || (await response.json()).result !== 'accepted') return 'Pengaturan ditolak.'
+      set({...operator!,preset:{...operator!.preset,...rules}})
+      return 'Tersimpan'
+    } catch {
+      return 'Pengaturan gagal disimpan.'
+    } finally {
+      save(false)
+    }
+  }
+  return {operator,issue,saving,apply,applyLive} as const
 }
 
-export function Settings({operator,disabled,apply}:{
-  operator:Operator, disabled:boolean, apply:(data:Configuration)=>Promise<string>
+export function Settings({operator,disabled,liveDisabled,apply,applyLive}:{
+  operator:Operator, disabled:boolean, liveDisabled:boolean,
+  apply:(data:Configuration)=>Promise<string>,
+  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean})=>Promise<string>
 }) {
   const [info,notify] = useState('')
+  const [liveInfo,notifyLive] = useState('')
   const [draft,select] = useState(operator.mode)
   const {preset} = operator
   return <details className="settings panel">
     <summary>Sumber &amp; pengaturan</summary>
-    {disabled && <p>Pengaturan dapat diubah saat sesi siap.</p>}
+    {disabled && <p>Pengaturan utama dapat diubah saat sesi siap.</p>}
     <form onChange={()=>notify('')} onSubmit={async e=>{
       e.preventDefault()
       if (disabled) return
@@ -84,6 +100,9 @@ export function Settings({operator,disabled,apply}:{
       notify(data ? await apply(data) : 'Periksa data pengaturan.')
     }}>
       <fieldset disabled={disabled}>
+        <input type="hidden" name="cooldown" value={preset.cooldown}/>
+        <input type="hidden" name="npc" value={preset.npc?'on':'off'}/>
+        <input type="hidden" name="tts" value={preset.tts?'on':'off'}/>
         <label>Sumber interaksi
           <select name="mode" value={draft} onChange={e=>select(e.target.value as Operator['mode'])}>
             <option value="simulator">Simulator lokal</option>
@@ -100,9 +119,6 @@ export function Settings({operator,disabled,apply}:{
         <label>Batas pelanggan
           <input name="limit" type="number" required min="1" max="30" defaultValue={preset.limit}/>
         </label>
-        <label>Jeda pesanan (detik)
-          <input name="cooldown" type="number" required min="0" max="120" defaultValue={preset.cooldown}/>
-        </label>
         <label>Kata diblokir
           <input name="blocked" placeholder="Pisahkan dengan koma" maxLength={500} defaultValue={preset.blocked}/>
         </label>
@@ -113,6 +129,35 @@ export function Settings({operator,disabled,apply}:{
         <button className="send">Simpan pengaturan</button>
       </fieldset>
       <span role="status">{info}</span>
+    </form>
+    <form onChange={()=>notifyLive('')} onSubmit={async e=>{
+      e.preventDefault()
+      if (liveDisabled) return
+      const rules = readLive(new FormData(e.currentTarget))
+      notifyLive(rules ? await applyLive(rules) : 'Periksa jeda pesanan.')
+    }}>
+      <fieldset disabled={liveDisabled}>
+        <label>Jeda pesanan (detik)
+          <input name="cooldown" type="number" required min="0" max="120" defaultValue={preset.cooldown}/>
+        </label>
+        <label>Tamu NPC (0 = mati, maks 15)
+          <input name="npcCount" type="number" required min="0" max="15" defaultValue={preset.npcCount??(preset.npc?1:0)}/>
+        </label>
+        <label>Tinggi mangkuk (0 = mati)
+          <input name="maxBowls" type="number" required min="0" max="15" defaultValue={preset.maxBowls??0}/>
+        </label>
+        <label>Auto-bersih (detik)
+          <input name="autoCleanSec" type="number" required min="0" max="60" defaultValue={preset.autoCleanSec??15}/>
+        </label>
+        <label>Suara ucapan (TTS)
+          <select name="tts" defaultValue={preset.tts?'on':'off'}>
+            <option value="off">Mati</option>
+            <option value="on">Aktif</option>
+          </select>
+        </label>
+        <button className="send">Simpan aturan langsung</button>
+      </fieldset>
+      <span role="status">{liveInfo}</span>
     </form>
   </details>
 }

@@ -1,6 +1,6 @@
 # LivePlay di Windows · Pengembangan lokal
 
-Untuk memainkan Beta 5 saja, ikuti [panduan paket Windows](WINDOWS.md). Untuk coding, buka clone Git yang memuat AGENTS.md, .agents, package.json dan folder docs. ZIP artefak game tidak memuat lingkungan coding.
+Untuk memainkan Beta 6 saja, ikuti [panduan paket Windows](WINDOWS.md). Untuk coding, buka clone Git yang memuat AGENTS.md, .agents, package.json dan folder docs. ZIP artefak game tidak memuat lingkungan coding.
 
 ## 1. Pilih folder
 

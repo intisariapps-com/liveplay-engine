@@ -3,7 +3,7 @@ import {isDisplayReport} from '../../packages/game-sdk/index.ts'
 import {validMix,defaultMix,scenes} from '../../games/warung-bakso/ambience.ts'
 import {monitor} from './monitor.ts'
 import {createTikFinity,type TikStatus} from '../../packages/connectors/tikfinity/index.ts'
-import {isPreset,defaults} from '../../games/warung-bakso/preset.ts'
+import {isPreset,isLiveRules,defaults,type LiveRules} from '../../games/warung-bakso/preset.ts'
 import {DatabaseSync} from 'node:sqlite'
 import Fastify from 'fastify'
 import websocket from '@fastify/websocket'
@@ -63,11 +63,16 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
   let nextAccessHint=0
   let accessReported=false
 
+  const overlayPaths=new Set(['/game','/game.js','/game.css','/warung.mp3','/angin.mp3','/hujan.mp3','/ws'])
   app.addHook('onRequest',async (req, reply) => {
     const {origin, host, authorization} = req.headers
     const port = req.raw.socket.localPort
-    if ((host !== '127.0.0.1:'+port && host !== 'localhost:'+port)
-      || (origin !== undefined && origin !== 'http://'+host)) {
+    const path = req.url.split('?')[0]
+    const localHost = host === '127.0.0.1:'+port || host === 'localhost:'+port
+    const tunnelOverlay = !!host && req.headers['x-forwarded-proto'] === 'https' &&
+      (req.method === 'GET' && overlayPaths.has(path) || (req.method === 'POST' && path === '/api/display'))
+    if ((!localHost && !tunnelOverlay)
+      || (origin !== undefined && origin !== 'http://'+host && !(tunnelOverlay && origin === 'https://'+host))) {
       return reply.code(403).send({result:'forbidden'})
     }
     reply.header('Cache-Control','no-store')
@@ -117,6 +122,24 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
     db.prepare('INSERT OR REPLACE INTO presets VALUES(?,?)').run('warung-bakso/audio-v1',JSON.stringify(req.body))
     mix=req.body
     game.configure(mix)
+    broadcast()
+    return {result:'accepted'}
+  })
+  app.post<{Body:unknown}>('/api/live',async(req,reply)=>{
+    if(!isLiveRules(req.body)) return reply.code(400).send({result:'invalid'})
+    if(game.snapshot().status==='destroyed') return reply.code(409).send({result:'busy'})
+    const rules=req.body as LiveRules
+    preset={
+      ...preset,
+      cooldown:rules.cooldown,
+      ...(rules.npc!==undefined?{npc:rules.npc}:{}),
+      ...(rules.npcCount!==undefined?{npcCount:rules.npcCount}:rules.npc!==undefined?{npcCount:rules.npc?1:0}:{}),
+      ...(rules.maxBowls!==undefined?{maxBowls:rules.maxBowls}:{}),
+      ...(rules.autoCleanSec!==undefined?{autoCleanSec:rules.autoCleanSec}:{}),
+      ...(rules.tts!==undefined?{tts:rules.tts}:{})
+    }
+    db.prepare('INSERT OR REPLACE INTO presets VALUES(?,?)').run('warung-bakso/v1',JSON.stringify(preset))
+    game.configure(rules)
     broadcast()
     return {result:'accepted'}
   })

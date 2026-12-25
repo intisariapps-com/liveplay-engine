@@ -1,5 +1,29 @@
-# LivePlay • SRS dan blueprint v0.9.0-beta.5
-Spesifikasi target. Lihat STATUS.md untuk cakupan yang sudah berjalan.
+# LivePlay • SRS dan blueprint v0.9.0-beta.6
+Bagian I mendeskripsikan kontrak implementasi terintegrasi; Bagian II menyimpan target mendatang. Status aktif tidak berarti UAT lulus. Lihat [STATUS.md](STATUS.md) untuk bukti pengujian aktual.
+
+## Peta Status SRS
+
+| Kelompok | Bagian | Status |
+|---|---|---|
+| **Bagian I · Aktif (Sudah Diimplementasikan)** | Arsitektur & batas komponen | Aktif |
+| | Kontrak event, sesi & beta (`S01–S04`, `1A`) | Aktif |
+| | Monitor terminal & akses operator (`Beta 4`) | Aktif |
+| | Suasana warung sinkron (`Beta 3` + visual 3D) | Aktif |
+| | Monitor tampilan (`Phase 10A` / `S09`) & Kendali koki (`10B–10C`) | Aktif |
+| | Aturan live (`POST /api/live`), NPC bebas (`0–15`) & kata `bakso`/`baso` | Aktif |
+| | Tumpukan mangkuk, meja tumpah & inspeksi (`S11`, `S11.2`) | Aktif |
+| | Zona aman 9:16 ([UI-UX.md](UI-UX.md)) & Tunnel (`--tunnel`) | Aktif |
+| | `S12` · Ucapan terima kasih & 4 kategori animasi gift | Aktif; UAT gift nyata belum lengkap |
+| | `S06` sebagian · TTS Web Speech API opsional | Aktif; suara perangkat perlu UAT |
+| **Bagian II · Mendatang (Belum Diimplementasikan)** | `S10` · Pemetaan event TikFinity tambahan ([SRS-TIKFINITY.md](SRS-TIKFINITY.md)) | Riset; adapter saat ini empat jenis event |
+| | `S08` · Antrean 10 posisi & perintah `keluar` ([SRS-ANTREAN.md](SRS-ANTREAN.md)) | Terkunci (`U01–U10`) |
+| | `S05` (Penuh) · Skema Prisma & histori lintas sesi | Rencana |
+| | `S06` (Penuh) · Moderasi lanjut & Neural TTS backend | Rencana |
+| | `S07` · Hiburan penonton ([GDD-BACKLOG.md](GDD-BACKLOG.md)) & `P08` | Ditunda |
+
+---
+
+# Bagian I · Spesifikasi Aktif (Sudah Diimplementasikan)
 
 ## Batas komponen
 Modular monolith TypeScript dalam workspace pnpm. Satu proses Node.js lokal memegang kebenaran sesi. Browser boleh terputus tanpa mengulang pesanan.
@@ -8,110 +32,103 @@ Modular monolith TypeScript dalam workspace pnpm. Satu proses Node.js lokal meme
                                            ↓
     Dashboard React → Fastify → sesi → plugin aktif → snapshot → WebSocket → renderer
                                   ↓                                          ↓
-                           SQLite / Prisma                           TikTok LIVE Studio
+                             node:sqlite                             OBS / LIVE Studio
 
-- apps/server merangkai modul. Hanya adapter mengetahui format vendor. Simulator memakai jalur validasi yang sama. Dashboard React dan Tailwind mengirim perintah operator. Renderer Three.js hanya menampilkan state, memakai GLB/glTF dari Blender. PixiJS opsi 2D.
-- packages/game-sdk mendefinisikan tipe bersama. packages/core bergantung pada SDK. games/* hanya memakai SDK dan layanan yang disuntikkan. Larang impor game konkret dari core. Daftar plugin tepercaya saat build. Jangan memuat kode dari komentar atau URL pengguna.
-- packages/systems menyediakan ranking, moderasi, audio dan ekonomi ketika diperlukan. packages/engine-3d mengelola kamera, pencahayaan, animasi dan pelepasan aset. Folder target dibuat saat ada implementasi.
+- `apps/server` merangkai modul. Hanya adapter mengetahui format vendor. Simulator memakai jalur validasi yang sama. Dashboard React mengirim perintah operator. Renderer Three.js hanya menampilkan state, memakai geometri/GLB lokal.
+- `packages/game-sdk` mendefinisikan tipe bersama. `packages/core` bergantung pada SDK. `games/*` hanya memakai SDK dan layanan yang disuntikkan. Larang impor game konkret dari `core`. Daftar plugin tepercaya saat build. Jangan memuat kode dari komentar atau URL pengguna.
 
-## Kontrak event dan sesi
-S01 (P01–02) Contoh masukan internal versi awal
+## Kontrak event dan sesi (`S01–S03`)
+`S01` (P01–02) Contoh masukan internal:
 
     {"id":"e1","type":"COMMENT","source":"simulator","user":{"id":"42","username":"Budi"},"data":{"message":"bakso 1"},"timestamp":1780000000000}
 
-Waktu Unix milidetik. ID event dan pemain wajib stabil dalam sumber. Adapter menetapkan source. Nama hanya untuk tampilan. Batas awal dalam unit UTF-16 adalah 128 untuk ID, 64 untuk nama dan 280 untuk pesan. Pesan dipangkas, huruf diabaikan, angka 1 opsional. Validasi sebelum mencatat ID. Kunci deduplikasi adalah pasangan sumber dan ID event dalam satu sesi untuk 4096 event valid terakhir. Deduplikasi pesanan memakai sumber dan ID pemain. Antrean FIFO awal 30 tempat. Tolak bila penuh dan laporkan alasannya.
+Waktu Unix milidetik. ID event dan pemain wajib stabil dalam sumber. Adapter menetapkan `source`. Nama hanya untuk tampilan. Batas awal dalam unit UTF-16 adalah 128 untuk ID, 64 untuk nama dan 280 untuk pesan. Validasi sebelum mencatat ID. Kunci deduplikasi adalah pasangan sumber dan ID event dalam satu sesi untuk 4096 event valid terakhir. Deduplikasi pesanan memakai sumber dan ID pemain. Antrean FIFO awal 30 tempat. Tolak bila penuh dan laporkan alasannya.
 
-S02 (P04, P06) Perluas union dengan LIKE {count}, FOLLOW {}, GIFT {giftId,count,streakId,final}, JOIN dan SHARE jika tersedia. Hitungan bilangan bulat positif. Gabungkan like per interval. Untuk streak kumulatif hitung sekali saat final dengan kunci sesi, pemain dan streak. Verifikasi semantik versi TikFinity sebelum implementasi. Jangan menebak port atau nama field. Pisahkan sesi simulator dan LIVE.
+`S02` (P04, P06) Union mencakup `LIKE {count}`, `FOLLOW {}`, `GIFT {giftId,giftName?,count,streakId,final}`, `JOIN {}` dan `SHARE {}`. `giftName` opsional, tidak kosong, maksimal 40 unit UTF-16; core menolak tipe/nilai salah sebelum deduplikasi. Hitungan bilangan bulat positif. Untuk streak kumulatif hitung sekali saat `final` dengan kunci sumber, pemain, streak dan gift dalam sesi (4096 kunci terakhir). Adapter TikFinity memetakan `chat`, `like`, `follow`, `gift`; `JOIN`/`SHARE` tersedia di simulator tetapi belum dipetakan adapter. Pisahkan sesi simulator dan LIVE. Snapshot tetap `version:1`; tambahan field opsional kompatibel dengan konsumen lama.
 
-S03 (P03, P05, P08) SDK awal onEvent dan snapshot. Target manifest memuat id, name, version, sdkVersion, engine, orientation dan capabilities. Tolak versi tidak kompatibel. Siklus initialize → start → pause/resume → reset atau destroy. Saat pause bekukan waktu simulasi dan tolak masukan baru. Reset membuat sesi baru, mempertahankan preset. Destroy melepas listener, timer, mesh dan tekstur. Pergantian game wajib memanggil destroy.
+`S03` (P03, P05, P08) Siklus `initialize → start → pause/resume → reset` atau `destroy`. Saat `pause` bekukan waktu simulasi dan tolak masukan baru. `reset` membuat sesi baru dengan UUID baru dan `seq` 0, mempertahankan preset. `destroy` bersifat final dengan `state: null` serta melepas listener, timer, mesh dan tekstur.
 
     SPAWN → WALK_TO_QUEUE → WAITING → ORDERING → RECEIVING
       → WALK_TO_SEAT → EATING → LEAVING → DESPAWN
 
-Reservasi kursi sebelum berjalan, bebaskan saat meninggalkan meja. Beri poin sekali per orderId ketika EATING selesai. Jam simulasi dikendalikan server agar FPS tidak mengubah hasil.
+Reservasi kursi sebelum berjalan, bebaskan saat meninggalkan meja. Beri poin sekali per `orderId` ketika `EATING` selesai. Jam simulasi dikendalikan server (`tick(100)` tiap 100 ms, maksimal 1000 ms per tick) agar FPS tidak mengubah hasil.
 
-## Antarmuka dan penyimpanan yang direncanakan
-S04 (P05–07) Fastify hanya di loopback. GET /health, GET /game untuk browser source, GET /dashboard, POST /api/session/{start,pause,resume,reset}, POST /api/simulate khusus simulasi. Respons 400 payload salah, 409 transisi tidak sah, 429 jika dibatasi. Lindungi kontrol dengan token lokal dan validasi Origin serta Host. Jangan letakkan rahasia di URL overlay. WS /ws mengirim {version,sessionId,seq,gameId,status,state} saat tersambung dan setelah perubahan. Abaikan seq lama di sesi sama. Saat reconnect ambil snapshot lengkap. Uji penerimaan URL lokal dan audio di LIVE Studio.
+## Kontrak server, operator & penyimpanan lokal (`S04`)
+Fastify mengikat loopback `127.0.0.1`. Operator memakai URL terminal dengan fragmen token acak (30 byte `base64url` agar muat dalam 80 kolom). Browser memindahkannya ke `sessionStorage`. Semua `POST` kontrol memakai `Bearer` dan JSON (maksimal 100 `POST/detik`, batas payload 8192 byte). Pengecualian `POST /api/display` tanpa token: JSON maksimal 512 byte, wajib origin sesuai host, maksimum 32 laporan/detik. Kode `400` payload salah, `401` token salah, `403` host/origin asing, `409` transisi tidak sah, `429` pembatasan laju.
 
-S05 (P06–08) SQLite melalui Prisma. players unik (source,externalId), games(id), sessions(id,gameId,startedAt,endedAt), orders(id,sessionId,playerId,status), player_game_stats unik (playerId,gameId), rewards unik (sessionId,dedupeKey), presets(gameId,version,config). Transaksi atomik untuk reward dan statistik. Ranking dari statistik. Simpan snapshot dengan versi skema. Uji migrasi dan pemulihan dari backup. PostgreSQL jika layanan multiuser dibutuhkan.
-
-S06 (P07) Render nama sebagai teks biasa. Moderasi sebelum ditampilkan atau dibacakan. TTS awal mati. Jangan simpan komentar mentah, token atau kredensial di log. Rekomendasi awal log diagnostik 7 hari. Putuskan retensi identitas dan mekanisme hapus sebelum LIVE.
-
-## Pengujian penerimaan
-- S01 kirim ulang event, nama sama dengan ID berbeda, pemain sama dengan ID event baru, komentar salah dan antrean penuh. Uji plugin kedua minimal tanpa dependensi bakso.
-- S02–03 replay streak, pause saat makan, kursi penuh, putus koneksi, reset dan ganti game. Pastikan tidak ada bonus ganda atau listener tersisa.
-- S04–06 uji dengan Playwright dan Windows nyata. Simulasikan 100, 500 dan 1000 pemain unik selama 60 detik per skenario. Catat penolakan dan p95 dari penerimaan hingga perubahan state, target awal di bawah 250 ms untuk event diterima. Uji 60 menit bersama LIVE Studio, pantau RAM dan FPS. Target Low 30 FPS dengan 10–15 karakter, Medium 30–60 dengan 20–30, High 60 dengan 40–60. Pisahkan kapasitas antrean dan karakter terlihat saat menaikkan kapasitas. Catat spesifikasi PC. Semua target belum dibuktikan.
-
-## Kontrak S03 fase 1A
-Gunakan createSession({gameId, create}) untuk aplikasi. Fungsi session(plugin) lama hanya memproses event tanpa lifecycle. Factory create harus menghasilkan instance baru dengan preset yang sama. Hook start, pause, resume dan destroy bersifat opsional dan sinkron. Plugin wajib menghentikan timer sendiri saat pause dan melepas sumber daya saat destroy.
-
-Snapshot versi 1 dimulai pada ready dengan UUID baru dan seq 0. start hanya dari ready, pause dari running dan resume dari paused. Transisi sah mengembalikan true, transisi salah false. seq naik sekali per transisi sah atau event accepted. Hasil lain tidak boleh mengubah state game. dispatch(event, sessionId) menolak ID lama dengan stale dan mengembalikan status bila sesi tidak berjalan sebelum menyentuh cache event.
-
-Reset dari sesi aktif termasuk ready dan paused memanggil destroy lalu membuat sesi ready baru. Operator perlu memulai ulang dengan start agar game tidak langsung berjalan setelah reset. Destroy eksplisit bersifat final dengan state null. Saat berganti game panggil destroy lalu buat pengendali baru. Fase berikutnya menambahkan jam dan penyimpanan preset di bawah.
-
-## Kontrak implementasi beta • S01–06
-Bagian ini memperinci baseline 1A. Target yang lebih luas tetap ada di atas. Pengendali sesi menerima maksimal 1000 ms per tick, server memanggil tick(100) tiap 100 ms waktu proses. Ketika proses terbebani waktu simulasi dapat melambat. Waktu bermain berhenti selama pause. seq bertambah saat ada perubahan yang terlihat. Snapshot WS versi 1 memuat state berupa customers (id, source, username, phase, seat), scores (id, username, points, maksimal 30), quality dan effects (lamp, rain, steam dalam ms). Jangan paparkan server ke jaringan. Setiap klien lokal /ws bisa melihat ID dan nama yang ikut bermain.
-
-Operator memakai URL terminal dengan fragmen token acak. Browser memindahkannya ke sessionStorage. Semua POST memakai Bearer dan JSON. URL utama /dashboard dan /game, WS /ws, status GET /health. Host 127.0.0.1 atau localhost dengan port aktual, Origin browser wajib sama. Maksimal 100 POST/detik bersama, batas payload 8192 byte. Kode 401 untuk token salah dan 403 untuk host atau origin asing.
-
-| POST | Body | Dampak |
+| Endpoint | Body | Dampak |
 |---|---|---|
-| /api/operator | {} | Mengembalikan mode, connection dan preset |
-| /api/config | {mode,preset} | Hanya ready. Ganti sumber, simpan preset, buat ulang sesi |
-| /api/session/start, pause, resume, reset di prefiks yang sama | {} | Transisi, reset mengganti ID dan soket TikFinity |
-| /api/simulate | {sessionId,event} | Hanya mode dan sumber simulator |
+| `GET /health` | — | Status server `{result:'ok'}` |
+| `GET /game`, `GET /dashboard` | — | Halaman overlay & kontrol operator |
+| `WS /ws` | — | Snapshot `{version:1,sessionId,seq,gameId,status,state}` |
+| `POST /api/operator` | `{}` | Mengembalikan `mode`, `connection`, `preset`, `sessionId`, `displays` |
+| `POST /api/config` | `{mode,preset}` | Hanya `ready`. Ganti sumber (`simulator`/`tikfinity`), simpan preset, buat ulang sesi |
+| `POST /api/session/{start,pause,resume,reset}` | `{}` | Transisi lifecycle sesi |
+| `POST /api/simulate` | `{sessionId,event}` | Hanya mode dan sumber `simulator` |
 
-Mode simulator atau tikfinity, koneksi stopped, connecting, connected atau retrying. Preset berisi limit 1–30, cooldown 0–120 detik sejak pesanan diterima, blocked daftar substring dipisah koma maksimal 500 karakter, giftId kosong atau satu ID dan quality low, medium atau high. SQLite bawaan Node 24 menyimpan satu preset warung versi 1. Mode tidak disimpan. Node SQLite dipilih untuk memudahkan distribusi tanpa komponen native tambahan. Skor, antrean dan cache hanya selama sesi, belum ada migrasi Prisma.
+`SQLite` bawaan Node 24 (`node:sqlite`) menyimpan preset warung termasuk aturan live/TTS dan audio. Skor, pelanggan dan ucapan hanya di memori sesi. `LIKE` memperpanjang uap hingga 8 detik, `FOLLOW` mengaktifkan lampu 10 detik, `GIFT` final memicu kategori efek S12 maksimal 10 detik. `SHARE` memicu ucapan, `JOIN` diabaikan. Mode kembali ke simulator setelah restart.
 
-Event adapter mengikuti TIKFINITY.md. JOIN dan SHARE simulator diabaikan oleh warung. LIKE memperpanjang uap hingga 8 detik, FOLLOW mengaktifkan lampu 10 detik, GIFT final memicu hujan maksimal 10 detik. Dua cache per sesi menyimpan 4096 kunci event dan 4096 streak final terakhir. Satu sumber per sesi. Snapshot baru dikirim setelah event diterima. Belum ada agregasi like lintas event atau antrean tunggu terpisah.
+## Monitor terminal & akses operator (`Beta 4`)
+Server mencetak sumber, status sesi, koneksi Desktop, serta ringkasan per 15 detik tanpa nama, isi chat atau ID (maksimal 12 baris rincian per interval). URL pribadi tidak dicetak jika `stdin`/`stdout` dialihkan. Perintah terminal interaktif: `link`, `status`, `bersih`, `tunnel`, `bantuan`, `Ctrl+C`. Saat token ditolak, dashboard mengunci panel *Sumber & pengaturan* dan memulihkan akses saat fragmen token baru dibuka di tab yang sama.
 
-## Monitor terminal beta 4 · P05–P07
+## Suasana warung sinkron (`Beta 3` + Visual 3D)
+`POST /api/ambience` dilindungi token operator dan menerima `{mode,volume}`. Mode `auto`, `pagi`, `warung`, `angin`, `malam`, `hujan`, `petir` atau `off`. Volume bilangan bulat `0–100` (bawaan `auto` dan `30`). Jam server memutar siklus 60 detik `warung`, 30 detik `angin`, 30 detik `hujan`, 20 detik `petir`, 30 detik `malam`, 30 detik `pagi`. `Pause` membekukan jam; `Reset` mengembalikan jam ke nol tanpa menghapus pilihan.
 
-Server mencetak sumber, status sesi dan koneksi Desktop, hasil pemrosesan komentar, serta ringkasan per 15 detik bila ada frame, interaksi atau rincian yang dilewati. Log tampil tanpa nama, isi chat atau ID. Maksimal 12 baris rincian per interval. Angka dihitung ulang pada pergantian sumber dan reset. Jumlah data mencakup semua frame dari Desktop, termasuk event selain chat. Koneksi Desktop tidak membuktikan siaran TikTok sudah terhubung. URL pribadi muncul saat mulai di terminal interaktif dan melalui perintah link. Tautan memakai 30 byte acak dalam base64url agar muat dalam 80 kolom. Tampilkan pada baris terpisah dari URL game. Jangan cetak tautan pribadi jika stdin atau stdout dialihkan. Perintah bersih membersihkan layar dan meminta terminal menghapus riwayat gulir. Perintah status tidak mereset penghitung.
+Browser `/game` menyelaraskan pencahayaan 3D, warna langit, lampu warung otomatis (`malam`/`hujan`/`petir`), rintik hujan, dan kilat singkat dengan `state.ambience.scene` sambil memutar klip audio lokal dengan transisi 1,2 detik. Pemetaan klip tetap: `pagi`/`warung` → `warung.mp3`, `angin`/`malam` → `angin.mp3`, `hujan`/`petir` → `hujan.mp3`; petir menambahkan efek Web Audio yang mematuhi volume dan jeda. Pratinjau iframe dibisukan.
 
-Saat token tidak ada atau ditolak, dashboard menampilkan panel Sumber & pengaturan terkunci dengan cara memperoleh URL baru. Perubahan fragmen token pada tab terbuka mengganti akses dan memulai ulang pemeriksaan operator tanpa reset game. Gangguan jaringan dicoba ulang. Server membatasi petunjuk 401 untuk /api/operator menjadi satu kali per menit.
+## Monitor tampilan & kendali host (`Phase 10A–10C`, `S09`)
+- `POST /api/display` menerima `DisplayReport` per 2 detik (tanpa token/identitas penonton) untuk memantau kesehatan `game` vs `preview` secara terpisah (`healthy`, `waiting`, `hidden`, `stalled` >= 8 dtk, `stale` >= 8 dtk, `disconnected`).
+- `state.activity` (`idle` / `serving`) dihitung dari pelanggan nyata.
+- `POST /api/host` menerima `{sessionId,requestId,action}` (`cook` atau `clean`, menyimpan 256 `requestId` terakhir). Memasak: 2 dtk persiapan + 5 dtk masak + 2 dtk selesai; membersihkan loket/meja: 4 dtk + 2 dtk selesai.
 
-## Beta 3 · P05–P07 · aktivitas dan audio suasana
+## Aturan live, NPC bebas & perluasan kata (`POST /api/live`)
+`POST /api/live` dilindungi token operator dan dapat dipanggil saat sesi `ready`, `running`, maupun `paused` tanpa mereset sesi/skor, menerima:
+- `cooldown` wajib (bilangan bulat `0–120` detik); field lain opsional: `npc` (boolean), `npcCount` (bilangan bulat `0–15`), `maxBowls` (bilangan bulat `0–15`, `0` = mati), `autoCleanSec` (bilangan bulat `0–60`, `0` = manual), `tts` (boolean, bawaan `false`). Field asing ditolak. Perubahan disimpan ke SQLite, dikirim langsung ke klien termasuk saat jeda, dan dipertahankan setelah reset/restart.
+- Kompatibilitas NPC: perubahan `npc` tanpa `npcCount` menetapkan jumlah `1` atau `0`. Jumlah efektif adalah `npcCount || (npc ? 1 : 0)`; untuk mematikan kirim `npc:false,npcCount:0` seperti dashboard. Menurunkan jumlah menghentikan kedatangan baru; NPC yang sudah ada tetap menyelesaikan alurnya.
+- **Prioritas NPC**: `npcCount` `0–15` (jeda kedatangan `1,5 detik`) boleh mengisi kekosongan selama pelanggan nyata `< 3` dan tidak ada meja tumpah; pelanggan nyata selalu didahulukan di loket (`WAITING → ORDERING`), tidak pernah ditolak `full` karena NPC, dan NPC tidak mendapat skor atau identitas penonton.
+- **Pencocokan komentar pesanan (`phrases.ts`)**: komentar yang mengandung variasi `bakso` atau `baso` beserta imbuhannya (misal `beli bakso`, `mau baso`, `baksonya`, `ngebakso`, `baksooo`, `pesan baso 1`) diterima sebagai pesanan. Penolakan kuantitas terbatas pada angka setelah kata utuh dan spasi, selain `1` (misal `bakso 2`); ini bukan parser kuantitas umum. Kata diblokir dan perintah `bersih` diperiksa lebih dahulu.
 
-Terminal mencetak versi dan menerima status. WS menghitung klien lokal. Log kursi mencakup reservasi dan jumlah selesai berasal dari transisi LEAVING. Ringkasan berkala juga mencakup like, follow, gift.
+## Tumpukan mangkuk, meja berantakan & zona aman 9:16 (`S11`, `S11.2`)
+- Setiap meja (`0–3`) mencatat `{bowls,spilled}` di `state.tables`. Ketika `maxBowls > 0`, setiap pelanggan selesai makan di meja `i` menambah `bowls[i]`; saat mencapai `maxBowls`, `spilled[i]` menjadi `true` dan penempatan kursi berhenti sampai meja dibersihkan.
+- Pemilihan kursi untuk semua pelanggan memprioritaskan meja kosong tidak tumpah dengan `bowls` paling sedikit (bergiliran *round-robin*) agar keempat meja terpakai merata.
+- Komentar tepat `bersih` (tanpa poin) atau tombol host *Bersihkan meja*: mendahulukan meja tumpah pertama menurut indeks; bila tidak ada, pilih meja bermangkuk terbanyak. Saat semua meja bersih, hanya komentar memicu `inspect` (4,8 dtk) memeriksa meja `0–3`, menahan penempatan kursi dan menampilkan gerutu dari `phrases.ts`; tombol host tetap menjalankan `clean` tanpa target (4 dtk + 2 dtk selesai). Aksi baru ditolak saat koki sibuk.
+- `autoCleanSec` menghitung waktu simulasi hanya ketika koki idle untuk meja tumpah pertama, lalu memulai `clean`. Mangkuk dihapus setelah fase bersih 4 detik, dilanjut fase selesai 2 detik. Satu meja tumpah menahan seluruh penempatan kursi baru; pelanggan yang sudah duduk tetap makan. `maxBowls:0` mengosongkan seluruh mangkuk/tumpahan.
+- **Zona aman 9:16 TikTok LIVE ([UI-UX.md](UI-UX.md))**: papan 3D warung di `10%–19%`, `#score` di `top: 3.5%`, `#call` di `bottom: 19%`, `.table-alert` di `top: 34%`, `.label`/`.label.npc` mengikuti karakter, `#enable-sound` di `bottom: 2%`.
 
-POST /api/ambience dilindungi token operator dan menerima {mode,volume}. Mode auto, warung, angin, hujan atau off. Volume bilangan bulat 0–100. Bawaan auto dan 30. SQLite menyimpan setelan audio terpisah dari aturan antrean. Perubahan langsung memperbarui seq, tanpa mengubah ID sesi. Snapshot versi 1 menambah state.ambience dengan mode, volume dan scene. Jam server mengulang 60 detik warung, 30 angin dan 30 hujan. Pause membekukan jam. Reset mengembalikan jam ke nol tanpa menghapus pilihan.
+## Dukungan Cloudflare Tunnel (`--tunnel`)
+Opsi `--tunnel` (`npm run start:tunnel` atau perintah `tunnel`) menjalankan `cloudflared`. Melalui header `x-forwarded-proto: https`, server hanya mengizinkan path baca-saja `/game`, `/game.js`, `/game.css`, `/warung.mp3`, `/angin.mp3`, `/hujan.mp3`, `/ws`, serta `POST /api/display` (origin HTTPS sama); `/dashboard` dan seluruh API kontrol tetap `403 Forbidden`. Untuk URL permanen gunakan Named Tunnel (`CLOUDFLARED_TOKEN` & `LIVEPLAY_TUNNEL_URL`); untuk pengembangan tanpa mengganti URL LIVE Studio, jalankan `cloudflared` di proses terpisah dari `cli.ts` (`node --watch` hanya untuk dev, bukan LIVE nyata).
 
-Browser /game memutar klip suasana lokal dari Sound dengan transisi 1,2 detik. Pengulangan klip dilakukan di perangkat. Begitu sesi dijeda, terputus atau volume nol, pemutaran berhenti. Pratinjau iframe dibisukan. Kegagalan audio tidak boleh menghambat permainan. Tidak ada TTS atau perubahan antrean.
+`cloudflared` adalah prasyarat eksternal, tidak dibundel dalam paket. CLI mencari `CLOUDFLARED_PATH`, lalu `%LOCALAPPDATA%/cloudflared/cloudflared.exe`, lalu PATH. `Ctrl+C` menghentikan proses tunnel yang dibuat CLI. Belum ada supervisor/restart otomatis tunnel. Pembatasan proxy berlaku berdasarkan header dan host, bukan hanya ketika flag `--tunnel` digunakan; konfigurasi Named Tunnel harus mempertahankan host publik agar API kontrol tetap ditolak.
 
-## S08 · Usulan setelah stabilisasi — belum aktif
+---
 
-[Lampiran S08](SRS-ANTREAN.md) merinci batas sepuluh orang yang terlihat mengantre, reservasi empat bangku, perintah keluar, pengingat pemilik kedai dan animasi keluar otomatis. Dahulukan stabilitas beta dan validasi U01–U10. Uji bertahap di simulator sebelum LIVE, mulai dari antrean dan teks. TTS bersifat opsional. Durasi usulan perlu diuji terhadap laju pelayanan. Kontrak beta saat ini tetap berlaku.
+## `S12` · Ucapan terima kasih & 4 kategori animasi gift (Aktif)
+Ucapan ditampilkan melalui `state.thanks` opsional (`{kind: 'FOLLOW'|'GIFT'|'LIKE'|'SHARE', username: string, giftName?: string, count?: number}`), diformat di `phrases.ts`, ditulis sebagai teks DOM, tampil 3,5 detik simulasi, membeku saat jeda dan hilang saat reset. Ucapan baru menggantikan yang lama; cooldown `LIKE` global sesi 6 detik. Filter substring tanpa membedakan kapital memeriksa nama pemain, pesan komentar dan nama gift sebelum efek/ucapan. Banner berada di `bottom:26%` di atas CTA.
 
-## S07 · Tugas terakhir setelah fase 9 — ditunda
+Adapter TikFinity meneruskan `giftName` setelah trim dan pemotongan 40 unit UTF-16. `gifts.ts` mencocokkan substring pada gabungan `giftId` dan nama, tanpa membedakan kapital, dengan prioritas `flower` → `coffee` → `party` → fallback `rain`. Filter `preset.giftId` tetap berlaku sebelum pemetaan. Durasi efek kategori = `min(10000, 2000 + 500 × count)` ms; event berikutnya mengganti durasi kategori tersebut.
+1. `flower` (`rose`, `mawar`, `flower`, `heart`, `love`, `5655`): 28 partikel merah muda jatuh.
+2. `coffee` (`coffee`, `kopi`, `tea`, `teh`, `ice cream`): 22 partikel cokelat berputar naik; belum mengubah koki atau uap panci.
+3. `party` (`galaxy`, `universe`, `lion`, `car`, `unicorn`, `swan`, `fireworks`, `5269`, `5879`, `6064`): 36 partikel konfeti kuning; belum ada lampu pesta atau ekspresi khusus koki.
+4. `rain`: hujan bakso standar untuk semua gift yang tidak cocok kategori sebelumnya.
 
-[Lampiran GDD tentang hiburan penonton](GDD-BACKLOG.md) menyimpan usulan antrean virtual, menu, emote, progres pemain, interaksi sosial, acara komunitas, mini-game dan perubahan dunia. Setelah fase 9, tinjau manfaat dan kompleksitasnya berdasarkan hasil UAT. Catat keputusan untuk mengarsipkan atau memisahkan satu ide menjadi tugas baru. Tidak ada perubahan kontrak beta, syarat UAT atau jadwal rilis. Agen tidak menjalankan implementasi lampiran ini secara otomatis.
+## `S06` sebagian · TTS browser opsional (Aktif)
+`state.tts` mengikuti preset (bawaan `false`). `apps/renderer/tts.ts` membaca teks banner S12 lewat Web Speech API hanya di `/game` mandiri ketika sesi berjalan dan terhubung. Iframe pratinjau senyap. Bahasa `id-ID`, suara Indonesia pertama bila tersedia, volume `0.9`, laju `1.05`; volume TTS terpisah dari suasana warung. Teks sama tidak diulang selama masih tampil; teks baru membatalkan ucapan lama. Jeda, putus koneksi, toggle mati dan `pagehide` membatalkan suara. Resume dapat mengucapkan kembali banner yang masih aktif. Hilangnya banner tidak membatalkan ucapan yang sedang berlangsung. Ketersediaan suara dan izin audio bergantung pada browser/perangkat; belum ada Neural TTS backend.
 
-## S09 · Kualitas siaran LIVE saat sepi · P05–P06
+---
 
-Pertimbangan untuk semua game sebelum uji LIVE. Pemilik melaporkan peringatan konten statis. Penyebab spesifik belum terkonfirmasi. Bedakan dua kebijakan berikut.
+# Bagian II · Spesifikasi Mendatang & Ditunda (Belum Diimplementasikan)
 
-- [Panduan Monetisasi LIVE TikTok](https://www.tiktok.com/live/creators/en-US/rules_and_guidance/live_monetization_guidelines) menyebut layar statis berkepanjangan yang memberi sedikit manfaat bagi penonton, siaran pasif atau tanpa pengawasan. TikTok dapat memberi peringatan dalam aplikasi atau membatasi fitur monetisasi.
-- [Panduan Komunitas Indonesia, Akun dan Fitur](https://www.tiktok.com/community-guidelines/id/accounts-features), bagian TikTok LIVE, mencantumkan tindakan berulang tanpa tujuan jelas atau tanpa interaksi langsung yang menarik serta layar hitam, kosong atau buram sebagai risiko ketidaklayakan rekomendasi FYF.
+## `S08` · Antrean 10 posisi & perintah `keluar` (Terkunci hingga `U01–U10` lulus)
+[Lampiran S08](SRS-ANTREAN.md) merinci batas sepuluh orang yang terlihat mengantre, reservasi empat bangku, jam makan (8 dtk teguran, 15 dtk keluar otomatis), perintah `keluar`, serta pengingat pemilik kedai. Tetap nonaktif secara bawaan sampai stabilisasi beta (`U01–U10` termasuk `U09` 60 menit) lulus.
 
-Panduan tersebut tidak menetapkan durasi aman atau persentase perubahan gambar. Periksa ulang sumber sebelum rilis. Animasi kecil, audio berulang dan FPS tinggi tidak membuktikan kualitas siaran.
+## `S05` & `S06` Penuh · Prisma, histori lintas sesi & TTS (Rencana jangka panjang)
+- `S05`: Migrasi ke skema Prisma penuh (`players`, `games`, `sessions`, `orders`, `player_game_stats`, `rewards`) untuk ranking dan histori lintas sesi.
+- `S06`: Moderasi lanjut, kebijakan retensi log 7 hari, dan peningkatan Text-to-Speech (TTS):
+  - *Status saat ini*: `apps/renderer/tts.ts` memakai Web Speech API browser (`window.speechSynthesis`, `id-ID`, toggle opsional `tts` di aturan langsung).
+  - *Pertimbangan arsitektur*: Komunikasi TikFinity → LivePlay bersifat satu arah (LivePlay tidak mengirim teks layar balik ke TikFinity), sehingga TTS eksternal TikFinity tidak mengetahui teks internal game maupun status `Jeda`/`Kata diblokir`. Untuk suara yang lebih natural dan bervariasi/acak (misalnya bergantian antar suara neural Bahasa Indonesia) sambil tetap satu jalur audio `/game`, `S06` penuh dapat menambahkan generator **Neural TTS di backend**.
 
-**Kriteria desain untuk ditinjau.** Saat pesanan kosong, host tetap dapat memainkan dan menjelaskan aktivitas yang punya tujuan dan hasil terlihat, misalnya menyiapkan satu batch bakso lalu membuka layanan. Pesanan asli tetap diprioritaskan. Jangan membuat penonton, interaksi atau skor palsu. Hindari ketergantungan pada hadiah dan putaran otomatis tanpa pengawasan. Sediakan cara bagi operator untuk mengenali gambar beku atau sumber terputus. Pertahankan pembekuan simulasi saat jeda. Lihat U12 sebelum menguji siaran. Fitur baru ini belum diimplementasikan.
+## `S07` & Fase 9 · Hiburan penonton & katalog game kedua (Ditunda)
+[Lampiran GDD](GDD-BACKLOG.md) menyimpan usulan hiburan penonton (kucing, UFO, dinosaurus, acara komunitas) dan Fase 9 katalog game kedua (`P08`). Ditunda hingga seluruh beta game pertama stabil.
 
-## Phase 10A · Kontrak A1 · S09
-
-Snapshot v1 mempertahankan sessionId dan seq. state.activity opsional memuat kind (idle atau serving), startedAtMs waktu simulasi dan durationMs null untuk durasi terbuka. Klien menerima Beta 4 tanpa atribut itu. Contoh di tests/contract.test.ts.
-
-POST /api/display memakai JSON DisplayReport (packages/game-sdk/index.ts) dari origin lokal yang sama tiap 2 detik, tanpa token atau identitas penonton. ID layar sementara per dokumen. Balasan 204 jika diterima dan 409 bila sesi lama. Batasi ukuran, laju dan jumlah entri terpisah dari kontrol operator. Jangan ubah state game atau /ws. POST /api/operator tetap memerlukan token, menambah sessionId dan displays berupa DisplayHealth[] per sesi. Pada layar aktif, 8 detik tanpa laporan berarti stale, laporan berlanjut tanpa kemajuan frame berarti stalled setelah 8 detik. waiting menunggu bukti kemajuan. hidden dan disconnected dilaporkan terpisah. Nilai waktu adalah pilihan diagnosis lokal. Pratinjau dan game mandiri dibedakan. Data ini tidak memverifikasi OBS atau kelayakan siaran.
-
-## Phase 10B · Aktivitas koki
-
-Snapshot state.chef bersifat opsional di klien. phase mencakup idle, prepare, cook, clean dan done. elapsedMs dan durationMs mengikuti jam simulasi. Memasak membutuhkan 2 detik persiapan dan 5 detik memasak. Membersihkan meja loket membutuhkan 4 detik. Setelah itu hasil terlihat 2 detik. batches atau cleanups bertambah sekali saat memasuki done. Jeda membekukan waktu, reset menghapus progres dan hasil. Kegiatan koki tidak mengubah skor, waktu layanan atau batas pesanan. Belum ada inventori bahan. Audio memakai klip suasana yang sudah tersedia.
-
-## Phase 10C · Perintah host
-
-POST /api/host memakai JSON {sessionId,requestId,action}, Bearer operator dan pembatasan POST yang sama dengan /api/session/start. requestId adalah ID perintah unik 1–64 karakter ASCII huruf, angka, garis bawah atau tanda hubung. Untuk warung, action menerima cook atau clean. Tolak format salah dengan 400, token salah 401, sesi lama, status tidak berjalan, duplicate atau busy dengan 409. Sukses 200 dengan result accepted, menaikkan seq dan menyiarkan snapshot baru. Simpan 256 ID perintah sukses terakhir per sesi. Klik berikutnya selama koki sibuk tidak memulai tugas baru. Hanya host yang bisa memulai. Poin tetap khusus pelanggan. Tidak ada perulangan otomatis.
-
-## S10 · Interaksi TikFinity dan perilaku per akun · P01–P07
-
-[Laporan dan spesifikasi S10](SRS-TIKFINITY.md) membedakan event Desktop, contoh field konektor, pemicu Actions & Events, implementasi Beta 5 dan metrik turunan. Gunakan T01–T08 untuk validasi format. Keheningan akun tidak membuktikan akun keluar dari LIVE. Tidak ada perubahan kontrak runtime.
+## Target pengujian penerimaan penuh (`U09` 60 menit & beban)
+Uji 60 menit penuh bersama TikTok LIVE Studio (`U09`: pantau RAM dan FPS, target minimal 30 FPS pada PC target). Batas saat ini 30 pelanggan nyata + sampai 15 NPC; kualitas tidak menaikkan kapasitas. Target High 60 FPS dengan 40–60 karakter adalah aspirasi, belum bukti kemampuan beta. `E1` mengukur p95 < 250 ms pada 100/500/1000 kiriman dalam 60 detik, bukan pelanggan atau koneksi serentak; penolakan `full` tetap dicatat. Lihat [PERFORMANCE.md](PERFORMANCE.md). Bukti U09 lama 37 menit belum meluluskan kandidat integrasi.

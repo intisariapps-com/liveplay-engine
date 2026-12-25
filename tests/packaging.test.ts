@@ -1,9 +1,25 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, symlinkSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, symlinkSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, dirname, resolve, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { stage, files, assertPortable } from '../packaging/stage.ts'
+
+test('paket mencakup seluruh impor relatif runtime CLI', () => {
+  const root=fileURLToPath(new URL('../',import.meta.url))
+  const visited=new Set<string>()
+  function visit(path:string) {
+    if(visited.has(path)) return
+    visited.add(path)
+    assert.ok(files.includes(path),'Missing runtime dependency: '+path)
+    const source=readFileSync(join(root,path),'utf8')
+    for(const match of source.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) {
+      visit(relative(root,resolve(root,dirname(path),match[1])).replaceAll('\\','/'))
+    }
+  }
+  visit('apps/server/cli.ts')
+})
 
 test('staging hanya memuat berkas runtime, tanpa sumber dashboard atau .env', t => {
   const root = mkdtempSync(join(tmpdir(), 'liveplay-stage-'))

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {actor,meal,kitchenTools} from './art.ts'
+import {tables} from './layout.ts'
 
 export type ChefState=NonNullable<import('../../packages/client/index.ts').State['chef']>
 
@@ -18,7 +19,7 @@ export function chefStation(){
     const phase=action?.phase??'idle'
     const p=action && action.durationMs>0 ? T.MathUtils.clamp((action.elapsedMs+leadMs)/action.durationMs,0,1) : 0
     const wave=Math.sin(Math.PI*p)
-    let lean=0,reach=0,x=-.56,yaw=.28*Math.sin(time*2),rise=.044*Math.sin(time*4)
+    let lean=0,reach=0,x=-.56,y=.96,z=-2.46,yaw=.28*Math.sin(time*2),rise=.044*Math.sin(time*4)
     bowl.position.set(0,1.28,-2)
     cloth.visible=phase==='clean' && p>.09 && p<.91
     ladle.visible=phase==='cook' && p>.06 && p<.94
@@ -46,16 +47,45 @@ export function chefStation(){
       ladle.scale.y=direction.length()/.91
       ladle.quaternion.setFromUnitVectors(up,direction.normalize())
     }else if(phase==='clean'){
-      const wipe=ease(p/.16)*ease((1-p)/.16)
-      const stroke=.72*Math.sin(5*Math.PI*p)
-      bowl.position.x=-1.18*wipe
-      cloth.position.set(.09+stroke,1.315,-2.12+.17*Math.cos(5*Math.PI*p))
-      cloth.rotation.y=.24*Math.sin(10*Math.PI*p)
-      x+=wipe*(.2+stroke*.74)
-      yaw=.26*stroke
-      lean=.18*wipe
-      reach=wipe
-      target.copy(cloth.position).y+=.144
+      const seat=action?.targetSeat
+      if(seat!==undefined && tables[seat]){
+        const [tx,tz]=tables[seat]
+        const go=ease(Math.min(1,p/.3)), back=ease(Math.max(0,(p-.7)/.3))
+        const travel=go*(1-back)
+        const wipe=ease(Math.max(0,(p-.25)/.15))*ease(Math.max(0,(.75-p)/.15))
+        const stroke=.35*Math.sin(6*Math.PI*p)
+        x=T.MathUtils.lerp(-.56,tx,travel)
+        y=T.MathUtils.lerp(.96,0,travel)
+        z=T.MathUtils.lerp(-2.46,tz+.55,travel)
+        yaw=p<.3?0:p>.7?Math.PI:Math.PI+.25*stroke
+        lean=.22*wipe
+        reach=wipe
+        cloth.visible=wipe>.05
+        cloth.position.set(tx+stroke,1.02,tz)
+        cloth.rotation.y=.24*Math.sin(10*Math.PI*p)
+        target.copy(cloth.position).y+=.14
+      }else{
+        const wipe=ease(p/.16)*ease((1-p)/.16)
+        const stroke=.72*Math.sin(5*Math.PI*p)
+        bowl.position.x=-1.18*wipe
+        cloth.position.set(.09+stroke,1.315,-2.12+.17*Math.cos(5*Math.PI*p))
+        cloth.rotation.y=.24*Math.sin(10*Math.PI*p)
+        x+=wipe*(.2+stroke*.74)
+        yaw=.26*stroke
+        lean=.18*wipe
+        reach=wipe
+        target.copy(cloth.position).y+=.144
+      }
+    }else if(phase==='inspect'){
+      const pts:[number,number,number][]=[[-.56,.96,-2.46],...tables.map(([tx,tz]):[number,number,number]=>[tx,0,tz+.55]),[-.56,.96,-2.46]]
+      const seg=Math.min(pts.length-2,Math.floor(p*(pts.length-1)))
+      const sp=ease((p*(pts.length-1))-seg)
+      const [ax,ay,az]=pts[seg], [bx,by,bz]=pts[seg+1]
+      x=T.MathUtils.lerp(ax,bx,sp)
+      y=T.MathUtils.lerp(ay,by,sp)
+      z=T.MathUtils.lerp(az,bz,sp)
+      yaw=Math.atan2(bx-ax,bz-az)+.2*Math.sin(10*Math.PI*p)
+      lean=.14*Math.sin(8*Math.PI*p)
     }else if(phase==='done'){
       rise+=.16*wave
       reach=wave
@@ -63,7 +93,7 @@ export function chefStation(){
       glints.position.set(-.12,2.23+.5*p,-1.75)
       glints.scale.setScalar(wave)
     }
-    chef.position.set(x,.96+rise,-2.46)
+    chef.position.set(x,y+rise,z)
     chef.rotation.set(lean,yaw,0)
     shoulder.set(.34,.68,0).multiplyScalar(1.03).applyQuaternion(chef.quaternion).add(chef.position)
     hand.position.set(.34,.49,.112).multiplyScalar(1.03).applyQuaternion(chef.quaternion).add(chef.position).lerp(target,reach)

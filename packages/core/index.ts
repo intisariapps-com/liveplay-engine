@@ -13,6 +13,7 @@ function valid(input:unknown): input is LiveEvent {
   switch(e.type){
     case 'COMMENT': return validText(e.data.message,280)
     case 'GIFT':
+      if(e.data.giftName!==undefined && !validText(e.data.giftName,40)) return false
       if(!validText(e.data.streakId,128)||!validText(e.data.giftId,128)||typeof e.data.final!=='boolean') return false
       return Number.isSafeInteger(e.data.count) && e.data.count>0
     case 'LIKE': return Number.isSafeInteger(e.data.count) && e.data.count>0

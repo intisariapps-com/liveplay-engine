@@ -7,7 +7,7 @@ type TikEvent = {
   | {type:'COMMENT',data:{message:string}}
   | {type:'FOLLOW',data:Record<string,never>}
   | {type:'LIKE',data:{count:number}}
-  | {type:'GIFT',data:{giftId:string,count:number,streakId:string,final:true}}
+  | {type:'GIFT',data:{giftId:string,giftName?:string,count:number,streakId:string,final:true}}
 )
 
 function record(value:unknown):value is Record<string,unknown>{
@@ -46,7 +46,8 @@ export function mapTikFinity(frame: unknown, timestamp=Date.now()):TikEvent|null
       if (streak && d.repeatEnd !== true) return null
       const streakId = streak ? identifier(d.groupId) : id
       if (!streakId) return null
-      return {...base,type:'GIFT',data:{giftId,count:d.repeatCount,streakId,final:true}}
+      const rawName = typeof d.giftName === 'string' ? d.giftName.trim().slice(0, 40) : ''
+      return {...base,type:'GIFT',data:{giftId,count:d.repeatCount,streakId,final:true,...(rawName ? {giftName:rawName} : {})}}
     }
     default: return null
   }

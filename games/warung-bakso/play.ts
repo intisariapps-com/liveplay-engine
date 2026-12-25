@@ -1,32 +1,46 @@
 import {chefActivity,type ChefSnapshot} from './activity.ts'
 import {defaultMix, sceneAt, validMix, type Mix, type Scene} from './ambience.ts'
-import {defaults} from './preset.ts'
+import {npcSpawner} from './npc.ts'
+import {resolveGift} from './gifts.ts'
+import {isBaksoOrder} from './phrases.ts'
+import {defaults, isLiveRules} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 
 type Phase = 'SPAWN'|'WALK_TO_QUEUE'|'WAITING'|'ORDERING'|'RECEIVING'|'WALK_TO_SEAT'|'EATING'|'LEAVING'
-type Customer = {id:string, source:string, username:string, seat:number|null, phase:Phase, remaining:number}
+type Customer = {id:string, source:string, username:string, seat:number|null, phase:Phase, remaining:number, npc?:boolean}
 type Score = {id:string, username:string, points:number}
+type TableState = {bowls:number, spilled:boolean, spilledMs:number}
 type Restaurant = {
   chef:ChefSnapshot
   activity:{kind:'idle'|'serving',startedAtMs:number,durationMs:null}
   ambience:Mix & {scene:Scene}
   quality:string
+  tables: Omit<TableState,'spilledMs'>[]
   customers: Omit<Customer,'remaining'>[]
   scores: Score[]
-  effects: {lamp:number,steam:number,rain:number}
+  effects: {lamp:number,steam:number,rain:number,flower?:number,coffee?:number,party?:number}
+  thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number}
+  tts?: boolean
 }
 
 export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void, mix:Mix=defaultMix):GamePlugin<Restaurant> & {
   hostAction(action:'cook'|'clean'):boolean
 } {
+  let activePreset={...preset}
   const chef=chefActivity()
-  const blocked=preset.blocked.toLowerCase().split(',').map(w=>w.trim()).filter(Boolean)
+  const npc=npcSpawner()
+  const blocked=activePreset.blocked.toLowerCase().split(',').map(w=>w.trim()).filter(Boolean)
   let clock=0
   let startedAtMs=0
+  let nextSeat=0
   const nextOrder=new Map<string,number>()
   const customers:Customer[]=[]
+  const tables:TableState[]=[0,1,2,3].map(()=>({bowls:0,spilled:false,spilledMs:0}))
   const scores = new Map<string,Score>()
-  const effects = {lamp:0,steam:0,rain:0}
+  const effects = {lamp:0,steam:0,rain:0,flower:0,coffee:0,party:0}
+  let thanks: Restaurant['thanks']
+  let thanksMs=0
+  let likeCooldown=0
   function advance(c:Customer,phase:Phase,ms:number) {
     c.phase=phase
     c.remaining=ms
@@ -34,8 +48,19 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   function step(ms:number){
     clock+=ms
     for(const [id,due] of nextOrder) if(due<=clock) nextOrder.delete(id)
-    let changed=chef.tick(ms) || sceneAt(clock-ms,mix.mode)!==sceneAt(clock,mix.mode)
-    for(const name of ['steam','lamp','rain'] as const) {
+    let changed=chef.tick(ms,seat=>{
+      if(seat!==null && tables[seat]){
+        tables[seat].bowls=0
+        tables[seat].spilled=false
+        tables[seat].spilledMs=0
+      }
+    }) || sceneAt(clock-ms,mix.mode)!==sceneAt(clock,mix.mode)
+    if(likeCooldown>0) likeCooldown=Math.max(0,likeCooldown-ms)
+    if(thanksMs>0){
+      thanksMs=Math.max(0,thanksMs-ms)
+      if(thanksMs===0){thanks=undefined;changed=true}
+    }
+    for(const name of ['steam','lamp','rain','flower','coffee','party'] as const) {
       if(effects[name]>0) {
         effects[name]=Math.max(0,effects[name]-ms)
         changed=true
@@ -49,70 +74,160 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         case 'WALK_TO_QUEUE': advance(c,'WAITING',0); break
         case 'ORDERING': advance(c,'RECEIVING',1000); break
         case 'RECEIVING': {
-          const seat=[0,1,2,3].find(i=>!customers.some(p=>p.seat===i))
-          if(seat===undefined) continue
+          if(tables.some(t=>t.spilled) || chef.snapshot().phase==='inspect') continue
+          const free=[0,1,2,3].filter(i=>!tables[i].spilled && !customers.some(p=>p.seat===i))
+          if(!free.length) continue
+          const minBowls=Math.min(...free.map(i=>tables[i].bowls))
+          const best=free.filter(i=>tables[i].bowls===minBowls)
+          const seat=[0,1,2,3].map(o=>(nextSeat+o)%4).find(i=>best.includes(i))!
           c.seat=seat
+          nextSeat=(seat+1)%4
           advance(c,'WALK_TO_SEAT',2000)
           break
         }
         case 'WALK_TO_SEAT': advance(c,'EATING',5000); break
         case 'EATING': {
-          const {id,username}=c
-          scores.set(id,{id,username,points:(scores.get(id)?.points??0)+1})
+          if(!c.npc) {
+            const {id,username}=c
+            scores.set(id,{id,username,points:(scores.get(id)?.points??0)+1})
+          }
+          const maxBowls=activePreset.maxBowls??0
+          if(maxBowls>0 && c.seat!==null){
+            const t=tables[c.seat]
+            t.bowls+=1
+            if(t.bowls>=maxBowls){t.spilled=true;t.spilledMs=0}
+          }
           c.seat=null
           advance(c,'LEAVING',2000)
           break
         }
         case 'LEAVING':
           customers.splice(customers.indexOf(c),1)
-          if(!customers.length) startedAtMs=clock
+          if(!c.npc && !customers.some(p=>!p.npc)) startedAtMs=clock
           break
       }
       changed=true
     }
     if(!customers.some(c=>c.phase==='ORDERING'||c.phase==='RECEIVING')){
-      const first=customers.find(c=>c.phase==='WAITING')
+      const first=customers.find(c=>c.phase==='WAITING' && !c.npc) ?? customers.find(c=>c.phase==='WAITING')
       if(first){advance(first,'ORDERING',2000);changed=true}
+    }
+    const maxNpc=activePreset.npcCount||(activePreset.npc?1:0)
+    if(maxNpc>0){
+      const realCount=customers.filter(c=>!c.npc).length
+      const npcCount=customers.length-realCount
+      const busyWithReal=realCount>=3 || tables.some(t=>t.spilled)
+      const guest=npc.tick(ms,busyWithReal,npcCount,maxNpc)
+      if(guest){customers.push(guest);changed=true}
+    }
+    const autoSec=activePreset.autoCleanSec??0
+    if(autoSec>0 && chef.snapshot().phase==='idle'){
+      const dirty=tables.findIndex(t=>t.spilled)
+      if(dirty>=0){
+        tables[dirty].spilledMs+=ms
+        if(tables[dirty].spilledMs>=autoSec*1000 && chef.start('clean',dirty)) changed=true
+      }
     }
     return changed
   }
+  function dirtyTable(){
+    const spilled=tables.findIndex(t=>t.spilled)
+    if(spilled>=0) return spilled
+    let best=-1,max=0
+    tables.forEach((t,i)=>{if(t.bowls>max){max=t.bowls;best=i}})
+    return best
+  }
   return {
-    hostAction:chef.start,
+    hostAction(action:'cook'|'clean'){
+      if(action==='clean'){
+        const dirty=dirtyTable()
+        return chef.start('clean',dirty>=0?dirty:undefined)
+      }
+      return chef.start(action)
+    },
     onEvent(e) {
-      const text=(e.user.username+' '+(e.type==='COMMENT'?e.data.message:'')).toLowerCase()
+      const text=(e.user.username+' '+(e.type==='COMMENT'?e.data.message:e.type==='GIFT'?e.data.giftName??'':'')).toLowerCase()
       if(blocked.some(w=>text.includes(w))) { explain?.('blocked'); return 'ignored' }
       switch(e.type){
         case 'COMMENT':
-          if(!/^bakso(?:\s+1)?$/i.test(e.data.message.trim())) { explain?.('other'); return 'ignored' }
+          if(/^bersih$/i.test(e.data.message.trim())){
+            const dirty=dirtyTable()
+            return (dirty>=0?chef.start('clean',dirty):chef.start('inspect'))?'accepted':'ignored'
+          }
+          if(!isBaksoOrder(e.data.message)) { explain?.('other'); return 'ignored' }
           if(customers.some(p=>p.id===e.user.id)) return 'active'
           if(nextOrder.has(e.user.id)) { explain?.('cooldown'); return 'ignored' }
-          if(customers.length>=preset.limit) return 'full'
-          if(preset.cooldown) nextOrder.set(e.user.id,clock+preset.cooldown*1000)
-          if(!customers.length) startedAtMs=clock
+          if(customers.filter(p=>!p.npc).length>=activePreset.limit) return 'full'
+          if(activePreset.cooldown) nextOrder.set(e.user.id,clock+activePreset.cooldown*1000)
+          if(!customers.some(p=>!p.npc)) startedAtMs=clock
+          npc.onRealOrder()
           customers.push({id:e.user.id,username:e.user.username,source:e.source,phase:'SPAWN',remaining:1000,seat:null})
           return 'accepted'
-        case 'LIKE': effects.steam=Math.min(8000,effects.steam+1500+100*e.data.count); break
-        case 'FOLLOW': effects.lamp=10000; break
-        case 'GIFT':
-          if(preset.giftId && preset.giftId!==e.data.giftId) return 'ignored'
-          effects.rain=Math.min(10000,2000+500*e.data.count); break
+        case 'LIKE':
+          effects.steam=Math.min(8000,effects.steam+1500+100*e.data.count)
+          if(likeCooldown<=0){
+            thanks={kind:'LIKE',username:e.user.username,count:e.data.count}
+            thanksMs=3500
+            likeCooldown=6000
+          }
+          break
+        case 'FOLLOW':
+          effects.lamp=10000
+          thanks={kind:'FOLLOW',username:e.user.username}
+          thanksMs=3500
+          break
+        case 'SHARE':
+          thanks={kind:'SHARE',username:e.user.username}
+          thanksMs=3500
+          break
+        case 'GIFT': {
+          if(activePreset.giftId && activePreset.giftId!==e.data.giftId) return 'ignored'
+          const mapped=resolveGift(e.data.giftId,e.data.giftName)
+          effects[mapped.kind]=Math.min(10000,2000+500*e.data.count)
+          thanks={kind:'GIFT',username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}),count:e.data.count}
+          thanksMs=3500
+          break
+        }
         default: return 'ignored'
       }
       return 'accepted'
     },
     configure(value){
-      if(!validMix(value)) return false
-      mix=value
-      return true
+      if(validMix(value)){mix=value;return true}
+      if(isLiveRules(value)){
+        activePreset={
+          ...activePreset,
+          cooldown:value.cooldown,
+          ...(value.npc!==undefined?{npc:value.npc}:{}),
+          ...(value.npcCount!==undefined?{npcCount:value.npcCount}:value.npc!==undefined?{npcCount:value.npc?1:0}:{}),
+          ...(value.maxBowls!==undefined?{maxBowls:value.maxBowls}:{}),
+          ...(value.autoCleanSec!==undefined?{autoCleanSec:value.autoCleanSec}:{}),
+          ...(value.tts!==undefined?{tts:value.tts}:{})
+        }
+        if(!activePreset.cooldown) nextOrder.clear()
+        if(!activePreset.maxBowls) for(const t of tables){t.bowls=0;t.spilled=false;t.spilledMs=0}
+        return true
+      }
+      return false
     },
     tick:step,
     snapshot:()=>({
       chef:chef.snapshot(),
-      activity:{kind:customers.length?'serving':'idle',startedAtMs,durationMs:null},
-      quality:preset.quality,
+      activity:{kind:customers.some(p=>!p.npc)?'serving':'idle',startedAtMs,durationMs:null},
+      quality:activePreset.quality,
       ambience:{...mix,scene:sceneAt(clock,mix.mode)},
+      tables:tables.map(({bowls,spilled})=>({bowls,spilled})),
       customers:customers.map(({remaining,...rest})=>rest),
-      effects:{...effects},
+      effects:{
+        lamp:effects.lamp,
+        steam:effects.steam,
+        rain:effects.rain,
+        ...(effects.flower>0?{flower:effects.flower}:{}),
+        ...(effects.coffee>0?{coffee:effects.coffee}:{}),
+        ...(effects.party>0?{party:effects.party}:{})
+      },
+      tts:activePreset.tts??false,
+      ...(thanks?{thanks}:{}),
       scores:[...scores.values()].sort((a,b)=>b.points-a.points).slice(0,30)
     })
   }
