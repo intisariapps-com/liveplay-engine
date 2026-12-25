@@ -3,6 +3,9 @@ Fondasi game interaktif TikTok LIVE lokal. Game pertama Warung Bakso Nusantara. 
 
 Beta 5 menambah monitor terpisah untuk pratinjau dan game mandiri, serta dua aksi host selama sesi berjalan. Lihat [uji U13](docs/MANUAL_TESTING.md) untuk mencoba memasak dan membersihkan meja.
 
+## Pindah ke komputer lokal
+Buka [panduan pengembangan lokal](docs/LOCAL.md) untuk menyiapkan clone Git, enam skill agen dan pemeriksaan Windows. Klik dua kali **Cek Lingkungan.cmd** di direktori utama clone. Paket game portabel terpisah dari alat pengembangan.
+
 ## Mulai
 Gunakan Node.js 24 dan pnpm 11 di direktori yang berisi package.json.
 

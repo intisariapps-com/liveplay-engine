@@ -73,6 +73,7 @@ Berikutnya lakukan [U01–U13](MANUAL_TESTING.md) di PC Windows dengan ZIP CI da
 
 Pada 197d5ac, node --test tests/{tikfinity,core,play,diagnostic}.test.ts lulus 10/10. Percobaan sintetis dua akun berlabel sama memberi satu poin per akun. Replay pesan dan rangkaian hadiah terduplikasi ditolak. Langkah berikutnya T01–T02 dengan versi Desktop tercatat dan dua akun uji. T03–T08 tetap butuh bukti sesuai jenis pengujian. UAT Beta 5 dan syarat S08 tetap berlaku.
 
+<<<<<<< HEAD
 ## UAT Windows x64 · Sesi Lokal, OBS & TikFinity LIVE (Anonim)
 
 - **Lingkungan uji**: Windows 11 Pro `10.0.26200` x64 (i5-12400, RAM 16 GB), Node `v24.13.0`, OBS Studio `33.0.1` (Virtual Camera `1080×1920`), TikTok LIVE Studio, TikFinity Desktop. Basis kode: `cbbd638` (`v0.9.0-beta.5`) pada branch `antigravity`.
@@ -156,3 +157,9 @@ Pada 197d5ac, node --test tests/{tikfinity,core,play,diagnostic}.test.ts lulus 1
 - `apps/renderer/tts.ts` dan `index.ts` menambahkan modul TTS berbasis `window.speechSynthesis` (`id-ID`, deduplikasi ucapan sama, pembatalan antrean lama saat ucapan baru masuk, hening di iframe pratinjau dashboard, dan berhenti otomatis saat jeda/putus/`pagehide`).
 - `apps/dashboard/config.ts` dan `settings.tsx` menambahkan kontrol **Suara ucapan (TTS)** (`Mati`/`Aktif`) pada form aturan langsung di panel `Sumber & pengaturan`.
 - `corepack pnpm check`, `corepack pnpm test` (**86/86** termasuk `tests/tts.test.ts`), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di branch `antigravity`. Keterbatasan: ketersediaan suara bahasa Indonesia (`id-ID`) dan izin autoplay audio bergantung pada OS/browser/LIVE Studio target. Langkah berikutnya: aktifkan **Suara ucapan (TTS)** di dashboard saat sesi berjalan, lalu uji tombol **Follow**/**Like**/**Gift** di Simulator lokal atau TikFinity sambil memantau keluaran audio di `/game`.
+
+## Persiapan pengembangan lokal · alur kerja agen
+
+Enam skill proyek di .agents/skills, pemilihan sesuai tugas di AGENTS.md, [panduan lokal](LOCAL.md), Cek Lingkungan.cmd, scripts/local-check.ts, pnpm run doctor dan tes di tests/local.test.ts. Penghematan konteks memakai pembacaan terarah dan ringkasan keluaran. Tidak mengubah pengaturan model atau perilaku Beta 5. Gunakan clone main terpisah jika komputer lokal sedang mengerjakan branch lain.
+
+Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm run doctor lulus. Codex CLI 0.172.0-alpha.2 dengan CODEX_HOME sementara mendeteksi enam skill proyek aktif lewat skills/list. CI memeriksa launcher pada runner Windows repo utama. Selanjutnya verifikasi Cek Lingkungan.cmd pada PC target, pastikan tidak ada CEK dan periksa daftar skill pada sesi Codex lokal baru. Autentikasi Git lokal, OBS, TikFinity serta UAT Windows tetap perlu bukti di PC tersebut. Syarat Phase 10D tetap berlaku.
