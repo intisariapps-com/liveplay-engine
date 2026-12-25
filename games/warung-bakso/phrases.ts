@@ -21,17 +21,110 @@ export type ThanksBanner = {
   count?: number
 }
 
-export function formatThanks(t: ThanksBanner): string {
+export const followPhrases = [
+  'Terima kasih {name} sudah follow!',
+  'Makasih {name} udah follow warung kami!',
+  'Selamat datang {name}, terima kasih sudah follow!',
+  'Wah, makasih {name} sudah follow, mampir makan bakso yuk!',
+  'Asyik! {name} baru saja follow, sehat selalu ya!',
+  'Terima kasih banyak {name} atas follow-nya!',
+  'Hore, {name} sudah follow! Ketik bakso untuk pesan ya!',
+  'Salam hangat untuk {name}, terima kasih sudah follow!',
+  'Makasih {name} sudah ikut meramaikan warung bakso!',
+  'Mantap {name}, terima kasih sudah follow live kami!'
+] as const
+
+export const giftPhrases = [
+  'Terima kasih {name} atas {count}x {gift}!',
+  'Mantap {name}! Makasih banyak {count}x {gift}-nya!',
+  'Wih, {name} kirim {count}x {gift}, berkah selalu!',
+  'Luar biasa {name}! Terima kasih {count}x {gift}-nya!',
+  'Alhamdulillah, makasih {name} buat {count}x {gift}!',
+  'Keren banget {name}, makasih sudah kirim {count}x {gift}!',
+  'Dukungan {count}x {gift} dari {name}, terima kasih banyak!',
+  'Warung makin laris berkat {count}x {gift} dari {name}!',
+  'Makasih {name} atas saweran {count}x {gift}-nya!',
+  'Jempol buat {name}! Terima kasih {count}x {gift}!'
+] as const
+
+export const likePhrases = [
+  'Terima kasih {name} atas {count} tap-tap layar!',
+  'Semangat terus {name}, makasih {count} like-nya!',
+  'Wah, {name} kasih {count} tap layar, terima kasih!',
+  'Layar makin panas! Makasih {name} atas {count} like!',
+  'Terima kasih {name}, {count} tap-tap layarnya sangat membantu!',
+  'Mantap {name}! Makasih banyak {count} like untuk warung kami!',
+  'Asyik, {name} kirim {count} tap layar! Sehat selalu ya!',
+  'Makasih {name} sudah tap-tap {count} kali di siaran ini!',
+  'Dukungan {count} like dari {name}, terima kasih!',
+  'Gas terus {name}, makasih atas {count} tap-tap layarnya!'
+] as const
+
+export const sharePhrases = [
+  'Terima kasih {name} sudah bagikan siaran!',
+  'Makasih {name} sudah share, makin ramai warungnya!',
+  'Keren {name}, terima kasih sudah bantu share live ini!',
+  'Salam hangat {name}, makasih banyak sudah bagikan siaran!',
+  'Warung makin ramai berkat share dari {name}, terima kasih!',
+  'Terima kasih {name} sudah mengajak teman nonton bareng!',
+  'Mantap {name}! Makasih sudah share siaran warung bakso!',
+  'Bantuan share dari {name} sangat berarti, terima kasih!',
+  'Makasih {name} sudah bagikan keseruan warung Nusantara!',
+  'Hore! {name} baru saja share siaran, berkah selalu ya!'
+] as const
+
+export const reminderPhrases = [
+  '{name}, yuk selesaikan baksonya. Teman-teman sudah antre!',
+  'Eh {name}, baksonya sudah habis belum? Yang lain nunggu nih!',
+  'Kak {name}, kalau sudah kenyang boleh ketik keluar ya!',
+  'Permisi {name}, antrean di belakang sudah panjang nih!',
+  'Yuk {name}, kuahnya keburu dingin, teman-teman siap duduk!',
+  'Halo {name}, jangan lupa ketik keluar kalau sudah selesai makan!',
+  'Kak {name}, kursinya ditunggu pelanggan berikutnya ya!',
+  'Semangat habisin baksonya {name}, antrean masih ramai!',
+  'Eh {name}, enak banget ya baksonya sampai betah duduk?',
+  'Kak {name}, yuk gantian meja dengan teman-teman di antrean!'
+] as const
+
+export const spilledPhrases = [
+  'Meja penuh mangkuk! Ketik BERSIH buat bantu koki!',
+  'Waduh, mangkuknya numpuk sampai tumpah! Ketik BERSIH!',
+  'Tolong! Ada meja penuh mangkuk kotor, ketik BERSIH ya!',
+  'Meja berantakan nih, yuk bantu ketik BERSIH di chat!',
+  'Mangkuk sudah meluber! Ketik BERSIH biar meja kinclong lagi!',
+  'Koki kewalahan! Ketik BERSIH untuk membersihkan meja!',
+  'Awas tumpah! Segera ketik BERSIH supaya pelanggan bisa duduk!',
+  'Ada meja penuh mangkuk bekas makan, ketik BERSIH yuk!',
+  'Meja kotor menumpuk, siapa mau bantu ketik BERSIH?',
+  'Pelanggan butuh meja bersih! Ketik BERSIH di kolom komentar!'
+] as const
+
+function fill(template: string, vars: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''))
+}
+
+export function formatThanks(t: ThanksBanner, variant = 0): string {
+  const idx = Math.abs(variant) % 10
   switch (t.kind) {
     case 'FOLLOW':
-      return `Terima kasih ${t.username} sudah follow!`
+      return fill(followPhrases[idx], {name: t.username})
     case 'SHARE':
-      return `Terima kasih ${t.username} sudah bagikan siaran!`
+      return fill(sharePhrases[idx], {name: t.username})
     case 'LIKE':
-      return `Terima kasih ${t.username} atas ${t.count ?? 1} tap-tap layar!`
+      return fill(likePhrases[idx], {name: t.username, count: t.count ?? 1})
     case 'GIFT':
-      return `Terima kasih ${t.username} atas ${t.count ?? 1}x ${t.giftName || 'Hadiah'}!`
+      return fill(giftPhrases[idx], {name: t.username, count: t.count ?? 1, gift: t.giftName || 'Hadiah'})
   }
+}
+
+export function formatReminder(username: string, variant = 0): string {
+  const idx = Math.abs(variant) % 10
+  return fill(reminderPhrases[idx], {name: username})
+}
+
+export function formatSpilled(variant = 0): string {
+  const idx = Math.abs(variant) % 10
+  return spilledPhrases[idx]
 }
 
 const orderWord = /(?:bak+s+o+|bas+o+)/i

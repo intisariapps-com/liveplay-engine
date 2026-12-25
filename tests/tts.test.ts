@@ -73,3 +73,39 @@ test('S06 createTts menghormati pratinjau, toggle, jeda, deduplikasi, dan dispos
   gameTts.dispose()
   assert.ok(cancelled > beforeDisposeCancel)
 })
+
+test('S06 phrases menyediakan 10 variasi unik per kategori dan TTS membacakan reminder serta spilled', async () => {
+  const phrases = await import('../games/warung-bakso/phrases.ts')
+  for (const list of [
+    phrases.followPhrases,
+    phrases.giftPhrases,
+    phrases.likePhrases,
+    phrases.sharePhrases,
+    phrases.reminderPhrases,
+    phrases.spilledPhrases
+  ]) {
+    assert.equal(list.length, 10)
+    assert.equal(new Set(list).size, 10)
+  }
+
+  const spoken: string[] = []
+  const synth: SpeechSynthLike = {
+    getVoices: () => [{lang: 'id-ID'}],
+    speak: u => spoken.push(u.text),
+    cancel() {}
+  }
+  const tts = createTts(false, synth)
+  tts.update(true, true, undefined, {id: 'u1', username: 'Budi', text: 'Budi, yuk selesaikan'}, false)
+  assert.equal(spoken.length, 1)
+  assert.match(spoken[0], /Budi/)
+
+  // Snapshot sama tidak mengulang teguran
+  tts.update(true, true, undefined, {id: 'u1', username: 'Budi', text: 'Budi, yuk selesaikan'}, false)
+  assert.equal(spoken.length, 1)
+
+  // Meja penuh (transisi false -> true) dibacakan sekali
+  tts.update(true, true, undefined, undefined, true)
+  assert.equal(spoken.length, 2)
+  tts.update(true, true, undefined, undefined, true)
+  assert.equal(spoken.length, 2)
+})

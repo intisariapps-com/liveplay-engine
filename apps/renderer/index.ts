@@ -155,7 +155,7 @@ function refresh(s:Snapshot){
   raining=!!state?.effects.rain
   giftFx.update(state?.effects)
   sign.update(s, action?.phase==='inspect')
-  tts.update(running && online, !!state?.tts, state?.thanks)
+  tts.update(running && online, !!state?.tts, state?.thanks, state?.reminder, !!state?.tables?.some(t=>t.spilled))
   hud.update(s, online)
   sceneName=state?.ambience?.scene??'warung'
   const lampOn=!!state?.effects.lamp || weatherTarget(sceneName).nightLamp

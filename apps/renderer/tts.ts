@@ -1,4 +1,4 @@
-import {formatThanks, type ThanksBanner} from '../../games/warung-bakso/phrases.ts'
+import {formatReminder, formatSpilled, formatThanks, type ThanksBanner} from '../../games/warung-bakso/phrases.ts'
 
 export type SpeechVoiceLike = {lang: string; name?: string}
 export type SpeechUtteranceLike = {
@@ -15,6 +15,8 @@ export type SpeechSynthLike = {
   cancel(): void
 }
 
+export type ReminderLike = {id: string; username: string; text: string}
+
 function makeUtterance(text: string): SpeechUtteranceLike {
   if (typeof globalThis.SpeechSynthesisUtterance === 'function') {
     return new globalThis.SpeechSynthesisUtterance(text) as unknown as SpeechUtteranceLike
@@ -28,35 +30,14 @@ export function createTts(isPreview: boolean, customSynth?: SpeechSynthLike) {
       ? (window.speechSynthesis as unknown as SpeechSynthLike)
       : undefined
   )
-  let lastSpoken = ''
+  let lastThanksKey = ''
+  let lastReminderKey = ''
+  let wasSpilled = false
   let wasEnabled = false
+  let variant = 0
 
-  function stopSpeech() {
-    if (!isPreview && synth) {
-      try {
-        synth.cancel()
-      } catch {
-        // Abaikan error speechSynthesis di browser yang membatasi cancel
-      }
-    }
-    lastSpoken = ''
-  }
-
-  function update(active: boolean, enabled: boolean, thanks?: ThanksBanner) {
-    if (isPreview || !synth) return
-    if (!active || !enabled) {
-      if (wasEnabled) stopSpeech()
-      wasEnabled = false
-      return
-    }
-    wasEnabled = true
-    if (!thanks) {
-      lastSpoken = ''
-      return
-    }
-    const text = formatThanks(thanks)
-    if (text === lastSpoken) return
-    lastSpoken = text
+  function speakText(text: string) {
+    if (!synth || !text) return
     try {
       synth.cancel()
       const utter = makeUtterance(text)
@@ -69,6 +50,51 @@ export function createTts(isPreview: boolean, customSynth?: SpeechSynthLike) {
     } catch {
       // Abaikan jika browser memblokir TTS sebelum interaksi pengguna
     }
+  }
+
+  function stopSpeech() {
+    if (!isPreview && synth) {
+      try {
+        synth.cancel()
+      } catch {
+        // Abaikan error speechSynthesis di browser yang membatasi cancel
+      }
+    }
+    lastThanksKey = ''
+    lastReminderKey = ''
+    wasSpilled = false
+  }
+
+  function update(active: boolean, enabled: boolean, thanks?: ThanksBanner, reminder?: ReminderLike, spilled = false) {
+    if (isPreview || !synth) return
+    if (!active || !enabled) {
+      if (wasEnabled) stopSpeech()
+      wasEnabled = false
+      return
+    }
+    wasEnabled = true
+
+    const thanksKey = thanks ? `${thanks.kind}|${thanks.username}|${thanks.giftName ?? ''}|${thanks.count ?? 0}` : ''
+    const reminderKey = reminder ? `${reminder.id}|${reminder.text}` : ''
+
+    if (thanks && thanksKey !== lastThanksKey) {
+      lastThanksKey = thanksKey
+      speakText(formatThanks(thanks, variant++))
+    } else if (!thanks) {
+      lastThanksKey = ''
+    }
+
+    if (reminder && reminderKey !== lastReminderKey) {
+      lastReminderKey = reminderKey
+      speakText(formatReminder(reminder.username, variant++))
+    } else if (!reminder) {
+      lastReminderKey = ''
+    }
+
+    if (spilled && !wasSpilled) {
+      speakText(formatSpilled(variant++))
+    }
+    wasSpilled = spilled
   }
 
   function dispose() {
