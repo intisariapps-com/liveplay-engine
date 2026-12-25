@@ -36,6 +36,10 @@ Koordinat lama `#score top: 6%`, `#call top: 12.2%`, dan `.table-alert top: 19%`
 
 [S13](SRS-HUD-WARUNG.md) memakai urutan informasi dari gambar referensi pemilik: menu yang mudah ditemukan, status antrean, lalu peringkat porsi. Ini masih rancangan. Menu pertama hanya satu item **Bakso**, karena input aktif hanya bakso/baso. Panel status memakai pelanggan dalam snapshot; panel peringkat memakai maksimal tiga skor sesi. Koordinat dan ukuran baru belum ditetapkan karena area 19–36% berisi koki/loket, 36–72% berisi empat meja, dan 82–100% rawan tertutup UI TikTok. Mockup harus membuktikan panel tidak menutupi aksi atau papan nama sebelum CSS diubah. Foto referensi tidak dimasukkan ke aset aplikasi.
 
+### Rancangan S14: hujan, malam dan aktivitas bersih
+
+[S14](SRS-SUASANA-OTOMATIS.md) mengusulkan variasi cuaca/lampu dan gerak koki saat sepi serta pembersihan meja otomatis. Prioritas visual: pelanggan dan empat meja tetap terbaca, lalu menu/antrean/peringkat S13, baru efek cuaca. Genangan, tetes hujan, kilat dan gerak koki tidak boleh menghalangi label pemain, alert atau CTA; kilat tidak boleh membuat teks kehilangan kontras. Posisi dan intensitas akhir ditetapkan lewat prototipe 1080 × 1920 dan 270 × 480 bersama lapisan UI LIVE.
+
 ---
 
 ## 4. Aturan Perubahan UI/UX ke Depan

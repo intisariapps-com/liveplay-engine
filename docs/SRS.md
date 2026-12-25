@@ -21,6 +21,7 @@ Bagian I mendeskripsikan kontrak implementasi terintegrasi; Bagian II menyimpan 
 | | `S06` (Penuh) · Moderasi lanjut & Neural TTS backend | Rencana |
 | | `S07` · Hiburan penonton ([GDD-BACKLOG.md](GDD-BACKLOG.md)) & `P08` | Ditunda |
 | | `S13` · Papan menu, status antrean dan peringkat ([SRS-HUD-WARUNG.md](SRS-HUD-WARUNG.md)) | Rancangan visual; belum aktif |
+| | `S14` · Suasana hidup, audio tenang dan bersih otomatis ([SRS-SUASANA-OTOMATIS.md](SRS-SUASANA-OTOMATIS.md)) | Rancangan perilaku; belum aktif |
 
 ---
 
@@ -121,6 +122,9 @@ Adapter TikFinity meneruskan `giftName` setelah trim dan pemotongan 40 unit UTF-
 
 ## `S13` · Papan informasi Warung Bakso (Rancangan)
 [Lampiran S13](SRS-HUD-WARUNG.md) merancang menu satu item, status antrean dan papan tiga peringkat dari snapshot yang sudah tersedia. Foto referensi pemilik dipakai untuk fungsi informasi, bukan aset atau spesifikasi visual yang harus disalin. Tata letak dan keterbacaan perlu mockup serta uji di pratinjau LIVE Studio sebelum implementasi. Menu banyak/nomor pesanan memerlukan keputusan produk dan perubahan kontrak tersendiri. S13 tidak membuka kunci S08.
+
+## `S14` · Suasana dan bersih otomatis (Rancangan)
+[Lampiran S14](SRS-SUASANA-OTOMATIS.md) memetakan ulang aturan bersih yang saat ini dapat menghentikan layanan dan alur suasana hujan/malam yang berulang, lalu mengusulkan mode sederhana bagi host. Nilai bawaan, perilaku meja dan audio Beta 6 di Bagian I masih berlaku sampai perubahan diuji, diberi versi baru dan diterima. S14 tidak membuka kunci S08.
 
 ## `S08` · Antrean 10 posisi & perintah `keluar` (Terkunci hingga `U01–U10` lulus)
 [Lampiran S08](SRS-ANTREAN.md) merinci batas sepuluh orang yang terlihat mengantre, reservasi empat bangku, jam makan (8 dtk teguran, 15 dtk keluar otomatis), perintah `keluar`, serta pengingat pemilik kedai. Tetap nonaktif secara bawaan sampai stabilisasi beta (`U01–U10` termasuk `U09` 60 menit) lulus.
