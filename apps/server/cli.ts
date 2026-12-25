@@ -15,7 +15,9 @@ const {version}=JSON.parse(readFileSync(new URL('../../package.json',import.meta
 const interactive=!!(process.stdin.isTTY && process.stdout.isTTY)
 const pending:string[]=[]
 let input:ReturnType<typeof createInterface>|undefined
+let closing=false
 function report(line:string){
+  if(closing) return
   const row='['+new Date().toTimeString().slice(0,8)+'] '+line
   if(!input) return void pending.push(row)
   // Keep a partially typed command intact when a game event arrives.
@@ -24,7 +26,7 @@ function report(line:string){
     cursorTo(process.stdout,0)
   }
   console.log(row)
-  if(interactive) input.prompt(true)
+  if(interactive && !closing) input.prompt(true)
 }
 
 const app=buildServer({report,token,database:join(dir,'settings.db')})
@@ -65,9 +67,11 @@ input.on('line',line=>{
     case '': break
     default: console.log(ui.help())
   }
-  if(interactive) input?.prompt()
+  if(interactive && !closing) input?.prompt()
 })
 function stop(){
+  if(closing) return
+  closing=true
   activeTunnel?.stop()
   input?.close()
   void app.close()
