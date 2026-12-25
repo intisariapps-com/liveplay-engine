@@ -163,6 +163,17 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
     if(!displays.record(req.body,performance.now())) return reply.code(429).send({result:'limited'})
     return reply.code(204).send()
   })
+  app.post<{Body:{sessionId?:unknown,requestId?:unknown,action?:unknown}}>('/api/host',async(req,reply)=>{
+    const body=req.body
+    const id=(value:unknown):value is string=>typeof value==='string' && /^[a-zA-Z0-9_-]{1,64}$/.test(value)
+    if(!body || Object.keys(body).length!==3 || !id(body.sessionId) || !id(body.requestId) ||
+       (body.action!=='cook' && body.action!=='clean')) return reply.code(400).send({result:'invalid'})
+    const result=game.hostAction(body.action,body.requestId,body.sessionId)
+    if(result!=='accepted') return reply.code(409).send({result})
+    report?.('[Koki] '+(body.action==='cook'?'Mulai memasak':'Membersihkan meja'))
+    broadcast()
+    return {result}
+  })
   app.post('/api/operator',async ()=>{
     if(!accessReported) report?.('[Operator] Akses dashboard aktif')
     accessReported=true

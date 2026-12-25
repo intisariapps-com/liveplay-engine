@@ -103,7 +103,7 @@ function refresh(s:Snapshot){
   running=s.status==='running'
   const state=s.state
   if(session!==s.sessionId) time=0
-  action=(state as {chef?:ChefState}|null)?.chef
+  action=state?.chef
   leadMs=0
   stage.dataset.chef=action?.phase??'idle'
   station.pose(action,0,time)

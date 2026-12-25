@@ -48,7 +48,7 @@ export function session<T>(game:GamePlugin<T>) {
 export function createSession<T>({gameId, create}: GameDefinition<T>) {
   function initialize() {
     const plugin = create()
-    return {plugin, input: session(plugin), sessionId: randomUUID()}
+    return {plugin, input: session(plugin), sessionId: randomUUID(), commands:new Set<string>()}
   }
 
   let current: ReturnType<typeof initialize> | undefined = initialize()
@@ -79,6 +79,17 @@ export function createSession<T>({gameId, create}: GameDefinition<T>) {
     pause: () => transition('running','paused','pause'),
     resume: () => transition('paused','running','resume'),
     destroy,
+    hostAction(action:string,id:string,expectedSessionId:string){
+      if(!current || sessionId!==expectedSessionId) return 'stale'
+      if(status!=='running') return status
+      if(current.commands.has(id)) return 'duplicate'
+      if(!current.plugin.hostAction) return 'unsupported'
+      if(!current.plugin.hostAction(action)) return 'busy'
+      current.commands.add(id)
+      if(current.commands.size>256) current.commands.delete(current.commands.values().next().value!)
+      seq++
+      return 'accepted'
+    },
     configure(settings:unknown){
       if(!current?.plugin.configure?.(settings)) return false
       seq++

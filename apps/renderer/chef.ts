@@ -1,13 +1,7 @@
 import * as T from 'three'
 import {actor,meal,kitchenTools} from './art.ts'
 
-export type ChefState={
-  phase:'idle'|'prepare'|'cook'|'clean'|'done'
-  elapsedMs:number
-  durationMs:number
-  batches:number
-  cleanups:number
-}
+export type ChefState=NonNullable<import('../../packages/client/index.ts').State['chef']>
 
 const up=new T.Vector3(0,1,0)
 const ease=(x:number)=>T.MathUtils.smoothstep(x,0,1)

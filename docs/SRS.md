@@ -107,3 +107,7 @@ POST /api/display memakai JSON DisplayReport (packages/game-sdk/index.ts) dari o
 ## Phase 10B · Aktivitas koki
 
 Snapshot state.chef bersifat opsional di klien. phase mencakup idle, prepare, cook, clean dan done. elapsedMs dan durationMs mengikuti jam simulasi. Memasak membutuhkan 2 detik persiapan dan 5 detik memasak. Membersihkan meja loket membutuhkan 4 detik. Setelah itu hasil terlihat 2 detik. batches atau cleanups bertambah sekali saat memasuki done. Jeda membekukan waktu, reset menghapus progres dan hasil. Kegiatan koki tidak mengubah skor, waktu layanan atau batas pesanan. Belum ada inventori bahan. Audio memakai klip suasana yang sudah tersedia.
+
+## Phase 10C · Perintah host
+
+POST /api/host memakai JSON {sessionId,requestId,action}, Bearer operator dan pembatasan POST yang sama dengan /api/session/start. requestId adalah ID perintah unik 1–64 karakter ASCII huruf, angka, garis bawah atau tanda hubung. Untuk warung, action menerima cook atau clean. Tolak format salah dengan 400, token salah 401, sesi lama, status tidak berjalan, duplicate atau busy dengan 409. Sukses 200 dengan result accepted, menaikkan seq dan menyiarkan snapshot baru. Simpan 256 ID perintah sukses terakhir per sesi. Klik berikutnya selama koki sibuk tidak memulai tugas baru. Hanya host yang bisa memulai. Poin tetap khusus pelanggan. Tidak ada perulangan otomatis.
