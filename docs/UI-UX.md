@@ -6,7 +6,7 @@ Dokumen ini menjadi acuan wajib sebelum mengubah tata letak HUD 2D (`#score`, `#
 
 ## 1. Peta Zona Vertikal Layar 9:16 (`0%` Atas → `100%` Bawah)
 
-Berdasarkan `OrthographicCamera(-4.6, 4.6, 4.6*16/9, -4.6*16/9, 0.1, 90)` pada posisi `(3.9, 17.8, 28.95)` melihat ke `(0, 0, 2.35)` di [index.ts](file:///d:/liveplay-engine/apps/renderer/index.ts):
+Berdasarkan `OrthographicCamera(-5.05, 5.05, 5.05*16/9, -5.05*16/9, 0.1, 90)` pada posisi `(3.9, 17.8, 28.05)` melihat ke `(0, 0, 1.45)` di [index.ts](file:///d:/liveplay-engine/apps/renderer/index.ts):
 
 | Rentang Vertikal | Isi Layar 3D Aktual | Risiko UI TikTok LIVE (HP 9:16) | Aturan Penempatan HUD 2D |
 |---|---|---|---|
@@ -22,7 +22,7 @@ Berdasarkan `OrthographicCamera(-4.6, 4.6, 4.6*16/9, -4.6*16/9, 0.1, 90)` pada p
 
 ## 2. Kondisi Aktual Saat Ini (`style.css`) & Temuan
 
-Koordinat lama `#score top: 6%`, `#call top: 12.2%`, dan `.table-alert top: 19%` telah diganti. Kini kamera memberi margin aman atas (~`4%`) untuk notch/profil host, papan nama 3D (`board.ts`, `5.85 × 1.48`) berpendar warna tema, Kartu Spotlight 2D (`.spotlight` di `bottom: 43.5%`) menampilkan ucapan/teguran/meja penuh secara besar & tajam sementara (`3,5–4` detik), jalur antrean (`layout.ts`) berjalan horizontal kiri-ke-kanan (`z = 0.45` & `z = 4.05`), sementara HUD bawah memakai `.boards` ramping (`bottom: 24.4%`, `min-height: 15.2cqw`) dan `#call` (`bottom: 18.8%`). Ukuran akhir masih perlu diuji pada keluaran LIVE Studio target.
+Koordinat lama `#score top: 6%`, `#call top: 12.2%`, dan `.table-alert top: 19%` telah diganti. Kini kamera (`-5.05..5.05`, `lookAt(0, 0, 1.45)`) menurunkan posisi atap warung ke ~`14%` sehingga membuka ruang langit atas (`5.5%–13.5%`) untuk **Kartu Spotlight 2D** (`.spotlight` di `top: 5.5%`), papan nama 3D (`board.ts`, `5.85 × 1.48`) selalu menampilkan **`WARUNG BAKSO NUSANTARA`** secara konsisten dengan pendar warna tema, jalur antrean (`layout.ts`) berjalan horizontal kiri-ke-kanan (`z = 0.45` & `z = 4.05`), sementara HUD bawah memakai `.boards` ramping (`bottom: 24.4%`, `min-height: 15.2cqw`) dan `#call` (`bottom: 18.8%`). Ukuran akhir masih perlu diuji pada keluaran LIVE Studio target.
 
 ---
 
@@ -54,8 +54,8 @@ Setiap perubahan posisi HUD di `apps/renderer/style.css` atau kamera di `apps/re
 
 | Elemen / Selektor | Isi Teks Aktual | Kondisi Tampil | Posisi & Gaya |
 |---|---|---|---|
-| Papan 3D (`board.ts`) | `WARUNG BAKSO NUSANTARA` (normal), atau warna tema & pesan singkat saat event | Selalu tampil di atap gerobak; berubah warna otomatis | Mesh 3D (`5.85 × 1.48` di `y=5.42, z=-2.26`), margin atas aman ~4% |
-| `.spotlight` | Kartu besar (*Hero Moment*) dengan ikon + judul `4.2cqw` + subteks untuk Gift/Follow/Like/Share, teguran 8d, dan meja penuh | Sementara (`3,5–4` detik) saat event aktif; otomatis hilang saat normal | Kartu pop-in `bottom: 43.5%`, di atas `.boards` & di bawah kepala koki |
+| `.spotlight` | Kartu besar (*Hero Moment*) dengan ikon + judul `4.1cqw` + subteks untuk Gift/Follow/Like/Share, teguran 8d, dan meja penuh | Sementara (`3,5–4` detik) saat event aktif; otomatis hilang saat normal | Kartu pop-in di ruang langit atas `top: 5.5%`, di atas atap & bebas dari notch/profil host |
+| Papan 3D (`board.ts`) | Selalu `WARUNG BAKSO NUSANTARA` (warna latar/bingkai berpendar mengikuti tema event) | Selalu tampil konsisten di atap gerobak | Mesh 3D (`5.85 × 1.48` di `y=5.42, z=-2.26`), area ~`14%–23%` |
 | `.boards` (`.card.queue` & `.card.rank`) | Kiri `BERIKUTNYA` (maks 3 antrean + `+N menunggu`); Kanan `PORSI TERBANYAK` (maks 5 peringkat) | Selalu tampil di lantai depan di bawah meja | Grid 2 kolom ramping `bottom: 24.4%`, `min-height: 15.2cqw` |
 | `#call` | `Ketik BAKSO untuk main!` (saat aktif) atau status `Sesi dijeda` / `Menunggu mulai` / `Koneksi terputus` | Selalu tampil | Pill hijau tua `#134a43`, `bottom: 18.8%` (kelas `.warn` saat jeda/putus) |
 | `.label` | `<username>` penonton | Selama karakter aktif di layar | Pill krem `#fffbe8`, mengikuti proyeksi kepala karakter 3D |

@@ -114,16 +114,19 @@ Adapter TikFinity meneruskan `giftName` setelah trim dan pemotongan 40 unit UTF-
 4. `rain`: hujan bakso standar untuk semua gift yang tidak cocok kategori sebelumnya.
 
 ## `S06` sebagian · TTS browser opsional (Aktif)
-`state.tts` mengikuti preset (bawaan `false`). `apps/renderer/tts.ts` membaca teks banner S12 lewat Web Speech API hanya di `/game` mandiri ketika sesi berjalan dan terhubung. Iframe pratinjau senyap. Bahasa `id-ID`, suara Indonesia pertama bila tersedia, volume `0.9`, laju `1.05`; volume TTS terpisah dari suasana warung. Teks sama tidak diulang selama masih tampil; teks baru membatalkan ucapan lama. Jeda, putus koneksi, toggle mati dan `pagehide` membatalkan suara. Resume dapat mengucapkan kembali banner yang masih aktif. Hilangnya banner tidak membatalkan ucapan yang sedang berlangsung. Ketersediaan suara dan izin audio bergantung pada browser/perangkat; belum ada Neural TTS backend.
+`state.tts` mengikuti preset (bawaan `false`). `apps/renderer/tts.ts` membaca teks ucapan S12 (`thanks`), teguran 8d (`reminder`), dan meja penuh (`spilled`) dengan 10 variasi kalimat per kategori lewat Web Speech API hanya di `/game` mandiri ketika sesi berjalan dan terhubung. Iframe pratinjau senyap. Bahasa `id-ID`, suara Indonesia pertama bila tersedia, volume `0.9`, laju `1.05`; memakai antrean pendek non-potong (`MAX_QUEUE = 2`, *fallback* `12 detik`) sehingga kalimat dibacakan sampai habis dan tidak terpotong event lain. Jeda, putus koneksi, toggle mati dan `pagehide` membatalkan suara serta mengosongkan antrean. Ketersediaan suara dan izin audio bergantung pada browser/perangkat; belum ada Neural TTS backend.
+
+## `S13` · Papan informasi Warung Bakso & Spotlight 2D Atas (Aktif)
+[Lampiran S13](SRS-HUD-WARUNG.md) diterapkan pada `/game` dengan pembagian zona vertikal 9:16:
+- **Zona Pesan Atas (`top: 5.5%–13.5%`)**: Kartu Spotlight 2D (`.spotlight`) tampil sementara (`3,5–4` detik) di ruang langit di atas atap warung untuk ucapan Gift/Follow/Like/Share, teguran 8d, dan peringatan meja penuh tanpa menutupi koki, meja, maupun papan bawah.
+- **Papan 3D Atap (`14%–23%`)**: `apps/renderer/board.ts` selalu menampilkan identitas **`WARUNG BAKSO NUSANTARA`** secara konsisten dengan pendar warna tema saat event berlangsung; kamera `OrthographicCamera(-5.05..5.05, lookAt(0,0,1.45))` memberi ruang langit atas dan menjaga 4 meja di atas papan bawah.
+- **2 Papan Bawah (`bottom: 24.4%`) & CTA (`bottom: 18.8%`)**: `.boards` menampilkan `BERIKUTNYA` (maks 3 antrean + `+N menunggu`) dan `PORSI TERBANYAK` (maks 5 peringkat) di atas `#call` dan zona aman chat TikTok LIVE (`0%–18%`), didukung jalur antrean horizontal kiri-ke-kanan (`layout.ts`). Menu banyak/nomor pesanan tetap memerlukan keputusan produk tersendiri.
 
 ---
 
 # Bagian II · Spesifikasi Mendatang & Ditunda (Belum Diimplementasikan)
 
-## `S13` · Papan informasi Warung Bakso (Rancangan)
-[Lampiran S13](SRS-HUD-WARUNG.md) merancang menu satu item, status antrean dan papan tiga peringkat dari snapshot yang sudah tersedia. Foto referensi pemilik dipakai untuk fungsi informasi, bukan aset atau spesifikasi visual yang harus disalin. Tata letak dan keterbacaan perlu mockup serta uji di pratinjau LIVE Studio sebelum implementasi. Menu banyak/nomor pesanan memerlukan keputusan produk dan perubahan kontrak tersendiri. S13 tidak membuka kunci S08.
-
-## `S14` · Suasana dan bersih otomatis (Rancangan)
+## `S14` · Suasana dan bersih otomatis (Sebagian Aktif · Tahap Verifikasi UAT)
 [Lampiran S14](SRS-SUASANA-OTOMATIS.md) memetakan ulang aturan bersih yang saat ini dapat menghentikan layanan dan alur suasana hujan/malam yang berulang, lalu mengusulkan mode sederhana bagi host. Nilai bawaan, perilaku meja dan audio Beta 6 di Bagian I masih berlaku sampai perubahan diuji, diberi versi baru dan diterima. S14 tidak membuka kunci S08.
 
 ## `S08` · Antrean 10 posisi & perintah `keluar` (Terkunci hingga `U01–U10` lulus)
