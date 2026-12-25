@@ -6,6 +6,7 @@ type Phase = 'SPAWN'|'WALK_TO_QUEUE'|'WAITING'|'ORDERING'|'RECEIVING'|'WALK_TO_S
 type Customer = {id:string, source:string, username:string, seat:number|null, phase:Phase, remaining:number}
 type Score = {id:string, username:string, points:number}
 type Restaurant = {
+  activity:{kind:'idle'|'serving',startedAtMs:number,durationMs:null}
   ambience:Mix & {scene:Scene}
   quality:string
   customers: Omit<Customer,'remaining'>[]
@@ -16,6 +17,7 @@ type Restaurant = {
 export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void, mix:Mix=defaultMix):GamePlugin<Restaurant> {
   const blocked=preset.blocked.toLowerCase().split(',').map(w=>w.trim()).filter(Boolean)
   let clock=0
+  let startedAtMs=0
   const nextOrder=new Map<string,number>()
   const customers:Customer[]=[]
   const scores = new Map<string,Score>()
@@ -56,7 +58,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           advance(c,'LEAVING',2000)
           break
         }
-        case 'LEAVING': customers.splice(customers.indexOf(c),1); break
+        case 'LEAVING':
+          customers.splice(customers.indexOf(c),1)
+          if(!customers.length) startedAtMs=clock
+          break
       }
       changed=true
     }
@@ -77,6 +82,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(nextOrder.has(e.user.id)) { explain?.('cooldown'); return 'ignored' }
           if(customers.length>=preset.limit) return 'full'
           if(preset.cooldown) nextOrder.set(e.user.id,clock+preset.cooldown*1000)
+          if(!customers.length) startedAtMs=clock
           customers.push({id:e.user.id,username:e.user.username,source:e.source,phase:'SPAWN',remaining:1000,seat:null})
           return 'accepted'
         case 'LIKE': effects.steam=Math.min(8000,effects.steam+1500+100*e.data.count); break
@@ -95,6 +101,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     },
     tick:step,
     snapshot:()=>({
+      activity:{kind:customers.length?'serving':'idle',startedAtMs,durationMs:null},
       quality:preset.quality,
       ambience:{...mix,scene:sceneAt(clock,mix.mode)},
       customers:customers.map(({remaining,...rest})=>rest),

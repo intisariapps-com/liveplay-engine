@@ -1,3 +1,5 @@
+import {displayRegistry} from './displays.ts'
+import {isDisplayReport} from '../../packages/game-sdk/index.ts'
 import {validMix,defaultMix,scenes} from '../../games/warung-bakso/ambience.ts'
 import {monitor} from './monitor.ts'
 import {createTikFinity,type TikStatus} from '../../packages/connectors/tikfinity/index.ts'
@@ -53,6 +55,9 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
       if(mode==='tikfinity') dispatch(event,game.snapshot().sessionId)
     }
   })
+  const displays=displayRegistry()
+  let displayExpires=0
+  let displayRequests=0
   let expires = 0
   let requests = 0
   let nextAccessHint=0
@@ -69,6 +74,18 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
     reply.header('X-Content-Type-Options','nosniff')
     if (req.method !== 'POST') return
     const now = performance.now()
+    if(req.routeOptions.url==='/api/display'){
+      if(!origin) return reply.code(403).send({result:'forbidden'})
+      if(now>=displayExpires){
+        displayExpires=now+1000
+        displayRequests=0
+      }
+      if(++displayRequests>32) return reply.code(429).send({result:'limited'})
+      if(req.headers['content-type']?.split(';')[0].trim().toLowerCase()!=='application/json'){
+        return reply.code(415).send({result:'invalid'})
+      }
+      return
+    }
     if (authorization !== 'Bearer '+token) {
       if(req.url==='/api/operator' && now>=nextAccessHint){
         report?.('[Operator] Tautan ditolak. Ketik link lalu tekan Enter.')
@@ -140,10 +157,16 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
     }
   }
 
+  app.post('/api/display',{bodyLimit:512},async (req,reply)=>{
+    if(!isDisplayReport(req.body)) return reply.code(400).send({result:'invalid'})
+    if(req.body.sessionId!==game.snapshot().sessionId) return reply.code(409).send({result:'stale'})
+    if(!displays.record(req.body,performance.now())) return reply.code(429).send({result:'limited'})
+    return reply.code(204).send()
+  })
   app.post('/api/operator',async ()=>{
     if(!accessReported) report?.('[Operator] Akses dashboard aktif')
     accessReported=true
-    return {result:'accepted',mode,connection,preset}
+    return {result:'accepted',mode,connection,preset,sessionId:game.snapshot().sessionId,displays:displays.read(performance.now())}
   })
   app.post<{Body:{mode?:string,preset?:unknown}}>('/api/config',async(req,reply)=>{
     const next=req.body
@@ -155,6 +178,7 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
     preset=next.preset
     mode=next.mode
     game.reset()
+    displays.clear()
     log?.source(mode==='tikfinity')
     log?.session('ready')
     if(mode==='tikfinity') bridge.start()
@@ -167,6 +191,7 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
       if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)
           || Object.keys(req.body).length) return reply.code(400).send({result:'invalid'})
       if (!game[action]()) return reply.code(409).send({result:game.snapshot().status})
+      if(action==='reset') displays.clear()
       log?.session(game.snapshot().status)
       if (action==='reset' && mode==='tikfinity') { bridge.stop(); bridge.start() }
       broadcast()
@@ -191,6 +216,6 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
     log.session('ready')
     summary=setInterval(log.summary,15000).unref()
   })
-  app.addHook('onClose',async ()=>{ clearInterval(summary); clearInterval(timer); bridge.stop(); game.destroy(); db.close() })
+  app.addHook('onClose',async ()=>{ clearInterval(summary); clearInterval(timer); bridge.stop(); displays.clear(); game.destroy(); db.close() })
   return app
 }
