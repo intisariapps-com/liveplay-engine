@@ -1,3 +1,5 @@
+import {createDisplayReporter} from './display.ts'
+import {reportIntervalMs} from '../../packages/game-sdk/index.ts'
 import {playback} from './ambience.ts'
 import {disposeAssets} from './resources.ts'
 import * as T from 'three'
@@ -141,6 +143,11 @@ const stop=subscribe(refresh,active=>{
   online=active
   if(!active) sound()
 })
+const display=createDisplayReporter(window.top!==window.self)
+// Sampling outside the render loop lets a live page report a stalled canvas.
+const reportTimer=window.setInterval(()=>{
+  void display.report(session,online,document.hidden)
+},reportIntervalMs)
 let previous=0,time=0
 function frame(now:number){
   const dt=Math.min(.15,(now-previous)/1000)
@@ -183,10 +190,12 @@ function frame(now:number){
     label.style.top=(1-p.y)*50+'%'
   }
   screen.render(scene,view)
+  if(!screen.getContext().isContextLost()) display.rendered()
 }
 screen.setAnimationLoop(frame)
 window.addEventListener('pagehide',e=>{
   if(e.persisted)return
+  window.clearInterval(reportTimer)
   stop()
   screen.setAnimationLoop(null)
   observer.disconnect()

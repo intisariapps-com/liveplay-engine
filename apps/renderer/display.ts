@@ -1,0 +1,26 @@
+import {reportIntervalMs,type DisplayReport} from '../../packages/game-sdk/index.ts'
+
+export function createDisplayReporter(preview:boolean,post:typeof fetch=fetch){
+  const displayId=crypto.randomUUID()
+  let frames=0
+  let sending=false
+  return {
+    rendered(){frames++},
+    async report(sessionId:string,connected:boolean,hidden:boolean){
+      if(!sessionId || sending) return
+      const data:DisplayReport={sessionId,displayId,kind:preview?'preview':'game',frames,connected,hidden}
+      sending=true
+      try {
+        await post('/api/display',{
+          method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),
+          credentials:'omit',mode:'same-origin',redirect:'error',referrerPolicy:'origin',
+          signal:AbortSignal.timeout(reportIntervalMs)
+        })
+      } catch {
+        // Diagnostics must not interrupt rendering. Retry only on the next scheduled sample.
+      } finally {
+        sending=false
+      }
+    }
+  }
+}
