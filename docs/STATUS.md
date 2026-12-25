@@ -136,3 +136,9 @@ Pada 197d5ac, node --test tests/{tikfinity,core,play,diagnostic}.test.ts lulus 1
 - `games/warung-bakso/phrases.ts` menambahkan `isBaksoOrder` yang menerima komentar bervariasi `bakso`/`baso` beserta imbuhannya (`beli bakso`, `mau baso`, `baksonya`, `ngebakso`, `baksooo`, `pesan baso 1`) sambil menolak angka selain `1` (`bakso 2`).
 - `games/warung-bakso/npc.ts`, `preset.ts`, `play.ts`, `apps/dashboard/config.ts`, & `settings.tsx` memperluas `npcCount` menjadi `0–15` dengan jeda kedatangan `1,5 detik`, tetap mengisi saat pelanggan nyata `< 3` dan meja tidak tumpah, serta mendahulukan pelanggan nyata di loket (`WAITING → ORDERING`).
 - `corepack pnpm check`, `corepack pnpm test` (**81/81** termasuk `tests/npc.test.ts`), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di branch `antigravity`. Uji langsung pada sesi LIVE nyata menjadi langkah berikutnya.
+
+## UAT Windows x64 · Uji Stabilitas Tunnel + TikFinity LIVE (37 Menit, Anonim)
+
+- **Durasi & konfigurasi**: `37 menit 20 detik` (`15:24:24` → `16:01:44 WIB`) menggunakan `npm run start:tunnel` (`cloudflared` + TikFinity Desktop + TikTok LIVE Studio tanpa OBS).
+- **Hasil anonim**: Cloudflare Tunnel dan TikFinity Desktop terhubung stabil selama sesi tanpa putus koneksi (`0` error/crash, `format ditolak 0`); memproses `36` pesanan chat TikFinity (`26` chat non-bakso diabaikan), `62` batch Like, `1` Follow, dan total `139` pelayanan selesai (termasuk NPC).
+- **Keterbatasan & satu langkah berikutnya**: Durasi baru mencapai `37 menit` dari target `60 menit` `U09`, dan belum menguji build terbaru (`cf0a1f5`, perluasan kata `bakso`/`baso` & `npcCount` `0–15`). Lanjutkan uji `U09` 60 menit penuh pada versi terbaru di sesi berikutnya.
