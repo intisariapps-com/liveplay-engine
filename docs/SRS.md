@@ -112,7 +112,9 @@ Adaptor `packages/connectors/tikfinity` akan meneruskan `giftName` opsional (`<=
 
 ## `S05` & `S06` Penuh · Prisma, histori lintas sesi & TTS (Rencana jangka panjang)
 - `S05`: Migrasi ke skema Prisma penuh (`players`, `games`, `sessions`, `orders`, `player_game_stats`, `rewards`) untuk ranking dan histori lintas sesi.
-- `S06`: Moderasi lanjut, kebijakan retensi log 7 hari, dan aktivasi Text-to-Speech (TTS) opsional setelah jalur audio & moderasi tervalidasi.
+- `S06`: Moderasi lanjut, kebijakan retensi log 7 hari, dan peningkatan Text-to-Speech (TTS):
+  - *Status saat ini*: `apps/renderer/tts.ts` memakai Web Speech API browser (`window.speechSynthesis`, `id-ID`, toggle opsional `tts` di aturan langsung).
+  - *Pertimbangan arsitektur*: Komunikasi TikFinity → LivePlay bersifat satu arah (LivePlay tidak mengirim teks layar balik ke TikFinity), sehingga TTS eksternal TikFinity tidak mengetahui teks internal game maupun status `Jeda`/`Kata diblokir`. Untuk suara yang lebih natural dan bervariasi/acak (misalnya bergantian antar suara neural Bahasa Indonesia) sambil tetap satu jalur audio `/game`, `S06` penuh dapat menambahkan generator **Neural TTS di backend**.
 
 ## `S07` & Fase 9 · Hiburan penonton & katalog game kedua (Ditunda)
 [Lampiran GDD](GDD-BACKLOG.md) menyimpan usulan hiburan penonton (kucing, UFO, dinosaurus, acara komunitas) dan Fase 9 katalog game kedua (`P08`). Ditunda hingga seluruh beta game pertama stabil.
