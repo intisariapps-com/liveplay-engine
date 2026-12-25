@@ -1,7 +1,7 @@
 body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;font-family:system-ui,sans-serif}
 #root{width:min(100vw,56.25dvh);aspect-ratio:9/16;position:relative;overflow:hidden;container-type:inline-size;background:linear-gradient(#7edbfb,#fef3ae 18%,#98bf53 35%);transition:background 1.2s ease}
 #root canvas{width:100%;height:100%;display:block}
-#call,.label{position:absolute;max-width:87%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;border-radius:100px;font-weight:850}
+#call,.label,.helper-tag{position:absolute;max-width:87%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;border-radius:100px;font-weight:850}
 #call{left:50%;transform:translateX(-50%);bottom:18.8%;padding:1.05cqw 3.1cqw;color:#fff5c7;border:.5cqw solid #ffe899;box-shadow:0 .7cqw #5a291e;background:#134a43;font-size:3.2cqw}
 #call b{color:#ffca46;letter-spacing:.14cqw;font-weight:950}
 #call.warn{background:#92400e;border-color:#fde68a;box-shadow:0 .7cqw #451a03}
@@ -30,6 +30,9 @@ body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;f
 .label.vip{background:#fef08a;color:#713f12;box-shadow:0 .5cqw #a16207;border:.35cqw solid #eab308}
 .label.hot{background:#ffedd5;color:#9a3412;box-shadow:0 .5cqw #c2410c;border:.3cqw solid #f97316}
 .label.star{background:#e0f2fe;color:#075985;box-shadow:0 .5cqw #0369a1;border:.3cqw solid #38bdf8}
+.helper-tag{background:#ffedd5;color:#9a3412;box-shadow:0 .45cqw #c2410c;border:.32cqw solid #f97316;transform:translate(-50%,-50%);padding:.32cqw 1.6cqw;font-size:2.35cqw;max-width:36%;pointer-events:none}
+.lamp-goal{position:absolute;top:10.6%;left:50%;transform:translateX(-50%);background:rgba(19,74,67,.92);color:#fef08a;border:.32cqw solid #fde047;border-radius:100px;padding:.4cqw 2.3cqw;font-size:2.3cqw;font-weight:900;white-space:nowrap;box-shadow:0 .45cqw rgba(0,0,0,.32);pointer-events:none}
+.lamp-goal.full{background:linear-gradient(135deg,#b45309,#eab308);color:#fffbeb;border-color:#fef9c3}
 .like-bar{position:absolute;bottom:39.8%;left:50%;transform:translateX(-50%);background:rgba(15,58,52,.9);color:#fde047;border:.3cqw solid #facc15;border-radius:100px;padding:.35cqw 2.2cqw;font-size:2.1cqw;font-weight:800;white-space:nowrap}
 .cook-pill{position:absolute;top:24.8%;left:4.5%;max-width:62%;display:flex;align-items:center;gap:1.1cqw;background:rgba(255,251,232,.96);color:#3f1d14;border:.35cqw solid #b26a36;border-radius:100px;padding:.45cqw 1.6cqw .45cqw .7cqw;box-shadow:0 .5cqw rgba(0,0,0,.3);font-size:2.15cqw;font-weight:850;white-space:nowrap;overflow:hidden;pointer-events:none}
 .cook-pill b{border-radius:100px;padding:.25cqw 1.1cqw;color:#fff;font-size:1.95cqw;flex:none}

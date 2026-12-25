@@ -1,5 +1,6 @@
 import type {Snapshot} from '../../packages/client/index.ts'
 import {callToAction} from '../../games/warung-bakso/phrases.ts'
+import {lampMilestone} from './stage-life.ts'
 
 const QUEUE_PHASES = new Set(['WAITING', 'SPAWN', 'WALK_TO_QUEUE', 'ORDERING', 'RECEIVING'])
 
@@ -170,6 +171,7 @@ export function createHud(stage: HTMLElement) {
   boards.className = 'boards'
   let spotlightEl: HTMLDivElement | null = null
   let likeBarEl: HTMLDivElement | null = null
+  let lampGoalEl: HTMLDivElement | null = null
   let cookPillEl: HTMLDivElement | null = null
   let chefBubbleEl: HTMLDivElement | null = null
   const queueCard = document.createElement('div')
@@ -196,6 +198,7 @@ export function createHud(stage: HTMLElement) {
   let lastRank = ''
   let lastSpotlight = ''
   let lastLike = ''
+  let lastLampGoal = ''
   let lastCookPill = ''
   let lastChefBubble = ''
   let lastSnap: Snapshot | undefined
@@ -237,6 +240,28 @@ export function createHud(stage: HTMLElement) {
       sub.textContent = spot.sub
       textWrap.append(title, sub)
       spotlightEl.replaceChildren(icon, textWrap)
+    }
+
+    const showLampGoal = online && snapshot.status === 'running' && !spot
+    const ms = showLampGoal ? lampMilestone(snapshot.state?.servedTotal ?? 0) : null
+    const totalServed = snapshot.state?.servedTotal ?? 0
+    const lampKey = ms ? `${ms.celebrating ? '1' : '0'}|${ms.label}|${totalServed}` : ''
+    if (!ms) {
+      if (lampGoalEl) {
+        lampGoalEl.remove()
+        lampGoalEl = null
+        lastLampGoal = ''
+      }
+    } else if (lampKey !== lastLampGoal) {
+      lastLampGoal = lampKey
+      if (!lampGoalEl) {
+        lampGoalEl = document.createElement('div')
+        stage.append(lampGoalEl)
+      }
+      lampGoalEl.className = ms.celebrating ? 'lamp-goal full' : 'lamp-goal'
+      lampGoalEl.textContent = ms.celebrating
+        ? `💡 ${ms.label} (${totalServed} porsi)`
+        : `💡 ${ms.label}`
     }
 
     const pill = resolveCookPill(snapshot, online)
@@ -347,6 +372,7 @@ export function createHud(stage: HTMLElement) {
     boards.remove()
     spotlightEl?.remove()
     likeBarEl?.remove()
+    lampGoalEl?.remove()
     cookPillEl?.remove()
     chefBubbleEl?.remove()
   }

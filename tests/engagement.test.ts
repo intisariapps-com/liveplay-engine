@@ -115,3 +115,72 @@ test('Simulator dashboard mendukung voteBurst 3 pemilih berbeda dan simulateGift
   assert.equal(g.data.giftId, '5269')
   assert.equal(g.data.giftName, 'Galaxy')
 })
+
+test('S15.4 & S15.5: LIKE memunculkan helper 7d tanpa kuota/skor, dan servedTotal hanya menghitung pelanggan nyata', () => {
+  const session = createSession({
+    gameId: 'warung-bakso',
+    create: () => restaurant({...defaults, blocked: 'spammer', cooldown: 0, npc: false, npcCount: 0, maxBowls: 0, autoCleanSec: 0, queueS08: false})
+  })
+  session.start()
+  const sid = session.snapshot().sessionId
+
+  // Kata terblokir pada username LIKE ditolak dan helper tetap undefined
+  assert.equal(session.dispatch({
+    id: 'l-bad', source: 'simulator', timestamp: 1, user: {id: 'u-bad', username: 'akun_spammer'}, type: 'LIKE', data: {count: 5}
+  }, sid), 'ignored')
+  assert.equal(session.snapshot().state!.helper, undefined)
+
+  // LIKE valid dari Sari memunculkan helper 7 detik tanpa masuk customers atau scores
+  assert.equal(session.dispatch({
+    id: 'l-ok', source: 'simulator', timestamp: 2, user: {id: 'u-sari', username: 'Sari'}, type: 'LIKE', data: {count: 10}
+  }, sid), 'accepted')
+  const withHelper = session.snapshot().state!
+  assert.deepEqual(withHelper.helper, {id: 'u-sari', username: 'Sari'})
+  assert.equal(withHelper.customers.length, 0)
+  assert.equal(withHelper.scores.length, 0)
+  assert.equal(withHelper.servedTotal, 0)
+
+  // Masih aktif hingga 6 detik, lalu hilang setelah 7 detik (7000ms)
+  for (let i = 0; i < 6; i++) session.tick(1000)
+  assert.deepEqual(session.snapshot().state!.helper, {id: 'u-sari', username: 'Sari'})
+  session.tick(1000)
+  assert.equal(session.snapshot().state!.helper, undefined)
+
+  // Verifikasi juga pada plugin restaurant langsung: tick(7000) sekali jalan menghapus helper
+  const direct = restaurant({...defaults, maxBowls: 0, autoCleanSec: 0, queueS08: false})
+  assert.equal(direct.onEvent({
+    id: 'l-direct', source: 'simulator', timestamp: 3, user: {id: 'u-sari', username: 'Sari'}, type: 'LIKE', data: {count: 1}
+  }), 'accepted')
+  assert.deepEqual(direct.snapshot().helper, {id: 'u-sari', username: 'Sari'})
+  direct.tick?.(7000)
+  assert.equal(direct.snapshot().helper, undefined)
+
+  // Pelanggan nyata pertama mencapai WALK_TO_SEAT -> servedTotal naik menjadi 1
+  assert.equal(session.dispatch(msg('o1', 'p1', 'Rina', 'pesan bakso', 10), sid), 'accepted')
+  for (let i = 0; i < 6; i++) session.tick(1000)
+  assert.equal(session.snapshot().state!.customers[0]?.phase, 'WALK_TO_SEAT')
+  assert.equal(session.snapshot().state!.servedTotal, 1)
+
+  // Tambah 4 pelanggan nyata lagi (total 5 pelanggan nyata) -> servedTotal mencapai kelipatan 5
+  for (let idx = 2; idx <= 5; idx++) {
+    assert.equal(session.dispatch(msg(`o${idx}`, `p${idx}`, `Penonton${idx}`, 'mau bakso', 10 + idx), sid), 'accepted')
+  }
+  for (let i = 0; i < 35; i++) session.tick(1000)
+  assert.equal(session.snapshot().state!.servedTotal, 5)
+
+  // Sesi dengan NPC aktif: NPC mencapai WALK_TO_SEAT tidak menaikkan servedTotal
+  const npcSession = createSession({
+    gameId: 'warung-bakso',
+    create: () => restaurant({...defaults, npc: true, npcCount: 1, maxBowls: 0, autoCleanSec: 0, queueS08: false})
+  })
+  npcSession.start()
+  let npcServedSeen = false
+  for (let i = 0; i < 60; i++) {
+    npcSession.tick(1000)
+    if (npcSession.snapshot().state!.customers.some(c => c.phase === 'WALK_TO_SEAT' || c.phase === 'EATING')) {
+      npcServedSeen = true
+    }
+  }
+  assert.equal(npcServedSeen, true)
+  assert.equal(npcSession.snapshot().state!.servedTotal, 0)
+})

@@ -20,6 +20,8 @@ export type State = {
   likeParty?: boolean
   tts?: boolean
   queueS08?: boolean
+  helper?: {id:string,username:string}
+  servedTotal?: number
 }
 export type Snapshot = SessionSnapshot<State>
 type Cursor = Pick<Snapshot,'sessionId'|'seq'>

@@ -28,6 +28,8 @@ type Restaurant = {
   likeParty?: boolean
   tts?: boolean
   queueS08?: boolean
+  helper?: {id:string,username:string}
+  servedTotal?: number
 }
 
 export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void, mix:Mix=defaultMix):GamePlugin<Restaurant> & {
@@ -57,6 +59,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   let reminder: Restaurant['reminder']
   let reminderMs=0
   let likeCooldown=0
+  let helper: Restaurant['helper']
+  let helperMs = 0
+  let servedTotal = 0
   function advance(c:Customer,phase:Phase,ms:number) {
     c.phase=phase
     c.remaining=ms
@@ -95,6 +100,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     if(reminderMs>0){
       reminderMs=Math.max(0,reminderMs-ms)
       if(reminderMs===0){reminder=undefined;changed=true}
+    }
+    if(helperMs>0){
+      helperMs=Math.max(0,helperMs-ms)
+      if(helperMs===0){helper=undefined;changed=true}
     }
     if(likePartyMs>0){
       likePartyMs=Math.max(0,likePartyMs-ms)
@@ -146,6 +155,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           const seat=[0,1,2,3].map(o=>(nextSeat+o)%4).find(i=>best.includes(i))!
           c.seat=seat
           nextSeat=(seat+1)%4
+          if(!c.npc) servedTotal+=1
           advance(c,'WALK_TO_SEAT',2000)
           break
         }
@@ -272,6 +282,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           })
           return 'accepted'
         case 'LIKE':
+          helper={id:e.user.id,username:e.user.username}
+          helperMs=7000
           effects.steam=Math.min(8000,effects.steam+1500+100*e.data.count)
           likeProgress+=e.data.count
           if(likeProgress>=LIKE_TARGET){
@@ -351,6 +363,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       ...(activePreset.queueS08?{queueS08:true}:{}),
       ...(thanks?{thanks}:{}),
       ...(reminder?{reminder}:{}),
+      ...(helper?{helper}:{}),
+      servedTotal,
       scores:[...scores.values()].sort((a,b)=>b.points-a.points).slice(0,30)
     })
   }
