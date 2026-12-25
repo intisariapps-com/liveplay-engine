@@ -1,3 +1,4 @@
+import {chefActivity,type ChefSnapshot} from './activity.ts'
 import {defaultMix, sceneAt, validMix, type Mix, type Scene} from './ambience.ts'
 import {defaults} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
@@ -6,6 +7,7 @@ type Phase = 'SPAWN'|'WALK_TO_QUEUE'|'WAITING'|'ORDERING'|'RECEIVING'|'WALK_TO_S
 type Customer = {id:string, source:string, username:string, seat:number|null, phase:Phase, remaining:number}
 type Score = {id:string, username:string, points:number}
 type Restaurant = {
+  chef:ChefSnapshot
   activity:{kind:'idle'|'serving',startedAtMs:number,durationMs:null}
   ambience:Mix & {scene:Scene}
   quality:string
@@ -14,7 +16,10 @@ type Restaurant = {
   effects: {lamp:number,steam:number,rain:number}
 }
 
-export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void, mix:Mix=defaultMix):GamePlugin<Restaurant> {
+export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void, mix:Mix=defaultMix):GamePlugin<Restaurant> & {
+  hostAction(action:'cook'|'clean'):boolean
+} {
+  const chef=chefActivity()
   const blocked=preset.blocked.toLowerCase().split(',').map(w=>w.trim()).filter(Boolean)
   let clock=0
   let startedAtMs=0
@@ -29,7 +34,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   function step(ms:number){
     clock+=ms
     for(const [id,due] of nextOrder) if(due<=clock) nextOrder.delete(id)
-    let changed=sceneAt(clock-ms,mix.mode)!==sceneAt(clock,mix.mode)
+    let changed=chef.tick(ms) || sceneAt(clock-ms,mix.mode)!==sceneAt(clock,mix.mode)
     for(const name of ['steam','lamp','rain'] as const) {
       if(effects[name]>0) {
         effects[name]=Math.max(0,effects[name]-ms)
@@ -72,6 +77,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     return changed
   }
   return {
+    hostAction:chef.start,
     onEvent(e) {
       const text=(e.user.username+' '+(e.type==='COMMENT'?e.data.message:'')).toLowerCase()
       if(blocked.some(w=>text.includes(w))) { explain?.('blocked'); return 'ignored' }
@@ -101,6 +107,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     },
     tick:step,
     snapshot:()=>({
+      chef:chef.snapshot(),
       activity:{kind:customers.length?'serving':'idle',startedAtMs,durationMs:null},
       quality:preset.quality,
       ambience:{...mix,scene:sceneAt(clock,mix.mode)},
