@@ -1,8 +1,9 @@
+import type {DisplayState} from './health.ts'
 export type Configuration = {
   mode:'simulator'|'tikfinity'
   preset:{limit:number,cooldown:number,quality:'low'|'medium'|'high',blocked:string,giftId:string}
 }
-export type Operator = Configuration & {connection:'connected'|'connecting'|'retrying'|'stopped'}
+export type Operator = Configuration & DisplayState & {connection:'connected'|'connecting'|'retrying'|'stopped'}
 
 export function readConfig(data:FormData): Configuration|null {
   const field = (key:string)=>String(data.get(key) ?? '').trim()
