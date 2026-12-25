@@ -7,6 +7,43 @@ export type ChefState=NonNullable<import('../../packages/client/index.ts').State
 const up=new T.Vector3(0,1,0)
 const ease=(x:number)=>T.MathUtils.smoothstep(x,0,1)
 
+export type ChefCleanSample = {x: number; y: number; z: number; yaw: number; wipe: number; walking: boolean}
+
+function lerpNum(a: number, b: number, t: number) {
+  return a + (b - a) * Math.max(0, Math.min(1, t))
+}
+
+export function sampleChefClean(seat: number, p: number): ChefCleanSample {
+  const [tx, tz] = tables[seat] ?? tables[0]
+  const side = tx < 0 ? -1 : 1
+  const corridorX = side * 3.85
+  const start: [number, number, number] = [-.56, .96, -2.46]
+  const backSide: [number, number, number] = [corridorX, .2, -2.65]
+  const sideTable: [number, number, number] = [corridorX, 0, tz - .1]
+  const atTable: [number, number, number] = [tx + side * .85, 0, tz + .15]
+  const faceTable = side < 0 ? Math.PI / 2 : -Math.PI / 2
+
+  function moveSeg(a: [number, number, number], b: [number, number, number], t: number): ChefCleanSample {
+    const x = lerpNum(a[0], b[0], t)
+    const y = lerpNum(a[1], b[1], t) + Math.abs(Math.sin(p * 36)) * .08
+    const z = lerpNum(a[2], b[2], t)
+    const yaw = Math.atan2(b[0] - a[0], b[2] - a[2])
+    return {x, y, z, yaw, wipe: 0, walking: true}
+  }
+
+  if (p < .14) return moveSeg(start, backSide, p / .14)
+  if (p < .24) return moveSeg(backSide, sideTable, (p - .14) / .10)
+  if (p < .30) return moveSeg(sideTable, atTable, (p - .24) / .06)
+  if (p <= .70) {
+    const local = (p - .30) / .40
+    const wipe = Math.min(1, local / .18) * Math.min(1, (1 - local) / .18)
+    return {x: atTable[0], y: 0, z: atTable[2], yaw: faceTable, wipe, walking: false}
+  }
+  if (p < .76) return moveSeg(atTable, sideTable, (p - .70) / .06)
+  if (p < .86) return moveSeg(sideTable, backSide, (p - .76) / .10)
+  return moveSeg(backSide, start, (p - .86) / .14)
+}
+
 export function chefStation(){
   const group=new T.Group(),chef=actor(-1),bowl=meal()
   const {arm,hand,ladle,cloth,glints}=kitchenTools()
@@ -50,17 +87,15 @@ export function chefStation(){
       const seat=action?.targetSeat
       if(seat!==undefined && tables[seat]){
         const [tx,tz]=tables[seat]
-        const go=ease(Math.min(1,p/.3)), back=ease(Math.max(0,(p-.7)/.3))
-        const travel=go*(1-back)
-        const wipe=ease(Math.max(0,(p-.25)/.15))*ease(Math.max(0,(.75-p)/.15))
+        const s=sampleChefClean(seat,p)
         const stroke=.35*Math.sin(6*Math.PI*p)
-        x=T.MathUtils.lerp(-.56,tx,travel)
-        y=T.MathUtils.lerp(.96,0,travel)
-        z=T.MathUtils.lerp(-2.46,tz+.55,travel)
-        yaw=p<.3?0:p>.7?Math.PI:Math.PI+.25*stroke
-        lean=.22*wipe
-        reach=wipe
-        cloth.visible=wipe>.05
+        x=s.x
+        y=s.y
+        z=s.z
+        yaw=s.walking?s.yaw:s.yaw+.2*stroke
+        lean=.22*s.wipe
+        reach=s.wipe
+        cloth.visible=s.wipe>.05
         cloth.position.set(tx+stroke,1.02,tz)
         cloth.rotation.y=.24*Math.sin(10*Math.PI*p)
         target.copy(cloth.position).y+=.14

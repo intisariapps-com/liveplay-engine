@@ -46,7 +46,7 @@ scene.add(station.group)
 const tableStacks=createTableStacks(scene,stage)
 const giftFx=giftEffects3d(scene,stage)
 const flower=flowers()
-const plants=[-4.18,4.18].flatMap(x=>[.17,4.64].map(z=>{
+const plants=[-4.18,4.18].flatMap(x=>[-3.6].map(z=>{
   const plant=flower.clone()
   plant.position.set(x,.63,z)
   scene.add(plant)

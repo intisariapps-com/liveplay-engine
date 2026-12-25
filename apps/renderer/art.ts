@@ -65,15 +65,18 @@ export function market(){
   }
   for(const sign of [-1,1]){
     for(let i=0;i<15;i++){
+      // Buka celah gerbang masuk kiri (z=0..1) dan gerbang keluar kiri/kanan (z=5..6)
+      if (sign === -1 && (i === 4 || i === 5)) continue
+      if (i === 9 || i === 10) continue
       box(0xb56838,sign*5.24,.53,i-4,.26,1.14,.84)
       box(0xf1a757,sign*5.24,1.1,i-4,.33,.11,.9)
       ball(i%2?0x21865f:0x58ae54,sign*5.7,.9,i-4,.83,1.12)
     }
-    for(const z of [-4, .17,4.64,9.33]){
+    for(const z of [-4, -3.6, 9.33]){
       const x=sign*4.18
       tub(0xbc512b,x,.33,z,.47,.62,.32)
       tub(0xf48748,x,.59,z,.53,.15)
-      if(z===.17 || z===4.64) continue
+      if(z===-3.6) continue
       plant(b,x,.63,z)
     }
     for(let i=0;i<4;i++){

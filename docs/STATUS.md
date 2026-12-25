@@ -256,3 +256,10 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - `apps/renderer/index.ts` menyesuaikan kamera (`-5.05..5.05`, `lookAt(0, 0, 1.45)`) agar atap warung turun memberi ruang langit atas (`5.5%–13.5%`) tanpa membuat 4 meja menabrak 2 papan bawah.
 - `apps/renderer/board.ts` menjaga teks papan 3D selalu konsisten menampilkan **`WARUNG BAKSO NUSANTARA`** sambil mengubah warna tema saat event berlangsung; `apps/renderer/style.css` memindahkan Kartu Spotlight 2D (`.spotlight`) ke zona langit atas (`top: 5.5%`) agar area bermain 100% bebas halangan.
 - `docs/SRS.md`, `docs/UI-UX.md`, dan `tests/hud.test.ts` diperbarui; `corepack pnpm check`, `corepack pnpm test` (**122/122**), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di `main`. Langkah berikutnya: verifikasi tampilan baru di `/game` & TikTok LIVE Studio.
+
+## Mitigasi Tabrakan 3D: Meja, Gerbang Pagar, Antrean Plaza & Jalur Keluar Koki
+
+- `apps/renderer/layout.ts` menggeser 4 meja ke `x = ±2.95, z = 2.85 & 6.15` (membuka plaza depan loket `3,49` unit & lorong tengah `3,9` unit), menyusun antrean Baris 1 horizontal kiri-ke-kanan (`z = 0.65`) + Baris 2 lorong tengah (`x = ±0.65, z = 2.35..5.35`), serta mengarahkan `SPAWN` (`-5.8, 0.75`) dan `LEAVING` (`±6.4, 5.5`) tepat ke celah gerbang.
+- `apps/renderer/art.ts` & `index.ts` membuka celah gerbang masuk kiri (`z = 0..1`) dan keluar kiri/kanan (`z = 5..6`) di pagar kayu serta memindahkan pot tanaman ke `z = -3.6` agar lorong samping gerobak bersih.
+- `apps/renderer/chef.ts` menambahkan `sampleChefClean` (5 segmen waypoint) sehingga koki keluar membersihkan meja lewat lorong samping gerobak (`x = ±3.85`) dengan arah hadap (`yaw`) & ayunan langkah alami tanpa menembus meja loket maupun antrean.
+- `tests/renderer.test.ts` menambahkan uji jarak Euclidean anti-tabrakan (antrean vs meja, kursi, dan antar-titik) serta uji jalur koki; `corepack pnpm check`, `corepack pnpm test` (**123/123**), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di `main`. Langkah berikutnya: uji visual langsung di `/game` saat antrean ramai dan koki keluar membersihkan meja.
