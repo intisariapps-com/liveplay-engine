@@ -7,6 +7,7 @@ import {disposeAssets} from './resources.ts'
 import * as T from 'three'
 import {subscribe,type Snapshot} from '../../packages/client/index.ts'
 import {chefStation,type ChefState} from './chef.ts'
+import {createTableStacks} from './tables.ts'
 import {actor,market,meal,flowers} from './art.ts'
 import {position,tables} from './layout.ts'
 import './style.css'
@@ -37,6 +38,7 @@ scene.add(sun,hemi,market())
 const weather=createWeather(scene,stage,sun,hemi)
 const station=chefStation()
 scene.add(station.group)
+const tableStacks=createTableStacks(scene,stage)
 const flower=flowers()
 const plants=[-4.18,4.18].flatMap(x=>[.17,4.64].map(z=>{
   const plant=flower.clone()
@@ -146,6 +148,7 @@ function refresh(s:Snapshot){
     v.bowl.visible=p.phase==='WALK_TO_SEAT'||p.phase==='RECEIVING'
   }
   session=s.sessionId
+  tableStacks.update(state?.tables)
   meals.forEach((m,i)=>m.visible=people.some(p=>p.phase==='EATING'&&p.seat===i))
   steaming=!!state?.effects.steam
   raining=!!state?.effects.rain
@@ -226,7 +229,7 @@ window.addEventListener('pagehide',e=>{
   screen.setAnimationLoop(null)
   observer.disconnect()
   const assets:{dispose():void}[]=[rain,board.material.map!]
-  for(const object of [scene,shoe,shade,...costumes]){
+  for(const object of [scene,shoe,shade,tableStacks.baseBowl,...costumes]){
     object.traverse(node=>{
       if(node instanceof T.Mesh) assets.push(node.geometry,node.material)
     })

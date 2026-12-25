@@ -6,19 +6,22 @@ export type ChefSnapshot={
   durationMs:number
   batches:number
   cleanups:number
+  targetSeat?:number
 }
 
 export function chefActivity(){
   let phase:Phase='idle'
   let elapsedMs=0, batches=0, cleanups=0
+  let targetSeat:number|null=null
 
-  function start(action:'cook'|'clean'){
+  function start(action:'cook'|'clean', seat?:number){
     if(phase!=='idle' || (action!=='cook' && action!=='clean')) return false
     phase=action==='cook'?'prepare':'clean'
+    targetSeat=action==='clean' && seat!==undefined ? seat : null
     return true
   }
 
-  function tick(ms:number){
+  function tick(ms:number, onClean?:(seat:number|null)=>void){
     if(phase==='idle' || !Number.isSafeInteger(ms) || ms<=0) return false
     elapsedMs+=ms
     // Carry any remaining simulation time into the next phase.
@@ -27,12 +30,19 @@ export function chefActivity(){
       switch(phase){
         case 'prepare': phase='cook'; break
         case 'cook': batches++; phase='done'; break
-        case 'clean': cleanups++; phase='done'; break
+        case 'clean': cleanups++; onClean?.(targetSeat); targetSeat=null; phase='done'; break
         case 'done': phase='idle'; elapsedMs=0; return true
       }
     }
     return true
   }
 
-  return {start,tick,snapshot:():ChefSnapshot=>({phase,elapsedMs,durationMs:duration[phase],batches,cleanups})}
+  return {
+    start,
+    tick,
+    snapshot:():ChefSnapshot=>({
+      phase,elapsedMs,durationMs:duration[phase],batches,cleanups,
+      ...(targetSeat!==null?{targetSeat}:{})
+    })
+  }
 }

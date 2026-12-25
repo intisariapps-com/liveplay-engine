@@ -104,12 +104,9 @@ Pada 197d5ac, node --test tests/{tikfinity,core,play,diagnostic}.test.ts lulus 1
 - `apps/renderer/ambience.ts` memetakan klip lokal yang tersedia (`warung.mp3`, `angin.mp3`, `hujan.mp3`) serta menyintesis suara petir Web Audio yang mematuhi volume dan jeda; `apps/dashboard/sound.ts` & `ambience.tsx` menampilkan pilihan lengkap.
 - `corepack pnpm check`, `corepack pnpm test` (**71/71**), `corepack pnpm build`, `node scripts/browser.mjs`, dan `node scripts/check-sound.mjs` lulus di branch `antigravity`. Keterbatasan: klip khusus `pagi`/`malam` masih memakai fallback ke klip bawaan sampai aset audio terpisah ditambahkan; verifikasi visual/audio langsung di OBS belum dilakukan.
 
-## S11 · Usulan Fitur Baru · Tumpukan Mangkuk, Meja Berantakan & Bersih via Komentar (Belum Aktif)
+## S11 · Tumpukan mangkuk, meja berantakan & bersih meja (Aktif opsional, mati bawaan)
 
-- **Status**: Usulan baru tercatat dari pemilik (belum diimplementasikan; perilaku Beta 5 tidak berubah).
-- **Konsep inti**:
-  - Setiap pelanggan selesai makan di meja `0–3`, mangkuk kotor menumpuk di meja tersebut (`bowls[0..3]`) secara vertikal.
-  - Batas tinggi tumpukan mangkuk (`maxBowls`, misal `0` = mati, `1–15` aktif) dapat diatur dari Dashboard.
-  - Ketika tumpukan mencapai batas, mangkuk tumpah/meja berantakan (`spilled[i] = true`), antrean/penempatan ke meja berhenti, dan pemilik warung (koki) keluar berjalan ke meja berantakan untuk membersihkannya.
-  - Aksi bersih meja dapat dipicu oleh **komentar penonton** (misal `bersih`), tombol **Bersihkan meja** host di Dashboard, atau **auto-bersihkan** setelah batas waktu tunggu (fallback agar warung tidak macet permanen saat penonton diam).
-- **Langkah berikutnya bila disetujui**: Perbarui kontrak `docs/SRS.md` (`tables` & `chef.targetSeat`), tulis plan detail + unit test TDD sebelum implementasi di branch `antigravity`.
+- `games/warung-bakso/preset.ts`, `activity.ts`, dan `play.ts` menambahkan pelacakan mangkuk kotor per meja (`tables[0..3]`), batas tinggi `maxBowls` (`0–15`, bawaan `0` = mati), penahanan antrean saat ada meja tumpah (`spilled`), komentar penonton `bersih` (tanpa skor), tombol host `Bersihkan meja`, serta timer `autoCleanSec` (`0–60`, bawaan `15`) yang membeku saat jeda.
+- `apps/renderer/tables.ts`, `chef.ts`, `index.ts`, dan `style.css` menggambar tumpukan mangkuk per meja, mangkuk jatuh/tumpah saat `spilled`, banner peringatan `.table-alert`, serta animasi koki berjalan keluar ke meja target untuk membersihkan lalu kembali ke gerobak.
+- `apps/dashboard/config.ts`, `settings.tsx`, dan `apps/server/index.ts` mendukung ubah live `maxBowls` dan `autoCleanSec` melalui `POST /api/live` tanpa reset sesi.
+- `corepack pnpm check`, `corepack pnpm test` (**75/75** termasuk `tests/tables.test.ts`), `corepack pnpm build`, `node scripts/browser.mjs`, dan `node scripts/check-sound.mjs` lulus di branch `antigravity`. Uji visual interaktif S11 langsung di browser/OBS menjadi langkah berikutnya.

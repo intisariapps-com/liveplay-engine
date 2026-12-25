@@ -65,7 +65,7 @@ export function useOperator(request:Request, enabled:boolean){
       save(false)
     }
   }
-  async function applyLive(rules:{cooldown:number,npc:boolean}) {
+  async function applyLive(rules:{cooldown:number,npc:boolean,maxBowls:number,autoCleanSec:number}) {
     save(true)
     try {
       const response = await request('live',rules)
@@ -84,7 +84,7 @@ export function useOperator(request:Request, enabled:boolean){
 export function Settings({operator,disabled,liveDisabled,apply,applyLive}:{
   operator:Operator, disabled:boolean, liveDisabled:boolean,
   apply:(data:Configuration)=>Promise<string>,
-  applyLive:(rules:{cooldown:number,npc:boolean})=>Promise<string>
+  applyLive:(rules:{cooldown:number,npc:boolean,maxBowls:number,autoCleanSec:number})=>Promise<string>
 }) {
   const [info,notify] = useState('')
   const [liveInfo,notifyLive] = useState('')
@@ -144,6 +144,12 @@ export function Settings({operator,disabled,liveDisabled,apply,applyLive}:{
             <option value="off">Mati (bawaan)</option>
             <option value="on">Aktif</option>
           </select>
+        </label>
+        <label>Tinggi mangkuk (0 = mati)
+          <input name="maxBowls" type="number" required min="0" max="15" defaultValue={preset.maxBowls??0}/>
+        </label>
+        <label>Auto-bersih (detik)
+          <input name="autoCleanSec" type="number" required min="0" max="60" defaultValue={preset.autoCleanSec??15}/>
         </label>
         <button className="send">Simpan aturan langsung</button>
       </fieldset>

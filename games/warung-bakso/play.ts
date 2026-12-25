@@ -7,11 +7,13 @@ import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 type Phase = 'SPAWN'|'WALK_TO_QUEUE'|'WAITING'|'ORDERING'|'RECEIVING'|'WALK_TO_SEAT'|'EATING'|'LEAVING'
 type Customer = {id:string, source:string, username:string, seat:number|null, phase:Phase, remaining:number, npc?:boolean}
 type Score = {id:string, username:string, points:number}
+type TableState = {bowls:number, spilled:boolean, spilledMs:number}
 type Restaurant = {
   chef:ChefSnapshot
   activity:{kind:'idle'|'serving',startedAtMs:number,durationMs:null}
   ambience:Mix & {scene:Scene}
   quality:string
+  tables: Omit<TableState,'spilledMs'>[]
   customers: Omit<Customer,'remaining'>[]
   scores: Score[]
   effects: {lamp:number,steam:number,rain:number}
@@ -28,6 +30,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   let startedAtMs=0
   const nextOrder=new Map<string,number>()
   const customers:Customer[]=[]
+  const tables:TableState[]=[0,1,2,3].map(()=>({bowls:0,spilled:false,spilledMs:0}))
   const scores = new Map<string,Score>()
   const effects = {lamp:0,steam:0,rain:0}
   function advance(c:Customer,phase:Phase,ms:number) {
@@ -37,7 +40,13 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   function step(ms:number){
     clock+=ms
     for(const [id,due] of nextOrder) if(due<=clock) nextOrder.delete(id)
-    let changed=chef.tick(ms) || sceneAt(clock-ms,mix.mode)!==sceneAt(clock,mix.mode)
+    let changed=chef.tick(ms,seat=>{
+      if(seat!==null && tables[seat]){
+        tables[seat].bowls=0
+        tables[seat].spilled=false
+        tables[seat].spilledMs=0
+      }
+    }) || sceneAt(clock-ms,mix.mode)!==sceneAt(clock,mix.mode)
     for(const name of ['steam','lamp','rain'] as const) {
       if(effects[name]>0) {
         effects[name]=Math.max(0,effects[name]-ms)
@@ -52,7 +61,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         case 'WALK_TO_QUEUE': advance(c,'WAITING',0); break
         case 'ORDERING': advance(c,'RECEIVING',1000); break
         case 'RECEIVING': {
-          const seat=[0,1,2,3].find(i=>!customers.some(p=>p.seat===i))
+          if(tables.some(t=>t.spilled)) continue
+          const seat=[0,1,2,3].find(i=>!tables[i].spilled && !customers.some(p=>p.seat===i))
           if(seat===undefined) continue
           c.seat=seat
           advance(c,'WALK_TO_SEAT',2000)
@@ -63,6 +73,12 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(!c.npc) {
             const {id,username}=c
             scores.set(id,{id,username,points:(scores.get(id)?.points??0)+1})
+          }
+          const maxBowls=activePreset.maxBowls??0
+          if(maxBowls>0 && c.seat!==null){
+            const t=tables[c.seat]
+            t.bowls+=1
+            if(t.bowls>=maxBowls){t.spilled=true;t.spilledMs=0}
           }
           c.seat=null
           advance(c,'LEAVING',2000)
@@ -83,15 +99,33 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       const guest=npc.tick(ms,customers.length>0)
       if(guest){customers.push(guest);changed=true}
     }
+    const autoSec=activePreset.autoCleanSec??0
+    if(autoSec>0 && chef.snapshot().phase==='idle'){
+      const dirty=tables.findIndex(t=>t.spilled)
+      if(dirty>=0){
+        tables[dirty].spilledMs+=ms
+        if(tables[dirty].spilledMs>=autoSec*1000 && chef.start('clean',dirty)) changed=true
+      }
+    }
     return changed
   }
   return {
-    hostAction:chef.start,
+    hostAction(action:'cook'|'clean'){
+      if(action==='clean'){
+        const dirty=tables.findIndex(t=>t.spilled)
+        return chef.start('clean',dirty>=0?dirty:undefined)
+      }
+      return chef.start(action)
+    },
     onEvent(e) {
       const text=(e.user.username+' '+(e.type==='COMMENT'?e.data.message:'')).toLowerCase()
       if(blocked.some(w=>text.includes(w))) { explain?.('blocked'); return 'ignored' }
       switch(e.type){
         case 'COMMENT':
+          if(/^bersih$/i.test(e.data.message.trim())){
+            const dirty=tables.findIndex(t=>t.spilled)
+            return dirty>=0 && chef.start('clean',dirty)?'accepted':'ignored'
+          }
           if(!/^bakso(?:\s+1)?$/i.test(e.data.message.trim())) { explain?.('other'); return 'ignored' }
           if(customers.some(p=>p.id===e.user.id)) return 'active'
           if(nextOrder.has(e.user.id)) { explain?.('cooldown'); return 'ignored' }
@@ -113,8 +147,15 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     configure(value){
       if(validMix(value)){mix=value;return true}
       if(isLiveRules(value)){
-        activePreset={...activePreset,cooldown:value.cooldown,...(value.npc!==undefined?{npc:value.npc}:{})}
+        activePreset={
+          ...activePreset,
+          cooldown:value.cooldown,
+          ...(value.npc!==undefined?{npc:value.npc}:{}),
+          ...(value.maxBowls!==undefined?{maxBowls:value.maxBowls}:{}),
+          ...(value.autoCleanSec!==undefined?{autoCleanSec:value.autoCleanSec}:{})
+        }
         if(!activePreset.cooldown) nextOrder.clear()
+        if(!activePreset.maxBowls) for(const t of tables){t.bowls=0;t.spilled=false;t.spilledMs=0}
         return true
       }
       return false
@@ -125,6 +166,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       activity:{kind:customers.some(p=>!p.npc)?'serving':'idle',startedAtMs,durationMs:null},
       quality:activePreset.quality,
       ambience:{...mix,scene:sceneAt(clock,mix.mode)},
+      tables:tables.map(({bowls,spilled})=>({bowls,spilled})),
       customers:customers.map(({remaining,...rest})=>rest),
       effects:{...effects},
       scores:[...scores.values()].sort((a,b)=>b.points-a.points).slice(0,30)

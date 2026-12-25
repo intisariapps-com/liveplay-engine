@@ -124,7 +124,13 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
     if(!isLiveRules(req.body)) return reply.code(400).send({result:'invalid'})
     if(game.snapshot().status==='destroyed') return reply.code(409).send({result:'busy'})
     const rules=req.body as LiveRules
-    preset={...preset,cooldown:rules.cooldown,...(rules.npc!==undefined?{npc:rules.npc}:{})}
+    preset={
+      ...preset,
+      cooldown:rules.cooldown,
+      ...(rules.npc!==undefined?{npc:rules.npc}:{}),
+      ...(rules.maxBowls!==undefined?{maxBowls:rules.maxBowls}:{}),
+      ...(rules.autoCleanSec!==undefined?{autoCleanSec:rules.autoCleanSec}:{})
+    }
     db.prepare('INSERT OR REPLACE INTO presets VALUES(?,?)').run('warung-bakso/v1',JSON.stringify(preset))
     game.configure(rules)
     return {result:'accepted'}
