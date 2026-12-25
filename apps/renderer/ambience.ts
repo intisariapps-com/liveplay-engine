@@ -14,6 +14,7 @@ export function playback(stage:HTMLElement) {
   stage.append(button)
   const tracks=new Map<Scene,HTMLAudioElement>()
   let current:Scene|undefined
+  let playing:HTMLAudioElement|undefined
   let volume=0
   let request=0
   let fade=0
@@ -22,6 +23,7 @@ export function playback(stage:HTMLElement) {
   function silence(){
     request++
     current=undefined
+    playing=undefined
     volume=0
     cancelAnimationFrame(fade)
     button.hidden=true
@@ -52,6 +54,7 @@ export function playback(stage:HTMLElement) {
     const id=++request
     cancelAnimationFrame(fade)
     button.hidden=true
+    playing=undefined
     let track=tracks.get(scene)
     if(!track){
       track=new Audio('/'+scene+'.mp3')
@@ -61,28 +64,40 @@ export function playback(stage:HTMLElement) {
     }
     try{
       await track.play()
-      if(id!==request) return
+      if(id!==request){
+        // A resume may already own this same element.
+        if(scene!==current) track.pause()
+        return
+      }
+      playing=track
       stage.dataset.playing=scene
       transition(track)
     }catch(err){
       if(id!==request) return
-      for(const audio of tracks.values()) audio.pause()
+      for(const audio of tracks.values()){audio.pause();audio.volume=0}
       stage.dataset.playing='off'
       button.textContent=err instanceof DOMException && err.name==='NotAllowedError'
         ? 'Aktifkan suara' : 'Coba suara lagi'
       button.hidden=false
     }
   }
-  button.onclick=()=>{if(current) void play(current)}
+  button.onclick=()=>{if(!button.hidden && current) void play(current)}
   window.addEventListener('pagehide',silence)
   return (sound?:Sound)=>{
     if(!sound || sound.mode==='off' || !sound.volume){
       if(current) silence()
       return
     }
-    if(current===sound.scene && volume===sound.volume/100) return
+    const nextVolume=sound.volume/100
+    if(current===sound.scene){
+      if(volume===nextVolume) return
+      volume=nextVolume
+      // A pending play or manual retry will pick up the new volume.
+      if(playing) transition(playing)
+      return
+    }
     current=sound.scene
-    volume=sound.volume/100
+    volume=nextVolume
     void play(current)
   }
 }
