@@ -263,3 +263,13 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - `apps/renderer/art.ts` & `index.ts` membuka celah gerbang masuk kiri (`z = 0..1`) dan keluar kiri/kanan (`z = 5..6`) di pagar kayu serta memindahkan pot tanaman ke `z = -3.6` agar lorong samping gerobak bersih.
 - `apps/renderer/chef.ts` menambahkan `sampleChefClean` (5 segmen waypoint) sehingga koki keluar membersihkan meja lewat lorong samping gerobak (`x = ±3.85`) dengan arah hadap (`yaw`) & ayunan langkah alami tanpa menembus meja loket maupun antrean.
 - `tests/renderer.test.ts` menambahkan uji jarak Euclidean anti-tabrakan (antrean vs meja, kursi, dan antar-titik) serta uji jalur koki; `corepack pnpm check`, `corepack pnpm test` (**123/123**), `corepack pnpm build`, dan `node scripts/browser.mjs` lulus di `main`. Langkah berikutnya: uji visual langsung di `/game` saat antrean ramai dan koki keluar membersihkan meja.
+
+## 6 Opsi Interaksi Kreatif Penonton (Gelombang A & B · Aktif Terintegrasi)
+
+- **Gelombang A (`Opsi 1, 3, 4, 5`)**:
+  - `apps/renderer/hud.ts`, `index.ts`, & `style.css` menambahkan `playerBadge` (mahkota `👑` emas untuk `#1`, `🔥` untuk `>= 5` porsi, `⭐` untuk `>= 3` porsi), animasi emote & sorak serentak (`effects.cheer`), ikon varian `🌶️`, serta skala mangkuk `1.35x` untuk pesanan `jumbo`.
+  - `games/warung-bakso/phrases.ts` & `play.ts` menambahkan `parseEmote` (`joget`/`lompat`/`mantap`/`pedas`, 3 detik tanpa mengubah FIFO/skor), `parseVariant` (`pedas`/`jumbo`), dan `effects.cheer` (2,5 detik) saat `GIFT` masuk.
+- **Gelombang B (`Opsi 2 & 6`)**:
+  - `games/warung-bakso/play.ts`, `apps/renderer/hud.ts`, & `style.css` menambahkan target kolektif `likeGoal` (`0/500`) yang memicu **Mode Pesta Like** (`effects.party` 15 detik, `effects.cheer` 4 detik, dan Kartu Spotlight `🎉 PESTA LIKE TERCAPAI!`) beserta indikator `.like-bar` tipis saat `count > 0`.
+  - `games/warung-bakso/phrases.ts` & `play.ts` menambahkan `parseWeatherVote` (`hujan`/`malam`/`pagi`): 3 pemilih unik mengaktifkan cuaca selama 30 detik (cooldown 45 detik, hanya saat mode `auto`), membeku saat jeda dan bersih saat reset.
+- `tests/engagement.test.ts`, `corepack pnpm check`, `corepack pnpm test` (**125/125**), `corepack pnpm build`, dan `node scripts/browser.mjs` seluruhnya lulus di `main`. Langkah berikutnya: uji visual/interaksi langsung di `/game` & lanjutkan **Phase 10E (`E1–E3`)**.

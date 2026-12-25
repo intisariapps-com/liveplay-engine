@@ -11,7 +11,7 @@ import {chefStation,type ChefState} from './chef.ts'
 import {createTableStacks} from './tables.ts'
 import {giftEffects3d} from './gifts3d.ts'
 import {createTts} from './tts.ts'
-import {createHud} from './hud.ts'
+import {createHud, playerBadge} from './hud.ts'
 import {createSignBoard} from './board.ts'
 import {actor,market,meal,flowers} from './art.ts'
 import {position,tables} from './layout.ts'
@@ -93,10 +93,13 @@ function visitor(index:number,npc=false){
   stage.append(label)
   group.add(body,...feet,shadow,bowl)
   scene.add(group)
-  return {label,group,body,feet,bowl,target:new T.Vector3(),phase:'',walking:false,velocity:0,lastSeat:null as number|null}
+  return {
+    label,group,body,feet,bowl,target:new T.Vector3(),phase:'',walking:false,velocity:0,
+    lastSeat:null as number|null,npc,emote:undefined as string|undefined,variant:undefined as string|undefined
+  }
 }
 const visitors=new Map<string,ReturnType<typeof visitor>>()
-let session='',running=false,online=false,raining=false,steaming=false
+let session='',running=false,online=false,raining=false,steaming=false,cheering=false
 let sceneName:Scene='warung'
 function refresh(s:Snapshot){
   running=s.status==='running'
@@ -130,13 +133,22 @@ function refresh(s:Snapshot){
     const seatForPos=p.phase==='LEAVING' ? (v?.lastSeat ?? p.seat) : p.seat
     const [x,z]=position(p.phase,seatForPos,queue)
     if(['WAITING','SPAWN','WALK_TO_QUEUE'].includes(p.phase)) queue++
+    const isNpc=Boolean((p as {npc?:boolean}).npc)
     if(!v){
-      v=visitor([...p.username].reduce((a,c)=>a+c.charCodeAt(0),0),Boolean((p as {npc?:boolean}).npc))
-      v.label.textContent=p.username
+      v=visitor([...p.username].reduce((a,c)=>a+c.charCodeAt(0),0),isNpc)
       if(p.seat!==null) v.lastSeat=p.seat
       visitors.set(p.id,v)
       v.group.position.set(x,0,z)
     }
+    const badge=!isNpc ? playerBadge(p.id,state?.scores) : null
+    const emoteIcon=p.emote==='dance'?' 💃':p.emote==='jump'?' 🦘':p.emote==='thumb'?' 👍':p.emote==='spicy'?' 🌶️':''
+    const variantIcon=p.variant==='spicy' && !emoteIcon?' 🌶️':''
+    const nextLabel=`${badge?badge.icon+' ':''}${p.username}${variantIcon}${emoteIcon}`
+    if(v.label.textContent!==nextLabel) v.label.textContent=nextLabel
+    v.label.className=isNpc?'label npc':badge?`label ${badge.tier}`:'label'
+    v.emote=p.emote
+    v.variant=p.variant
+    v.bowl.scale.setScalar(p.variant==='jumbo'?1.35:1)
     v.group.visible=visible
     v.label.hidden=!visible
     const y=p.phase==='EATING'?.39:0
@@ -153,6 +165,7 @@ function refresh(s:Snapshot){
   meals.forEach((m,i)=>m.visible=people.some(p=>p.phase==='EATING'&&p.seat===i))
   steaming=!!state?.effects.steam
   raining=!!state?.effects.rain
+  cheering=!!state?.effects.cheer
   giftFx.update(state?.effects)
   sign.update(s, action?.phase==='inspect')
   tts.update(running && online, !!state?.tts, state?.thanks, state?.reminder, !!state?.tables?.some(t=>t.spilled))
@@ -213,8 +226,10 @@ function frame(now:number){
       group.rotation.y=Math.atan2(diff.x,diff.z)
     }else group.rotation.y=v.phase==='EATING'?Math.PI-.94:v.phase==='WAITING'?Math.PI+Math.sign(group.position.x)*.95:Math.PI
     const stride=v.walking?Math.sin(time*13):0
-    body.position.y=Math.abs(stride)*.09
+    const hop=cheering||v.emote==='jump'?Math.abs(Math.sin(time*14))*.28:v.emote==='dance'?Math.abs(Math.sin(time*10))*.16:0
+    body.position.y=Math.abs(stride)*.09+hop
     body.rotation.x=v.phase==='EATING'?.13+.12*Math.sin(time*6):0
+    body.rotation.z=v.emote==='dance'?.22*Math.sin(time*12):0
     feet.forEach((f,i)=>f.position.set(i?.164:-.164,.19,.03+(i?1:-1)*stride*.2))
     const p=group.position.clone()
     p.y+=2.2

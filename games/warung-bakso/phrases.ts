@@ -127,6 +127,32 @@ export function formatSpilled(variant = 0): string {
   return spilledPhrases[idx]
 }
 
+export type EmoteKind = 'dance' | 'jump' | 'thumb' | 'spicy'
+export type OrderVariant = 'spicy' | 'jumbo'
+export type WeatherVote = 'hujan' | 'malam' | 'pagi'
+
+export function parseEmote(message: string): EmoteKind | null {
+  const word = message.trim().toLowerCase()
+  if (/^(?:joget|goyang|nari)$/.test(word)) return 'dance'
+  if (/^(?:lompat|loncat)$/.test(word)) return 'jump'
+  if (/^(?:mantap|enak|jos+)$/.test(word)) return 'thumb'
+  if (/^(?:pedas|pedes|huhah)$/.test(word)) return 'spicy'
+  return null
+}
+
+export function parseVariant(message: string): OrderVariant | undefined {
+  const text = message.toLowerCase()
+  if (/\b(?:pedas|pedes|mercon|sambal)\b/.test(text)) return 'spicy'
+  if (/\b(?:jumbo|besar|komplit)\b/.test(text)) return 'jumbo'
+  return undefined
+}
+
+export function parseWeatherVote(message: string): WeatherVote | null {
+  const word = message.trim().toLowerCase()
+  if (word === 'hujan' || word === 'malam' || word === 'pagi') return word
+  return null
+}
+
 const orderWord = /(?:bak+s+o+|bas+o+)/i
 const nonSingleQty = /\b(?:bak+s+o+|bas+o+)\s+(?!1\b)\d+/i
 

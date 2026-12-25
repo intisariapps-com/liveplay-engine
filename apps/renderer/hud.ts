@@ -38,6 +38,18 @@ export function formatRankRows(snapshot: Snapshot): {name: string; score: string
   }))
 }
 
+export type PlayerBadge = {icon: string; tier: 'vip' | 'hot' | 'star'}
+
+export function playerBadge(id: string, scores: {id: string; points: number}[] = []): PlayerBadge | null {
+  if (!scores.length) return null
+  if (scores[0].id === id && scores[0].points >= 1) return {icon: '👑', tier: 'vip'}
+  const entry = scores.find(s => s.id === id)
+  if (!entry) return null
+  if (entry.points >= 5) return {icon: '🔥', tier: 'hot'}
+  if (entry.points >= 3) return {icon: '⭐', tier: 'star'}
+  return null
+}
+
 export type SpotlightCard = {
   tone: 'thanks' | 'warn' | 'spilled'
   icon: string
@@ -47,6 +59,9 @@ export type SpotlightCard = {
 
 export function resolveSpotlight(snapshot: Snapshot, inspecting = false): SpotlightCard | null {
   const state = snapshot.state
+  if (state?.likeParty) {
+    return {tone: 'thanks', icon: '🎉', title: 'PESTA LIKE TERCAPAI!', sub: 'Target 500 Like tembus! Warung berpesta!'}
+  }
   if (state?.tables?.some(t => t.spilled)) {
     return {tone: 'spilled', icon: '🍽️', title: 'MEJA PENUH MANGKUK!', sub: 'Ketik BERSIH untuk bantu koki!'}
   }
@@ -75,6 +90,7 @@ export function createHud(stage: HTMLElement) {
   const boards = document.createElement('div')
   boards.className = 'boards'
   let spotlightEl: HTMLDivElement | null = null
+  let likeBarEl: HTMLDivElement | null = null
   const queueCard = document.createElement('div')
   queueCard.className = 'card queue'
   const queueTitle = document.createElement('h2')
@@ -98,6 +114,7 @@ export function createHud(stage: HTMLElement) {
   let lastQueue = ''
   let lastRank = ''
   let lastSpotlight = ''
+  let lastLike = ''
 
   function update(snapshot: Snapshot, online: boolean, inspecting = false) {
     const nextMenu = formatMenuStatus(snapshot, online)
@@ -171,11 +188,30 @@ export function createHud(stage: HTMLElement) {
       textWrap.append(title, sub)
       spotlightEl.replaceChildren(icon, textWrap)
     }
+
+    const goal = snapshot.state?.likeGoal
+    const likeText = goal && goal.count > 0 ? `❤️ Like ${goal.count}/${goal.target} → Pesta` : ''
+    if (!likeText) {
+      if (likeBarEl) {
+        likeBarEl.remove()
+        likeBarEl = null
+        lastLike = ''
+      }
+    } else if (likeText !== lastLike) {
+      lastLike = likeText
+      if (!likeBarEl) {
+        likeBarEl = document.createElement('div')
+        likeBarEl.className = 'like-bar'
+        stage.append(likeBarEl)
+      }
+      likeBarEl.textContent = likeText
+    }
   }
 
   function dispose() {
     boards.remove()
     spotlightEl?.remove()
+    likeBarEl?.remove()
   }
 
   return {update, dispose}

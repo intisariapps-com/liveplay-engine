@@ -2,12 +2,15 @@ import {chefActivity,type ChefSnapshot} from './activity.ts'
 import {defaultMix, sceneAt, validMix, type Mix, type Scene} from './ambience.ts'
 import {npcSpawner} from './npc.ts'
 import {resolveGift} from './gifts.ts'
-import {isBaksoOrder} from './phrases.ts'
+import {isBaksoOrder, parseEmote, parseVariant, parseWeatherVote, type EmoteKind, type OrderVariant, type WeatherVote} from './phrases.ts'
 import {defaults, isLiveRules} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 
 type Phase = 'SPAWN'|'WALK_TO_QUEUE'|'WAITING'|'ORDERING'|'RECEIVING'|'WALK_TO_SEAT'|'EATING'|'LEAVING'
-type Customer = {id:string, source:string, username:string, seat:number|null, phase:Phase, remaining:number, npc?:boolean, eatMs?:number, warned?:boolean}
+type Customer = {
+  id:string, source:string, username:string, seat:number|null, phase:Phase, remaining:number,
+  npc?:boolean, eatMs?:number, warned?:boolean, emote?:EmoteKind, emoteMs?:number, variant?:OrderVariant
+}
 type Score = {id:string, username:string, points:number}
 type TableState = {bowls:number, spilled:boolean}
 type Restaurant = {
@@ -16,11 +19,13 @@ type Restaurant = {
   ambience:Mix & {scene:Scene}
   quality:string
   tables: TableState[]
-  customers: Omit<Customer,'remaining'|'eatMs'|'warned'>[]
+  customers: Omit<Customer,'remaining'|'eatMs'|'warned'|'emoteMs'>[]
   scores: Score[]
-  effects: {lamp:number,steam:number,rain:number,flower?:number,coffee?:number,party?:number}
+  effects: {lamp:number,steam:number,rain:number,flower?:number,coffee?:number,party?:number,cheer?:number}
   thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number}
   reminder?: {id:string,username:string,text:string}
+  likeGoal?: {count:number,target:number}
+  likeParty?: boolean
   tts?: boolean
   queueS08?: boolean
 }
@@ -40,7 +45,13 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const tables:TableState[]=[0,1,2,3].map(()=>({bowls:0,spilled:false}))
   let autoCleanMs=0
   const scores = new Map<string,Score>()
-  const effects = {lamp:0,steam:0,rain:0,flower:0,coffee:0,party:0}
+  const effects = {lamp:0,steam:0,rain:0,flower:0,coffee:0,party:0,cheer:0}
+  const LIKE_TARGET = 500
+  let likeProgress = 0
+  let likePartyMs = 0
+  const weatherVotes = new Map<string,WeatherVote>()
+  let weatherOverride: {scene:WeatherVote, remainingMs:number} | null = null
+  let weatherCooldownMs = 0
   let thanks: Restaurant['thanks']
   let thanksMs=0
   let reminder: Restaurant['reminder']
@@ -85,13 +96,26 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       reminderMs=Math.max(0,reminderMs-ms)
       if(reminderMs===0){reminder=undefined;changed=true}
     }
-    for(const name of ['steam','lamp','rain','flower','coffee','party'] as const) {
+    if(likePartyMs>0){
+      likePartyMs=Math.max(0,likePartyMs-ms)
+      if(likePartyMs===0) changed=true
+    }
+    if(weatherCooldownMs>0) weatherCooldownMs=Math.max(0,weatherCooldownMs-ms)
+    if(weatherOverride){
+      weatherOverride.remainingMs=Math.max(0,weatherOverride.remainingMs-ms)
+      if(weatherOverride.remainingMs===0){weatherOverride=null;changed=true}
+    }
+    for(const name of ['steam','lamp','rain','flower','coffee','party','cheer'] as const) {
       if(effects[name]>0) {
         effects[name]=Math.max(0,effects[name]-ms)
         changed=true
       }
     }
     for(const c of [...customers]) {
+      if(c.emoteMs && c.emoteMs>0){
+        c.emoteMs=Math.max(0,c.emoteMs-ms)
+        if(c.emoteMs===0){c.emote=undefined;changed=true}
+      }
       if(c.phase==='EATING' && activePreset.queueS08 && !c.npc){
         c.eatMs=(c.eatMs??0)+ms
         if(c.eatMs>=8000 && !c.warned && c.remaining>ms){
@@ -212,6 +236,28 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             if(started) autoCleanMs=0
             return started?'accepted':'ignored'
           }
+          const emote=parseEmote(e.data.message)
+          if(emote){
+            const activeCustomer=customers.find(p=>p.id===e.user.id && !p.npc)
+            if(activeCustomer){
+              activeCustomer.emote=emote
+              activeCustomer.emoteMs=3000
+              return 'accepted'
+            }
+          }
+          const wVote=parseWeatherVote(e.data.message)
+          if(wVote && mix.mode==='auto'){
+            if(weatherCooldownMs>0) return 'ignored'
+            weatherVotes.set(e.user.id,wVote)
+            let tally=0
+            for(const v of weatherVotes.values()) if(v===wVote) tally++
+            if(tally>=3){
+              weatherOverride={scene:wVote,remainingMs:30000}
+              weatherCooldownMs=45000
+              weatherVotes.clear()
+            }
+            return 'accepted'
+          }
           if(!isBaksoOrder(e.data.message)) { explain?.('other'); return 'ignored' }
           if(customers.some(p=>p.id===e.user.id)) return 'active'
           if(nextOrder.has(e.user.id)) { explain?.('cooldown'); return 'ignored' }
@@ -219,10 +265,21 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(activePreset.cooldown) nextOrder.set(e.user.id,clock+activePreset.cooldown*1000)
           if(!customers.some(p=>!p.npc)) startedAtMs=clock
           npc.onRealOrder()
-          customers.push({id:e.user.id,username:e.user.username,source:e.source,phase:'SPAWN',remaining:1000,seat:null})
+          const variant=parseVariant(e.data.message)
+          customers.push({
+            id:e.user.id,username:e.user.username,source:e.source,phase:'SPAWN',remaining:1000,seat:null,
+            ...(variant?{variant}:{})
+          })
           return 'accepted'
         case 'LIKE':
           effects.steam=Math.min(8000,effects.steam+1500+100*e.data.count)
+          likeProgress+=e.data.count
+          if(likeProgress>=LIKE_TARGET){
+            likeProgress%=LIKE_TARGET
+            effects.party=Math.max(effects.party,15000)
+            effects.cheer=Math.max(effects.cheer,4000)
+            likePartyMs=4000
+          }
           if(likeCooldown<=0){
             thanks={kind:'LIKE',username:e.user.username,count:e.data.count}
             thanksMs=3500
@@ -242,6 +299,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(activePreset.giftId && activePreset.giftId!==e.data.giftId) return 'ignored'
           const mapped=resolveGift(e.data.giftId,e.data.giftName)
           effects[mapped.kind]=Math.min(10000,2000+500*e.data.count)
+          effects.cheer=Math.max(effects.cheer,2500)
           thanks={kind:'GIFT',username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}),count:e.data.count}
           thanksMs=3500
           break
@@ -275,17 +333,20 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       chef:chef.snapshot(),
       activity:{kind:customers.some(p=>!p.npc)?'serving':'idle',startedAtMs,durationMs:null},
       quality:activePreset.quality,
-      ambience:{...mix,scene:sceneAt(clock,mix.mode)},
+      ambience:{...mix,scene:weatherOverride && mix.mode==='auto' ? weatherOverride.scene : sceneAt(clock,mix.mode)},
       tables:tables.map(({bowls,spilled})=>({bowls,spilled})),
-      customers:customers.map(({remaining,eatMs,warned,...rest})=>rest),
+      customers:customers.map(({remaining,eatMs,warned,emoteMs,...rest})=>rest),
       effects:{
         lamp:effects.lamp,
         steam:effects.steam,
         rain:effects.rain,
         ...(effects.flower>0?{flower:effects.flower}:{}),
         ...(effects.coffee>0?{coffee:effects.coffee}:{}),
-        ...(effects.party>0?{party:effects.party}:{})
+        ...(effects.party>0?{party:effects.party}:{}),
+        ...(effects.cheer>0?{cheer:effects.cheer}:{})
       },
+      likeGoal:{count:likeProgress,target:LIKE_TARGET},
+      ...(likePartyMs>0?{likeParty:true}:{}),
       tts:activePreset.tts??false,
       ...(activePreset.queueS08?{queueS08:true}:{}),
       ...(thanks?{thanks}:{}),

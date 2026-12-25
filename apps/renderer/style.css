@@ -24,6 +24,10 @@ body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;f
 .sp-text{min-width:0;display:flex;flex-direction:column;gap:.35cqw}
 .sp-text b{font-size:4.1cqw;font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
 .sp-text span{font-size:2.75cqw;font-weight:800;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.label{background:#fffbe8;color:#6e3222;box-shadow:0 .5cqw #6e3222;transform:translate(-50%,-50%);padding:.37cqw 2cqw;font-size:3cqw;max-width:25%}
+.label{background:#fffbe8;color:#6e3222;box-shadow:0 .5cqw #6e3222;transform:translate(-50%,-50%);padding:.37cqw 2cqw;font-size:3cqw;max-width:30%}
 .label.npc{background:#eef2f6;color:#334155;box-shadow:0 .5cqw #475569;border:.35cqw dashed #64748b}
+.label.vip{background:#fef08a;color:#713f12;box-shadow:0 .5cqw #a16207;border:.35cqw solid #eab308}
+.label.hot{background:#ffedd5;color:#9a3412;box-shadow:0 .5cqw #c2410c;border:.3cqw solid #f97316}
+.label.star{background:#e0f2fe;color:#075985;box-shadow:0 .5cqw #0369a1;border:.3cqw solid #38bdf8}
+.like-bar{position:absolute;bottom:39.8%;left:50%;transform:translateX(-50%);background:rgba(15,58,52,.9);color:#fde047;border:.3cqw solid #facc15;border-radius:100px;padding:.35cqw 2.2cqw;font-size:2.1cqw;font-weight:800;white-space:nowrap}
 #enable-sound{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);cursor:pointer;font:700 3.3cqw system-ui;color:#fff;background:#134a43;border:1px solid #ffe899;border-radius:2em;padding:1.2cqw 3cqw}

@@ -8,11 +8,16 @@ export type State = {
   ambience?:Mix & {scene:Scene}
   quality?:string
   tables?: {bowls:number,spilled:boolean}[]
-  customers: {source:string,id:string,username:string,phase:string,seat:number|null}[]
+  customers: {
+    source:string,id:string,username:string,phase:string,seat:number|null,
+    emote?:'dance'|'jump'|'thumb'|'spicy',variant?:'spicy'|'jumbo'
+  }[]
   scores: {id:string,username:string,points:number}[]
-  effects: {steam:number,lamp:number,rain:number,flower?:number,coffee?:number,party?:number}
+  effects: {steam:number,lamp:number,rain:number,flower?:number,coffee?:number,party?:number,cheer?:number}
   thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number}
   reminder?: {id:string,username:string,text:string}
+  likeGoal?: {count:number,target:number}
+  likeParty?: boolean
   tts?: boolean
   queueS08?: boolean
 }
