@@ -4,7 +4,8 @@ import {playback} from './ambience.ts'
 import {disposeAssets} from './resources.ts'
 import * as T from 'three'
 import {subscribe,type Snapshot} from '../../packages/client/index.ts'
-import {actor,market,meal} from './art.ts'
+import {chefStation,type ChefState} from './chef.ts'
+import {actor,market,meal,flowers} from './art.ts'
 import {position,tables} from './layout.ts'
 import './style.css'
 
@@ -30,10 +31,16 @@ observer.observe(stage)
 const sun=new T.DirectionalLight(0xffeedb,1.86)
 sun.position.set(-7,10,4)
 scene.add(sun,new T.HemisphereLight(0xfffaff,0xffdac3,1.94),market())
-const chef=actor(-1)
-chef.position.set(-.56,.96,-2.46)
-chef.scale.setScalar(1.03)
-scene.add(chef)
+const station=chefStation()
+scene.add(station.group)
+const flower=flowers()
+const plants=[-4.18,4.18].flatMap(x=>[.17,4.64].map(z=>{
+  const plant=flower.clone()
+  plant.position.set(x,.63,z)
+  scene.add(plant)
+  return plant
+}))
+let action:ChefState|undefined,leadMs=0
 const canvas=document.createElement('canvas')
 canvas.width=1024
 canvas.height=256
@@ -95,6 +102,11 @@ let scores=''
 function refresh(s:Snapshot){
   running=s.status==='running'
   const state=s.state
+  if(session!==s.sessionId) time=0
+  action=(state as {chef?:ChefState}|null)?.chef
+  leadMs=0
+  stage.dataset.chef=action?.phase??'idle'
+  station.pose(action,0,time)
   sound(running && online ? state?.ambience : undefined)
   const scale=state?.quality==="low"?0.8:state?.quality==="high"?2:1.5
   if(scale!==quality){quality=scale;resize()}
@@ -155,13 +167,18 @@ function frame(now:number){
   previous=now
   const advance=running&&online?dt:0
   time+=advance
-  chef.rotation.y=.28*Math.sin(time*2)
-  chef.position.y=.96+.044*Math.sin(time*4)
+  // Smooth one 100 ms simulation step only. Never finish an action locally.
+  leadMs=Math.min(100,leadMs+advance*1000)
+  station.pose(action,leadMs,time)
+  plants.forEach((plant,i)=>{
+    plant.rotation.z=quality<1?0:.082*Math.sin(time*1.6+i*.7)+.03*Math.sin(time*3.12+i)
+  })
+  const hot=steaming || action?.phase==='cook'
   steam.forEach((m,i)=>{
-    m.visible=steaming||i<3
+    m.visible=i<(hot?(quality<1?6:quality<2?11:16):3)
     const h=(time*.72+i*.217)%1
-    m.position.set(1.86+.24*Math.sin(time+i*5),2.1+h*(steaming?2:.88),-2.14+h)
-    m.scale.setScalar((1-h)*(steaming?2:1))
+    m.position.set(1.86+.24*Math.sin(time+i*5),2.1+h*(hot?2:.88),-2.14+h)
+    m.scale.setScalar((1-h)*(hot?2:1))
   })
   rain.visible=raining
   if(raining){

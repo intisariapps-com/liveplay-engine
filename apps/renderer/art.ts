@@ -45,6 +45,17 @@ function bowl(b:ReturnType<typeof builder>,x:number,y:number,z:number){
   }
   b.ball(0x42a246,x,y+.32,z,.1,.06)
 }
+function plant(b:ReturnType<typeof builder>,x:number,y:number,z:number){
+  for(let i=-2;i<=2;i++){
+    b.ball(i%2?0x379452:0x85c447,x+i*.18,y+.39-Math.abs(i)*.1,z+(i%2)*.2,.24,.69)
+    b.ball(i%2?0xff5962:0xffca3f,x+i*.18,y+.93-Math.abs(i)*.1,z+.17,.115)
+  }
+}
+export function flowers(){
+  const b=builder()
+  plant(b,0,0,0)
+  return b.bake()
+}
 export function market(){
   const b=builder(), {ball,tub,box}=b
   box(0x85bd66,0,-.24,3,40,.2,30)
@@ -62,10 +73,8 @@ export function market(){
       const x=sign*4.18
       tub(0xbc512b,x,.33,z,.47,.62,.32)
       tub(0xf48748,x,.59,z,.53,.15)
-      for(let i=-2;i<=2;i++){
-        ball(i%2?0x379452:0x85c447,x+i*.18,1.02-Math.abs(i)*.1,z+(i%2)*.2,.24,.69)
-        ball(i%2?0xff5962:0xffca3f,x+i*.18,1.56-Math.abs(i)*.1,z+.17,.115)
-      }
+      if(z===.17 || z===4.64) continue
+      plant(b,x,.63,z)
     }
     for(let i=0;i<4;i++){
       const x=(4.55+i*.3)*sign,z=-5-i*1.77
@@ -111,7 +120,6 @@ export function market(){
     tub(x===-2.05?red:0xec9220,x,1.48,-2.12,.125,.44)
     tub(cream,x,1.77,-2.12,.055,.19,.136)
   }
-  bowl(b,0,1.28,-2)
   for(const [x,z] of tables){
     ball(0xe3aa71,x,.012,z+.27,1.19,.025,1.56)
     tub(wood,x,.4,z,.22,.8)
@@ -132,7 +140,7 @@ export function actor(index:number){
   b.tub(top,0,.55,0,.305,.52,.36)
   for(const x of [-.34,.34]){
     b.ball(top,x,.68,0,.146,.18)
-    b.ball(skin,x,.49,.112,.134)
+    if(!chef || x<0)b.ball(skin,x,.49,.112,.134)
   }
   b.ball(skin,0,1.12,0,.493,.47,.456)
   b.ball(dark,0,1.32,-.081,.52,.37,.462)
@@ -155,4 +163,22 @@ export function meal(){
   const b=builder()
   bowl(b,0,0,0)
   return b.bake()
+}
+
+export function kitchenTools(){
+  // Both arm and ladle are built along +Y for positioning between two joints.
+  const arm=builder(),hand=builder(),ladle=builder(),cloth=builder(),glints=builder()
+  arm.tub(cream,0,.5,0,.102,1,.13)
+  hand.ball(0xcb7746,0,0,0,.137)
+  ladle.ball(0xc4d9db,0,0,0,.19,.093,.17)
+  ladle.tub(0xffeada,0,.42,0,.034,.84)
+  ladle.tub(wood,0,.86,0,.057,.39)
+  cloth.box(0x14cbcd,0,0,0,.56,.076,.4)
+  for(const x of [-.2,.2]) cloth.box(cream,x,.04,0,.048,.012,.4)
+  for(const x of [-.74,0,.74]){
+    const y=x===0?.21:0
+    glints.ball(0xffe566,x,y,0,.066,.23,.06)
+    glints.ball(cream,x,y,0,.155,.055,.05)
+  }
+  return {arm:arm.bake(),hand:hand.bake(),ladle:ladle.bake(),cloth:cloth.bake(),glints:glints.bake()}
 }
