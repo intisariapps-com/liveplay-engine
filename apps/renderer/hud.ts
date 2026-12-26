@@ -131,10 +131,15 @@ export function resolveChefBubble(snapshot: Snapshot, online: boolean, timeSec =
   return resolveChefSpeech(snapshot, online, timeSec)?.text ?? null
 }
 
-export function pickCallHint(timeSec: number, queueS08: boolean): string {
-  const hints = queueS08
-    ? [callToAction, 'Coba: <b>BAKSO PEDAS</b> 🌶️ / <b>JUMBO</b>!', 'Sudah selesai? Ketik <b>KELUAR</b>!']
-    : [callToAction, 'Coba: <b>BAKSO PEDAS</b> 🌶️ / <b>JUMBO</b>!', callToAction]
+export function pickCallHint(timeSec: number, queueS08: boolean, spilled = false): string {
+  if (spilled) return 'Meja penuh! Ketik <b>BERSIH</b> bantu koki!'
+  const hints = [
+    'Main gratis: ketik <b>BAKSO</b>!',
+    'Coba: <b>BAKSO PEDAS</b> 🌶️ / <b>JUMBO</b>!',
+    'Lagi antre? Ketik <b>JOGET</b> / <b>LOMPAT</b> / <b>MANTAP</b>!',
+    'Ubah cuaca: 3× ketik <b>HUJAN</b> / <b>MALAM</b> / <b>PAGI</b>!',
+    ...(queueS08 ? ['Sudah selesai? Ketik <b>KELUAR</b>!'] : [])
+  ]
   const idx = Math.floor(Math.max(0, timeSec) / 6) % hints.length
   return hints[idx]
 }
@@ -297,7 +302,10 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   function syncSpotlight(snapshot: Snapshot, online: boolean, inspecting: boolean, timeSec: number) {
     lastTime=timeSec
     const warn = !online || snapshot.status !== 'running'
-    const nextMenu = warn ? formatMenuStatus(snapshot, online) : 'Main gratis: ketik <b>BAKSO</b>'
+    const spilled = Boolean(snapshot.state?.tables?.some(t => t.spilled))
+    const nextMenu = warn
+      ? formatMenuStatus(snapshot, online)
+      : pickCallHint(timeSec, Boolean(snapshot.state?.queueS08), spilled)
     if (callEl && nextMenu !== lastMenu) {
       callEl.classList.toggle('warn', warn)
       if (warn) callEl.textContent = nextMenu

@@ -103,10 +103,13 @@ test('S13 resolveSpotlight menampilkan kartu besar untuk thanks, teguran, dan me
   assert.ok(spilled && spilled.tone === 'spilled')
 })
 
-test('S13 Opsi A & B: rotasi petunjuk #call dan tips langit atas saat idle', () => {
+test('S13 Opsi A & B: rotasi petunjuk #call (BAKSO, PEDAS/JUMBO, JOGET, HUJAN, KELUAR, BERSIH) dan tips langit atas saat idle', () => {
   assert.match(pickCallHint(0, false), /BAKSO/)
   assert.match(pickCallHint(6, false), /PEDAS|JUMBO/i)
-  assert.match(pickCallHint(12, true), /KELUAR/i)
+  assert.match(pickCallHint(12, false), /JOGET|LOMPAT|MANTAP/i)
+  assert.match(pickCallHint(18, false), /HUJAN|MALAM|PAGI/i)
+  assert.match(pickCallHint(24, true), /KELUAR/i)
+  assert.match(pickCallHint(0, false, true), /BERSIH/i)
   const tip0 = pickIdleTip(1)
   assert.ok(tip0 && tip0.tone === 'tip')
   // Detik 6..15 dalam siklus 16 detik -> langit kosong (null)
@@ -416,7 +419,7 @@ test('S15.3 resolveChefSpeech & createHud menahan visual balon sajian 3 detik da
   }
 })
 
-test('UI/UX 9:16 Blueprint V3: marquee 2 baris di top 13.8%, .spotlight di top 22.8%, badge Sutradara/Corgi, 1 kartu rank kanan bawah', async () => {
+test('UI/UX 9:16: marquee 2 baris top 13.8%, .spotlight top 22.8%, #call di bottom 24.5%, Porsi Terbanyak di bawah #call (bottom 11.2%)', async () => {
   const {readFileSync} = await import('node:fs')
   const {position} = await import('../apps/renderer/layout.ts')
 
@@ -426,8 +429,9 @@ test('UI/UX 9:16 Blueprint V3: marquee 2 baris di top 13.8%, .spotlight di top 2
   assert.match(css, /@keyframes marqueeLeft/, 'CSS wajib memiliki animasi @keyframes marqueeLeft berjalan ke kiri')
   const spotlightTop = Number(css.match(/\.spotlight\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
   assert.ok(spotlightTop >= 21 && spotlightTop <= 24.5, `.spotlight harus rapi di bawah marquee (aktual: ${spotlightTop}%)`)
-  assert.match(css, /#call\{[^}]*bottom:18\.8%/)
-  assert.match(css, /\.boards\{[^}]*right:4%/)
+  assert.match(css, /#call\{[^}]*bottom:24\.5%/, '#call harus berada di bottom 24.5% di atas kartu Porsi Terbanyak')
+  assert.match(css, /\.boards\{[^}]*bottom:11\.2%/, '.boards (Porsi Terbanyak) harus diturunkan ke bawah #call pada bottom 11.2%')
+  assert.match(css, /\.boards\{[^}]*right:3\.5%/)
 
   // Badge khusus Sutradara 360° & Maling Bakso pada resolveSpotlight
   const droneSpot = resolveSpotlight(

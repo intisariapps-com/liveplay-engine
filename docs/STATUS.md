@@ -719,3 +719,17 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - `npm test`: **227/227** lulus (`0` gagal)
   - `npm run build`, `npm run e2e`, `node scripts/check-ui-symmetry.mjs` (**12/12**): lulus.
 - Satu langkah berikutnya: uji coba langsung di browser (`$env:PORT=3211; npm start -- open`) atau sesi LIVE nyata sebelum merge ke `main`.
+
+
+## 27 Desember 2026 · Posisi Porsi Terbanyak di Bawah `#call` & Rotasi CTA Interaktif 6 Detik
+
+- Selesai:
+  - **Tata Letak Bawah 9:16 Tanpa Menutupi Meja 3D** (`apps/renderer/style.css`, `scripts/check-ui-symmetry.mjs`, `docs/UI-UX.md`, `docs/SRS.md`): menaikkan pil ajakan `#call` ke `bottom: 24.5%` dan menurunkan kartu `Porsi terbanyak` (`.boards`) tepat di bawah `#call` (`bottom: 11.2%`, `right: 3.5%`, `width: 45%`, tinggi `.card` `22.4cqw`) sehingga keempat meja 3D bersih 100%, area chat TikTok kiri bawah tetap lega, dan kartu tetap aman di atas zona tombol bawah TikTok (`0%–10%`).
+  - **Rotasi Teks Ajakan Interaktif `#call`** (`apps/renderer/hud.ts`, `tests/hud.test.ts`): mengaktifkan kembali `pickCallHint(timeSec, queueS08, spilled)` di `syncSpotlight()` yang berputar otomatis setiap 6 detik (`BAKSO`, `BAKSO PEDAS 🌶️ / JUMBO`, `JOGET / LOMPAT / MANTAP`, `HUJAN / MALAM / PAGI`, `KELUAR` saat `queueS08` aktif, serta prioritas tinggi `BERSIH` saat ada meja tumpah).
+- Bukti lokal Windows x64 Node 24 (`refactor/kurangi-overcoding`):
+  - TDD RED → GREEN (`tests/hud.test.ts`: 10/10 lulus)
+  - `npm run check`: lulus
+  - `npm test`: **227/227** lulus (`0` gagal)
+  - `npm run build`, `npm run e2e`, `node scripts/check-ui-symmetry.mjs` (**12/12**, 270px & 1080px, `overflow: false`, `cta.bottom < cards[0].y`, `cards[0].bottom <= 90%`): seluruhnya lulus.
+  - Verifikasi visual 1080px (`recordings/ui-symmetry/idle-1080.png` & `gift-1080.png`): 4 meja 3D utuh, `#call` di atas `Porsi terbanyak`, zero overlap.
+- Satu langkah berikutnya: uji coba langsung di browser (`$env:PORT=3211; npm start -- open`) dan evaluasi kesiapan merge ke `main`.
