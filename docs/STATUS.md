@@ -498,3 +498,10 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
     3. **Cloudflare Tunnel**: tiap instance `--tunnel` saat ini menjalankan Quick Tunnel sendiri (`trycloudflare.com`); bila memakai Named Tunnel permanen, tiap game perlu subdomain/token berbeda.
     4. **Opsi Jangka Panjang**: arsitektur *single-server multi-session* (satu proses melayani `/game/<gameId>` dan `/dashboard/<gameId>`) bila ingin hemat RAM & manajemen terpusat.
 - **Bukti Lokal**: unit test `resolveServerPort` di `tests/cli-args.test.ts` ditambahkan dan diuji bersama `npm run check`, `npm test`, dan `npm run build`.
+
+## 26 Desember 2026 · Task V3-5 kamera hibrida aman (P05, P11)
+
+- Selesai: mengekstrak kontrol kamera renderer ke `apps/renderer/camera.ts` (`createCameraRig`, `DEFAULT_CAMERA_FRUSTUM = 5.65`, `DEFAULT_CAMERA_POS = [0.9, 11.8, 28.05]`, `DEFAULT_CAMERA_LOOK = [0, 1.55, 1.45]`) sehingga keempat meja, papan nama, koki, dan HUD tetap dalam frame 9:16. Menambahkan override acara terbatas (`drone` orbit terbatas, `lightning`/`giantbakso`/`tornado` shake teredam, `rose`/`coffee`/`chili`/`galaxy`/`moneygun` zoom halus) dengan pengurangan amplitudo pada `lowQuality`, pembekuan saat jeda (`dt === 0`), pemulihan otomatis saat selesai, serta reset seketika saat ganti sesi.
+- Berkas utama: `apps/renderer/{camera.ts,index.ts}`, `tests/{camera-rig.test.ts,hud.test.ts}`, `docs/{STATUS.md,plans/warung-v3-sequential.md}`.
+- Bukti lokal Windows x64 Node 24: TDD RED (`tests/camera-rig.test.ts`) → GREEN (`2/2`), `npm run check`, `npm test` **195/195**, `npm run build`, dan `git diff --check` lulus di branch `refactor/kurangi-overcoding`.
+- Satu langkah berikutnya: **task V3-6 empat aksi cuaca** (Petir, Salju, Jari Hati, Donat Topan) memanfaatkan `weather.ts` dan reaksi koki, dengan pemulihan cuaca dan cleanup objek teruji.

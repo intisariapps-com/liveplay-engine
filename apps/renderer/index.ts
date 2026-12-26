@@ -4,6 +4,7 @@ import type {Scene} from '../../games/warung-bakso/ambience.ts'
 import {callToAction} from '../../games/warung-bakso/phrases.ts'
 import {playback} from './ambience.ts'
 import {createWeather, weatherTarget} from './weather.ts'
+import {createCameraRig, DEFAULT_CAMERA_FRUSTUM} from './camera.ts'
 import {disposeAssets} from './resources.ts'
 import * as T from 'three'
 import {subscribe,type Snapshot} from '../../packages/client/index.ts'
@@ -76,10 +77,8 @@ hud=createHud(stage,speech=>{
   if(!ttsNeural) tts.chefSay(running && online, ttsEnabled, speech)
 })
 const scene=new T.Scene()
-const view=new T.OrthographicCamera(-5.05,5.05,5.05*16/9,-5.05*16/9,.1,90)
-view.position.set(.9,12.2,28.05)
-view.lookAt(0,2.45,1.45)
-view.updateMatrixWorld()
+const view=new T.OrthographicCamera(-DEFAULT_CAMERA_FRUSTUM,DEFAULT_CAMERA_FRUSTUM,DEFAULT_CAMERA_FRUSTUM*16/9,-DEFAULT_CAMERA_FRUSTUM*16/9,.1,90)
+const cameraRig=createCameraRig(view)
 const screen=new T.WebGLRenderer({alpha:true,antialias:true})
 stage.prepend(screen.domElement)
 let quality=1.5
@@ -167,6 +166,8 @@ function visitor(index:number,npc=false){
 const visitors=new Map<string,ReturnType<typeof visitor>>()
 let session='',running=false,online=false,raining=false,steaming=false,cheering=false
 let giftKind:'flower'|'coffee'|'party'|'rain'|null=null
+let activeGiftScene:NonNullable<Snapshot['state']>['giftScene']
+let lowQualityMode=false
 let lastServed=0,lastScoreTotal=0
 let sceneName:Scene='warung'
 function refresh(s:Snapshot){
@@ -179,6 +180,7 @@ function refresh(s:Snapshot){
   const nextScoreTotal=(state?.scores??[]).reduce((a,x)=>a+x.points,0)
   if(session!==s.sessionId){
     tts.dispose()
+    cameraRig.reset()
     time=0
     lastServed=nextServed
     lastScoreTotal=nextScoreTotal
@@ -258,7 +260,9 @@ function refresh(s:Snapshot){
   steaming=!!state?.effects.steam
   raining=!!state?.effects.rain
   cheering=!!state?.effects.cheer
+  activeGiftScene=state?.giftScene
   giftKind=state?.giftScene?.kind ?? null
+  lowQualityMode=scale<1
   giftFx.update(state?.effects, state?.giftScene)
   const inspecting=action?.phase==='inspect'
   sign.update(s, inspecting)
@@ -298,6 +302,7 @@ function frame(now:number){
   if(sec!==lastHudSec){lastHudSec=sec;hud!.tick(sec)}
   // Smooth one 100 ms simulation step only. Never finish an action locally.
   leadMs=Math.min(100,leadMs+advance*1000)
+  cameraRig.step(advance,activeGiftScene,lowQualityMode)
   station.pose(action,leadMs,time,counterService,giftKind)
   weather.step(advance,sceneName,time,()=>sound.thunder())
   giftFx.step(time)

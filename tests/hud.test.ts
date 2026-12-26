@@ -425,9 +425,8 @@ test('UI/UX 9:16: toko diturunkan, .spotlight di area tenda, #call tetap 18.8%, 
   assert.ok(spotlightTop >= 26 && spotlightTop <= 36, `.spotlight harus di area tenda (aktual: ${spotlightTop}%)`)
   assert.match(css, /#call\{[^}]*bottom:18\.8%/)
 
-  const indexSrc = readFileSync('apps/renderer/index.ts', 'utf8')
-  const lookY = Number(indexSrc.match(/view\.lookAt\(\s*0\s*,\s*([0-9.]+)\s*,/)?.[1] ?? 0)
-  assert.ok(lookY >= 1.5, `kamera lookAt.y harus dinaikkan agar toko turun (aktual: ${lookY})`)
+  const {DEFAULT_CAMERA_LOOK} = await import('../apps/renderer/camera.ts')
+  assert.ok(DEFAULT_CAMERA_LOOK[1] >= 1.5, `kamera lookAt.y harus dinaikkan agar toko turun (aktual: ${DEFAULT_CAMERA_LOOK[1]})`)
 
   const p0 = position('WAITING', null, 0)
   const p1 = position('WAITING', null, 1)
