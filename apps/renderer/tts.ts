@@ -1,4 +1,11 @@
-import {formatCustomerPraise, formatReminder, formatSpilled, formatThanks, type ThanksBanner} from '../../games/warung-bakso/phrases.ts'
+import {
+  formatCustomerPraise,
+  formatInspect,
+  formatReminder,
+  formatSpilled,
+  formatThanks,
+  type ThanksBanner
+} from '../../games/warung-bakso/phrases.ts'
 
 export type SpeechVoiceLike = {lang: string; name?: string}
 export type SpeechUtteranceLike = {
@@ -13,18 +20,28 @@ export type SpeechUtteranceLike = {
 }
 export type SpeechSynthLike = {
   speaking?: boolean
+  paused?: boolean
   getVoices(): SpeechVoiceLike[]
   speak(utterance: SpeechUtteranceLike): void
   cancel(): void
+  resume?(): void
 }
 
 export type ReminderLike = {id: string; username: string; text: string}
+export type ChefSpeechInput = {key: string; text: string; kind: 'serve' | 'idle'}
 
 const MAX_QUEUE = 2
 const FALLBACK_END_MS = 12000
+const SERVE_COOLDOWN_MS = 4500
+const IDLE_COOLDOWN_MS = 14000
 
 type SpeechRole = 'chef' | 'customer'
 type QueueItem = {text: string; role: SpeechRole}
+
+/** Melunakkan kata huruf besar penuh (BAKSO -> bakso) agar tidak dieja per huruf oleh Web Speech API. */
+export function normalizeSpeechText(text: string): string {
+  return text.replace(/\b[A-Z]{2,}\b/g, word => word.toLowerCase())
+}
 
 function makeUtterance(text: string): SpeechUtteranceLike {
   if (typeof globalThis.SpeechSynthesisUtterance === 'function') {
@@ -33,7 +50,11 @@ function makeUtterance(text: string): SpeechUtteranceLike {
   return {text, lang: 'id-ID', volume: 0.9, rate: 1.0, pitch: 1.0, voice: null, onend: null, onerror: null}
 }
 
-export function createTts(isPreview: boolean, customSynth?: SpeechSynthLike) {
+export function createTts(
+  isPreview: boolean,
+  customSynth?: SpeechSynthLike,
+  onSpeakingChange?: (speaking: boolean) => void
+) {
   const synth: SpeechSynthLike | undefined = customSynth ?? (
     typeof window !== 'undefined' && 'speechSynthesis' in window
       ? (window.speechSynthesis as unknown as SpeechSynthLike)
@@ -42,14 +63,26 @@ export function createTts(isPreview: boolean, customSynth?: SpeechSynthLike) {
   let lastThanksKey = ''
   let lastReminderKey = ''
   let lastPraiseKey = ''
+  let lastChefKey = ''
   let lastPraiseAt = -Infinity
+  let lastServeAt = -Infinity
+  let lastIdleAt = -Infinity
   let wasSpilled = false
+  let wasInspecting = false
   let wasEnabled = false
+  let speakingState = false
   let variant = 0
+  let inspectVariant = 0
   let praiseVariant = 0
   let current: SpeechUtteranceLike | null = null
   let fallbackTimer: ReturnType<typeof setTimeout> | undefined
   const queue: QueueItem[] = []
+
+  function setSpeaking(next: boolean) {
+    if (speakingState === next) return
+    speakingState = next
+    onSpeakingChange?.(next)
+  }
 
   function clearFallback() {
     if (fallbackTimer !== undefined) {
@@ -62,7 +95,7 @@ export function createTts(isPreview: boolean, customSynth?: SpeechSynthLike) {
     if (!synth || current || queue.length === 0) return
     const next = queue.shift()!
     try {
-      const utter = makeUtterance(next.text)
+      const utter = makeUtterance(normalizeSpeechText(next.text))
       utter.lang = 'id-ID'
       utter.volume = 0.9
       const idVoices = synth.getVoices().filter(v => v.lang.toLowerCase().startsWith('id'))
@@ -82,6 +115,7 @@ export function createTts(isPreview: boolean, customSynth?: SpeechSynthLike) {
         clearFallback()
         current = null
         flush()
+        if (!current) setSpeaking(false)
       }
       utter.onend = finish
       utter.onerror = finish
@@ -89,10 +123,15 @@ export function createTts(isPreview: boolean, customSynth?: SpeechSynthLike) {
       fallbackTimer = setTimeout(finish, FALLBACK_END_MS)
       // Jangan menahan proses Node.js test saat timer aktif
       if (typeof fallbackTimer === 'object' && 'unref' in fallbackTimer) fallbackTimer.unref()
+      if (synth.paused && typeof synth.resume === 'function') {
+        synth.resume()
+      }
+      setSpeaking(true)
       synth.speak(utter)
     } catch {
       current = null
       clearFallback()
+      setSpeaking(false)
     }
   }
 
@@ -107,6 +146,7 @@ export function createTts(isPreview: boolean, customSynth?: SpeechSynthLike) {
     queue.length = 0
     current = null
     clearFallback()
+    setSpeaking(false)
     if (!isPreview && synth) {
       try {
         synth.cancel()
@@ -117,10 +157,19 @@ export function createTts(isPreview: boolean, customSynth?: SpeechSynthLike) {
     lastThanksKey = ''
     lastReminderKey = ''
     lastPraiseKey = ''
+    lastChefKey = ''
     wasSpilled = false
+    wasInspecting = false
   }
 
-  function update(active: boolean, enabled: boolean, thanks?: ThanksBanner, reminder?: ReminderLike, spilled = false) {
+  function update(
+    active: boolean,
+    enabled: boolean,
+    thanks?: ThanksBanner,
+    reminder?: ReminderLike,
+    spilled = false,
+    inspecting = false
+  ) {
     if (isPreview || !synth) return
     if (!active || !enabled) {
       if (wasEnabled) stopSpeech()
@@ -150,6 +199,38 @@ export function createTts(isPreview: boolean, customSynth?: SpeechSynthLike) {
       enqueue(formatSpilled(variant++))
     }
     wasSpilled = spilled
+
+    if (inspecting && !wasInspecting) {
+      enqueue(formatInspect(inspectVariant++))
+    }
+    wasInspecting = inspecting
+  }
+
+  function chefSay(active: boolean, enabled: boolean, speech: ChefSpeechInput, nowMs = Date.now()): boolean {
+    if (isPreview || !synth) return false
+    if (!active || !enabled) {
+      if (wasEnabled) stopSpeech()
+      wasEnabled = false
+      return false
+    }
+    if (!speech || !speech.key || !speech.text) return false
+    if (speech.key === lastChefKey) return false
+    if (speech.kind === 'serve') {
+      if (queue.length > 0) return false
+      if (nowMs - lastServeAt < SERVE_COOLDOWN_MS) return false
+      wasEnabled = true
+      lastChefKey = speech.key
+      lastServeAt = nowMs
+      enqueue(speech.text, 'chef')
+      return true
+    }
+    if (current !== null || queue.length !== 0) return false
+    if (nowMs - lastIdleAt < IDLE_COOLDOWN_MS) return false
+    wasEnabled = true
+    lastChefKey = speech.key
+    lastIdleAt = nowMs
+    enqueue(speech.text, 'chef')
+    return true
   }
 
   function praise(active: boolean, enabled: boolean, key: string, nowMs = Date.now()): boolean {
@@ -174,5 +255,5 @@ export function createTts(isPreview: boolean, customSynth?: SpeechSynthLike) {
     stopSpeech()
   }
 
-  return {update, dispose, praise}
+  return {update, chefSay, dispose, praise}
 }

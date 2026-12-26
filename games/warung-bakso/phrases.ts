@@ -127,6 +127,20 @@ export function formatSpilled(variant = 0): string {
   return spilledPhrases[idx]
 }
 
+export function formatInspect(variantIndex = 0): string {
+  const idx = Math.abs(Math.trunc(variantIndex)) % inspectGrumbles.length
+  return inspectGrumbles[idx]
+}
+
+export const CHEF_CALLS = [
+  'Bakso hangat, pedas atau jumbo, monggo dipilih!',
+  'Kuah kaldu segar siap diracik, ketik BAKSO!',
+  'Mau mangkuk besar? Ketik BAKSO JUMBO di chat!',
+  'Suka yang nampol? Ketik BAKSO PEDAS sekarang!',
+  'Warung Bakso Nusantara siap melayani, yuk pesan!',
+  'Mampir dulu kak, bakso hangat baru matang nih!'
+] as const
+
 export const CUSTOMER_PRAISES: readonly string[] = [
   'Enak banget baksonya, Pak!',
   'Makasih Pak, kuah kaldunya mantap!',

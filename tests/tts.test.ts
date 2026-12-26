@@ -3,8 +3,8 @@ import test from 'node:test'
 import {createSession} from '../packages/core/index.ts'
 import {restaurant} from '../games/warung-bakso/play.ts'
 import {defaults, isLiveRules, isPreset} from '../games/warung-bakso/preset.ts'
-import {createTts, type SpeechSynthLike, type SpeechUtteranceLike} from '../apps/renderer/tts.ts'
-import {CUSTOMER_PRAISES, formatCustomerPraise} from '../games/warung-bakso/phrases.ts'
+import {createTts, normalizeSpeechText, type SpeechSynthLike, type SpeechUtteranceLike} from '../apps/renderer/tts.ts'
+import {CHEF_CALLS, CUSTOMER_PRAISES, formatCustomerPraise, formatInspect} from '../games/warung-bakso/phrases.ts'
 
 test('S06 TTS preset dan live configure mempertahankan sesi', () => {
   assert.equal(defaults.tts, false)
@@ -219,4 +219,116 @@ test('S15.7 createTts membedakan karakter suara koki vs pelanggan dan praise han
   assert.equal(singleVoiceSpoken[0].pitch, 1.18)
   assert.equal(singleVoiceSpoken[0].rate, 1.08)
   soloTts.dispose()
+})
+
+test('S15.3/S15.7 normalizeSpeechText melunakkan kata kapital penuh, CHEF_CALLS 6 variasi & formatInspect berputar', () => {
+  assert.equal(
+    normalizeSpeechText('Kuah kaldu segar siap diracik, ketik BAKSO JUMBO!'),
+    'Kuah kaldu segar siap diracik, ketik bakso jumbo!'
+  )
+  assert.equal(
+    normalizeSpeechText('Meja penuh! Ketik BERSIH atau KELUAR ya Budi!'),
+    'Meja penuh! Ketik bersih atau keluar ya Budi!'
+  )
+  assert.equal(CHEF_CALLS.length, 6)
+  assert.equal(new Set(CHEF_CALLS).size, 6)
+  assert.match(formatInspect(0), /bersih/i)
+  assert.equal(formatInspect(3), formatInspect(0))
+})
+
+test('S15.7 createTts: chefSay berprioritas P2/P3, inspecting P1, synth.resume(), dan real-time ducking onSpeakingChange', () => {
+  const spoken: SpeechUtteranceLike[] = []
+  const duckEvents: boolean[] = []
+  let resumed = 0
+  const synth: SpeechSynthLike = {
+    paused: true,
+    getVoices: () => [{lang: 'id-ID', name: 'ID Koki'}],
+    resume() {
+      resumed++
+      this.paused = false
+    },
+    speak(u) {
+      spoken.push(u)
+    },
+    cancel() {}
+  }
+
+  const tts = createTts(false, synth, active => duckEvents.push(active))
+
+  // 1. P3 (idle) berjalan saat antrean kosong, memulihkan synth.paused, menormalisasi kapital, dan menyalakan ducking
+  assert.equal(
+    tts.chefSay(true, true, {key: 's1:idle:0', text: 'Kuah kaldu segar, ketik BAKSO!', kind: 'idle'}, 1000),
+    true
+  )
+  assert.equal(resumed, 1)
+  assert.equal(spoken.length, 1)
+  assert.equal(spoken[0].text, 'Kuah kaldu segar, ketik bakso!')
+  assert.deepEqual(duckEvents, [true])
+
+  // Deduplikasi key yang sama & penolakan P3 saat sedang berbicara
+  assert.equal(
+    tts.chefSay(true, true, {key: 's1:idle:0', text: 'Kuah kaldu segar, ketik BAKSO!', kind: 'idle'}, 20000),
+    false
+  )
+  assert.equal(
+    tts.chefSay(true, true, {key: 's1:idle:1', text: 'Ajakan kedua', kind: 'idle'}, 20000),
+    false
+  )
+
+  // 2. P2 (serve) boleh masuk 1 slot antrean di belakang ucapan yang sedang berjalan (queue kosong)
+  assert.equal(
+    tts.chefSay(true, true, {key: 's1:serve:u1:0:0', text: 'Bakso PEDAS buat Rina, monggo!', kind: 'serve'}, 2000),
+    true
+  )
+  // P2 kedua saat queue sudah terisi ditolak agar tidak menumpuk saat burst
+  assert.equal(
+    tts.chefSay(true, true, {key: 's1:serve:u2:1:0', text: 'Bakso buat Doni, monggo!', kind: 'serve'}, 7000),
+    false
+  )
+
+  // 3. P1 (inspecting) tetap diterima ke dalam antrean (MAX_QUEUE = 2)
+  tts.update(true, true, undefined, undefined, false, true)
+
+  // Transisi kalimat ke-1 -> ke-2 -> ke-3 menjaga ducking tetap true tanpa berkedip false di tengah
+  spoken[0].onend?.()
+  assert.equal(spoken.length, 2)
+  assert.equal(spoken[1].text, 'Bakso pedas buat Rina, monggo!')
+  assert.deepEqual(duckEvents, [true])
+
+  spoken[1].onend?.()
+  assert.equal(spoken.length, 3)
+  assert.match(spoken[2].text, /bersih|mangkuk/i)
+  assert.equal(spoken[2].text.includes('BERSIH'), false)
+  assert.deepEqual(duckEvents, [true])
+
+  // Setelah seluruh antrean selesai -> ducking otomatis mati (false)
+  spoken[2].onend?.()
+  assert.deepEqual(duckEvents, [true, false])
+
+  // 4. Cooldown P2 (4,5 dtk) & P3 (14 dtk)
+  assert.equal(
+    tts.chefSay(true, true, {key: 's1:serve:u3:2:0', text: 'Bakso hangat buat Budi!', kind: 'serve'}, 6499),
+    false
+  )
+  assert.equal(
+    tts.chefSay(true, true, {key: 's1:serve:u3:2:0', text: 'Bakso hangat buat Budi!', kind: 'serve'}, 6500),
+    true
+  )
+  assert.deepEqual(duckEvents, [true, false, true])
+
+  // Jeda sesi (active=false) membatalkan ucapan sekaligus langsung mematikan ducking
+  tts.update(false, true)
+  assert.deepEqual(duckEvents, [true, false, true, false])
+
+  // Uji cooldown P3 (14 dtk sejak t=1000 -> sebelum 15000 ditolak, pada 15000 diterima)
+  assert.equal(
+    tts.chefSay(true, true, {key: 's1:idle:2', text: 'Mampir kak!', kind: 'idle'}, 14999),
+    false
+  )
+  assert.equal(
+    tts.chefSay(true, true, {key: 's1:idle:2', text: 'Mampir kak!', kind: 'idle'}, 15000),
+    true
+  )
+  tts.dispose()
+  assert.deepEqual(duckEvents, [true, false, true, false, true, false])
 })

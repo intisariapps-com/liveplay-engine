@@ -10,8 +10,10 @@ import {
   pickCallHint,
   pickIdleTip,
   resolveChefBubble,
+  resolveChefSpeech,
   resolveCookPill,
-  resolveSpotlight
+  resolveSpotlight,
+  type ChefSpeech
 } from '../apps/renderer/hud.ts'
 import type {Snapshot} from '../packages/client/index.ts'
 
@@ -295,6 +297,114 @@ test('S15.3 createHud merender .cook-pill & .chef-bubble dengan textContent aman
     // 4. dispose() mencopot semua elemen HUD
     hud.dispose()
     assert.equal(stage.children.length, 0)
+  } finally {
+    if (prevDoc === undefined) delete (globalThis as {document?: unknown}).document
+    else (globalThis as {document?: unknown}).document = prevDoc
+  }
+})
+
+test('S15.3 resolveChefSpeech & createHud menahan visual balon sajian 3 detik dan memicu onChefSpeech tanpa duplikasi', () => {
+  class FakeEl {
+    tagName: string
+    className = ''
+    textContent = ''
+    innerHTML = ''
+    children: FakeEl[] = []
+    parent: FakeEl | null = null
+    classList = {
+      toggle: (cls: string, force?: boolean) => {
+        const set = new Set(this.className.split(/\s+/).filter(Boolean))
+        const on = force ?? !set.has(cls)
+        if (on) set.add(cls)
+        else set.delete(cls)
+        this.className = [...set].join(' ')
+      }
+    }
+    constructor(tag: string) {
+      this.tagName = tag
+    }
+    append(...nodes: FakeEl[]) {
+      for (const n of nodes) {
+        n.remove()
+        n.parent = this
+        this.children.push(n)
+      }
+    }
+    replaceChildren(...nodes: FakeEl[]) {
+      for (const c of this.children) c.parent = null
+      this.children = []
+      this.append(...nodes)
+    }
+    remove() {
+      if (!this.parent) return
+      this.parent.children = this.parent.children.filter(c => c !== this)
+      this.parent = null
+    }
+    querySelector() {
+      return null
+    }
+  }
+
+  const spServe = resolveChefSpeech(
+    snap('running', [{source: 'simulator', id: 'u9', username: 'Raka', phase: 'RECEIVING', seat: 0, variant: 'spicy' as const}]),
+    true,
+    8
+  )
+  assert.ok(spServe)
+  assert.equal(spServe.kind, 'serve')
+  assert.equal(spServe.text, 'Bakso pedas buat Raka, monggo!')
+
+  const spIdle = resolveChefSpeech(snap('running', []), true, 7)
+  assert.ok(spIdle)
+  assert.equal(spIdle.kind, 'idle')
+
+  const prevDoc = (globalThis as {document?: unknown}).document
+  ;(globalThis as {document?: unknown}).document = {
+    createElement: (tag: string) => new FakeEl(tag)
+  }
+  try {
+    const stage = new FakeEl('div')
+    const speeches: ChefSpeech[] = []
+    const hud = createHud(stage as unknown as HTMLElement, sp => speeches.push(sp))
+
+    // t=8: Raka masuk RECEIVING -> balon tampil & callback onChefSpeech terpanggil 1x
+    const recSnap = snap('running', [
+      {source: 'simulator', id: 'u9', username: 'Raka', phase: 'RECEIVING', seat: 0, variant: 'spicy' as const}
+    ])
+    hud.update(recSnap, true, false, 8)
+    hud.update(recSnap, true, false, 8)
+    assert.equal(speeches.length, 1)
+    assert.equal(speeches[0].kind, 'serve')
+    assert.equal(stage.children.find(c => c.className === 'chef-bubble')?.textContent, 'Bakso pedas buat Raka, monggo!')
+
+    // t=9 & t=10: Raka sudah berjalan ke meja (WALK_TO_SEAT), meski detik 9..10 berada di slot idle 7..10,
+    // balon sajian WAJIB ditahan selama 3 detik (t=8, 9, 10) dan tidak diganti/memicu suara idle
+    const walkSnap = snap('running', [
+      {source: 'simulator', id: 'u9', username: 'Raka', phase: 'WALK_TO_SEAT', seat: 0, variant: 'spicy' as const}
+    ])
+    hud.update(walkSnap, true, false, 9)
+    assert.equal(stage.children.find(c => c.className === 'chef-bubble')?.textContent, 'Bakso pedas buat Raka, monggo!')
+    hud.tick(10)
+    assert.equal(stage.children.find(c => c.className === 'chef-bubble')?.textContent, 'Bakso pedas buat Raka, monggo!')
+    assert.equal(speeches.length, 1)
+
+    // t=11 (lewat 3 detik sejak t=8): hold berakhir dan di luar slot idle -> balon hilang bersih
+    hud.tick(11)
+    assert.equal(stage.children.some(c => c.className === 'chef-bubble'), false)
+
+    // Jika balon sajian baru muncul di t=12 lalu sesi dijeda di t=13 -> hold langsung dibersihkan
+    hud.update(
+      snap('running', [{source: 'simulator', id: 'u2', username: 'Siti', phase: 'RECEIVING', seat: 1}], {servedTotal: 1}),
+      true,
+      false,
+      12
+    )
+    assert.equal(speeches.length, 2)
+    assert.equal(stage.children.find(c => c.className === 'chef-bubble')?.textContent, 'Bakso hangat buat Siti, monggo!')
+    hud.update(snap('paused', []), true, false, 13)
+    assert.equal(stage.children.some(c => c.className === 'chef-bubble'), false)
+
+    hud.dispose()
   } finally {
     if (prevDoc === undefined) delete (globalThis as {document?: unknown}).document
     else (globalThis as {document?: unknown}).document = prevDoc

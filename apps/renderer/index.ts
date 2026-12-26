@@ -21,8 +21,11 @@ import './style.css'
 const stage=document.getElementById('root')!
 stage.innerHTML=`<div id="call">${callToAction}</div>`
 const sound=playback(stage)
-const tts=createTts(window.top!==window.self)
-const hud=createHud(stage)
+let ttsEnabled=false
+const tts=createTts(window.top!==window.self,undefined,speaking=>sound.setDucking(speaking))
+const hud=createHud(stage,speech=>{
+  tts.chefSay(running && online, ttsEnabled, speech)
+})
 const scene=new T.Scene()
 const view=new T.OrthographicCamera(-5.05,5.05,5.05*16/9,-5.05*16/9,.1,90)
 view.position.set(.9,11.2,28.05)
@@ -119,6 +122,7 @@ let sceneName:Scene='warung'
 function refresh(s:Snapshot){
   running=s.status==='running'
   const state=s.state
+  ttsEnabled=!!state?.tts
   const nextServed=state?.servedTotal??0
   const nextScoreTotal=(state?.scores??[]).reduce((a,x)=>a+x.points,0)
   if(session!==s.sessionId){
@@ -202,9 +206,10 @@ function refresh(s:Snapshot){
   raining=!!state?.effects.rain
   cheering=!!state?.effects.cheer
   giftFx.update(state?.effects)
-  sign.update(s, action?.phase==='inspect')
-  tts.update(running && online, !!state?.tts, state?.thanks, state?.reminder, !!state?.tables?.some(t=>t.spilled))
-  hud.update(s, online, action?.phase==='inspect', Math.floor(time))
+  const inspecting=action?.phase==='inspect'
+  sign.update(s, inspecting)
+  tts.update(running && online, ttsEnabled, state?.thanks, state?.reminder, !!state?.tables?.some(t=>t.spilled), inspecting)
+  hud.update(s, online, inspecting, Math.floor(time))
   sceneName=state?.ambience?.scene??'warung'
   const lampOn=!!state?.effects.lamp || weatherTarget(sceneName).nightLamp
   light.color.set(lampOn?0xffffcf:0xe78033)
@@ -214,6 +219,7 @@ function refresh(s:Snapshot){
 const stop=subscribe(refresh,active=>{
   online=active
   if(!active) {
+    ttsEnabled=false
     sound()
     tts.update(false,false)
   }

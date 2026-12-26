@@ -1,5 +1,5 @@
 import type {Snapshot} from '../../packages/client/index.ts'
-import {callToAction} from '../../games/warung-bakso/phrases.ts'
+import {CHEF_CALLS, callToAction} from '../../games/warung-bakso/phrases.ts'
 import {lampMilestone} from './stage-life.ts'
 
 const QUEUE_PHASES = new Set(['WAITING', 'SPAWN', 'WALK_TO_QUEUE', 'ORDERING', 'RECEIVING'])
@@ -65,13 +65,10 @@ const IDLE_TIPS: SpotlightCard[] = [
   {tone: 'tip', icon: '👑', title: 'Kejar Mahkota Emas', sub: 'Peringkat #1 dapat mahkota di atas kepala!'}
 ]
 
-const CHEF_CALLS = [
-  'Bakso hangat, pedas atau jumbo, monggo dipilih!',
-  'Kuah kaldu segar siap diracik, ketik BAKSO!',
-  'Mau mangkuk besar? Ketik BAKSO JUMBO di chat!'
-]
-
 export type CookPill = {stage: 'cooking' | 'ready'; badge: string; detail: string}
+export type ChefSpeech = {key: string; text: string; kind: 'serve' | 'idle'}
+
+const SERVE_BUBBLE_HOLD_SEC = 3
 
 function isNpcEntry(c: {npc?: boolean; source?: string}): boolean {
   return Boolean(c.npc) || c.source === 'npc'
@@ -96,26 +93,40 @@ export function resolveCookPill(snapshot: Snapshot, online: boolean): CookPill |
     : {stage: 'cooking', badge: 'Sedang diracik', detail: `${menu} buat ${who}`}
 }
 
-export function resolveChefBubble(snapshot: Snapshot, online: boolean, timeSec = -1): string | null {
+export function resolveChefSpeech(snapshot: Snapshot, online: boolean, timeSec = -1): ChefSpeech | null {
   if (!online || snapshot.status !== 'running') return null
   const list = snapshot.state?.customers ?? []
   const rec = list.find(c => c.phase === 'RECEIVING' && !isNpcEntry(c as {npc?: boolean; source?: string}))
   if (rec) {
     const who = clipName(rec.username, 14)
     const points = (snapshot.state?.scores ?? []).find(s => s.id === rec.id)?.points ?? 0
-    if (points >= 3) return `Siap ${who}, langganan balik lagi!`
+    const served = snapshot.state?.servedTotal ?? 0
     const variant = (rec as {variant?: string}).variant
     const menuLabel = variant === 'spicy' ? 'Bakso pedas' : variant === 'jumbo' ? 'Bakso jumbo' : 'Bakso hangat'
-    return `${menuLabel} buat ${who}, monggo!`
+    const text = points >= 3 ? `Siap ${who}, langganan balik lagi!` : `${menuLabel} buat ${who}, monggo!`
+    return {
+      key: `${snapshot.sessionId}:serve:${rec.id}:${served}:${points}`,
+      text,
+      kind: 'serve'
+    }
   }
   if (!list.some(c => c.phase === 'ORDERING' || c.phase === 'RECEIVING') && timeSec >= 0) {
     const sec = Math.floor(timeSec)
     const slot = sec % 18
     if (slot >= 7 && slot < 11) {
-      return CHEF_CALLS[Math.floor(sec / 18) % CHEF_CALLS.length]
+      const cycle = Math.floor(sec / 18)
+      return {
+        key: `${snapshot.sessionId}:idle:${cycle}`,
+        text: CHEF_CALLS[cycle % CHEF_CALLS.length],
+        kind: 'idle'
+      }
     }
   }
   return null
+}
+
+export function resolveChefBubble(snapshot: Snapshot, online: boolean, timeSec = -1): string | null {
+  return resolveChefSpeech(snapshot, online, timeSec)?.text ?? null
 }
 
 export function pickCallHint(timeSec: number, queueS08: boolean): string {
@@ -165,7 +176,7 @@ export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec
   return null
 }
 
-export function createHud(stage: HTMLElement) {
+export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech) => void) {
   const callEl = stage.querySelector<HTMLElement>('#call')
   const boards = document.createElement('div')
   boards.className = 'boards'
@@ -201,6 +212,8 @@ export function createHud(stage: HTMLElement) {
   let lastLampGoal = ''
   let lastCookPill = ''
   let lastChefBubble = ''
+  let lastSpokenKey = ''
+  let heldServe: {sessionId: string; key: string; text: string; expiresAtSec: number} | null = null
   let lastSnap: Snapshot | undefined
   let lastOnline = false
   let lastInspecting = false
@@ -286,7 +299,39 @@ export function createHud(stage: HTMLElement) {
       cookPillEl.replaceChildren(badge, detail)
     }
 
-    const bubble = resolveChefBubble(snapshot, online, online ? timeSec : -1)
+    if (!online || snapshot.status !== 'running') {
+      heldServe = null
+    } else if (heldServe && (heldServe.sessionId !== snapshot.sessionId || timeSec >= heldServe.expiresAtSec)) {
+      heldServe = null
+    }
+
+    const rawSpeech = resolveChefSpeech(snapshot, online, online ? timeSec : -1)
+    let activeSpeech: ChefSpeech | null = rawSpeech
+    if (rawSpeech?.kind === 'serve') {
+      if (!heldServe || heldServe.key !== rawSpeech.key) {
+        heldServe = {
+          sessionId: snapshot.sessionId,
+          key: rawSpeech.key,
+          text: rawSpeech.text,
+          expiresAtSec: Math.max(0, timeSec) + SERVE_BUBBLE_HOLD_SEC
+        }
+      }
+    } else if (heldServe) {
+      // Selama balon sajian masih ditahan 3 detik, jangan timpa visual/suara dengan ajakan idle
+      activeSpeech = null
+    }
+
+    if (activeSpeech && activeSpeech.key !== lastSpokenKey) {
+      lastSpokenKey = activeSpeech.key
+      onChefSpeech?.(activeSpeech)
+    }
+
+    const bubble = rawSpeech?.kind === 'serve'
+      ? rawSpeech.text
+      : heldServe
+        ? heldServe.text
+        : rawSpeech?.text ?? null
+
     if (!bubble) {
       if (chefBubbleEl) {
         chefBubbleEl.remove()

@@ -82,24 +82,24 @@ flowchart TD
 ## 4. TODO / Checklist Detail Bertingkat
 
 ### Fase 1: Pembaruan Spesifikasi SRS
-- [ ] Perbarui bagian `S06` dan `S15.3` / `S15.7` pada `docs/SRS-ANIMASI-HIDUP.md` serta `docs/SRS.md`.
-- [ ] Commit otomatis pembaruan SRS sebelum menyentuh kode runtime.
+- [x] Perbarui bagian `S06` dan `S15.3` / `S15.7` pada `docs/SRS-ANIMASI-HIDUP.md` serta `docs/SRS.md`.
+- [x] Commit otomatis pembaruan SRS sebelum menyentuh kode runtime.
 
 ### Fase 2: TDD Pre-Flight (Penulisan Tes Gagal / *RED*)
-- [ ] Tambahkan unit test baru di `tests/tts.test.ts` (`normalizeSpeechText`, `chefSay` untuk `idle` & `serve`, `inspecting`, `onSpeakingChange` ducking, dan `synth.resume()`).
-- [ ] Tambahkan unit test baru di `tests/hud.test.ts` (*hold* visual 3 detik balon sajian `.chef-bubble` & callback `onChefSpeech`).
-- [ ] Jalankan `node --test tests/tts.test.ts tests/hud.test.ts` dan amati kegagalan awal (*RED*).
+- [x] Tambahkan unit test baru di `tests/tts.test.ts` (`normalizeSpeechText`, `chefSay` untuk `idle` & `serve`, `inspecting`, `onSpeakingChange` ducking, dan `synth.resume()`).
+- [x] Tambahkan unit test baru di `tests/hud.test.ts` (*hold* visual 3 detik balon sajian `.chef-bubble` & callback `onChefSpeech`).
+- [x] Jalankan `node --test tests/tts.test.ts tests/hud.test.ts` dan amati kegagalan awal (*RED*).
 
 ### Fase 3: Modifikasi Kode Runtime (*GREEN*)
-- [ ] Perbarui `games/warung-bakso/phrases.ts` (`CHEF_CALLS` 6 variasi & `formatInspect`).
-- [ ] Perbarui `apps/renderer/tts.ts` (`normalizeSpeechText`, `ChefSpeech`, `chefSay`, `inspecting`, `synth.resume()`, `onSpeakingChange`).
-- [ ] Perbarui `apps/renderer/hud.ts` (`resolveChefSpeech`, *hold* visual 3 detik, callback `onChefSpeech`).
-- [ ] Perbarui `apps/renderer/index.ts` (integrasi `onSpeakingChange -> sound.setDucking`, `inspecting`, dan `onChefSpeech -> tts.chefSay`).
+- [x] Perbarui `games/warung-bakso/phrases.ts` (`CHEF_CALLS` 6 variasi & `formatInspect`).
+- [x] Perbarui `apps/renderer/tts.ts` (`normalizeSpeechText`, `ChefSpeech`, `chefSay`, `inspecting`, `synth.resume()`, `onSpeakingChange`).
+- [x] Perbarui `apps/renderer/hud.ts` (`resolveChefSpeech`, *hold* visual 3 detik, callback `onChefSpeech`).
+- [x] Perbarui `apps/renderer/index.ts` (integrasi `onSpeakingChange -> sound.setDucking`, `inspecting`, dan `onChefSpeech -> tts.chefSay`).
 
 ### Fase 4: Validasi, Build & Pengujian E2E
-- [ ] Jalankan `node --test tests/tts.test.ts tests/hud.test.ts` hingga 100% lulus (*GREEN*).
-- [ ] Jalankan `corepack pnpm check`, `corepack pnpm test`, `corepack pnpm build`, dan `node scripts/browser.mjs`.
+- [x] Jalankan `node --test tests/tts.test.ts tests/hud.test.ts` hingga 100% lulus (*GREEN*).
+- [x] Jalankan `corepack pnpm check`, `corepack pnpm test`, `corepack pnpm build`, dan `node scripts/browser.mjs`.
 
 ### Fase 5: Sinkronisasi Dokumentasi Status, Commit & Push
-- [ ] Perbarui `docs/STATUS.md` dan periksa `git diff --check`.
-- [ ] Commit perubahan, push ke `origin/main`, dan verifikasi `git rev-parse HEAD` cocok dengan `git ls-remote origin refs/heads/main`.
+- [x] Perbarui `docs/STATUS.md` dan periksa `git diff --check`.
+- [x] Commit perubahan, push ke `origin/main`, dan verifikasi `git rev-parse HEAD` cocok dengan `git ls-remote origin refs/heads/main`.
