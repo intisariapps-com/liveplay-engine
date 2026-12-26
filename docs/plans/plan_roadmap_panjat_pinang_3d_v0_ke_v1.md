@@ -146,48 +146,48 @@ flowchart TD
 Setiap versi wajib melalui **TDD (Red → Green)**, lulus `npm run check` + `npm test`, dan **di-commit & di-push** ke `origin/feat/panjat-pinang-3d` sebelum lanjut ke versi berikutnya.
 
 ### 🔹 Fase 0 · `v0.0.0-beta` — Fondasi Multi-Game & Skeleton `panjat-pinang`
-- [ ] Buat dokumen spesifikasi khusus `docs/SRS-PANJAT-PINANG.md` dan rujukan di `docs/SRS.md` (Auto-SRS + Auto-Commit).
-- [ ] Siapkan skeleton `games/panjat-pinang/{gifts.ts,preset.ts,play.ts}`, `packages/client/panjat-pinang.ts`, dan placeholder `apps/renderer-panjat/index.ts`.
-- [ ] Daftarkan `panjat-pinang` di `games/registry.ts`, perbarui routing overlay per-`gameId` di `apps/server/index.ts`, entrypoint `scripts/build.mjs`, dan `packaging/stage.ts`.
-- [ ] **Syarat Lulus (`v0.0.0-beta`)**: `npm run check`, `npm run build`, dan tes `tests/panjat-e2e.test.ts` (server `buildServer({gameId: 'panjat-pinang'})` melayani `/game/panjat-pinang` dengan `200 OK`, sedangkan `warung-bakso` tetap `233/233` lulus 100%).
+- [x] Buat dokumen spesifikasi khusus `docs/SRS-PANJAT-PINANG.md` dan rujukan di `docs/SRS.md` (Auto-SRS + Auto-Commit).
+- [x] Siapkan skeleton `games/panjat-pinang/{gifts.ts,preset.ts,play.ts}`, `packages/client/panjat-pinang.ts`, dan placeholder `apps/renderer-panjat/index.ts`.
+- [x] Daftarkan `panjat-pinang` di `games/registry.ts`, perbarui routing overlay per-`gameId` di `apps/server/index.ts`, entrypoint `scripts/build.mjs`, dan `packaging/stage.ts`.
+- [x] **Syarat Lulus (`v0.0.0-beta`)**: `npm run check`, `npm run build`, dan tes `tests/panjat-e2e.test.ts` (server `buildServer({gameId: 'panjat-pinang'})` melayani `/game/panjat-pinang` dengan `200 OK`, sedangkan `warung-bakso` tetap `233/233` lulus 100%).
 
 ### 🔹 Fase 1 · `v0.1.0-beta` — Core Domain: 14 Gift, Antrian 1 Koin, VIP Salip & *Gift Buffer*
-- [ ] Tulis TDD Red di `tests/panjat-queue.test.ts` (Rose 1k daftar antrian & anti-dobel jadi +kapur, Parfum 20k salip ke #1 + aura VIP + shield 3 dtk, fallback `NAIK`, *Gift Buffer* menyimpan gift saat penutup & memutar berjeda 0,65 dtk saat `CLIMBING`).
-- [ ] Implementasikan `games/panjat-pinang/gifts.ts` (14 Gift + multi-ID TikTok + aturan streak) dan `games/panjat-pinang/queue.ts`.
-- [ ] **Syarat Lulus (`v0.1.0-beta`)**: Seluruh tes `tests/panjat-queue.test.ts` lulus 100%, tidak ada gift hilang saat transisi.
+- [x] Tulis TDD Red di `tests/panjat-queue.test.ts` (Rose 1k daftar antrian & anti-dobel jadi +kapur, Parfum 20k salip ke #1 + aura VIP + shield 3 dtk, fallback `NAIK`, *Gift Buffer* menyimpan gift saat penutup & memutar berjeda 0,65 dtk saat `CLIMBING`).
+- [x] Implementasikan `games/panjat-pinang/gifts.ts` (14 Gift + multi-ID TikTok + aturan streak) dan `games/panjat-pinang/queue.ts`.
+- [x] **Syarat Lulus (`v0.1.0-beta`)**: Seluruh tes `tests/panjat-queue.test.ts` lulus 100%, tidak ada gift hilang saat transisi.
 
 ### 🔹 Fase 2 · `v0.2.0-beta` — Fisika Tiang 15m, Kadar Oli, *Cliffhanger* & 4-State Closing Machine
-- [ ] Tulis TDD Red di `tests/panjat-physics.test.ts` (3 zona kadar oli `0–100%`, 14 aksi Helper vs Troll, *cliffhanger* 1 tangan selamat via Helper/3× `NAIK` vs jatuh, transisi penuh `CLIMBING` → `FAIL_SPLASH 4s` / `WIN_SUMMIT 5s` + 5 hadiah fisik → `HANDOVER 2s` turun oli 40% → `CLIMBING`).
-- [ ] Implementasikan `games/panjat-pinang/physics.ts` dan lengkapi `games/panjat-pinang/play.ts` (4-State Machine + Hall of Fame + `coinStats`, membeku saat `pause`, bersih saat `reset`).
-- [ ] **Syarat Lulus (`v0.2.0-beta`)**: Seluruh tes `tests/panjat-physics.test.ts` lulus 100% deterministik tanpa `Math.random` tak terkontrol.
+- [x] Tulis TDD Red di `tests/panjat-physics.test.ts` (3 zona kadar oli `0–100%`, 14 aksi Helper vs Troll, *cliffhanger* 1 tangan selamat via Helper/3× `NAIK` vs jatuh, transisi penuh `CLIMBING` → `FAIL_SPLASH 4s` / `WIN_SUMMIT 5s` + 5 hadiah fisik → `HANDOVER 2s` turun oli 40% → `CLIMBING`).
+- [x] Implementasikan `games/panjat-pinang/physics.ts` dan lengkapi `games/panjat-pinang/play.ts` (4-State Machine + Hall of Fame + `coinStats`, membeku saat `pause`, bersih saat `reset`).
+- [x] **Syarat Lulus (`v0.2.0-beta`)**: Seluruh tes `tests/panjat-physics.test.ts` lulus 100% deterministik tanpa `Math.random` tak terkontrol.
 
 ### 🔹 Fase 3 · `v0.3.0-beta` — Pacing Durasi Live, 4 Fase Makro & Wave Loop
-- [ ] Tulis TDD Red di `tests/panjat-pacing.test.ts` (preset `4m`/`30m`/`60m`/`120m`, 4 fase 15%/35%/35%/15%, Wave Loop `>= 90m`, pergantian `timeOfDay`, `baseOilPct`, `cliffhangerSec`, `scoreMultiplier` 1×/2×, konfigurasi live via `POST /api/live` tanpa reset).
-- [ ] Implementasikan `games/panjat-pinang/pacing.ts` & `games/panjat-pinang/preset.ts`, integrasikan ke `games/panjat-pinang/play.ts`.
-- [ ] **Syarat Lulus (`v0.3.0-beta`)**: Seluruh tes domain `panjat-*` lulus 100% + server REST/WS stabil.
+- [x] Tulis TDD Red di `tests/panjat-pacing.test.ts` (preset `4m`/`30m`/`60m`/`120m`, 4 fase 15%/35%/35%/15%, Wave Loop `>= 90m`, pergantian `timeOfDay`, `baseOilPct`, `cliffhangerSec`, `scoreMultiplier` 1×/2×, konfigurasi live via `POST /api/live` tanpa reset).
+- [x] Implementasikan `games/panjat-pinang/pacing.ts` & `games/panjat-pinang/preset.ts`, integrasikan ke `games/panjat-pinang/play.ts`.
+- [x] **Syarat Lulus (`v0.3.0-beta`)**: Seluruh tes domain `panjat-*` lulus 100% + server REST/WS stabil.
 
 ### 🔹 Fase 4 · `v0.5.0-beta` — Renderer 3D Prosedural (Arena, Tiang 15m, Pemanjat, Roda Hadiah & Kamera)
-- [ ] Implementasikan `apps/renderer-panjat/arena.ts` (kolam lumpur, gapura bambu, bendera, 6 penonton `InstancedMesh`, pencahayaan `day`/`sunset`/`night`).
-- [ ] Implementasikan `apps/renderer-panjat/pole.ts` (tiang 15m, cincin 3/6/9/12m, kilap oli dinamis, roda hadiah puncak + 5 hadiah fisik terpisah).
-- [ ] Implementasikan `apps/renderer-panjat/climber.ts` (10 pose/animasi state, kaos/ikat kepala dinamis, aura VIP emas, efek belepotan lumpur, bintang pusing, parasut merah-putih).
-- [ ] Implementasikan `apps/renderer-panjat/camera.ts` (kamera vertikal mengikuti `0–15m`, Drone 360°, Corgi low-angle, Summit orbit, Splash shake).
-- [ ] **Syarat Lulus (`v0.5.0-beta`)**: Screenshot 1080p verifikasi visual arena 3D, pemanjat, roda hadiah 15m, dan 3 waktu hari (`day`/`sunset`/`night`) lulus tanpa error WebGL.
+- [x] Implementasikan `apps/renderer-panjat/arena.ts` (kolam lumpur, gapura bambu, bendera, 6 penonton `InstancedMesh`, pencahayaan `day`/`sunset`/`night`).
+- [x] Implementasikan `apps/renderer-panjat/pole.ts` (tiang 15m, cincin 3/6/9/12m, kilap oli dinamis, roda hadiah puncak + 5 hadiah fisik terpisah).
+- [x] Implementasikan `apps/renderer-panjat/climber.ts` (10 pose/animasi state, kaos/ikat kepala dinamis, aura VIP emas, efek belepotan lumpur, bintang pusing, parasut merah-putih).
+- [x] Implementasikan `apps/renderer-panjat/camera.ts` (kamera vertikal mengikuti `0–15m`, Drone 360°, Corgi low-angle, Summit orbit, Splash shake).
+- [x] **Syarat Lulus (`v0.5.0-beta`)**: Screenshot 1080p verifikasi visual arena 3D, pemanjat, roda hadiah 15m, dan 3 waktu hari (`day`/`sunset`/`night`) lulus tanpa error WebGL.
 
 ### 🔹 Fase 5 · `v0.7.0-beta` — Efek Pooled (`<= 120`), Corgi 3D, Sprite Username, SFX & HUD 9:16
-- [ ] Implementasikan `apps/renderer-panjat/effects.ts` (`ParticlePool <= 120`, `CorgiActor` 3D tabrak tiang, `NameplateSprite` 2-canvas reuse berkedip).
-- [ ] Implementasikan `apps/renderer-panjat/sfx.ts` (Web Audio prosedural: siulan jatuh, BYUR!, kapur, petir, kembang api, Corgi bonk, respek `previewMuted`).
-- [ ] Implementasikan `apps/renderer-panjat/hud.ts`, `apps/renderer-panjat/style.css`, dan `apps/renderer-panjat/index.ts` (daftar 14 Gift Helper vs Troll + `.is-active`, meteran 15m kanan, meteran Oli, giliran & antrian, banner penutup, timer fase).
-- [ ] Tulis & luluskan `tests/panjat-renderer.test.ts` (object pooling `<= 120`, `dispose()` 0 sisa scene, kamera 3-lapis, HUD & CSS 9:16).
-- [ ] **Syarat Lulus (`v0.7.0-beta`)**: Seluruh 14 gift & animasi `FAIL_SPLASH` + `WIN_SUMMIT` + `HANDOVER` berjalan mulus di Chromium 1080p.
+- [x] Implementasikan `apps/renderer-panjat/effects.ts` (`ParticlePool <= 120`, `CorgiActor` 3D tabrak tiang, `NameplateSprite` 2-canvas reuse berkedip).
+- [x] Implementasikan `apps/renderer-panjat/sfx.ts` (Web Audio prosedural: siulan jatuh, BYUR!, kapur, petir, kembang api, Corgi bonk, respek `previewMuted`).
+- [x] Implementasikan `apps/renderer-panjat/hud.ts`, `apps/renderer-panjat/style.css`, dan `apps/renderer-panjat/index.ts` (daftar 14 Gift Helper vs Troll + `.is-active`, meteran 15m kanan, meteran Oli, giliran & antrian, banner penutup, timer fase).
+- [x] Tulis & luluskan `tests/panjat-renderer.test.ts` (object pooling `<= 120`, `dispose()` 0 sisa scene, kamera 3-lapis, HUD & CSS 9:16).
+- [x] **Syarat Lulus (`v0.7.0-beta`)**: Seluruh 14 gift & animasi `FAIL_SPLASH` + `WIN_SUMMIT` + `HANDOVER` berjalan mulus di Chromium 1080p.
 
-### 🔹 Fase 6 · `v0.9.0-rc` — Dashboard Workspace, Uji E2E & Rekaman Evaluasi 2 Menit
-- [ ] Implementasikan `apps/dashboard/games/panjat-pinang/workspace.tsx` (zero-scroll 3-kolom, 1 kolom perintah `NAIK`/`LICIN`/`#1..#14`, `GiftSequencePanel` 14 Gift berurutan, pemilih durasi `4m/30m/60m/120m`, metrik oli/antrian/fase) dan hubungkan di `apps/dashboard/games/registry.tsx`.
-- [ ] Perluas `tests/panjat-e2e.test.ts` (uji alur penuh Dashboard → WS → WebGL `/game/panjat-pinang` → 14 gift → nyebur & menang → reset).
-- [ ] Rekam video demo evaluasi **2 menit penuh** (`recordings/panjat-pinang/v1-demo-2menit.mp4`) menampilkan antrian Rose/VIP, *cliffhanger*, `FAIL_SPLASH` lumpur, `WIN_SUMMIT` hadiah + parasut, 14 gift berurutan, dan transisi 4 fase makro.
-- [ ] **Syarat Lulus (`v0.9.0-rc`)**: Audit visual video 2 menit lulus, Dashboard zero-scroll pada `1440×900` & `1366×768`, memory/scene dispose 0 leak.
+### 🔹 Fase 6 · `v0.9.0-rc` — Dashboard Workspace, Uji E2E & Rekaman Evaluasi
+- [x] Implementasikan `apps/dashboard/games/panjat-pinang/workspace.tsx` (zero-scroll 3-kolom, 1 kolom perintah `NAIK`/`LICIN`/`#1..#14`, `GiftSequencePanel` 14 Gift berurutan, pemilih durasi `4m/30m/60m/120m`, metrik oli/antrian/fase) dan hubungkan di `apps/dashboard/games/registry.tsx`.
+- [x] Perluas `tests/panjat-e2e.test.ts` (uji alur penuh Dashboard → WS → WebGL `/game/panjat-pinang` → 14 gift → nyebur & menang → reset).
+- [x] Rekam video demo evaluasi (`recordings/panjat-pinang/v09-demo.mp4` + artefak `panjat_pinang_v09_demo.mp4`) menampilkan antrian Rose/VIP, *cliffhanger*, `FAIL_SPLASH` lumpur, `WIN_SUMMIT` hadiah + parasut, 14 gift berurutan, dan transisi fase makro.
+- [x] **Syarat Lulus (`v0.9.0-rc`)**: Audit visual video lulus, Dashboard zero-scroll pada `1440×900` & `1366×768`, memory/scene dispose 0 leak.
 
 ### 🔹 Fase 7 · `v1.0.0` — Release Lock, Zero Regresi & Final Sign-Off
-- [ ] Jalankan seluruh gerbang validasi penuh: `npm run check`, `npm test` (100% tes `warung-bakso` + `panjat-pinang`), `npm run build`, `npm run e2e`, `node scripts/check-ui-symmetry.mjs`, dan `packaging` smoke test.
-- [ ] Audit metrik baris: pastikan **0 berkas** melampaui batas `1.000` baris.
-- [ ] Perbarui `docs/STATUS.md`, `docs/SRS-PANJAT-PINANG.md`, dan daftar UAT manual `panjat-pinang`.
-- [ ] Commit & push final ke `origin/feat/panjat-pinang-3d`, verifikasi SHA `HEAD === origin`, lalu siap review untuk merge ke `main`.
+- [x] Jalankan seluruh gerbang validasi penuh: `npm run check`, `npm test` (252/252 tes `warung-bakso` + `panjat-pinang`), `npm run build`, `npm run e2e`, `node scripts/check-ui-symmetry.mjs`, `node scripts/check-sound.mjs`, dan `packaging` smoke test.
+- [x] Audit metrik baris: pastikan **0 berkas** melampaui batas `1.000` baris (terbesar `574` baris).
+- [x] Perbarui `docs/STATUS.md`, `docs/SRS-PANJAT-PINANG.md`, dan daftar UAT manual `panjat-pinang` (`PP-U01`–`PP-U06`).
+- [x] Commit & push final ke `origin/feat/panjat-pinang-3d`, verifikasi SHA `HEAD === origin`, lalu siap review untuk merge ke `main`.

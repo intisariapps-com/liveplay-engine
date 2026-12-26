@@ -33,4 +33,15 @@ Dokumen spesifikasi teknis resmi untuk game kedua di **LivePlay Engine** (`gameI
 - `v0.5.0-beta`: Renderer 3D Prosedural (arena, tiang, pemanjat, roda hadiah, kamera).
 - `v0.7.0-beta`: `ParticlePool <= 120`, Corgi 3D, Sprite Username, SFX & HUD 9:16.
 - `v0.9.0-rc`: Dashboard Workspace, E2E Playwright & rekaman evaluasi 2 menit.
-- `v1.0.0`: Release Lock, zero regresi `warung-bakso`, packaging portable & sign-off.
+- `v1.0.0` (**RELEASE LOCK · TERVERIFIKASI LOKAL**): Zero regresi `warung-bakso` (`252/252` `npm test`, `npm run e2e`, `check-ui-symmetry.mjs`, `check-sound.mjs`), packaging portable, audit `< 1.000` baris (`0` pelanggaran), serta Dashboard zero-scroll `1440×900` & `1366×768`.
+
+---
+
+## 4. Daftar Uji Manual UAT (`PP-U01` – `PP-U06`)
+Untuk dijalankan pemilik saat kandidat rilis dicoba pada OBS / TikTok LIVE Studio + TikFinity Desktop:
+- **PP-U01 (Jalankan Game 2)**: `npm start -- panjat-pinang open` membuka Dashboard dengan tab `🎋 Panjat Pinang 3D` aktif dan pratinjau `/game/panjat-pinang` (`9:16`) tanpa mengganggu data SQLite `warung-bakso`.
+- **PP-U02 (Antrian Rose & Salip VIP Parfum)**: Kirim `🌹 Rose` (`1` koin) mendaftar antrian reguler (kirim ulang menambah kapur `+10%`); kirim `🧴 Parfum` (`20` koin) langsung menyalip ke `#1` dengan aura emas + *shield* `3 dtk`.
+- **PP-U03 (Komentar Gratis `NAIK` / `LICIN`)**: Penonton mengetik `NAIK` membantu dorong/masuk fallback antrian saat kosong; `LICIN` menambah kadar oli & menggeser turun.
+- **PP-U04 (14 Gift & Anti-Collision Buffer)**: Klik `▶ Auto 1→14` di Dashboard memastikan seluruh 14 chip `.is-active` menyala, Corgi 3D menghantam tiang, dan gift saat `FAIL_SPLASH`/`WIN_SUMMIT` ditampung di `GiftBuffer` lalu keluar berjeda `0,65 dtk`.
+- **PP-U05 (4-State Closing & Hall of Fame)**: Verifikasi `FAIL_SPLASH` (`4 dtk` lumpur + 3 bintang pusing), `WIN_SUMMIT` (`5 dtk` kembang api + ambil 1 dari 5 hadiah + parasut merah-putih + masuk Hall of Fame), dan `HANDOVER` (`2 dtk` oli turun `40%`).
+- **PP-U06 (Stabilitas LIVE 60–120 Menit)**: Uji koneksi TikFinity Desktop + OBS Browser Source `1080×1920` pada preset `60m`/`120m` (Wave Loop), verifikasi transisi `day` → `sunset` → `night` serta RAM/FPS tetap stabil.

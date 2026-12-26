@@ -851,3 +851,23 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - `node --test tests/dashboard-multigame.test.ts`: **7/7** lulus (`325ms`, zero regresi Warung Bakso)
   - Verifikasi visual Playwright: Dashboard `1440×900` zero-scroll (`scrollHeight = 900`, `14` tombol gift, `0` error) dan video evaluasi 9:16 berdurasi `57,6 detik` (`27` event diterima, `0` error WebGL/console) yang menampilkan antrian `Rose` + VIP Salip `Parfum`, efek 14 Gift `.is-active`, `Corgi` 3D bonk tiang, `FAIL_SPLASH` + `GiftBuffer`, `HANDOVER`, transisi siang → senja (`Fase 2 · Perang Kubu`), hingga `WIN_SUMMIT` `15.0m` + Hall of Fame.
 - Satu langkah berikutnya: kerjakan **Fase 7 (`v1.0.0` Release Lock & Full Regression)** — jalankan regresi penuh (`npm test`, `npm run e2e`, `check-ui-symmetry.mjs`), audit batas `< 1.000` baris & kebocoran memori, lalu kunci rilis `v1.0.0` Panjat Pinang 3D.
+
+
+## 27 Desember 2026 · Panjat Pinang 3D (`panjat-pinang`) — Fase 7 `v1.0.0` (Release Lock & Regresi Penuh)
+
+- Branch: `feat/panjat-pinang-3d`
+- Selesai:
+  - **Release Lock `v1.0.0`** seluruh cakupan [SRS-PANJAT-PINANG.md](SRS-PANJAT-PINANG.md) (Fase 0 `v0.0.0-beta` hingga Fase 7 `v1.0.0`) selesai terintegrasi dan terisolasi penuh dari `warung-bakso` tanpa menambah dependensi eksternal maupun aset `.glb` (100% Three.js prosedural + Web Audio prosedural + `ParticlePool <= 120` + 2-canvas reuse `NameplateSprite`).
+  - Memperbarui [SRS-PANJAT-PINANG.md](SRS-PANJAT-PINANG.md) dengan status `v1.0.0` Release Lock & daftar UAT manual `PP-U01`–`PP-U06`, serta menandai seluruh checklist selesai pada [plan_roadmap_panjat_pinang_3d_v0_ke_v1.md](plans/plan_roadmap_panjat_pinang_3d_v0_ke_v1.md).
+- Bukti regresi penuh lokal Windows x64 Node 24 (`feat/panjat-pinang-3d`):
+  - `npm run check` (`tsc --noEmit`): **Lulus (`0` error)**
+  - `npm run build`: **Lulus** (`dist/dashboard.*`, `dist/game.*`, `dist/game-panjat-pinang.*`)
+  - `npm test`: **252/252 lulus (`0` gagal, `2,48 dtk`)** — mencakup seluruh tes `warung-bakso`, `panjat-pinang`, `core`, `dashboard-multigame`, dan `packaging`
+  - `npm run e2e` (`node scripts/browser.mjs`): **Lulus** (zero regresi alur penuh `warung-bakso`)
+  - `node scripts/check-ui-symmetry.mjs`: **Lulus** (`270px` & `1080px` idle/gift/serving/busy/paused + 13 gift)
+  - `node scripts/check-sound.mjs`: **Lulus** (pause, resume, mute, silent preview & opt-in)
+  - Audit Dashboard zero-scroll Panjat Pinang: **`1440×900`** (`scrollH=900`, `14` tombol gift, `0` error) & **`1366×768`** (`scrollH=768`, `14` tombol gift, `0` error)
+  - Audit batas `1.000` baris kode: **0 berkas melampaui batas** (berkas terbesar seluruh repo `apps/dashboard/index.tsx` `574` baris; berkas terbesar Panjat Pinang `games/panjat-pinang/play.ts` `385` baris & `apps/renderer-panjat/effects.ts` `305` baris).
+- Keterbatasan & satu langkah berikutnya:
+  - Keterbatasan: uji LIVE nyata dengan TikFinity Desktop & TikTok LIVE Studio (OBS `1080×1920`) serta sesi ketahanan `60–120` menit belum dijalankan di perangkat produksi.
+  - Langkah berikutnya: tinjau kandidat rilis pada branch `feat/panjat-pinang-3d` (jalankan `npm start -- panjat-pinang open`), jalankan daftar UAT manual `PP-U01`–`PP-U06` di [SRS-PANJAT-PINANG.md](SRS-PANJAT-PINANG.md), lalu lakukan merge ke `main` apabila dinyatakan lulus oleh pemilik.
