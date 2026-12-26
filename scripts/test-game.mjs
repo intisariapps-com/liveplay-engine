@@ -7,6 +7,7 @@ const CORE_FILES = new Set([
   'contract.test.ts',
   'core.test.ts',
   'display.test.ts',
+  'game-switcher.test.ts',
   'health.test.ts',
   'local.test.ts',
   'monitor.test.ts',

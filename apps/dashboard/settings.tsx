@@ -103,7 +103,26 @@ export function useOperator(request:Request, enabled:boolean){
       return 'Gagal menghubungi server lokal.'
     }
   }
-  return {operator,issue,saving,apply,applyLive,controlTunnel} as const
+  async function switchGame(gameId: string, force = false): Promise<'accepted' | 'busy' | 'failed'> {
+    save(true)
+    try {
+      const response = await request('game/switch', {gameId, force})
+      if (response.status === 409) return 'busy'
+      if (!response.ok) return 'failed'
+      const opRes = await request('operator', {})
+      if (opRes.ok) {
+        const nextOp = await opRes.json()
+        set(nextOp)
+        error('')
+      }
+      return 'accepted'
+    } catch {
+      return 'failed'
+    } finally {
+      save(false)
+    }
+  }
+  return {operator,issue,saving,apply,applyLive,controlTunnel,switchGame} as const
 }
 
 export function TunnelPanel({

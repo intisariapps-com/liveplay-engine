@@ -67,27 +67,48 @@ export function buildServer({
   liveStudioGraceMs = 5000
 }: ServerOptions) {
   if (!token.trim()) throw new Error('Operator token required')
-  const entry = registry.getGame(gameId)
-  if (!entry) throw new Error('Unknown gameId: ' + gameId)
-  const presetKey = entry.gameId + '/v1'
-  const audioKey = entry.gameId + '/audio-v1'
+  const initialEntry = registry.getGame(gameId)
+  if (!initialEntry) throw new Error('Unknown gameId: ' + gameId)
+  const bundleNameFor = (id: string) => id === DEFAULT_GAME_ID ? 'game' : `game-${id}`
   const app = Fastify({bodyLimit:8192})
   // Store only operator configuration. Viewer identifiers stay in memory.
   const db=new DatabaseSync(database)
   db.exec('CREATE TABLE IF NOT EXISTS presets(game TEXT PRIMARY KEY, config TEXT NOT NULL)')
-  const row=db.prepare('SELECT config FROM presets WHERE game=?').get(presetKey)
-  const config:unknown=row ? JSON.parse(String(row.config)) : entry.defaultPreset
-  let preset=entry.isPreset(config)?config:entry.defaultPreset
-  const stored=db.prepare('SELECT config FROM presets WHERE game=?').get(audioKey)
-  const audio:unknown=stored?JSON.parse(String(stored.config)):defaultMix
-  let mix=validMix(audio)?audio:defaultMix
   const log=report ? monitor(report) : undefined
-  const chatEval=createChatEvaluator({gameId:entry.gameId,logsDir,enabled:evalChat})
   app.decorate('printStatus',()=>log?.status())
-  app.decorate('chatEval',chatEval)
   let reason:string|undefined
   let mode:'simulator'|'tikfinity'=initialMode
-  const game=createSession({gameId:entry.gameId,create:()=>entry.create(preset,value=>{reason=value},mix,mode)})
+  let evalChatEnabled = evalChat
+
+  let entry = initialEntry
+  let presetKey = entry.gameId + '/v1'
+  let audioKey = entry.gameId + '/audio-v1'
+  let gameBundle = bundleNameFor(entry.gameId)
+  let preset: unknown = entry.defaultPreset
+  let mix: Mix = defaultMix
+  let chatEval = createChatEvaluator({gameId:entry.gameId,logsDir,enabled:evalChatEnabled})
+  let game!: ReturnType<typeof createSession>
+
+  function loadActiveGame(target: NonNullable<ReturnType<GameRegistry['getGame']>>) {
+    entry = target
+    presetKey = entry.gameId + '/v1'
+    audioKey = entry.gameId + '/audio-v1'
+    gameBundle = bundleNameFor(entry.gameId)
+    const row=db.prepare('SELECT config FROM presets WHERE game=?').get(presetKey)
+    const config:unknown=row ? JSON.parse(String(row.config)) : entry.defaultPreset
+    preset=entry.isPreset(config)?config:entry.defaultPreset
+    const stored=db.prepare('SELECT config FROM presets WHERE game=?').get(audioKey)
+    const audio:unknown=stored?JSON.parse(String(stored.config)):defaultMix
+    mix=validMix(audio)?audio:defaultMix
+    chatEval=createChatEvaluator({gameId:entry.gameId,logsDir,enabled:evalChatEnabled})
+    game=createSession({gameId:entry.gameId,create:()=>entry.create(preset,value=>{reason=value},mix,mode)})
+  }
+  loadActiveGame(initialEntry)
+  app.decorate('chatEval',{
+    record:(input: Parameters<typeof chatEval.record>[0]) => chatEval.record(input),
+    insights:() => chatEval.insights(),
+    setLogging:(enabled: boolean) => { evalChatEnabled = enabled; chatEval.setLogging(enabled) }
+  })
   if (autoStart) game.start()
   function dispatch(event:unknown,id:string){
     reason=undefined
@@ -119,14 +140,21 @@ export function buildServer({
   let nextAccessHint=0
   let accessReported=false
 
-  const gameBundle = entry.gameId === DEFAULT_GAME_ID ? 'game' : `game-${entry.gameId}`
-  const overlayPaths=new Set(['/game','/game/'+entry.gameId,'/'+gameBundle+'.js','/'+gameBundle+'.css','/game.js','/game.css','/warung.mp3','/angin.mp3','/hujan.mp3','/ws'])
+  const registeredBundles = new Set<string>(['game'])
+  const overlayPaths=new Set(['/game','/game.js','/game.css','/warung.mp3','/angin.mp3','/hujan.mp3','/ws'])
+  for (const g of registry.listGames()) {
+    const b = bundleNameFor(g.gameId)
+    registeredBundles.add(b)
+    overlayPaths.add('/game/' + g.gameId)
+    overlayPaths.add('/' + b + '.js')
+    overlayPaths.add('/' + b + '.css')
+  }
   const isTtsClipPath=(p:string)=>/^\/tts\/[a-f0-9-]{36}\.mp3$/i.test(p)
   app.addHook('onRequest',async (req, reply) => {
     const {origin, host, authorization} = req.headers
     const port = req.raw.socket.localPort
     const path = req.url.split('?')[0]
-    if((path==='/api/recording' || path==='/api/live-studio/stop') && req.headers['x-forwarded-proto']){
+    if((path==='/api/recording' || path==='/api/live-studio/stop' || path==='/api/game/switch') && req.headers['x-forwarded-proto']){
       return reply.code(403).send({result:'forbidden'})
     }
     const localHost = host === '127.0.0.1:'+port || host === 'localhost:'+port
@@ -214,11 +242,9 @@ export function buildServer({
   app.get('/dashboard.js',async (_req,reply)=>reply.sendFile('dashboard.js'))
   app.get('/dashboard.css',async (_req,reply)=>reply.sendFile('dashboard.css'))
   app.get('/game',async (_req,reply)=>reply.sendFile(gameBundle+'.html'))
-  app.get('/'+gameBundle+'.js',async (_req,reply)=>reply.sendFile(gameBundle+'.js'))
-  app.get('/'+gameBundle+'.css',async (_req,reply)=>reply.sendFile(gameBundle+'.css'))
-  if(gameBundle!=='game'){
-    app.get('/game.js',async (_req,reply)=>reply.sendFile('game.js'))
-    app.get('/game.css',async (_req,reply)=>reply.sendFile('game.css'))
+  for (const b of registeredBundles) {
+    app.get('/'+b+'.js',async (_req,reply)=>reply.sendFile(b+'.js'))
+    app.get('/'+b+'.css',async (_req,reply)=>reply.sendFile(b+'.css'))
   }
   app.get<{Params:{gameId:string}}>('/game/:gameId',async (req,reply)=>{
     if(req.params.gameId!==entry.gameId) return reply.code(404).send({result:'not_found'})
@@ -354,6 +380,31 @@ export function buildServer({
   })
   app.post('/api/eval-chat',async()=>{
     return {result:'accepted',...chatEval.insights()}
+  })
+  app.post<{Body:{gameId?:unknown,force?:unknown}}>('/api/game/switch',async(req,reply)=>{
+    const targetId = req.body?.gameId
+    const force = req.body?.force === true
+    if (typeof targetId !== 'string') return reply.code(400).send({result:'invalid'})
+    const nextEntry = registry.getGame(targetId)
+    if (!nextEntry) return reply.code(400).send({result:'invalid'})
+    if (nextEntry.gameId === entry.gameId) {
+      return {result:'accepted', gameId:entry.gameId, gameTitle:entry.title, switched:false}
+    }
+    if (game.snapshot().status === 'running' && !force) {
+      return reply.code(409).send({result:'busy', gameId:entry.gameId})
+    }
+    cancelAutoKill()
+    autoKillSessionId = ''
+    bridge.stop()
+    serverTts.reset()
+    displays.clear()
+    game.destroy()
+    loadActiveGame(nextEntry)
+    log?.session('ready')
+    report?.(`[Game] Beralih ke ${entry.title} (${entry.gameId})`)
+    if (mode === 'tikfinity') bridge.start()
+    broadcast()
+    return {result:'accepted', gameId:entry.gameId, gameTitle:entry.title, switched:true}
   })
   app.post<{Body:{mode?:string,preset?:unknown}}>('/api/config',async(req,reply)=>{
     const next=req.body

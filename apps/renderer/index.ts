@@ -201,7 +201,15 @@ let activeGiftScene:NonNullable<Snapshot['state']>['giftScene']
 let lowQualityMode=false
 let lastServed=0,lastScoreTotal=0
 let sceneName:Scene='warung'
+let reloadingGame=false
 function refresh(s:Snapshot){
+  if (s.gameId && s.gameId !== 'warung-bakso') {
+    if (!reloadingGame) {
+      reloadingGame = true
+      window.location.reload()
+    }
+    return
+  }
   latestSnapshot=s
   running=s.status==='running'
   const state=s.state

@@ -81,6 +81,7 @@ function Dashboard() {
   const [feedback, tell] = useState('')
   const [copiedFlash, setCopiedFlash] = useState(false)
   const [selectedGameId, setSelectedGameId] = useState<string>('')
+  const [pendingSwitchGame, setPendingSwitchGame] = useState<{gameId: string; title: string} | null>(null)
   const [tab, setTab] = useState<'main' | 'live' | 'sound' | 'core'>('main')
   const [autoRandom, setAutoRandom] = useState(true)
   const [previewSound, setPreviewSound] = useState(false)
@@ -113,13 +114,59 @@ function Dashboard() {
     try { localStorage.setItem('liveplay:preview-visible', previewVisible ? '1' : '0') } catch {}
   }, [previewVisible])
 
-  const {operator, issue, saving, apply, applyLive, controlTunnel} = useOperator(request, Boolean(token))
+  const {operator, issue, saving, apply, applyLive, controlTunnel, switchGame} = useOperator(request, Boolean(token))
   const activeServerGameId = operator?.gameId ?? session?.gameId ?? 'warung-bakso'
   const gameMenu = useMemo(() => buildGameMenuEntries(operator?.games), [operator?.games])
   const currentMenuGameId = selectedGameId || activeServerGameId
   const currentMenuEntry = gameMenu.find(g => g.gameId === currentMenuGameId) ?? gameMenu[0]
   const workspaceKind = resolveGameWorkspaceKind(currentMenuEntry.gameId)
   const isEmptySlot = workspaceKind === 'empty'
+
+  async function selectGameFromSidebar(entry: (typeof gameMenu)[number]) {
+    setPendingSwitchGame(null)
+    if (entry.kind === 'empty') {
+      setSelectedGameId(entry.gameId)
+      return
+    }
+    if (entry.gameId === activeServerGameId) {
+      setSelectedGameId('')
+      return
+    }
+    if (status === 'running') {
+      setPendingSwitchGame({gameId: entry.gameId, title: entry.title})
+      return
+    }
+    lock(true)
+    const res = await switchGame(entry.gameId, false)
+    lock(false)
+    if (res === 'busy') {
+      setPendingSwitchGame({gameId: entry.gameId, title: entry.title})
+      return
+    }
+    if (res === 'accepted') {
+      setSelectedGameId('')
+      setTab('main')
+      tell(`Beralih ke ${entry.title}`)
+    } else {
+      tell('Gagal mengganti game aktif.')
+    }
+  }
+
+  async function confirmSwitchGame() {
+    if (!pendingSwitchGame) return
+    const target = pendingSwitchGame
+    setPendingSwitchGame(null)
+    lock(true)
+    const res = await switchGame(target.gameId, true)
+    lock(false)
+    if (res === 'accepted') {
+      setSelectedGameId('')
+      setTab('main')
+      tell(`Beralih ke ${target.title}`)
+    } else {
+      tell('Gagal mengganti game aktif.')
+    }
+  }
 
   const status = session?.status ?? 'ready'
   const [action, title] = controls[status]
@@ -227,7 +274,7 @@ function Dashboard() {
   const liveDurationSec = operator?.preset?.sessionDurationSec ?? liveSession?.durationSec ?? 0
   const autoKillLiveStudio = Boolean(operator?.preset?.autoKillLiveStudio)
   const sessionStatusLabel = liveSession?.phase === 'closed'
-    ? 'Warung tutup'
+    ? (workspaceKind === 'panjat-pinang' ? 'Arena tutup' : 'Warung tutup')
     : liveSession?.phase === 'closing'
       ? `Menutup (${liveSession.remainingSec}d)`
       : {ready: 'Siap', paused: 'Dijeda', running: 'Berjalan', destroyed: 'Selesai'}[status]
@@ -235,18 +282,25 @@ function Dashboard() {
   async function updateSessionControl(patch: {sessionDurationSec?: number; autoKillLiveStudio?: boolean}) {
     if (!operator) return
     const p = operator.preset
-    const note = await applyLive({
-      cooldown: p.cooldown,
-      npc: Boolean(p.npc),
-      npcCount: p.npcCount ?? (p.npc ? 1 : 0),
-      maxBowls: p.maxBowls ?? 3,
-      autoCleanSec: p.autoCleanSec ?? 5,
-      tts: Boolean(p.tts),
-      ttsEngine: p.ttsEngine ?? 'neural-edge',
-      queueS08: Boolean(p.queueS08),
-      sessionDurationSec: patch.sessionDurationSec ?? (p.sessionDurationSec ?? 0),
-      autoKillLiveStudio: patch.autoKillLiveStudio ?? Boolean(p.autoKillLiveStudio)
-    })
+    const nextDur = patch.sessionDurationSec ?? (p.sessionDurationSec ?? 0)
+    const nextKill = patch.autoKillLiveStudio ?? Boolean(p.autoKillLiveStudio)
+    const note = workspaceKind === 'panjat-pinang'
+      ? await applyLive({
+          sessionDurationSec: nextDur,
+          autoKillLiveStudio: nextKill
+        })
+      : await applyLive({
+          cooldown: p.cooldown,
+          npc: Boolean(p.npc),
+          npcCount: p.npcCount ?? (p.npc ? 1 : 0),
+          maxBowls: p.maxBowls ?? 3,
+          autoCleanSec: p.autoCleanSec ?? 5,
+          tts: Boolean(p.tts),
+          ttsEngine: p.ttsEngine ?? 'neural-edge',
+          queueS08: Boolean(p.queueS08),
+          sessionDurationSec: nextDur,
+          autoKillLiveStudio: nextKill
+        })
     tell(note)
   }
 
@@ -318,7 +372,7 @@ function Dashboard() {
                 type="button"
                 className={currentMenuEntry.gameId === entry.gameId ? 'sb-item active' : 'sb-item'}
                 aria-current={currentMenuEntry.gameId === entry.gameId ? 'page' : undefined}
-                onClick={() => setSelectedGameId(entry.gameId)}
+                onClick={() => void selectGameFromSidebar(entry)}
               >
                 <span className="sb-ico">{entry.icon}</span>
                 <span className="sb-text">{entry.title}</span>
@@ -374,8 +428,8 @@ function Dashboard() {
               </> : <>
                 <button className="primary" disabled={unavailable || liveSession?.phase === 'closed'} onClick={() => change(action)}>
                   <Icon path={status === 'running' ? 'M8 5v14M16 5v14' : 'M6 4v16l14-8z'}/>{title}</button>
-                {workspaceKind === 'warung-bakso' && status === 'running' && liveSession?.phase !== 'closed' && (
-                  <button type="button" className="close-live-btn" disabled={unavailable} title="Picu animasi warung tutup 30 detik terakhir" onClick={() => change('close')}>
+                {status === 'running' && liveSession?.phase !== 'closed' && (
+                  <button type="button" className="close-live-btn" disabled={unavailable} title="Picu animasi tirai tutup 30 detik terakhir" onClick={() => change('close')}>
                     Tutup 30d
                   </button>
                 )}
@@ -383,7 +437,16 @@ function Dashboard() {
               </>}
             </section>
 
-            {workspaceKind === 'warung-bakso' && (
+            {pendingSwitchGame && (
+              <div role="alert" className="compact-alert" style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px'}}>
+                <span>Sesi sedang berjalan. Ganti game aktif ke <strong>{pendingSwitchGame.title}</strong> sekarang?</span>
+                <span style={{display: 'flex', gap: '6px'}}>
+                  <button type="button" className="primary" disabled={busy} onClick={() => void confirmSwitchGame()}>Ya, Ganti Game</button>
+                  <button type="button" onClick={() => setPendingSwitchGame(null)}>Batal</button>
+                </span>
+              </div>
+            )}
+
             <div className="session-meta-card">
               <div className="schedule-row">
                 <label className="dur-inline" htmlFor="live-duration-select">
@@ -426,7 +489,6 @@ function Dashboard() {
                 <div className="kill-note">{killStatus || operator?.liveStudio?.detail}</div>
               )}
             </div>
-            )}
 
             {confirming && <p role="alert" className="compact-alert">Reset menghapus antrean dan skor sesi ini.</p>}
             {(!operator || issue) && <AccessPanel state={!token ? 'missing' : issue ? issue : 'checking'}/>}
@@ -503,10 +565,11 @@ function Dashboard() {
             </div>
           ) : previewVisible ? (
             <iframe
+              key={`preview-${activeServerGameId}`}
               ref={iframeRef}
               name={previewName}
-              title={operator?.gameTitle ?? 'Warung Bakso Nusantara'}
-              src="/game"
+              title={operator?.gameTitle ?? 'LivePlay 3D'}
+              src={`/game?g=${encodeURIComponent(activeServerGameId)}`}
               onLoad={() => {
                 if (previewSound) {
                   iframeRef.current?.contentWindow?.postMessage({type: 'liveplay:preview-audio', enabled: true}, location.origin)
