@@ -547,3 +547,10 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - Berkas utama: `apps/renderer/{gift-sfx.ts,index.ts}`, `tests/gift-sfx.test.ts`, `docs/{SRS.md,STATUS.md}`.
 - Bukti lokal Windows x64 Node 24: TDD RED (`tests/gift-sfx.test.ts`) → GREEN (`2/2`), `npm run check`, `npm test` **205/205**, `npm run build`, dan `git diff --check` lulus di branch `refactor/kurangi-overcoding`.
 - Satu langkah berikutnya: **Phase B** (Hybrid Camera penuh: *idle sway*, `corgiTrack`, `galaxyTilt`, orbit 360°, dan tombol override sudut kamera di Dashboard).
+
+## 26 Desember 2026 · Polish HTML V3 · Phase B selesai (Hybrid Camera Penuh & Kontrol Dashboard)
+
+- Selesai: memperluas `apps/renderer/camera.ts` dengan *idle cinematic sway* halus saat sepi, tracking **`corgiTrack(corgiX)`**, sudut mendongak **`galaxyTilt`**, orbit `drone` lebih luas, serta `setManualMode('default'|'closeup'|'orbit')`. Menghubungkan pesan `liveplay:camera-mode` tervalidasi origin di `apps/renderer/index.ts` dan menambahkan 3 tombol sudut kamera (**`Kamera: Auto`**, **`Kamera: Koki`**, **`Kamera: Orbit`**) di panel pratinjau Dashboard (`apps/dashboard/index.tsx`).
+- Berkas utama: `apps/renderer/{camera.ts,index.ts}`, `apps/dashboard/index.tsx`, `tests/camera-rig.test.ts`, `docs/STATUS.md`.
+- Bukti lokal Windows x64 Node 24: TDD RED (`tests/camera-rig.test.ts`) → GREEN (`3/3`), `npm run check`, `npm test` **206/206**, `npm run build`, dan `git diff --check` lulus di branch `refactor/kurangi-overcoding`.
+- Satu langkah berikutnya: **Phase C** (Polish 3D cuaca & *screen flash* petir tipis).

@@ -44,8 +44,12 @@ if(isPreview){
     }
   }
   window.addEventListener('message',e=>{
-    if(e.source!==window.parent || e.origin!==location.origin || e.data?.type!=='liveplay:preview-audio'
-      || typeof e.data.enabled!=='boolean') return
+    if(e.source!==window.parent || e.origin!==location.origin) return
+    if(e.data?.type==='liveplay:camera-mode' && (e.data.mode==='default' || e.data.mode==='closeup' || e.data.mode==='orbit')){
+      cameraRig.setManualMode(e.data.mode)
+      return
+    }
+    if(e.data?.type!=='liveplay:preview-audio' || typeof e.data.enabled!=='boolean') return
     const enabled=e.data.enabled
     previewAudioEnabled=enabled
     sound.setPreviewMuted(!enabled)

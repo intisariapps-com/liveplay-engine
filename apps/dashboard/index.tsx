@@ -66,6 +66,7 @@ function Dashboard(){
   const [tab, setTab] = useState<'main'|'live'|'sound'|'core'>('main')
   const [autoRandom, setAutoRandom] = useState(true)
   const [previewSound, setPreviewSound] = useState(false)
+  const [camMode, setCamMode] = useState<'default'|'closeup'|'orbit'>('default')
   const [previewVisible, setPreviewVisible] = useState(() => {
     try { return localStorage.getItem('liveplay:preview-visible') !== '0' } catch { return true }
   })
@@ -117,6 +118,11 @@ function Dashboard(){
     if (currentName.trim()) exclude.add(currentName.trim().toLowerCase())
     rename(pickRandomViewer(exclude))
     write(pickRandomOrder(currentMsg))
+  }
+
+  function selectCamMode(mode:'default'|'closeup'|'orbit') {
+    setCamMode(mode)
+    iframeRef.current?.contentWindow?.postMessage({type:'liveplay:camera-mode', mode}, location.origin)
   }
 
   function togglePreviewSound() {
@@ -347,6 +353,9 @@ function Dashboard(){
             if (previewSound) {
               iframeRef.current?.contentWindow?.postMessage({type:'liveplay:preview-audio', enabled:true}, location.origin)
             }
+            if (camMode !== 'default') {
+              iframeRef.current?.contentWindow?.postMessage({type:'liveplay:camera-mode', mode:camMode}, location.origin)
+            }
           }}/> : <div className="preview-off">
             <p>Pratinjau 3D disembunyikan (hemat CPU/GPU).</p>
             <button type="button" onClick={togglePreviewVisible}>Tampilkan pratinjau</button>
@@ -368,6 +377,13 @@ function Dashboard(){
             {recPreparing ? 'Menyiapkan…' : recRemaining !== null ? `Stop (${recRemaining}d)` : 'Rekam (AI)'}
           </button>
         </div>
+        {previewVisible && (
+          <div className="quick" style={{marginTop:'8px'}} aria-label="Sudut kamera pratinjau">
+            {([['default','Kamera: Auto'],['closeup','Kamera: Koki'],['orbit','Kamera: Orbit']] as const).map(([m,lbl])=>(
+              <button key={m} type="button" className={camMode===m?'tool-on':''} aria-pressed={camMode===m} onClick={()=>selectCamMode(m)}>{lbl}</button>
+            ))}
+          </div>
+        )}
         {previewSound && externalGameActive && (
           <p className="aside-note">Tab/layar game lain terdeteksi; tab Chrome yang sama otomatis dibisukan agar tidak gema.</p>
         )}
