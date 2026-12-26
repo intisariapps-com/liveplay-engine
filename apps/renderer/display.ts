@@ -5,6 +5,7 @@ export function createDisplayReporter(preview:boolean,post:typeof fetch=fetch, n
   let frames=0
   let sending=false
   return {
+    displayId,
     rendered(){frames++},
     async report(sessionId:string,connected:boolean,hidden:boolean){
       if(!sessionId || sending) return

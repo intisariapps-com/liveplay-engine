@@ -25,7 +25,7 @@ export type State = {
   servedTotal?: number
 }
 export type Snapshot = SessionSnapshot<State> & {
-  ttsClip?: {id:string,url:string,role:'chef'|'customer'}
+  ttsClip?: {id:string,url:string,role:'chef'|'customer',ownerDisplayId?:string}
 }
 type Cursor = Pick<Snapshot,'sessionId'|'seq'|'ttsClip'>
 export function acceptSnapshot(last:Cursor|undefined, next:Cursor) {

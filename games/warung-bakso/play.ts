@@ -378,7 +378,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       likeGoal:{count:likeProgress,target:LIKE_TARGET},
       ...(likePartyMs>0?{likeParty:true}:{}),
       tts:activePreset.tts??false,
-      ttsEngine:activePreset.ttsEngine??'browser',
+      ttsEngine:activePreset.ttsEngine??'neural-edge',
       ...(activePreset.queueS08?{queueS08:true}:{}),
       ...(thanks?{thanks}:{}),
       ...(reminder?{reminder}:{}),

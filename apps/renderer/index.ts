@@ -172,7 +172,7 @@ function refresh(s:Snapshot){
   running=s.status==='running'
   const state=s.state
   ttsEnabled=!!state?.tts
-  ttsNeural=state?.ttsEngine==='neural-edge'
+  ttsNeural=(state?.ttsEngine??'neural-edge')==='neural-edge'
   const nextServed=state?.servedTotal??0
   const nextScoreTotal=(state?.scores??[]).reduce((a,x)=>a+x.points,0)
   if(session!==s.sessionId){
@@ -259,7 +259,7 @@ function refresh(s:Snapshot){
   const inspecting=action?.phase==='inspect'
   sign.update(s, inspecting)
   if(ttsNeural){
-    tts.playClip(running && online, ttsEnabled, s.ttsClip)
+    tts.playClip(running && online, ttsEnabled, s.ttsClip, display.displayId)
   }else{
     tts.update(running && online, ttsEnabled, state?.thanks, state?.reminder, !!state?.tables?.some(t=>t.spilled), inspecting)
   }
@@ -270,6 +270,7 @@ function refresh(s:Snapshot){
   bulb.material.color.multiplyScalar(lampOn?3:1)
   stageLife.update({servedTotal:nextServed,lampOn,helper:state?.helper,lowQuality:scale<1})
 }
+const display=createDisplayReporter(window.top!==window.self,fetch,window.name)
 const stop=subscribe(refresh,active=>{
   online=active
   if(!active) {
@@ -278,7 +279,6 @@ const stop=subscribe(refresh,active=>{
     tts.update(false,false)
   }
 })
-const display=createDisplayReporter(window.top!==window.self,fetch,window.name)
 // Sampling outside the render loop lets a live page report a stalled canvas.
 const reportTimer=window.setInterval(()=>{
   void display.report(session,online,document.hidden)

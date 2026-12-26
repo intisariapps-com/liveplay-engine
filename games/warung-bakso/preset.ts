@@ -4,7 +4,7 @@ export type Preset={
   npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean
 }
 export type LiveRules={cooldown:number,npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean}
-export const defaults:Preset={limit:30,cooldown:0,blocked:'',giftId:'',quality:'medium',npc:false,npcCount:0,maxBowls:3,autoCleanSec:5,tts:false,ttsEngine:'browser',queueS08:false}
+export const defaults:Preset={limit:30,cooldown:0,blocked:'',giftId:'',quality:'medium',npc:false,npcCount:0,maxBowls:3,autoCleanSec:5,tts:false,ttsEngine:'neural-edge',queueS08:false}
 const presetKeys=new Set(['limit','cooldown','blocked','giftId','quality','npc','npcCount','maxBowls','autoCleanSec','tts','ttsEngine','queueS08'])
 const liveKeys=new Set(['cooldown','npc','npcCount','maxBowls','autoCleanSec','tts','ttsEngine','queueS08'])
 

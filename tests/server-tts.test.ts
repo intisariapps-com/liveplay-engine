@@ -138,10 +138,19 @@ test('server-tts fail-soft saat provider error atau timeout dan tidak aktif saat
   engine.dispose()
 })
 
-test('tts-edge memakai format --pitch=-2Hz dengan tanda = agar tidak ditolak argparse Python', async () => {
+test('tts-edge memakai prosodi natural tanpa pitch-shift DSP, menormalisasi ke 48kHz stereo, dan fallback aman tanpa ffmpeg', async () => {
   const {readFileSync} = await import('node:fs')
+  const {defaults} = await import('../games/warung-bakso/preset.ts')
+  const {transcodeToBroadcastMp3} = await import('../apps/server/tts-edge.ts')
+
+  assert.equal(defaults.ttsEngine, 'neural-edge')
   const src = readFileSync('apps/server/tts-edge.ts', 'utf8')
-  assert.match(src, /`--pitch=\$\{cfg\.pitch\}`/)
-  assert.match(src, /`--text=\$\{text\}`/)
-  assert.match(src, /`--write-media=\$\{outFile\}`/)
+  assert.equal(src.includes('-2Hz'), false)
+  assert.equal(src.includes('+4Hz'), false)
+  assert.match(src, /48000/)
+
+  // Fallback aman jika binary ffmpeg tidak tersedia -> mengembalikan buffer MP3 asli tanpa throw
+  const sample = Buffer.from([0x49, 0x44, 0x33, 0x04, 0x00, 0x00])
+  const fallback = await transcodeToBroadcastMp3(sample, 'ffmpeg-binary-yang-tidak-ada-12345', AbortSignal.timeout(2000))
+  assert.equal(fallback.equals(sample), true)
 })

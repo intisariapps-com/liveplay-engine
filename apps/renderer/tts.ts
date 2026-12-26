@@ -29,7 +29,7 @@ export type SpeechSynthLike = {
 
 export type ReminderLike = {id: string; username: string; text: string}
 export type ChefSpeechInput = {key: string; text: string; kind: 'serve' | 'idle'}
-export type TtsClipInput = {id: string; url: string; role: 'chef' | 'customer'}
+export type TtsClipInput = {id: string; url: string; role: 'chef' | 'customer'; ownerDisplayId?: string}
 export type AudioClipLike = {
   src: string
   volume: number
@@ -328,15 +328,30 @@ export function createTts(
     return true
   }
 
-  function playClip(active: boolean, enabled: boolean, clip?: TtsClipInput) {
+  function playClip(active: boolean, enabled: boolean, clip?: TtsClipInput, localDisplayId?: string) {
     if (previewMuted || !makeAudio) return
     if (!active || !enabled) {
       if (wasEnabled || currentAudio || clipQueue.length > 0) stopSpeech()
       wasEnabled = false
       return
     }
+    if (current !== null || queue.length > 0) {
+      queue.length = 0
+      current = null
+      clearFallback()
+      if (synth) {
+        try {
+          synth.cancel()
+        } catch {
+          // Abaikan pembatasan cancel
+        }
+      }
+    }
     wasEnabled = true
     if (!clip || !clip.id || !clip.url || clip.id === lastClipId) return
+    if (!isPreview && clip.ownerDisplayId && localDisplayId && clip.ownerDisplayId !== localDisplayId) {
+      return
+    }
     lastClipId = clip.id
     clipQueue.push(clip)
     if (clipQueue.length > MAX_QUEUE) clipQueue.splice(0, clipQueue.length - MAX_QUEUE)

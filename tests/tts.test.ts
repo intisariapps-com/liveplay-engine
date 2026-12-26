@@ -418,3 +418,41 @@ test('S06 acceptSnapshot menerima ttsClip baru pada seq sama dan tetap menolak d
   assert.equal(acceptSnapshot(withClip, {sessionId: 's1', seq: 3, ttsClip: {id: 'c1', url: '/tts/c1.mp3', role: 'chef'}}), false)
   assert.equal(acceptSnapshot(withClip, {sessionId: 's1', seq: 3, ttsClip: {id: 'c2', url: '/tts/c2.mp3', role: 'customer'}}), true)
 })
+
+test('S06 playClip menghormati ownerDisplayId pada layar mandiri untuk mencegah comb-filtering multi-layar', () => {
+  const played: string[] = []
+  const tts = createTts(false, undefined, undefined, src => ({
+    src,
+    volume: 1,
+    paused: true,
+    onended: null,
+    onerror: null,
+    async play() {
+      this.paused = false
+      played.push(src)
+    },
+    pause() {
+      this.paused = true
+    }
+  }))
+
+  // Klip milik layar lain ('disp-obs') diabaikan oleh 'disp-chrome'
+  tts.playClip(
+    true,
+    true,
+    {id: 'c-other', url: '/tts/other.mp3', role: 'chef', ownerDisplayId: 'disp-obs'},
+    'disp-chrome'
+  )
+  assert.equal(played.length, 0)
+
+  // Klip milik layar ini ('disp-obs') diputar
+  tts.playClip(
+    true,
+    true,
+    {id: 'c-mine', url: '/tts/mine.mp3', role: 'chef', ownerDisplayId: 'disp-obs'},
+    'disp-obs'
+  )
+  assert.equal(played.length, 1)
+  assert.equal(played[0], '/tts/mine.mp3')
+  tts.dispose()
+})

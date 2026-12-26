@@ -211,7 +211,16 @@ export function buildServer({
   const serverTts=createServerTts(ttsProvider,{
     onClip:(ttsClip:TtsClip)=>{
       const current=game.snapshot()
-      if(current.status==='running') sendWs({...current,ttsClip})
+      if(current.status!=='running') return
+      const activeGames=displays.read(performance.now())
+        .filter(d=>d.kind==='game' && (d.status==='healthy' || d.status==='waiting'))
+      let ownerDisplayId:string|undefined
+      if(activeGames.length>=2){
+        activeGames.sort((a,b)=>(a.status==='healthy'?0:1)-(b.status==='healthy'?0:1) || a.ageMs-b.ageMs)
+        ownerDisplayId=activeGames[0].displayId
+      }
+      report?.('[TTS] Klip neural siap ('+ttsClip.role+', 48kHz)')
+      sendWs({...current,ttsClip:ownerDisplayId?{...ttsClip,ownerDisplayId}:ttsClip})
     }
   })
   function broadcast() {

@@ -28,6 +28,7 @@ export type TtsClip = {
   id: string
   url: string
   role: TtsRole
+  ownerDisplayId?: string
 }
 
 export interface TtsProvider {
@@ -148,7 +149,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
       resetTracking(nowMs)
     }
     const state = snapshot.state
-    if (snapshot.status !== 'running' || !state || !state.tts || state.ttsEngine !== 'neural-edge') {
+    if (snapshot.status !== 'running' || !state || !state.tts || (state.ttsEngine ?? 'neural-edge') !== 'neural-edge') {
       return
     }
 

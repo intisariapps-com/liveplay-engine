@@ -24,14 +24,14 @@ export function readConfig(data:FormData): Configuration|null {
   const npc = field('npc')==='on'
   const tts = field('tts')==='on'
   const ttsEngineRaw = field('ttsEngine')
-  const ttsEngine = ttsEngineRaw==='neural-edge' ? 'neural-edge' : 'browser'
+  const ttsEngine = ttsEngineRaw==='browser' || ttsEngineRaw==='neural-edge' ? ttsEngineRaw : undefined
   const queueS08 = field('queueS08')==='on'
   if (mode!=='simulator' && mode!=='tikfinity') return null
   if (quality!=='low' && quality!=='medium' && quality!=='high') return null
   if (!Number.isInteger(limit) || limit<1 || limit>30) return null
   if (!field('cooldown') || !Number.isInteger(cooldown) || cooldown<0 || cooldown>120) return null
   if (blocked.length>500 || giftId.length>64) return null
-  return {mode,preset:{limit,cooldown,quality,blocked,giftId,...(npc?{npc:true}:{}),...(tts?{tts:true}:{}),...(ttsEngine==='neural-edge'?{ttsEngine}:{}),...(queueS08?{queueS08:true}:{})}}
+  return {mode,preset:{limit,cooldown,quality,blocked,giftId,...(npc?{npc:true}:{}),...(tts?{tts:true}:{}),...(ttsEngine?{ttsEngine}:{}),...(queueS08?{queueS08:true}:{})}}
 }
 
 export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge',queueS08:boolean}|null {
@@ -46,7 +46,7 @@ export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:n
   const autoCleanSec = num('autoCleanSec')
   const tts = String(data.get('tts')??'').trim()==='on'
   const ttsEngineRaw = String(data.get('ttsEngine')??'').trim()
-  const ttsEngine = ttsEngineRaw==='neural-edge' ? 'neural-edge' : 'browser'
+  const ttsEngine = ttsEngineRaw==='browser' ? 'browser' : 'neural-edge'
   const queueS08 = String(data.get('queueS08')??'').trim()==='on'
   if (cooldown===null || cooldown<0 || cooldown>120) return null
   if (npcCount===null || npcCount<0 || npcCount>15) return null

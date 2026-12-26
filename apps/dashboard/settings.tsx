@@ -54,10 +54,22 @@ export function useOperator(request:Request, enabled:boolean){
   async function apply(config:Configuration) {
     save(true)
     try {
-      const response = await request('config',config)
+      const merged:Configuration = operator
+        ? {
+            mode: config.mode,
+            preset: {
+              ...operator.preset,
+              ...config.preset,
+              npc: Boolean(config.preset.npc),
+              tts: Boolean(config.preset.tts),
+              queueS08: Boolean(config.preset.queueS08)
+            }
+          }
+        : config
+      const response = await request('config',merged)
       if (response.status === 409) return 'Reset sesi dahulu.'
       if (!response.ok || (await response.json()).result !== 'accepted') return 'Pengaturan ditolak.'
-      set({...config,connection:config.mode==='tikfinity'?'connecting':'stopped'})
+      set({...(operator ?? {} as Operator),...merged,connection:merged.mode==='tikfinity'?'connecting':'stopped'})
       return 'Tersimpan'
     } catch {
       return 'Pengaturan gagal disimpan.'
@@ -101,7 +113,7 @@ export function CoreSettingsPanel({operator,disabled,apply}:{
         <input type="hidden" name="cooldown" value={preset.cooldown}/>
         <input type="hidden" name="npc" value={preset.npc?'on':'off'}/>
         <input type="hidden" name="tts" value={preset.tts?'on':'off'}/>
-        <input type="hidden" name="ttsEngine" value={preset.ttsEngine??'browser'}/>
+        <input type="hidden" name="ttsEngine" value={preset.ttsEngine??'neural-edge'}/>
         <input type="hidden" name="queueS08" value={preset.queueS08?'on':'off'}/>
         <label>Sumber interaksi
           <select name="mode" value={draft} onChange={e=>select(e.target.value as Operator['mode'])}>
@@ -164,15 +176,15 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
           </select>
         </label>
         <label>Suara ucapan (TTS)
-          <select name="tts" defaultValue={preset.tts?'on':'off'}>
+          <select key={'tts-'+String(preset.tts)} name="tts" defaultValue={preset.tts?'on':'off'}>
             <option value="off">Mati</option>
             <option value="on">Aktif</option>
           </select>
         </label>
         <label>Mesin suara TTS
-          <select name="ttsEngine" defaultValue={preset.ttsEngine??'browser'}>
-            <option value="browser">Browser bawaan</option>
-            <option value="neural-edge">Neural Backend (Ardi &amp; Gadis)</option>
+          <select key={'engine-'+(preset.ttsEngine??'neural-edge')} name="ttsEngine" defaultValue={preset.ttsEngine??'neural-edge'}>
+            <option value="neural-edge">Neural Backend (Ardi &amp; Gadis · 48kHz)</option>
+            <option value="browser">Browser bawaan (SAPI5)</option>
           </select>
         </label>
         <label>Teguran &amp; jam makan S08 (8d/15d)

@@ -385,4 +385,32 @@ test('GET /tts/:id.mp3 menyajikan klip neural MP3 melalui localhost & tunnel dan
   })
   assert.equal(tunnelClip.statusCode, 200)
   assert.match(String(tunnelClip.headers['content-type'] ?? ''), /audio\/mpeg/)
+
+  // 4. Bila ada >= 2 layar 'game' aktif melapor ke /api/display, server menetapkan satu ownerDisplayId tunggal
+  for (const id of ['disp-chrome', 'disp-obs']) {
+    for (const frames of [1, 30]) {
+      const rep = await fetch(url + '/api/display', {
+        method: 'POST',
+        headers: {origin: url, 'content-type': 'application/json'},
+        body: JSON.stringify({sessionId, displayId: id, kind: 'game', frames, hidden: false, connected: true})
+      })
+      assert.equal(rep.status, 204)
+    }
+  }
+  const secondClipPromise = new Promise<{url: string; ownerDisplayId?: string}>(resolve => {
+    ws.onmessage = m => {
+      const msg = JSON.parse(m.data) as {ttsClip?: {url: string; ownerDisplayId?: string}}
+      if (msg.ttsClip?.url && msg.ttsClip.url !== clipUrl) resolve(msg.ttsClip)
+    }
+  })
+  await fetch(url + '/api/simulate', {
+    method: 'POST',
+    headers: {authorization: 'Bearer tts-secret', origin: url, 'content-type': 'application/json'},
+    body: JSON.stringify({
+      sessionId,
+      event: {id: 'f-tts-2', source: 'simulator', timestamp: 2, user: {id: 'u2', username: 'Siti'}, type: 'SHARE', data: {}}
+    })
+  })
+  const secondClip = await secondClipPromise
+  assert.ok(secondClip.ownerDisplayId === 'disp-obs' || secondClip.ownerDisplayId === 'disp-chrome')
 })
