@@ -3,8 +3,8 @@ import {mkdirSync,readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {homedir} from 'node:os'
 import {randomBytes} from 'node:crypto'
-import {buildServer} from './index.ts'
-import {copyToClipboard, openInBrowser, parseCliArgs} from './cli-args.ts'
+import {buildServer, type TunnelState} from './index.ts'
+import {copyToClipboard, openDashboardApp, parseCliArgs} from './cli-args.ts'
 import {terminal} from './terminal.ts'
 import {startTunnel, type TunnelHandle} from './tunnel.ts'
 import {listGames} from '../../games/registry.ts'
@@ -37,30 +37,24 @@ function report(line:string){
   if(interactive && !closing) input.prompt(true)
 }
 
-const app=buildServer({
-  report,
-  token,
-  database:join(dir,'settings.db'),
-  gameId:cli.gameId,
-  initialMode:cli.mode,
-  autoStart:cli.autoStart
-})
-const control=app.getDecorator<(action:'start'|'pause'|'resume'|'reset')=>boolean>('controlSession')
-const origin=await app.listen({host:'127.0.0.1',port:3210})
-const port=Number(new URL(origin).port)
-const ui=terminal(origin,token,interactive)
 let activeTunnel:TunnelHandle|undefined
-function toggleTunnel(forceStart=false){
-  if(activeTunnel){
-    if(forceStart) return
-    activeTunnel.stop()
-    activeTunnel=undefined
+let tunnelState:TunnelState={status:'off'}
+function controlTunnel(action:'start'|'stop'):boolean{
+  if(action==='stop'){
+    if(activeTunnel){
+      activeTunnel.stop()
+      activeTunnel=undefined
+    }
+    tunnelState={status:'off'}
     report('[Tunnel] Dihentikan')
-    return
+    return true
   }
+  if(activeTunnel && (tunnelState.status==='connecting' || tunnelState.status==='ready')) return true
+  tunnelState={status:'connecting'}
   report('[Tunnel] Menyambungkan Cloudflare Tunnel...')
   activeTunnel=startTunnel(port,{
     onUrl(gameUrl){
+      tunnelState={status:'ready',url:gameUrl}
       report('[Tunnel] LIVE Studio (Tambah tautan 1080x1920): '+gameUrl)
       if(cli.copyTunnel){
         void copyToClipboard(gameUrl).then(ok=>{
@@ -68,16 +62,42 @@ function toggleTunnel(forceStart=false){
         })
       }
     },
-    onError(msg){ report('[Tunnel] '+msg); activeTunnel=undefined }
+    onError(msg){
+      tunnelState={status:'error',error:msg}
+      report('[Tunnel] '+msg)
+      activeTunnel=undefined
+    }
   })
+  return true
 }
+function toggleTunnel(forceStart=false){
+  if(activeTunnel){
+    if(forceStart) return
+    controlTunnel('stop')
+    return
+  }
+  controlTunnel('start')
+}
+const app=buildServer({
+  report,
+  token,
+  database:join(dir,'settings.db'),
+  gameId:cli.gameId,
+  initialMode:cli.mode,
+  autoStart:cli.autoStart,
+  tunnel:{status:()=>tunnelState,control:controlTunnel}
+})
+const control=app.getDecorator<(action:'start'|'pause'|'resume'|'reset')=>boolean>('controlSession')
+const origin=await app.listen({host:'127.0.0.1',port:3210})
+const port=Number(new URL(origin).port)
+const ui=terminal(origin,token,interactive)
 console.log(ui.start(version))
 for(const row of pending) console.log(row)
 if(cli.autoStart) report('[Sesi] Otomatis dimulai ('+cli.gameId+')')
 if(cli.tunnel) toggleTunnel(true)
 if(cli.openDashboard && interactive){
-  if(openInBrowser(origin+'/dashboard#token='+token)){
-    report('[Operator] Membuka dashboard pribadi di browser default')
+  if(openDashboardApp(origin+'/dashboard#token='+token)){
+    report('[Operator] Membuka dashboard pribadi dalam mode aplikasi')
   }
 }
 input=createInterface({input:process.stdin,output:process.stdout,terminal:interactive,prompt:'LivePlay > '})

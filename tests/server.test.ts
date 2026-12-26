@@ -414,3 +414,78 @@ test('GET /tts/:id.mp3 menyajikan klip neural MP3 melalui localhost & tunnel dan
   const secondClip = await secondClipPromise
   assert.ok(secondClip.ownerDisplayId === 'disp-obs' || secondClip.ownerDisplayId === 'disp-chrome')
 })
+
+test('POST /api/operator menyertakan status tunnel dan POST /api/tunnel mengontrol tunnel secara aman', async () => {
+  let tunnelState: {status: 'off' | 'connecting' | 'ready' | 'error'; url?: string; error?: string} = {status: 'off'}
+  const app = buildServer({
+    clock: false,
+    token: 'tunnel-secret',
+    tunnel: {
+      status: () => tunnelState,
+      control: action => {
+        if (action === 'start') {
+          tunnelState = {status: 'ready', url: 'https://demo-live.trycloudflare.com/game'}
+          return true
+        }
+        tunnelState = {status: 'off'}
+        return true
+      }
+    }
+  })
+  try {
+    const url = await app.listen({host: '127.0.0.1', port: 0})
+
+    // 1. POST /api/operator awal -> tunnel off
+    const op1 = await fetch(url + '/api/operator', {
+      method: 'POST',
+      headers: {authorization: 'Bearer tunnel-secret', origin: url, 'content-type': 'application/json'},
+      body: '{}'
+    })
+    assert.equal(op1.status, 200)
+    assert.deepEqual(((await op1.json()) as {tunnel?: unknown}).tunnel, {status: 'off'})
+
+    // 2. POST /api/tunnel tanpa token -> 401; via proxy HTTPS -> 403
+    const unauth = await fetch(url + '/api/tunnel', {
+      method: 'POST',
+      headers: {origin: url, 'content-type': 'application/json'},
+      body: JSON.stringify({action: 'start'})
+    })
+    assert.equal(unauth.status, 401)
+    const viaProxy = await fetch(url + '/api/tunnel', {
+      method: 'POST',
+      headers: {
+        authorization: 'Bearer tunnel-secret',
+        origin: 'https://demo-live.trycloudflare.com',
+        host: 'demo-live.trycloudflare.com',
+        'x-forwarded-proto': 'https',
+        'content-type': 'application/json'
+      },
+      body: JSON.stringify({action: 'start'})
+    })
+    assert.equal(viaProxy.status, 403)
+
+    // 3. POST /api/tunnel start -> 200 dan /api/operator mengembalikan URL tunnel aktif
+    const startRes = await fetch(url + '/api/tunnel', {
+      method: 'POST',
+      headers: {authorization: 'Bearer tunnel-secret', origin: url, 'content-type': 'application/json'},
+      body: JSON.stringify({action: 'start'})
+    })
+    assert.equal(startRes.status, 200)
+    const startBody = (await startRes.json()) as {result: string; tunnel?: {status: string; url?: string}}
+    assert.equal(startBody.result, 'accepted')
+    assert.equal(startBody.tunnel?.status, 'ready')
+    assert.equal(startBody.tunnel?.url, 'https://demo-live.trycloudflare.com/game')
+
+    const op2 = await fetch(url + '/api/operator', {
+      method: 'POST',
+      headers: {authorization: 'Bearer tunnel-secret', origin: url, 'content-type': 'application/json'},
+      body: '{}'
+    })
+    assert.deepEqual(((await op2.json()) as {tunnel?: unknown}).tunnel, {
+      status: 'ready',
+      url: 'https://demo-live.trycloudflare.com/game'
+    })
+  } finally {
+    await app.close()
+  }
+})

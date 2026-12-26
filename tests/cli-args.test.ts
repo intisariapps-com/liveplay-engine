@@ -63,3 +63,15 @@ test('parseCliArgs melaporkan error jelas untuk gameId tidak terdaftar atau argu
   assert.equal(badArg.errors.length, 1)
   assert.match(badArg.errors[0], /flag-aneh/)
 })
+
+test('parseCliArgs mendukung --no-open dan openDashboardApp menolak URL non-loopback', async () => {
+  const noOpen = parseCliArgs(['--tunnel', 'open', '--no-open'], KNOWN)
+  assert.equal(noOpen.tunnel, true)
+  assert.equal(noOpen.openDashboard, false)
+  assert.equal(noOpen.errors.length, 0)
+
+  const cliArgs = await import('../apps/server/cli-args.ts')
+  assert.equal(typeof cliArgs.openDashboardApp, 'function')
+  assert.equal(cliArgs.openDashboardApp('https://evil.example.com/dashboard'), false)
+  assert.equal(cliArgs.openDashboardApp('javascript:alert(1)'), false)
+})

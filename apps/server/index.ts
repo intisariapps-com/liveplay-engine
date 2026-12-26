@@ -14,6 +14,17 @@ import staticFiles from '@fastify/static'
 import {fileURLToPath} from 'node:url'
 import {createSession} from '../../packages/core/index.ts'
 
+export type TunnelState = {
+  status: 'off' | 'connecting' | 'ready' | 'error'
+  url?: string
+  error?: string
+}
+
+export type TunnelController = {
+  status: () => TunnelState
+  control: (action: 'start' | 'stop') => boolean
+}
+
 interface ServerOptions {
   report?:(line:string)=>void
   database?:string
@@ -27,6 +38,7 @@ interface ServerOptions {
   registry?: GameRegistry
   recordingsDir?: string
   ttsProvider?: TtsProvider
+  tunnel?: TunnelController
 }
 
 export function buildServer({
@@ -41,7 +53,8 @@ export function buildServer({
   autoStart = false,
   registry = defaultRegistry,
   recordingsDir = fileURLToPath(new URL('../../recordings/', import.meta.url)),
-  ttsProvider = createEdgeTtsProvider()
+  ttsProvider = createEdgeTtsProvider(),
+  tunnel = {status: () => ({status: 'off'}), control: () => false}
 }: ServerOptions) {
   if (!token.trim()) throw new Error('Operator token required')
   const entry = registry.getGame(gameId)
@@ -267,8 +280,15 @@ export function buildServer({
       connection,
       preset,
       sessionId:game.snapshot().sessionId,
-      displays:displays.read(performance.now())
+      displays:displays.read(performance.now()),
+      tunnel:tunnel.status()
     }
+  })
+  app.post<{Body:{action?:unknown}}>('/api/tunnel',async(req,reply)=>{
+    const action=req.body?.action
+    if(action!=='start' && action!=='stop') return reply.code(400).send({result:'invalid'})
+    if(!tunnel.control(action)) return reply.code(409).send({result:'unavailable'})
+    return {result:'accepted',tunnel:tunnel.status()}
   })
   app.post<{Body:{mode?:string,preset?:unknown}}>('/api/config',async(req,reply)=>{
     const next=req.body

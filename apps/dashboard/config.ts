@@ -6,11 +6,18 @@ export type Configuration = {
     npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:'browser'|'neural-edge',queueS08?:boolean
   }
 }
+export type TunnelState = {
+  status: 'off' | 'connecting' | 'ready' | 'error'
+  url?: string
+  error?: string
+}
+
 export type Operator = Configuration & DisplayState & {
   connection:'connected'|'connecting'|'retrying'|'stopped'
   gameId?:string
   gameTitle?:string
   games?:{gameId:string; title:string}[]
+  tunnel?:TunnelState
 }
 
 export function readConfig(data:FormData): Configuration|null {

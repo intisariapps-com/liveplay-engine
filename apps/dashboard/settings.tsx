@@ -90,7 +90,95 @@ export function useOperator(request:Request, enabled:boolean){
       save(false)
     }
   }
-  return {operator,issue,saving,apply,applyLive} as const
+  async function controlTunnel(action:'start'|'stop') {
+    try {
+      const response = await request('tunnel',{action})
+      const body = await response.json() as {result?:string; tunnel?:Operator['tunnel']}
+      if (!response.ok || body.result !== 'accepted') {
+        return body.result === 'unavailable' ? 'Jalankan server melalui CLI untuk kontrol tunnel.' : 'Gagal mengubah status tunnel.'
+      }
+      if (body.tunnel) set(prev => prev ? {...prev, tunnel: body.tunnel} : prev)
+      return action === 'start' ? 'Menyambungkan Cloudflare Tunnel…' : 'Tunnel dihentikan.'
+    } catch {
+      return 'Gagal menghubungi server lokal.'
+    }
+  }
+  return {operator,issue,saving,apply,applyLive,controlTunnel} as const
+}
+
+export function TunnelPanel({
+  operator,
+  localUrl,
+  externalGameActive,
+  onControl
+}: {
+  operator: Operator
+  localUrl: string
+  externalGameActive: boolean
+  onControl: (action: 'start' | 'stop') => Promise<string>
+}) {
+  const [copied, setCopied] = useState<'' | 'tunnel' | 'local'>('')
+  const [busy, setBusy] = useState(false)
+  const [statusNote, setStatusNote] = useState('')
+  const tunnel = operator.tunnel ?? {status: 'off' as const}
+  const active = tunnel.status === 'ready' || tunnel.status === 'connecting'
+  const badge = {
+    ready: 'Aktif',
+    connecting: 'Menyambungkan…',
+    off: 'Mati',
+    error: 'Gagal'
+  }[tunnel.status]
+
+  async function copy(text: string, kind: 'tunnel' | 'local') {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(kind)
+      setTimeout(() => setCopied(''), 3000)
+    } catch {
+      setStatusNote(text)
+    }
+  }
+
+  return <section className="settings panel tunnel-panel">
+    <div className="row">
+      <h2>Tautan Siaran (LIVE Studio) &amp; Tunnel</h2>
+      <span className={'tunnel-badge ' + tunnel.status}>{badge}</span>
+    </div>
+    <p className="tunnel-meta">
+      Layar eksternal LIVE Studio: <strong>{externalGameActive ? 'Terhubung' : 'Belum terdeteksi'}</strong>
+    </p>
+    {tunnel.status === 'error' && tunnel.error && <p role="alert" className="tunnel-err">{tunnel.error}</p>}
+    <div className="tunnel-list">
+      <div className="tunnel-row">
+        <span>URL Publik Tunnel (LIVE Studio / Browser Source)</span>
+        <div className="tunnel-url">
+          <input readOnly value={tunnel.url ?? (tunnel.status === 'connecting' ? 'Menunggu tautan trycloudflare.com…' : 'Tunnel belum aktif')} aria-label="URL Publik Tunnel"/>
+          <button type="button" disabled={!tunnel.url} onClick={() => tunnel.url && void copy(tunnel.url, 'tunnel')}>
+            {copied === 'tunnel' ? 'Tersalin' : 'Salin Tunnel'}
+          </button>
+        </div>
+      </div>
+      <div className="tunnel-row">
+        <span>URL Lokal (Browser / Pratinjau)</span>
+        <div className="tunnel-url">
+          <input readOnly value={localUrl} aria-label="URL Game Lokal"/>
+          <button type="button" onClick={() => void copy(localUrl, 'local')}>
+            {copied === 'local' ? 'Tersalin' : 'Salin Lokal'}
+          </button>
+        </div>
+      </div>
+    </div>
+    <div className="tunnel-actions">
+      <button type="button" className={active ? '' : 'send'} disabled={busy} onClick={async () => {
+        setBusy(true)
+        setStatusNote(await onControl(active ? 'stop' : 'start'))
+        setBusy(false)
+      }}>
+        {busy ? 'Memproses…' : active ? 'Matikan Tunnel' : 'Nyalakan Tunnel'}
+      </button>
+      {statusNote && <span role="status">{statusNote}</span>}
+    </div>
+  </section>
 }
 
 export function CoreSettingsPanel({operator,disabled,apply}:{

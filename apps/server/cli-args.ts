@@ -1,4 +1,6 @@
 import {spawn} from 'node:child_process'
+import {existsSync} from 'node:fs'
+import {join} from 'node:path'
 import {DEFAULT_GAME_ID} from '../../games/registry.ts'
 
 export type CliOptions = {
@@ -43,6 +45,10 @@ export function parseCliArgs(
       opts.openDashboard = true
       continue
     }
+    if (lower === '--no-open' || lower === 'no-open') {
+      opts.openDashboard = false
+      continue
+    }
     if (lower === '--copy' || lower === 'copy') {
       opts.copyTunnel = true
       continue
@@ -74,9 +80,46 @@ export function parseCliArgs(
   return opts
 }
 
+function findAppBrowserExecutable(): string | undefined {
+  if (process.platform !== 'win32') return undefined
+  const roots = [process.env.LOCALAPPDATA, process.env['ProgramFiles(x86)'], process.env.ProgramFiles].filter(
+    (v): v is string => Boolean(v)
+  )
+  const candidates = [
+    ['Microsoft', 'Edge', 'Application', 'msedge.exe'],
+    ['Google', 'Chrome', 'Application', 'chrome.exe']
+  ]
+  for (const parts of candidates) {
+    for (const root of roots) {
+      const full = join(root, ...parts)
+      if (existsSync(full)) return full
+    }
+  }
+  return undefined
+}
+
+function isSafeLoopbackUrl(url: string): boolean {
+  return /^http:\/\/(?:127\.0\.0\.1|localhost):\d+\//.test(url)
+}
+
+/** Membuka Dashboard sebagai jendela aplikasi (--app) agar token tidak tampil di address bar, dengan fallback ke browser default. */
+export function openDashboardApp(url: string): boolean {
+  if (!isSafeLoopbackUrl(url)) return false
+  const browser = findAppBrowserExecutable()
+  if (!browser) return openInBrowser(url)
+  try {
+    const child = spawn(browser, [`--app=${url}`], {detached: true, stdio: 'ignore'})
+    child.on('error', () => {})
+    child.unref()
+    return true
+  } catch {
+    return openInBrowser(url)
+  }
+}
+
 /** Membuka URL loopback lokal di browser default OS tanpa parsing shell berbahaya. */
 export function openInBrowser(url: string): boolean {
-  if (!/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\//.test(url)) return false
+  if (!isSafeLoopbackUrl(url)) return false
   try {
     const [cmd, args] =
       process.platform === 'win32'

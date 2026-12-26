@@ -1,12 +1,10 @@
-import {HostPanel} from './host-panel.tsx'
-import {DisplayPanel} from './display-panel.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { subscribe, type Snapshot } from '../../packages/client/index.ts'
 import { burst, pickRandomOrder, pickRandomViewer, simulate, simulateGift, voteBurst } from './simulator.ts'
 import { startPreviewRecording, type RecordingHandle } from './recorder.ts'
 import {operatorToken} from './access.ts'
-import {AccessPanel,CoreSettingsPanel,LiveRulesPanel,useOperator} from './settings.tsx'
+import {AccessPanel,CoreSettingsPanel,LiveRulesPanel,TunnelPanel,useOperator} from './settings.tsx'
 import {Ambience} from './ambience.tsx'
 import './theme.css'
 
@@ -63,7 +61,7 @@ function Dashboard(){
   const [busy, lock] = useState(false)
   const [confirming, confirm] = useState(false)
   const [feedback, tell] = useState('')
-  const [copyLabel, label] = useState('Salin URL')
+  const [copiedFlash, setCopiedFlash] = useState(false)
   const [tab, setTab] = useState<'main'|'live'|'sound'|'core'>('main')
   const [autoRandom, setAutoRandom] = useState(true)
   const [previewSound, setPreviewSound] = useState(false)
@@ -83,13 +81,13 @@ function Dashboard(){
   },[recInfo?.downloadUrl])
   useEffect(()=>{confirm(false)},[session?.sessionId])
   useEffect(()=>{
-    if (copyLabel === 'Salin URL') return
-    const timeout = setTimeout(()=>label('Salin URL'),4000)
+    if (!copiedFlash) return
+    const timeout = setTimeout(()=>setCopiedFlash(false),3000)
     return ()=> clearTimeout(timeout)
-  },[copyLabel])
+  },[copiedFlash])
   const status = session?.status ?? 'ready'
   const [action,title] = controls[status]
-  const {operator,issue,saving,apply,applyLive} = useOperator(request,!!token)
+  const {operator,issue,saving,apply,applyLive,controlTunnel} = useOperator(request,!!token)
   const simulator = operator?.mode==='simulator' && !issue
   const unavailable = !operator || !!issue || saving || !connected || !session || !token || busy || status === 'destroyed'
   const empty = !name.trim()
@@ -98,6 +96,9 @@ function Dashboard(){
   const realCustomers = customers.filter(c => !(c as {npc?:boolean}).npc)
   const activeViewerIds = new Set(realCustomers.map(c => c.id.toLowerCase()))
   const externalGameActive = Boolean(operator?.displays?.some(d => d.kind === 'game' && d.status === 'healthy'))
+  const tunnelUrl = operator?.tunnel?.status === 'ready' ? operator.tunnel.url : undefined
+  const shareUrl = tunnelUrl ?? url
+  const copyLabel = copiedFlash ? 'Tersalin' : tunnelUrl ? 'Salin Tunnel' : 'Salin Lokal'
   recAllowed.current=simulator
   useEffect(()=>{
     if(!simulator){
@@ -207,7 +208,12 @@ function Dashboard(){
   return <>
     <header><nav>
       <strong><i><Icon path="M8 6v12l10-6z"/></i>LivePlay<small>Beta 6</small></strong>
-      <div className={'connection '+(connected?'online':'')}><b/>{connected?'Server lokal terhubung':'Menghubungkan…'}</div>
+      <div className="nav-pills">
+        {operator?.tunnel?.status === 'ready' && <span className="status-pill ok">Tunnel aktif</span>}
+        {operator?.tunnel?.status === 'connecting' && <span className="status-pill warn">Tunnel…</span>}
+        {externalGameActive && <span className="status-pill ok">LIVE Studio aktif</span>}
+        <div className={'connection '+(connected?'online':'')}><b/>{connected?'Server lokal terhubung':'Menghubungkan…'}</div>
+      </div>
     </nav></header>
     <main>
       <article>
@@ -237,13 +243,12 @@ function Dashboard(){
           <button type="button" role="tab" aria-selected={tab==='core'} className={tab==='core'?'active':''} onClick={()=>setTab('core')}>Sumber &amp; pengaturan</button>
         </div>
         <div hidden={tab!=='main'}>
-          {operator && !issue && session && <HostPanel key={'chef-'+session.sessionId}
-            session={session} connected={connected} blocked={unavailable || confirming}
-            execute={async command=>{
-              const result=await post('host',command)
-              return result==='accepted'?'':messages[result]
-            }}/>}
-          {operator && !issue && <DisplayPanel operator={operator} session={connected?session:undefined}/>}
+          {operator?.mode==='tikfinity' && <section className="panel">
+            <div className="row"><h2>Siaran TikTok LIVE Studio</h2><em>{externalGameActive ? 'Layar terhubung' : 'Menunggu layar'}</em></div>
+            <p className="aside-note" style={{color:'#526c62',marginTop:'6px'}}>
+              {tunnelUrl ? <>URL Tunnel aktif: <code>{tunnelUrl}</code></> : 'Atur atau salin tautan Tunnel di tab Sumber & pengaturan.'}
+            </p>
+          </section>}
           <section className="panel">
             <div className="row"><h2>Interaksi penonton</h2><output>{feedback}</output></div>
             <div className="sim-bar">
@@ -300,7 +305,10 @@ function Dashboard(){
           <Ambience key={session?.sessionId} sound={session?.state?.ambience} disabled={unavailable} post={post}/>
         </div>
         <div hidden={tab!=='core'}>
-          {operator && !issue && <CoreSettingsPanel operator={operator} disabled={unavailable || status!=='ready'} apply={apply}/>}
+          {operator && !issue && <>
+            <TunnelPanel operator={operator} localUrl={url} externalGameActive={externalGameActive} onControl={controlTunnel}/>
+            <CoreSettingsPanel operator={operator} disabled={unavailable || status!=='ready'} apply={apply}/>
+          </>}
         </div>
       </article>
       <aside>
@@ -313,8 +321,8 @@ function Dashboard(){
           }}/>
         <div className="tools">
           <button type="button" onClick={async()=>{
-            try { await navigator.clipboard.writeText(url); label('Tersalin') }
-            catch { label(url) }
+            try { await navigator.clipboard.writeText(shareUrl); setCopiedFlash(true) }
+            catch { setCopiedFlash(false) }
           }}><Icon path="M9 9h12v12H9z M15 6V3H3v12h3"/>{copyLabel}</button>
           <a href="/game" target="_blank" rel="noopener">Buka game<Icon path="M6 18 19 5M8 5h11v11"/></a>
           <button type="button" className={previewSound ? 'tool-on' : ''} aria-pressed={previewSound} onClick={togglePreviewSound}>
