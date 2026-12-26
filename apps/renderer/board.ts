@@ -23,6 +23,12 @@ export function resolveBoardMessage(snapshot: Snapshot, inspecting: boolean): Bo
 
 export function resolveLedText(snapshot: Snapshot, inspecting: boolean): LedMessage {
   const state = snapshot.state
+  if (state?.liveSession?.phase === 'closed') {
+    return {text: '🌙 WARUNG TUTUP · SAMPAI JUMPA BESOK! 🌙', accent: '#fca5a5'}
+  }
+  if (state?.liveSession?.phase === 'closing') {
+    return {text: `🔔 TUTUP DALAM ${state.liveSession.remainingSec} DETIK · TERIMA KASIH! 🔔`, accent: '#fde047'}
+  }
   if (state?.thanks?.kind === 'GIFT') {
     const user = cleanShort(state.thanks.username, 14).toUpperCase() || 'PENONTON'
     const label = cleanShort(state.thanks.giftName, 18).toUpperCase() || cleanShort(state.giftScene?.key, 18).toUpperCase() || 'GIFT'

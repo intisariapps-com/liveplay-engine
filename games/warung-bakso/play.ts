@@ -34,16 +34,30 @@ type Restaurant = {
   queueS08?: boolean
   helper?: {id:string,username:string}
   servedTotal?: number
+  liveSession?: {durationSec:number,elapsedSec:number,remainingSec:number,phase:'open'|'closing'|'closed'}
 }
 
 export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void, mix:Mix=defaultMix, sourceMode:'simulator'|'tikfinity'='simulator'):GamePlugin<Restaurant> & {
-  hostAction(action:'cook'|'clean'):boolean
+  hostAction(action:'cook'|'clean'|'close-soon'):boolean
 } {
   let activePreset={...preset}
   const chef=chefActivity()
   const npc=npcSpawner()
   const blocked=activePreset.blocked.toLowerCase().split(',').map(w=>w.trim()).filter(Boolean)
   let clock=0
+  const CLOSING_WINDOW_MS = 30000
+  let sessionDurationMs = Math.max(0, (activePreset.sessionDurationSec ?? 0) * 1000)
+  function liveSessionState(): NonNullable<Restaurant['liveSession']> {
+    const durationSec = Math.round(sessionDurationMs / 1000)
+    const elapsedSec = Math.floor(clock / 1000)
+    if (sessionDurationMs <= 0) {
+      return {durationSec: 0, elapsedSec, remainingSec: 0, phase: 'open'}
+    }
+    const remainingMs = Math.max(0, sessionDurationMs - clock)
+    const remainingSec = Math.ceil(remainingMs / 1000)
+    const phase = remainingMs <= 0 ? 'closed' : remainingMs <= CLOSING_WINDOW_MS ? 'closing' : 'open'
+    return {durationSec, elapsedSec, remainingSec, phase}
+  }
   let startedAtMs=0
   let nextSeat=0
   const nextOrder=new Map<string,number>()
@@ -108,7 +122,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     return true
   }
   function step(ms:number){
+    const prevLive = liveSessionState()
     clock+=ms
+    if(sessionDurationMs > 0 && clock > sessionDurationMs) clock = sessionDurationMs
+    const nextLive = liveSessionState()
     for(const [id,due] of nextOrder) if(due<=clock) nextOrder.delete(id)
     let changed=chef.tick(ms,seat=>{
       if(seat!==null && tables[seat]){
@@ -116,6 +133,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         tables[seat].spilled=false
       }
     }) || sceneAt(clock-ms,mix.mode)!==sceneAt(clock,mix.mode)
+      || prevLive.remainingSec !== nextLive.remainingSec
+      || prevLive.phase !== nextLive.phase
     if(likeCooldown>0) likeCooldown=Math.max(0,likeCooldown-ms)
     if(thanksMs>0){
       thanksMs=Math.max(0,thanksMs-ms)
@@ -277,7 +296,12 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     return best
   }
   return {
-    hostAction(action:'cook'|'clean'){
+    hostAction(action:'cook'|'clean'|'close-soon'){
+      if(action==='close-soon'){
+        if(liveSessionState().phase==='closed') return false
+        sessionDurationMs = clock + CLOSING_WINDOW_MS
+        return true
+      }
       if(action==='clean'){
         const dirty=dirtyTable()
         if(dirty<0) return false
@@ -288,6 +312,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       return chef.start(action)
     },
     onEvent(e) {
+      if(liveSessionState().phase==='closed') return 'ignored'
       const text=(e.user.username+' '+(e.type==='COMMENT'?e.data.message:e.type==='GIFT'?e.data.giftName??'':'')).toLowerCase()
       if(blocked.some(w=>text.includes(w))) { explain?.('blocked'); return 'ignored' }
       switch(e.type){
@@ -391,8 +416,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           ...(value.autoCleanSec!==undefined?{autoCleanSec:value.autoCleanSec}:{}),
           ...(value.tts!==undefined?{tts:value.tts}:{}),
           ...(value.ttsEngine!==undefined?{ttsEngine:value.ttsEngine}:{}),
-          ...(value.queueS08!==undefined?{queueS08:value.queueS08}:{})
+          ...(value.queueS08!==undefined?{queueS08:value.queueS08}:{}),
+          ...(value.sessionDurationSec!==undefined?{sessionDurationSec:value.sessionDurationSec}:{})
         }
+        if(value.sessionDurationSec!==undefined) sessionDurationMs=Math.max(0,value.sessionDurationSec*1000)
         if(!activePreset.cooldown) nextOrder.clear()
         if(!activePreset.maxBowls) for(const t of tables){t.bowls=0;t.spilled=false}
         if(!activePreset.autoCleanSec || !activePreset.maxBowls) autoCleanMs=0
@@ -401,12 +428,16 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       return false
     },
     tick:step,
-    snapshot:()=>({
+    snapshot:()=>{
+      const liveSession = liveSessionState()
+      const baseScene = weatherOverride && mix.mode==='auto' ? weatherOverride.scene : sceneAt(clock,mix.mode)
+      const scene = (liveSession.phase==='closing' || liveSession.phase==='closed') && mix.mode==='auto' ? 'malam' : baseScene
+      return {
       chef:chef.snapshot(),
       activity:{kind:customers.some(p=>!p.npc)?'serving':'idle',startedAtMs,durationMs:null},
       quality:activePreset.quality,
       giftMenu:giftMenu(activePreset.giftId,sourceMode),
-      ambience:{...mix,scene:weatherOverride && mix.mode==='auto' ? weatherOverride.scene : sceneAt(clock,mix.mode)},
+      ambience:{...mix,scene},
       tables:tables.map(({bowls,spilled})=>({bowls,spilled})),
       customers:customers.map(({remaining,eatMs,warned,emoteMs,...rest})=>rest),
       effects:{
@@ -430,7 +461,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       ...(reminder?{reminder}:{}),
       ...(helper?{helper}:{}),
       servedTotal,
+      liveSession,
       scores:[...scores.values()].sort((a,b)=>b.points-a.points).slice(0,30)
-    })
+    }}
   }
 }

@@ -341,6 +341,18 @@ export function buildServer({
       return {result:'accepted'}
     })
   }
+  app.post('/api/session/close',async (req,reply)=>{
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)
+        || Object.keys(req.body).length) return reply.code(400).send({result:'invalid'})
+    const snap = game.snapshot()
+    if (snap.status !== 'running') return reply.code(409).send({result:snap.status})
+    const outcome = game.hostAction('close-soon', 'close-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8), snap.sessionId)
+    if (outcome !== 'accepted') return reply.code(409).send({result:outcome})
+    report?.('[Sesi] Penutupan warung dimulai (30 detik terakhir)')
+    broadcast()
+    const nextState = game.snapshot().state as {liveSession?:unknown} | null
+    return {result:'accepted', liveSession: nextState?.liveSession}
+  })
   app.post<{Body:{sessionId?:string,event?:unknown}}>('/api/simulate',async (req,reply)=>{
     const {sessionId,event} = req.body ?? {}
     if (typeof sessionId !== 'string' || !event) return reply.code(400).send({result:'invalid'})

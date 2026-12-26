@@ -631,3 +631,20 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - `npm run e2e` (`node scripts/browser.mjs`): lulus
   - `node scripts/check-ui-symmetry.mjs`: **12/12** lulus + audit visual screenshot `1080px` (`idle` & `gift`) terkonfirmasi rapi tanpa tumpang tindih.
 - Satu langkah berikutnya: uji coba langsung oleh pemilik di browser (`$env:PORT=3211; npm start -- open`) atau penentuan apakah bar **`🔥 FEVER 2×`** juga akan ditambahkan di fase berikutnya sebelum merge ke `main`.
+
+
+## 27 Desember 2026 · Fitur Timer Sesi Live (1 Jam / 2 Jam / Uji 45d) & Animasi Penutupan Warung 30 Detik (Rolling Shutter)
+
+- Selesai:
+  - **Backend & Server Authoritative Timer** (`games/warung-bakso/preset.ts`, `play.ts`, `games/registry.ts`, `packages/client/index.ts`, `apps/server/index.ts`): menambahkan `sessionDurationSec` (`0` = tanpa batas, hingga `43200` dtk / 12 jam) serta state `liveSession: {durationSec, elapsedSec, remainingSec, phase: 'open' | 'closing' | 'closed'}` yang berjalan sesuai `tick(ms)` server, membeku saat jeda, pulih saat reset, menolak pesanan/gift baru saat `closed` agar rekap skor final terkunci jujur, serta endpoint `POST /api/session/close` untuk memicu penutupan 30 detik terakhir kapan saja.
+  - **Animasi Penutupan Warung 30 Detik & Rolling Shutter** (`apps/renderer/closing.ts`, `board.ts`, `index.ts`, `style.css`): lencana sisa waktu `.live-timer` di sudut atas kanan, transisi otomatis ke langit malam + koki melambai + LED 3D hitung mundur + banner `.closing-banner` pada 30 detik terakhir, lalu **Rolling Shutter** (`.closing-shutter`) turun mulus pada 10 detik terakhir hingga layar tertutup penuh dengan plang **`🌙 TUTUP · CLOSED`** dan rekap **Total Porsi Tersaji** serta **Top 3 Sultan Bakso**.
+  - **Kontrol Dashboard & Perbaikan Kontras Kamera** (`apps/dashboard/{config.ts,settings.tsx,index.tsx,theme.css}`): menambahkan pemilih **`⏱ Durasi Sesi Live`** (`Tanpa batas`, `Uji 45 detik`, `30 menit`, `1 jam`, `2 jam`, `3 jam`), jam hitung mundur pada bar sesi, tombol cepat **`Tutup 30d`**, serta memperbaiki kontras 4 tombol kamera (`.cam-bar`) di panel pratinjau gelap.
+- Bukti lokal Windows x64 Node 24 (`refactor/kurangi-overcoding`):
+  - TDD RED → GREEN `tests/live-session.test.ts` (4/4)
+  - `npm run check`: lulus
+  - `npm test`: **217/217** lulus (`0` gagal)
+  - `npm run build`: lulus
+  - `npm run e2e` (`node scripts/browser.mjs`): lulus
+  - `node scripts/check-ui-symmetry.mjs`: **12/12** lulus
+  - Video penutupan warung 30 detik → Rolling Shutter menutup penuh direkam lokal ke `recordings/warung-bakso/v3-closing-30s.mp4` (`4,58 MB`, diabaikan Git).
+- Satu langkah berikutnya: uji coba langsung di browser (`$env:PORT=3211; npm start -- open`) dengan memilih `Uji tutup (45 detik)` atau `1 jam` / `2 jam` di Dashboard sebelum persiapan merge ke `main`.

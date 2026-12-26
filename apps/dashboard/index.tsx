@@ -54,6 +54,24 @@ async function post(path:string, body:unknown) {
   }
 }
 
+const LIVE_DURATIONS = [
+  [0, 'Tanpa batas waktu'],
+  [45, 'Uji tutup (45 detik)'],
+  [1800, '30 menit'],
+  [3600, '1 jam'],
+  [7200, '2 jam'],
+  [10800, '3 jam']
+] as const
+
+function formatDuration(sec: number) {
+  const s = Math.max(0, Math.floor(sec))
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const r = s % 60
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return h > 0 ? `${pad(h)}:${pad(m)}:${pad(r)}` : `${pad(m)}:${pad(r)}`
+}
+
 function Dashboard(){
   const [connected, connect] = useState(false)
   const [session, update] = useState<Snapshot>()
@@ -204,6 +222,31 @@ function Dashboard(){
   }
   const hasTarget = !empty || realCustomers.length > 0
 
+  const liveSession = session?.state?.liveSession
+  const liveDurationSec = operator?.preset?.sessionDurationSec ?? liveSession?.durationSec ?? 0
+  const sessionStatusLabel = liveSession?.phase === 'closed'
+    ? 'Warung tutup'
+    : liveSession?.phase === 'closing'
+      ? `Menutup (${liveSession.remainingSec}d)`
+      : {ready:'Siap',paused:'Dijeda',running:'Berjalan',destroyed:'Selesai'}[status]
+
+  async function selectLiveDuration(sec: number) {
+    if (!operator) return
+    const p = operator.preset
+    const note = await applyLive({
+      cooldown: p.cooldown,
+      npc: Boolean(p.npc),
+      npcCount: p.npcCount ?? (p.npc ? 1 : 0),
+      maxBowls: p.maxBowls ?? 3,
+      autoCleanSec: p.autoCleanSec ?? 5,
+      tts: Boolean(p.tts),
+      ttsEngine: p.ttsEngine ?? 'neural-edge',
+      queueS08: Boolean(p.queueS08),
+      sessionDurationSec: sec
+    })
+    tell(note)
+  }
+
   async function change(action:string) {
     lock(true)
     const outcome = await post('session/'+action,{})
@@ -247,16 +290,33 @@ function Dashboard(){
         }</div>
         <h1>{operator?.gameTitle ?? 'Warung Bakso Nusantara'}</h1>
         <section className="session">
-          <span><b className={status}/>{{ready:'Siap',paused:'Dijeda',running:'Berjalan',destroyed:'Selesai'}[status]}</span>
+          <span>
+            <b className={liveSession?.phase === 'closed' ? 'paused' : status}/>
+            {sessionStatusLabel}
+            {liveSession && liveSession.durationSec > 0 && liveSession.phase !== 'closed' && (
+              <small className="session-clock">⏱ {formatDuration(liveSession.remainingSec)}</small>
+            )}
+          </span>
           {confirming ? <>
             <button className="primary" onClick={()=>change('reset')} disabled={unavailable}>Ya, reset</button>
             <button onClick={()=>confirm(false)}>Batal</button>
           </> : <>
-            <button className="primary" disabled={unavailable} onClick={()=>change(action)}>
+            <button className="primary" disabled={unavailable || liveSession?.phase === 'closed'} onClick={()=>change(action)}>
               <Icon path={status==='running'?'M8 5v14M16 5v14':'M6 4v16l14-8z'}/>{title}</button>
+            {status === 'running' && liveSession?.phase !== 'closed' && (
+              <button type="button" className="close-live-btn" disabled={unavailable} title="Picu animasi warung tutup 30 detik terakhir" onClick={()=>change('close')}>
+                Tutup 30d
+              </button>
+            )}
             <button disabled={unavailable} onClick={()=>confirm(true)}><Icon path="M3 4v6h6 M3 10a9 9 0 1 1 1 7"/>Reset</button>
           </>}
         </section>
+        <div className="session-schedule">
+          <label htmlFor="live-duration-select">⏱ Durasi Sesi Live:</label>
+          <select id="live-duration-select" disabled={unavailable || !operator} value={liveDurationSec} onChange={e=>void selectLiveDuration(Number(e.target.value))}>
+            {LIVE_DURATIONS.map(([sec, lbl]) => <option key={sec} value={sec}>{lbl}</option>)}
+          </select>
+        </div>
         {confirming && <p role="alert">Reset menghapus antrean dan skor sesi ini.</p>}
         {(!operator || issue) && <AccessPanel state={!token?'missing':issue ? issue : 'checking'}/>}
         <div className="tabs" role="tablist" aria-label="Menu dashboard">
@@ -378,7 +438,7 @@ function Dashboard(){
           </button>
         </div>
         {previewVisible && (
-          <div className="quick" style={{marginTop:'8px'}} aria-label="Sudut kamera pratinjau">
+          <div className="cam-bar" aria-label="Sudut kamera pratinjau">
             {([['default','Kamera: Auto'],['iso','Kamera: Iso 3D'],['closeup','Kamera: Koki'],['orbit','Kamera: Orbit']] as const).map(([m,lbl])=>(
               <button key={m} type="button" className={camMode===m?'tool-on':''} aria-pressed={camMode===m} onClick={()=>selectCamMode(m)}>{lbl}</button>
             ))}

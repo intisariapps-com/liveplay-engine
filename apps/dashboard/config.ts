@@ -3,7 +3,8 @@ export type Configuration = {
   mode:'simulator'|'tikfinity'
   preset:{
     limit:number,cooldown:number,quality:'low'|'medium'|'high',blocked:string,giftId:string,
-    npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:'browser'|'neural-edge',queueS08?:boolean
+    npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:'browser'|'neural-edge',queueS08?:boolean,
+    sessionDurationSec?:number
   }
 }
 export type TunnelState = {

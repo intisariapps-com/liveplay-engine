@@ -18,6 +18,7 @@ import {createTableStacks} from './tables.ts'
 import {giftEffects3d} from './gifts3d.ts'
 import {createTts} from './tts.ts'
 import {createHud, playerBadge} from './hud.ts'
+import {createClosingOverlay} from './closing.ts'
 import {createSignBoard} from './board.ts'
 import {createStageLife} from './stage-life.ts'
 import {actorRig,market,meal,flowers,kitchenTools} from './art.ts'
@@ -126,6 +127,7 @@ const plants=[-4.18,4.18].flatMap(x=>[-3.6].map(z=>{
 }))
 let action:ChefState|undefined,leadMs=0,counterService:CounterServicePhase=null
 const sign=createSignBoard(scene)
+const closingOverlay=createClosingOverlay(stage)
 const stageLife=createStageLife(scene,stage)
 const food=meal()
 const sparkleSrc=kitchenTools().glints
@@ -217,7 +219,8 @@ function refresh(s:Snapshot){
   const people=state?.customers??[]
   counterService=people.some(p=>p.phase==='RECEIVING')?'RECEIVING':people.some(p=>p.phase==='ORDERING')?'ORDERING':null
   station.pose(action,0,time,counterService)
-  sound(running && online ? state?.ambience : undefined)
+  const isClosed=state?.liveSession?.phase==='closed'
+  sound(running && online && !isClosed ? state?.ambience : undefined)
   const scale=state?.quality==="low"?0.8:state?.quality==="high"?2:1.5
   if(scale!==quality){quality=scale;resize()}
   const active=new Set(people.map(p=>p.id))
@@ -297,6 +300,7 @@ function refresh(s:Snapshot){
     tts.update(running && online, ttsEnabled, state?.thanks, state?.reminder, !!state?.tables?.some(t=>t.spilled), inspecting)
   }
   hud!.update(s, online, inspecting, Math.floor(time))
+  closingOverlay.update(s)
   sceneName=state?.ambience?.scene??'warung'
   const lampOn=!!state?.effects.lamp || weatherTarget(sceneName).nightLamp
   light.color.set(lampOn?0xffffcf:0xe78033)
@@ -328,7 +332,8 @@ function frame(now:number){
   // Smooth one 100 ms simulation step only. Never finish an action locally.
   leadMs=Math.min(100,leadMs+advance*1000)
   cameraRig.step(advance,activeGiftScene,lowQualityMode,giftComedy.corgiX())
-  station.pose(action,leadMs,time,counterService,giftKind,activeGiftScene?.key ?? null)
+  const closingWave = latestSnapshot?.state?.liveSession?.phase === 'closing' ? 'flower' : null
+  station.pose(action,leadMs,time,counterService,giftKind ?? closingWave,activeGiftScene?.key ?? null)
   const activeScene=weatherOverrideForGift(activeGiftScene?.key,sceneName)
   weather.step(advance,activeScene,time,()=>sound.thunder())
   skyProps.step(advance,activeScene,activeGiftScene?.key ?? null,time)
@@ -426,7 +431,7 @@ window.addEventListener('pagehide',e=>{
   stop()
   screen.setAnimationLoop(null)
   observer.disconnect()
-  const assets:{dispose():void}[]=[rain,giftFx,tts,weather,skyProps,hud,sign,stageLife]
+  const assets:{dispose():void}[]=[rain,giftFx,tts,weather,skyProps,hud,closingOverlay,sign,stageLife]
   for(const object of [scene,shoe,shade,sparkleSrc,tableStacks.baseBowl,npcCostume.group,...costumes.map(c=>c.group)]){
     object.traverse(node=>{
       if(node instanceof T.Mesh) assets.push(node.geometry,node.material)

@@ -27,6 +27,7 @@ export type State = {
   queueS08?: boolean
   helper?: {id:string,username:string}
   servedTotal?: number
+  liveSession?: {durationSec:number,elapsedSec:number,remainingSec:number,phase:'open'|'closing'|'closed'}
 }
 export type Snapshot = SessionSnapshot<State> & {
   ttsClip?: {id:string,url:string,role:'chef'|'customer',text?:string,ownerDisplayId?:string}
