@@ -100,9 +100,9 @@ flowchart TD
 ## 4. TODO / Checklist Detail Bertingkat
 
 ### Fase 1: Pembaruan Spesifikasi SRS & Dokumentasi
-- [ ] Perbarui bagian `S06` pada `docs/SRS.md` untuk mendokumentasikan arsitektur `TtsProvider` modular (`browser` vs `neural-edge`), cache frasa statis, field opsional `ttsEngine` & `ttsClip`, serta route baca-saja `/tts/:id.mp3` pada jalur tunnel.
-- [ ] Periksa aturan `.env` / non-hardcode rahasia serta `packaging/stage.ts`.
-- [ ] Commit otomatis pembaruan SRS (`"docs(srs): spesifikasi backend neural TTS modular S06"`) dan push ke `origin/main`.
+- [x] Perbarui bagian `S06` pada `docs/SRS.md` untuk mendokumentasikan arsitektur `TtsProvider` modular (`browser` vs `neural-edge`), cache frasa statis, field opsional `ttsEngine` & `ttsClip`, serta route baca-saja `/tts/:id.mp3` pada jalur tunnel.
+- [x] Periksa aturan `.env` / non-hardcode rahasia serta `packaging/stage.ts`.
+- [x] Commit otomatis pembaruan SRS (`"docs(srs): spesifikasi backend neural TTS modular S06"`) dan push ke `origin/main`.
 
 ### Fase 2: TDD Pre-Flight (Penulisan Unit Test Gagal / *RED*)
 - [ ] Buat `tests/server-tts.test.ts` dengan *mock* `TtsProvider` (tanpa panggilan jaringan nyata!) untuk menguji:
