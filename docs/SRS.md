@@ -151,6 +151,7 @@ Adapter TikFinity meneruskan `giftName` setelah trim dan pemotongan 40 unit UTF-
 2. `coffee` (`coffee`, `kopi`, `tea`, `teh`, `ice cream`): 22 partikel cokelat berputar naik + prop cangkir kopi + pose angkat cangkir koki.
 3. `party` (`galaxy`, `universe`, `lion`, `car`, `unicorn`, `swan`, `fireworks`, `5269`, `5879`, `6064`): 36 partikel konfeti kuning + pose sorak koki; koreografi khusus masih pada tahap berikutnya.
 4. `rain`: hujan bakso standar + prop mangkuk penghargaan (`gift-fallback-bowl`) + pose sorak koki untuk semua gift yang tidak cocok kategori sebelumnya.
+- **SFX Web Audio per Gift (`apps/renderer/gift-sfx.ts`)**: memainkan nada/efek suara prosedural singkat (gain puncak tenang `<= 0.16`) sekali per `giftScene.eventId` untuk 13 konsep gift dan fallback; otomatis tunduk pada `previewMuted`, status `running && online`, *cooldown* anti-spam (`400 ms`), dan *audio ducking* saat TTS aktif.
 
 ## `S06` · TTS Browser & Backend Neural TTS Modular (Aktif)
 `state.tts` (bawaan `false`) dan `state.ttsEngine` (`'neural-edge' | 'browser'`, bawaan `'neural-edge'`) mengikuti preset dan dapat diubah langsung tanpa reset.
