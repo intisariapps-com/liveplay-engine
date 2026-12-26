@@ -35,7 +35,7 @@ Contoh awal menggunakan detik simulasi sejak pelanggan benar-benar duduk. Gunaka
 |---|---|
 | 0 detik | Masuk EATING. Tampilkan “Ketik KELUAR jika sudah selesai”. Terima perintah sejak duduk. |
 | 0 hingga sebelum 8 detik | Jika pemain mengetik keluar, langsung mulai LEAVING dengan animasi sukarela. Batalkan pengingatnya. |
-| 8 detik | Jika masih duduk dan masih ada yang menunggu, tampilkan satu teguran. Ajukan TTS satu kali bila diaktifkan. Bila tidak ada antrean, cukup tampilkan petunjuk biasa. |
+| 8 detik | Jika masih duduk, **tidak ada bangku lain yang kosong** (seluruh bangku layak pakai sudah ditempati penonton nyata), dan jumlah pengantre nyata melebihi jumlah pemakan aktif yang sudah ditegur (`waitingReal > activeWarned`), tampilkan satu teguran pada pemakan terlama (selama belum ada banner teguran lain yang sedang tampil). Ajukan TTS satu kali bila diaktifkan. Bila masih ada kursi kosong, hanya NPC yang mengantre/duduk, atau defisit kursi sudah tercukupi, jangan menegur pemakan lainnya dan bersihkan teguran begitu kursi tersedia. |
 | 8 hingga sebelum 15 detik | Tetap terima keluar. Komentar lain tidak memperpanjang waktu atau memicu teguran baru. |
 | 15 detik | Bila masih duduk, mulai LEAVING otomatis. Karakter berdiri, pemilik menunjuk pintu dan karakter bergegas pergi. Tidak ada tindakan terhadap akun penonton. |
 | 2 detik setelah mulai keluar | Hapus karakter dan label. Pemain boleh memesan lagi sesuai cooldown yang berlaku. |

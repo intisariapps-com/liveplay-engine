@@ -65,8 +65,9 @@ Status: **aktif terintegrasi di runtime (`S15.0–S15.7`, Gelombang 1–4)**; me
 1. **Pil Status Racikan Dua Tahap**:
    - Dipasang ringkas di area tepat bawah kanopi/atas loket (tidak menutupi papan 3D `WARUNG BAKSO NUSANTARA` dan tidak menghalangi wajah koki):
      - Saat ada pelanggan pada fase `ORDERING`: badge ambar **`Sedang diracik`** + `<varian bakso> buat <nama>`.
-     - Saat pelanggan masuk `RECEIVING` hingga `1,8 detik` berikutnya: badge hijau **`Baru matang ✓`** + `<varian bakso> buat <nama>`.
-     - Saat tidak ada transaksi loket selama `> 2 detik`, pil memudar halus (`opacity: 0`) agar panggung tetap bersih.
+     - Saat pelanggan masuk `RECEIVING` hingga pindah ke meja: badge hijau **`Baru matang ✓`** + `<varian bakso> buat <nama>`.
+     - `<nama>` membaca `username` aktual pelanggan di `state.customers` (baik penonton nyata maupun label variasi NPC seperti `Tamu Warung`, `Pelanggan Tetap`, `Pembeli Lokal`; fallback ke `Tamu Warung` hanya bila kosong).
+     - Saat tidak ada transaksi loket, pil dihapus agar panggung tetap bersih.
 2. **Balon Bicara Lokal Koki (*Stage Speech Bubble* & Sinkronisasi Suara)**:
    - Balon putih kecil berekor mengarah ke koki di sisi kanan bawah kanopi (`top: 31.2%; right: 4.8%`) dengan prioritas:
      1. Sajian matang (`RECEIVING`, ditahan visual selama `3,0 detik` simulasi agar selaras durasi ucap): *"Bakso pedas buat `<nama>`, monggo!"*
