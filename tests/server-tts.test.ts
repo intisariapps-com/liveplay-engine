@@ -154,3 +154,21 @@ test('tts-edge memakai prosodi natural tanpa pitch-shift DSP, menormalisasi ke 4
   const fallback = await transcodeToBroadcastMp3(sample, 'ffmpeg-binary-yang-tidak-ada-12345', AbortSignal.timeout(2000))
   assert.equal(fallback.equals(sample), true)
 })
+
+test('tts-edge cleanup file sementara tetap fail-soft saat EPERM/EBUSY dan saat AbortSignal aktif', async () => {
+  const ttsEdge = await import('../apps/server/tts-edge.ts')
+  assert.equal(typeof ttsEdge.safeRemoveTempFile, 'function')
+
+  // Simulasikan Windows EPERM saat file handle masih dikunci proses anak yang baru di-abort
+  assert.doesNotThrow(() => {
+    ttsEdge.safeRemoveTempFile('C:\\temp\\locked.mp3', () => {
+      throw Object.assign(new Error('EPERM: operation not permitted'), {code: 'EPERM', syscall: 'rm'})
+    })
+  })
+
+  // AbortSignal yang sudah dibatalkan tidak boleh memicu uncaught exception
+  const provider = ttsEdge.createEdgeTtsProvider('python-yang-tidak-ada-12345')
+  const ac = new AbortController()
+  ac.abort(new Error('aborted'))
+  await assert.rejects(() => provider.synthesize('Halo', 'chef', ac.signal))
+})

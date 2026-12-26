@@ -11,6 +11,30 @@ const VOICE_FOR_ROLE: Record<TtsRole, string> = {
 }
 
 /**
+ * Menghapus file sementara secara aman (fail-soft).
+ * Di Windows, callback AbortSignal execFile dapat berjalan sebelum proses anak
+ * melepas file handle sehingga rmSync melempar EPERM/EBUSY.
+ */
+export function safeRemoveTempFile(
+  filePath: string,
+  removeFn: (path: string, options: {force: boolean}) => void = rmSync
+): void {
+  try {
+    removeFn(filePath, {force: true})
+  } catch {
+    if (removeFn === rmSync) {
+      setTimeout(() => {
+        try {
+          rmSync(filePath, {force: true})
+        } catch {
+          // Abaikan jika OS masih mengunci file sementara
+        }
+      }, 300).unref()
+    }
+  }
+}
+
+/**
  * Mengonversi keluaran MP3 24 kHz mono menjadi 48.000 Hz stereo 128 kbps
  * (identik dengan format warung.mp3 agar bebas artefak resampling di CEF OBS / LIVE Studio).
  * Jika ffmpeg tidak tersedia di sistem, otomatis mengembalikan buffer MP3 asli.
@@ -58,8 +82,8 @@ export function transcodeToBroadcastMp3(
       } catch {
         // Fallback ke MP3 asli
       } finally {
-        rmSync(inFile, {force: true})
-        rmSync(outFile, {force: true})
+        safeRemoveTempFile(inFile)
+        safeRemoveTempFile(outFile)
       }
       resolve(rawMp3)
     })
@@ -99,7 +123,7 @@ function runEdgeTtsCli(
         reject(readErr)
         return
       } finally {
-        rmSync(outFile, {force: true})
+        safeRemoveTempFile(outFile)
       }
       const normalized = await transcodeToBroadcastMp3(rawData, undefined, signal)
       resolve(normalized)
