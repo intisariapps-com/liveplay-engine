@@ -3,7 +3,7 @@ Mulai dari README.md dan bagian terbaru docs/STATUS.md. Baca bagian terkait di d
 
 Kerjakan pekerjaan berikutnya dari STATUS sesuai urutan dependensi. Pertahankan perubahan pengguna. Pisahkan logika game dari core dan format vendor dari SDK. Gunakan simulator untuk pengujian lokal. Jangan masukkan kredensial, data penonton nyata atau media referensi ke repositori.
 
-Setiap serah terima harus memperbarui STATUS dengan bagian yang selesai, ID kebutuhan terkait, file utama, perintah dan hasil tes, keterbatasan dan satu langkah berikutnya beserta syarat lulus. Catat alasan dan dampak keputusan baru. Jika kontrak berubah, perbarui SRS, versi dan tes terkait. Jika tujuan berubah, sinkronkan PRD. Jangan tandai target selesai tanpa bukti. Buat ulang paket saat membagikan versi baru.
+Setiap serah terima harus memperbarui STATUS dengan bagian yang selesai, ID kebutuhan terkait, file utama, perintah dan hasil tes, keterbatasan dan satu langkah berikutnya beserta syarat lulus. Catat alasan dan dampak keputusan baru. Jika kontrak berubah, perbarui SRS, versi dan tes terkait. Jika tujuan berubah, sinkronkan PRD. Jangan tandai target selesai tanpa bukti. Serahkan commit dan tautan berkas sumber untuk dijalankan langsung dari repo; jangan membuat ZIP atau paket portabel kecuali pemilik memintanya secara khusus.
 
 ## Skill wajib sesuai pekerjaan
 Gunakan petunjuk di .agents/skills/<nama>/SKILL.md sesuai cakupan berikut. Bila klien tidak mendeteksi skill, baca berkas yang relevan langsung. Jangan memuat semua skill tanpa kebutuhan.
