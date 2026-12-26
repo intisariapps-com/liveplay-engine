@@ -9,6 +9,7 @@ export type CliOptions = {
   autoStart: boolean
   openDashboard: boolean
   copyTunnel: boolean
+  evalChat: boolean
   mode: 'simulator' | 'tikfinity'
   errors: string[]
 }
@@ -24,6 +25,7 @@ export function parseCliArgs(
     autoStart: false,
     openDashboard: false,
     copyTunnel: false,
+    evalChat: false,
     mode: 'simulator',
     errors: []
   }
@@ -51,6 +53,10 @@ export function parseCliArgs(
     }
     if (lower === '--copy' || lower === 'copy') {
       opts.copyTunnel = true
+      continue
+    }
+    if (lower === '--eval-chat' || lower === 'evalchat') {
+      opts.evalChat = true
       continue
     }
     if (lower === 'tikfinity' || lower === '--tikfinity' || lower === '--mode=tikfinity') {

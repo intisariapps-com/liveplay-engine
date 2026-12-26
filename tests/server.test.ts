@@ -489,3 +489,55 @@ test('POST /api/operator menyertakan status tunnel dan POST /api/tunnel mengontr
     await app.close()
   }
 })
+
+test('POST /api/eval-chat mengembalikan ringkasan kata kunci anonim lokal dan menolak tunnel HTTPS', async () => {
+  const app = buildServer({clock: false, token: 'eval-secret', autoStart: true})
+  try {
+    const url = await app.listen({host: '127.0.0.1', port: 0})
+    const opRes = await fetch(url + '/api/operator', {
+      method: 'POST',
+      headers: {authorization: 'Bearer eval-secret', origin: url, 'content-type': 'application/json'},
+      body: '{}'
+    })
+    const {sessionId} = (await opRes.json()) as {sessionId: string}
+
+    await fetch(url + '/api/simulate', {
+      method: 'POST',
+      headers: {authorization: 'Bearer eval-secret', origin: url, 'content-type': 'application/json'},
+      body: JSON.stringify({
+        sessionId,
+        event: {id: 'e-1', source: 'simulator', timestamp: 1, user: {id: 'u1', username: 'RahasiaNama'}, type: 'COMMENT', data: {message: 'es teh manis dingin'}}
+      })
+    })
+
+    // Ditolak jika melalui tunnel HTTPS
+    const proxyRes = await fetch(url + '/api/eval-chat', {
+      method: 'POST',
+      headers: {
+        authorization: 'Bearer eval-secret',
+        origin: 'https://demo.trycloudflare.com',
+        host: 'demo.trycloudflare.com',
+        'x-forwarded-proto': 'https',
+        'content-type': 'application/json'
+      },
+      body: '{}'
+    })
+    assert.equal(proxyRes.status, 403)
+
+    // Diizinkan di loopback dengan token valid dan bebas identitas penonton
+    const okRes = await fetch(url + '/api/eval-chat', {
+      method: 'POST',
+      headers: {authorization: 'Bearer eval-secret', origin: url, 'content-type': 'application/json'},
+      body: '{}'
+    })
+    assert.equal(okRes.status, 200)
+    const raw = await okRes.text()
+    assert.equal(raw.includes('RahasiaNama'), false)
+    const body = JSON.parse(raw) as {result: string; totals: {other: number}; topOtherTerms: {term: string; count: number}[]}
+    assert.equal(body.result, 'accepted')
+    assert.equal(body.totals.other, 1)
+    assert.ok(body.topOtherTerms.some(t => t.term === 'teh' && t.count === 1))
+  } finally {
+    await app.close()
+  }
+})

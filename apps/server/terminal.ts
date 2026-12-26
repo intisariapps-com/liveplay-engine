@@ -16,7 +16,8 @@ export function terminal(origin:string,token:string,interactive:boolean){
       'lanjut   Lanjutkan sesi         reset    Ulang sesi & skor',
       'link     Tautan pribadi         bersih   Bersihkan terminal',
       'status   Sesi dan aktivitas     tunnel   Nyalakan/tutup tunnel',
-      'bantuan  Daftar perintah        Ctrl+C   Hentikan server'
+      'eval     Rekap chat anonim      bantuan  Daftar perintah',
+      'Ctrl+C   Hentikan server'
     ].join('\n')
   }
   function start(version:string){

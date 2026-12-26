@@ -4,6 +4,7 @@ import {join} from 'node:path'
 import {homedir} from 'node:os'
 import {randomBytes} from 'node:crypto'
 import {buildServer, type TunnelState} from './index.ts'
+import type {createChatEvaluator} from './chat-eval.ts'
 import {copyToClipboard, openDashboardApp, parseCliArgs} from './cli-args.ts'
 import {terminal} from './terminal.ts'
 import {startTunnel, type TunnelHandle} from './tunnel.ts'
@@ -85,9 +86,11 @@ const app=buildServer({
   gameId:cli.gameId,
   initialMode:cli.mode,
   autoStart:cli.autoStart,
+  evalChat:cli.evalChat,
   tunnel:{status:()=>tunnelState,control:controlTunnel}
 })
 const control=app.getDecorator<(action:'start'|'pause'|'resume'|'reset')=>boolean>('controlSession')
+const chatEval=app.getDecorator<ReturnType<typeof createChatEvaluator>>('chatEval')
 const origin=await app.listen({host:'127.0.0.1',port:3210})
 const port=Number(new URL(origin).port)
 const ui=terminal(origin,token,interactive)
@@ -120,6 +123,19 @@ input.on('line',line=>{
       report(control('reset')?'[Sesi] Direset ke awal (ready)':'[Sesi] Gagal mereset sesi')
       return
     case 'status': app.getDecorator<()=>void>('printStatus')(); return
+    case 'eval':
+    case 'eval on':
+    case 'eval off':{
+      const cmd=line.trim().toLowerCase()
+      if(cmd==='eval on') chatEval.setLogging(true)
+      if(cmd==='eval off') chatEval.setLogging(false)
+      const info=chatEval.insights()
+      const top=info.topOtherTerms.slice(0,8).map(t=>`${t.term}(${t.count})`).join(', ') || 'belum ada'
+      console.log(`[Eval Chat] Log JSONL: ${info.logging?'aktif':'mati'} (${info.logPath})`)
+      console.log(`            Total: ${info.totals.total} | Diterima: ${info.totals.accepted} | Bukan perintah: ${info.totals.other}`)
+      console.log(`            Top bukan perintah: ${top}`)
+      break
+    }
     case 'link': console.log(ui.link()); break
     case 'tunnel': toggleTunnel(); break
     case 'bersih':

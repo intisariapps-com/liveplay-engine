@@ -379,3 +379,11 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - **Berkas Utama**: `apps/server/{tts-edge.ts,cli-args.ts,cli.ts,index.ts}`, `apps/dashboard/{config.ts,settings.tsx,index.tsx,theme.css}`, `package.json`, `docs/SRS.md`, `docs/plans/plan_auto_open_dashboard_dan_panel_tunnel.md`, dan `tests/{server-tts.test.ts,cli-args.test.ts,server.test.ts}`.
 - **Bukti Pengujian Lokal (Windows x64, Node 24.13.0)**: `npm run check` (`tsc --noEmit`), `npm test` (**173/173** lulus, `0` gagal, `0` dilewati), dan `npm run build` lulus di branch `antigravity`.
 - **Keterbatasan & Satu Langkah Berikutnya**: Peluncuran jendela `--app=` Edge/Chrome dan tampilan LIVE Studio aktual pada `npm run start:tunnel` belum diuji interaktif di sesi terminal pengguna. Langkah berikutnya: jalankan `npm run start:tunnel` di Windows dan pastikan Dashboard terbuka otomatis dalam jendela aplikasi serta URL `trycloudflare.com/game` tampil dan bisa disalin dari Dashboard.
+
+## 26 Desember 2026 · Evaluasi Komentar Penonton Anonim (`chat-eval`)
+
+- **Bagian Selesai**:
+  - Menambahkan modul `apps/server/chat-eval.ts` (`sanitizeCommentText`, `createChatEvaluator`) untuk mengagregasi Top 15 kata/frasa komentar kategori `other` (*Bukan perintah bakso*) dan `accepted` di memori secara anonim (tanpa `user.id`/`username`, `@mention` disamarkan menjadi `@penonton`), serta penulisan opt-in ke `logs/chat-eval-<gameId>.jsonl` (maks 5 MB, diabaikan oleh `.gitignore`).
+  - Mengintegrasikan `chatEval` ke `apps/server/index.ts` (`dispatch` & `POST /api/eval-chat`), `apps/server/cli-args.ts` (`--eval-chat` / `evalChat`), `apps/server/cli.ts` (`eval`, `eval on`, `eval off`), `apps/server/terminal.ts`, dan `packaging/stage.ts`.
+- **Bukti Pengujian Lokal (Windows x64, Node 24.13.0)**: `npm run check` (`tsc --noEmit`), `npm test` (**177/177** lulus, `0` gagal, `0` dilewati), dan `npm run build` lulus di branch `antigravity`.
+- **Keterbatasan & Satu Langkah Berikutnya**: Pengumpulan kata populer komentar nyata bergantung pada sesi LIVE TikFinity berikutnya dengan `--eval-chat` atau perintah `eval on`. Langkah berikutnya: jalankan `npm run start:tunnel -- --eval-chat` pada sesi LIVE berikutnya, lalu ketik `eval` di terminal (atau cek `logs/chat-eval-warung-bakso.jsonl`) untuk melihat kata kunci penonton yang paling sering muncul.

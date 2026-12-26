@@ -1,4 +1,5 @@
 import {displayRegistry} from './displays.ts'
+import {createChatEvaluator} from './chat-eval.ts'
 import {MAX_RECORDING_BYTES, isWebmBuffer, saveEvaluationRecording} from './recording.ts'
 import {createServerTts, type TtsClip, type TtsProvider} from './tts.ts'
 import {createEdgeTtsProvider} from './tts-edge.ts'
@@ -37,6 +38,8 @@ interface ServerOptions {
   autoStart?: boolean
   registry?: GameRegistry
   recordingsDir?: string
+  logsDir?: string
+  evalChat?: boolean
   ttsProvider?: TtsProvider
   tunnel?: TunnelController
 }
@@ -53,6 +56,8 @@ export function buildServer({
   autoStart = false,
   registry = defaultRegistry,
   recordingsDir = fileURLToPath(new URL('../../recordings/', import.meta.url)),
+  logsDir = fileURLToPath(new URL('../../logs/', import.meta.url)),
+  evalChat = process.env.LIVEPLAY_EVAL_CHAT === '1',
   ttsProvider = createEdgeTtsProvider(),
   tunnel = {status: () => ({status: 'off'}), control: () => false}
 }: ServerOptions) {
@@ -72,15 +77,22 @@ export function buildServer({
   const audio:unknown=stored?JSON.parse(String(stored.config)):defaultMix
   let mix=validMix(audio)?audio:defaultMix
   const log=report ? monitor(report) : undefined
+  const chatEval=createChatEvaluator({gameId:entry.gameId,logsDir,enabled:evalChat})
   app.decorate('printStatus',()=>log?.status())
+  app.decorate('chatEval',chatEval)
   let reason:string|undefined
   const game=createSession({gameId:entry.gameId,create:()=>entry.create(preset,value=>{reason=value},mix)})
   if (autoStart) game.start()
   function dispatch(event:unknown,id:string){
     reason=undefined
     const result=game.dispatch(event,id)
-    if((event as {type?:unknown})?.type==='COMMENT') log?.comment(reason??result)
-    else log?.event(event,reason??result)
+    const outcome=reason??result
+    if((event as {type?:unknown})?.type==='COMMENT'){
+      log?.comment(outcome)
+      const msg=(event as {data?:{message?:unknown}})?.data?.message
+      if(typeof msg==='string') chatEval.record({mode,outcome,text:msg})
+    }
+    else log?.event(event,outcome)
     if(result==='accepted') broadcast()
     return result
   }
@@ -289,6 +301,9 @@ export function buildServer({
     if(action!=='start' && action!=='stop') return reply.code(400).send({result:'invalid'})
     if(!tunnel.control(action)) return reply.code(409).send({result:'unavailable'})
     return {result:'accepted',tunnel:tunnel.status()}
+  })
+  app.post('/api/eval-chat',async()=>{
+    return {result:'accepted',...chatEval.insights()}
   })
   app.post<{Body:{mode?:string,preset?:unknown}}>('/api/config',async(req,reply)=>{
     const next=req.body

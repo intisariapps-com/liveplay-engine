@@ -11,6 +11,7 @@ test('parseCliArgs mengembalikan bawaan aman (simulator, ready, tanpa tunnel) sa
     autoStart: false,
     openDashboard: false,
     copyTunnel: false,
+    evalChat: false,
     mode: 'simulator',
     errors: []
   })
@@ -23,6 +24,7 @@ test('parseCliArgs mendukung kata kunci praktis npm run (startGame, open, copy, 
     autoStart: true,
     openDashboard: true,
     copyTunnel: true,
+    evalChat: false,
     mode: 'simulator',
     errors: []
   })
@@ -33,6 +35,7 @@ test('parseCliArgs mendukung kata kunci praktis npm run (startGame, open, copy, 
     autoStart: true,
     openDashboard: false,
     copyTunnel: false,
+    evalChat: false,
     mode: 'tikfinity',
     errors: []
   })
@@ -47,6 +50,7 @@ test('parseCliArgs mendukung flag eksplisit (--game=, --autostart, --open, --cop
       autoStart: true,
       openDashboard: true,
       copyTunnel: true,
+      evalChat: false,
       mode: 'tikfinity',
       errors: []
     }
@@ -74,4 +78,7 @@ test('parseCliArgs mendukung --no-open dan openDashboardApp menolak URL non-loop
   assert.equal(typeof cliArgs.openDashboardApp, 'function')
   assert.equal(cliArgs.openDashboardApp('https://evil.example.com/dashboard'), false)
   assert.equal(cliArgs.openDashboardApp('javascript:alert(1)'), false)
+
+  const evalFlag = parseCliArgs(['--eval-chat'], KNOWN)
+  assert.equal(evalFlag.evalChat, true)
 })
