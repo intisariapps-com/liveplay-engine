@@ -595,3 +595,10 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - Selesai: menambahkan modul baru `apps/renderer/sky-props.ts` (`createSkyProps`) berisi 4 gugus awan 3D putih *low-poly* yang melayang lembut saat siang/pagi/angin/hujan dan 64 bintang 3D berkerlip penuh saat malam atau gift `Galaxy`, membeku saat jeda (`dt === 0`), serta membersihkan seluruh geometri/material saat `dispose()`. Terhubung ke `apps/renderer/index.ts`.
 - Bukti lokal Windows x64 Node 24 (`refactor/kurangi-overcoding`): TDD RED → GREEN `tests/sky-props.test.ts` (2/2), `npm run check`, `npm test` **211/211**, dan `npm run build` lulus.
 - Satu langkah berikutnya: **Phase 3** (Papan LED 3D di bawah kanopi & warna papan hijau-emas di `apps/renderer/board.ts`).
+
+
+## 27 Desember 2026 · Rombak Visual 3D Perspektif HTML V3 · Phase 3 selesai (Papan LED 3D Bawah Kanopi & Warna Hijau-Emas)
+
+- Selesai: memperbarui `apps/renderer/board.ts` dengan warna papan utama hijau-emas tegas (`#0c5c46` / `#facc15`) dan menambahkan mesh **Papan LED 3D hitam-kuning** (`sign-led-bar`, `y=3.55, z=-1.26`) tepat di bawah kanopi merah-putih dengan `resolveLedText()` dinamis (idle, `@NAMA · GIFT`, teguran, meja penuh) serta pembersihan kanvas/tekstur penuh pada `dispose()`.
+- Bukti lokal Windows x64 Node 24 (`refactor/kurangi-overcoding`): TDD RED → GREEN `tests/board.test.ts` (1/1), `npm run check`, `npm test` **212/212**, dan `npm run build` lulus.
+- Satu langkah berikutnya: **Phase 4** (HUD Ramping: Running Ticker 1 Baris + Kartu Peringkat Kanan Bawah + Spotlight Atas Atap + Video Showcase Akhir).
