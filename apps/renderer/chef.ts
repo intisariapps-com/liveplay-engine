@@ -4,6 +4,7 @@ import {tables} from './layout.ts'
 
 export type ChefState=NonNullable<import('../../packages/client/index.ts').State['chef']>
 export type CounterServicePhase = 'ORDERING' | 'RECEIVING' | null
+export type ChefGiftKind = 'flower' | 'coffee' | 'party' | 'rain' | null
 
 const up=new T.Vector3(0,1,0)
 const ease=(x:number)=>T.MathUtils.smoothstep(x,0,1)
@@ -53,7 +54,13 @@ export function chefStation(){
   const shoulder=new T.Vector3(),direction=new T.Vector3(),target=new T.Vector3()
 
   // Absolute phase progress keeps late-joining screens in sync without queued tweens.
-  function pose(action: ChefState | undefined, leadMs: number, time: number, service: CounterServicePhase = null){
+  function pose(
+    action: ChefState | undefined,
+    leadMs: number,
+    time: number,
+    service: CounterServicePhase = null,
+    giftKind: ChefGiftKind = null
+  ){
     const phase=action?.phase??'idle'
     const p=action && action.durationMs>0 ? T.MathUtils.clamp((action.elapsedMs+leadMs)/action.durationMs,0,1) : 0
     const wave=Math.sin(Math.PI*p)
@@ -147,6 +154,26 @@ export function chefStation(){
       ladle.scale.y=direction.length()/.91
       ladle.quaternion.setFromUnitVectors(up,direction.normalize())
       bowl.position.set(0.18,1.32,-1.86)
+    }else if(phase==='idle' && giftKind==='flower'){
+      x=-0.18
+      rise+=0.08
+      lean=0.16
+      yaw=0.22*Math.sin(time*3)
+      reach=0.85
+      target.set(-0.08,1.88,-1.92)
+    }else if(phase==='idle' && giftKind==='coffee'){
+      x=-0.32
+      rise+=0.11
+      lean=-0.06
+      yaw=-0.18+0.14*Math.sin(time*4)
+      reach=0.92
+      target.set(0.32,2.08+0.06*Math.sin(time*5),-1.98)
+    }else if(phase==='idle' && (giftKind==='rain' || giftKind==='party')){
+      rise+=0.14+0.07*Math.abs(Math.sin(time*6))
+      lean=-0.04
+      yaw=0.35*Math.sin(time*5)
+      reach=0.88
+      target.set(-0.12,2.18,-2.05)
     }
     chef.position.set(x,y+rise,z)
     chef.rotation.set(lean,yaw,0)
@@ -158,5 +185,5 @@ export function chefStation(){
     arm.quaternion.setFromUnitVectors(up,direction.normalize())
   }
   pose(undefined,0,0)
-  return {group,pose,chef,bowl,cloth,glints,ladle}
+  return {group,pose,chef,bowl,cloth,glints,ladle,hand}
 }

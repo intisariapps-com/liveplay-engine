@@ -146,11 +146,11 @@ Opsi `--tunnel` (`npm run start:tunnel` atau perintah `tunnel`) menjalankan `clo
 ## `S12` · Ucapan terima kasih & 4 kategori animasi gift (Aktif)
 Ucapan ditampilkan melalui `state.thanks` opsional (`{kind: 'FOLLOW'|'GIFT'|'LIKE'|'SHARE', username: string, giftName?: string, count?: number, eventId?: string}`), diformat di `phrases.ts`, ditulis sebagai teks DOM dan membeku saat jeda. Gift mendapat adegan 3,5–10 detik dan antrean FIFO; ucapan sosial terbaru menunggu antrean gift kosong. Cooldown `LIKE` global sesi 6 detik. Filter moderasi substring tanpa membedakan kapital memeriksa nama pemain, pesan komentar dan nama gift sebelum efek/ucapan. Spotlight tunggal berada di area tenda di atas kartu menu–porsi.
 
-Adapter TikFinity meneruskan `giftName` setelah trim dan pemotongan 40 unit UTF-16. `gifts.ts` mencocokkan ID atau alias persis setelah normalisasi kapital dan spasi; ID dikenal menang atas nama yang bertentangan, lalu fallback `rain`. Filter `preset.giftId` tetap berlaku sebelum pemetaan. Durasi adegan = `max(3500, min(10000, 2000 + 500 × count))` ms; event berikutnya mengantre tanpa memotong adegan aktif.
-1. `flower` (`rose`, `mawar`, `flower`, `heart`, `love`, `5655`): 28 partikel merah muda jatuh.
-2. `coffee` (`coffee`, `kopi`, `tea`, `teh`, `ice cream`): 22 partikel cokelat berputar naik; belum mengubah koki atau uap panci.
-3. `party` (`galaxy`, `universe`, `lion`, `car`, `unicorn`, `swan`, `fireworks`, `5269`, `5879`, `6064`): 36 partikel konfeti kuning; belum ada lampu pesta atau ekspresi khusus koki.
-4. `rain`: hujan bakso standar untuk semua gift yang tidak cocok kategori sebelumnya.
+Adapter TikFinity meneruskan `giftName` setelah trim dan pemotongan 40 unit UTF-16. `gifts.ts` mencocokkan ID atau alias persis setelah normalisasi kapital dan spasi; ID dikenal menang atas nama yang bertentangan, lalu fallback `rain`. Filter `preset.giftId` tetap berlaku sebelum pemetaan. Durasi adegan = `max(3500, min(10000, 2000 + 500 × count))` ms; event berikutnya mengantre tanpa memotong adegan aktif. Snapshot opsional `state.giftScene` (`{eventId, key, kind}`) menggerakkan prop 3D (`gift-rose-bouquet`, `gift-coffee-cup`, `gift-fallback-bowl`) dan pose reaksi koki saat `idle` (tanpa menambah porsi, mangkuk, atau pelanggan).
+1. `flower` (`rose`, `mawar`, `flower`, `heart`, `love`, `5655`): 28 partikel merah muda jatuh + prop buket mawar + pose hormat koki.
+2. `coffee` (`coffee`, `kopi`, `tea`, `teh`, `ice cream`): 22 partikel cokelat berputar naik + prop cangkir kopi + pose angkat cangkir koki.
+3. `party` (`galaxy`, `universe`, `lion`, `car`, `unicorn`, `swan`, `fireworks`, `5269`, `5879`, `6064`): 36 partikel konfeti kuning + pose sorak koki; koreografi khusus masih pada tahap berikutnya.
+4. `rain`: hujan bakso standar + prop mangkuk penghargaan (`gift-fallback-bowl`) + pose sorak koki untuk semua gift yang tidak cocok kategori sebelumnya.
 
 ## `S06` · TTS Browser & Backend Neural TTS Modular (Aktif)
 `state.tts` (bawaan `false`) dan `state.ttsEngine` (`'neural-edge' | 'browser'`, bawaan `'neural-edge'`) mengikuti preset dan dapat diubah langsung tanpa reset.

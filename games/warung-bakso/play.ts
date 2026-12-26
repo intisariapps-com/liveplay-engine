@@ -26,6 +26,7 @@ type Restaurant = {
   thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number,eventId?:string}
   giftReceipt?: {eventId:string,username:string,giftName:string,count:number,status:'playing'|'queued'|'compact'|'completed'}
   giftQueue?: {pending:number,compact:number}
+  giftScene?: {eventId:string,key:string,kind:GiftKind}
   reminder?: {id:string,username:string,text:string}
   likeGoal?: {count:number,target:number}
   likeParty?: boolean
@@ -59,7 +60,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   let weatherCooldownMs = 0
   let thanks: Restaurant['thanks']
   let thanksMs=0
-  type GiftScene = {thanks:NonNullable<Restaurant['thanks']>,kind:GiftKind,durationMs:number,remainingMs:number}
+  type GiftScene = {thanks:NonNullable<Restaurant['thanks']>,key:string,kind:GiftKind,durationMs:number,remainingMs:number}
   let giftActive:GiftScene|undefined
   const giftPending:GiftScene[]=[]
   let giftCompact=0
@@ -364,7 +365,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(activePreset.giftId && activePreset.giftId!==e.data.giftId) return 'ignored'
           const mapped=resolveGift(e.data.giftId,e.data.giftName)
           const durationMs=Math.max(3500,Math.min(10000,2000+500*e.data.count))
-          const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}),count:e.data.count},kind:mapped.kind,durationMs,remainingMs:durationMs}
+          const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}),count:e.data.count},key:mapped.key,kind:mapped.kind,durationMs,remainingMs:durationMs}
           giftReceipt={eventId:e.id,username:e.user.username,giftName:e.data.giftName??mapped.label,count:e.data.count,status:giftActive?'queued':'playing'}
           giftReceiptMs=0
           if(!giftActive){
@@ -425,6 +426,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       ...(thanks?{thanks}:{}),
       ...(giftReceipt?{giftReceipt}:{}),
       giftQueue:{pending:giftPending.length,compact:giftCompact},
+      ...(giftActive?{giftScene:{eventId:giftActive.thanks.eventId??'',key:giftActive.key,kind:giftActive.kind}}:{}),
       ...(reminder?{reminder}:{}),
       ...(helper?{helper}:{}),
       servedTotal,

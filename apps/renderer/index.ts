@@ -166,6 +166,7 @@ function visitor(index:number,npc=false){
 }
 const visitors=new Map<string,ReturnType<typeof visitor>>()
 let session='',running=false,online=false,raining=false,steaming=false,cheering=false
+let giftKind:'flower'|'coffee'|'party'|'rain'|null=null
 let lastServed=0,lastScoreTotal=0
 let sceneName:Scene='warung'
 function refresh(s:Snapshot){
@@ -257,7 +258,8 @@ function refresh(s:Snapshot){
   steaming=!!state?.effects.steam
   raining=!!state?.effects.rain
   cheering=!!state?.effects.cheer
-  giftFx.update(state?.effects)
+  giftKind=state?.giftScene?.kind ?? null
+  giftFx.update(state?.effects, state?.giftScene)
   const inspecting=action?.phase==='inspect'
   sign.update(s, inspecting)
   if(ttsNeural){
@@ -296,7 +298,7 @@ function frame(now:number){
   if(sec!==lastHudSec){lastHudSec=sec;hud!.tick(sec)}
   // Smooth one 100 ms simulation step only. Never finish an action locally.
   leadMs=Math.min(100,leadMs+advance*1000)
-  station.pose(action,leadMs,time,counterService)
+  station.pose(action,leadMs,time,counterService,giftKind)
   weather.step(advance,sceneName,time,()=>sound.thunder())
   giftFx.step(time)
   stageLife.step(advance,time,{

@@ -18,6 +18,7 @@ export type State = {
   thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number,eventId?:string}
   giftReceipt?: {eventId:string,username:string,giftName:string,count:number,status:'playing'|'queued'|'compact'|'completed'}
   giftQueue?: {pending:number,compact:number}
+  giftScene?: {eventId:string,key:string,kind:'flower'|'coffee'|'party'|'rain'}
   reminder?: {id:string,username:string,text:string}
   likeGoal?: {count:number,target:number}
   likeParty?: boolean
