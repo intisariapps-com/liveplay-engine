@@ -14,6 +14,14 @@ export type CliOptions = {
   errors: string[]
 }
 
+/** Membaca port server dari variabel lingkungan PORT (bawaan 3210; mendukung 0 untuk port acak OS). */
+export function resolveServerPort(raw = process.env.PORT, fallback = 3210): number {
+  if (raw === undefined || raw.trim() === '') return fallback
+  const parsed = Number(raw.trim())
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 65535) return fallback
+  return parsed
+}
+
 export function parseCliArgs(
   argv: readonly string[],
   knownGames: readonly string[],

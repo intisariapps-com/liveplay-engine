@@ -486,3 +486,15 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - Bukti lokal Windows x64 Node 24: TDD RED (`0/3` di `tests/gift-scenes.test.ts`) → GREEN (`3/3`), `npm run check`, `npm test` **192/192**, `npm run build`, `npm run e2e`, dan `git diff --check` lulus di branch `refactor/kurangi-overcoding`.
 - Keterbatasan: uji visual langsung pada overlay ponsel/TikTok LIVE asli belum dilakukan; CI branch dilaporkan terpisah dari tes lokal.
 - Satu langkah berikutnya: **task V3-5 kamera hibrida aman**. Lulus bila sudut siaran 9:16 tetap default, override kamera acara terbatas dan selalu pulih bersih pada event beruntun/jeda/reset/kualitas rendah tanpa membuat empat meja, papan, atau HUD keluar frame pada 270×480 dan 1080×1920.
+
+## 26 Desember 2026 · Port Dinamis CLI & Analisis Multi-Instance Beberapa Game
+
+- **Selesai**: Menambahkan `resolveServerPort()` di `apps/server/cli-args.ts` dan memakainya di `apps/server/cli.ts` (`port: serverPort`, bawaan `3210`, mendukung `PORT=3211` atau `PORT=0`, *fallback* aman ke `3210` bila input tidak valid). Kini instance tes/game kedua dapat dijalankan paralel tanpa mematikan server LIVE di port `3210`.
+- **Analisis Logika Multi-Instance (Untuk Pengembangan Lanjutan)**:
+  - **Sudah Terisolasi**: `gameId` (`games/registry.ts`), kunci SQLite (`<gameId>/v1` & `<gameId>/audio-v1`), log chat anonim (`logs/chat-eval-<gameId>.jsonl`), rekaman (`recordings/<gameId>/`), serta URL (`/game/<gameId>`).
+  - **Perlu Diperhatikan Saat Menjalankan Banyak Game Sekaligus**:
+    1. **Akses SQLite Konkuren**: semua proses CLI masih membuka berkas `settings.db` yang sama; untuk beban tinggi/tulis serentak perlu dukungan `LIVEPLAY_DB` terpisah per instance atau mode SQLite WAL.
+    2. **Konektor TikFinity (`21213`)**: mode `tikfinity` terhubung ke port tunggal `127.0.0.1:21213`; bila menjalankan beberapa game LIVE sekaligus untuk akun berbeda, diperlukan `LIVEPLAY_TIKFINITY_PORT` / URL dinamis per proses.
+    3. **Cloudflare Tunnel**: tiap instance `--tunnel` saat ini menjalankan Quick Tunnel sendiri (`trycloudflare.com`); bila memakai Named Tunnel permanen, tiap game perlu subdomain/token berbeda.
+    4. **Opsi Jangka Panjang**: arsitektur *single-server multi-session* (satu proses melayani `/game/<gameId>` dan `/dashboard/<gameId>`) bila ingin hemat RAM & manajemen terpusat.
+- **Bukti Lokal**: unit test `resolveServerPort` di `tests/cli-args.test.ts` ditambahkan dan diuji bersama `npm run check`, `npm test`, dan `npm run build`.

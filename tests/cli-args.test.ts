@@ -85,3 +85,14 @@ test('parseCliArgs mendukung --no-open dan openDashboardApp menolak URL non-loop
   const noEvalFlag = parseCliArgs(['--no-eval-chat'], KNOWN)
   assert.equal(noEvalFlag.evalChat, false)
 })
+
+test('resolveServerPort membaca PORT dinamis, mendukung 0, dan fallback ke 3210 jika tidak valid', async () => {
+  const {resolveServerPort} = await import('../apps/server/cli-args.ts')
+  assert.equal(resolveServerPort(undefined), 3210)
+  assert.equal(resolveServerPort(''), 3210)
+  assert.equal(resolveServerPort('3211'), 3211)
+  assert.equal(resolveServerPort('0'), 0)
+  assert.equal(resolveServerPort('70000'), 3210)
+  assert.equal(resolveServerPort('bukan-angka'), 3210)
+  assert.equal(resolveServerPort('-1'), 3210)
+})

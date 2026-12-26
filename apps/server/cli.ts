@@ -5,7 +5,7 @@ import {homedir} from 'node:os'
 import {randomBytes} from 'node:crypto'
 import {buildServer, type TunnelState} from './index.ts'
 import type {createChatEvaluator} from './chat-eval.ts'
-import {copyToClipboard, openDashboardApp, parseCliArgs} from './cli-args.ts'
+import {copyToClipboard, openDashboardApp, parseCliArgs, resolveServerPort} from './cli-args.ts'
 import {terminal} from './terminal.ts'
 import {startTunnel, type TunnelHandle} from './tunnel.ts'
 import {listGames} from '../../games/registry.ts'
@@ -91,7 +91,8 @@ const app=buildServer({
 })
 const control=app.getDecorator<(action:'start'|'pause'|'resume'|'reset')=>boolean>('controlSession')
 const chatEval=app.getDecorator<ReturnType<typeof createChatEvaluator>>('chatEval')
-const origin=await app.listen({host:'127.0.0.1',port:3210})
+const serverPort=resolveServerPort()
+const origin=await app.listen({host:'127.0.0.1',port:serverPort})
 const port=Number(new URL(origin).port)
 const ui=terminal(origin,token,interactive)
 console.log(ui.start(version))
