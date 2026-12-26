@@ -17,6 +17,7 @@ export const callToAction = 'Ketik <b>BAKSO</b> untuk main!'
 export type ThanksBanner = {
   kind: 'FOLLOW' | 'GIFT' | 'LIKE' | 'SHARE'
   username: string
+  eventId?: string
   giftName?: string
   count?: number
 }

@@ -86,6 +86,20 @@ test('S06 createTts menghormati pratinjau, toggle, jeda, deduplikasi, antrean no
   assert.ok(cancelled > beforeDisposeCancel)
 })
 
+test('V3-2 browser TTS membedakan dua gift identik dari event berbeda',()=>{
+  const spoken:{onend?:(()=>void)|null}[]=[]
+  const synth:SpeechSynthLike={speaking:false,getVoices:()=>[{lang:'id-ID',name:'ID Voice'}],speak(u){spoken.push(u)},cancel(){}}
+  const tts=createTts(false,synth)
+  const gift={kind:'GIFT' as const,username:'Ayu',giftName:'Rose',count:1}
+  tts.update(true,true,{...gift,eventId:'g1'})
+  tts.update(true,true,{...gift,eventId:'g1'})
+  tts.update(true,true,{...gift,eventId:'g2'})
+  assert.equal(spoken.length,1)
+  spoken[0].onend?.()
+  assert.equal(spoken.length,2)
+  tts.dispose()
+})
+
 test('S06 phrases menyediakan 10 variasi unik per kategori dan TTS membacakan reminder serta spilled', async () => {
   const phrases = await import('../games/warung-bakso/phrases.ts')
   for (const list of [

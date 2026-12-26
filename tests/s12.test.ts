@@ -67,12 +67,14 @@ test('S12 ucapan spesifik untuk FOLLOW, GIFT, LIKE (cooldown) dan SHARE serta me
   }, sid), 'accepted')
   const sGift = session.snapshot().state!
   assert.ok((sGift.effects.flower ?? 0) > 0)
-  assert.deepEqual(sGift.thanks, {kind: 'GIFT', username: 'Bima', giftName: 'Rose', count: 3})
+  assert.deepEqual(sGift.thanks, {kind: 'GIFT', eventId: 'g1', username: 'Bima', giftName: 'Rose', count: 3})
 
-  // SHARE -> accepted + thanks SHARE
+  // SHARE diterima tetapi menunggu adegan gift selesai.
   assert.equal(session.dispatch({
     id: 'sh1', source: 'simulator', timestamp: 3, user: {id: 'u3', username: 'Caca'}, type: 'SHARE', data: {}
   }, sid), 'accepted')
+  assert.equal(session.snapshot().state!.thanks?.eventId, 'g1')
+  for (let i = 0; i < 4; i++) session.tick(1000)
   assert.deepEqual(session.snapshot().state!.thanks, {kind: 'SHARE', username: 'Caca'})
 
   // LIKE pertama memicu thanks, LIKE kedua dalam 6 detik tidak menimpa thanks aktif sebelumnya jika baru saja LIKE

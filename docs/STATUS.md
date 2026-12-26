@@ -1,4 +1,4 @@
-# LivePlay v0.9.0-beta.7.1 • Serah terima
+# LivePlay v0.9.0-beta.7.3 • Serah terima
 
 Kandidat integrasi Beta 6 menggabungkan antigravity sampai f8a4bec ke main. Mulai dari bagian integrasi terbaru di akhir dokumen, README.md dan MANUAL_TESTING.md. Catatan Beta 3–5 di bawah adalah riwayat, bukan kelulusan ulang Beta 6. Versi ini belum divalidasi untuk siaran publik.
 
@@ -461,3 +461,11 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - Berkas utama: `games/warung-bakso/{gifts.ts,play.ts}`, `games/registry.ts`, `apps/{dashboard/simulator.ts,server/index.ts}`, `tests/gift-catalog.test.ts`, `docs/SRS.md`, `README.md`, `package.json`.
 - Bukti lokal: tes TDD baru gagal sebelum implementasi; `node --test tests/gift-catalog.test.ts tests/s12.test.ts tests/ui-symmetry.test.ts` **10/10**, `npm run check`, `npm test` **182/182** lulus. Keterbatasan: ID/harga LIVE akun target belum diverifikasi; menu LIVE dan 13 koreografi belum UAT, CI branch belum dibuktikan.
 - Satu langkah berikutnya: task V3-2 antrean adegan gift. Lulus bila dua pengirim/gift identik, streak final/duplikat, follow/like, pause/reset/reconnect serta batas kapasitas diuji; adegan aktif tidak dipendekkan oleh gift berikutnya.
+
+## 26 Desember 2026 · Task V3-2 penerimaan dan antrean adegan (P10)
+
+- Selesai: gift final diterima terpisah dari adegan aktif; 20 gift berikutnya diantrekan FIFO dan kelebihan dicatat `compact`. Adegan gift tampil 3,5–10 detik, tidak dipotong gift/social berikutnya. Snapshot v1 menambah field opsional `thanks.eventId`, `giftReceipt`, `giftQueue`; TTS browser/server memakai ID agar gift identik tetap dibacakan dua kali. Jeda, reset dan reconnect mengikuti sesi core yang ada.
+- Keputusan dan dampak: versi sumber `0.9.0-beta.7.3`; kelebihan kapasitas tetap diterima tetapi hanya berstatus ringkas, bukan adegan individual. Ucapan sosial terbaru ditunda sampai antrean gift kosong; mekanik follow/like berjalan saat event diterima. Ini menjaga fokus gift tanpa mengubah skor atau pelanggan. HUD untuk status antrean masih task 3.
+- Berkas utama: `games/warung-bakso/{play.ts,phrases.ts}`, `packages/client/index.ts`, `apps/{renderer/tts.ts,server/tts.ts}`, `tests/{gift-queue.test.ts,s12.test.ts,tts.test.ts,server-tts.test.ts}`, `docs/SRS.md`, `README.md`, `package.json`.
+- Bukti lokal: tes V3-2 RED sebelum implementasi (termasuk expiry), lalu tes terarah **23/23**, `npm test` **187/187**, `npm run check`, `npm run build`, `npm run e2e` dan `git diff --check` lulus. Keterbatasan: status antrean belum tampak pada HUD, belum ada evaluasi video LIVE/ponsel dan katalog akun LIVE terverifikasi; CI branch terpisah dari tes lokal.
+- Satu langkah berikutnya: task V3-3 menu serta panel simulator. Lulus bila 13 konsep dapat diuji dari Dashboard, menu tetap simetris/terbaca di 270×480 dan 1080×1920, status antrean ringkas terlihat, tanpa harga atau tombol palsu pada overlay.

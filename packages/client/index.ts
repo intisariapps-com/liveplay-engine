@@ -15,7 +15,9 @@ export type State = {
   }[]
   scores: {id:string,username:string,points:number}[]
   effects: {steam:number,lamp:number,rain:number,flower?:number,coffee?:number,party?:number,cheer?:number}
-  thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number}
+  thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number,eventId?:string}
+  giftReceipt?: {eventId:string,username:string,giftName:string,count:number,status:'playing'|'queued'|'compact'|'completed'}
+  giftQueue?: {pending:number,compact:number}
   reminder?: {id:string,username:string,text:string}
   likeGoal?: {count:number,target:number}
   likeParty?: boolean

@@ -27,6 +27,17 @@ function snap(
   }
 }
 
+test('V3-2 server TTS membuat dua klip untuk gift identik dengan ID berbeda',async()=>{
+  const clips:TtsClip[]=[]
+  const engine=createServerTts({id:'mock',async synthesize(text){return Buffer.from(text)}},{onClip:clip=>clips.push(clip)})
+  const gift={kind:'GIFT' as const,username:'Ayu',giftName:'Rose',count:1}
+  await engine.inspect(snap('running',{thanks:{...gift,eventId:'g1'}}),1000)
+  await engine.inspect(snap('running',{thanks:{...gift,eventId:'g1'}}),1100)
+  await engine.inspect(snap('running',{thanks:{...gift,eventId:'g2'}}),5000)
+  assert.equal(clips.length,2)
+  engine.dispose()
+})
+
 test('server-tts mensintesis dialog P1/P2/P3 dengan role Ardi/Gadis, cache LRU, dan cooldown', async () => {
   const calls: {text: string; role: TtsRole}[] = []
   const clips: TtsClip[] = []

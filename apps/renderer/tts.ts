@@ -264,7 +264,7 @@ export function createTts(
     }
     wasEnabled = true
 
-    const thanksKey = thanks ? `${thanks.kind}|${thanks.username}|${thanks.giftName ?? ''}|${thanks.count ?? 0}` : ''
+    const thanksKey = thanks ? `${thanks.eventId ?? ''}|${thanks.kind}|${thanks.username}|${thanks.giftName ?? ''}|${thanks.count ?? 0}` : ''
     const reminderKey = reminder ? `${reminder.id}|${reminder.text}` : ''
 
     if (thanks && thanksKey !== lastThanksKey) {

@@ -1,7 +1,7 @@
 import {chefActivity,type ChefSnapshot} from './activity.ts'
 import {defaultMix, sceneAt, validMix, type Mix, type Scene} from './ambience.ts'
 import {npcSpawner} from './npc.ts'
-import {resolveGift,giftMenu} from './gifts.ts'
+import {resolveGift,giftMenu,type GiftKind} from './gifts.ts'
 import {isBaksoOrder, parseEmote, parseVariant, parseWeatherVote, type EmoteKind, type OrderVariant, type WeatherVote} from './phrases.ts'
 import {defaults, isLiveRules} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
@@ -23,7 +23,9 @@ type Restaurant = {
   customers: Omit<Customer,'remaining'|'eatMs'|'warned'|'emoteMs'>[]
   scores: Score[]
   effects: {lamp:number,steam:number,rain:number,flower?:number,coffee?:number,party?:number,cheer?:number}
-  thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number}
+  thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number,eventId?:string}
+  giftReceipt?: {eventId:string,username:string,giftName:string,count:number,status:'playing'|'queued'|'compact'|'completed'}
+  giftQueue?: {pending:number,compact:number}
   reminder?: {id:string,username:string,text:string}
   likeGoal?: {count:number,target:number}
   likeParty?: boolean
@@ -57,6 +59,26 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   let weatherCooldownMs = 0
   let thanks: Restaurant['thanks']
   let thanksMs=0
+  type GiftScene = {thanks:NonNullable<Restaurant['thanks']>,kind:GiftKind,durationMs:number,remainingMs:number}
+  let giftActive:GiftScene|undefined
+  const giftPending:GiftScene[]=[]
+  let giftCompact=0
+  let giftReceipt:Restaurant['giftReceipt']
+  let giftReceiptMs=0
+  let deferredSocial:NonNullable<Restaurant['thanks']>|undefined
+  function showSocial(message:NonNullable<Restaurant['thanks']>){
+    if(giftActive){deferredSocial=message;return}
+    thanks=message
+    thanksMs=3500
+  }
+  function startGift(scene:GiftScene){
+    giftActive=scene
+    thanks=scene.thanks
+    thanksMs=0
+    effects[scene.kind]=Math.max(effects[scene.kind],scene.durationMs)
+    effects.cheer=Math.max(effects.cheer,2500)
+    if(giftReceipt && giftReceipt.eventId===scene.thanks.eventId){giftReceipt.status='playing';giftReceiptMs=0}
+  }
   let reminder: Restaurant['reminder']
   let reminderMs=0
   let likeCooldown=0
@@ -98,6 +120,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       thanksMs=Math.max(0,thanksMs-ms)
       if(thanksMs===0){thanks=undefined;changed=true}
     }
+    if(giftReceiptMs>0){
+      giftReceiptMs=Math.max(0,giftReceiptMs-ms)
+      if(giftReceiptMs===0){giftReceipt=undefined;changed=true}
+    }
     if(reminderMs>0){
       reminderMs=Math.max(0,reminderMs-ms)
       if(reminderMs===0){reminder=undefined;changed=true}
@@ -118,6 +144,18 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     for(const name of ['steam','lamp','rain','flower','coffee','party','cheer'] as const) {
       if(effects[name]>0) {
         effects[name]=Math.max(0,effects[name]-ms)
+        changed=true
+      }
+    }
+    if(giftActive){
+      giftActive.remainingMs=Math.max(0,giftActive.remainingMs-ms)
+      if(giftActive.remainingMs===0){
+        if(giftReceipt && giftReceipt.eventId===giftActive.thanks.eventId){giftReceipt.status='completed';giftReceiptMs=5000}
+        giftActive=undefined
+        const next=giftPending.shift()
+        if(next) startGift(next)
+        else if(deferredSocial){const social=deferredSocial;deferredSocial=undefined;showSocial(social)}
+        else thanks=undefined
         changed=true
       }
     }
@@ -311,27 +349,29 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             likePartyMs=4000
           }
           if(likeCooldown<=0){
-            thanks={kind:'LIKE',username:e.user.username,count:e.data.count}
-            thanksMs=3500
+            showSocial({kind:'LIKE',username:e.user.username,count:e.data.count})
             likeCooldown=6000
           }
           break
         case 'FOLLOW':
           effects.lamp=10000
-          thanks={kind:'FOLLOW',username:e.user.username}
-          thanksMs=3500
+          showSocial({kind:'FOLLOW',username:e.user.username})
           break
         case 'SHARE':
-          thanks={kind:'SHARE',username:e.user.username}
-          thanksMs=3500
+          showSocial({kind:'SHARE',username:e.user.username})
           break
         case 'GIFT': {
           if(activePreset.giftId && activePreset.giftId!==e.data.giftId) return 'ignored'
           const mapped=resolveGift(e.data.giftId,e.data.giftName)
-          effects[mapped.kind]=Math.min(10000,2000+500*e.data.count)
-          effects.cheer=Math.max(effects.cheer,2500)
-          thanks={kind:'GIFT',username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}),count:e.data.count}
-          thanksMs=3500
+          const durationMs=Math.max(3500,Math.min(10000,2000+500*e.data.count))
+          const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}),count:e.data.count},kind:mapped.kind,durationMs,remainingMs:durationMs}
+          giftReceipt={eventId:e.id,username:e.user.username,giftName:e.data.giftName??mapped.label,count:e.data.count,status:giftActive?'queued':'playing'}
+          giftReceiptMs=0
+          if(!giftActive){
+            if(thanks && thanks.kind!=='GIFT') deferredSocial=thanks
+            startGift(scene)
+          } else if(giftPending.length<20) giftPending.push(scene)
+          else {giftCompact++;giftReceipt.status='compact';giftReceiptMs=5000}
           break
         }
         default: return 'ignored'
@@ -383,6 +423,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       ttsEngine:activePreset.ttsEngine??'neural-edge',
       ...(activePreset.queueS08?{queueS08:true}:{}),
       ...(thanks?{thanks}:{}),
+      ...(giftReceipt?{giftReceipt}:{}),
+      giftQueue:{pending:giftPending.length,compact:giftCompact},
       ...(reminder?{reminder}:{}),
       ...(helper?{helper}:{}),
       servedTotal,

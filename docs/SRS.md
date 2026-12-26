@@ -1,5 +1,9 @@
-# LivePlay • SRS dan blueprint v0.9.0-beta.7.2
+# LivePlay • SRS dan blueprint v0.9.0-beta.7.3
 Bagian I mendeskripsikan kontrak implementasi terintegrasi; Bagian II menyimpan target mendatang. Status aktif tidak berarti UAT lulus. Lihat [STATUS.md](STATUS.md) untuk bukti pengujian aktual.
+
+### Revisi antrean Beta 7.3 (P10)
+
+`state.thanks.eventId?` menandai gift final yang sedang ditampilkan agar dua gift identik dari pengirim sama tetap menghasilkan dua adegan dan dua ucapan TTS. `state.giftReceipt?` berisi `{eventId,username,giftName,count,status}` untuk gift terakhir yang diterima, dengan status `playing|queued|compact|completed`. Status `compact`/`completed` kedaluwarsa setelah 5 detik waktu sesi. `state.giftQueue?` berisi jumlah `pending` (maksimum 20) dan akumulasi `compact` pada sesi ini. Field ini opsional sehingga pembaca snapshot v1 lama tetap kompatibel; envelope v1 tidak berubah. Hanya gift final yang lolos validasi, moderasi, filter preset dan deduplikasi core masuk antrean. Gift ke-22 dan seterusnya saat penuh tetap diterima tetapi diringkas, bukan dijanjikan adegan individual. Durasi tiap adegan 3,5–10 detik menurut jumlah gift; gift baru tidak memotong adegan aktif. Follow/like/share tetap memicu mekaniknya, tetapi ucapan sosial terbaru menunggu sampai antrean gift selesai. Jeda membekukan timer; reset membuat antrean baru; snapshot reconnect memuat status aktif/pending. Tampilan status ringkas pada HUD serta katalog gift LIVE masih target task berikutnya.
 
 ### Revisi katalog Beta 7.2 (P09)
 

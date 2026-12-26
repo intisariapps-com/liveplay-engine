@@ -158,7 +158,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
 
     // P1: Thanks (Gift / Follow / Like / Share)
     const t: ThanksBanner | undefined = state.thanks
-    const thanksKey = t ? `${t.kind}|${t.username}|${t.giftName ?? ''}|${t.count ?? 0}` : ''
+    const thanksKey = t ? `${t.eventId ?? ''}|${t.kind}|${t.username}|${t.giftName ?? ''}|${t.count ?? 0}` : ''
     if (t && thanksKey !== lastThanksKey) {
       lastThanksKey = thanksKey
       jobs.push(emit(formatThanks(t, variant++), 'chef'))
