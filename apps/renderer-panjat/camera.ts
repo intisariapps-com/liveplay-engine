@@ -1,0 +1,94 @@
+import * as T from 'three'
+import type {PanjatRunState} from '../../packages/client/panjat-pinang.ts'
+
+export const PANJAT_CAM_FOV = 44
+
+/**
+ * Kamera Vertikal 3-Lapis Panjat Pinang 3D (Fase 4 · v0.5.0-beta):
+ * - Lapis 1: Mengikuti ketinggian pemanjat (0m..15m) + gentle vertical/horizontal sway.
+ * - Lapis 2: Event Auto-Cut (WIN_SUMMIT orbit puncak 15m, FAIL_SPLASH shake kolam lumpur,
+ *   kacamata Drone Orbit 360°, corgi low-angle pangkal tiang, galaxy tilt-up).
+ */
+export function createPanjatCameraRig(camera: T.PerspectiveCamera) {
+  const targetPos = new T.Vector3(0, 5.2, 21.5)
+  const targetLook = new T.Vector3(0, 3.6, 0)
+  const currentLook = targetLook.clone()
+
+  let clock = 0
+  let shakeAmp = 0
+
+  function reset() {
+    clock = 0
+    shakeAmp = 0
+    targetPos.set(0, 5.2, 21.5)
+    targetLook.set(0, 3.6, 0)
+    currentLook.copy(targetLook)
+    camera.position.copy(targetPos)
+    camera.fov = PANJAT_CAM_FOV
+    camera.lookAt(targetLook)
+    camera.updateProjectionMatrix()
+  }
+
+  function triggerShake(strength = 0.55) {
+    shakeAmp = Math.max(shakeAmp, strength)
+  }
+
+  function step(
+    dt: number,
+    heightM: number,
+    runState: PanjatRunState,
+    activeGiftKey: string | null,
+    lowQuality: boolean
+  ) {
+    if (dt <= 0) return
+    clock += dt
+    const scale = lowQuality ? 0.45 : 1
+    const baseY = T.MathUtils.clamp(heightM + 2.2, 4.2, 16.2)
+    let targetFov = PANJAT_CAM_FOV
+
+    if (runState === 'WIN_SUMMIT') {
+      const a = clock * 0.85 * scale
+      targetPos.set(Math.sin(a) * 14.5, 16.0, Math.cos(a) * 14.5)
+      targetLook.set(0, 14.4, 0)
+      targetFov = PANJAT_CAM_FOV - 2 * scale
+    } else if (runState === 'FAIL_SPLASH') {
+      targetPos.set(Math.sin(clock * 1.4) * 1.6, 4.0, 15.8)
+      targetLook.set(0, 1.2, 0.6)
+    } else if (activeGiftKey === 'kacamata') {
+      const a = clock * 1.25 * scale
+      targetPos.set(Math.sin(a) * 18.5, baseY + 1.4, Math.cos(a) * 18.5)
+      targetLook.set(0, Math.max(2.5, heightM + 0.8), 0)
+    } else if (activeGiftKey === 'corgi') {
+      targetPos.set(3.2 * scale, 2.8, 15.2)
+      targetLook.set(0, 1.4, 0)
+    } else if (activeGiftKey === 'galaxy') {
+      targetPos.set(Math.sin(clock * 0.8) * 2.2, Math.max(4.0, heightM - 1.2), 20.5)
+      targetLook.set(0, Math.min(17.5, heightM + 3.5), 0)
+      targetFov = PANJAT_CAM_FOV + 4 * scale
+    } else {
+      const swayX = Math.sin(clock * 0.55) * 1.8 * scale
+      targetPos.set(swayX, baseY + 1.4, 21.5)
+      targetLook.set(0, Math.max(2.6, heightM + 0.8), 0)
+    }
+
+    if (shakeAmp > 0.01) {
+      targetPos.x += Math.sin(clock * 46) * shakeAmp * scale
+      targetPos.y += Math.cos(clock * 52) * shakeAmp * 0.7 * scale
+      shakeAmp = Math.max(0, shakeAmp - dt * 1.4)
+    }
+
+    const alpha = Math.min(1, dt * 5.2)
+    camera.position.lerp(targetPos, alpha)
+    currentLook.lerp(targetLook, alpha)
+    const nextFov = T.MathUtils.lerp(camera.fov, targetFov, alpha)
+    if (Math.abs(nextFov - camera.fov) > 1e-3) {
+      camera.fov = nextFov
+      camera.updateProjectionMatrix()
+    }
+    camera.lookAt(currentLook)
+    camera.updateMatrixWorld()
+  }
+
+  reset()
+  return {step, reset, triggerShake}
+}

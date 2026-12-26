@@ -59,16 +59,20 @@ test('v0.0.0-beta server panjat-pinang melayani /game/panjat-pinang & aset bundl
 
     const jsRes = await fetch(origin + '/game-panjat-pinang.js')
     assert.equal(jsRes.status, 200)
+    assert.ok((await jsRes.text()).length > 100)
     const cssRes = await fetch(origin + '/game-panjat-pinang.css')
     assert.equal(cssRes.status, 200)
+    assert.ok((await cssRes.text()).length > 20)
 
     // Route game lain ditolak 404
     const wrongRes = await fetch(origin + '/game/warung-bakso')
     assert.equal(wrongRes.status, 404)
+    await wrongRes.text()
 
     // Mulai sesi & verifikasi event diterima
     const startRes = await fetch(origin + '/api/session/start', {method: 'POST', headers: auth, body: '{}'})
     assert.equal(startRes.status, 200)
+    await startRes.text()
     const simRes = await fetch(origin + '/api/simulate', {
       method: 'POST',
       headers: auth,

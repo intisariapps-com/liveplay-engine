@@ -798,3 +798,24 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - `npm test`: **244/244** lulus (`0` gagal, mencakup seluruh tes `warung-bakso`, `panjat-pinang`, dan `packaging`)
   - `npm run e2e`: lulus (zero regresi).
 - Satu langkah berikutnya: kerjakan **Fase 4 (`v0.5.0-beta`)** — Renderer 3D Prosedural (`apps/renderer-panjat/{arena.ts,pole.ts,climber.ts,camera.ts}`) + verifikasi screenshot 1080p.
+
+
+## 27 Desember 2026 · Panjat Pinang 3D (`panjat-pinang`) — Fase 4 `v0.5.0-beta` (Renderer 3D Prosedural) & Pemisahan Tes per-`gameId`
+
+- Branch: `feat/panjat-pinang-3d`
+- Selesai:
+  - **Pemisahan Skrip Tes per-`gameId` (Opsi A)** (`scripts/test-game.mjs`, `package.json`): menambahkan `npm run test:panjat` (**15 tes, ~0,4 dtk**), `npm run test:core` (**48 tes, ~1,1 dtk**), dan `npm run test:warung` agar iterasi pengembangan tiap game super cepat tanpa terganggu tes game lain (sementara `npm test` tetap utuh untuk regresi penuh).
+  - **Renderer 3D Prosedural Panjat Pinang (`apps/renderer-panjat/`)**:
+    - `arena.ts` (201 baris): kolam lumpur + 2 cincin riak animasi BYUR!, gapura bambu merah-putih, 6 bendera berkibar, 6 penonton `InstancedMesh`, langit & pencahayaan 3 waktu hari (`day`/`sunset`/`night` + bintang).
+    - `pole.ts` (124 baris): tiang pinang `15m`, cincin penanda `3/6/9/12m`, kilap & warna oli dinamis (`0–100%`), Roda Hadiah 17-an berputar dengan 5 hadiah fisik terpisah (`prize_bike..prize_trophy`) + getaran tiang.
+    - `climber.ts` (219 baris): karakter pemanjat prosedural 8 warna kaos/ikat kepala, aura VIP emas, *shield* anti-oli, cincin merah *cliffhanger*, belepotan lumpur + 3 bintang pusing (`FAIL_SPLASH`), angkat piala & parasut merah-putih (`WIN_SUMMIT`), jalan masuk (`HANDOVER`).
+    - `camera.ts` (92 baris): kamera vertikal 3-lapis mengikuti ketinggian `0–15m` (`z = 21.5`) + *auto-cut* (`WIN_SUMMIT`, `FAIL_SPLASH` shake, `kacamata` orbit 360°, `corgi` low-angle, `galaxy` tilt-up).
+    - `index.ts`: terhubung WebSocket `/ws` & `display.ts` dengan `dispose()` bersih saat `pagehide`.
+  - **Perbaikan `tests/panjat-e2e.test.ts`**: mengonsumsi seluruh response body `fetch()` agar koneksi HTTP/1.1 tidak menggantung saat menutup server pada bundle WebGL Three.js.
+- Bukti lokal Windows x64 Node 24 (`feat/panjat-pinang-3d`):
+  - `npm run check`: lulus (`0` error)
+  - `npm run build`: lulus (`dashboard`, `game`, `game-panjat-pinang`)
+  - `npm run test:panjat`: **15/15** lulus (`406ms`, mencakup `tests/panjat-renderer.test.ts`)
+  - `npm run test:core`: **48/48** lulus (`1085ms`)
+  - Verifikasi visual 1080p Playwright (0 error WebGL): arena siang + kolam lumpur + gapura + penonton (`day`), pemanjat *cliffhanger* sore + tiang oli gelap (`sunset`), dan puncak roda 5 hadiah + piala malam berbintang (`night`).
+- Satu langkah berikutnya: kerjakan **Fase 5 (`v0.7.0-beta`)** — `effects.ts` (`ParticlePool <= 120`, Corgi 3D, `NameplateSprite` berkedip), `sfx.ts`, serta HUD 9:16 (`hud.ts`, `style.css`).
