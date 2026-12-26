@@ -77,16 +77,20 @@ export function simulate(type: Action, name: string, message = 'bakso') {
 }
 
 export function simulateGift(name: string, kind: GiftPreset, count = 1) {
+  const g = simulatorGift(kind)
+  return simulateCustomGift(name, g.giftId, g.giftName, count)
+}
+
+export function simulateCustomGift(name: string, giftId: string, giftName: string, count = 1) {
   const id = crypto.randomUUID()
   const username = name.trim()
-  const g = simulatorGift(kind)
   return {
     id,
     user: {id: username.toLowerCase(), username},
     source: 'simulator' as const,
     timestamp: Date.now(),
     type: 'GIFT' as const,
-    data: {giftId: g.giftId, giftName: g.giftName, count, streakId: id, final: true}
+    data: {giftId, giftName, count, streakId: id, final: true}
   }
 }
 

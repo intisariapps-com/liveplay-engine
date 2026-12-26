@@ -77,7 +77,7 @@ export function GiftSequencePanel({
     <div className="gift-catalog">
       <div className="gift-seq-head">
         <div className="gift-seq-title">
-          <h3>Daftar 13 Gift Berurutan</h3>
+          <h3>Daftar {catalog.length} Gift Berurutan</h3>
           <span className="gift-tested-pill" title="Jumlah animasi gift yang sudah dikirim pada sesi ini">
             Dicoba: {testedKeys.size}/{catalog.length} ✓
           </span>

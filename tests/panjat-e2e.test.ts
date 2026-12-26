@@ -7,6 +7,8 @@ import {getGame, listGames} from '../games/registry.ts'
 import {buildServer} from '../apps/server/index.ts'
 import {PANJAT_GIFTS, resolvePanjatGift, simulatorPanjatGift} from '../games/panjat-pinang/gifts.ts'
 import {panjatDefaults, isPanjatPreset, isPanjatLiveRules, buildSessionConfig} from '../games/panjat-pinang/preset.ts'
+import {resolveGameWorkspaceKind, buildGameMenuEntries} from '../apps/dashboard/games/registry-meta.ts'
+import {resolveUnifiedCommand} from '../apps/dashboard/components/gift-sequence.ts'
 
 test('v0.0.0-beta registry mendaftarkan panjat-pinang secara terisolasi bersama warung-bakso', () => {
   const games = listGames()
@@ -90,8 +92,41 @@ test('v0.0.0-beta server panjat-pinang melayani /game/panjat-pinang & aset bundl
     })
     assert.equal(simRes.status, 200)
     assert.equal((await simRes.json()).result, 'accepted')
+
+    // Fase 6: ubah durasi & autoDemo secara live tanpa reset sesi
+    const liveRes = await fetch(origin + '/api/live', {
+      method: 'POST',
+      headers: auth,
+      body: JSON.stringify({durationMinutes: 4, autoDemo: true})
+    })
+    assert.equal(liveRes.status, 200)
+    assert.equal((await liveRes.json()).result, 'accepted')
   } finally {
     await app.close()
     rmSync(dir, {recursive: true, force: true})
   }
+})
+
+test('v0.9.0-rc Dashboard registry & 1 kolom perintah mendukung penuh 14 Gift Panjat Pinang', () => {
+  assert.equal(resolveGameWorkspaceKind('panjat-pinang'), 'panjat-pinang')
+  const entries = buildGameMenuEntries([
+    {gameId: 'warung-bakso', title: 'Warung Bakso Nusantara'},
+    {gameId: 'panjat-pinang', title: 'Panjat Pinang 3D'}
+  ])
+  const panjatEntry = entries.find(e => e.gameId === 'panjat-pinang')
+  assert.ok(panjatEntry)
+  assert.equal(panjatEntry.icon, '🎋')
+  assert.equal(panjatEntry.kind, 'panjat-pinang')
+
+  const catalog = PANJAT_GIFTS.map(g => ({
+    key: g.key, icon: g.icon, label: g.label, triggerName: g.label,
+    fxShort: g.fxShort, estimateCoins: g.coins,
+    ids: [g.simulatorId, ...('ids' in g ? g.ids : [])]
+  }))
+  assert.deepEqual(resolveUnifiedCommand('#1', catalog), {kind: 'gift', giftKey: 'rose'})
+  assert.deepEqual(resolveUnifiedCommand('#6', catalog), {kind: 'gift', giftKey: 'galaxy'})
+  assert.deepEqual(resolveUnifiedCommand('#14', catalog), {kind: 'gift', giftKey: 'confetti'})
+  assert.deepEqual(resolveUnifiedCommand('6267', catalog), {kind: 'gift', giftKey: 'corgi'})
+  assert.deepEqual(resolveUnifiedCommand('NAIK', catalog), {kind: 'comment', text: 'NAIK'})
+  assert.deepEqual(resolveUnifiedCommand('LICIN', catalog), {kind: 'comment', text: 'LICIN'})
 })

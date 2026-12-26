@@ -834,3 +834,20 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - `npm run test:panjat`: **18/18** lulus (`432ms`, mencakup TDD `effects`, `sfx`, dan `hud`)
   - Verifikasi visual 1080p Playwright (0 error WebGL): Corgi 3D + 14 Gift + sorotan aktif, `FAIL_SPLASH` lumpur + 3 bintang pusing + Nameplate 3D, dan `WIN_SUMMIT` kembang api + roda hadiah `15.0m`.
 - Satu langkah berikutnya: kerjakan **Fase 6 (`v0.9.0-rc`)** — `apps/dashboard/games/panjat-pinang/workspace.tsx` (zero-scroll 3-kolom, 1 kolom perintah, 14 Gift berurutan, pemilih durasi `4m/30m/60m/120m`), integrasi `apps/dashboard/games/registry.tsx`, uji E2E, dan rekaman evaluasi.
+
+
+## 27 Desember 2026 · Panjat Pinang 3D (`panjat-pinang`) — Fase 6 `v0.9.0-rc` (Dashboard Workspace 3-Kolom Zero-Scroll & Video Demo Penuh)
+
+- Branch: `feat/panjat-pinang-3d`
+- Selesai:
+  - `apps/dashboard/games/panjat-pinang/workspace.tsx` (241 baris): workspace khusus `PanjatPinangWorkspace` dengan 1 kolom perintah terpadu (`NAIK` / `LICIN` / `#1..#14` / nama / ID TikTok), strip tombol cepat (`⬆️ NAIK`, `🛢️ LICIN`, `🌹 Antre Rose`, `🧴 VIP Salip`, `🍩 Oli +30%`, `🐶 Corgi`, `🌌 Galaxy`), panel `GiftSequencePanel` 14 Gift berurutan `#01→#14` + Auto `1→14`, footer ringkas ketinggian/oli/fase/pemanjat/Hall of Fame, serta tab **Aturan Live** (`4m`/`30m`/`60m`/`120m` + `autoDemo` tanpa reset sesi).
+  - `apps/dashboard/games/registry-meta.ts`, `registry.tsx`, `components/gift-sequence-panel.tsx`, `settings.tsx`, `simulator.ts`, & `index.tsx`: pemetaan `WorkspaceKind` (`warung-bakso` | `panjat-pinang` | `empty`), label dinamis `{catalog.length}` Gift, helper `simulateCustomGift`, serta isolasi kontrol khusus Warung Bakso dari tampilan Panjat Pinang.
+  - `tests/panjat-e2e.test.ts`: menambahkan verifikasi `POST /api/live` (`durationMinutes: 4, autoDemo: true`), registry `🎋 panjat-pinang`, dan parser 1 kolom perintah (`#1`, `#6`, `#14`, `6267`, `NAIK`, `LICIN`).
+- Bukti lokal Windows x64 Node 24 (`feat/panjat-pinang-3d`):
+  - `npm run check`: lulus (`0` error)
+  - `npm run build`: lulus (`dashboard`, `game`, `game-panjat-pinang`)
+  - `npm run test:panjat`: **19/19** lulus (`404ms`)
+  - `npm run test:core`: **48/48** lulus (`1176ms`)
+  - `node --test tests/dashboard-multigame.test.ts`: **7/7** lulus (`325ms`, zero regresi Warung Bakso)
+  - Verifikasi visual Playwright: Dashboard `1440×900` zero-scroll (`scrollHeight = 900`, `14` tombol gift, `0` error) dan video evaluasi 9:16 berdurasi `57,6 detik` (`27` event diterima, `0` error WebGL/console) yang menampilkan antrian `Rose` + VIP Salip `Parfum`, efek 14 Gift `.is-active`, `Corgi` 3D bonk tiang, `FAIL_SPLASH` + `GiftBuffer`, `HANDOVER`, transisi siang → senja (`Fase 2 · Perang Kubu`), hingga `WIN_SUMMIT` `15.0m` + Hall of Fame.
+- Satu langkah berikutnya: kerjakan **Fase 7 (`v1.0.0` Release Lock & Full Regression)** — jalankan regresi penuh (`npm test`, `npm run e2e`, `check-ui-symmetry.mjs`), audit batas `< 1.000` baris & kebocoran memori, lalu kunci rilis `v1.0.0` Panjat Pinang 3D.

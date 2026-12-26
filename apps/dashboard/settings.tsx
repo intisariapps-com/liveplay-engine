@@ -77,7 +77,7 @@ export function useOperator(request:Request, enabled:boolean){
       save(false)
     }
   }
-  async function applyLive(rules:{cooldown:number,npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:'browser'|'neural-edge',queueS08?:boolean,sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean}) {
+  async function applyLive(rules: Record<string, unknown>) {
     save(true)
     try {
       const response = await request('live',rules)

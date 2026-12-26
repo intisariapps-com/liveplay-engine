@@ -1,16 +1,18 @@
 import {useEffect, useMemo, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {subscribe, type Snapshot} from '../../packages/client/index.ts'
-import {pickRandomOrder, pickRandomViewer, type simulate} from './simulator.ts'
+import {pickRandomOrder, pickRandomViewer, type simulate, type simulateCustomGift} from './simulator.ts'
 import {startPreviewRecording, type RecordingHandle} from './recorder.ts'
 import {operatorToken} from './access.ts'
 import {AccessPanel, CoreSettingsPanel, TunnelPanel, useOperator} from './settings.tsx'
 import {
   buildGameMenuEntries,
   EmptyGameWorkspace,
+  PanjatPinangWorkspace,
   resolveGameWorkspaceKind,
   WarungBaksoWorkspace
 } from './games/registry.tsx'
+import type {PanjatSnapshot} from '../../packages/client/panjat-pinang.ts'
 import './theme.css'
 
 let token = operatorToken(window)
@@ -270,7 +272,7 @@ function Dashboard() {
     lock(false)
   }
 
-  async function send(events: ReturnType<typeof simulate>[], rotateViewer = true) {
+  async function send(events: (ReturnType<typeof simulate> | ReturnType<typeof simulateCustomGift>)[], rotateViewer = true) {
     if (!simulator || unavailable || status !== 'running') return
     lock(true)
     const replies = await Promise.all(events.map(event => post('simulate', {sessionId: session.sessionId, event})))
@@ -372,7 +374,7 @@ function Dashboard() {
               </> : <>
                 <button className="primary" disabled={unavailable || liveSession?.phase === 'closed'} onClick={() => change(action)}>
                   <Icon path={status === 'running' ? 'M8 5v14M16 5v14' : 'M6 4v16l14-8z'}/>{title}</button>
-                {status === 'running' && liveSession?.phase !== 'closed' && (
+                {workspaceKind === 'warung-bakso' && status === 'running' && liveSession?.phase !== 'closed' && (
                   <button type="button" className="close-live-btn" disabled={unavailable} title="Picu animasi warung tutup 30 detik terakhir" onClick={() => change('close')}>
                     Tutup 30d
                   </button>
@@ -381,6 +383,7 @@ function Dashboard() {
               </>}
             </section>
 
+            {workspaceKind === 'warung-bakso' && (
             <div className="session-meta-card">
               <div className="schedule-row">
                 <label className="dur-inline" htmlFor="live-duration-select">
@@ -423,33 +426,56 @@ function Dashboard() {
                 <div className="kill-note">{killStatus || operator?.liveStudio?.detail}</div>
               )}
             </div>
+            )}
 
             {confirming && <p role="alert" className="compact-alert">Reset menghapus antrean dan skor sesi ini.</p>}
             {(!operator || issue) && <AccessPanel state={!token ? 'missing' : issue ? issue : 'checking'}/>}
 
-            <WarungBaksoWorkspace
-              tab={tab}
-              operator={operator}
-              issue={issue}
-              session={session}
-              status={status}
-              simulator={simulator}
-              busy={busy}
-              unavailable={unavailable}
-              externalGameActive={externalGameActive}
-              tunnelUrl={tunnelUrl}
-              feedback={feedback}
-              autoRandom={autoRandom}
-              setAutoRandom={setAutoRandom}
-              rollViewer={() => rollViewer()}
-              name={name}
-              rename={rename}
-              message={message}
-              write={write}
-              send={send}
-              post={post}
-              applyLive={applyLive}
-            />
+            {workspaceKind === 'panjat-pinang' ? (
+              <PanjatPinangWorkspace
+                tab={tab}
+                operator={operator}
+                issue={issue}
+                session={session as unknown as PanjatSnapshot | undefined}
+                activeServerGameId={activeServerGameId}
+                status={status}
+                simulator={simulator}
+                busy={busy}
+                unavailable={unavailable}
+                feedback={feedback}
+                autoRandom={autoRandom}
+                setAutoRandom={setAutoRandom}
+                rollViewer={() => rollViewer()}
+                name={name}
+                rename={rename}
+                send={send}
+                applyLive={applyLive}
+              />
+            ) : (
+              <WarungBaksoWorkspace
+                tab={tab}
+                operator={operator}
+                issue={issue}
+                session={session}
+                status={status}
+                simulator={simulator}
+                busy={busy}
+                unavailable={unavailable}
+                externalGameActive={externalGameActive}
+                tunnelUrl={tunnelUrl}
+                feedback={feedback}
+                autoRandom={autoRandom}
+                setAutoRandom={setAutoRandom}
+                rollViewer={() => rollViewer()}
+                name={name}
+                rename={rename}
+                message={message}
+                write={write}
+                send={send}
+                post={post}
+                applyLive={applyLive}
+              />
+            )}
 
             <div className="tab-scroll-pane" hidden={tab !== 'core'}>
               {operator && !issue && <>
@@ -517,7 +543,7 @@ function Dashboard() {
                 {recPreparing ? 'Menyiapkan…' : recRemaining !== null ? `Stop (${recRemaining}d)` : 'Rekam (AI)'}
               </button>
             </div>
-            {previewVisible && (
+            {previewVisible && workspaceKind === 'warung-bakso' && (
               <div className="cam-bar" aria-label="Sudut kamera pratinjau">
                 {([['default', 'Auto'], ['iso', 'Iso 3D'], ['closeup', 'Koki'], ['orbit', 'Orbit']] as const).map(([m, lbl]) => (
                   <button key={m} type="button" className={camMode === m ? 'tool-on' : ''} aria-pressed={camMode === m} onClick={() => selectCamMode(m)}>{lbl}</button>

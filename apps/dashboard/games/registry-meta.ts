@@ -1,4 +1,4 @@
-export type WorkspaceKind = 'warung-bakso' | 'empty'
+export type WorkspaceKind = 'warung-bakso' | 'panjat-pinang' | 'empty'
 
 export type GameMenuEntry = {
   gameId: string
@@ -15,6 +15,7 @@ const KNOWN_ICONS: Record<string, string> = {
 
 export function resolveGameWorkspaceKind(gameId: string | undefined): WorkspaceKind {
   if (gameId === 'warung-bakso') return 'warung-bakso'
+  if (gameId === 'panjat-pinang') return 'panjat-pinang'
   return 'empty'
 }
 
