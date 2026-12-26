@@ -4,6 +4,8 @@ Tanggal: 26 Desember 2026. Baseline kode: `936ef0005495ecf0ed8cb2d6934567cfb3479
 
 ## Keputusan utama
 
+**Prioritas terbaru:** [analisis komposisi dan teks ucapan](UI-SYMMETRY-AUDIT.md) mendahulukan desain layout/HUD (bagian desain paket 3) sebelum fitur gift lain. Rekomendasi menu teks tetap berdampingan dengan Porsi Terbanyak menggantikan usulan strip menu berotasi di bagian 6 laporan ini. Bagian 6 dipertahankan sebagai rancangan awal, bukan keputusan layout terbaru. Integrasi data menu tetap bergantung pada paket 1; target versi dan 10 paket kerja tidak berubah.
+
 Tujuan LivePlay adalah membantu streamer memperoleh dukungan sukarela melalui gift dengan pertunjukan interaktif yang menghibur. Komentar gratis membawa penonton masuk ke permainan; gift memberi momen apresiasi yang jelas dan bisa dipahami penonton lain. Menu, respons gift, dan adegan hiburan harus menjadi prioritas sebelum penambahan suasana atau subsistem lain.
 
 **Target wajib: menu gift dan respons yang dapat diandalkan pada `0.9.0-beta.8`; delapan aksi visual pada `0.9.0-beta.9`; kandidat siaran terintegrasi pada `0.9.0-rc.1`.** Ada **10 paket perubahan**, dibagi 4 + 4 + 2. Ini hitungan lingkup kerja, bukan janji jumlah commit atau estimasi hari. Versi sumber saat audit tetap Beta 7.

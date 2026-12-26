@@ -1,5 +1,7 @@
 # Panduan & Peta Koordinat UI/UX 9:16 (`apps/renderer`)
 
+**Arahan terbaru 26 Desember 2026:** [analisis komposisi simetris](UI-SYMMETRY-AUDIT.md) memprioritaskan menu teks, satu bidang ucapan dan dua papan sejajar sebelum fitur gift baru. Statusnya rancangan, belum CSS aktif. Dokumen di bawah masih mencampur koordinat historis dan terbaru; gunakan kode/screenshot sebagai bukti aktual, bukan menganggap seluruh angka di sini sudah konsisten atau lulus LIVE.
+
 Dokumen ini menjadi acuan wajib sebelum mengubah tata letak HUD 2D (`#score`, `#call`, `.table-alert`) atau kamera 3D di `apps/renderer/` agar tidak menutupi elemen warung 3D maupun tertutup antarmuka TikTok LIVE.
 
 ---
