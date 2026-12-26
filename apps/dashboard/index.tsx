@@ -1,7 +1,7 @@
 import {useEffect, useMemo, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {subscribe, type Snapshot} from '../../packages/client/index.ts'
-import {pickRandomGift, pickRandomOrder, pickRandomViewer, type GiftPreset, type simulate} from './simulator.ts'
+import {pickRandomOrder, pickRandomViewer, type simulate} from './simulator.ts'
 import {startPreviewRecording, type RecordingHandle} from './recorder.ts'
 import {operatorToken} from './access.ts'
 import {AccessPanel, CoreSettingsPanel, TunnelPanel, useOperator} from './settings.tsx'
@@ -26,8 +26,8 @@ const messages: Record<string, string> = {
 }
 
 const LIVE_DURATIONS = [
-  [0, 'Tanpa batas waktu'],
-  [45, 'Uji tutup (45 detik)'],
+  [0, 'Tanpa batas'],
+  [45, 'Uji 45 detik'],
   [1800, '30 menit'],
   [3600, '1 jam'],
   [7200, '2 jam'],
@@ -72,7 +72,6 @@ function Dashboard() {
   const [session, update] = useState<Snapshot>()
   const [name, rename] = useState('Budi')
   const [message, write] = useState('bakso 1')
-  const [selectedGift, setSelectedGift] = useState<GiftPreset>('rose')
   const [busy, lock] = useState(false)
   const [confirming, confirm] = useState(false)
   const [confirmKill, setConfirmKill] = useState(false)
@@ -144,16 +143,11 @@ function Dashboard() {
     }
   }, [simulator])
 
-  function rollViewer(currentName = name, currentMsg = message, currentGift = selectedGift) {
+  function rollViewer(currentName = name, currentMsg = message) {
     const exclude = new Set(activeViewerIds)
     if (currentName.trim()) exclude.add(currentName.trim().toLowerCase())
     rename(pickRandomViewer(exclude))
     write(pickRandomOrder(currentMsg))
-    setSelectedGift(pickRandomGift(currentGift))
-  }
-
-  function rollGiftOnly() {
-    setSelectedGift(prev => pickRandomGift(prev))
   }
 
   function selectCamMode(mode: 'default' | 'iso' | 'closeup' | 'orbit') {
@@ -189,7 +183,7 @@ function Dashboard() {
     if (recPreparing) return
     setRecPreparing(true)
     if (recInfo?.downloadUrl) URL.revokeObjectURL(recInfo.downloadUrl)
-    setRecInfo({text: 'Menyiapkan perekaman 9:16…'})
+    setRecInfo({text: 'Menyiapkan rekaman…'})
     const handle = await startPreviewRecording({
       iframe: iframeRef.current,
       maxDurationSec: 20,
@@ -210,7 +204,7 @@ function Dashboard() {
         setRecRemaining(null)
         if (!recAllowed.current) { URL.revokeObjectURL(downloadUrl); return }
         setRecInfo({
-          text: savedPath ? `✓ Tersimpan (${sizeKb} KB): ${savedPath}` : `✓ Rekaman siap (${sizeKb} KB)`,
+          text: savedPath ? `✓ (${sizeKb} KB)` : `✓ Siap (${sizeKb} KB)`,
           downloadUrl
         })
       },
@@ -288,19 +282,26 @@ function Dashboard() {
       for (const ev of events) exclude.add(ev.user.id.toLowerCase())
       rename(pickRandomViewer(exclude))
       write(pickRandomOrder(message))
-      setSelectedGift(prev => pickRandomGift(prev))
     }
     lock(false)
   }
 
-  return <>
+  return <div className="app-shell">
     <header><nav>
       <strong><i><Icon path="M8 6v12l10-6z"/></i>LivePlay<small>Beta 6</small></strong>
+      <div className="nav-game-badge">
+        <span className="kicker-inline">{
+          operator?.mode === 'tikfinity' ? 'TIKFINITY · ' + ({
+            connecting: 'Menghubungkan', connected: 'Terhubung', retrying: 'Mencoba kembali', stopped: 'Terhenti'
+          })[operator.connection] : 'SIMULATOR'
+        }</span>
+        <b>{currentMenuEntry.title}</b>
+      </div>
       <div className="nav-pills">
         {operator?.tunnel?.status === 'ready' && <span className="status-pill ok">Tunnel aktif</span>}
         {operator?.tunnel?.status === 'connecting' && <span className="status-pill warn">Tunnel…</span>}
         {externalGameActive && <span className="status-pill ok">LIVE Studio aktif</span>}
-        <div className={'connection ' + (connected ? 'online' : '')}><b/>{connected ? 'Server lokal terhubung' : 'Menghubungkan…'}</div>
+        <div className={'connection ' + (connected ? 'online' : '')}><b/>{connected ? 'Server terhubung' : 'Menghubungkan…'}</div>
       </div>
     </nav></header>
 
@@ -353,13 +354,6 @@ function Dashboard() {
       </nav>
 
       <article>
-        <div className="kicker">{
-          operator?.mode === 'tikfinity' ? 'TIKFINITY · ' + ({
-            connecting: 'Menghubungkan', connected: 'Terhubung', retrying: 'Mencoba kembali', stopped: 'Terhenti'
-          })[operator.connection] : 'SIMULATOR LOKAL'
-        }</div>
-        <h1>{currentMenuEntry.title}</h1>
-
         {isEmptySlot ? (
           <EmptyGameWorkspace title={currentMenuEntry.title} gameId={currentMenuEntry.gameId}/>
         ) : (
@@ -387,17 +381,17 @@ function Dashboard() {
               </>}
             </section>
 
-            <div className="session-schedule">
+            <div className="session-meta-card">
               <div className="schedule-row">
-                <label htmlFor="live-duration-select">⏱ Durasi Sesi Live:</label>
-                <select id="live-duration-select" disabled={unavailable || !operator} value={liveDurationSec} onChange={e => void updateSessionControl({sessionDurationSec: Number(e.target.value)})}>
-                  {LIVE_DURATIONS.map(([sec, lbl]) => <option key={sec} value={sec}>{lbl}</option>)}
-                </select>
-              </div>
-              <div className="schedule-row kill-row">
+                <label className="dur-inline" htmlFor="live-duration-select">
+                  ⏱ Durasi:
+                  <select id="live-duration-select" disabled={unavailable || !operator} value={liveDurationSec} onChange={e => void updateSessionControl({sessionDurationSec: Number(e.target.value)})}>
+                    {LIVE_DURATIONS.map(([sec, lbl]) => <option key={sec} value={sec}>{lbl}</option>)}
+                  </select>
+                </label>
                 <label className="sim-toggle">
                   <input type="checkbox" disabled={unavailable || !operator} checked={autoKillLiveStudio} onChange={e => void updateSessionControl({autoKillLiveStudio: e.target.checked})}/>
-                  <span>🛑 Auto-tutup TikTok LIVE Studio saat sesi habis (+5 dtk)</span>
+                  <span>🛑 Auto-tutup LIVE Studio (+5d)</span>
                 </label>
                 {confirmKill ? (
                   <div className="kill-confirm">
@@ -410,27 +404,27 @@ function Dashboard() {
                   </button>
                 )}
               </div>
+
+              <div className="coin-strip" aria-label="Ringkasan koin sesi live">
+                <div className="coin-pill">
+                  <span>🪙 {operator?.mode === 'tikfinity' ? 'Koin LIVE' : 'Koin Simulasi'}:</span>
+                  <strong>{(coinStats?.totalCoins ?? 0).toLocaleString('id-ID')} koin</strong>
+                </div>
+                <div className="coin-pill">
+                  <span>🎁 Gift:</span>
+                  <strong>{coinStats?.giftCount ?? 0} item ({coinStats?.giftEvents ?? 0}×)</strong>
+                </div>
+                <div className="coin-pill">
+                  <span>🏆 Top Gift:</span>
+                  <strong>{coinStats?.topGift ? `${coinStats.topGift.name} (${coinStats.topGift.coins.toLocaleString('id-ID')})` : '—'}</strong>
+                </div>
+              </div>
               {(killStatus || operator?.liveStudio?.detail) && (
                 <div className="kill-note">{killStatus || operator?.liveStudio?.detail}</div>
               )}
             </div>
 
-            <section className="coin-strip" aria-label="Ringkasan koin sesi live">
-              <div className="coin-box">
-                <span>🪙 Koin Sesi {operator?.mode === 'tikfinity' ? '(TikFinity)' : '(Simulasi)'}</span>
-                <strong>{(coinStats?.totalCoins ?? 0).toLocaleString('id-ID')} koin</strong>
-              </div>
-              <div className="coin-box">
-                <span>🎁 Gift Masuk</span>
-                <strong>{coinStats?.giftCount ?? 0} item ({coinStats?.giftEvents ?? 0}×)</strong>
-              </div>
-              <div className="coin-box">
-                <span>🏆 Gift Terbesar</span>
-                <strong>{coinStats?.topGift ? `${coinStats.topGift.name} (${coinStats.topGift.coins.toLocaleString('id-ID')})` : 'Belum ada'}</strong>
-              </div>
-            </section>
-
-            {confirming && <p role="alert">Reset menghapus antrean dan skor sesi ini.</p>}
+            {confirming && <p role="alert" className="compact-alert">Reset menghapus antrean dan skor sesi ini.</p>}
             {(!operator || issue) && <AccessPanel state={!token ? 'missing' : issue ? issue : 'checking'}/>}
 
             <WarungBaksoWorkspace
@@ -448,9 +442,6 @@ function Dashboard() {
               autoRandom={autoRandom}
               setAutoRandom={setAutoRandom}
               rollViewer={() => rollViewer()}
-              selectedGift={selectedGift}
-              setSelectedGift={setSelectedGift}
-              rollGiftOnly={rollGiftOnly}
               name={name}
               rename={rename}
               message={message}
@@ -460,7 +451,7 @@ function Dashboard() {
               applyLive={applyLive}
             />
 
-            <div hidden={tab !== 'core'}>
+            <div className="tab-scroll-pane" hidden={tab !== 'core'}>
               {operator && !issue && <>
                 <TunnelPanel operator={operator} localUrl={url} externalGameActive={externalGameActive} onControl={controlTunnel}/>
                 <CoreSettingsPanel operator={operator} disabled={unavailable || status !== 'ready'} apply={apply}/>
@@ -471,44 +462,44 @@ function Dashboard() {
       </article>
 
       <aside>
-        <div className="row">
-          <h2>Pratinjau game</h2>
-          <div className="preview-head">
-            <small>9 : 16</small>
-            <button type="button" className="preview-toggle" aria-pressed={!previewVisible} onClick={togglePreviewVisible}>
-              {previewVisible ? 'Sembunyikan' : 'Tampilkan'}
-            </button>
-          </div>
+        <div className="row preview-top">
+          <h2>Pratinjau 9:16</h2>
+          <button type="button" className="preview-toggle" aria-pressed={!previewVisible} onClick={togglePreviewVisible}>
+            {previewVisible ? 'Sembunyikan' : 'Tampilkan'}
+          </button>
         </div>
-        {isEmptySlot ? (
-          <div className="preview-off">
-            <p>Slot game baru belum memiliki layar pratinjau 9:16.</p>
-            <button type="button" onClick={() => setSelectedGameId(activeServerGameId)}>Kembali ke game aktif</button>
-          </div>
-        ) : previewVisible ? (
-          <iframe
-            ref={iframeRef}
-            name={previewName}
-            title={operator?.gameTitle ?? 'Warung Bakso Nusantara'}
-            src="/game"
-            onLoad={() => {
-              if (previewSound) {
-                iframeRef.current?.contentWindow?.postMessage({type: 'liveplay:preview-audio', enabled: true}, location.origin)
-              }
-              if (camMode !== 'default') {
-                iframeRef.current?.contentWindow?.postMessage({type: 'liveplay:camera-mode', mode: camMode}, location.origin)
-              }
-            }}
-          />
-        ) : (
-          <div className="preview-off">
-            <p>Pratinjau 3D disembunyikan (hemat CPU/GPU).</p>
-            <button type="button" onClick={togglePreviewVisible}>Tampilkan pratinjau</button>
-          </div>
-        )}
+
+        <div className="preview-stage">
+          {isEmptySlot ? (
+            <div className="preview-off">
+              <p>Slot game baru belum memiliki layar pratinjau 9:16.</p>
+              <button type="button" onClick={() => setSelectedGameId(activeServerGameId)}>Kembali ke game aktif</button>
+            </div>
+          ) : previewVisible ? (
+            <iframe
+              ref={iframeRef}
+              name={previewName}
+              title={operator?.gameTitle ?? 'Warung Bakso Nusantara'}
+              src="/game"
+              onLoad={() => {
+                if (previewSound) {
+                  iframeRef.current?.contentWindow?.postMessage({type: 'liveplay:preview-audio', enabled: true}, location.origin)
+                }
+                if (camMode !== 'default') {
+                  iframeRef.current?.contentWindow?.postMessage({type: 'liveplay:camera-mode', mode: camMode}, location.origin)
+                }
+              }}
+            />
+          ) : (
+            <div className="preview-off">
+              <p>Pratinjau 3D disembunyikan (hemat CPU/GPU).</p>
+              <button type="button" onClick={togglePreviewVisible}>Tampilkan pratinjau</button>
+            </div>
+          )}
+        </div>
 
         {!isEmptySlot && (
-          <>
+          <div className="aside-controls">
             <div className="tools">
               <button type="button" onClick={async () => {
                 try { await navigator.clipboard.writeText(shareUrl); setCopiedFlash(true) }
@@ -528,13 +519,10 @@ function Dashboard() {
             </div>
             {previewVisible && (
               <div className="cam-bar" aria-label="Sudut kamera pratinjau">
-                {([['default', 'Kamera: Auto'], ['iso', 'Kamera: Iso 3D'], ['closeup', 'Kamera: Koki'], ['orbit', 'Kamera: Orbit']] as const).map(([m, lbl]) => (
+                {([['default', 'Auto'], ['iso', 'Iso 3D'], ['closeup', 'Koki'], ['orbit', 'Orbit']] as const).map(([m, lbl]) => (
                   <button key={m} type="button" className={camMode === m ? 'tool-on' : ''} aria-pressed={camMode === m} onClick={() => selectCamMode(m)}>{lbl}</button>
                 ))}
               </div>
-            )}
-            {previewSound && externalGameActive && (
-              <p className="aside-note">Tab/layar game lain terdeteksi; tab Chrome yang sama otomatis dibisukan agar tidak gema.</p>
             )}
             {recInfo && (
               <p className="aside-note">
@@ -542,11 +530,11 @@ function Dashboard() {
                 {recInfo.downloadUrl && <> · <a href={recInfo.downloadUrl} download={`eval-${operator?.gameId ?? 'warung-bakso'}.webm`}>Unduh .webm</a></>}
               </p>
             )}
-          </>
+          </div>
         )}
       </aside>
     </main>
-  </>
+  </div>
 }
 
 const root = createRoot(document.getElementById('root')!)

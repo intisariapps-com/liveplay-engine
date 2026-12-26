@@ -3,7 +3,13 @@ import test from 'node:test'
 import {readFileSync} from 'node:fs'
 import {V3_GIFTS} from '../games/warung-bakso/gifts.ts'
 import {resolveGameWorkspaceKind, buildGameMenuEntries} from '../apps/dashboard/games/registry-meta.ts'
-import {createGiftSequenceRunner, type GiftSequenceProgress} from '../apps/dashboard/components/gift-sequence.ts'
+import {
+  advanceGiftCursor,
+  createGiftSequenceRunner,
+  markGiftTested,
+  resolveUnifiedCommand,
+  type GiftSequenceProgress
+} from '../apps/dashboard/components/gift-sequence.ts'
 import {pickRandomGift} from '../apps/dashboard/simulator.ts'
 
 test('Dashboard multi-game registry memetakan warung-bakso ke workspace khusus dan game lain ke slot kosong', () => {
@@ -71,4 +77,36 @@ test('Layout Dashboard diperluas ke kiri dengan Sidebar Menu (.sidebar-nav) 3 ko
   const css = readFileSync('apps/dashboard/theme.css', 'utf8')
   assert.match(css, /\.sidebar-nav\{/, 'CSS wajib memiliki gaya .sidebar-nav di sisi kiri')
   assert.match(css, /min\(13[0-9]{2}px|min\(14[0-9]{2}px/, 'lebar container utama harus diperluas >= 1300px untuk layout 3 kolom')
+})
+
+
+test('resolveUnifiedCommand membedakan perintah gift (#1-#13, /gift, nama gift) vs komentar teks dalam 1 kolom', () => {
+  const catalog = V3_GIFTS.map(g => ({
+    key: g.key, icon: g.icon, label: g.label, triggerName: g.marqueeGift, fxShort: g.fxShort, estimateCoins: g.estimateCoins
+  }))
+
+  assert.deepEqual(resolveUnifiedCommand('#1', catalog), {kind: 'gift', giftKey: 'lightning'})
+  assert.deepEqual(resolveUnifiedCommand('#13', catalog), {kind: 'gift', giftKey: 'galaxy'})
+  assert.deepEqual(resolveUnifiedCommand('/gift corgi', catalog), {kind: 'gift', giftKey: 'corgi'})
+  assert.deepEqual(resolveUnifiedCommand('galaxy', catalog), {kind: 'gift', giftKey: 'galaxy'})
+  assert.deepEqual(resolveUnifiedCommand('bakso pedas', catalog), {kind: 'comment', text: 'bakso pedas'})
+  assert.deepEqual(resolveUnifiedCommand('bakso 1', catalog), {kind: 'comment', text: 'bakso 1'})
+  assert.deepEqual(resolveUnifiedCommand('joget', catalog), {kind: 'comment', text: 'joget'})
+})
+
+test('advanceGiftCursor & markGiftTested memajukan urutan gift secara deterministik 1->13 (bukan acak)', () => {
+  let idx = 0
+  let tested = new Set<string>()
+  for (let step = 0; step < 13; step++) {
+    assert.equal(idx, step)
+    tested = markGiftTested(tested, V3_GIFTS[idx].key)
+    idx = advanceGiftCursor(idx, V3_GIFTS.length)
+  }
+  assert.equal(idx, 0, 'setelah #13 harus kembali rapi ke #01 (indeks 0)')
+  assert.equal(tested.size, 13, 'seluruh 13 animasi gift harus tercatat sudah dicoba')
+})
+
+test('CSS Dashboard menerapkan zero-scroll 100dvh di desktop >= 1120px', () => {
+  const css = readFileSync('apps/dashboard/theme.css', 'utf8')
+  assert.match(css, /@media\(min-width:1120px\)\{[^}]*height:100dvh;overflow:hidden/, 'desktop >= 1120px wajib zero-scroll 100dvh')
 })

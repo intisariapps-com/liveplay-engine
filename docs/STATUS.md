@@ -690,3 +690,19 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - `npm run build`, `npm run e2e`, `node scripts/check-ui-symmetry.mjs` (**12/12**): seluruhnya lulus
   - Audit 2 screenshot lebar `1440×920` (Sidebar 3-Kolom `Warung Bakso Nusantara` & `Slot Game Lain` kosong) terkonfirmasi rapi dan fungsional.
 - Satu langkah berikutnya: uji coba langsung di browser (`$env:PORT=3211; npm start -- open`) atau memulai pengembangan game kedua pada slot modular baru.
+
+
+## 27 Desember 2026 · Dashboard Zero-Scroll (`100dvh`), 1 Kolom Perintah Terpadu & Gift Berurutan `#01 → #13`
+
+- Selesai:
+  - **Zero-Scroll Single-Viewport Desktop (`>= 1120px`, `100dvh`)** (`apps/dashboard/index.tsx`, `theme.css`): memadatkan Header (`48px`), bar sesi + durasi + auto-tutup LIVE Studio + 3 pil koin, serta panel pratinjau kanan 9:16 (*auto-fit* `height: 100%`) sehingga seluruh kontrol muat **100% dalam 1 layar tanpa scroll vertikal** bahkan pada resolusi laptop `1366×768`.
+  - **1 Kolom Perintah Terpadu & Pengiriman Gift 100% Berurutan** (`apps/dashboard/components/{gift-sequence.ts,gift-sequence-panel.tsx}`, `games/warung-bakso/workspace.tsx`):
+    - Menyatukan input komentar & gift ke **1 kolom perintah** (`resolveUnifiedCommand`: ketik `bakso pedas`/`joget` atau `#1`–`#13`/`/gift`/`galaxy`).
+    - Mengganti pengiriman gift acak menjadi **urutan deterministik `#01 → #02 → … → #13`** (`advanceGiftCursor` & `markGiftTested`), dilengkapi tombol **`⏭ #01..#13`** (kirim 1 per 1 urut), **`▶ Auto 1→13`**, pelacak **`Dicoba: X/13 ✓`** dengan centang hijau pada setiap animasi yang sudah dijalankan, serta footer 1 baris untuk pelanggan aktif & Top 3 skor.
+- Bukti lokal Windows x64 Node 24 (`refactor/kurangi-overcoding`):
+  - TDD RED → GREEN `tests/dashboard-multigame.test.ts` (7/7)
+  - `npm run check`: lulus
+  - `npm test`: **227/227** lulus (`0` gagal)
+  - `npm run build`, `npm run e2e`, `node scripts/check-ui-symmetry.mjs` (**12/12**): lulus
+  - Pembuktian Playwright Zero-Scroll: `1440×900` (`docScrollH: 900`, `artScrollH: 832 === artClientH: 832`) dan `1366×768` (`docScrollH: 768`, `artScrollH: 700 === artClientH: 700`) — **0px scroll** + urutan `#01 → #02 → #03 → #04` terverifikasi.
+- Satu langkah berikutnya: uji coba langsung di browser (`$env:PORT=3211; npm start -- open`) dan evaluasi sesi LIVE nyata sebelum merge ke `main`.

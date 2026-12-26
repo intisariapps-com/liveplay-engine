@@ -1,22 +1,35 @@
 import {useEffect, useRef, useState} from 'react'
-import {createGiftSequenceRunner, type GiftCatalogItem, type GiftSequenceProgress} from './gift-sequence.ts'
+import {
+  advanceGiftCursor,
+  createGiftSequenceRunner,
+  type GiftCatalogItem,
+  type GiftSequenceProgress
+} from './gift-sequence.ts'
 
 const INTERVAL_OPTIONS = [
-  [3000, 'Jeda 3 dtk'],
-  [4500, 'Jeda 4,5 dtk'],
-  [6000, 'Jeda 6 dtk']
+  [3000, '3 dtk'],
+  [4500, '4,5 dtk'],
+  [6000, '6 dtk']
 ] as const
 
 export function GiftSequencePanel({
   catalog,
+  nextIndex,
+  testedKeys,
   disabled,
   canRunSequence,
-  onSendGift
+  onSendGiftAt,
+  onSendNextSequential,
+  onResetTested
 }: {
   catalog: readonly GiftCatalogItem[]
+  nextIndex: number
+  testedKeys: ReadonlySet<string>
   disabled: boolean
   canRunSequence: boolean
-  onSendGift: (key: string) => Promise<void> | void
+  onSendGiftAt: (index: number) => Promise<void> | void
+  onSendNextSequential: () => Promise<void> | void
+  onResetTested: () => void
 }) {
   const [intervalMs, setIntervalMs] = useState<number>(4500)
   const [progress, setProgress] = useState<GiftSequenceProgress>({
@@ -26,10 +39,9 @@ export function GiftSequencePanel({
     currentLabel: ''
   })
   const runnerRef = useRef<ReturnType<typeof createGiftSequenceRunner<GiftCatalogItem>> | null>(null)
-  const onSendRef = useRef(onSendGift)
-  onSendRef.current = onSendGift
+  const onSendAtRef = useRef(onSendGiftAt)
+  onSendAtRef.current = onSendGiftAt
 
-  // Hentikan urutan otomatis jika sesi jeda, tutup, reset, atau komponen di-unmount
   useEffect(() => {
     if (!canRunSequence && runnerRef.current?.isRunning()) {
       runnerRef.current.stop()
@@ -45,7 +57,7 @@ export function GiftSequencePanel({
     const runner = createGiftSequenceRunner({
       items: catalog,
       intervalMs,
-      onSend: item => onSendRef.current(item.key),
+      onSend: (_item, idx) => onSendAtRef.current(idx),
       onProgress: setProgress
     })
     runnerRef.current = runner
@@ -59,15 +71,30 @@ export function GiftSequencePanel({
   const pct = progress.running && progress.total > 0
     ? Math.round((progress.currentIndex / progress.total) * 100)
     : 0
+  const nextItem = catalog[nextIndex] ?? catalog[0]
 
   return (
     <div className="gift-catalog">
       <div className="gift-seq-head">
-        <div>
-          <h3>Daftar Gift Terstruktur ({catalog.length} Trigger)</h3>
-          <p>Uji satuan atau kirim berurutan (1→{catalog.length}). Nama &amp; harga koin LIVE belum diverifikasi (angka di bawah adalah estimasi simulasi).</p>
+        <div className="gift-seq-title">
+          <h3>Daftar 13 Gift Berurutan</h3>
+          <span className="gift-tested-pill" title="Jumlah animasi gift yang sudah dikirim pada sesi ini">
+            Dicoba: {testedKeys.size}/{catalog.length} ✓
+          </span>
+          {testedKeys.size > 0 && (
+            <button type="button" className="gift-reset-check" onClick={onResetTested}>Ulang #01</button>
+          )}
         </div>
         <div className="gift-seq-controls">
+          <button
+            type="button"
+            className="gift-next-btn"
+            disabled={!canRunSequence || progress.running || !nextItem}
+            title="Kirim gift sesuai urutan (bukan acak) lalu lanjut ke nomor berikutnya"
+            onClick={() => void onSendNextSequential()}
+          >
+            ⏭ #{String(nextIndex + 1).padStart(2, '0')} {nextItem?.label}
+          </button>
           <select
             aria-label="Jeda kirim gift berurutan"
             value={intervalMs}
@@ -78,7 +105,7 @@ export function GiftSequencePanel({
           </select>
           {progress.running ? (
             <button type="button" className="gift-seq-stop" onClick={stopSequence}>
-              ⏹ Hentikan ({progress.currentIndex}/{progress.total})
+              ⏹ Stop ({progress.currentIndex}/{progress.total})
             </button>
           ) : (
             <button
@@ -87,17 +114,21 @@ export function GiftSequencePanel({
               disabled={!canRunSequence || !catalog.length}
               onClick={startSequence}
             >
-              ▶ Kirim Berurutan (1→{catalog.length})
+              ▶ Auto 1→{catalog.length}
             </button>
           )}
         </div>
       </div>
 
+      <p className="gift-note-line">
+        Klik ⏭ untuk kirim urut #01→#{catalog.length} (atau ketik <code>#1</code>–<code>#{catalog.length}</code> di kolom perintah). Nama &amp; harga koin LIVE belum diverifikasi.
+      </p>
+
       {progress.running && (
         <div className="gift-seq-progress" role="status">
           <div className="gift-seq-meta">
-            <span>Mengirim #{String(progress.currentIndex).padStart(2, '0')} · <strong>{progress.currentLabel}</strong></span>
-            <span>{progress.currentIndex} / {progress.total} ({pct}%)</span>
+            <span>Auto #{String(progress.currentIndex).padStart(2, '0')} · <strong>{progress.currentLabel}</strong></span>
+            <span>{progress.currentIndex}/{progress.total} ({pct}%)</span>
           </div>
           <div className="gift-seq-track"><div className="gift-seq-fill" style={{width: `${pct}%`}}/></div>
         </div>
@@ -105,20 +136,31 @@ export function GiftSequencePanel({
 
       <div className="gift-grid">
         {catalog.map((g, idx) => {
-          const isCurrent = progress.running && progress.currentIndex === idx + 1
+          const isSeqActive = progress.running && progress.currentIndex === idx + 1
+          const isNext = !progress.running && nextIndex === idx
+          const isTested = testedKeys.has(g.key)
+          const cls = isSeqActive
+            ? 'gift-item active-seq'
+            : isNext
+              ? 'gift-item is-next'
+              : isTested
+                ? 'gift-item is-tested'
+                : 'gift-item'
           return (
             <button
               key={g.key}
               type="button"
-              className={isCurrent ? 'gift-item active-seq' : 'gift-item'}
+              className={cls}
               disabled={disabled}
-              onClick={() => void onSendGift(g.key)}
+              title={`#${String(idx + 1).padStart(2, '0')} ${g.label} (${g.triggerName} → ${g.fxShort}, ~${g.estimateCoins} koin)`}
+              onClick={() => void onSendGiftAt(idx)}
             >
               <span className="gi-top">
                 <small className="gi-num">#{String(idx + 1).padStart(2, '0')}</small>
                 <span className="gi-name">{g.icon} {g.label}</span>
+                {isTested && <span className="gi-done" aria-label="Sudah dicoba">✓</span>}
               </span>
-              <span className="gi-sub">{g.triggerName} → {g.fxShort} · ~{g.estimateCoins} koin</span>
+              <span className="gi-sub">{g.fxShort}</span>
             </button>
           )
         })}
@@ -126,3 +168,5 @@ export function GiftSequencePanel({
     </div>
   )
 }
+
+export {advanceGiftCursor}
