@@ -60,6 +60,8 @@ Setiap perubahan posisi HUD di `apps/renderer/style.css` atau kamera di `apps/re
 | `#call` | `Ketik BAKSO untuk main!` (saat aktif) atau status `Sesi dijeda` / `Menunggu mulai` / `Koneksi terputus` | Selalu tampil | Pill hijau tua `#134a43`, `bottom: 18.8%` (kelas `.warn` saat jeda/putus) |
 | `.label` | `<username>` penonton | Selama karakter aktif di layar | Pill krem `#fffbe8`, mengikuti proyeksi kepala karakter 3D |
 | `.label.npc` | `Tamu Warung`, `Pelanggan Tetap`, `Pembeli Lokal` (rotasi) | Saat `npcCount > 0` & tidak ada pelanggan nyata | Pill abu-abu `#eef2f6` dengan garis putus-putus |
-| `#enable-sound` | `Aktifkan suara` / `Coba suara lagi` | Hanya di `/game` mandiri saat browser memblokir autoplay audio | Pill hijau tua `#134a43`, `bottom: 2%` |
+| `#enable-sound` | `Aktifkan suara` / `Coba suara lagi` | Hanya saat audio aktif (di `/game` mandiri atau ketika tombol Suara Pratinjau dinyalakan) dan browser memblokir autoplay | Pill hijau tua `#134a43`, `bottom: 2%` |
+
+Pada panel **Pratinjau game** di `/dashboard`, bilah `.tools` menyediakan 4 kontrol `2 × 2`: `Salin URL`, `Buka game`, toggle `Suara` (*opt-in* lokal, mati bawaan), dan `Rekam (AI)` (maks 20 detik, *Region Capture* `CropTarget` tepat kotak `9:16` ke `recordings/<gameId>/latest-eval.webm` khusus mode `simulator`).
 
 Panel menu/antrean/peringkat S13 belum ada pada daftar elemen aktual di atas. Tambahkan ke katalog ini setelah implementasi dan verifikasi koordinatnya.

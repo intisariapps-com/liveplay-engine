@@ -68,6 +68,7 @@ Fastify mengikat loopback `127.0.0.1`. Operator memakai URL terminal dengan frag
 | `POST /api/config` | `{mode,preset}` | Hanya `ready`. Ganti sumber (`simulator`/`tikfinity`), simpan preset, buat ulang sesi |
 | `POST /api/session/{start,pause,resume,reset}` | `{}` | Transisi lifecycle sesi |
 | `POST /api/simulate` | `{sessionId,event}` | Hanya mode dan sumber `simulator` |
+| `POST /api/recording` | Binary `video/webm` (`<= 25 MB`) | Hanya loopback + `Bearer` + mode `simulator`; simpan ke `recordings/<gameId>/latest-eval.webm` |
 
 `SQLite` bawaan Node 24 (`node:sqlite`) menyimpan preset per-`gameId` (`<gameId>/v1` dan `<gameId>/audio-v1`) termasuk aturan live/TTS dan audio. Skor, pelanggan dan ucapan hanya di memori sesi. `LIKE` memperpanjang uap hingga 8 detik, `FOLLOW` mengaktifkan lampu 10 detik, `GIFT` final memicu kategori efek S12 maksimal 10 detik. `SHARE` memicu ucapan, `JOIN` diabaikan. Mode bawaan tanpa flag eksplisit kembali ke simulator setelah restart.
 
@@ -80,7 +81,7 @@ Server mencetak `gameId`/judul game, sumber, status sesi, koneksi Desktop, serta
 ## Suasana warung sinkron (`Beta 3` + Visual 3D)
 `POST /api/ambience` dilindungi token operator dan menerima `{mode,volume}`. Mode `auto`, `pagi`, `warung`, `angin`, `malam`, `hujan`, `petir` atau `off`. Volume bilangan bulat `0–100` (bawaan `auto` dan `30`). Jam server memutar siklus 60 detik `warung`, 30 detik `angin`, 30 detik `hujan`, 20 detik `petir`, 30 detik `malam`, 30 detik `pagi`. `Pause` membekukan jam; `Reset` mengembalikan jam ke nol tanpa menghapus pilihan.
 
-Browser `/game` menyelaraskan pencahayaan 3D, warna langit, lampu warung otomatis (`malam`/`hujan`/`petir`), rintik hujan, dan kilat singkat dengan `state.ambience.scene` sambil memutar klip audio lokal dengan transisi 1,2 detik. Pemetaan klip tetap: `pagi`/`warung` → `warung.mp3`, `angin`/`malam` → `angin.mp3`, `hujan`/`petir` → `hujan.mp3`; petir menambahkan efek Web Audio yang mematuhi volume dan jeda. Pratinjau iframe dibisukan.
+Browser `/game` menyelaraskan pencahayaan 3D, warna langit, lampu warung otomatis (`malam`/`hujan`/`petir`), rintik hujan, dan kilat singkat dengan `state.ambience.scene` sambil memutar klip audio lokal dengan transisi 1,2 detik. Pemetaan klip tetap: `pagi`/`warung` → `warung.mp3`, `angin`/`malam` → `angin.mp3`, `hujan`/`petir` → `hujan.mp3`; petir menambahkan efek Web Audio yang mematuhi volume dan jeda. Pratinjau iframe dibisukan secara bawaan (`data-playing="preview"`), namun dapat dinyalakan secara *opt-in* lokal dari tombol **Suara** di bawah Pratinjau Dashboard (`postMessage` *same-origin*) dengan koordinasi `BroadcastChannel('liveplay-audio-owner')` yang otomatis membisukan sementara tab `/game` mandiri di browser yang sama agar bebas gema dan bebas TTS ganda.
 
 ## Monitor tampilan & kendali host (`Phase 10A–10C`, `S09`)
 - `POST /api/display` menerima `DisplayReport` per 2 detik (tanpa token/identitas penonton) untuk memantau kesehatan `game` vs `preview` secara terpisah (`healthy`, `waiting`, `hidden`, `stalled` >= 8 dtk, `stale` >= 8 dtk, `disconnected`).

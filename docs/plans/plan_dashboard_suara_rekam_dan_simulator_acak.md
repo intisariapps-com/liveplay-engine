@@ -87,9 +87,9 @@ flowchart TD
 ## 4. TODO / Checklist Detail Bertingkat
 
 ### Fase 1: Pembaruan Spesifikasi SRS & `.gitignore`
-- [ ] Perbarui bagian kontrol operator/dashboard, audio pratinjau, dan alat evaluasi simulator pada `docs/SRS.md` serta `docs/UI-UX.md`.
-- [ ] Tambahkan `recordings/` ke `.gitignore` agar berkas video evaluasi lokal tidak pernah ter-commit ke Git.
-- [ ] Jalankan `git add` & `git commit -m "docs(srs): spesifikasi simulator acak, suara pratinjau anti-gema dan rekam evaluasi"` serta push ke `origin/main`.
+- [x] Perbarui bagian kontrol operator/dashboard, audio pratinjau, dan alat evaluasi simulator pada `docs/SRS.md` serta `docs/UI-UX.md`.
+- [x] Tambahkan `recordings/` ke `.gitignore` agar berkas video evaluasi lokal tidak pernah ter-commit ke Git.
+- [x] Jalankan `git add` & `git commit -m "docs(srs): spesifikasi simulator acak, suara pratinjau anti-gema dan rekam evaluasi"` serta push ke `origin/main`.
 
 ### Fase 2: TDD Pre-Flight (Penulisan Unit Test Gagal / *RED*)
 - [ ] Tambahkan unit test di `tests/dashboard.test.ts` untuk `pickRandomViewer` (menghindari ID aktif), `pickRandomOrder` (mencakup variasi reguler/pedas/jumbo), dan `burst()` (urutan nama teracak & variasi pesan tidak seragam `'bakso'`).
