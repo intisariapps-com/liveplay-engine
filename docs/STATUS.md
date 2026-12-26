@@ -568,3 +568,16 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - Berkas utama: `apps/renderer/{gift-comedy.ts,index.ts}`, `tests/gift-comedy.test.ts`, `docs/STATUS.md`.
 - Bukti lokal Windows x64 Node 24: TDD RED (`tests/gift-comedy.test.ts`) → GREEN (`3/3`), `npm run check`, `npm test` **208/208**, `npm run build`, dan `git diff --check` lulus di branch `refactor/kurangi-overcoding`.
 - Satu langkah berikutnya: **Phase E** (Polish 3D Premium, Rose/Coffee & Audit Screenshot 9:16 Akhir).
+
+## 26 Desember 2026 · Polish HTML V3 · Phase E selesai (Polish 3D Premium, Rose/Coffee & Video Showcase 13 Animasi)
+
+- Selesai: meningkatkan `apps/renderer/gift-premium.ts` (28 lembaran emas simbolik `gift-premium-money-bills` untuk `Money Gun`, 36 bintang berkerlip `gift-premium-stars` untuk `Galaxy` + cleanup penuh) dan `apps/renderer/gifts3d.ts` (menggeser buket `gift-rose-bouquet` ke `x = 0.42` agar tidak menutupi mulut koki, serta orbit cangkir `gift-coffee-cup` yang lebih hidup).
+- Berkas utama: `apps/renderer/{gift-premium.ts,gifts3d.ts}`, `tests/{gift-premium.test.ts,gift-scenes.test.ts}`, `docs/STATUS.md`.
+- Bukti lokal Windows x64 Node 24 (`0.9.0-beta.7.5`, branch `refactor/kurangi-overcoding`):
+  - `npm run check` (`tsc --noEmit`): lulus
+  - `npm test`: **209/209** lulus (`0` gagal, `0` dilewati)
+  - `npm run build`: lulus
+  - `npm run e2e` (`node scripts/browser.mjs`): lulus
+  - `node scripts/check-ui-symmetry.mjs`: lulus **12/12** skenario
+  - Video showcase 3D 9:16 seluruh 13 animasi direkam lokal ke `recordings/warung-bakso/v3-showcase.mp4` (diabaikan Git).
+- Keterbatasan & Satu Langkah Berikutnya: rekaman headless tidak memuat track audio (SFX/TTS diuji langsung lewat browser `$env:PORT=3211; npm start -- open`), dan katalog gift akun TikTok LIVE nyata serta UAT `U09` 60 menit tetap menunggu verifikasi pemilik sebelum merge ke `main`.

@@ -67,3 +67,29 @@ test('V3-8 pose koki berbeda untuk drone, moneygun, galaxy dan pulih saat selesa
   station.pose(undefined, 0, 2, null, null, null)
   assert.deepEqual(station.chef.position.toArray(), idle.toArray())
 })
+
+test('Phase E premium memiliki hujan lembaran emas Money Gun dan bintang berkerlip Galaxy + cleanup dispose', () => {
+  const scene = new T.Scene()
+  const fx = createGiftPremium(scene)
+
+  const bills = scene.getObjectByName('gift-premium-money-bills')!
+  const stars = scene.getObjectByName('gift-premium-stars')!
+  assert.ok(bills && stars)
+
+  fx.update('moneygun')
+  fx.step(0.7)
+  assert.equal(bills.visible, true)
+  assert.equal(stars.visible, false)
+
+  fx.update('galaxy')
+  fx.step(1.2)
+  assert.equal(bills.visible, false)
+  assert.equal(stars.visible, true)
+
+  fx.update(null)
+  assert.equal(bills.visible, false)
+  assert.equal(stars.visible, false)
+
+  fx.dispose()
+  assert.equal(scene.children.length, 0)
+})

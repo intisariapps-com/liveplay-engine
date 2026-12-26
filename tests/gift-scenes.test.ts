@@ -45,6 +45,7 @@ test('V3-4 prop tiap aksi jelas dan seluruh objek gift dilepas saat dispose',()=
   assert.ok(rose && coffee && fallback)
   fx.update({flower:3500},{eventId:'r',key:'rose',kind:'flower'})
   assert.equal(rose.visible,true)
+  assert.ok(rose.position.x >= 0.3, 'buket rose digeser ke samping agar tidak menutup wajah koki')
   assert.equal(coffee.visible,false)
   assert.equal(fallback.visible,false)
   fx.step(1)

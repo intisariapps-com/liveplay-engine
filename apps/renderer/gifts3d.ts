@@ -29,7 +29,7 @@ function buildRoseBouquet(): T.Group {
     bud.position.set(x, y, z)
     g.add(bud)
   }
-  g.position.set(-.18, 1.92, -1.78)
+  g.position.set(.42, 1.72, -1.78)
   g.visible = false
   return g
 }
@@ -150,7 +150,7 @@ export function giftEffects3d(scene: T.Scene, stage: HTMLElement) {
 
   function step(time: number) {
     if (active.flower) {
-      roseProp.position.y = 1.92 + Math.sin(time * 3.2) * .12
+      roseProp.position.set(.42 + Math.sin(time * 2.1) * .06, 1.72 + Math.sin(time * 3.2) * .1, -1.78)
       roseProp.rotation.y = Math.sin(time * 2.1) * .45
       for (let i = 0; i < flowerMesh.count; i++) {
         const y = 11 - ((time * 2.4 + i * 1.9) % 11)
@@ -163,8 +163,8 @@ export function giftEffects3d(scene: T.Scene, stage: HTMLElement) {
       flowerMesh.instanceMatrix.needsUpdate = true
     }
     if (active.coffee) {
-      coffeeProp.position.y = 1.96 + Math.sin(time * 4) * .1
-      coffeeProp.rotation.y = time * 1.6
+      coffeeProp.position.set(.35 + Math.cos(time * 2.4) * .45, 2.0 + Math.sin(time * 4) * .12, -1.7 + Math.sin(time * 2.4) * .28)
+      coffeeProp.rotation.y = time * 1.9
       for (let i = 0; i < coffeeMesh.count; i++) {
         const h = (time * .9 + i * .23) % 1
         const angle = time * 1.7 + i * 1.3
