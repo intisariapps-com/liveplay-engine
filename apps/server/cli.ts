@@ -137,6 +137,12 @@ input.on('line',line=>{
       break
     }
     case 'link': console.log(ui.link()); break
+    case 'buka':
+    case 'open':
+      report(openDashboardApp(origin+'/dashboard#token='+token)
+        ? '[Operator] Membuka dashboard pribadi dalam mode aplikasi'
+        : '[Operator] Gagal membuka browser otomatis; ketik link untuk URL')
+      break
     case 'tunnel': toggleTunnel(); break
     case 'bersih':
       if(interactive){

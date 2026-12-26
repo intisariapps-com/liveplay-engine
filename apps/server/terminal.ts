@@ -14,10 +14,10 @@ export function terminal(origin:string,token:string,interactive:boolean){
     return [
       'mulai    Mulai sesi game        jeda     Jeda sesi berjalan',
       'lanjut   Lanjutkan sesi         reset    Ulang sesi & skor',
-      'link     Tautan pribadi         bersih   Bersihkan terminal',
+      'link     Tautan pribadi         buka     Buka dashboard app',
       'status   Sesi dan aktivitas     tunnel   Nyalakan/tutup tunnel',
-      'eval     Rekap chat anonim      bantuan  Daftar perintah',
-      'Ctrl+C   Hentikan server'
+      'eval     Rekap chat anonim      bersih   Bersihkan terminal',
+      'bantuan  Daftar perintah        Ctrl+C   Hentikan server'
     ].join('\n')
   }
   function start(version:string){
