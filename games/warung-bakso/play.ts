@@ -348,6 +348,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           ...(value.maxBowls!==undefined?{maxBowls:value.maxBowls}:{}),
           ...(value.autoCleanSec!==undefined?{autoCleanSec:value.autoCleanSec}:{}),
           ...(value.tts!==undefined?{tts:value.tts}:{}),
+          ...(value.ttsEngine!==undefined?{ttsEngine:value.ttsEngine}:{}),
           ...(value.queueS08!==undefined?{queueS08:value.queueS08}:{})
         }
         if(!activePreset.cooldown) nextOrder.clear()
@@ -377,6 +378,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       likeGoal:{count:likeProgress,target:LIKE_TARGET},
       ...(likePartyMs>0?{likeParty:true}:{}),
       tts:activePreset.tts??false,
+      ttsEngine:activePreset.ttsEngine??'browser',
       ...(activePreset.queueS08?{queueS08:true}:{}),
       ...(thanks?{thanks}:{}),
       ...(reminder?{reminder}:{}),

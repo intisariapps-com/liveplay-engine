@@ -19,11 +19,14 @@ export type State = {
   likeGoal?: {count:number,target:number}
   likeParty?: boolean
   tts?: boolean
+  ttsEngine?: 'browser'|'neural-edge'
   queueS08?: boolean
   helper?: {id:string,username:string}
   servedTotal?: number
 }
-export type Snapshot = SessionSnapshot<State>
+export type Snapshot = SessionSnapshot<State> & {
+  ttsClip?: {id:string,url:string,role:'chef'|'customer'}
+}
 type Cursor = Pick<Snapshot,'sessionId'|'seq'>
 export function acceptSnapshot(last:Cursor|undefined, next:Cursor) {
   return !last || last.sessionId !== next.sessionId || next.seq > last.seq

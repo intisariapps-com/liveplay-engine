@@ -1,0 +1,251 @@
+import {randomUUID} from 'node:crypto'
+import {
+  CHEF_CALLS,
+  formatCustomerPraise,
+  formatInspect,
+  formatReminder,
+  formatSpilled,
+  formatThanks,
+  type ThanksBanner
+} from '../../games/warung-bakso/phrases.ts'
+import type {SessionSnapshot} from '../../packages/game-sdk/index.ts'
+
+export type ServerTtsState = {
+  chef?: {phase?: string}
+  tables?: {bowls: number; spilled: boolean}[]
+  customers: {source: string; id: string; username: string; phase: string; npc?: boolean; variant?: string}[]
+  scores: {id: string; username: string; points: number}[]
+  thanks?: ThanksBanner
+  reminder?: {id: string; username: string; text: string}
+  tts?: boolean
+  ttsEngine?: 'browser' | 'neural-edge'
+  servedTotal?: number
+}
+
+export type TtsRole = 'chef' | 'customer'
+
+export type TtsClip = {
+  id: string
+  url: string
+  role: TtsRole
+}
+
+export interface TtsProvider {
+  readonly id: string
+  synthesize(text: string, role: TtsRole, signal: AbortSignal): Promise<Buffer>
+}
+
+export type ServerTtsOptions = {
+  onClip(clip: TtsClip): void
+  timeoutMs?: number
+}
+
+const MAX_CACHE_ENTRIES = 64
+const MAX_CLIPS = 32
+const SERVE_COOLDOWN_MS = 4500
+const IDLE_COOLDOWN_MS = 14000
+const PRAISE_COOLDOWN_MS = 20000
+
+/** Melunakkan kata huruf besar penuh (BAKSO -> bakso) agar tidak dieja per huruf oleh mesin suara. */
+export function normalizeSpeechText(text: string): string {
+  return text.replace(/\b[A-Z]{2,}\b/g, word => word.toLowerCase())
+}
+
+function isNpcEntry(c: {npc?: boolean; source?: string}): boolean {
+  return Boolean(c.npc) || c.source === 'npc'
+}
+
+export function createServerTts(provider: TtsProvider, options: ServerTtsOptions) {
+  const timeoutMs = options.timeoutMs ?? 2500
+  const textCache = new Map<string, Buffer>()
+  const clipStore = new Map<string, Buffer>()
+  const inFlightKeys = new Set<string>()
+  let activeRequests = 0
+  let disposed = false
+
+  let sessionId = ''
+  let lastThanksKey = ''
+  let lastReminderKey = ''
+  let lastServeKey = ''
+  let lastServedTotal = 0
+  let wasSpilled = false
+  let wasInspecting = false
+  let lastServeAt = -Infinity
+  let lastIdleAt = -Infinity
+  let lastPraiseAt = -Infinity
+  let variant = 0
+  let inspectVariant = 0
+  let idleVariant = 0
+  let praiseVariant = 0
+
+  function setCache(cacheKey: string, audio: Buffer) {
+    if (textCache.has(cacheKey)) textCache.delete(cacheKey)
+    textCache.set(cacheKey, audio)
+    if (textCache.size > MAX_CACHE_ENTRIES) {
+      const oldest = textCache.keys().next().value
+      if (oldest !== undefined) textCache.delete(oldest)
+    }
+  }
+
+  function storeClip(audio: Buffer, role: TtsRole): TtsClip {
+    const id = randomUUID()
+    clipStore.set(id, audio)
+    if (clipStore.size > MAX_CLIPS) {
+      const oldest = clipStore.keys().next().value
+      if (oldest !== undefined) clipStore.delete(oldest)
+    }
+    return {id, url: `/tts/${id}.mp3`, role}
+  }
+
+  function resetTracking(nowMs = -Infinity) {
+    lastThanksKey = ''
+    lastReminderKey = ''
+    lastServeKey = ''
+    lastServedTotal = 0
+    wasSpilled = false
+    wasInspecting = false
+    lastServeAt = -Infinity
+    lastIdleAt = nowMs
+    lastPraiseAt = -Infinity
+  }
+
+  async function emit(rawText: string, role: TtsRole) {
+    if (disposed) return
+    const text = normalizeSpeechText(rawText).trim()
+    if (!text) return
+    const cacheKey = `${role}:${text}`
+    const cached = textCache.get(cacheKey)
+    if (cached) {
+      setCache(cacheKey, cached)
+      options.onClip(storeClip(cached, role))
+      return
+    }
+    if (inFlightKeys.has(cacheKey)) return
+    inFlightKeys.add(cacheKey)
+    activeRequests++
+    const ac = new AbortController()
+    const timer = setTimeout(() => ac.abort(), timeoutMs)
+    if (typeof timer === 'object' && 'unref' in timer) timer.unref()
+    try {
+      const audio = await provider.synthesize(text, role, ac.signal)
+      if (!disposed && Buffer.isBuffer(audio) && audio.length > 0) {
+        setCache(cacheKey, audio)
+        options.onClip(storeClip(audio, role))
+      }
+    } catch {
+      // Fail-soft: kegagalan/timeout provider TTS tidak boleh mengganggu permainan
+    } finally {
+      clearTimeout(timer)
+      inFlightKeys.delete(cacheKey)
+      activeRequests = Math.max(0, activeRequests - 1)
+    }
+  }
+
+  async function inspect(snapshot: SessionSnapshot<ServerTtsState>, nowMs = Date.now()): Promise<void> {
+    if (disposed) return
+    if (snapshot.sessionId !== sessionId) {
+      sessionId = snapshot.sessionId
+      resetTracking(nowMs)
+    }
+    const state = snapshot.state
+    if (snapshot.status !== 'running' || !state || !state.tts || state.ttsEngine !== 'neural-edge') {
+      return
+    }
+
+    const jobs: Promise<void>[] = []
+
+    // P1: Thanks (Gift / Follow / Like / Share)
+    const t: ThanksBanner | undefined = state.thanks
+    const thanksKey = t ? `${t.kind}|${t.username}|${t.giftName ?? ''}|${t.count ?? 0}` : ''
+    if (t && thanksKey !== lastThanksKey) {
+      lastThanksKey = thanksKey
+      jobs.push(emit(formatThanks(t, variant++), 'chef'))
+    } else if (!t) {
+      lastThanksKey = ''
+    }
+
+    // P1: Teguran makan 8 detik (S08)
+    const r = state.reminder
+    const reminderKey = r ? `${r.id}|${r.text}` : ''
+    if (r && reminderKey !== lastReminderKey) {
+      lastReminderKey = reminderKey
+      jobs.push(emit(formatReminder(r.username, variant++), 'chef'))
+    } else if (!r) {
+      lastReminderKey = ''
+    }
+
+    // P1: Meja tumpah mangkuk
+    const spilled = Boolean(state.tables?.some(tbl => tbl.spilled))
+    if (spilled && !wasSpilled) {
+      jobs.push(emit(formatSpilled(variant++), 'chef'))
+    }
+    wasSpilled = spilled
+
+    // P1: Cek meja bersih
+    const inspecting = state.chef?.phase === 'inspect'
+    if (inspecting && !wasInspecting) {
+      jobs.push(emit(formatInspect(inspectVariant++), 'chef'))
+    }
+    wasInspecting = inspecting
+
+    // P2: Balon sajian koki saat pelanggan nyata masuk RECEIVING
+    const customers = state.customers ?? []
+    const rec = customers.find(c => c.phase === 'RECEIVING' && !isNpcEntry(c as {npc?: boolean; source?: string}))
+    if (rec && jobs.length === 0) {
+      const served = state.servedTotal ?? 0
+      const points = (state.scores ?? []).find(s => s.id === rec.id)?.points ?? 0
+      const serveKey = `${snapshot.sessionId}:serve:${rec.id}:${served}:${points}`
+      if (serveKey !== lastServeKey && nowMs - lastServeAt >= SERVE_COOLDOWN_MS) {
+        lastServeKey = serveKey
+        lastServeAt = nowMs
+        const who = rec.username.trim().slice(0, 14)
+        const menuLabel = rec.variant === 'spicy' ? 'Bakso pedas' : rec.variant === 'jumbo' ? 'Bakso jumbo' : 'Bakso hangat'
+        const msg = points >= 3 ? `Siap ${who}, langganan balik lagi!` : `${menuLabel} buat ${who}, monggo!`
+        jobs.push(emit(msg, 'chef'))
+      }
+    }
+
+    // P3: Sahutan pelanggan (Gadis) saat servedTotal bertambah & antrean senggang
+    const servedTotal = state.servedTotal ?? 0
+    if (servedTotal > lastServedTotal) {
+      const prevServed = lastServedTotal
+      lastServedTotal = servedTotal
+      if (prevServed >= 0 && jobs.length === 0 && activeRequests === 0 && nowMs - lastPraiseAt >= PRAISE_COOLDOWN_MS) {
+        lastPraiseAt = nowMs
+        jobs.push(emit(formatCustomerPraise(praiseVariant++), 'customer'))
+      }
+    } else if (servedTotal === 0) {
+      lastServedTotal = 0
+    }
+
+    // P3: Ajakan hangat saat warung sepi
+    const counterBusy = customers.some(c => c.phase === 'ORDERING' || c.phase === 'RECEIVING')
+    if (!counterBusy && jobs.length === 0 && activeRequests === 0 && nowMs - lastIdleAt >= IDLE_COOLDOWN_MS) {
+      lastIdleAt = nowMs
+      jobs.push(emit(CHEF_CALLS[idleVariant++ % CHEF_CALLS.length], 'chef'))
+    }
+
+    if (jobs.length > 0) {
+      lastIdleAt = nowMs
+      await Promise.allSettled(jobs)
+    }
+  }
+
+  function getClip(id: string): Buffer | undefined {
+    return clipStore.get(id)
+  }
+
+  function reset() {
+    clipStore.clear()
+    resetTracking()
+  }
+
+  function dispose() {
+    disposed = true
+    clipStore.clear()
+    textCache.clear()
+    inFlightKeys.clear()
+  }
+
+  return {inspect, getClip, reset, dispose}
+}

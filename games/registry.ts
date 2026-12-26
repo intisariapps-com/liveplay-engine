@@ -70,6 +70,7 @@ const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof resta
       ...(rules.maxBowls !== undefined ? {maxBowls: rules.maxBowls} : {}),
       ...(rules.autoCleanSec !== undefined ? {autoCleanSec: rules.autoCleanSec} : {}),
       ...(rules.tts !== undefined ? {tts: rules.tts} : {}),
+      ...(rules.ttsEngine !== undefined ? {ttsEngine: rules.ttsEngine} : {}),
       ...(rules.queueS08 !== undefined ? {queueS08: rules.queueS08} : {})
     }
   },

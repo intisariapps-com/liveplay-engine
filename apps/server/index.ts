@@ -1,5 +1,7 @@
 import {displayRegistry} from './displays.ts'
 import {MAX_RECORDING_BYTES, isWebmBuffer, saveEvaluationRecording} from './recording.ts'
+import {createServerTts, type TtsClip, type TtsProvider} from './tts.ts'
+import {createEdgeTtsProvider} from './tts-edge.ts'
 import {isDisplayReport} from '../../packages/game-sdk/index.ts'
 import {validMix,defaultMix,scenes,type Mix,type Scene} from '../../games/warung-bakso/ambience.ts'
 import {monitor} from './monitor.ts'
@@ -24,6 +26,7 @@ interface ServerOptions {
   autoStart?: boolean
   registry?: GameRegistry
   recordingsDir?: string
+  ttsProvider?: TtsProvider
 }
 
 export function buildServer({
@@ -37,7 +40,8 @@ export function buildServer({
   initialMode = 'simulator',
   autoStart = false,
   registry = defaultRegistry,
-  recordingsDir = fileURLToPath(new URL('../../recordings/', import.meta.url))
+  recordingsDir = fileURLToPath(new URL('../../recordings/', import.meta.url)),
+  ttsProvider = createEdgeTtsProvider()
 }: ServerOptions) {
   if (!token.trim()) throw new Error('Operator token required')
   const entry = registry.getGame(gameId)
@@ -86,6 +90,7 @@ export function buildServer({
   let accessReported=false
 
   const overlayPaths=new Set(['/game','/game/'+entry.gameId,'/game.js','/game.css','/warung.mp3','/angin.mp3','/hujan.mp3','/ws'])
+  const isTtsClipPath=(p:string)=>/^\/tts\/[a-f0-9-]{36}\.mp3$/i.test(p)
   app.addHook('onRequest',async (req, reply) => {
     const {origin, host, authorization} = req.headers
     const port = req.raw.socket.localPort
@@ -95,7 +100,7 @@ export function buildServer({
     }
     const localHost = host === '127.0.0.1:'+port || host === 'localhost:'+port
     const tunnelOverlay = !!host && req.headers['x-forwarded-proto'] === 'https' &&
-      (req.method === 'GET' && overlayPaths.has(path) || (req.method === 'POST' && path === '/api/display'))
+      (req.method === 'GET' && (overlayPaths.has(path) || isTtsClipPath(path)) || (req.method === 'POST' && path === '/api/display'))
     if ((!localHost && !tunnelOverlay)
       || (origin !== undefined && origin !== 'http://'+host && !(tunnelOverlay && origin === 'https://'+host))) {
       return reply.code(403).send({result:'forbidden'})
@@ -145,6 +150,14 @@ export function buildServer({
   for(const scene of scenes){
     app.get('/'+scene+'.mp3',async(req,reply)=>reply.sendFile(scene+'.mp3',audioRoot))
   }
+  app.get<{Params:{file:string}}>('/tts/:file',async(req,reply)=>{
+    const m=/^([a-f0-9-]{36})\.mp3$/i.exec(req.params.file)
+    if(!m) return reply.code(404).send({result:'not_found'})
+    const clip=serverTts.getClip(m[1])
+    if(!clip) return reply.code(404).send({result:'not_found'})
+    reply.header('Content-Type','audio/mpeg')
+    return reply.send(clip)
+  })
   app.post('/api/ambience',async (req,reply)=>{
     if(!validMix(req.body)) return reply.code(400).send({result:'invalid'})
     db.prepare('INSERT OR REPLACE INTO presets VALUES(?,?)').run(audioKey,JSON.stringify(req.body))
@@ -188,6 +201,19 @@ export function buildServer({
   })
 
   let lastSound=''
+  function sendWs(payload:unknown) {
+    const data = JSON.stringify(payload)
+    for (const client of app.websocketServer.clients) {
+      if (client.bufferedAmount > 1024*1024) client.terminate()
+      else if (client.readyState === client.OPEN) client.send(data)
+    }
+  }
+  const serverTts=createServerTts(ttsProvider,{
+    onClip:(ttsClip:TtsClip)=>{
+      const current=game.snapshot()
+      if(current.status==='running') sendWs({...current,ttsClip})
+    }
+  })
   function broadcast() {
     const snapshot = game.snapshot()
     const state = snapshot.state as {ambience?:Mix & {scene:Scene}; customers?:Parameters<NonNullable<typeof log>['activity']>[0]} | null
@@ -199,11 +225,8 @@ export function buildServer({
       lastSound=text
     }
     log?.activity(state?.customers??[])
-    const data = JSON.stringify(snapshot)
-    for (const client of app.websocketServer.clients) {
-      if (client.bufferedAmount > 1024*1024) client.terminate()
-      else if (client.readyState === client.OPEN) client.send(data)
-    }
+    sendWs(snapshot)
+    void serverTts.inspect(snapshot as Parameters<typeof serverTts.inspect>[0])
   }
 
   app.post('/api/display',{bodyLimit:512},async (req,reply)=>{
@@ -258,7 +281,7 @@ export function buildServer({
 
   function controlSession(action:'start'|'pause'|'resume'|'reset'):boolean {
     if (!game[action]()) return false
-    if(action==='reset') displays.clear()
+    if(action==='reset') { displays.clear(); serverTts.reset() }
     log?.session(game.snapshot().status)
     if (action==='reset' && mode==='tikfinity') { bridge.stop(); bridge.start() }
     broadcast()
@@ -300,6 +323,6 @@ export function buildServer({
     log.session(game.snapshot().status)
     summary=setInterval(log.summary,15000).unref()
   })
-  app.addHook('onClose',async ()=>{ clearInterval(summary); clearInterval(timer); bridge.stop(); displays.clear(); game.destroy(); db.close() })
+  app.addHook('onClose',async ()=>{ clearInterval(summary); clearInterval(timer); bridge.stop(); displays.clear(); serverTts.dispose(); game.destroy(); db.close() })
   return app
 }

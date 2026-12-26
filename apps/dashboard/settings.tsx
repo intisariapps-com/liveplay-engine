@@ -65,7 +65,7 @@ export function useOperator(request:Request, enabled:boolean){
       save(false)
     }
   }
-  async function applyLive(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,queueS08:boolean}) {
+  async function applyLive(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge',queueS08:boolean}) {
     save(true)
     try {
       const response = await request('live',rules)
@@ -101,6 +101,7 @@ export function CoreSettingsPanel({operator,disabled,apply}:{
         <input type="hidden" name="cooldown" value={preset.cooldown}/>
         <input type="hidden" name="npc" value={preset.npc?'on':'off'}/>
         <input type="hidden" name="tts" value={preset.tts?'on':'off'}/>
+        <input type="hidden" name="ttsEngine" value={preset.ttsEngine??'browser'}/>
         <input type="hidden" name="queueS08" value={preset.queueS08?'on':'off'}/>
         <label>Sumber interaksi
           <select name="mode" value={draft} onChange={e=>select(e.target.value as Operator['mode'])}>
@@ -134,7 +135,7 @@ export function CoreSettingsPanel({operator,disabled,apply}:{
 
 export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
   operator:Operator, liveDisabled:boolean,
-  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,queueS08:boolean})=>Promise<string>
+  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge',queueS08:boolean})=>Promise<string>
 }) {
   const [liveInfo,notifyLive] = useState('')
   const {preset} = operator
@@ -166,6 +167,12 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
           <select name="tts" defaultValue={preset.tts?'on':'off'}>
             <option value="off">Mati</option>
             <option value="on">Aktif</option>
+          </select>
+        </label>
+        <label>Mesin suara TTS
+          <select name="ttsEngine" defaultValue={preset.ttsEngine??'browser'}>
+            <option value="browser">Browser bawaan</option>
+            <option value="neural-edge">Neural Backend (Ardi &amp; Gadis)</option>
           </select>
         </label>
         <label>Teguran &amp; jam makan S08 (8d/15d)

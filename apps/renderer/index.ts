@@ -23,6 +23,7 @@ stage.innerHTML=`<div id="call">${callToAction}</div>`
 const isPreview=window.top!==window.self
 const sound=playback(stage)
 let ttsEnabled=false
+let ttsNeural=false
 let latestSnapshot:Snapshot|undefined
 const tts=createTts(isPreview,undefined,speaking=>sound.setDucking(speaking))
 const audioBus=typeof BroadcastChannel==='function' ? new BroadcastChannel('liveplay-audio-owner') : null
@@ -71,7 +72,7 @@ if(isPreview){
   window.setTimeout(applyOwners,200)
 }
 const hud=createHud(stage,speech=>{
-  tts.chefSay(running && online, ttsEnabled, speech)
+  if(!ttsNeural) tts.chefSay(running && online, ttsEnabled, speech)
 })
 const scene=new T.Scene()
 const view=new T.OrthographicCamera(-5.05,5.05,5.05*16/9,-5.05*16/9,.1,90)
@@ -171,6 +172,7 @@ function refresh(s:Snapshot){
   running=s.status==='running'
   const state=s.state
   ttsEnabled=!!state?.tts
+  ttsNeural=state?.ttsEngine==='neural-edge'
   const nextServed=state?.servedTotal??0
   const nextScoreTotal=(state?.scores??[]).reduce((a,x)=>a+x.points,0)
   if(session!==s.sessionId){
@@ -179,7 +181,7 @@ function refresh(s:Snapshot){
     lastScoreTotal=nextScoreTotal
   }else{
     if(nextServed>lastServed && running && online) sound.ding()
-    if(nextScoreTotal>lastScoreTotal) tts.praise(running && online, !!state?.tts, `${s.sessionId}:${nextScoreTotal}`)
+    if(!ttsNeural && nextScoreTotal>lastScoreTotal) tts.praise(running && online, !!state?.tts, `${s.sessionId}:${nextScoreTotal}`)
     lastServed=nextServed
     lastScoreTotal=nextScoreTotal
   }
@@ -256,7 +258,11 @@ function refresh(s:Snapshot){
   giftFx.update(state?.effects)
   const inspecting=action?.phase==='inspect'
   sign.update(s, inspecting)
-  tts.update(running && online, ttsEnabled, state?.thanks, state?.reminder, !!state?.tables?.some(t=>t.spilled), inspecting)
+  if(ttsNeural){
+    tts.playClip(running && online, ttsEnabled, s.ttsClip)
+  }else{
+    tts.update(running && online, ttsEnabled, state?.thanks, state?.reminder, !!state?.tables?.some(t=>t.spilled), inspecting)
+  }
   hud.update(s, online, inspecting, Math.floor(time))
   sceneName=state?.ambience?.scene??'warung'
   const lampOn=!!state?.effects.lamp || weatherTarget(sceneName).nightLamp

@@ -309,3 +309,80 @@ test('POST /api/recording menyimpan WebM evaluasi per-gameId hanya di loopback s
     rmSync(recDir, {recursive: true, force: true})
   }
 })
+
+test('GET /tts/:id.mp3 menyajikan klip neural MP3 melalui localhost & tunnel dan POST /api/live menerima ttsEngine', {timeout:6000}, async t => {
+  const {randomUUID} = await import('node:crypto')
+  const clipId = randomUUID()
+  const mockMp3 = Buffer.from([0x49, 0x44, 0x33, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00])
+  const app = buildServer({
+    clock: false,
+    token: 'tts-secret',
+    ttsProvider: {
+      id: 'mock-edge',
+      async synthesize() {
+        return mockMp3
+      }
+    }
+  })
+  const url = await app.listen({host: '127.0.0.1', port: 0})
+  t.after(() => app.close())
+
+  // 1. Aktifkan TTS + ttsEngine='neural-edge' via POST /api/live tanpa reset sesi
+  const liveRes = await fetch(url + '/api/live', {
+    method: 'POST',
+    headers: {authorization: 'Bearer tts-secret', origin: url, 'content-type': 'application/json'},
+    body: JSON.stringify({cooldown: 0, tts: true, ttsEngine: 'neural-edge'})
+  })
+  assert.equal(liveRes.status, 200)
+
+  // 2. Uji route GET /tts/:id.mp3 -> 404 untuk ID asing / format tidak valid
+  const missing = await fetch(url + `/tts/${clipId}.mp3`)
+  assert.equal(missing.status, 404)
+  const badId = await fetch(url + '/tts/not-a-uuid.mp3')
+  assert.equal(badId.status, 404)
+
+  // 3. Setelah sesi dimulai dan event FOLLOW dikirim, server menyintesis klip dan menyajikannya via /tts/:id.mp3 (termasuk lewat tunnel HTTPS)
+  await fetch(url + '/api/session/start', {
+    method: 'POST',
+    headers: {authorization: 'Bearer tts-secret', origin: url, 'content-type': 'application/json'},
+    body: '{}'
+  })
+  const opRes = await fetch(url + '/api/operator', {
+    method: 'POST',
+    headers: {authorization: 'Bearer tts-secret', origin: url, 'content-type': 'application/json'},
+    body: '{}'
+  })
+  const {sessionId} = (await opRes.json()) as {sessionId: string}
+
+  const ws = new WebSocket(url.replace('http:', 'ws:') + '/ws')
+  t.after(() => ws.close())
+  const clipPromise = new Promise<string>(resolve => {
+    ws.onmessage = m => {
+      const msg = JSON.parse(m.data) as {ttsClip?: {url: string}}
+      if (msg.ttsClip?.url) resolve(msg.ttsClip.url)
+    }
+  })
+
+  await fetch(url + '/api/simulate', {
+    method: 'POST',
+    headers: {authorization: 'Bearer tts-secret', origin: url, 'content-type': 'application/json'},
+    body: JSON.stringify({
+      sessionId,
+      event: {id: 'f-tts-1', source: 'simulator', timestamp: 1, user: {id: 'u1', username: 'Budi'}, type: 'FOLLOW', data: {}}
+    })
+  })
+
+  const clipUrl = await clipPromise
+  const localClip = await fetch(url + clipUrl)
+  assert.equal(localClip.status, 200)
+  assert.match(localClip.headers.get('content-type') ?? '', /audio\/mpeg/)
+  assert.equal(Buffer.from(await localClip.arrayBuffer()).equals(mockMp3), true)
+
+  // Simulasi akses dari Cloudflare Tunnel (x-forwarded-proto: https) wajib diizinkan
+  const tunnelClip = await app.inject({
+    url: clipUrl,
+    headers: {host: 'demo.trycloudflare.com', 'x-forwarded-proto': 'https'}
+  })
+  assert.equal(tunnelClip.statusCode, 200)
+  assert.match(String(tunnelClip.headers['content-type'] ?? ''), /audio\/mpeg/)
+})

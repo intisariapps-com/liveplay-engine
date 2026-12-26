@@ -105,28 +105,28 @@ flowchart TD
 - [x] Commit otomatis pembaruan SRS (`"docs(srs): spesifikasi backend neural TTS modular S06"`) dan push ke `origin/main`.
 
 ### Fase 2: TDD Pre-Flight (Penulisan Unit Test Gagal / *RED*)
-- [ ] Buat `tests/server-tts.test.ts` dengan *mock* `TtsProvider` (tanpa panggilan jaringan nyata!) untuk menguji:
+- [x] Buat `tests/server-tts.test.ts` dengan *mock* `TtsProvider` (tanpa panggilan jaringan nyata!) untuk menguji:
   - Prioritas `P1/P2/P3`, pemilihan suara `chef` (`Ardi`) vs `customer` (`Gadis`), dan `normalizeSpeechText`.
   - Cache frasa statis/berulang (provider hanya dipanggil 1× untuk teks identik).
   - Fail-soft saat provider error/timeout (tidak melempar exception dan tidak menahan sesi).
   - Pembersihan store klip saat `reset` / `dispose` dan batas LRU cache.
-- [ ] Tambahkan unit test di `tests/tts.test.ts` untuk pemutaran `ttsClip` URL MP3 pada mode neural (antrean non-potong, `previewMuted`, jeda/putus menghentikan audio, dan `onSpeakingChange` ducking).
-- [ ] Tambahkan unit test di `tests/server.test.ts` untuk `GET /tts/:id.mp3` (validasi UUID, `audio/mpeg`, diizinkan via header tunnel HTTPS `x-forwarded-proto: https`, `404` untuk ID asing) serta `ttsEngine` pada `POST /api/live`.
-- [ ] Jalankan unit test terkait dan pastikan gagal pada perilaku baru (*TDD RED*).
+- [x] Tambahkan unit test di `tests/tts.test.ts` untuk pemutaran `ttsClip` URL MP3 pada mode neural (antrean non-potong, `previewMuted`, jeda/putus menghentikan audio, dan `onSpeakingChange` ducking).
+- [x] Tambahkan unit test di `tests/server.test.ts` untuk `GET /tts/:id.mp3` (validasi UUID, `audio/mpeg`, diizinkan via header tunnel HTTPS `x-forwarded-proto: https`, `404` untuk ID asing) serta `ttsEngine` pada `POST /api/live`.
+- [x] Jalankan unit test terkait dan pastikan gagal pada perilaku baru (*TDD RED*).
 
 ### Fase 3: Implementasi Kode Runtime (*GREEN*)
-- [ ] Buat `apps/server/tts.ts` (koordinator antrean `P1/P2/P3`, LRU cache frasa, store klip UUID, dan interface `TtsProvider`).
-- [ ] Buat `apps/server/tts-edge.ts` (adapter `neural-edge` untuk `id-ID-ArdiNeural` & `id-ID-GadisNeural` dengan timeout `2.500 ms` dan zero-hardcode secret).
-- [ ] Perbarui `games/warung-bakso/preset.ts`, `games/registry.ts`, `apps/dashboard/config.ts`, dan `apps/dashboard/settings.tsx` untuk menambahkan pilihan `ttsEngine` (`Browser (bawaan)` vs `Neural Backend (Ardi & Gadis)`) pada aturan langsung tanpa reset.
-- [ ] Perbarui `packages/client/index.ts`, `apps/renderer/tts.ts`, dan `apps/renderer/index.ts` untuk memutar `ttsClip` MP3 dengan antrean non-potong dan *ducking* real-time.
-- [ ] Perbarui `apps/server/index.ts` (integrasi `serverTts`, lampiran `ttsClip` pada broadcast WS, route `GET /tts/:id.mp3` di `overlayPaths`, dan cleanup `onClose`) serta tambahkan modul baru ke `packaging/stage.ts`.
+- [x] Buat `apps/server/tts.ts` (koordinator antrean `P1/P2/P3`, LRU cache frasa, store klip UUID, dan interface `TtsProvider`).
+- [x] Buat `apps/server/tts-edge.ts` (adapter `neural-edge` untuk `id-ID-ArdiNeural` & `id-ID-GadisNeural` dengan timeout `2.500 ms` dan zero-hardcode secret).
+- [x] Perbarui `games/warung-bakso/preset.ts`, `games/registry.ts`, `apps/dashboard/config.ts`, dan `apps/dashboard/settings.tsx` untuk menambahkan pilihan `ttsEngine` (`Browser (bawaan)` vs `Neural Backend (Ardi & Gadis)`) pada aturan langsung tanpa reset.
+- [x] Perbarui `packages/client/index.ts`, `apps/renderer/tts.ts`, dan `apps/renderer/index.ts` untuk memutar `ttsClip` MP3 dengan antrean non-potong dan *ducking* real-time.
+- [x] Perbarui `apps/server/index.ts` (integrasi `serverTts`, lampiran `ttsClip` pada broadcast WS, route `GET /tts/:id.mp3` di `overlayPaths`, dan cleanup `onClose`) serta tambahkan modul baru ke `packaging/stage.ts`.
 
 ### Fase 4: Validasi, Build & Pengujian E2E
-- [ ] Jalankan `node --test tests/server-tts.test.ts tests/tts.test.ts tests/server.test.ts tests/packaging.test.ts` hingga 100% lulus (*GREEN*).
-- [ ] Jalankan pemeriksaan penuh: `corepack pnpm check`, `corepack pnpm test`, `corepack pnpm build`, `node scripts/check-sound.mjs`, dan `node scripts/browser.mjs`.
-- [ ] Verifikasi seluruh berkas kode yang disentuh tetap di bawah batas 1.000 baris.
+- [x] Jalankan `node --test tests/server-tts.test.ts tests/tts.test.ts tests/server.test.ts tests/packaging.test.ts` hingga 100% lulus (*GREEN*).
+- [x] Jalankan pemeriksaan penuh: `corepack pnpm check`, `corepack pnpm test`, `corepack pnpm build`, `node scripts/check-sound.mjs`, dan `node scripts/browser.mjs`.
+- [x] Verifikasi seluruh berkas kode yang disentuh tetap di bawah batas 1.000 baris.
 
 ### Fase 5: Pembaruan Status, Commit Akhir & Push Terverifikasi
-- [ ] Perbarui `docs/STATUS.md` dan tandai seluruh checklist selesai pada `docs/plans/plan_backend_neural_tts.md`.
-- [ ] Tinjau `git diff --check` dan `git status -sb`.
-- [ ] Commit perubahan, push ke `origin/main`, verifikasi `git rev-parse HEAD` cocok dengan `git ls-remote origin refs/heads/main`, dan cek status GitHub Actions CI.
+- [x] Perbarui `docs/STATUS.md` dan tandai seluruh checklist selesai pada `docs/plans/plan_backend_neural_tts.md`.
+- [x] Tinjau `git diff --check` dan `git status -sb`.
+- [x] Commit perubahan, push ke `origin/main`, verifikasi `git rev-parse HEAD` cocok dengan `git ls-remote origin refs/heads/main`, dan cek status GitHub Actions CI.

@@ -338,3 +338,72 @@ test('S15.7 createTts: chefSay berprioritas P2/P3, inspecting P1, synth.resume()
   tts.dispose()
   assert.deepEqual(duckEvents, [true, false, true, false, true, false])
 })
+
+test('S06 mode neural-edge memutar ttsClip MP3 berurutan, hormat previewMuted/jeda, dan memicu ducking', () => {
+  type FakeAudio = {
+    src: string
+    volume: number
+    paused: boolean
+    onended: (() => void) | null
+    onerror: (() => void) | null
+    play(): Promise<void>
+    pause(): void
+  }
+  const audios: FakeAudio[] = []
+  const duckEvents: boolean[] = []
+
+  const createAudio = (src: string): FakeAudio => {
+    const el: FakeAudio = {
+      src,
+      volume: 1,
+      paused: true,
+      onended: null,
+      onerror: null,
+      async play() {
+        el.paused = false
+      },
+      pause() {
+        el.paused = true
+      }
+    }
+    audios.push(el)
+    return el
+  }
+
+  const tts = createTts(true, undefined, active => duckEvents.push(active), createAudio)
+
+  // Saat pratinjau bisu -> tidak memutar klip
+  tts.playClip(true, true, {id: 'c1', url: '/tts/11111111-1111-1111-1111-111111111111.mp3', role: 'chef'})
+  assert.equal(audios.length, 0)
+
+  // Buka suara pratinjau -> klip 1 diputar & ducking aktif
+  tts.setPreviewMuted(false)
+  tts.playClip(true, true, {id: 'c1', url: '/tts/11111111-1111-1111-1111-111111111111.mp3', role: 'chef'})
+  assert.equal(audios.length, 1)
+  assert.equal(audios[0].paused, false)
+  assert.deepEqual(duckEvents, [true])
+
+  // ID klip sama tidak diulang
+  tts.playClip(true, true, {id: 'c1', url: '/tts/11111111-1111-1111-1111-111111111111.mp3', role: 'chef'})
+  assert.equal(audios.length, 1)
+
+  // Klip ke-2 masuk antrean non-potong sampai klip 1 selesai
+  tts.playClip(true, true, {id: 'c2', url: '/tts/22222222-2222-2222-2222-222222222222.mp3', role: 'customer'})
+  assert.equal(audios.length, 1)
+
+  audios[0].onended?.()
+  assert.equal(audios.length, 2)
+  assert.deepEqual(duckEvents, [true])
+
+  audios[1].onended?.()
+  assert.deepEqual(duckEvents, [true, false])
+
+  // Jeda (active=false) membatalkan pemutaran & mematikan ducking
+  tts.playClip(true, true, {id: 'c3', url: '/tts/33333333-3333-3333-3333-333333333333.mp3', role: 'chef'})
+  assert.equal(audios.length, 3)
+  assert.deepEqual(duckEvents, [true, false, true])
+  tts.playClip(false, true)
+  assert.equal(audios[2].paused, true)
+  assert.deepEqual(duckEvents, [true, false, true, false])
+  tts.dispose()
+})

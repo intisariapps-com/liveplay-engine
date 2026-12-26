@@ -29,6 +29,17 @@ export type SpeechSynthLike = {
 
 export type ReminderLike = {id: string; username: string; text: string}
 export type ChefSpeechInput = {key: string; text: string; kind: 'serve' | 'idle'}
+export type TtsClipInput = {id: string; url: string; role: 'chef' | 'customer'}
+export type AudioClipLike = {
+  src: string
+  volume: number
+  paused: boolean
+  onended?: (() => void) | null
+  onerror?: (() => void) | null
+  play(): Promise<void>
+  pause(): void
+}
+export type AudioClipFactory = (src: string) => AudioClipLike
 
 const MAX_QUEUE = 2
 const FALLBACK_END_MS = 12000
@@ -37,6 +48,7 @@ const IDLE_COOLDOWN_MS = 14000
 
 type SpeechRole = 'chef' | 'customer'
 type QueueItem = {text: string; role: SpeechRole}
+type ClipItem = {id: string; url: string; role: SpeechRole}
 
 /** Melunakkan kata huruf besar penuh (BAKSO -> bakso) agar tidak dieja per huruf oleh Web Speech API. */
 export function normalizeSpeechText(text: string): string {
@@ -53,18 +65,23 @@ function makeUtterance(text: string): SpeechUtteranceLike {
 export function createTts(
   isPreview: boolean,
   customSynth?: SpeechSynthLike,
-  onSpeakingChange?: (speaking: boolean) => void
+  onSpeakingChange?: (speaking: boolean) => void,
+  customAudioFactory?: AudioClipFactory
 ) {
   const synth: SpeechSynthLike | undefined = customSynth ?? (
     typeof window !== 'undefined' && 'speechSynthesis' in window
       ? (window.speechSynthesis as unknown as SpeechSynthLike)
       : undefined
   )
+  const makeAudio: AudioClipFactory | undefined = customAudioFactory ?? (
+    typeof Audio === 'function' ? (src => new Audio(src) as unknown as AudioClipLike) : undefined
+  )
   let previewMuted = isPreview
   let lastThanksKey = ''
   let lastReminderKey = ''
   let lastPraiseKey = ''
   let lastChefKey = ''
+  let lastClipId = ''
   let lastPraiseAt = -Infinity
   let lastServeAt = -Infinity
   let lastIdleAt = -Infinity
@@ -76,8 +93,11 @@ export function createTts(
   let inspectVariant = 0
   let praiseVariant = 0
   let current: SpeechUtteranceLike | null = null
+  let currentAudio: AudioClipLike | null = null
   let fallbackTimer: ReturnType<typeof setTimeout> | undefined
+  let clipTimer: ReturnType<typeof setTimeout> | undefined
   const queue: QueueItem[] = []
+  const clipQueue: ClipItem[] = []
 
   function setSpeaking(next: boolean) {
     if (speakingState === next) return
@@ -143,11 +163,56 @@ export function createTts(
     flush()
   }
 
+  function clearClipTimer() {
+    if (clipTimer !== undefined) {
+      clearTimeout(clipTimer)
+      clipTimer = undefined
+    }
+  }
+
+  function flushClip() {
+    if (!makeAudio || currentAudio || clipQueue.length === 0) return
+    const next = clipQueue.shift()!
+    try {
+      const audio = makeAudio(next.url)
+      audio.volume = 0.95
+      currentAudio = audio
+      const finish = () => {
+        if (currentAudio !== audio) return
+        clearClipTimer()
+        currentAudio = null
+        flushClip()
+        if (!currentAudio && !current) setSpeaking(false)
+      }
+      audio.onended = finish
+      audio.onerror = finish
+      clearClipTimer()
+      clipTimer = setTimeout(finish, FALLBACK_END_MS)
+      if (typeof clipTimer === 'object' && 'unref' in clipTimer) clipTimer.unref()
+      setSpeaking(true)
+      void Promise.resolve(audio.play()).catch(finish)
+    } catch {
+      currentAudio = null
+      clearClipTimer()
+      if (!current) setSpeaking(false)
+    }
+  }
+
   function stopSpeech() {
-    const shouldCancel = !previewMuted || wasEnabled || current !== null
+    const shouldCancel = !previewMuted || wasEnabled || current !== null || currentAudio !== null
     queue.length = 0
+    clipQueue.length = 0
     current = null
+    if (currentAudio) {
+      try {
+        currentAudio.pause()
+      } catch {
+        // Abaikan error pause pada elemen audio
+      }
+      currentAudio = null
+    }
     clearFallback()
+    clearClipTimer()
     setSpeaking(false)
     if (shouldCancel && synth) {
       try {
@@ -160,6 +225,7 @@ export function createTts(
     lastReminderKey = ''
     lastPraiseKey = ''
     lastChefKey = ''
+    lastClipId = ''
     wasSpilled = false
     wasInspecting = false
   }
@@ -262,9 +328,24 @@ export function createTts(
     return true
   }
 
+  function playClip(active: boolean, enabled: boolean, clip?: TtsClipInput) {
+    if (previewMuted || !makeAudio) return
+    if (!active || !enabled) {
+      if (wasEnabled || currentAudio || clipQueue.length > 0) stopSpeech()
+      wasEnabled = false
+      return
+    }
+    wasEnabled = true
+    if (!clip || !clip.id || !clip.url || clip.id === lastClipId) return
+    lastClipId = clip.id
+    clipQueue.push(clip)
+    if (clipQueue.length > MAX_QUEUE) clipQueue.splice(0, clipQueue.length - MAX_QUEUE)
+    flushClip()
+  }
+
   function dispose() {
     stopSpeech()
   }
 
-  return {update, chefSay, dispose, praise, setPreviewMuted}
+  return {update, chefSay, dispose, praise, setPreviewMuted, playClip}
 }

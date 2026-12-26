@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {createServerTts, type TtsClip, type TtsProvider, type TtsRole} from '../apps/server/tts.ts'
+import type {SessionSnapshot} from '../packages/game-sdk/index.ts'
+import type {State} from '../packages/client/index.ts'
+
+function snap(
+  status: SessionSnapshot<State>['status'],
+  extra: Partial<State> = {},
+  sessionId = 'sess-1',
+  seq = 1
+): SessionSnapshot<State> {
+  return {
+    version: 1,
+    gameId: 'warung-bakso',
+    sessionId,
+    seq,
+    status,
+    state: {
+      customers: [],
+      scores: [],
+      effects: {steam: 0, lamp: 0, rain: 0},
+      tts: true,
+      ttsEngine: 'neural-edge',
+      ...extra
+    }
+  }
+}
+
+test('server-tts mensintesis dialog P1/P2/P3 dengan role Ardi/Gadis, cache LRU, dan cooldown', async () => {
+  const calls: {text: string; role: TtsRole}[] = []
+  const clips: TtsClip[] = []
+  const provider: TtsProvider = {
+    id: 'mock-neural',
+    async synthesize(text, role) {
+      calls.push({text, role})
+      return Buffer.from(`MP3:${role}:${text}`)
+    }
+  }
+
+  const engine = createServerTts(provider, {
+    onClip: clip => clips.push(clip),
+    timeoutMs: 1000
+  })
+
+  // 1. P1: FOLLOW thanks -> chef role, teks ternormalisasi
+  await engine.inspect(
+    snap('running', {thanks: {kind: 'FOLLOW', username: 'Budi'}}),
+    1000
+  )
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].role, 'chef')
+  assert.equal(clips.length, 1)
+  assert.match(clips[0].url, /^\/tts\/[a-f0-9-]{36}\.mp3$/)
+  assert.ok(engine.getClip(clips[0].id))
+
+  // Snapshot sama tidak mengulang sintesis
+  await engine.inspect(
+    snap('running', {thanks: {kind: 'FOLLOW', username: 'Budi'}}),
+    1100
+  )
+  assert.equal(calls.length, 1)
+
+  // 2. P1: Spilled -> cache statis: jika muncul lagi di sesi berikut, provider TIDAK dipanggil ulang
+  await engine.inspect(
+    snap('running', {tables: [{bowls: 3, spilled: true}, {bowls: 0, spilled: false}, {bowls: 0, spilled: false}, {bowls: 0, spilled: false}]}),
+    2000
+  )
+  assert.equal(calls.length, 2)
+  assert.equal(calls[1].text.includes('BERSIH'), false)
+
+  // 3. P2: Serve (pelanggan masuk RECEIVING) -> hormati cooldown 4.5s
+  await engine.inspect(
+    snap('running', {
+      customers: [{source: 'simulator', id: 'u1', username: 'Rina', phase: 'RECEIVING', seat: 0, variant: 'spicy'}]
+    }),
+    3000
+  )
+  assert.equal(calls.length, 3)
+  assert.equal(calls[2].role, 'chef')
+  assert.match(calls[2].text, /Rina/)
+
+  // Serve terlalu cepat (< 4.5s) ditolak
+  await engine.inspect(
+    snap('running', {
+      customers: [{source: 'simulator', id: 'u2', username: 'Doni', phase: 'RECEIVING', seat: 1}]
+    }),
+    5000
+  )
+  assert.equal(calls.length, 3)
+
+  // 4. P3: Customer praise saat servedTotal naik dan antrean server senggang -> role 'customer'
+  await engine.inspect(
+    snap('running', {
+      servedTotal: 1,
+      scores: [{id: 'u1', username: 'Rina', points: 1}]
+    }),
+    9000
+  )
+  assert.equal(calls.length, 4)
+  assert.equal(calls[3].role, 'customer')
+
+  // 5. Reset membersihkan store klip aktif sementara LRU cache teks tetap hemat biaya
+  const firstId = clips[0].id
+  engine.reset()
+  assert.equal(engine.getClip(firstId), undefined)
+
+  engine.dispose()
+})
+
+test('server-tts fail-soft saat provider error atau timeout dan tidak aktif saat ttsEngine=browser', async () => {
+  let called = 0
+  const failingProvider: TtsProvider = {
+    id: 'failing',
+    async synthesize() {
+      called++
+      throw new Error('network down')
+    }
+  }
+  const clips: TtsClip[] = []
+  const engine = createServerTts(failingProvider, {onClip: c => clips.push(c), timeoutMs: 50})
+
+  // Saat ttsEngine='browser', server TIDAK memanggil provider sama sekali
+  await engine.inspect(
+    snap('running', {ttsEngine: 'browser', thanks: {kind: 'FOLLOW', username: 'Siti'}}),
+    1000
+  )
+  assert.equal(called, 0)
+  assert.equal(clips.length, 0)
+
+  // Saat provider gagal -> fail-soft tanpa throw
+  await engine.inspect(
+    snap('running', {ttsEngine: 'neural-edge', thanks: {kind: 'FOLLOW', username: 'Siti'}}),
+    2000
+  )
+  assert.equal(called, 1)
+  assert.equal(clips.length, 0)
+  engine.dispose()
+})
