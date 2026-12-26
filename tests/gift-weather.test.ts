@@ -71,3 +71,47 @@ test('V3-6 reaksi koki berbeda untuk cuaca ekstrem dan pulih saat selesai', () =
   station.pose(undefined, 0, 2, null, null, null)
   assert.deepEqual(station.chef.position.toArray(), idle.toArray())
 })
+
+test('Phase C cuaca mendukung lantern Jari Hati, funnel Donat Topan, dan screen flash petir aman', () => {
+  const scene = new T.Scene()
+  let removed = false
+  const appended: {className: string; style: {opacity: string}; remove: () => void}[] = []
+  const prevDoc = (globalThis as {document?: unknown}).document
+  ;(globalThis as {document?: unknown}).document = {
+    createElement: () => ({
+      className: '',
+      style: {opacity: ''},
+      remove() { removed = true }
+    })
+  }
+  const fakeStage = {append(el: (typeof appended)[number]) { appended.push(el) }} as unknown as HTMLElement
+  try {
+    const fx = createGiftWeather(scene, fakeStage)
+    const lanterns = scene.getObjectByName('gift-weather-lanterns')!
+    const funnel = scene.getObjectByName('gift-weather-funnel')!
+    assert.ok(lanterns && funnel)
+
+    fx.update('lightning')
+    fx.step(0.3)
+    assert.equal(appended.length, 1)
+    assert.equal(appended[0].className, 'weather-flash')
+    assert.ok(Number(appended[0].style.opacity) <= 0.35, 'flash petir harus terbatas <= 0.35')
+
+    fx.update('nightparty')
+    fx.step(0.6)
+    assert.equal(lanterns.visible, true)
+    assert.equal(appended[0].style.opacity, '0')
+
+    fx.update('tornado')
+    fx.step(0.9)
+    assert.equal(lanterns.visible, false)
+    assert.equal(funnel.visible, true)
+
+    fx.dispose()
+    assert.equal(scene.children.length, 0)
+    assert.equal(removed, true)
+  } finally {
+    if (prevDoc === undefined) delete (globalThis as {document?: unknown}).document
+    else (globalThis as {document?: unknown}).document = prevDoc
+  }
+})

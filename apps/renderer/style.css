@@ -35,6 +35,7 @@ body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;f
 .cook-pill span{overflow:hidden;text-overflow:ellipsis}
 .chef-bubble{box-sizing:border-box;position:absolute;top:32%;left:5%;width:90%;height:7%;background:#fffbe8;color:#4a2218;border:.35cqw solid #b26a36;border-radius:1.8cqw;padding:.8cqw 1.8cqw;font-size:4.3cqw;line-height:1.2;font-weight:700;text-align:center;display:grid;place-items:center;pointer-events:none}
 #enable-sound{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);cursor:pointer;font:700 3.3cqw system-ui;color:#fff;background:#134a43;border:1px solid #ffe899;border-radius:2em;padding:1.2cqw 3cqw}
+.weather-flash{position:absolute;inset:0;pointer-events:none;background:#fef9c3;opacity:0;z-index:2;transition:opacity .08s ease}
 
 .card.menu .card-body>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .caption .sp-icon,.caption .sp-text b{display:none}

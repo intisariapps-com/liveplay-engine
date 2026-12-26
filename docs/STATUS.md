@@ -554,3 +554,10 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - Berkas utama: `apps/renderer/{camera.ts,index.ts}`, `apps/dashboard/index.tsx`, `tests/camera-rig.test.ts`, `docs/STATUS.md`.
 - Bukti lokal Windows x64 Node 24: TDD RED (`tests/camera-rig.test.ts`) → GREEN (`3/3`), `npm run check`, `npm test` **206/206**, `npm run build`, dan `git diff --check` lulus di branch `refactor/kurangi-overcoding`.
 - Satu langkah berikutnya: **Phase C** (Polish 3D cuaca & *screen flash* petir tipis).
+
+## 26 Desember 2026 · Polish HTML V3 · Phase C selesai (Polish 3D Cuaca & Screen Flash Petir)
+
+- Selesai: meningkatkan `apps/renderer/gift-weather.ts` dan `apps/renderer/style.css` dengan lapisan *screen flash* petir tipis (`.weather-flash`, opasitas terbatas `<= 0.32`), 60 keping salju, barisan lampion hangat `gift-weather-lanterns` + 28 hati untuk `Jari Hati`, serta corong pusaran `gift-weather-funnel` + 22 donat untuk `Donat Topan`, lengkap dengan pembersihan penuh pada `dispose()`.
+- Berkas utama: `apps/renderer/{gift-weather.ts,style.css,index.ts}`, `tests/gift-weather.test.ts`, `docs/STATUS.md`.
+- Bukti lokal Windows x64 Node 24: TDD RED (`tests/gift-weather.test.ts`) → GREEN (`4/4`), `npm run check`, `npm test` **207/207**, `npm run build`, dan `git diff --check` lulus di branch `refactor/kurangi-overcoding`.
+- Satu langkah berikutnya: **Phase D** (Polish 3D komedi chaos: Bakso Jumbo pecah, 4 kaki Corgi mengayun + `corgiTrack`, semburan api Cabai Mercon, cincin UFO Anti-Gravitasi).
