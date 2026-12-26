@@ -5,6 +5,7 @@ export type GiftCatalogItem = {
   triggerName: string
   fxShort: string
   estimateCoins: number
+  ids?: readonly string[]
 }
 
 export type GiftSequenceProgress = {
@@ -16,6 +17,8 @@ export type GiftSequenceProgress = {
 
 export type UnifiedCommand =
   | {kind: 'gift'; giftKey: string}
+  | {kind: 'social'; action: 'LIKE' | 'FOLLOW' | 'SHARE' | 'JOIN'}
+  | {kind: 'burst'}
   | {kind: 'comment'; text: string}
 
 /** Memajukan cursor urutan gift secara deterministik 0 -> 1 -> ... -> total-1 -> 0 (bukan acak). */
@@ -45,6 +48,13 @@ export function resolveUnifiedCommand(
   const text = rawInput.trim()
   if (!text) return {kind: 'comment', text: ''}
 
+  const lower = text.toLowerCase()
+  if (lower === '/like') return {kind: 'social', action: 'LIKE'}
+  if (lower === '/follow') return {kind: 'social', action: 'FOLLOW'}
+  if (lower === '/share') return {kind: 'social', action: 'SHARE'}
+  if (lower === '/join') return {kind: 'social', action: 'JOIN'}
+  if (lower === '/burst') return {kind: 'burst'}
+
   const hashMatch = /^#(\d+)$/.exec(text)
   if (hashMatch) {
     const idx = Number(hashMatch[1]) - 1
@@ -66,7 +76,8 @@ export function resolveUnifiedCommand(
     const k = g.key.toLowerCase()
     const lbl = g.label.toLowerCase()
     const trig = g.triggerName.toLowerCase()
-    return probe === k || probe === lbl || probe === trig
+    const idMatch = g.ids?.some(id => id.toLowerCase() === probe) ?? false
+    return probe === k || probe === lbl || probe === trig || idMatch
   })
   if (matched) return {kind: 'gift', giftKey: matched.key}
 

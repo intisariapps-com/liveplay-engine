@@ -100,7 +100,8 @@ export function WarungBaksoWorkspace({
       label: g.label,
       triggerName: g.marqueeGift,
       fxShort: g.fxShort,
-      estimateCoins: g.estimateCoins
+      estimateCoins: g.estimateCoins,
+      ids: [g.simulatorId, ...('ids' in g ? g.ids : [])]
     })),
     []
   )
@@ -135,6 +136,14 @@ export function WarungBaksoWorkspace({
         await sendGiftAtIndex(idx)
         return
       }
+    }
+    if (parsed.kind === 'social') {
+      await send([simulate(parsed.action, name)])
+      return
+    }
+    if (parsed.kind === 'burst') {
+      await send(burst(new Set(activeViewerIds)))
+      return
     }
     await send([simulate('COMMENT', name, parsed.kind === 'comment' ? parsed.text : message)])
   }
@@ -190,7 +199,10 @@ export function WarungBaksoWorkspace({
                     type="button"
                     className="mini-chip"
                     disabled={kind !== 'BURST' && empty}
-                    onClick={() => void send(kind === 'BURST' ? burst(new Set(activeViewerIds)) : kind === 'BERSIH' ? [simulate('COMMENT', name, 'bersih')] : [simulate(kind, name)])}
+                    onClick={() => {
+                      if (kind === 'GIFT') { void sendGiftAtIndex(nextGiftIdx); return }
+                      void send(kind === 'BURST' ? burst(new Set(activeViewerIds)) : kind === 'BERSIH' ? [simulate('COMMENT', name, 'bersih')] : [simulate(kind, name)])
+                    }}
                   >
                     {text}
                   </button>

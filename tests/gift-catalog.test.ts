@@ -48,6 +48,13 @@ test('V3-1 pemetaan ID & alias Blueprint V3 (Es Krim->snow, Parfum->giantbakso, 
   assert.equal(resolveGift('x','Kacamata').key,'drone')
   assert.equal(resolveGift('x','Sunglasses').key,'drone')
   assert.equal(resolveGift('x','Money Gun').key,'moneygun')
+
+  // Multi-ID numerik resmi TikTok LIVE (variasi regional/server)
+  assert.equal(resolveGift('5827').key,'snow')
+  assert.equal(resolveGift('5487').key,'nightparty')
+  assert.equal(resolveGift('6267').key,'corgi')
+  assert.equal(resolveGift('11046').key,'galaxy')
+  assert.equal(resolveGift('5269').key,'galaxy')
 })
 
 test('Blueprint V3 giftMenu mengembalikan 13 item terstruktur (2 baris) untuk simulator & tikfinity serta menghormati filter', () => {

@@ -10,6 +10,7 @@ type GiftEntry = {
   fxShort:string
   row:1|2
   simulatorId:string
+  ids?:readonly string[]
   kind:GiftKind
   estimateCoins?:number
   aliases?:readonly string[]
@@ -20,18 +21,18 @@ type GiftEntry = {
 // Tanpa klaim harga Koin TikTok di overlay publik /game.
 export const V3_GIFTS = [
   {key:'lightning',icon:'⚡',label:'Petir',marqueeGift:'Petir',fxShort:'Hujan Badai',row:1,simulatorId:'lightning',kind:'rain',estimateCoins:1,aliases:['petir','thunder','tiktok']},
-  {key:'snow',icon:'❄️',label:'Salju',marqueeGift:'Es Krim',fxShort:'Badai Salju',row:1,simulatorId:'snow',kind:'rain',estimateCoins:1,aliases:['salju','es krim','ice cream','ice cream cone','snowflake']},
-  {key:'nightparty',icon:'🌙',label:'Jari Hati',marqueeGift:'Jari Hati',fxShort:'Malam Lampion',row:1,simulatorId:'nightparty',kind:'rain',estimateCoins:5,aliases:['jari hati','finger heart','heart me']},
+  {key:'snow',icon:'❄️',label:'Salju',marqueeGift:'Es Krim',fxShort:'Badai Salju',row:1,simulatorId:'snow',ids:['5827'],kind:'rain',estimateCoins:1,aliases:['salju','es krim','ice cream','ice cream cone','snowflake']},
+  {key:'nightparty',icon:'🌙',label:'Jari Hati',marqueeGift:'Jari Hati',fxShort:'Malam Lampion',row:1,simulatorId:'nightparty',ids:['5487'],kind:'rain',estimateCoins:5,aliases:['jari hati','finger heart','heart me']},
   {key:'tornado',icon:'🌪️',label:'Donat Topan',marqueeGift:'Donat',fxShort:'Topan Bakso',row:1,simulatorId:'tornado',kind:'rain',estimateCoins:30,aliases:['donat topan','donat','doughnut','donut']},
   {key:'chili',icon:'🌶️',label:'Cabai Mercon',marqueeGift:'Cabai',fxShort:'Koki Pedas',row:1,simulatorId:'chili',kind:'rain',estimateCoins:1,aliases:['cabai mercon','cabai','chili','chilli','gg']},
   {key:'giantbakso',icon:'🏀',label:'Bakso Jumbo',marqueeGift:'Parfum',fxShort:'Bakso Raksasa',row:1,simulatorId:'giantbakso',kind:'rain',estimateCoins:20,aliases:['bakso jumbo','parfum','perfume','hand heart']},
   {key:'antigrav',icon:'🛸',label:'Anti-Gravitasi',marqueeGift:'Topi',fxShort:'Anti-Gravitasi',row:1,simulatorId:'antigrav',kind:'rain',estimateCoins:99,aliases:['anti-gravitasi','topi','hat and mustache','cap','ufo']},
-  {key:'corgi',icon:'🐶',label:'Corgi Pencuri',marqueeGift:'Corgi',fxShort:'Maling Bakso',row:2,simulatorId:'corgi',kind:'rain',estimateCoins:299,aliases:['corgi pencuri','dog']},
+  {key:'corgi',icon:'🐶',label:'Corgi Pencuri',marqueeGift:'Corgi',fxShort:'Maling Bakso',row:2,simulatorId:'corgi',ids:['6267'],kind:'rain',estimateCoins:299,aliases:['corgi pencuri','dog']},
   {key:'rose',icon:'🌹',label:'Rose',marqueeGift:'Rose',fxShort:'Hujan Mawar',row:2,simulatorId:'5655',kind:'flower',estimateCoins:1,aliases:['mawar','flower','heart','love'],primary:true},
   {key:'coffee',icon:'☕',label:'Coffee',marqueeGift:'Coffee',fxShort:'Turbo Kopi',row:2,simulatorId:'coffee',kind:'coffee',estimateCoins:1,aliases:['kopi','tea','teh'],primary:true},
   {key:'drone',icon:'🎥',label:'Sutradara 360°',marqueeGift:'Kacamata',fxShort:'Sutradara 360°',row:2,simulatorId:'drone',kind:'rain',estimateCoins:199,aliases:['sutradara 360°','kacamata','sunglasses','camera']},
   {key:'moneygun',icon:'💵',label:'Money Gun',marqueeGift:'Money Gun',fxShort:'Hujan Emas',row:2,simulatorId:'moneygun',kind:'party',estimateCoins:500,aliases:['money gun','money']},
-  {key:'galaxy',icon:'🌌',label:'Galaxy',marqueeGift:'Galaxy',fxShort:'Nebula & Salto',row:2,simulatorId:'5269',kind:'party',estimateCoins:1000,aliases:['universe'],primary:true}
+  {key:'galaxy',icon:'🌌',label:'Galaxy',marqueeGift:'Galaxy',fxShort:'Nebula & Salto',row:2,simulatorId:'5269',ids:['11046'],kind:'party',estimateCoins:1000,aliases:['universe'],primary:true}
 ] as const satisfies readonly GiftEntry[]
 
 export type V3GiftKey = typeof V3_GIFTS[number]['key']
@@ -42,7 +43,7 @@ const legacyParty=new Set(['lion','unicorn','swan','car','fireworks','5879','606
 const norm=(value:string)=>value.trim().toLowerCase().replace(/\s+/g,' ')
 
 function byId(id:string):GiftEntry|undefined {
-  return V3_GIFTS.find(g=>norm(g.simulatorId)===id || g.key===id)
+  return V3_GIFTS.find(g=>norm(g.simulatorId)===id || g.key===id || ('ids' in g && g.ids.some(x=>norm(x)===id)))
 }
 function byName(name:string):GiftEntry|undefined {
   return V3_GIFTS.find(g=>norm(g.label)===name || norm(g.marqueeGift)===name || g.key===name || g.aliases?.some(alias=>alias===name))

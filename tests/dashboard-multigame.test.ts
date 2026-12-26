@@ -80,15 +80,23 @@ test('Layout Dashboard diperluas ke kiri dengan Sidebar Menu (.sidebar-nav) 3 ko
 })
 
 
-test('resolveUnifiedCommand membedakan perintah gift (#1-#13, /gift, nama gift) vs komentar teks dalam 1 kolom', () => {
+test('resolveUnifiedCommand membedakan perintah gift (#1-#13, /gift, nama, ID TikTok), interaksi sosial lama (/like..), dan komentar', () => {
   const catalog = V3_GIFTS.map(g => ({
-    key: g.key, icon: g.icon, label: g.label, triggerName: g.marqueeGift, fxShort: g.fxShort, estimateCoins: g.estimateCoins
+    key: g.key, icon: g.icon, label: g.label, triggerName: g.marqueeGift, fxShort: g.fxShort, estimateCoins: g.estimateCoins,
+    ids: [g.simulatorId, ...('ids' in g ? g.ids : [])]
   }))
 
   assert.deepEqual(resolveUnifiedCommand('#1', catalog), {kind: 'gift', giftKey: 'lightning'})
   assert.deepEqual(resolveUnifiedCommand('#13', catalog), {kind: 'gift', giftKey: 'galaxy'})
   assert.deepEqual(resolveUnifiedCommand('/gift corgi', catalog), {kind: 'gift', giftKey: 'corgi'})
   assert.deepEqual(resolveUnifiedCommand('galaxy', catalog), {kind: 'gift', giftKey: 'galaxy'})
+  assert.deepEqual(resolveUnifiedCommand('5827', catalog), {kind: 'gift', giftKey: 'snow'})
+  assert.deepEqual(resolveUnifiedCommand('11046', catalog), {kind: 'gift', giftKey: 'galaxy'})
+  assert.deepEqual(resolveUnifiedCommand('/like', catalog), {kind: 'social', action: 'LIKE'})
+  assert.deepEqual(resolveUnifiedCommand('/follow', catalog), {kind: 'social', action: 'FOLLOW'})
+  assert.deepEqual(resolveUnifiedCommand('/share', catalog), {kind: 'social', action: 'SHARE'})
+  assert.deepEqual(resolveUnifiedCommand('/join', catalog), {kind: 'social', action: 'JOIN'})
+  assert.deepEqual(resolveUnifiedCommand('/burst', catalog), {kind: 'burst'})
   assert.deepEqual(resolveUnifiedCommand('bakso pedas', catalog), {kind: 'comment', text: 'bakso pedas'})
   assert.deepEqual(resolveUnifiedCommand('bakso 1', catalog), {kind: 'comment', text: 'bakso 1'})
   assert.deepEqual(resolveUnifiedCommand('joget', catalog), {kind: 'comment', text: 'joget'})

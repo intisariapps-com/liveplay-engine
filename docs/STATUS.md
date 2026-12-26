@@ -706,3 +706,16 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - `npm run build`, `npm run e2e`, `node scripts/check-ui-symmetry.mjs` (**12/12**): lulus
   - Pembuktian Playwright Zero-Scroll: `1440×900` (`docScrollH: 900`, `artScrollH: 832 === artClientH: 832`) dan `1366×768` (`docScrollH: 768`, `artScrollH: 700 === artClientH: 700`) — **0px scroll** + urutan `#01 → #02 → #03 → #04` terverifikasi.
 - Satu langkah berikutnya: uji coba langsung di browser (`$env:PORT=3211; npm start -- open`) dan evaluasi sesi LIVE nyata sebelum merge ke `main`.
+
+
+## 27 Desember 2026 · Multi-ID TikTok LIVE (`5827`, `5487`, `6267`, `11046`) & Penggabungan Interaksi Lama dengan 13 Gift Urut
+
+- Selesai:
+  - **Pemetaan Multi-ID TikTok LIVE** (`games/warung-bakso/gifts.ts`): menambahkan dukungan `ids?: readonly string[]` pada `V3_GIFTS` (`5827` → `snow`, `5487` → `nightparty`, `6267` → `corgi`, `11046` & `5269` → `galaxy`, `5655` → `rose`) dan memperluas `byId()` agar pencocokan ID maupun nama TikFinity sama-sama akurat lintas variasi regional.
+  - **Penggabungan Interaksi Lama ke 1 Alur Perintah** (`apps/dashboard/components/gift-sequence.ts`, `games/warung-bakso/workspace.tsx`): memperluas `resolveUnifiedCommand()` untuk mengenali `/like`, `/follow`, `/share`, `/join`, `/burst`, serta ID angka TikTok (`5827`, `11046`, dst.) langsung dari 1 kolom perintah, dan menyambungkan tombol **`Hadiah`** lama agar mengirim **Gift sesuai urutan aktif `#01 → #13`** (menandai `✓` & memajukan cursor).
+- Bukti lokal Windows x64 Node 24 (`refactor/kurangi-overcoding`):
+  - TDD RED → GREEN (`tests/gift-catalog.test.ts` & `tests/dashboard-multigame.test.ts`)
+  - `npm run check`: lulus
+  - `npm test`: **227/227** lulus (`0` gagal)
+  - `npm run build`, `npm run e2e`, `node scripts/check-ui-symmetry.mjs` (**12/12**): lulus.
+- Satu langkah berikutnya: uji coba langsung di browser (`$env:PORT=3211; npm start -- open`) atau sesi LIVE nyata sebelum merge ke `main`.
