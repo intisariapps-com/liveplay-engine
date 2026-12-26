@@ -1,0 +1,91 @@
+import type {SessionSnapshot} from '../game-sdk/index.ts'
+
+export type PanjatRunState = 'CLIMBING' | 'FAIL_SPLASH' | 'WIN_SUMMIT' | 'HANDOVER'
+export type PanjatTimeOfDay = 'day' | 'sunset' | 'night'
+export type PanjatMacroPhaseId = 'warmup' | 'rivalry' | 'chaos' | 'final_push'
+
+export type PanjatClimber = {
+  id: string
+  username: string
+  vip: boolean
+  chalkBonusPct: number
+  shieldSec: number
+  colorIdx: number
+}
+
+export type PanjatGiftMenuItem = {
+  key: string
+  icon: string
+  gift: string
+  action: string
+  side: 'helper' | 'troll'
+  coins: number
+}
+
+export type PanjatState = {
+  versionTag: string
+  quality: string
+  runState: PanjatRunState
+  stateRemainingSec: number
+  heightM: number
+  maxHeightM: number
+  oilLevel: number
+  cliffhanger: {active: boolean; remainingSec: number; rescuesNeeded: number}
+  climber: PanjatClimber | null
+  queue: PanjatClimber[]
+  giftBufferCount: number
+  phase: {
+    id: PanjatMacroPhaseId
+    label: string
+    timeOfDay: PanjatTimeOfDay
+    scoreMultiplier: number
+    wave: number
+    elapsedSec: number
+    totalSec: number
+  }
+  activeGift?: {eventId: string; key: string; side: 'helper' | 'troll'; username: string; giftName: string; count: number}
+  lastOutcome?: {kind: 'fail' | 'win'; climber: string; by?: string; prize?: string}
+  hallOfFame: {username: string; wins: number; bestPrize: string}[]
+  giftMenu: PanjatGiftMenuItem[]
+  coinStats: {totalCoins: number; verifiedCoins: number; giftCount: number; giftEvents: number; topGift?: {name: string; coins: number}}
+}
+
+export type PanjatSnapshot = SessionSnapshot<PanjatState>
+
+export function subscribePanjat(
+  onSnapshot: (s: PanjatSnapshot) => void,
+  onConnected: (online: boolean) => void
+) {
+  let socket: WebSocket
+  let retry: number | undefined
+  let stopped = false
+  let delay = 300
+  let lastSession = ''
+  let lastSeq = -1
+  function connect() {
+    socket = new WebSocket(new URL('/ws', location.href.replace(/^http/, 'ws')))
+    socket.onmessage = ({data}) => {
+      if (stopped) return
+      const next: PanjatSnapshot = JSON.parse(data)
+      if (next.version !== 1) return
+      if (lastSession === next.sessionId && next.seq <= lastSeq) return
+      if (!lastSession) onConnected(true)
+      lastSession = next.sessionId
+      lastSeq = next.seq
+      delay = 300
+      onSnapshot(next)
+    }
+    socket.onclose = () => {
+      if (stopped) return
+      onConnected(false)
+      retry = window.setTimeout(connect, delay)
+      delay = Math.min(5000, delay * 2)
+    }
+  }
+  connect()
+  return () => {
+    stopped = true
+    window.clearTimeout(retry)
+    socket.close()
+  }
+}

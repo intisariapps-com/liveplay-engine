@@ -1,6 +1,8 @@
 import {defaultMix, type Mix} from './warung-bakso/ambience.ts'
 import {restaurant} from './warung-bakso/play.ts'
 import {defaults, isLiveRules, isPreset, type LiveRules, type Preset} from './warung-bakso/preset.ts'
+import {panjatPinang} from './panjat-pinang/play.ts'
+import {panjatDefaults, isPanjatLiveRules, isPanjatPreset, type PanjatLiveRules, type PanjatPreset} from './panjat-pinang/preset.ts'
 import type {GamePlugin} from '../packages/game-sdk/index.ts'
 
 export type ExplainReason = 'blocked' | 'other' | 'cooldown'
@@ -81,7 +83,27 @@ const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof resta
   }
 }
 
-export const defaultRegistry = createGameRegistry([warungBaksoGame])
+const panjatPinangGame: RegisteredGame<PanjatPreset, ReturnType<ReturnType<typeof panjatPinang>['snapshot']>> = {
+  gameId: 'panjat-pinang',
+  title: 'Panjat Pinang 3D',
+  defaultPreset: panjatDefaults,
+  isPreset: isPanjatPreset,
+  isLiveRules: isPanjatLiveRules,
+  mergeLiveRules(preset, rawRules) {
+    const rules = rawRules as PanjatLiveRules
+    return {
+      ...preset,
+      ...(rules.durationMinutes !== undefined ? {durationMinutes: rules.durationMinutes} : {}),
+      ...(rules.autoDemo !== undefined ? {autoDemo: rules.autoDemo} : {}),
+      ...(rules.cooldown !== undefined ? {cooldown: rules.cooldown} : {})
+    }
+  },
+  create(preset, explain) {
+    return panjatPinang(preset, explain)
+  }
+}
+
+export const defaultRegistry = createGameRegistry([warungBaksoGame, panjatPinangGame])
 
 export function getGame(gameId: string): RegisteredGame | undefined {
   return defaultRegistry.getGame(gameId)

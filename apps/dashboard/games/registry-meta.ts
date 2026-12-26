@@ -9,7 +9,8 @@ export type GameMenuEntry = {
 }
 
 const KNOWN_ICONS: Record<string, string> = {
-  'warung-bakso': '🍜'
+  'warung-bakso': '🍜',
+  'panjat-pinang': '🎋'
 }
 
 export function resolveGameWorkspaceKind(gameId: string | undefined): WorkspaceKind {

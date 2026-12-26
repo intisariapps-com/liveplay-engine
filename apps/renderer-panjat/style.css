@@ -1,0 +1,6 @@
+body{margin:0;background:#0d2922;height:100dvh;display:grid;place-items:center;font-family:system-ui,sans-serif;color:#fffbe8}
+#root{width:min(100vw,56.25dvh);aspect-ratio:9/16;position:relative;overflow:hidden;container-type:inline-size;background:linear-gradient(180deg,#38bdf8,#bae6fd 45%,#4ade80 78%,#78350f 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4cqw;padding:6cqw;box-sizing:border-box;text-align:center}
+.pp-badge{padding:.9cqw 3cqw;border-radius:100px;background:#134a43;border:.35cqw solid #facc15;color:#fde047;font-size:3.1cqw;font-weight:900;letter-spacing:.06cqw}
+.pp-title{margin:0;font-size:6.4cqw;line-height:1.1;color:#fffbe8;text-shadow:0 .4cqw #0d2922}
+.pp-card{width:88%;padding:3.4cqw 4cqw;border-radius:2.4cqw;background:rgba(13,41,34,.88);border:.35cqw solid #facc15;display:flex;flex-direction:column;gap:1.4cqw;font-size:3.5cqw;font-weight:750}
+.pp-meta{font-size:3cqw;color:#fde047}

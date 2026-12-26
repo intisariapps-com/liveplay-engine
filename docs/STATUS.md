@@ -767,3 +767,19 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - `npm run build`, `npm run e2e`, `node scripts/check-ui-symmetry.mjs` (`270px` & `1080px`): seluruhnya lulus.
   - Rekaman video penuh 2 menit (`00:02:01`, `540×960` 9:16 H.264 25fps, lokal `recordings/warung-bakso/v3-full-2menit.mp4`) memverifikasi pesanan `BAKSO`, seluruh 13 Gift berurutan `#01 → #13`, chip `.is-active`, `FEVER 2×`, Hologram 3D, Mahkota 3D, Anti-Gravitasi, Close-Up Cabai, Corgi, Drone 360°, Money Gun, dan Galaxy salto 360°.
 - Satu langkah berikutnya: tinjau video demo 2 menit dan lanjutkan uji LIVE nyata / merge ke `main`.
+
+
+## 27 Desember 2026 · Panjat Pinang 3D (`panjat-pinang`) — Fase 0 `v0.0.0-beta` (Fondasi Multi-Game & Skeleton)
+
+- Branch baru: `feat/panjat-pinang-3d` (dicabang dari `refactor/kurangi-overcoding` pada `62f0a4a`).
+- Selesai:
+  - **Master Roadmap & SRS Khusus** (`docs/plans/plan_roadmap_panjat_pinang_3d_v0_ke_v1.md`, `docs/SRS-PANJAT-PINANG.md`, `docs/SRS.md`): mengunci *Scope Lock* `v1.0.0` anti-overcode (8 fase `v0.0.0-beta → v1.0.0`, pemetaan file eksak `< 1.000` baris).
+  - **Kontrak & Skeleton Domain** (`packages/client/panjat-pinang.ts`, `games/panjat-pinang/{gifts.ts,preset.ts,play.ts}`): katalog lengkap 14 Gift V2 (6 Helper/Tiket + 8 Troll/Chaos), preset & `buildSessionConfig(4|30|60|120)` 4 Fase Makro, dan plugin `panjatPinang()`.
+  - **Routing Overlay Multi-Game & Build Terpisah** (`games/registry.ts`, `apps/server/index.ts`, `scripts/build.mjs`, `apps/renderer-panjat/{index.ts,style.css}`, `apps/dashboard/games/registry-meta.ts`, `packaging/stage.ts`): `/game/panjat-pinang` menyajikan bundle terisolasi `dist/game-panjat-pinang.{html,js,css}` tanpa menyentuh `warung-bakso`.
+- Bukti lokal Windows x64 Node 24 (`feat/panjat-pinang-3d`):
+  - TDD RED → GREEN (`tests/panjat-e2e.test.ts`: 2/2 lulus)
+  - `npm run check`: lulus (`0` error)
+  - `npm run build`: lulus (`dashboard`, `game`, `game-panjat-pinang`)
+  - `npm test`: **235/235** lulus (`0` gagal, termasuk `tests/packaging.test.ts`)
+  - `npm run e2e`: lulus (zero regresi pada `warung-bakso`).
+- Satu langkah berikutnya: kerjakan **Fase 1 (`v0.1.0-beta`)** — `games/panjat-pinang/queue.ts` (Antrian 1 koin Rose, VIP Salip 20 koin Parfum, fallback `NAIK`, dan *Anti-Collision Gift Buffer*) beserta `tests/panjat-queue.test.ts`.

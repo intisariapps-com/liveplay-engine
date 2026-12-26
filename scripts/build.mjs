@@ -1,15 +1,24 @@
 import {build} from 'esbuild'
 import {writeFile} from 'node:fs/promises'
 await build({
-  entryPoints:{dashboard:'apps/dashboard/index.tsx',game:'apps/renderer/index.ts'},
+  entryPoints:{
+    dashboard:'apps/dashboard/index.tsx',
+    game:'apps/renderer/index.ts',
+    'game-panjat-pinang':'apps/renderer-panjat/index.ts'
+  },
   bundle:true, minify:true, outdir:'dist', target:'es2022', jsx:'automatic',
   define:{'process.env.NODE_ENV':'"production"'}
 })
-for(const page of ['dashboard','game']){
-  await writeFile('dist/'+page+'.html',`<!doctype html>
+const pages = [
+  {name:'dashboard', title:'Dashboard'},
+  {name:'game', title:'Warung Bakso Nusantara'},
+  {name:'game-panjat-pinang', title:'Panjat Pinang 3D'}
+]
+for(const {name, title} of pages){
+  await writeFile('dist/'+name+'.html',`<!doctype html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LivePlay · ${page==='game'?'Warung Bakso Nusantara':'Dashboard'}</title>
-<link rel="stylesheet" href="/${page}.css"><script defer src="/${page}.js"></script>
+<title>LivePlay · ${title}</title>
+<link rel="stylesheet" href="/${name}.css"><script defer src="/${name}.js"></script>
 </head><body><div id="root"></div></body></html>`)
 }

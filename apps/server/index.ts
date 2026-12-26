@@ -119,7 +119,8 @@ export function buildServer({
   let nextAccessHint=0
   let accessReported=false
 
-  const overlayPaths=new Set(['/game','/game/'+entry.gameId,'/game.js','/game.css','/warung.mp3','/angin.mp3','/hujan.mp3','/ws'])
+  const gameBundle = entry.gameId === DEFAULT_GAME_ID ? 'game' : `game-${entry.gameId}`
+  const overlayPaths=new Set(['/game','/game/'+entry.gameId,'/'+gameBundle+'.js','/'+gameBundle+'.css','/game.js','/game.css','/warung.mp3','/angin.mp3','/hujan.mp3','/ws'])
   const isTtsClipPath=(p:string)=>/^\/tts\/[a-f0-9-]{36}\.mp3$/i.test(p)
   app.addHook('onRequest',async (req, reply) => {
     const {origin, host, authorization} = req.headers
@@ -209,15 +210,19 @@ export function buildServer({
   })
   app.get('/health',async ()=>({result:'ok'}))
   app.get('/',async (req,reply)=>reply.redirect('/dashboard'))
-  for (const page of ['dashboard','game']) {
-    app.get('/'+page,async (req,reply)=>reply.sendFile(page+'.html'))
-    for (const ext of ['.js','.css']) {
-      app.get('/'+page+ext,async (req,reply)=>reply.sendFile(page+ext))
-    }
+  app.get('/dashboard',async (_req,reply)=>reply.sendFile('dashboard.html'))
+  app.get('/dashboard.js',async (_req,reply)=>reply.sendFile('dashboard.js'))
+  app.get('/dashboard.css',async (_req,reply)=>reply.sendFile('dashboard.css'))
+  app.get('/game',async (_req,reply)=>reply.sendFile(gameBundle+'.html'))
+  app.get('/'+gameBundle+'.js',async (_req,reply)=>reply.sendFile(gameBundle+'.js'))
+  app.get('/'+gameBundle+'.css',async (_req,reply)=>reply.sendFile(gameBundle+'.css'))
+  if(gameBundle!=='game'){
+    app.get('/game.js',async (_req,reply)=>reply.sendFile('game.js'))
+    app.get('/game.css',async (_req,reply)=>reply.sendFile('game.css'))
   }
   app.get<{Params:{gameId:string}}>('/game/:gameId',async (req,reply)=>{
     if(req.params.gameId!==entry.gameId) return reply.code(404).send({result:'not_found'})
-    return reply.sendFile('game.html')
+    return reply.sendFile(gameBundle+'.html')
   })
 
   app.register(websocket,{options:{maxPayload:1024}})
