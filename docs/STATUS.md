@@ -819,3 +819,18 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - `npm run test:core`: **48/48** lulus (`1085ms`)
   - Verifikasi visual 1080p Playwright (0 error WebGL): arena siang + kolam lumpur + gapura + penonton (`day`), pemanjat *cliffhanger* sore + tiang oli gelap (`sunset`), dan puncak roda 5 hadiah + piala malam berbintang (`night`).
 - Satu langkah berikutnya: kerjakan **Fase 5 (`v0.7.0-beta`)** — `effects.ts` (`ParticlePool <= 120`, Corgi 3D, `NameplateSprite` berkedip), `sfx.ts`, serta HUD 9:16 (`hud.ts`, `style.css`).
+
+
+## 27 Desember 2026 · Panjat Pinang 3D (`panjat-pinang`) — Fase 5 `v0.7.0-beta` (Efek Pooled `<= 120`, Corgi 3D, Sprite Username, SFX & HUD 9:16)
+
+- Branch: `feat/panjat-pinang-3d`
+- Selesai:
+  - `apps/renderer-panjat/effects.ts`: `createParticlePool` (`InstancedMesh` kapasitas tepat `120` sekali alokasi — zero `new THREE.Mesh()` di loop gift untuk lumpur BYUR!, oli, kapur, kembang api), `createCorgiActor` 3D (lari → bonk tiang → keluar arena), dan `createNameplateSprite` (`THREE.Sprite` berkedip 2-fase dengan reuse 2 canvas — zero leak 2–3 jam).
+  - `apps/renderer-panjat/sfx.ts`: 9 pola SFX Web Audio prosedural (`climb`, `chalk`, `oil`, `fall_whistle`, `splash`, `fireworks`, `corgi_bonk`, `thunder`, `win`) dengan gain tenang `<= 0.16`, cooldown `200ms`, dan respek `previewMuted`.
+  - `apps/renderer-panjat/hud.ts`, `style.css`, & `index.ts`: HUD 9:16 lengkap — bar 4 Fase Makro + timer, papan 14 Gift berbaris statis 2 kubu (6 Helper hijau/emas + 8 Troll merah/ungu dengan sorotan `.is-active`), meteran Kadar Oli `0–100%`, meteran ketinggian vertikal `0–15m` kanan, banner penutup (`NYEBUR!`/`JUARA PUNCAK!`/Cliffhanger), `#call` rotasi, dan widget Giliran/Antrian/Buffer/Hall of Fame.
+- Bukti lokal Windows x64 Node 24 (`feat/panjat-pinang-3d`):
+  - `npm run check`: lulus (`0` error)
+  - `npm run build`: lulus (`dashboard`, `game`, `game-panjat-pinang`)
+  - `npm run test:panjat`: **18/18** lulus (`432ms`, mencakup TDD `effects`, `sfx`, dan `hud`)
+  - Verifikasi visual 1080p Playwright (0 error WebGL): Corgi 3D + 14 Gift + sorotan aktif, `FAIL_SPLASH` lumpur + 3 bintang pusing + Nameplate 3D, dan `WIN_SUMMIT` kembang api + roda hadiah `15.0m`.
+- Satu langkah berikutnya: kerjakan **Fase 6 (`v0.9.0-rc`)** — `apps/dashboard/games/panjat-pinang/workspace.tsx` (zero-scroll 3-kolom, 1 kolom perintah, 14 Gift berurutan, pemilih durasi `4m/30m/60m/120m`), integrasi `apps/dashboard/games/registry.tsx`, uji E2E, dan rekaman evaluasi.

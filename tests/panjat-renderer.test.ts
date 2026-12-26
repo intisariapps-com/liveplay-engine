@@ -5,6 +5,10 @@ import {createPanjatArena} from '../apps/renderer-panjat/arena.ts'
 import {createPinangPole} from '../apps/renderer-panjat/pole.ts'
 import {createClimberActor} from '../apps/renderer-panjat/climber.ts'
 import {createPanjatCameraRig, PANJAT_CAM_FOV} from '../apps/renderer-panjat/camera.ts'
+import {createParticlePool, createCorgiActor, createNameplateSprite} from '../apps/renderer-panjat/effects.ts'
+import {createPanjatSfx, PANJAT_SFX_KINDS} from '../apps/renderer-panjat/sfx.ts'
+import {createPanjatHud, pickPanjatCallHint} from '../apps/renderer-panjat/hud.ts'
+import {panjatGiftMenu} from '../games/panjat-pinang/gifts.ts'
 
 test('v0.5.0-beta arena: membangun kolam lumpur, gapura, 6 penonton, 3 waktu hari (day/sunset/night) dan dispose bersih', () => {
   const scene = new T.Scene()
@@ -115,3 +119,146 @@ test('v0.5.0-beta camera: mengikuti ketinggian 0-15m & auto-cut (WIN_SUMMIT, FAI
   rig.reset()
   assert.equal(cam.fov, PANJAT_CAM_FOV)
 })
+
+test('v0.7.0-beta effects: ParticlePool <= 120 sekali alokasi, Corgi 3D, NameplateSprite reuse & dispose bersih', () => {
+  const scene = new T.Scene()
+  const pool = createParticlePool(scene)
+  assert.ok(pool.capacity <= 120 && pool.capacity >= 90, `kapasitas pool harus <= 120 (aktual ${pool.capacity})`)
+  const childCountBefore = scene.children.length
+  pool.spawnBurst(new T.Vector3(0, 1, 0), 30, 0x5c361c, 5, 9, 1.2, 0.16)
+  pool.spawnBurst(new T.Vector3(0, 14, 0), 40, 0xfacc15, 7, 6, 1.5, 0.14)
+  assert.equal(scene.children.length, childCountBefore, 'spawnBurst dilarang menambah mesh baru ke scene')
+  assert.ok(pool.activeCount() > 0)
+  pool.step(2.0)
+  assert.equal(pool.activeCount(), 0, 'partikel kedaluwarsa harus kembali ke pool')
+
+  const corgi = createCorgiActor(scene)
+  corgi.trigger()
+  corgi.step(0.4)
+  assert.equal(corgi.group.visible, true)
+  corgi.step(3.0)
+  assert.equal(corgi.group.visible, false)
+
+  const plate = createNameplateSprite(scene)
+  plate.update('Budi', true)
+  plate.step(0.5, new T.Vector3(0, 5, 0.5))
+  assert.equal(plate.sprite.visible, true)
+  plate.update(null, false)
+  assert.equal(plate.sprite.visible, false)
+
+  pool.dispose()
+  corgi.dispose()
+  plate.dispose()
+  assert.equal(scene.children.length, 0)
+})
+
+test('v0.7.0-beta sfx: seluruh pola suara Panjat Pinang mematuhi previewMuted, active, dan cooldown', () => {
+  assert.ok(PANJAT_SFX_KINDS.includes('splash'))
+  assert.ok(PANJAT_SFX_KINDS.includes('fall_whistle'))
+  assert.ok(PANJAT_SFX_KINDS.includes('fireworks'))
+  assert.ok(PANJAT_SFX_KINDS.includes('corgi_bonk'))
+
+  let oscCount = 0
+  const fakeCtx = {
+    currentTime: 0,
+    state: 'running',
+    destination: {},
+    resume: () => Promise.resolve(),
+    close: () => Promise.resolve(),
+    createOscillator: () => {
+      oscCount++
+      return {
+        type: 'sine',
+        frequency: {setValueAtTime() {}, exponentialRampToValueAtTime() {}},
+        connect() {},
+        start() {},
+        stop() {}
+      }
+    },
+    createGain: () => ({
+      gain: {setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}},
+      connect() {}
+    })
+  } as unknown as AudioContext
+
+  let t = 1000
+  const sfx = createPanjatSfx({preview: true, now: () => t, createContext: () => fakeCtx})
+  assert.equal(sfx.play('splash', true), false, 'previewMuted harus membisukan SFX')
+  sfx.setPreviewMuted(false)
+  assert.equal(sfx.play('splash', false), false, 'non-aktif harus membisukan SFX')
+  assert.equal(sfx.play('splash', true), true)
+  assert.ok(oscCount > 0)
+  assert.equal(sfx.play('splash', true), false, 'cooldown anti-spam harus menahan pemicuan instan')
+  t += 300
+  assert.equal(sfx.play('fireworks', true), true)
+  sfx.dispose()
+})
+
+test('v0.7.0-beta hud: merender 14 chip gift Helper/Troll + sorotan .is-active, meteran 15m/oli, cliffhanger & dispose', () => {
+  const prevDoc = (globalThis as {document?: unknown}).document
+  type MockEl = {
+    className: string
+    textContent: string
+    innerHTML: string
+    hidden: boolean
+    style: Record<string, string>
+    children: MockEl[]
+    classList: {toggle: (cls: string, force?: boolean) => void}
+    append: (...els: MockEl[]) => void
+    replaceChildren: (...els: MockEl[]) => void
+    remove: () => void
+  }
+  const makeEl = (): MockEl => {
+    const el: MockEl = {
+      className: '', textContent: '', innerHTML: '', hidden: false, style: {}, children: [],
+      classList: {toggle() {}},
+      append(...els) { el.children.push(...els) },
+      replaceChildren(...els) { el.children = [...els] },
+      remove() {
+        const idx = stage.children.indexOf(el)
+        if (idx >= 0) stage.children.splice(idx, 1)
+      }
+    }
+    return el
+  }
+  const stage = makeEl()
+  ;(globalThis as {document?: unknown}).document = {createElement: () => makeEl()}
+  try {
+    const hud = createPanjatHud(stage as unknown as HTMLElement)
+    assert.match(pickPanjatCallHint(0, false), /NAIK|LICIN/i)
+    assert.match(pickPanjatCallHint(0, true), /NAIK/i)
+
+    hud.update({
+      version: 1, gameId: 'panjat-pinang', sessionId: 's1', seq: 1, status: 'running',
+      state: {
+        versionTag: 'v0.7.0-beta', quality: 'medium', runState: 'CLIMBING', stateRemainingSec: 0,
+        heightM: 7.5, maxHeightM: 15, oilLevel: 65,
+        cliffhanger: {active: true, remainingSec: 1.8, rescuesNeeded: 2},
+        climber: {id: 'u1', username: 'Budi', vip: true, chalkBonusPct: 10, shieldSec: 2, colorIdx: 0},
+        queue: [{id: 'u2', username: 'Sari', vip: false, chalkBonusPct: 0, shieldSec: 0, colorIdx: 1}],
+        giftBufferCount: 1,
+        phase: {id: 'rivalry', label: 'Fase 2 · Perang Kubu', timeOfDay: 'sunset', scoreMultiplier: 1, wave: 1, elapsedSec: 120, totalSec: 3600},
+        activeGift: {eventId: 'g1', key: 'donat', side: 'troll', username: 'Rian', giftName: 'Donat', count: 1},
+        hallOfFame: [{username: 'Budi', wins: 2, bestPrize: 'Sepeda 17-an'}],
+        giftMenu: panjatGiftMenu(),
+        coinStats: {totalCoins: 30, verifiedCoins: 0, giftCount: 1, giftEvents: 1}
+      }
+    }, true, 2)
+
+    const allChips: MockEl[] = []
+    const walk = (n: MockEl) => {
+      if (n.className.includes('pp-chip')) allChips.push(n)
+      n.children.forEach(walk)
+    }
+    walk(stage)
+    assert.equal(allChips.length, 14, 'HUD wajib menampilkan 14 chip gift Panjat Pinang')
+    assert.equal(allChips.filter(c => c.className.includes('is-active')).length, 1, 'chip gift aktif wajib menyala .is-active')
+
+    hud.dispose()
+    assert.equal(stage.children.length, 0)
+  } finally {
+    if (prevDoc === undefined) delete (globalThis as {document?: unknown}).document
+    else (globalThis as {document?: unknown}).document = prevDoc
+  }
+})
+
