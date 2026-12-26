@@ -783,3 +783,18 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - `npm test`: **235/235** lulus (`0` gagal, termasuk `tests/packaging.test.ts`)
   - `npm run e2e`: lulus (zero regresi pada `warung-bakso`).
 - Satu langkah berikutnya: kerjakan **Fase 1 (`v0.1.0-beta`)** — `games/panjat-pinang/queue.ts` (Antrian 1 koin Rose, VIP Salip 20 koin Parfum, fallback `NAIK`, dan *Anti-Collision Gift Buffer*) beserta `tests/panjat-queue.test.ts`.
+
+
+## 27 Desember 2026 · Panjat Pinang 3D (`panjat-pinang`) — Core Domain Selesai (Fase 1 `v0.1.0-beta` → Fase 3 `v0.3.0-beta`)
+
+- Branch: `feat/panjat-pinang-3d`
+- Selesai:
+  - **Fase 1 (`v0.1.0-beta` · `24ae9aa`)**: `games/panjat-pinang/queue.ts` & `tests/panjat-queue.test.ts` — `ClimberQueue` (Rose 1k reguler anti-dobel `+10%` kapur, Parfum 20k VIP salip ke `#1` + shield `3 dtk`, fallback `NAIK` + opsional `autoDemo`) dan `GiftBuffer` anti-collision (eksekusi berjeda `650ms` saat `CLIMBING`).
+  - **Fase 2 (`v0.2.0-beta` · `349caf4`)**: `games/panjat-pinang/physics.ts`, `games/panjat-pinang/play.ts`, & `tests/panjat-physics.test.ts` — fisika tiang `15m`, 3 zona Kadar Oli `0–100%` (`-0.12/-0.25/-0.45 m/s`), efek 14 Gift Helper vs Troll + proteksi shield, *cliffhanger* 1 tangan (`3× NAIK` atau Helper untuk selamat `+1.2m`), 5 hadiah 17-an (`PRIZES_17AN`), Hall of Fame, serta 4-State Closing Machine (`CLIMBING` → `FAIL_SPLASH 4s` / `WIN_SUMMIT 5s` → `HANDOVER 2s` turun oli `40%` → `CLIMBING`).
+  - **Fase 3 (`v0.3.0-beta`)**: `games/panjat-pinang/pacing.ts` & `tests/panjat-pacing.test.ts` — `resolvePacingPhase()` untuk 4 Fase Makro (`warmup` 15% `day`, `rivalry` 35% `sunset`, `chaos` 35% `night` `2×`, `final_push` 15% `night` `2×`), Wave Loop otomatis untuk live `>= 90m`, dan `configure()` live tanpa reset sesi.
+- Bukti lokal Windows x64 Node 24 (`feat/panjat-pinang-3d`):
+  - `npm run check`: lulus (`0` error)
+  - `npm run build`: lulus (`dashboard`, `game`, `game-panjat-pinang`)
+  - `npm test`: **244/244** lulus (`0` gagal, mencakup seluruh tes `warung-bakso`, `panjat-pinang`, dan `packaging`)
+  - `npm run e2e`: lulus (zero regresi).
+- Satu langkah berikutnya: kerjakan **Fase 4 (`v0.5.0-beta`)** — Renderer 3D Prosedural (`apps/renderer-panjat/{arena.ts,pole.ts,climber.ts,camera.ts}`) + verifikasi screenshot 1080p.

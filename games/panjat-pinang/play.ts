@@ -2,6 +2,7 @@ import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 import type {PanjatClimber, PanjatRunState, PanjatState} from '../../packages/client/panjat-pinang.ts'
 import {panjatGiftMenu, resolvePanjatGift, type PanjatGiftEntry} from './gifts.ts'
 import {buildSessionConfig, isPanjatLiveRules, panjatDefaults, type PanjatPreset} from './preset.ts'
+import {resolvePacingPhase} from './pacing.ts'
 import {createClimberQueue, createGiftBuffer} from './queue.ts'
 import {
   CLIFFHANGER_NAIK_NEEDED,
@@ -66,8 +67,12 @@ export function panjatPinang(
   let activeGiftMs = 0
   let lastOutcome: PanjatState['lastOutcome']
 
+  function currentPacing() {
+    return resolvePacingPhase(sessionCfg, Math.floor(elapsedMs / 1000))
+  }
+
   function currentPhaseSpec() {
-    return sessionCfg.phases[0]
+    return currentPacing().spec
   }
 
   function assignNextClimber(initial = false) {
@@ -342,9 +347,10 @@ export function panjatPinang(
       return changed
     },
     snapshot() {
-      const phase = currentPhaseSpec()
+      const pacing = currentPacing()
+      const phase = pacing.spec
       return {
-        versionTag: 'v0.2.0-beta',
+        versionTag: 'v0.3.0-beta',
         quality: activePreset.quality,
         runState,
         stateRemainingSec: Number((stateRemainingMs / 1000).toFixed(1)),
@@ -364,9 +370,9 @@ export function panjatPinang(
           label: phase.label,
           timeOfDay: phase.timeOfDay,
           scoreMultiplier: phase.scoreMultiplier * (goldenRoundMs > 0 ? 2 : 1),
-          wave: 1,
-          elapsedSec: Math.floor(elapsedMs / 1000),
-          totalSec: sessionCfg.totalDurationMinutes * 60
+          wave: pacing.wave,
+          elapsedSec: pacing.elapsedSec,
+          totalSec: pacing.totalSec
         },
         ...(activeGift ? {activeGift} : {}),
         ...(lastOutcome ? {lastOutcome} : {}),
