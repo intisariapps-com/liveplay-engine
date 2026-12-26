@@ -1,6 +1,6 @@
 # Peta integrasi prototipe Warung Bakso V3 ke LivePlay
 
-Status: **task 0–8 selesai; task 9 berikutnya** · 26 Desember 2026 · branch kerja `refactor/kurangi-overcoding`. Bukti dan batas aktual ada di `docs/STATUS.md`.
+Status: **task 0–9 selesai secara lokal (kandidat UAT LIVE)** · 26 Desember 2026 · branch kerja `refactor/kurangi-overcoding`. Bukti dan batas aktual ada di `docs/STATUS.md`.
 
 Sumber analisis adalah HTML lampiran pemilik `Warung_Bakso_Nusantara_V3___Game_Live_TikTok_3D_Chaos___Hybrid_Camera__Three.js_.html` (SHA-256 `EBA340BE326A02A83C1EC41943CEB7F3675E91EB2157A2BC8FC089CC21F78BE0`). Berkas sumber tidak dimasukkan ke repo. Ini referensi perilaku dan visual, bukan modul yang langsung dijalankan di produk.
 
@@ -66,4 +66,4 @@ Tidak ada subagen atau kerja paralel. Selesaikan tes, review, commit dan push **
 | **8. Tiga premium** | Beta 9, P11 | Sutradara 360°, Money Gun, Galaxy. Hubungkan ke kamera langkah 5 dan orkestrasi langkah 2; jaga TTS satu pemilik. | Tiga adegan berbeda, durasi terbatas, nama pengirim dan status tampil benar, kamera/cuaca/audio pulih, tidak ada kilatan berlebihan atau suara ganda. |
 | **9. Integrasi dan UAT** | RC1, P06–P07/P09–P11 | Uji 13 konsep simulator, katalog LIVE terverifikasi, beban, OBS/LIVE Studio, video asli dan ponsel. Perbarui PRD/SRS/STATUS sesuai kemampuan terbukti. | CI SHA sama lulus; tes lokal, sesi 60 menit dan evaluasi pemilik pada overlay LIVE lulus. Jika bukti akun/video belum tersedia, laporkan kandidat dan batasnya, jangan beri label rilis LIVE lulus. |
 
-Langkah berikutnya adalah **task 9**, integrasi penuh 13 konsep simulator, verifikasi E2E & simetri UI, serta penyusunan kandidat UAT LIVE (katalog LIVE tetap terbatas sampai data gift akun target dapat diperiksa).
+Seluruh task 0–9 telah terimplementasi dan teruji secara lokal pada simulator (termasuk E2E Playwright & `check-ui-symmetry.mjs`). Tahap rilis LIVE nyata tetap menunggu UAT pemilik pada ponsel, TikTok LIVE Studio (`U09` 60 menit), dan verifikasi katalog gift akun target.

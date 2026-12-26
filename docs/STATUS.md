@@ -526,3 +526,17 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - Berkas utama: `apps/renderer/{gift-premium.ts,gift-weather.ts,chef.ts,index.ts}`, `tests/gift-premium.test.ts`, `docs/{STATUS.md,plans/warung-v3-sequential.md}`.
 - Bukti lokal Windows x64 Node 24: TDD RED (`tests/gift-premium.test.ts`) → GREEN (`2/2`), `npm run check`, `npm test` **202/202**, `npm run build`, dan `git diff --check` lulus di branch `refactor/kurangi-overcoding`.
 - Satu langkah berikutnya: **task V3-9 integrasi penuh & kandidat UAT** (verifikasi seluruh 13 konsep simulator, E2E Playwright, `check-ui-symmetry.mjs`, dan pembaruan dokumen STATUS/PRD/SRS).
+
+## 26 Desember 2026 · Task V3-9 integrasi penuh & kandidat UAT (P06–P07, P09–P11)
+
+- Selesai: menambahkan tes integrasi menyeluruh `tests/v3-integration.test.ts` yang menjalankan seluruh 13 konsep `V3_GIFTS` berurutan melalui `createSession`, `giftScene`, `cameraRig`, `giftEffects3d`, `giftWeather`, `giftComedy`, `giftPremium`, dan `chefStation` tanpa menambah skor/pelanggan/mangkuk serta memastikan seluruh objek 3D dilepas bersih pada `dispose()`.
+- Berkas utama: `tests/v3-integration.test.ts`, `docs/{STATUS.md,plans/warung-v3-sequential.md}`.
+- Bukti lokal Windows x64 Node 24 (`0.9.0-beta.7.5`, branch `refactor/kurangi-overcoding`):
+  - `npm run check` (`tsc --noEmit`): lulus
+  - `npm test` (`node --test tests/*.test.ts`): **203/203** lulus (`0` gagal, `0` dilewati)
+  - `npm run build`: lulus
+  - `npm run e2e` (`node scripts/browser.mjs`): lulus
+  - `node scripts/check-ui-symmetry.mjs`: lulus seluruh **12 skenario** (`270px` & `1080px` idle/gift/serving/busy/paused, rotasi menu saat idle, serta `dashboard 13 konsep simulator`)
+  - `git diff --check`: bersih
+- Keterbatasan (belum diberi label rilis LIVE lulus): verifikasi katalog gift/harga akun TikTok nyata, uji audio/visual langsung pada layar ponsel & TikTok LIVE Studio asli, serta uji ketahanan 60 menit (`U09`) belum dilakukan; CI branch dilaporkan terpisah dari tes lokal.
+- Satu langkah berikutnya: UAT manual pemilik pada kandidat `refactor/kurangi-overcoding` menggunakan simulator (`$env:PORT=3211; npm start -- open`) lalu overlay LIVE Studio (`U09`), sebelum memutuskan merge ke `main`.
