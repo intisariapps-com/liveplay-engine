@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {readFileSync} from 'node:fs'
 import {V3_GIFTS} from '../games/warung-bakso/gifts.ts'
 import {resolveGameWorkspaceKind, buildGameMenuEntries} from '../apps/dashboard/games/registry-meta.ts'
 import {createGiftSequenceRunner, type GiftSequenceProgress} from '../apps/dashboard/components/gift-sequence.ts'
+import {pickRandomGift} from '../apps/dashboard/simulator.ts'
 
 test('Dashboard multi-game registry memetakan warung-bakso ke workspace khusus dan game lain ke slot kosong', () => {
   assert.equal(resolveGameWorkspaceKind('warung-bakso'), 'warung-bakso')
@@ -51,4 +53,22 @@ test('createGiftSequenceRunner mengirim seluruh 13 gift secara berurutan tanpa d
   await runner2.start()
   assert.equal(partial.length, 2, 'stop() harus menghentikan urutan setelah item ke-2')
   assert.equal(runner2.isRunning(), false)
+})
+
+
+test('pickRandomGift mengembalikan salah satu dari 13 V3_GIFTS dan menghindari duplikasi beruntun', () => {
+  const validKeys = new Set<string>(V3_GIFTS.map(g => g.key))
+  let prev = 'rose'
+  for (let i = 0; i < 30; i++) {
+    const next = pickRandomGift(prev)
+    assert.ok(validKeys.has(next), `gift acak harus valid: ${next}`)
+    assert.notEqual(next, prev, 'pickRandomGift harus menghindari duplikasi beruntun dengan excludeKey')
+    prev = next
+  }
+})
+
+test('Layout Dashboard diperluas ke kiri dengan Sidebar Menu (.sidebar-nav) 3 kolom', () => {
+  const css = readFileSync('apps/dashboard/theme.css', 'utf8')
+  assert.match(css, /\.sidebar-nav\{/, 'CSS wajib memiliki gaya .sidebar-nav di sisi kiri')
+  assert.match(css, /min\(13[0-9]{2}px|min\(14[0-9]{2}px/, 'lebar container utama harus diperluas >= 1300px untuk layout 3 kolom')
 })

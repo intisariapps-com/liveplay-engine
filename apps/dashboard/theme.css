@@ -3,7 +3,7 @@
 body,h1,h2,h3,p,fieldset{margin:0}
 header{background:var(--teal);color:white}
 nav,main,.row,.tools,nav strong,.connection,.session,.session span,button,a,i{display:flex;align-items:center;gap:10px}
-nav,main{width:min(1020px,93%);margin:auto;justify-content:space-between}
+nav,main{width:min(1380px,96%);margin:auto;justify-content:space-between}
 nav{height:66px}
 nav strong{font:900 25px/1 system-ui;letter-spacing:-1.3px}
 i{background:var(--orange);height:32px;width:32px;justify-content:center;border-radius:11px;transform:rotate(-7deg)}
@@ -11,7 +11,18 @@ i svg{fill:currentColor;transform:rotate(7deg)}
 .connection{font-weight:500;font-size:13px}
 b{display:block;background:#eeb053;border-radius:50%;width:9px;height:9px;box-shadow:0 0 0 4px #ffffff17}
 .online b,.running{background:#54d798}
-main{display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,40vh,410px);gap:clamp(18px,4vw,55px);align-items:start;padding:28px 0}
+main{display:grid;grid-template-columns:230px minmax(0,1fr) clamp(320px,38vh,390px);gap:clamp(16px,2.2vw,28px);align-items:start;padding:22px 0}
+.sidebar-nav{position:sticky;top:16px;background:#fffef9;border:1px solid #e6e4d9;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:16px;box-shadow:0 3px 9px #604f2508;height:auto;width:auto;margin:0;align-items:stretch}
+.sb-section{display:flex;flex-direction:column;gap:7px}
+.sb-title{font-size:11px;font-weight:850;text-transform:uppercase;letter-spacing:.09em;color:#526c62;padding:0 6px}
+.sb-list{display:flex;flex-direction:column;gap:5px}
+.sb-item{width:100%;height:40px;padding:0 11px;border-radius:11px;border:1px solid transparent;background:transparent;color:var(--teal);font-size:13.5px;font-weight:700;justify-content:flex-start;gap:8px;text-align:left}
+.sb-item:enabled:hover{background:#eef3ec;transform:none}
+.sb-item.active{background:var(--teal);color:#fffbe8;border-color:var(--teal);box-shadow:0 2px 6px rgba(13,57,53,.22)}
+.sb-item.active:enabled:hover{background:#15524a}
+.sb-ico{font-size:15px;flex:none}
+.sb-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.sb-item.active .gs-pill{background:rgba(250,204,21,.22);color:#fde047}
 article{min-width:0}
 .kicker{font-weight:800;letter-spacing:2.3px;color:#ae471f;font-size:11px;margin-top:8px}
 h1{font-size:clamp(27px,3.1vw,41px);line-height:1.15;letter-spacing:-.046em;margin:6px 0 24px;text-wrap:balance}
@@ -33,7 +44,13 @@ svg{height:18px;width:18px;flex:none}
 output{font-size:13px;color:#94401c;font-weight:600}
 fieldset{border:0;padding:0;min-width:0}
 .fields,.quick{display:grid;gap:10px}
-.fields{grid-template-columns:1fr 1.2fr auto;align-items:end;margin:20px 0}
+.fields{grid-template-columns:1fr 1.2fr auto;align-items:end;margin:16px 0 12px}
+.gift-quick-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:end;margin:0 0 16px;padding:10px 12px;border-radius:12px;background:#fff8e8;border:1px solid #e4c99b}
+.gift-quick-row select{display:block;margin-top:6px;width:100%;height:40px;padding:0 10px;border-radius:10px;border:1px solid #cfa367;background:#fffdf7;color:#4a2218;font:inherit;font-size:13px;font-weight:700}
+.gift-roll-btn{height:40px;padding:0 12px;border-radius:10px;border:1px solid #cfa367;background:#fff;color:#4a2218;font-size:13px;font-weight:750;white-space:nowrap}
+.gift-roll-btn:enabled:hover{background:#fef3c7}
+.gift-send-btn{height:40px;padding:0 14px;border-radius:10px;border:none;background:#c2410c;color:#fffbe8;font-size:13px;font-weight:800;white-space:nowrap}
+.gift-send-btn:enabled:hover{background:#9a3412}
 label{display:block;color:#48635b;font-size:13px;font-weight:600;min-width:0}
 input{display:block;margin-top:7px;font-weight:500;width:100%;color:var(--teal)}
 .send{color:white;background:var(--teal);border:none}
@@ -93,8 +110,9 @@ iframe{width:100%;display:block;border:0;border-radius:12px;aspect-ratio:9/16;ba
 .sim-toggle{display:flex;align-items:center;gap:7px;cursor:pointer;font-weight:600;color:var(--teal);margin:0}
 .sim-toggle input{width:16px;height:16px;margin:0;accent-color:var(--teal);cursor:pointer}
 .sim-roll{height:30px;padding:0 10px;font-size:12px;border-radius:8px}
-@media(max-width:950px){.quick{grid-template-columns:repeat(2,1fr)}.fields{grid-template-columns:1fr 1fr}.fields button{grid-column:span 2}.session button{min-width:0;padding:0 10px}}
-@media(max-width:800px){main{grid-template-columns:100%;width:min(560px,94%);padding:16px 0}.kicker{margin-top:0}h1{margin-bottom:14px}aside{width:min(390px,100%);justify-self:center;grid-row:2}.session,.panel,aside{padding:13px}.panel{margin-top:11px}.fields{margin:10px 0}.quick{padding-top:10px;gap:6px}.quick button{height:41px}.connection{font-size:11px}nav strong{font-size:20px}nav{height:56px}.session{gap:5px}.session span{font-size:13px}.session button{gap:4px;font-size:13px}.session svg{width:14px}}
+@media(max-width:1120px){main{grid-template-columns:minmax(0,1fr) clamp(310px,36vh,380px)}.sidebar-nav{grid-column:1/-1;position:static;flex-direction:row;flex-wrap:wrap;gap:12px}.sb-list{flex-direction:row;flex-wrap:wrap}.sb-item{width:auto}}
+@media(max-width:950px){.quick{grid-template-columns:repeat(2,1fr)}.fields{grid-template-columns:1fr 1fr}.fields button{grid-column:span 2}.gift-quick-row{grid-template-columns:1fr 1fr}.gift-quick-row label{grid-column:span 2}.session button{min-width:0;padding:0 10px}}
+@media(max-width:800px){main{grid-template-columns:100%;width:min(560px,94%);padding:16px 0}.kicker{margin-top:0}h1{margin-bottom:14px}aside{width:min(390px,100%);justify-self:center;grid-row:3}.session,.panel,aside{padding:13px}.panel{margin-top:11px}.fields{margin:10px 0}.quick{padding-top:10px;gap:6px}.quick button{height:41px}.connection{font-size:11px}nav strong{font-size:20px}nav{height:56px}.session{gap:5px}.session span{font-size:13px}.session button{gap:4px;font-size:13px}.session svg{width:14px}}
 .settings.panel{padding:14px 20px}
 summary{font-size:14px;font-weight:700;cursor:pointer}
 .settings fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 4px}

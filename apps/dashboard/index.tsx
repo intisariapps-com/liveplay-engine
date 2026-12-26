@@ -1,7 +1,7 @@
 import {useEffect, useMemo, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {subscribe, type Snapshot} from '../../packages/client/index.ts'
-import {pickRandomOrder, pickRandomViewer, type simulate} from './simulator.ts'
+import {pickRandomGift, pickRandomOrder, pickRandomViewer, type GiftPreset, type simulate} from './simulator.ts'
 import {startPreviewRecording, type RecordingHandle} from './recorder.ts'
 import {operatorToken} from './access.ts'
 import {AccessPanel, CoreSettingsPanel, TunnelPanel, useOperator} from './settings.tsx'
@@ -72,6 +72,7 @@ function Dashboard() {
   const [session, update] = useState<Snapshot>()
   const [name, rename] = useState('Budi')
   const [message, write] = useState('bakso 1')
+  const [selectedGift, setSelectedGift] = useState<GiftPreset>('rose')
   const [busy, lock] = useState(false)
   const [confirming, confirm] = useState(false)
   const [confirmKill, setConfirmKill] = useState(false)
@@ -143,11 +144,16 @@ function Dashboard() {
     }
   }, [simulator])
 
-  function rollViewer(currentName = name, currentMsg = message) {
+  function rollViewer(currentName = name, currentMsg = message, currentGift = selectedGift) {
     const exclude = new Set(activeViewerIds)
     if (currentName.trim()) exclude.add(currentName.trim().toLowerCase())
     rename(pickRandomViewer(exclude))
     write(pickRandomOrder(currentMsg))
+    setSelectedGift(pickRandomGift(currentGift))
+  }
+
+  function rollGiftOnly() {
+    setSelectedGift(prev => pickRandomGift(prev))
   }
 
   function selectCamMode(mode: 'default' | 'iso' | 'closeup' | 'orbit') {
@@ -282,6 +288,7 @@ function Dashboard() {
       for (const ev of events) exclude.add(ev.user.id.toLowerCase())
       rename(pickRandomViewer(exclude))
       write(pickRandomOrder(message))
+      setSelectedGift(prev => pickRandomGift(prev))
     }
     lock(false)
   }
@@ -297,26 +304,54 @@ function Dashboard() {
       </div>
     </nav></header>
 
-    <div className="game-switcher-wrap">
-      <nav className="game-switcher" aria-label="Menu katalog game">
-        <span className="gs-label">Katalog Game:</span>
-        {gameMenu.map(entry => (
-          <button
-            key={entry.gameId}
-            type="button"
-            className={currentMenuEntry.gameId === entry.gameId ? 'gs-item active' : 'gs-item'}
-            aria-current={currentMenuEntry.gameId === entry.gameId ? 'page' : undefined}
-            onClick={() => setSelectedGameId(entry.gameId)}
-          >
-            <span>{entry.icon}</span>
-            <span>{entry.title}</span>
-            {entry.placeholder && <small className="gs-pill">Kosong</small>}
-          </button>
-        ))}
-      </nav>
-    </div>
-
     <main>
+      <nav className="sidebar-nav" aria-label="Navigasi katalog game & menu">
+        <div className="sb-section">
+          <div className="sb-title">Katalog Game</div>
+          <div className="sb-list">
+            {gameMenu.map(entry => (
+              <button
+                key={entry.gameId}
+                type="button"
+                className={currentMenuEntry.gameId === entry.gameId ? 'sb-item active' : 'sb-item'}
+                aria-current={currentMenuEntry.gameId === entry.gameId ? 'page' : undefined}
+                onClick={() => setSelectedGameId(entry.gameId)}
+              >
+                <span className="sb-ico">{entry.icon}</span>
+                <span className="sb-text">{entry.title}</span>
+                {entry.placeholder && <small className="gs-pill">Kosong</small>}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {!isEmptySlot && (
+          <div className="sb-section" role="tablist" aria-label="Menu dashboard">
+            <div className="sb-title">Menu Game</div>
+            <div className="sb-list">
+              {([
+                ['main', '🎮', 'Utama'],
+                ['live', '⚙️', 'Aturan Live'],
+                ['sound', '🌦️', 'Suasana'],
+                ['core', '🔌', 'Sumber & pengaturan']
+              ] as const).map(([key, ico, lbl]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === key}
+                  className={tab === key ? 'sb-item active' : 'sb-item'}
+                  onClick={() => setTab(key)}
+                >
+                  <span className="sb-ico">{ico}</span>
+                  <span className="sb-text">{lbl}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </nav>
+
       <article>
         <div className="kicker">{
           operator?.mode === 'tikfinity' ? 'TIKFINITY · ' + ({
@@ -398,13 +433,6 @@ function Dashboard() {
             {confirming && <p role="alert">Reset menghapus antrean dan skor sesi ini.</p>}
             {(!operator || issue) && <AccessPanel state={!token ? 'missing' : issue ? issue : 'checking'}/>}
 
-            <div className="tabs" role="tablist" aria-label="Menu dashboard">
-              <button type="button" role="tab" aria-selected={tab === 'main'} className={tab === 'main' ? 'active' : ''} onClick={() => setTab('main')}>Utama</button>
-              <button type="button" role="tab" aria-selected={tab === 'live'} className={tab === 'live' ? 'active' : ''} onClick={() => setTab('live')}>Aturan Live</button>
-              <button type="button" role="tab" aria-selected={tab === 'sound'} className={tab === 'sound' ? 'active' : ''} onClick={() => setTab('sound')}>Suasana</button>
-              <button type="button" role="tab" aria-selected={tab === 'core'} className={tab === 'core' ? 'active' : ''} onClick={() => setTab('core')}>Sumber &amp; pengaturan</button>
-            </div>
-
             <WarungBaksoWorkspace
               tab={tab}
               operator={operator}
@@ -420,6 +448,9 @@ function Dashboard() {
               autoRandom={autoRandom}
               setAutoRandom={setAutoRandom}
               rollViewer={() => rollViewer()}
+              selectedGift={selectedGift}
+              setSelectedGift={setSelectedGift}
+              rollGiftOnly={rollGiftOnly}
               name={name}
               rename={rename}
               message={message}

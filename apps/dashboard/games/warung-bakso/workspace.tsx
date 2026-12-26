@@ -2,7 +2,7 @@ import {useMemo} from 'react'
 import type {Snapshot} from '../../../../packages/client/index.ts'
 import {V3_GIFTS} from '../../../../games/warung-bakso/gifts.ts'
 import type {Operator} from '../../config.ts'
-import {burst, simulate, simulateGift, voteBurst} from '../../simulator.ts'
+import {burst, simulate, simulateGift, voteBurst, type GiftPreset} from '../../simulator.ts'
 import {LiveRulesPanel} from '../../settings.tsx'
 import {Ambience} from '../../ambience.tsx'
 import {GiftSequencePanel} from '../../components/gift-sequence-panel.tsx'
@@ -40,6 +40,9 @@ export function WarungBaksoWorkspace({
   autoRandom,
   setAutoRandom,
   rollViewer,
+  selectedGift,
+  setSelectedGift,
+  rollGiftOnly,
   name,
   rename,
   message,
@@ -62,6 +65,9 @@ export function WarungBaksoWorkspace({
   autoRandom: boolean
   setAutoRandom: (v: boolean) => void
   rollViewer: () => void
+  selectedGift: GiftPreset
+  setSelectedGift: (v: GiftPreset) => void
+  rollGiftOnly: () => void
   name: string
   rename: (v: string) => void
   message: string
@@ -139,6 +145,29 @@ export function WarungBaksoWorkspace({
                 <label>Nama penonton<input maxLength={64} value={name} onChange={e => rename(e.target.value)} required/></label>
                 <label>Komentar<input maxLength={280} value={message} onChange={e => write(e.target.value)} required/></label>
                 <button className="send" disabled={empty || !message.trim()}>Kirim<Icon path="M3 3l18 9-18 9 3-9zM6 12h15"/></button>
+              </div>
+              <div className="gift-quick-row">
+                <label>
+                  Pilih Gift Baru (13 Trigger)
+                  <select value={selectedGift} onChange={e => setSelectedGift(e.target.value as GiftPreset)}>
+                    {giftCatalog.map((g, idx) => (
+                      <option key={g.key} value={g.key}>
+                        #{String(idx + 1).padStart(2, '0')} {g.icon} {g.label} ({g.triggerName} → {g.fxShort})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button type="button" className="gift-roll-btn" disabled={!canSimulate} onClick={rollGiftOnly}>
+                  🎲 Acak Gift
+                </button>
+                <button
+                  type="button"
+                  className="gift-send-btn"
+                  disabled={empty || !canSimulate}
+                  onClick={() => void send([simulateGift(name, selectedGift, 1)])}
+                >
+                  🎁 Kirim Gift
+                </button>
               </div>
               <div className="quick">
                 {quick.map(([kind, text, path]) => (

@@ -676,3 +676,17 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - `npm run build`, `npm run e2e`, `node scripts/check-ui-symmetry.mjs` (**12/12**): lulus
   - Audit 2 screenshot Playwright Dashboard (Daftar 13 Gift Berurutan aktif & Slot Game Lain kosong) terkonfirmasi rapi.
 - Satu langkah berikutnya: uji coba langsung pada browser lokal (`$env:PORT=3211; npm start -- open`) atau memulai penambahan game kedua pada slot modular baru.
+
+
+## 27 Desember 2026 · Perluasan Dashboard 3-Kolom (Sidebar Menu Kiri) & Integrasi Gift Baru ke Interaksi Penonton
+
+- Selesai:
+  - **Perluasan Layout ke Kiri (3 Kolom · `min(1380px, 96%)`)** (`apps/dashboard/index.tsx`, `theme.css`): memindahkan **Katalog Game** (`🍜 Warung Bakso Nusantara` + `➕ Slot Game Lain`) dan **Tab Menu Vertikal** (`Utama`, `Aturan Live`, `Suasana`, `Sumber & pengaturan`) ke **Sidebar Kiri (`.sidebar-nav`)**, menghapus bar switcher & tab horizontal atas sehingga area kerja tengah jauh lebih lapang dan responsif di desktop maupun layar sempit.
+  - **Integrasi 13 Gift Baru ke Panel Interaksi Penonton** (`apps/dashboard/simulator.ts`, `games/warung-bakso/workspace.tsx`): menambahkan `pickRandomGift(excludeKey)` dan baris **Kirim Gift Cepat** (Dropdown 13 Gift `#01–#13` + tombol `🎲 Acak Gift` + tombol `🎁 Kirim Gift`) tepat di bawah form komentar, menyatu dengan checkbox *Auto-ganti penonton* dan tombol `Acak sekarang`, sambil tetap menyediakan grid 13 Gift & `▶ Kirim Berurutan (1→13)`.
+- Bukti lokal Windows x64 Node 24 (`refactor/kurangi-overcoding`):
+  - TDD RED → GREEN `tests/dashboard-multigame.test.ts` (4/4)
+  - `npm run check`: lulus
+  - `npm test`: **224/224** lulus (`0` gagal)
+  - `npm run build`, `npm run e2e`, `node scripts/check-ui-symmetry.mjs` (**12/12**): seluruhnya lulus
+  - Audit 2 screenshot lebar `1440×920` (Sidebar 3-Kolom `Warung Bakso Nusantara` & `Slot Game Lain` kosong) terkonfirmasi rapi dan fungsional.
+- Satu langkah berikutnya: uji coba langsung di browser (`$env:PORT=3211; npm start -- open`) atau memulai pengembangan game kedua pada slot modular baru.
