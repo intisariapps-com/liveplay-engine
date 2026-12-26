@@ -1,6 +1,8 @@
 # LivePlay • SRS dan blueprint v0.9.0-beta.7
 Bagian I mendeskripsikan kontrak implementasi terintegrasi; Bagian II menyimpan target mendatang. Status aktif tidak berarti UAT lulus. Lihat [STATUS.md](STATUS.md) untuk bukti pengujian aktual.
 
+Arahan produk terbaru (26 Desember 2026): [audit gift dan rencana Beta 8 → Beta 9 → RC1](GIFT-UX-AUDIT.md), terkait P04, P07, P09–P11. Menu gift, antrean apresiasi dan delapan koreografi dalam laporan masih target, bukan kontrak aktif. Implementasi harus memperbarui skema/versi/tes bila kontrak berubah. Catatan selisih: pemetaan aktif masih empat kategori berbasis substring, preset `giftId` adalah filter satu ID; belum merupakan katalog pemetaan yang dapat diedit.
+
 ## Peta Status SRS
 
 | Kelompok | Bagian | Status |

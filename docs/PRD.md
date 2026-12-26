@@ -1,8 +1,10 @@
-# LivePlay Engine • PRD v0.1
+# LivePlay Engine • PRD v0.2
 Nama kerja. Produk pertama adalah Warung Bakso Nusantara. Acuan ide berasal dari tutorial Instagram DhT217ZyE3e yang diunggah pengguna. Rujukan itu menjelaskan alur interaksi. Aset, karakter dan kode akan dibuat sendiri atau memakai lisensi yang sesuai.
 
 ## Tujuan dan pengguna
 Streamer Windows dapat menguji lalu menayangkan game vertikal dari satu komputer tanpa VPS. Penonton ikut bermain lewat komentar gratis. Pengembang dapat memasang game kedua tanpa mengubah integrasi TikTok. Satu sesi menjalankan satu game. Bahasa antarmuka awal Indonesia.
+
+Arahan pemilik 26 Desember 2026: tujuan utama game LIVE adalah dukungan sukarela penonton melalui gift/saweran dengan pertunjukan interaktif yang menghibur. Menu gift harus menjelaskan reaksi, setiap gift valid mendapat pengakuan yang jelas, dan animasi memberi momen tontonan bersama. Permainan melalui komentar tetap gratis. [Audit dan rencana versi](GIFT-UX-AUDIT.md) menetapkan prioritas ini; implementasi saat ini masih Beta 7.
 
 ## Perjalanan pengguna dan kriteria penerimaan
 |ID|Prioritas|Hasil yang dapat diuji|
@@ -15,9 +17,12 @@ Streamer Windows dapat menguji lalu menayangkan game vertikal dari satu komputer
 |P06|Uji LIVE|Operator melihat status koneksi dan kegagalan. Setelah tersambung ulang, pengiriman ulang event yang sama tidak menggandakan hadiah dalam jendela deduplikasi.|
 |P07|Uji LIVE|Operator mengatur pemetaan gift, batas antrean, cooldown, kualitas dan TTS. Teks yang diblokir tidak tampil atau dibacakan. Preset tetap ada setelah restart.|
 |P08|Ekspansi|Operator mengganti game dari katalog. Game lama berhenti, statistik terpisah dan konektor tetap berfungsi.|
+|P09|Target Beta 8|Penonton melihat menu gift terverifikasi → aksi, serta menu perintah gratis; data menu dan resolver sama. Gift tak dikenal mendapat apresiasi umum.|
+|P10|Target Beta 8|Gift valid mendapat pengakuan dan status adegan tanpa tertimpa event lain; streak tidak dihitung ganda, antrean dibatasi dan mode ringkas dinyatakan jujur.|
+|P11|Target Beta 9 / RC1|Delapan keluarga aksi gift dapat dikenali tanpa suara, termasuk saat warung sepi; Beta 9 diuji pemahamannya, RC1 memerlukan validasi Windows/LIVE Studio dan sesi 60 menit.|
 
 ## Batas rilis
-Demo mencakup P01–P05. Uji LIVE tertutup membutuhkan P06–P07 serta uji pada Windows dengan LIVE Studio. Distribusi publik menunggu pemeriksaan kebijakan TikTok dan lisensi aset. P08 divalidasi dengan game kedua yang mekaniknya berbeda, misalnya balapan. Inventori, pencapaian, katalog daring, multiuser cloud dan monetisasi ditunda. Koin hanya poin virtual tanpa nilai tunai.
+Demo mencakup P01–P05. Uji LIVE tertutup membutuhkan P06–P07 serta uji pada Windows dengan LIVE Studio. Distribusi publik menunggu pemeriksaan kebijakan TikTok dan lisensi aset. P08 divalidasi dengan game kedua yang mekaniknya berbeda, misalnya balapan. Inventori, pencapaian, katalog daring dan multiuser cloud ditunda. Dukungan gift kini prioritas P09–P11; tidak mencakup pembayaran mandiri, inventori berbayar atau janji hadiah uang. Skor porsi game tidak bernilai tunai dan berbeda dari Coins/Gifts/Diamonds platform. Target versi bukan bukti implementasi atau kelulusan monetisasi.
 
 ## Arah visual dan evaluasi
 Kamera isometrik, bentuk low-poly, warung khas Indonesia, papan nama jelas, meja di sisi antrean, instruksi di area aman. Uji keterbacaan lewat pratinjau ponsel dengan overlay LIVE aktif. Ukur waktu respons, pesanan selesai, event ditolak per alasan, FPS dan penggunaan memori. Target numerik ada di SRS.

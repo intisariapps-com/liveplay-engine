@@ -1,4 +1,4 @@
-# LivePlay v0.9.0-beta.6 • Serah terima
+# LivePlay v0.9.0-beta.7 • Serah terima
 
 Kandidat integrasi Beta 6 menggabungkan antigravity sampai f8a4bec ke main. Mulai dari bagian integrasi terbaru di akhir dokumen, README.md dan MANUAL_TESTING.md. Catatan Beta 3–5 di bawah adalah riwayat, bukan kelulusan ulang Beta 6. Versi ini belum divalidasi untuk siaran publik.
 
@@ -404,3 +404,11 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - Memperbarui `scripts/browser.mjs` agar selaras dengan Dashboard tanpa `Kendali koki` & `Monitor tampilan` serta menguji tombol `Sembunyikan`/`Tampilkan` pratinjau.
 - **Bukti Pengujian Lokal (Windows x64, Node 24.13.0)**: `npm run check`, `npm test` (**178/178** lulus), `npm run build`, dan `node scripts/browser.mjs` lulus di branch `antigravity`.
 - **Keterbatasan & Satu Langkah Berikutnya**: Tampilan aktual hasil tata letak baru di layar HP TikTok LIVE perlu diverifikasi pada siaran LIVE berikutnya. Langkah berikutnya: merge `antigravity` ke `main` bila siap rilis, lalu cek di LIVE Studio apakah `.spotlight` masuk rapi ke area tenda, langit suasana terlihat lega, dan UI atas TikTok tidak lagi menabrak teks.
+
+## 26 Desember 2026 · Audit gift dan penetapan arah saweran (P04, P07, P09–P11)
+
+- Selesai: `docs/GIFT-UX-AUDIT.md` berisi audit baseline `936ef00`, inventaris seluruh token pemetaan gift saat ini, bukti empat tampilan simulator, riset internet/psikologi, delapan keluarga aksi target, rancangan menu dan 10 paket perubahan. PRD v0.2 menyelaraskan tujuan dukungan gift; SRS menautkan target tanpa mengubah kontrak runtime. Judul STATUS diselaraskan dengan versi sumber Beta 7.
+- Keputusan: Beta 8 wajib memuat menu dan keandalan pengakuan gift (paket 1–4); Beta 9 melengkapi delapan aksi (5–8); RC1 memvalidasi siaran terintegrasi (9–10). Alasannya: efek saat ini ada, tetapi menu gift tidak ada, ucapan dapat tertimpa dan empat kategori belum membedakan pertunjukan. Dampak: prioritaskan jalur gift sebelum tambahan fitur suasana; versi package tetap Beta 7 dan tidak ada paket rilis baru pada audit dokumentasi ini.
+- Bukti lokal: `npm run build` lulus; `node --test tests/play.test.ts tests/tikfinity.test.ts tests/hud.test.ts tests/engagement.test.ts tests/tts.test.ts` 33/33; `node --test tests/s12.test.ts` 4/4. Probe sintetis membuktikan substring ID salah kategori, timer party 10000 → 2500 ms, FOLLOW menimpa thanks gift, dan alert meja mendahului gift. Chromium 540 × 960 memeriksa empat gift, `pageerrors=[]`; screenshot lokal di `recordings/gift-audit/` diabaikan Git. Semua ini bukti audit, bukan perbaikan runtime.
+- Keterbatasan: belum ada katalog gift akun/harga Coin terverifikasi, evaluasi video/audio penuh, lapisan UI TikTok di ponsel, UAT LIVE dan U09 60 menit. Riset tidak membuktikan kenaikan pendapatan. CI dibedakan dari tes lokal; workflow push otomatis hanya main, branch kerja audit `refactor/kurangi-overcoding`.
+- Satu langkah berikutnya: paket 1 Beta 8. Lulus bila katalog simulator mencakup seluruh pemetaan lama, resolver ID persis diuji, unknown mendapat aksi umum, dan daftar menu LIVE hanya berisi gift yang diverifikasi dari akun target. Bila data akun belum tersedia, bagian LIVE tetap belum lulus.
