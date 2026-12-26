@@ -132,3 +132,7 @@ nav strong small{padding:4px 7px;font:700 11px/1.1 system-ui;letter-spacing:.2px
 .tunnel-url input{flex:1;min-width:0;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#f7f8f3;color:var(--teal);font:12px/1.2 ui-monospace,Consolas,monospace}
 .tunnel-url button,.tunnel-actions button{height:38px;padding:0 12px;white-space:nowrap}
 .tunnel-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.preview-head{display:flex;align-items:center;gap:8px}
+.preview-toggle{height:28px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#e9f4ee;font-size:12px;font-weight:700;cursor:pointer}
+.preview-off{display:grid;place-content:center;gap:10px;aspect-ratio:9/16;border-radius:14px;border:1px dashed rgba(255,255,255,.25);background:rgba(0,0,0,.18);padding:20px;text-align:center;color:#cfe2d9;font-size:13px}
+.preview-off button{height:36px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:#1b5a50;color:#fff;font-weight:700;cursor:pointer}

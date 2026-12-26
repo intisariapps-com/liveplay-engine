@@ -65,6 +65,9 @@ function Dashboard(){
   const [tab, setTab] = useState<'main'|'live'|'sound'|'core'>('main')
   const [autoRandom, setAutoRandom] = useState(true)
   const [previewSound, setPreviewSound] = useState(false)
+  const [previewVisible, setPreviewVisible] = useState(() => {
+    try { return localStorage.getItem('liveplay:preview-visible') !== '0' } catch { return true }
+  })
   const [recRemaining, setRecRemaining] = useState<number|null>(null)
   const [recPreparing, setRecPreparing] = useState(false)
   const [recInfo, setRecInfo] = useState<{text:string; downloadUrl?:string}|null>(null)
@@ -116,9 +119,22 @@ function Dashboard(){
   }
 
   function togglePreviewSound() {
+    if (!previewVisible) return
     const next = !previewSound
     setPreviewSound(next)
     iframeRef.current?.contentWindow?.postMessage({type:'liveplay:preview-audio', enabled:next}, location.origin)
+  }
+
+  function togglePreviewVisible() {
+    const next = !previewVisible
+    if (!next) {
+      recRef.current?.cancel()
+      recRef.current = null
+      setRecRemaining(null)
+      setPreviewSound(false)
+    }
+    setPreviewVisible(next)
+    try { localStorage.setItem('liveplay:preview-visible', next ? '1' : '0') } catch {}
   }
 
   async function toggleRecording() {
@@ -312,24 +328,35 @@ function Dashboard(){
         </div>
       </article>
       <aside>
-        <div className="row"><h2>Pratinjau game</h2><small>9 : 16</small></div>
-        <iframe ref={iframeRef} name={previewName} title={operator?.gameTitle ?? 'Warung Bakso Nusantara'} src="/game"
+        <div className="row">
+          <h2>Pratinjau game</h2>
+          <div className="preview-head">
+            <small>9 : 16</small>
+            <button type="button" className="preview-toggle" aria-pressed={!previewVisible} onClick={togglePreviewVisible}>
+              {previewVisible ? 'Sembunyikan' : 'Tampilkan'}
+            </button>
+          </div>
+        </div>
+        {previewVisible ? <iframe ref={iframeRef} name={previewName} title={operator?.gameTitle ?? 'Warung Bakso Nusantara'} src="/game"
           onLoad={()=>{
             if (previewSound) {
               iframeRef.current?.contentWindow?.postMessage({type:'liveplay:preview-audio', enabled:true}, location.origin)
             }
-          }}/>
+          }}/> : <div className="preview-off">
+            <p>Pratinjau 3D disembunyikan (hemat CPU/GPU).</p>
+            <button type="button" onClick={togglePreviewVisible}>Tampilkan pratinjau</button>
+          </div>}
         <div className="tools">
           <button type="button" onClick={async()=>{
             try { await navigator.clipboard.writeText(shareUrl); setCopiedFlash(true) }
             catch { setCopiedFlash(false) }
           }}><Icon path="M9 9h12v12H9z M15 6V3H3v12h3"/>{copyLabel}</button>
           <a href="/game" target="_blank" rel="noopener">Buka game<Icon path="M6 18 19 5M8 5h11v11"/></a>
-          <button type="button" className={previewSound ? 'tool-on' : ''} aria-pressed={previewSound} onClick={togglePreviewSound}>
+          <button type="button" className={previewSound ? 'tool-on' : ''} disabled={!previewVisible} aria-pressed={previewSound} onClick={togglePreviewSound}>
             <Icon path={previewSound ? 'M11 5 6 9H2v6h4l5 4V5zM16 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12' : 'M11 5 6 9H2v6h4l5 4V5zM22 9l-6 6M16 9l6 6'}/>
             {previewSound ? 'Suara: Aktif' : 'Suara: Mati'}
           </button>
-          <button type="button" className={recRemaining !== null ? 'tool-rec' : ''} disabled={recPreparing || (!simulator && recRemaining === null)}
+          <button type="button" className={recRemaining !== null ? 'tool-rec' : ''} disabled={!previewVisible || recPreparing || (!simulator && recRemaining === null)}
             title={simulator ? 'Rekam kotak 9:16 untuk evaluasi AI' : 'Rekam evaluasi hanya tersedia pada mode Simulator'}
             onClick={()=>void toggleRecording()}>
             <Icon path={recRemaining !== null ? 'M6 6h12v12H6z' : 'M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z'}/>

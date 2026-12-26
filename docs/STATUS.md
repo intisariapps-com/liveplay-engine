@@ -387,3 +387,11 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - Mengintegrasikan `chatEval` ke `apps/server/index.ts` (`dispatch` & `POST /api/eval-chat`), `apps/server/cli-args.ts` (`--eval-chat` / `evalChat`), `apps/server/cli.ts` (`eval`, `eval on`, `eval off`), `apps/server/terminal.ts`, dan `packaging/stage.ts`.
 - **Bukti Pengujian Lokal (Windows x64, Node 24.13.0)**: `npm run check` (`tsc --noEmit`), `npm test` (**177/177** lulus, `0` gagal, `0` dilewati), dan `npm run build` lulus di branch `antigravity`.
 - **Keterbatasan & Satu Langkah Berikutnya**: Pengumpulan kata populer komentar nyata bergantung pada sesi LIVE TikFinity berikutnya dengan `--eval-chat` atau perintah `eval on`. Langkah berikutnya: jalankan `npm run start:tunnel -- --eval-chat` pada sesi LIVE berikutnya, lalu ketik `eval` di terminal (atau cek `logs/chat-eval-warung-bakso.jsonl`) untuk melihat kata kunci penonton yang paling sering muncul.
+
+## 26 Desember 2026 · Mode Hemat CPU (`start:tunnel` tanpa auto-open & Toggle Sembunyikan Pratinjau 3D)
+
+- **Bagian Selesai**:
+  - Mengembalikan `start:tunnel` di `package.json` menjadi `node apps/server/cli.ts --tunnel` (tanpa `open` otomatis agar tidak membebani CPU/GPU browser saat siaran; gunakan `open` atau `npm run start:live` bila ingin auto-open).
+  - Menambahkan tombol **`Sembunyikan`** / **`Tampilkan`** di header panel pratinjau kanan (`apps/dashboard/index.tsx` & `theme.css`) yang meng-unmount `<iframe>` WebGL 3D (0% beban render 3D di Dashboard saat disembunyikan, dengan persistensi `localStorage`).
+- **Bukti Pengujian Lokal (Windows x64, Node 24.13.0)**: `npm run check`, `npm test` (**177/177** lulus, `0` gagal, `0` dilewati), dan `npm run build` lulus di branch `antigravity`.
+- **Keterbatasan & Satu Langkah Berikutnya**: Uji visual tombol `Sembunyikan` / `Tampilkan` di browser pengguna belum dilakukan. Langkah berikutnya: buka Dashboard lewat link terminal saat perlu mengatur LIVE, uji tombol `Sembunyikan`, dan pastikan beban CPU Chrome turun sementara kontrol tetap berjalan.
