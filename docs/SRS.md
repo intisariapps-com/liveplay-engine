@@ -167,6 +167,10 @@ Adapter TikFinity meneruskan `giftName` setelah trim dan pemotongan 40 unit UTF-
 - **Pelaporan Koin Sesi Live & Kontrol Tutup TikTok LIVE Studio (Operator Lokal)**:
   - **Koin Sesi (`state.coinStats`)**: `packages/connectors/tikfinity/index.ts` membaca `diamondCount` asli dari frame gift TikFinity (`coins`) untuk diakumulasi pada `state.coinStats: {totalCoins, verifiedCoins, giftCount, giftEvents, topGift?}` di `play.ts` (sementara mode simulator memakai referensi simulasi lokal dan dilabeli jujur sebagai *Simulasi*). Data koin hanya ditampilkan di **Dashboard operator** (tidak ditampilkan ke layar publik `/game`) dan direset bersih saat sesi baru.
   - **Kontrol Tutup TikTok LIVE Studio (`apps/server/live-studio.ts`)**: berjalan eksklusif pada Windows lokal (whitelist keras `TikTok LIVE Studio.exe` via `execFile('taskkill.exe')`, ditolak `403` dari tunnel HTTPS, wajib `Bearer token` + `{confirm: true}` pada `POST /api/live-studio/stop`). Opsi `preset.autoKillLiveStudio` (bawaan `false`, *opt-in*) menjadwalkan penutupan otomatis aplikasi TikTok LIVE Studio 5 detik setelah `liveSession.phase === 'closed'` (otomatis dibatalkan bila operator menekan `Reset`).
+- **Arsitektur Dashboard Multi-Game & Daftar Gift Terstruktur Berurutan (`apps/dashboard/`)**:
+  - **Dashboard Shell Universal** (`apps/dashboard/index.tsx`): memuat Menu Katalog Game (`🍜 Warung Bakso Nusantara` aktif + slot kosong `+ Game Lainnya`), kontrol sesi universal (`Mulai/Jeda/Tutup 30d/Reset`, durasi sesi, auto-tutup LIVE Studio, strip 3 kartu koin), tab `Sumber & pengaturan`, dan pratinjau 9:16.
+  - **Workspace Modular per-`gameId`** (`apps/dashboard/games/registry.tsx`): memetakan `warung-bakso` ke `WarungBaksoWorkspace` dan `gameId` lain/baru ke `EmptyGameWorkspace` (kosong dan terisolasi agar tiap game bebas memiliki layout dan aturan sendiri).
+  - **Komponen Reusable `GiftSequencePanel`** (`apps/dashboard/components/gift-sequence-panel.tsx` & `gift-sequence.ts`): daftar gift *data-driven* bernomor `#01..#N` dengan tombol kirim satuan serta fitur **`▶ Kirim Berurutan (1→N)`** berjeda teratur (otomatis berhenti saat sesi dijeda, ditutup, atau di-reset).
 
 ---
 
