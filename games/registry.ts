@@ -13,7 +13,7 @@ export type RegisteredGame<TPreset = unknown, TState = unknown> = {
   isPreset(value: unknown): value is TPreset
   isLiveRules(value: unknown): boolean
   mergeLiveRules?(preset: TPreset, rules: unknown): TPreset
-  create(preset: TPreset, explain?: ExplainFn, mix?: Mix): GamePlugin<TState>
+  create(preset: TPreset, explain?: ExplainFn, mix?: Mix, mode?: 'simulator'|'tikfinity'): GamePlugin<TState>
 }
 
 export type GameSummary = {gameId: string; title: string}
@@ -74,8 +74,8 @@ const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof resta
       ...(rules.queueS08 !== undefined ? {queueS08: rules.queueS08} : {})
     }
   },
-  create(preset, explain, mix = defaultMix) {
-    return restaurant(preset, explain, mix)
+  create(preset, explain, mix = defaultMix, mode = 'simulator') {
+    return restaurant(preset, explain, mix, mode)
   }
 }
 

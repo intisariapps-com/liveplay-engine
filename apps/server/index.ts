@@ -81,7 +81,8 @@ export function buildServer({
   app.decorate('printStatus',()=>log?.status())
   app.decorate('chatEval',chatEval)
   let reason:string|undefined
-  const game=createSession({gameId:entry.gameId,create:()=>entry.create(preset,value=>{reason=value},mix)})
+  let mode:'simulator'|'tikfinity'=initialMode
+  const game=createSession({gameId:entry.gameId,create:()=>entry.create(preset,value=>{reason=value},mix,mode)})
   if (autoStart) game.start()
   function dispatch(event:unknown,id:string){
     reason=undefined
@@ -96,7 +97,6 @@ export function buildServer({
     if(result==='accepted') broadcast()
     return result
   }
-  let mode:'simulator'|'tikfinity'=initialMode
   let connection:TikStatus='stopped'
   const bridge=createTikFinity({
     port:tikPort,

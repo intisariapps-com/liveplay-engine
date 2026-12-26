@@ -33,7 +33,7 @@ type Restaurant = {
   servedTotal?: number
 }
 
-export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void, mix:Mix=defaultMix):GamePlugin<Restaurant> & {
+export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void, mix:Mix=defaultMix, sourceMode:'simulator'|'tikfinity'='simulator'):GamePlugin<Restaurant> & {
   hostAction(action:'cook'|'clean'):boolean
 } {
   let activePreset={...preset}
@@ -364,7 +364,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       chef:chef.snapshot(),
       activity:{kind:customers.some(p=>!p.npc)?'serving':'idle',startedAtMs,durationMs:null},
       quality:activePreset.quality,
-      giftMenu:giftMenu(activePreset.giftId),
+      giftMenu:giftMenu(activePreset.giftId,sourceMode),
       ambience:{...mix,scene:weatherOverride && mix.mode==='auto' ? weatherOverride.scene : sceneAt(clock,mix.mode)},
       tables:tables.map(({bowls,spilled})=>({bowls,spilled})),
       customers:customers.map(({remaining,eatMs,warned,emoteMs,...rest})=>rest),

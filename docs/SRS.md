@@ -1,5 +1,9 @@
-# LivePlay • SRS dan blueprint v0.9.0-beta.7.1
+# LivePlay • SRS dan blueprint v0.9.0-beta.7.2
 Bagian I mendeskripsikan kontrak implementasi terintegrasi; Bagian II menyimpan target mendatang. Status aktif tidak berarti UAT lulus. Lihat [STATUS.md](STATUS.md) untuk bukti pengujian aktual.
+
+### Revisi katalog Beta 7.2 (P09)
+
+`games/warung-bakso/gifts.ts` adalah satu sumber 13 konsep gift V3 untuk simulator dan resolver. Pencocokan ID/alias persis setelah normalisasi spasi dan huruf; ID yang dikenal mendahului nama yang bertentangan. Alias kategori lama dan Doughnut tetap diterima; gift tidak dikenal memakai `rain`/Hujan bakso. Konsep V3 yang belum mempunyai koreografi khusus sementara memakai salah satu empat efek aktual; label konsep tersebut belum masuk menu overlay. Snapshot `state.giftMenu?` tetap bentuk v1. Pada mode simulator menu menunjukkan tiga efek aktual atau filter preset; pada mode TikFinity menu hanya `Gift LIVE → Hujan bakso` sebagai penjelasan fallback, tanpa nama/ID/harga akun yang belum diverifikasi. Mode diberikan ke plugin game melalui argumen `create(..., mode?)`; plugin lain boleh mengabaikannya. Katalog LIVE dan harga belum lulus verifikasi.
 
 ### Revisi UI Beta 7.1 (P04–P05, P07, P09 sebagian)
 

@@ -1,12 +1,6 @@
 export type Action = 'COMMENT' | 'LIKE' | 'FOLLOW' | 'GIFT' | 'JOIN' | 'SHARE'
-export type GiftPreset = 'rose' | 'coffee' | 'galaxy' | 'doughnut'
-
-const GIFTS: Record<GiftPreset, {giftId: string; giftName: string}> = {
-  rose: {giftId: '5655', giftName: 'Rose'},
-  coffee: {giftId: 'coffee', giftName: 'Coffee'},
-  galaxy: {giftId: '5269', giftName: 'Galaxy'},
-  doughnut: {giftId: 'doughnut', giftName: 'Doughnut'}
-}
+import {simulatorGift, type SimulatorGiftKey} from '../../games/warung-bakso/gifts.ts'
+export type GiftPreset = SimulatorGiftKey
 
 export const VIEWER_NAMES = [
   'RakaPratama', 'SitiAulia', 'DimasKurnia', 'NabilaPutri', 'FajarSidik', 'CitraLestari',
@@ -79,7 +73,7 @@ export function simulate(type: Action, name: string, message = 'bakso') {
 export function simulateGift(name: string, kind: GiftPreset, count = 1) {
   const id = crypto.randomUUID()
   const username = name.trim()
-  const g = GIFTS[kind]
+  const g = simulatorGift(kind)
   return {
     id,
     user: {id: username.toLowerCase(), username},
