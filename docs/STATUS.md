@@ -505,3 +505,10 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - Berkas utama: `apps/renderer/{camera.ts,index.ts}`, `tests/{camera-rig.test.ts,hud.test.ts}`, `docs/{STATUS.md,plans/warung-v3-sequential.md}`.
 - Bukti lokal Windows x64 Node 24: TDD RED (`tests/camera-rig.test.ts`) → GREEN (`2/2`), `npm run check`, `npm test` **195/195**, `npm run build`, dan `git diff --check` lulus di branch `refactor/kurangi-overcoding`.
 - Satu langkah berikutnya: **task V3-6 empat aksi cuaca** (Petir, Salju, Jari Hati, Donat Topan) memanfaatkan `weather.ts` dan reaksi koki, dengan pemulihan cuaca dan cleanup objek teruji.
+
+## 26 Desember 2026 · Task V3-6 empat aksi cuaca (P11)
+
+- Selesai: menambahkan modul visual kecil `apps/renderer/gift-weather.ts` (`weatherOverrideForGift`, `createGiftWeather`) untuk empat aksi cuaca (`lightning` kilat + override `petir`, `snow` 40 keping salju, `nightparty` 24 hati hangat + override `malam`, `tornado` 18 donat pusaran + override `angin`) dengan pemulihan otomatis ke cuaca sebelumnya setelah selesai dan pembersihan penuh pada `dispose()`. `apps/renderer/chef.ts` menambahkan pose reaksi koki berbeda untuk keempat cuaca saat `idle`; `apps/renderer/index.ts` mengintegrasikan override cuaca dan pembaruan partikel.
+- Berkas utama: `apps/renderer/{gift-weather.ts,chef.ts,index.ts}`, `tests/gift-weather.test.ts`, `docs/{STATUS.md,plans/warung-v3-sequential.md}`.
+- Bukti lokal Windows x64 Node 24: TDD RED (`tests/gift-weather.test.ts`) → GREEN (`3/3`), `npm run check`, `npm test` **198/198**, `npm run build`, dan `git diff --check` lulus di branch `refactor/kurangi-overcoding`.
+- Satu langkah berikutnya: **task V3-7 empat aksi komedi** (Cabai Mercon, Bakso Jumbo, Anti-Gravitasi, Corgi Pencuri) tanpa mengubah posisi/fase pelanggan serta cleanup penuh.

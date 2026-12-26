@@ -59,7 +59,8 @@ export function chefStation(){
     leadMs: number,
     time: number,
     service: CounterServicePhase = null,
-    giftKind: ChefGiftKind = null
+    giftKind: ChefGiftKind = null,
+    giftKey: string | null = null
   ){
     const phase=action?.phase??'idle'
     const p=action && action.durationMs>0 ? T.MathUtils.clamp((action.elapsedMs+leadMs)/action.durationMs,0,1) : 0
@@ -154,6 +155,34 @@ export function chefStation(){
       ladle.scale.y=direction.length()/.91
       ladle.quaternion.setFromUnitVectors(up,direction.normalize())
       bowl.position.set(0.18,1.32,-1.86)
+    }else if(phase==='idle' && giftKey==='lightning'){
+      x=-0.72
+      rise+=0.18
+      lean=-0.16
+      yaw=0.4*Math.sin(time*14)
+      reach=0.9
+      target.set(-0.62,2.15,-2.25)
+    }else if(phase==='idle' && giftKey==='snow'){
+      x=-0.56+0.09*Math.sin(time*22)
+      rise+=0.03
+      lean=0.14
+      yaw=0.18*Math.sin(time*18)
+      reach=0.6
+      target.set(-0.45,1.62,-2.12)
+    }else if(phase==='idle' && giftKey==='nightparty'){
+      x=-0.28
+      rise+=0.09
+      lean=0.1
+      yaw=0.25*Math.sin(time*3.2)
+      reach=0.86
+      target.set(0.05,1.98,-1.92)
+    }else if(phase==='idle' && giftKey==='tornado'){
+      x=-0.42+0.12*Math.sin(time*10)
+      rise+=0.02
+      lean=0.24
+      yaw=-0.22+0.25*Math.sin(time*8)
+      reach=0.82
+      target.set(-0.32,2.05,-2.15)
     }else if(phase==='idle' && giftKind==='flower'){
       x=-0.18
       rise+=0.08
