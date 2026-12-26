@@ -27,9 +27,10 @@ export type State = {
 export type Snapshot = SessionSnapshot<State> & {
   ttsClip?: {id:string,url:string,role:'chef'|'customer'}
 }
-type Cursor = Pick<Snapshot,'sessionId'|'seq'>
+type Cursor = Pick<Snapshot,'sessionId'|'seq'|'ttsClip'>
 export function acceptSnapshot(last:Cursor|undefined, next:Cursor) {
-  return !last || last.sessionId !== next.sessionId || next.seq > last.seq
+  return !last || last.sessionId !== next.sessionId || next.seq > last.seq ||
+    (next.seq === last.seq && Boolean(next.ttsClip) && next.ttsClip?.id !== last.ttsClip?.id)
 }
 
 // Only one connection is active. WebSocket preserves order across a session reset.

@@ -407,3 +407,14 @@ test('S06 mode neural-edge memutar ttsClip MP3 berurutan, hormat previewMuted/je
   assert.deepEqual(duckEvents, [true, false, true, false])
   tts.dispose()
 })
+
+test('S06 acceptSnapshot menerima ttsClip baru pada seq sama dan tetap menolak duplikat/seq lama', async () => {
+  const {acceptSnapshot} = await import('../packages/client/index.ts')
+  const base = {sessionId: 's1', seq: 3}
+  assert.equal(acceptSnapshot(base, {sessionId: 's1', seq: 3}), false)
+  assert.equal(acceptSnapshot(base, {sessionId: 's1', seq: 2, ttsClip: {id: 'c1', url: '/tts/c1.mp3', role: 'chef'}}), false)
+  assert.equal(acceptSnapshot(base, {sessionId: 's1', seq: 3, ttsClip: {id: 'c1', url: '/tts/c1.mp3', role: 'chef'}}), true)
+  const withClip = {sessionId: 's1', seq: 3, ttsClip: {id: 'c1', url: '/tts/c1.mp3', role: 'chef' as const}}
+  assert.equal(acceptSnapshot(withClip, {sessionId: 's1', seq: 3, ttsClip: {id: 'c1', url: '/tts/c1.mp3', role: 'chef'}}), false)
+  assert.equal(acceptSnapshot(withClip, {sessionId: 's1', seq: 3, ttsClip: {id: 'c2', url: '/tts/c2.mp3', role: 'customer'}}), true)
+})
