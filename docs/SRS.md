@@ -109,10 +109,16 @@ Browser `/game` menyelaraskan pencahayaan 3D, warna langit, lampu warung otomati
 - `autoCleanSec` menghitung waktu simulasi hanya ketika koki idle untuk meja tumpah pertama, lalu memulai `clean`. Mangkuk dihapus setelah fase bersih 4 detik, dilanjut fase selesai 2 detik. Satu meja tumpah menahan seluruh penempatan kursi baru; pelanggan yang sudah duduk tetap makan. `maxBowls:0` mengosongkan seluruh mangkuk/tumpahan.
 - **Zona aman 9:16 TikTok LIVE ([UI-UX.md](UI-UX.md))**: papan 3D warung di `10%–19%`, `#score` di `top: 3.5%`, `#call` di `bottom: 19%`, `.table-alert` di `top: 34%`, `.label`/`.label.npc` mengikuti karakter, `#enable-sound` di `bottom: 2%`.
 
-## Dukungan Cloudflare Tunnel (`--tunnel`)
+## Dukungan Cloudflare Tunnel (`--tunnel`), Auto-Open App & Sinkronisasi Dashboard
 Opsi `--tunnel` (`npm run start:tunnel` atau perintah `tunnel`) menjalankan `cloudflared`. Melalui header `x-forwarded-proto: https`, server hanya mengizinkan path baca-saja `/game`, `/game.js`, `/game.css`, `/warung.mp3`, `/angin.mp3`, `/hujan.mp3`, `/tts/:id.mp3`, `/ws`, serta `POST /api/display` (origin HTTPS sama); `/dashboard` dan seluruh API kontrol tetap `403 Forbidden`. Untuk URL permanen gunakan Named Tunnel (`CLOUDFLARED_TOKEN` & `LIVEPLAY_TUNNEL_URL`); untuk pengembangan tanpa mengganti URL LIVE Studio, jalankan `cloudflared` di proses terpisah dari `cli.ts` (`node --watch` hanya untuk dev, bukan LIVE nyata).
 
 `cloudflared` adalah prasyarat eksternal, tidak dibundel dalam paket. CLI mencari `CLOUDFLARED_PATH`, lalu `%LOCALAPPDATA%/cloudflared/cloudflared.exe`, lalu PATH. `Ctrl+C` menghentikan proses tunnel yang dibuat CLI. Belum ada supervisor/restart otomatis tunnel. Pembatasan proxy berlaku berdasarkan header dan host, bukan hanya ketika flag `--tunnel` digunakan; konfigurasi Named Tunnel harus mempertahankan host publik agar API kontrol tetap ditolak.
+
+- **Auto-Open Dashboard (`--open` / `--no-open`)**: `npm run start:tunnel` menyertakan `open` (dapat dimatikan dengan `--no-open` / `no-open`). Pada TTY interaktif di Windows, `openDashboardApp` membuka `http://127.0.0.1:<port>/dashboard#token=...` dalam mode jendela aplikasi mandiri (`msedge.exe` / `chrome.exe` dengan `--app=`) agar `#token=` tidak tampil di *address bar*, dengan *fallback* ke browser default OS (`openInBrowser`).
+- **Sinkronisasi Tunnel ke Dashboard (`POST /api/operator` & `POST /api/tunnel`)**:
+  - `POST /api/operator` menyertakan `tunnel?: { status: 'off'|'connecting'|'ready'|'error', url?: string, error?: string }`.
+  - `POST /api/tunnel` (butuh `Bearer <token>` & host loopback, body `{ action: 'start'|'stop' }`) memungkinkan operator menyalakan/mematikan tunnel langsung dari tab **`Sumber & pengaturan`**.
+- **Tata Letak Tab Dashboard**: Tab **`Utama`** fokus pada **Interaksi penonton** (mode `simulator`) / ringkasan koneksi TikFinity & tautan siaran (mode `tikfinity`) serta **Pelanggan aktif & Skor tertinggi**; kartu `Kendali koki` dan `Monitor tampilan` (OBS) tidak lagi dirender di tab **`Utama`** (pelaporan `/api/display` tetap berjalan untuk anti-gema TTS dan ditampilkan ringkas pada header & kartu **`Tautan Siaran (LIVE Studio) & Tunnel`** di tab **`Sumber & pengaturan`**). Tombol salin pada panel pratinjau kanan memprioritaskan URL Tunnel bila `tunnel.status === 'ready'`.
 
 ---
 
