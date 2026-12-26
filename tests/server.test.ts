@@ -124,3 +124,102 @@ test('operator mengatur suara tanpa memulai ulang pesanan', {timeout:8000}, asyn
     }
   } finally {a.close()}
 })
+
+test('multi-game registry, autoStart CLI, controlSession, /game/:gameId, dan isolasi SQLite per-gameId', {timeout:6000}, async t => {
+  const {mkdtempSync, rmSync} = await import('node:fs')
+  const {tmpdir} = await import('node:os')
+  const {join} = await import('node:path')
+  const {createGameRegistry, getGame} = await import('../games/registry.ts')
+
+  const tempDir = mkdtempSync(join(tmpdir(), 'liveplay-multigame-'))
+  const dbPath = join(tempDir, 'multi.db')
+
+  const customRegistry = createGameRegistry([
+    getGame('warung-bakso')!,
+    {
+      gameId: 'kafe-kopi',
+      title: 'Kafe Kopi Nusantara',
+      defaultPreset: {limit: 7},
+      isPreset: (v): v is {limit: number} =>
+        Boolean(v && typeof v === 'object' && typeof (v as {limit?: unknown}).limit === 'number'),
+      isLiveRules: () => false,
+      create: preset => ({
+        onEvent: () => 'accepted',
+        snapshot: () => ({cupLimit: (preset as {limit: number}).limit})
+      })
+    }
+  ])
+
+  const app1 = buildServer({clock: false, token: 'tok1', database: dbPath, autoStart: true, registry: customRegistry})
+  const app2 = buildServer({clock: false, token: 'tok2', database: dbPath, gameId: 'kafe-kopi', registry: customRegistry})
+  let ws1: WebSocket | undefined
+  try {
+    // 1. Server untuk warung-bakso dengan autoStart=true langsung berjalan ('running')
+    const url1 = await app1.listen({host: '127.0.0.1', port: 0})
+
+    const opRes1 = await fetch(url1 + '/api/operator', {
+      method: 'POST',
+      body: '{}',
+      headers: {authorization: 'Bearer tok1', origin: url1, 'content-type': 'application/json'}
+    })
+    assert.equal(opRes1.status, 200)
+    const op1 = (await opRes1.json()) as {gameId: string; gameTitle: string; games: {gameId: string; title: string}[]}
+    assert.equal(op1.gameId, 'warung-bakso')
+    assert.equal(op1.gameTitle, 'Warung Bakso Nusantara')
+    assert.equal(op1.games.length, 2)
+
+    // Cek status autoStart via WebSocket & dekorator controlSession terminal
+    ws1 = new WebSocket(url1.replace('http:', 'ws:') + '/ws')
+    const firstSnap = await new Promise<SessionSnapshot<unknown>>(resolve => {
+      ws1!.onmessage = m => resolve(JSON.parse(m.data))
+    })
+    assert.equal(firstSnap.gameId, 'warung-bakso')
+    assert.equal(firstSnap.status, 'running')
+
+    const control = app1.getDecorator<(action: 'start' | 'pause' | 'resume' | 'reset') => boolean>('controlSession')
+    const pausedSnapPromise = new Promise<SessionSnapshot<unknown>>(resolve => {
+      ws1!.onmessage = m => resolve(JSON.parse(m.data))
+    })
+    assert.equal(control('pause'), true)
+    assert.equal((await pausedSnapPromise).status, 'paused')
+    ws1.close()
+    ws1 = undefined
+
+    // Alias route /game/:gameId mengizinkan game aktif dan menolak gameId tidak cocok/asing (404)
+    const badOverlay = await fetch(url1 + '/game/game-asing')
+    assert.equal(badOverlay.status, 404)
+
+    // 2. Server kedua pada DB yang sama memakai gameId='kafe-kopi' tidak menimpa preset warung-bakso
+    const url2 = await app2.listen({host: '127.0.0.1', port: 0})
+
+    const saveKafe = await fetch(url2 + '/api/config', {
+      method: 'POST',
+      body: JSON.stringify({mode: 'simulator', preset: {limit: 19}}),
+      headers: {authorization: 'Bearer tok2', origin: url2, 'content-type': 'application/json'}
+    })
+    assert.equal(saveKafe.status, 200)
+
+    const opRes2 = await fetch(url2 + '/api/operator', {
+      method: 'POST',
+      body: '{}',
+      headers: {authorization: 'Bearer tok2', origin: url2, 'content-type': 'application/json'}
+    })
+    const op2 = (await opRes2.json()) as {gameId: string; preset: {limit: number}}
+    assert.equal(op2.gameId, 'kafe-kopi')
+    assert.equal(op2.preset.limit, 19)
+
+    // Preset warung-bakso di app1 tetap utuh (limit default 30, tidak tertimpa {limit: 19})
+    const opRes1After = await fetch(url1 + '/api/operator', {
+      method: 'POST',
+      body: '{}',
+      headers: {authorization: 'Bearer tok1', origin: url1, 'content-type': 'application/json'}
+    })
+    const op1After = (await opRes1After.json()) as {preset: {limit: number}}
+    assert.equal(op1After.preset.limit, 30)
+  } finally {
+    ws1?.close()
+    await app2.close()
+    await app1.close()
+    rmSync(tempDir, {recursive: true, force: true})
+  }
+})

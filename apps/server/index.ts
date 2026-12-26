@@ -1,16 +1,15 @@
 import {displayRegistry} from './displays.ts'
 import {isDisplayReport} from '../../packages/game-sdk/index.ts'
-import {validMix,defaultMix,scenes} from '../../games/warung-bakso/ambience.ts'
+import {validMix,defaultMix,scenes,type Mix,type Scene} from '../../games/warung-bakso/ambience.ts'
 import {monitor} from './monitor.ts'
 import {createTikFinity,type TikStatus} from '../../packages/connectors/tikfinity/index.ts'
-import {isPreset,isLiveRules,defaults,type LiveRules} from '../../games/warung-bakso/preset.ts'
+import {DEFAULT_GAME_ID, defaultRegistry, type GameRegistry} from '../../games/registry.ts'
 import {DatabaseSync} from 'node:sqlite'
 import Fastify from 'fastify'
 import websocket from '@fastify/websocket'
 import staticFiles from '@fastify/static'
 import {fileURLToPath} from 'node:url'
 import {createSession} from '../../packages/core/index.ts'
-import {restaurant} from '../../games/warung-bakso/play.ts'
 
 interface ServerOptions {
   report?:(line:string)=>void
@@ -19,24 +18,44 @@ interface ServerOptions {
   token: string
   clock?: boolean
   requestsPerSecond?: number
+  gameId?: string
+  initialMode?: 'simulator'|'tikfinity'
+  autoStart?: boolean
+  registry?: GameRegistry
 }
 
-export function buildServer({report,database=':memory:',tikPort,token, clock = true, requestsPerSecond = 100}: ServerOptions) {
+export function buildServer({
+  report,
+  database=':memory:',
+  tikPort,
+  token,
+  clock = true,
+  requestsPerSecond = 100,
+  gameId = DEFAULT_GAME_ID,
+  initialMode = 'simulator',
+  autoStart = false,
+  registry = defaultRegistry
+}: ServerOptions) {
   if (!token.trim()) throw new Error('Operator token required')
+  const entry = registry.getGame(gameId)
+  if (!entry) throw new Error('Unknown gameId: ' + gameId)
+  const presetKey = entry.gameId + '/v1'
+  const audioKey = entry.gameId + '/audio-v1'
   const app = Fastify({bodyLimit:8192})
   // Store only operator configuration. Viewer identifiers stay in memory.
   const db=new DatabaseSync(database)
   db.exec('CREATE TABLE IF NOT EXISTS presets(game TEXT PRIMARY KEY, config TEXT NOT NULL)')
-  const row=db.prepare('SELECT config FROM presets WHERE game=?').get('warung-bakso/v1')
-  const config:unknown=row ? JSON.parse(String(row.config)) : defaults
-  let preset=isPreset(config)?config:defaults
-  const stored=db.prepare('SELECT config FROM presets WHERE game=?').get('warung-bakso/audio-v1')
+  const row=db.prepare('SELECT config FROM presets WHERE game=?').get(presetKey)
+  const config:unknown=row ? JSON.parse(String(row.config)) : entry.defaultPreset
+  let preset=entry.isPreset(config)?config:entry.defaultPreset
+  const stored=db.prepare('SELECT config FROM presets WHERE game=?').get(audioKey)
   const audio:unknown=stored?JSON.parse(String(stored.config)):defaultMix
   let mix=validMix(audio)?audio:defaultMix
   const log=report ? monitor(report) : undefined
   app.decorate('printStatus',()=>log?.status())
   let reason:string|undefined
-  const game=createSession({gameId:'warung-bakso',create:()=>restaurant(preset,value=>{reason=value},mix)})
+  const game=createSession({gameId:entry.gameId,create:()=>entry.create(preset,value=>{reason=value},mix)})
+  if (autoStart) game.start()
   function dispatch(event:unknown,id:string){
     reason=undefined
     const result=game.dispatch(event,id)
@@ -45,7 +64,7 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
     if(result==='accepted') broadcast()
     return result
   }
-  let mode:'simulator'|'tikfinity'='simulator'
+  let mode:'simulator'|'tikfinity'=initialMode
   let connection:TikStatus='stopped'
   const bridge=createTikFinity({
     port:tikPort,
@@ -63,7 +82,7 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
   let nextAccessHint=0
   let accessReported=false
 
-  const overlayPaths=new Set(['/game','/game.js','/game.css','/warung.mp3','/angin.mp3','/hujan.mp3','/ws'])
+  const overlayPaths=new Set(['/game','/game/'+entry.gameId,'/game.js','/game.css','/warung.mp3','/angin.mp3','/hujan.mp3','/ws'])
   app.addHook('onRequest',async (req, reply) => {
     const {origin, host, authorization} = req.headers
     const port = req.raw.socket.localPort
@@ -119,27 +138,20 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
   }
   app.post('/api/ambience',async (req,reply)=>{
     if(!validMix(req.body)) return reply.code(400).send({result:'invalid'})
-    db.prepare('INSERT OR REPLACE INTO presets VALUES(?,?)').run('warung-bakso/audio-v1',JSON.stringify(req.body))
+    db.prepare('INSERT OR REPLACE INTO presets VALUES(?,?)').run(audioKey,JSON.stringify(req.body))
     mix=req.body
     game.configure(mix)
     broadcast()
     return {result:'accepted'}
   })
   app.post<{Body:unknown}>('/api/live',async(req,reply)=>{
-    if(!isLiveRules(req.body)) return reply.code(400).send({result:'invalid'})
+    if(!entry.isLiveRules(req.body)) return reply.code(400).send({result:'invalid'})
     if(game.snapshot().status==='destroyed') return reply.code(409).send({result:'busy'})
-    const rules=req.body as LiveRules
-    preset={
-      ...preset,
-      cooldown:rules.cooldown,
-      ...(rules.npc!==undefined?{npc:rules.npc}:{}),
-      ...(rules.npcCount!==undefined?{npcCount:rules.npcCount}:rules.npc!==undefined?{npcCount:rules.npc?1:0}:{}),
-      ...(rules.maxBowls!==undefined?{maxBowls:rules.maxBowls}:{}),
-      ...(rules.autoCleanSec!==undefined?{autoCleanSec:rules.autoCleanSec}:{}),
-      ...(rules.tts!==undefined?{tts:rules.tts}:{})
+    if(entry.mergeLiveRules){
+      preset=entry.mergeLiveRules(preset,req.body)
+      db.prepare('INSERT OR REPLACE INTO presets VALUES(?,?)').run(presetKey,JSON.stringify(preset))
     }
-    db.prepare('INSERT OR REPLACE INTO presets VALUES(?,?)').run('warung-bakso/v1',JSON.stringify(preset))
-    game.configure(rules)
+    game.configure(req.body)
     broadcast()
     return {result:'accepted'}
   })
@@ -151,6 +163,10 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
       app.get('/'+page+ext,async (req,reply)=>reply.sendFile(page+ext))
     }
   }
+  app.get<{Params:{gameId:string}}>('/game/:gameId',async (req,reply)=>{
+    if(req.params.gameId!==entry.gameId) return reply.code(404).send({result:'not_found'})
+    return reply.sendFile('game.html')
+  })
 
   app.register(websocket,{options:{maxPayload:1024}})
   app.register(async routes=>{
@@ -165,14 +181,15 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
   let lastSound=''
   function broadcast() {
     const snapshot = game.snapshot()
-    const sound=snapshot.state?.ambience
+    const state = snapshot.state as {ambience?:Mix & {scene:Scene}; customers?:Parameters<NonNullable<typeof log>['activity']>[0]} | null
+    const sound=state?.ambience
     if(sound && report){
       const text=snapshot.status==='running' && sound.mode!=='off' && sound.volume>0
         ? sound.scene+' | volume '+sound.volume+'% | mode '+sound.mode : 'senyap'
       if(lastSound!==text) report('[Suasana] '+text)
       lastSound=text
     }
-    log?.activity(snapshot.state?.customers??[])
+    log?.activity(state?.customers??[])
     const data = JSON.stringify(snapshot)
     for (const client of app.websocketServer.clients) {
       if (client.bufferedAmount > 1024*1024) client.terminate()
@@ -200,14 +217,24 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
   app.post('/api/operator',async ()=>{
     if(!accessReported) report?.('[Operator] Akses dashboard aktif')
     accessReported=true
-    return {result:'accepted',mode,connection,preset,sessionId:game.snapshot().sessionId,displays:displays.read(performance.now())}
+    return {
+      result:'accepted',
+      gameId:entry.gameId,
+      gameTitle:entry.title,
+      games:registry.listGames(),
+      mode,
+      connection,
+      preset,
+      sessionId:game.snapshot().sessionId,
+      displays:displays.read(performance.now())
+    }
   })
   app.post<{Body:{mode?:string,preset?:unknown}}>('/api/config',async(req,reply)=>{
     const next=req.body
-    if(!next || !isPreset(next.preset) || (next.mode!=='simulator' && next.mode!=='tikfinity'))
+    if(!next || !entry.isPreset(next.preset) || (next.mode!=='simulator' && next.mode!=='tikfinity'))
       return reply.code(400).send({result:'invalid'})
     if(game.snapshot().status!=='ready') return reply.code(409).send({result:'busy'})
-    db.prepare('INSERT OR REPLACE INTO presets VALUES(?,?)').run('warung-bakso/v1',JSON.stringify(next.preset))
+    db.prepare('INSERT OR REPLACE INTO presets VALUES(?,?)').run(presetKey,JSON.stringify(next.preset))
     bridge.stop()
     preset=next.preset
     mode=next.mode
@@ -220,15 +247,21 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
     return {result:'accepted'}
   })
 
+  function controlSession(action:'start'|'pause'|'resume'|'reset'):boolean {
+    if (!game[action]()) return false
+    if(action==='reset') displays.clear()
+    log?.session(game.snapshot().status)
+    if (action==='reset' && mode==='tikfinity') { bridge.stop(); bridge.start() }
+    broadcast()
+    return true
+  }
+  app.decorate('controlSession',controlSession)
+
   for (const action of ['start','pause','resume','reset'] as const) {
     app.post('/api/session/'+action,async (req,reply)=>{
       if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)
           || Object.keys(req.body).length) return reply.code(400).send({result:'invalid'})
-      if (!game[action]()) return reply.code(409).send({result:game.snapshot().status})
-      if(action==='reset') displays.clear()
-      log?.session(game.snapshot().status)
-      if (action==='reset' && mode==='tikfinity') { bridge.stop(); bridge.start() }
-      broadcast()
+      if (!controlSession(action)) return reply.code(409).send({result:game.snapshot().status})
       return {result:'accepted'}
     })
   }
@@ -245,9 +278,10 @@ export function buildServer({report,database=':memory:',tikPort,token, clock = t
   const timer = clock ? setInterval(()=>{ if(game.tick(100)) broadcast() },100).unref() : undefined
   let summary:ReturnType<typeof setInterval>|undefined
   app.addHook('onListen',async()=>{
+    if(mode==='tikfinity') bridge.start()
     if(!log) return
-    log.source(false)
-    log.session('ready')
+    log.source(mode==='tikfinity')
+    log.session(game.snapshot().status)
     summary=setInterval(log.summary,15000).unref()
   })
   app.addHook('onClose',async ()=>{ clearInterval(summary); clearInterval(timer); bridge.stop(); displays.clear(); game.destroy(); db.close() })

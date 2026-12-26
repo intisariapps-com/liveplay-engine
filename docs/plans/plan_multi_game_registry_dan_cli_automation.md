@@ -97,26 +97,26 @@ flowchart TD
 - [x] Commit otomatis pembaruan dokumen (`"docs(srs,agents): panduan multi-game registry, otomasi CLI dan rekaman evaluasi AI"`) serta push ke `origin/main`.
 
 ### Fase 2: TDD Pre-Flight (Penulisan Unit Test Gagal / *RED*)
-- [ ] Buat `tests/registry.test.ts` untuk memverifikasi `DEFAULT_GAME_ID`, `getGame('warung-bakso')`, `listGames()`, isolasi kunci SQLite `<gameId>/v1`, dan penolakan `gameId` asing.
-- [ ] Buat `tests/cli-args.test.ts` untuk menguji kombinasi argumen CLI (`--tunnel`, `startGame`, `open`, `copy`, `tikfinity`, `--game=warung-bakso`, nama `gameId` posisional, dan error argumen tidak valid).
-- [ ] Tambahkan tes di `tests/server.test.ts` & `tests/terminal.test.ts` untuk opsi `buildServer({ gameId, initialMode, autoStart })`, alias route `/game/warung-bakso`, field `{ gameId, gameTitle, games }` pada `/api/operator`, dekorator kontrol sesi CLI (`mulai`/`jeda`/`lanjut`/`reset`), serta cek `packaging/stage.ts` di `tests/packaging.test.ts`.
-- [ ] Jalankan unit test baru dan verifikasi kegagalan awal (*TDD RED*).
+- [x] Buat `tests/registry.test.ts` untuk memverifikasi `DEFAULT_GAME_ID`, `getGame('warung-bakso')`, `listGames()`, isolasi kunci SQLite `<gameId>/v1`, dan penolakan `gameId` asing.
+- [x] Buat `tests/cli-args.test.ts` untuk menguji kombinasi argumen CLI (`--tunnel`, `startGame`, `open`, `copy`, `tikfinity`, `--game=warung-bakso`, nama `gameId` posisional, dan error argumen tidak valid).
+- [x] Tambahkan tes di `tests/server.test.ts` & `tests/terminal.test.ts` untuk opsi `buildServer({ gameId, initialMode, autoStart })`, alias route `/game/warung-bakso`, field `{ gameId, gameTitle, games }` pada `/api/operator`, dekorator kontrol sesi CLI (`mulai`/`jeda`/`lanjut`/`reset`), serta cek `packaging/stage.ts` di `tests/packaging.test.ts`.
+- [x] Jalankan unit test baru dan verifikasi kegagalan awal (*TDD RED*).
 
 ### Fase 3: Implementasi Kode Runtime (*GREEN*)
-- [ ] Buat `games/registry.ts` dan daftarkan `'warung-bakso'` sebagai entri katalog pertama yang utuh.
-- [ ] Buat `apps/server/cli-args.ts` (parser argumen CLI + helper *safe open browser* & clipboard Windows opsional).
-- [ ] Perbarui `apps/server/index.ts` untuk memakai `games/registry.ts`, mendukung `gameId`, `initialMode`, `autoStart`, dekorator kontrol sesi terminal, serta route `/game/:gameId`.
-- [ ] Perbarui `apps/server/terminal.ts` dan `apps/server/cli.ts` untuk mengintegrasikan flag CLI serta perintah interaktif `mulai`, `jeda`, `lanjut`, `reset`.
-- [ ] Tambahkan `'games/registry.ts'` dan `'apps/server/cli-args.ts'` ke `packaging/stage.ts`.
-- [ ] Buat `scripts/record-eval.mjs` dan tambahkan script `"start:live"`, `"record:eval"` pada `package.json`.
+- [x] Buat `games/registry.ts` dan daftarkan `'warung-bakso'` sebagai entri katalog pertama yang utuh.
+- [x] Buat `apps/server/cli-args.ts` (parser argumen CLI + helper *safe open browser* & clipboard Windows opsional).
+- [x] Perbarui `apps/server/index.ts` untuk memakai `games/registry.ts`, mendukung `gameId`, `initialMode`, `autoStart`, dekorator kontrol sesi terminal, serta route `/game/:gameId`.
+- [x] Perbarui `apps/server/terminal.ts` dan `apps/server/cli.ts` untuk mengintegrasikan flag CLI serta perintah interaktif `mulai`, `jeda`, `lanjut`, `reset`.
+- [x] Tambahkan `'games/registry.ts'` dan `'apps/server/cli-args.ts'` ke `packaging/stage.ts`.
+- [x] Buat `scripts/record-eval.mjs` dan tambahkan script `"start:live"`, `"record:eval"` pada `package.json`.
 
 ### Fase 4: Validasi, Build, Smoke Test Paket & E2E
-- [ ] Jalankan `node --test tests/registry.test.ts tests/cli-args.test.ts tests/server.test.ts tests/terminal.test.ts tests/packaging.test.ts` hingga 100% lulus (*GREEN*).
-- [ ] Jalankan `corepack pnpm check`, `corepack pnpm test`, `corepack pnpm build`, `node scripts/check-sound.mjs`, dan `node scripts/browser.mjs`.
-- [ ] Uji jalankan `npm run record:eval` dan pastikan `recordings/warung-bakso/latest-eval.webm` terbentuk bersih tanpa mengotori `git status`.
-- [ ] Verifikasi seluruh berkas tetap jauh di bawah batas 1.000 baris.
+- [x] Jalankan `node --test tests/registry.test.ts tests/cli-args.test.ts tests/server.test.ts tests/terminal.test.ts tests/packaging.test.ts` hingga 100% lulus (*GREEN*).
+- [x] Jalankan `corepack pnpm check`, `corepack pnpm test`, `corepack pnpm build`, `node scripts/check-sound.mjs`, dan `node scripts/browser.mjs`.
+- [x] Uji jalankan `npm run record:eval` dan pastikan `recordings/warung-bakso/latest-eval.webm` terbentuk bersih tanpa mengotori `git status`.
+- [x] Verifikasi seluruh berkas tetap jauh di bawah batas 1.000 baris.
 
 ### Fase 5: Pembaruan Status, Commit Akhir & Push Terverifikasi
-- [ ] Perbarui `docs/STATUS.md` dan tandai checklist selesai pada `docs/plans/plan_multi_game_registry_dan_cli_automation.md`.
-- [ ] Tinjau `git diff --check` dan `git status -sb`.
-- [ ] Commit perubahan, push ke `origin/main` (dan sinkronkan `origin/antigravity`), serta verifikasi `git rev-parse HEAD` cocok dengan `git ls-remote origin refs/heads/main`.
+- [x] Perbarui `docs/STATUS.md` dan tandai checklist selesai pada `docs/plans/plan_multi_game_registry_dan_cli_automation.md`.
+- [x] Tinjau `git diff --check` dan `git status -sb`.
+- [x] Commit perubahan, push ke `origin/main` (dan sinkronkan `origin/antigravity`), serta verifikasi `git rev-parse HEAD` cocok dengan `git ls-remote origin refs/heads/main`.

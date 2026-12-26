@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {parseCliArgs} from '../apps/server/cli-args.ts'
+
+const KNOWN = ['warung-bakso', 'kafe-kopi']
+
+test('parseCliArgs mengembalikan bawaan aman (simulator, ready, tanpa tunnel) saat tanpa argumen', () => {
+  assert.deepEqual(parseCliArgs([], KNOWN), {
+    gameId: 'warung-bakso',
+    tunnel: false,
+    autoStart: false,
+    openDashboard: false,
+    copyTunnel: false,
+    mode: 'simulator',
+    errors: []
+  })
+})
+
+test('parseCliArgs mendukung kata kunci praktis npm run (startGame, open, copy, tikfinity, gameId)', () => {
+  assert.deepEqual(parseCliArgs(['--tunnel', 'startGame', 'open', 'copy'], KNOWN), {
+    gameId: 'warung-bakso',
+    tunnel: true,
+    autoStart: true,
+    openDashboard: true,
+    copyTunnel: true,
+    mode: 'simulator',
+    errors: []
+  })
+
+  assert.deepEqual(parseCliArgs(['kafe-kopi', 'tikfinity', 'startGame'], KNOWN), {
+    gameId: 'kafe-kopi',
+    tunnel: false,
+    autoStart: true,
+    openDashboard: false,
+    copyTunnel: false,
+    mode: 'tikfinity',
+    errors: []
+  })
+})
+
+test('parseCliArgs mendukung flag eksplisit (--game=, --autostart, --open, --copy, --mode=)', () => {
+  assert.deepEqual(
+    parseCliArgs(['--tunnel', '--game=kafe-kopi', '--autostart', '--open', '--copy', '--mode=tikfinity'], KNOWN),
+    {
+      gameId: 'kafe-kopi',
+      tunnel: true,
+      autoStart: true,
+      openDashboard: true,
+      copyTunnel: true,
+      mode: 'tikfinity',
+      errors: []
+    }
+  )
+})
+
+test('parseCliArgs melaporkan error jelas untuk gameId tidak terdaftar atau argumen asing', () => {
+  const badGame = parseCliArgs(['--game=balap-liar'], KNOWN)
+  assert.equal(badGame.errors.length, 1)
+  assert.match(badGame.errors[0], /balap-liar/)
+  assert.match(badGame.errors[0], /warung-bakso, kafe-kopi/)
+
+  const badArg = parseCliArgs(['--flag-aneh'], KNOWN)
+  assert.equal(badArg.errors.length, 1)
+  assert.match(badArg.errors[0], /flag-aneh/)
+})

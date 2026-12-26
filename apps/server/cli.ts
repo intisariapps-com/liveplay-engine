@@ -4,8 +4,16 @@ import {join} from 'node:path'
 import {homedir} from 'node:os'
 import {randomBytes} from 'node:crypto'
 import {buildServer} from './index.ts'
+import {copyToClipboard, openInBrowser, parseCliArgs} from './cli-args.ts'
 import {terminal} from './terminal.ts'
 import {startTunnel, type TunnelHandle} from './tunnel.ts'
+import {listGames} from '../../games/registry.ts'
+
+const cli = parseCliArgs(process.argv.slice(2), listGames().map(g => g.gameId))
+if (cli.errors.length > 0) {
+  for (const err of cli.errors) console.error('[CLI] ' + err)
+  process.exit(1)
+}
 
 // 240 random bits, with the full URL fitting in 78 columns.
 const token = randomBytes(30).toString('base64url')
@@ -29,7 +37,15 @@ function report(line:string){
   if(interactive && !closing) input.prompt(true)
 }
 
-const app=buildServer({report,token,database:join(dir,'settings.db')})
+const app=buildServer({
+  report,
+  token,
+  database:join(dir,'settings.db'),
+  gameId:cli.gameId,
+  initialMode:cli.mode,
+  autoStart:cli.autoStart
+})
+const control=app.getDecorator<(action:'start'|'pause'|'resume'|'reset')=>boolean>('controlSession')
 const origin=await app.listen({host:'127.0.0.1',port:3210})
 const port=Number(new URL(origin).port)
 const ui=terminal(origin,token,interactive)
@@ -44,17 +60,45 @@ function toggleTunnel(forceStart=false){
   }
   report('[Tunnel] Menyambungkan Cloudflare Tunnel...')
   activeTunnel=startTunnel(port,{
-    onUrl(gameUrl){ report('[Tunnel] LIVE Studio (Tambah tautan 1080x1920): '+gameUrl) },
+    onUrl(gameUrl){
+      report('[Tunnel] LIVE Studio (Tambah tautan 1080x1920): '+gameUrl)
+      if(cli.copyTunnel){
+        void copyToClipboard(gameUrl).then(ok=>{
+          if(ok) report('[Tunnel] URL /game disalin ke clipboard Windows')
+        })
+      }
+    },
     onError(msg){ report('[Tunnel] '+msg); activeTunnel=undefined }
   })
 }
 console.log(ui.start(version))
 for(const row of pending) console.log(row)
-if(process.argv.includes('--tunnel')) toggleTunnel(true)
+if(cli.autoStart) report('[Sesi] Otomatis dimulai ('+cli.gameId+')')
+if(cli.tunnel) toggleTunnel(true)
+if(cli.openDashboard && interactive){
+  if(openInBrowser(origin+'/dashboard#token='+token)){
+    report('[Operator] Membuka dashboard pribadi di browser default')
+  }
+}
 input=createInterface({input:process.stdin,output:process.stdout,terminal:interactive,prompt:'LivePlay > '})
 if(interactive) input.prompt()
 input.on('line',line=>{
   switch(line.trim().toLowerCase()){
+    case 'mulai':
+    case 'start':
+      report(control('start')?'[Sesi] Dimulai (running)':'[Sesi] Tidak bisa mulai dari status saat ini')
+      return
+    case 'jeda':
+    case 'pause':
+      report(control('pause')?'[Sesi] Dijeda (paused)':'[Sesi] Sesi tidak sedang berjalan')
+      return
+    case 'lanjut':
+    case 'resume':
+      report(control('resume')?'[Sesi] Dilanjutkan (running)':'[Sesi] Sesi tidak sedang dijeda')
+      return
+    case 'reset':
+      report(control('reset')?'[Sesi] Direset ke awal (ready)':'[Sesi] Gagal mereset sesi')
+      return
     case 'status': app.getDecorator<()=>void>('printStatus')(); return
     case 'link': console.log(ui.link()); break
     case 'tunnel': toggleTunnel(); break

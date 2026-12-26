@@ -11,6 +11,8 @@
     "build": "node scripts/build.mjs",
     "start": "node apps/server/cli.ts",
     "start:tunnel": "node apps/server/cli.ts --tunnel",
+    "start:live": "node apps/server/cli.ts --tunnel startGame open copy",
+    "record:eval": "node scripts/record-eval.mjs",
     "e2e": "node scripts/browser.mjs"
   },
   "devDependencies": {

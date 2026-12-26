@@ -18,6 +18,8 @@ test('tautan pribadi berdiri sendiri, terpisah dari OBS dan bisa dipanggil lagi'
   assert.match(banner,/OBS.*\n.*\/game/)
   assert.ok(ui.link().split('\n').includes(link))
   assert.doesNotMatch(ui.help(),/token=/)
+  for(const cmd of ['mulai','jeda','lanjut','reset']) assert.match(ui.help(),new RegExp('\\b'+cmd+'\\b'))
+  assert.ok(ui.help().split('\n').every(row=>row.length<=80))
 })
 test('output yang diarahkan ke berkas tidak memuat tautan rahasia',()=>{
   const ui=terminal(origin,token,false)
