@@ -67,12 +67,13 @@ Status: **aktif terintegrasi di runtime (`S15.0–S15.7`, Gelombang 1–4)**; me
      - Saat ada pelanggan pada fase `ORDERING`: badge ambar **`Sedang diracik`** + `<varian bakso> buat <nama>`.
      - Saat pelanggan masuk `RECEIVING` hingga `1,8 detik` berikutnya: badge hijau **`Baru matang ✓`** + `<varian bakso> buat <nama>`.
      - Saat tidak ada transaksi loket selama `> 2 detik`, pil memudar halus (`opacity: 0`) agar panggung tetap bersih.
-2. **Balon Bicara Lokal Koki (*Stage Speech Bubble*)**:
-   - Balon putih kecil berekor mengarah ke koki di sisi kanan/kiri bawah kanopi selama `3,0 detik` dengan prioritas:
-     1. Sajian matang: *"Bakso pedas buat `<nama>`, monggo!"*
-     2. Sambutan pelanggan langganan (`>= 3` porsi di `state.scores`): *"Siap `<nama>`, langganan balik lagi!"*
-     3. Ajakan santai saat warung sepi setiap `18 detik`: *"Bakso hangat, pedas atau jumbo, ketik di chat!"*
-   - Seluruh teks ditulis sebagai `textContent` DOM (anti-XSS), dipotong aman maksimal `22` karakter untuk nama, dan melewati filter kata terblokir yang sudah ada.
+2. **Balon Bicara Lokal Koki (*Stage Speech Bubble* & Sinkronisasi Suara)**:
+   - Balon putih kecil berekor mengarah ke koki di sisi kanan bawah kanopi (`top: 31.2%; right: 4.8%`) dengan prioritas:
+     1. Sajian matang (`RECEIVING`, ditahan visual selama `3,0 detik` simulasi agar selaras durasi ucap): *"Bakso pedas buat `<nama>`, monggo!"*
+     2. Sambutan pelanggan langganan (`>= 3` porsi di `state.scores`, ditahan visual `3,0 detik`): *"Siap `<nama>`, langganan balik lagi!"*
+     3. Ajakan santai saat warung sepi setiap siklus `18 detik` (slot detik `7..10`, `6` variasi kalimat hangat di `CHEF_CALLS`): *"Bakso hangat, pedas atau jumbo, monggo dipilih!"*
+   - Saat TTS aktif (`state.tts === true`), kemunculan balon baru diteruskan melalui `onChefSpeech` ke `tts.chefSay` tanpa mengganggu pengumuman utama.
+   - Seluruh teks ditulis sebagai `textContent` DOM (anti-XSS), dipotong aman maksimal `14` karakter untuk nama balon, dan melewati filter kata terblokir yang sudah ada.
 
 ### `S15.4` · Asisten Penonton dari Interaksi Tap-Tap Like
 1. **Mekanisme Slot Pembantu Samping Gerobak**:
@@ -102,10 +103,14 @@ Status: **aktif terintegrasi di runtime (`S15.0–S15.7`, Gelombang 1–4)**; me
    - Sintesis Web Audio berdurasi sangat pendek (`80–220 ms`) berlevel tenang yang menghormati volume suasana dan otomatis **hening total** ketika mode suara `off`, volume `0`, sesi `paused`, atau di dalam iframe pratinjau dashboard:
      - **Denting Saji (`Baru matang ✓`)**: nada lonceng lembut dua harmonik saat pelanggan menerima mangkuk di loket (`cooldown` minimal `2,5 detik` agar tidak berdenting rapat saat burst).
      - **Kecipak/Gelembung Kuah Halus**: derau terfilter sangat pelan saat koki meracik.
-2. **Dialog Dua Peran pada TTS (`Koki` & `Pelanggan`)**:
+2. **Dialog Dua Peran, Hirarki Prioritas `P1–P3` & *Real-Time Ducking* pada TTS (`Koki` & `Pelanggan`)**:
    - Saat opsi **Suara ucapan (TTS)** diaktifkan host:
-     - Peran **Koki** memakai variasi `pitch` standar-rendah ramah (`pitch: 0.95`, `rate: 1.03`) untuk sapaan pesanan siap, ucapan terima kasih S12, dan pengingat S08.
-     - Peran **Pelanggan** memakai variasi `pitch` sedikit lebih cerah (`pitch: 1.18`, `rate: 1.06`, atau suara `id-ID` kedua bila tersedia di browser) untuk sahutan singkat sesekali saat selesai makan (*"Enak banget baksonya, Pak!"*, *"Makasih Pak, mantap kuahnya!"*) dengan `cooldown` minimal `20 detik` dan hanya saat antrean `tts.ts` sedang kosong (prioritas terendah di bawah Gift/Follow/teguran).
+     - Peran **Koki** memakai variasi `pitch` standar-rendah ramah (`pitch: 0.96`, `rate: 1.05`) dengan 3 tingkat prioritas antrean:
+       - **`P1` (Utama)**: ucapan S12 (`thanks`), pengingat makan 8d (`reminder`), meja penuh (`spilled`), dan teguran cek meja bersih (`inspect`) selalu masuk antrean (`MAX_QUEUE = 2`).
+       - **`P2` (Balon Sajian `.chef-bubble`)**: sapaan sajian matang / pelanggan langganan masuk jika `queue` kosong dengan *cooldown* `4,5 detik`.
+       - **`P3` (Balon Ajakan Sepi `.chef-bubble`)**: 6 variasi ajakan hangat masuk hanya saat mesin suara benar-benar senggang (`!current && queue.length === 0`) dengan *cooldown* `14 detik`.
+     - Peran **Pelanggan** memakai variasi `pitch` sedikit lebih cerah (`pitch: 1.18`, `rate: 1.08`, atau suara `id-ID` kedua bila tersedia di browser) untuk sahutan singkat sesekali saat selesai makan (*"Enak banget baksonya, Pak!"*, *"Makasih Pak, kuah kaldunya mantap!"*) dengan *cooldown* minimal `20 detik` dan hanya saat antrean `tts.ts` sedang kosong.
+     - Teks huruf kapital penuh (`BAKSO`, `PEDAS`, `JUMBO`, `BERSIH`, `KELUAR`) dinormalisasi ke huruf kecil oleh `normalizeSpeechText` sebelum dikirim ke `SpeechSynthesisUtterance` agar tidak dieja per huruf, `synth.resume()` dipanggil bila `synth.paused` bernilai `true`, dan siklus mulai/selesai bicara memicu `sound.setDucking(true/false)` secara *real-time* agar musik/suasana otomatis merendah saat dialog berlangsung.
 
 ---
 
