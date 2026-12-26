@@ -37,10 +37,16 @@ test('S06 createTts menghormati pratinjau, toggle, jeda, deduplikasi, antrean no
     }
   }
 
-  // Iframe pratinjau tidak pernah bersuara
+  // Iframe pratinjau tidak pernah bersuara secara bawaan, tetapi bisa dibuka opt-in lewat setPreviewMuted(false)
   const previewTts = createTts(true, synth)
   previewTts.update(true, true, {kind: 'FOLLOW', username: 'Ayu'})
   assert.equal(utterances.length, 0)
+  previewTts.setPreviewMuted(false)
+  previewTts.update(true, true, {kind: 'FOLLOW', username: 'Ayu'})
+  assert.equal(utterances.length, 1)
+  previewTts.setPreviewMuted(true)
+  utterances.length = 0
+  cancelled = 0
 
   // Layar game aktif
   const gameTts = createTts(false, synth)

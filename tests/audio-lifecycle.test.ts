@@ -37,7 +37,7 @@ function setup(preview=false){
     cancelAnimationFrame(i:number){frames.delete(i)}
   })
   const sync=playback(stage as unknown as HTMLElement)
-  return {tracks,button,stage,stop:()=>sync(),
+  return {tracks,button,stage,sync,stop:()=>sync(),
     set:(scene:Scene,volume=30)=>sync({mode:scene,scene,volume}),
     async finish(){
       await new Promise(resolve=>setImmediate(resolve))
@@ -104,4 +104,24 @@ test('B3 pratinjau tidak membuat elemen audio',()=>{
   set('warung')
   assert.equal(tracks.length,0)
   assert.equal(stage.dataset.playing,'preview')
+})
+
+test('Suara pratinjau opt-in: setPreviewMuted(false) mengaktifkan audio dan setPreviewMuted(true) membisukan kembali',async()=>{
+  const {set,tracks,stage,sync,finish}=setup(true)
+  set('warung',40)
+  assert.equal(tracks.length,0)
+  assert.equal(stage.dataset.playing,'preview')
+
+  sync.setPreviewMuted(false)
+  assert.equal(tracks.length,1)
+  tracks[0].calls[0].resolve()
+  await finish()
+  assert.equal(stage.dataset.playing,'warung')
+  assert.equal(tracks[0].paused,false)
+  assert.equal(tracks[0].volume,calmVolume('warung',40))
+
+  sync.setPreviewMuted(true)
+  assert.equal(stage.dataset.playing,'preview')
+  assert.equal(tracks[0].paused,true)
+  assert.equal(tracks[0].volume,0)
 })

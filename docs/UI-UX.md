@@ -64,4 +64,6 @@ Setiap perubahan posisi HUD di `apps/renderer/style.css` atau kamera di `apps/re
 
 Pada panel **Pratinjau game** di `/dashboard`, bilah `.tools` menyediakan 4 kontrol `2 × 2`: `Salin URL`, `Buka game`, toggle `Suara` (*opt-in* lokal, mati bawaan), dan `Rekam (AI)` (maks 20 detik, *Region Capture* `CropTarget` tepat kotak `9:16` ke `recordings/<gameId>/latest-eval.webm` khusus mode `simulator`).
 
+Tombol rekam terkunci selama dialog izin disiapkan. Jika crop tidak didukung/gagal, tampilkan pesan dan hentikan capture; jangan merekam seluruh Dashboard. Pilih tab Dashboard dan bagikan audio untuk pengujian manual; TTS dalam hasil rekaman belum dijamin oleh tes headless. Panel simulator menyediakan Auto-ganti penonton (aktif bawaan) dan Acak sekarang; nonaktifkan Auto-ganti untuk menguji pelanggan berulang. Koordinasi suara hanya berlaku pada origin/profil browser yang sama, tidak lintas OBS/LIVE Studio.
+
 Panel menu/antrean/peringkat S13 belum ada pada daftar elemen aktual di atas. Tambahkan ke katalog ini setelah implementasi dan verifikasi koordinatnya.

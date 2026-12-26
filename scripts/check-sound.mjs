@@ -13,7 +13,8 @@ try {
     executablePath:existsSync(chromium.executablePath())?undefined:'/usr/bin/chromium',
     args:['--enable-unsafe-swiftshader','--autoplay-policy=user-gesture-required']
   })
-  const page=await browser.newPage({viewport:{width:300,height:540},deviceScaleFactor:0.6})
+  const context=await browser.newContext({viewport:{width:300,height:540},deviceScaleFactor:0.6})
+  const page=await context.newPage()
   page.setDefaultTimeout(25000)
   await page.addInitScript(()=>{
     window.playing=[]
@@ -61,7 +62,22 @@ try {
   await page.locator('[data-playing="off"]').waitFor({state:'attached'})
   await post('ambience',{mode:'auto',volume:30})
   await page.goto(base+'/dashboard#token='+token)
-  await page.frameLocator('iframe').locator('[data-playing="preview"]').waitFor({state:'attached'})
+  const previewFrame=page.frameLocator('iframe')
+  await previewFrame.locator('[data-playing="preview"]').waitFor({state:'attached'})
+  await page.getByRole('button',{name:'Suara: Mati',exact:true}).click()
+  await previewFrame.locator('[data-playing="warung"], #enable-sound:not([hidden])').first().waitFor()
+  if(await previewFrame.locator('#enable-sound').isVisible()) await previewFrame.locator('#enable-sound').click()
+  await previewFrame.locator('[data-playing="warung"]').waitFor({state:'attached'})
+  const other=await page.context().newPage()
+  await other.goto(base+'/game')
+  await other.waitForTimeout(1200)
+  await other.locator('[data-playing="off"]').waitFor({state:'attached',timeout:5000})
+  assert.equal(await other.locator('#enable-sound').isVisible(),false, 'late game must remain muted, not request autoplay')
+  await page.getByRole('button',{name:'Suara: Aktif',exact:true}).click()
+  await previewFrame.locator('[data-playing="preview"]').waitFor({state:'attached'})
+  await other.waitForTimeout(1200)
+  await other.locator('[data-playing="warung"], #enable-sound:not([hidden])').first().waitFor()
+  await other.close()
   assert.deepEqual(errors,[])
-  console.log('OK pause, resume, mute and silent preview')
+  console.log('OK pause, resume, mute, silent preview default and opt-in preview sound')
 } finally {await browser?.close();await server.close()}

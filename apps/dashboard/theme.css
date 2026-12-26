@@ -52,9 +52,19 @@ aside .row{padding:0 4px 14px}
 aside h2{font-size:16px}
 small{font-weight:700;color:#bcd5c6}
 iframe{width:100%;display:block;border:0;border-radius:12px;aspect-ratio:9/16;background:#092622}
-.tools{margin-top:14px;flex-wrap:wrap;gap:6px}
-.tools>*{padding:0 6px;flex:auto;background:#ffffff0d;border-color:#ffffff33;font-size:13px;height:38px;gap:5px}
+.tools{margin-top:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.tools>*{padding:0 8px;background:#ffffff0d;border-color:#ffffff33;font-size:12.5px;height:38px;gap:5px;white-space:nowrap}
 .tools a:hover,.tools button:enabled:hover{background:#ffffff22}
+.tools .tool-on{background:#15803d;border-color:#86efac;color:#fff}
+.tools .tool-on:enabled:hover{background:#166534}
+.tools .tool-rec{background:#b91c1c;border-color:#fca5a5;color:#fff}
+.tools .tool-rec:enabled:hover{background:#991b1b}
+.aside-note{margin:10px 2px 0;font-size:12px;line-height:1.45;color:#d9ebe2;word-break:break-word}
+.aside-note a{color:#fde047;text-decoration:underline;display:inline;height:auto;padding:0;border:0;background:none}
+.sim-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0 2px;padding:7px 10px;border-radius:10px;background:#f4f5ef;font-size:13px}
+.sim-toggle{display:flex;align-items:center;gap:7px;cursor:pointer;font-weight:600;color:var(--teal);margin:0}
+.sim-toggle input{width:16px;height:16px;margin:0;accent-color:var(--teal);cursor:pointer}
+.sim-roll{height:30px;padding:0 10px;font-size:12px;border-radius:8px}
 @media(max-width:950px){.quick{grid-template-columns:repeat(2,1fr)}.fields{grid-template-columns:1fr 1fr}.fields button{grid-column:span 2}.session button{min-width:0;padding:0 10px}}
 @media(max-width:800px){main{grid-template-columns:100%;width:min(560px,94%);padding:16px 0}.kicker{margin-top:0}h1{margin-bottom:14px}aside{width:min(390px,100%);justify-self:center;grid-row:2}.session,.panel,aside{padding:13px}.panel{margin-top:11px}.fields{margin:10px 0}.quick{padding-top:10px;gap:6px}.quick button{height:41px}.connection{font-size:11px}nav strong{font-size:20px}nav{height:56px}.session{gap:5px}.session span{font-size:13px}.session button{gap:4px;font-size:13px}.session svg{width:14px}}
 .settings.panel{padding:14px 20px}

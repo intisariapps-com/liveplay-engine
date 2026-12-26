@@ -223,3 +223,89 @@ test('multi-game registry, autoStart CLI, controlSession, /game/:gameId, dan iso
     rmSync(tempDir, {recursive: true, force: true})
   }
 })
+
+test('POST /api/recording menyimpan WebM evaluasi per-gameId hanya di loopback simulator dan menolak tunnel/LIVE', {timeout:6000}, async () => {
+  const {existsSync, mkdtempSync, readFileSync, rmSync} = await import('node:fs')
+  const {tmpdir} = await import('node:os')
+  const {join} = await import('node:path')
+
+  const recDir = mkdtempSync(join(tmpdir(), 'liveplay-rec-test-'))
+  const app = buildServer({clock: false, token: 'rec-secret', recordingsDir: recDir})
+  try {
+    const url = await app.listen({host: '127.0.0.1', port: 0})
+    const validWebm = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(64, 0x42)])
+
+    // 1. Tanpa token -> 401
+    const noAuth = await fetch(url + '/api/recording', {
+      method: 'POST',
+      headers: {origin: url, 'content-type': 'video/webm'},
+      body: validWebm
+    })
+    assert.equal(noAuth.status, 401)
+
+    // 2. Melalui header tunnel HTTPS -> 403
+    const viaTunnel = await fetch(url + '/api/recording', {
+      method: 'POST',
+      headers: {
+        authorization: 'Bearer rec-secret',
+        'x-forwarded-proto': 'https',
+        origin: url.replace('http:', 'https:'),
+        'content-type': 'video/webm'
+      },
+      body: validWebm
+    })
+    assert.equal(viaTunnel.status, 403)
+    const forwarded = await fetch(url + '/api/recording', {
+      method: 'POST', headers: {authorization:'Bearer rec-secret', origin:url,
+        'x-forwarded-proto':'https', 'content-type':'video/webm'}, body:validWebm
+    })
+    assert.equal(forwarded.status,403)
+
+    // 3. Payload bukan WebM -> 400
+    const badMagic = await fetch(url + '/api/recording', {
+      method: 'POST',
+      headers: {authorization: 'Bearer rec-secret', origin: url, 'content-type': 'video/webm'},
+      body: Buffer.from('not-a-valid-webm-binary-payload-at-all')
+    })
+    assert.equal(badMagic.status, 400)
+
+    // 4. WebM valid pada mode simulator -> 200 & tersimpan di recordings/warung-bakso/latest-eval.webm
+    const okRes = await fetch(url + '/api/recording', {
+      method: 'POST',
+      headers: {authorization: 'Bearer rec-secret', origin: url, 'content-type': 'video/webm'},
+      body: validWebm
+    })
+    assert.equal(okRes.status, 200)
+    const okJson = (await okRes.json()) as {result: string; path: string; bytes: number}
+    assert.equal(okJson.result, 'accepted')
+    assert.equal(okJson.path, 'recordings/warung-bakso/latest-eval.webm')
+    assert.equal(okJson.bytes, validWebm.length)
+    const savedFile = join(recDir, 'warung-bakso', 'latest-eval.webm')
+    assert.equal(existsSync(savedFile), true)
+    assert.equal(readFileSync(savedFile).equals(validWebm), true)
+
+    // 5. Saat mode diganti ke tikfinity -> ditolak 409 demi privasi penonton LIVE
+    const opRes = await fetch(url + '/api/operator', {
+      method: 'POST',
+      headers: {authorization: 'Bearer rec-secret', origin: url, 'content-type': 'application/json'},
+      body: '{}'
+    })
+    const {preset} = (await opRes.json()) as {preset: unknown}
+    const cfgRes = await fetch(url + '/api/config', {
+      method: 'POST',
+      headers: {authorization: 'Bearer rec-secret', origin: url, 'content-type': 'application/json'},
+      body: JSON.stringify({mode: 'tikfinity', preset})
+    })
+    assert.equal(cfgRes.status, 200)
+
+    const liveBlocked = await fetch(url + '/api/recording', {
+      method: 'POST',
+      headers: {authorization: 'Bearer rec-secret', origin: url, 'content-type': 'video/webm'},
+      body: validWebm
+    })
+    assert.equal(liveBlocked.status, 409)
+  } finally {
+    await app.close()
+    rmSync(recDir, {recursive: true, force: true})
+  }
+})

@@ -1,5 +1,13 @@
 # Rencana Kerja: Simulator Penonton Acak, Suara Pratinjau Anti-Gema & Perekam Evaluasi AI 9:16
 
+## Hasil audit penyelesaian · 26 Desember 2026
+
+Implementasi diselesaikan dari working tree `main` berbasis `ab59d1f` (14 berkas termodifikasi dan 2 modul baru belum terlacak); stash kosong. Screenshot checklist lama bukan bukti kelulusan, sehingga pemeriksaan dijalankan ulang. Kontrak sumber kini Beta 7; snapshot tetap v1. Instruksi AGENTS terbaru menggantikan rencana sinkronisasi `antigravity`: hanya `main` yang menjadi branch permanen.
+
+Perbaikan review: crop wajib berhasil sebelum merekam, cleanup saat constructor/start gagal, pembatalan saat meninggalkan Dashboard atau beralih LIVE, tombol terkunci selama dialog izin, handshake pemilik suara untuk tab game baru, penolakan proxy walau host/origin lokal, dan nama arsip unik untuk upload beruntun. Uji tambahan tersedia pada `tests/recorder.test.ts`, `tests/recording-storage.test.ts`, `tests/server.test.ts`, serta `scripts/check-sound.mjs`.
+
+Checklist teknis di bawah menyatakan implementasi dan pemeriksaan otomatis, bukan UAT rekaman nyata. Bukti RED historis dari sesi awal tidak tersimpan; RED → GREEN temuan review diamati pada audit ini. UAT berikutnya: pilih tab Dashboard, bagikan audio, rekam 20 detik, periksa rasio 9:16/HUD/TTS dan tidak adanya panel privat; uji batal izin dan browser tanpa crop. Koordinasi suara terbatas pada origin/profil browser yang sama dan penutupan normal; OBS/LIVE Studio, tab crash, dan beberapa pratinjau bersuara belum diluluskan. Lihat STATUS untuk hasil perintah dan CI pada commit yang diserahkan.
+
 ## 1. Konteks & Rekam Jejak Pekerjaan Sebelumnya
 
 ### Rekam Jejak (*Contextual Baseline*)
@@ -15,7 +23,7 @@
 2. **`RCA-2` · Pratinjau `<iframe>` Bisu Permanen Memaksa Buka Tab `/game` Tersembunyi (`apps/renderer/ambience.ts` & `apps/renderer/index.ts`)**:
    - Pemeriksaan `isPreview = window.top !== window.self` mematikan audio dan TTS secara permanen di `<iframe>`. Saat operator membuka `/game` di tab sebelah untuk mendengar suara lalu kembali ke Dashboard, tab `/game` menjadi *background tab* (`Game mandiri • Tersembunyi`) dan berisiko memicu gema / TTS ganda bila keduanya aktif bersamaan.
 3. **`RCA-3` · Belum Ada Perekam Komposit 9:16 (WebGL 3D + DOM HUD + Audio/TTS) untuk Evaluasi AI**:
-   - Layar `/game` menggabungkan `<canvas>` WebGL Three.js dan lapisan DOM HTML/CSS (`.chef-bubble`, `.cook-pill`, `.label`, `.spotlight`, `.boards`, `#call`). `canvas.captureStream()` biasa tidak menangkap DOM HUD maupun suara `window.speechSynthesis`. Diperlukan perekam tab terpotong (*Region Capture* `CropTarget.fromElement(iframe)`) yang menyimpan `.webm` lokal di luar Git (`recordings/latest-eval.webm`) agar AI dapat langsung mengevaluasi visual & audio menggunakan pembaca video multimodal.
+   - Layar `/game` menggabungkan `<canvas>` WebGL Three.js dan lapisan DOM HTML/CSS (`.chef-bubble`, `.cook-pill`, `.label`, `.spotlight`, `.boards`, `#call`). `canvas.captureStream()` biasa tidak menangkap DOM HUD maupun suara `window.speechSynthesis`. Diperlukan perekam tab terpotong (*Region Capture* `CropTarget.fromElement(iframe)`) yang menyimpan `.webm` lokal di luar Git (`recordings/<gameId>/latest-eval.webm`) agar AI dapat langsung mengevaluasi visual & audio menggunakan pembaca video multimodal.
 
 ---
 
@@ -80,7 +88,7 @@ flowchart TD
      - Wajib `Authorization: Bearer <token>` pada `localHost` (`127.0.0.1` / `localhost`).
      - Otomatis **ditolak `403`** pada jalur Cloudflare Tunnel (`--tunnel`).
      - Otomatis **ditolak `409`** jika `mode !== 'simulator'` (menjamin tidak pernah merekam sesi penonton TikTok LIVE nyata ke disk sesuai aturan privasi `AGENTS.md`).
-     - Menyimpan ke `recordings/latest-eval.webm` (beserta arsip maks 5 file terbaru `recordings/eval-<ts>.webm`) dan menyediakan tautan unduh lokal cadangan bila penyimpanan gagal.
+     - Menyimpan ke `recordings/<gameId>/latest-eval.webm` (beserta arsip maks 5 file terbaru `recordings/<gameId>/eval-<ts>.webm`) dan menyediakan tautan unduh lokal cadangan bila penyimpanan gagal.
 
 ---
 
@@ -92,24 +100,24 @@ flowchart TD
 - [x] Jalankan `git add` & `git commit -m "docs(srs): spesifikasi simulator acak, suara pratinjau anti-gema dan rekam evaluasi"` serta push ke `origin/main`.
 
 ### Fase 2: TDD Pre-Flight (Penulisan Unit Test Gagal / *RED*)
-- [ ] Tambahkan unit test di `tests/dashboard.test.ts` untuk `pickRandomViewer` (menghindari ID aktif), `pickRandomOrder` (mencakup variasi reguler/pedas/jumbo), dan `burst()` (urutan nama teracak & variasi pesan tidak seragam `'bakso'`).
-- [ ] Tambahkan unit test di `tests/audio-lifecycle.test.ts` dan `tests/tts.test.ts` untuk `setPreviewMuted(true -> false -> true)` (tetap `0` audio saat awal, aktif saat dibuka, dan kembali hening/`preview` saat dimatikan).
-- [ ] Tambahkan unit test di `tests/server.test.ts` untuk `POST /api/recording` (menerima WebM valid di mode `simulator` ke folder sementara terisolasi, menolak payload non-WebM `400`, menolak tanpa token `401`, menolak via header tunnel HTTPS `403`, dan menolak saat mode `tikfinity` `409`) serta verifikasi daftar berkas di `tests/packaging.test.ts`.
-- [ ] Jalankan unit test terkait dan pastikan gagal pada perilaku baru (*TDD RED*).
+- [x] Tambahkan unit test di `tests/dashboard.test.ts` untuk `pickRandomViewer` (menghindari ID aktif), `pickRandomOrder` (mencakup variasi reguler/pedas/jumbo), dan `burst()` (urutan nama teracak & variasi pesan tidak seragam `'bakso'`).
+- [x] Tambahkan unit test di `tests/audio-lifecycle.test.ts` dan `tests/tts.test.ts` untuk `setPreviewMuted(true -> false -> true)` (tetap `0` audio saat awal, aktif saat dibuka, dan kembali hening/`preview` saat dimatikan).
+- [x] Tambahkan unit test di `tests/server.test.ts` untuk `POST /api/recording` (menerima WebM valid di mode `simulator` ke folder sementara terisolasi, menolak payload non-WebM `400`, menolak tanpa token `401`, menolak via header tunnel HTTPS `403`, dan menolak saat mode `tikfinity` `409`) serta verifikasi daftar berkas melalui tes traversal impor runtime yang sudah ada di `tests/packaging.test.ts`.
+- [x] Verifikasi RED → GREEN untuk temuan review (crop/inisialisasi perekam, proxy upload, tab game terlambat, benturan arsip). Riwayat RED implementasi awal tidak tersedia; tidak diklaim ulang.
 
 ### Fase 3: Implementasi Kode Runtime (*GREEN*)
-- [ ] Implementasikan pool nama natural, variasi pesanan, `pickRandomViewer`, `pickRandomOrder`, dan acakan `burst()` di `apps/dashboard/simulator.ts`.
-- [ ] Implementasikan `setPreviewMuted` di `apps/renderer/ambience.ts` & `apps/renderer/tts.ts`, serta listener `postMessage` same-origin + koordinasi anti-gema `BroadcastChannel` di `apps/renderer/index.ts`.
-- [ ] Buat modul `apps/server/recording.ts`, daftarkan route `POST /api/recording` di `apps/server/index.ts`, dan tambahkan `'apps/server/recording.ts'` ke `packaging/stage.ts`.
-- [ ] Buat modul `apps/dashboard/recorder.ts` (*Region Capture* `CropTarget` + *auto-stop* 20 detik + unggah ke `/api/recording` & unduh cadangan).
-- [ ] Perbarui `apps/dashboard/index.tsx` & `apps/dashboard/theme.css` untuk menambahkan toggle `🎲 Auto-ganti penonton` + tombol `🎲 Acak` di *Interaksi penonton*, serta tombol `🔊 Suara` dan `⏺ Rekam (AI)` pada grid `2 × 2` di bawah *Pratinjau game*.
+- [x] Implementasikan pool nama natural, variasi pesanan, `pickRandomViewer`, `pickRandomOrder`, dan acakan `burst()` di `apps/dashboard/simulator.ts`.
+- [x] Implementasikan `setPreviewMuted` di `apps/renderer/ambience.ts` & `apps/renderer/tts.ts`, serta listener `postMessage` same-origin + koordinasi anti-gema `BroadcastChannel` di `apps/renderer/index.ts`.
+- [x] Buat modul `apps/server/recording.ts`, daftarkan route `POST /api/recording` di `apps/server/index.ts`, dan tambahkan `'apps/server/recording.ts'` ke `packaging/stage.ts`.
+- [x] Buat modul `apps/dashboard/recorder.ts` (*Region Capture* `CropTarget` + *auto-stop* 20 detik + unggah ke `/api/recording` & unduh cadangan).
+- [x] Perbarui `apps/dashboard/index.tsx` & `apps/dashboard/theme.css` untuk menambahkan toggle `🎲 Auto-ganti penonton` + tombol `🎲 Acak` di *Interaksi penonton*, serta tombol `🔊 Suara` dan `⏺ Rekam (AI)` pada grid `2 × 2` di bawah *Pratinjau game*.
 
 ### Fase 4: Validasi, Build & Pengujian E2E
-- [ ] Jalankan unit test baru hingga 100% lulus (*GREEN*).
-- [ ] Jalankan pemeriksaan penuh: `corepack pnpm check`, `corepack pnpm test`, `corepack pnpm build`, `node scripts/check-sound.mjs`, dan `node scripts/browser.mjs`.
-- [ ] Verifikasi seluruh berkas kode yang disentuh tetap berada di bawah batas 1.000 baris.
+- [x] Jalankan unit test baru hingga 100% lulus (*GREEN*).
+- [x] Jalankan pemeriksaan penuh: `corepack pnpm check`, `corepack pnpm test`, `corepack pnpm build`, `node scripts/check-sound.mjs`, dan `node scripts/browser.mjs`.
+- [x] Verifikasi seluruh berkas kode yang disentuh tetap berada di bawah batas 1.000 baris.
 
 ### Fase 5: Pembaruan Status, Commit Akhir & Push Terverifikasi
-- [ ] Perbarui `docs/STATUS.md` dan tandai checklist selesai pada `docs/plans/plan_dashboard_suara_rekam_dan_simulator_acak.md`.
-- [ ] Tinjau `git diff --check` dan `git status -sb`.
-- [ ] Commit perubahan, push ke `origin/main` (dan sinkronkan `origin/antigravity`), serta verifikasi `git rev-parse HEAD` cocok dengan `git ls-remote origin refs/heads/main`.
+- [x] Perbarui `docs/STATUS.md` dan tandai checklist selesai pada `docs/plans/plan_dashboard_suara_rekam_dan_simulator_acak.md`.
+- [x] Tinjau `git diff --check` dan `git status -sb`.
+- [x] Commit perubahan, push ke `origin/main`, serta verifikasi `git rev-parse HEAD` cocok dengan `git ls-remote origin refs/heads/main`.

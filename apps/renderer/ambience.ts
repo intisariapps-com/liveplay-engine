@@ -53,13 +53,10 @@ export type PlaybackDeps={
   onPageHide?:(handler:()=>void)=>void
 }
 
-// Playback only. Clips are bundled locally and no media is requested by the dashboard iframe.
+// Playback only. Clips are bundled locally and no media is requested by the dashboard iframe unless unmuted opt-in.
 export function playback(stage:HTMLElement,deps?:PlaybackDeps) {
   const isPreview=deps?.isPreview ?? (window.top!==window.self)
-  if(isPreview) {
-    stage.dataset.playing='preview'
-    return Object.assign((_sound?:Sound)=>{},{thunder(){},setDucking(_active:boolean){},ding(_nowMs?:number){return false}})
-  }
+  let previewMuted=isPreview
   const createButton=deps?.createButton ?? (()=>document.createElement('button'))
   const createAudio=deps?.createAudio ?? ((src:string)=>new Audio(src))
   const raf=deps?.raf ?? ((cb:(now:number)=>void)=>requestAnimationFrame(cb))
@@ -71,11 +68,19 @@ export function playback(stage:HTMLElement,deps?:PlaybackDeps) {
   })
   const onPageHide=deps?.onPageHide ?? ((handler:()=>void)=>window.addEventListener('pagehide',handler))
 
-  const button=createButton()
-  button.id='enable-sound'
-  button.hidden=true
-  stage.append(button)
+  let button:HTMLButtonElement|undefined
+  function ensureButton():HTMLButtonElement {
+    if(!button){
+      button=createButton()
+      button.id='enable-sound'
+      button.hidden=true
+      button.onclick=()=>{if(button && !button.hidden && current && !previewMuted) void play(current)}
+      stage.append(button)
+    }
+    return button
+  }
   const tracks=new Map<Clip,HTMLAudioElement>()
+  let desiredSound:Sound|undefined
   let current:Scene|undefined
   let playing:HTMLAudioElement|undefined
   let volumePercent=0
@@ -85,7 +90,7 @@ export function playback(stage:HTMLElement,deps?:PlaybackDeps) {
   let fade=0
   let lastDingAt=-Infinity
   let ctx:AudioContext|undefined
-  stage.dataset.playing='off'
+  stage.dataset.playing=previewMuted?'preview':'off'
 
   function isDucking():boolean {
     if(manualDucking) return true
@@ -105,8 +110,8 @@ export function playback(stage:HTMLElement,deps?:PlaybackDeps) {
     volumePercent=0
     lastTargetVolume=0
     cancelRaf(fade)
-    button.hidden=true
-    stage.dataset.playing='off'
+    if(button) button.hidden=true
+    stage.dataset.playing=previewMuted && isPreview ? 'preview' : 'off'
     for(const track of tracks.values()){
       track.pause()
       track.volume=0
@@ -133,8 +138,9 @@ export function playback(stage:HTMLElement,deps?:PlaybackDeps) {
   async function play(scene:Scene){
     const id=++request
     const clip=clipFor[scene]
+    const btn=ensureButton()
     cancelRaf(fade)
-    button.hidden=true
+    btn.hidden=true
     playing=undefined
     let track=tracks.get(clip)
     if(!track){
@@ -145,8 +151,8 @@ export function playback(stage:HTMLElement,deps?:PlaybackDeps) {
     }
     try{
       await track.play()
-      if(id!==request){
-        if(!current || clipFor[current]!==clip) track.pause()
+      if(id!==request || previewMuted){
+        if(previewMuted || !current || clipFor[current]!==clip) track.pause()
         return
       }
       playing=track
@@ -154,17 +160,17 @@ export function playback(stage:HTMLElement,deps?:PlaybackDeps) {
       lastTargetVolume=effectiveVolume(scene)
       transition(track)
     }catch(err){
-      if(id!==request) return
+      if(id!==request || previewMuted) return
       for(const audio of tracks.values()){audio.pause();audio.volume=0}
       stage.dataset.playing='off'
-      button.textContent=err instanceof DOMException && err.name==='NotAllowedError'
+      btn.textContent=err instanceof DOMException && err.name==='NotAllowedError'
         ? 'Aktifkan suara' : 'Coba suara lagi'
-      button.hidden=false
+      btn.hidden=false
     }
   }
 
   function thunder(){
-    if(!current || volumePercent<=0 || !button.hidden) return
+    if(previewMuted || !current || volumePercent<=0 || (button && !button.hidden)) return
     const peak=thunderGain(volumePercent/100,isDucking())
     if(peak<=0) return
     try{
@@ -202,7 +208,7 @@ export function playback(stage:HTMLElement,deps?:PlaybackDeps) {
   }
 
   function ding(nowMs=Date.now()):boolean {
-    if(!current || volumePercent<=0 || !button.hidden) return false
+    if(previewMuted || !current || volumePercent<=0 || (button && !button.hidden)) return false
     if(nowMs-lastDingAt<2500) return false
     const peak=dingGain(volumePercent,isDucking())
     if(peak<=0) return false
@@ -248,9 +254,13 @@ export function playback(stage:HTMLElement,deps?:PlaybackDeps) {
     }
   }
 
-  button.onclick=()=>{if(!button.hidden && current) void play(current)}
   onPageHide(silence)
   const update=(sound?:Sound)=>{
+    desiredSound=sound
+    if(previewMuted){
+      stage.dataset.playing=isPreview ? 'preview' : 'off'
+      return
+    }
     if(!sound || sound.mode==='off' || sound.volume<=0){
       if(current || playing || volumePercent>0) silence()
       return
@@ -268,5 +278,16 @@ export function playback(stage:HTMLElement,deps?:PlaybackDeps) {
     lastTargetVolume=nextTarget
     void play(current)
   }
-  return Object.assign(update,{thunder,setDucking,ding})
+  function setPreviewMuted(muted:boolean){
+    if(previewMuted===muted) return
+    previewMuted=muted
+    if(muted){
+      silence()
+      stage.dataset.playing=isPreview ? 'preview' : 'off'
+      return
+    }
+    stage.dataset.playing='off'
+    if(desiredSound) update(desiredSound)
+  }
+  return Object.assign(update,{thunder,setDucking,ding,setPreviewMuted})
 }

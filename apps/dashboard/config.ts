@@ -6,7 +6,12 @@ export type Configuration = {
     npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,queueS08?:boolean
   }
 }
-export type Operator = Configuration & DisplayState & {connection:'connected'|'connecting'|'retrying'|'stopped'}
+export type Operator = Configuration & DisplayState & {
+  connection:'connected'|'connecting'|'retrying'|'stopped'
+  gameId?:string
+  gameTitle?:string
+  games?:{gameId:string; title:string}[]
+}
 
 export function readConfig(data:FormData): Configuration|null {
   const field = (key:string)=>String(data.get(key) ?? '').trim()

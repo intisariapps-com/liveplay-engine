@@ -60,6 +60,7 @@ export function createTts(
       ? (window.speechSynthesis as unknown as SpeechSynthLike)
       : undefined
   )
+  let previewMuted = isPreview
   let lastThanksKey = ''
   let lastReminderKey = ''
   let lastPraiseKey = ''
@@ -143,11 +144,12 @@ export function createTts(
   }
 
   function stopSpeech() {
+    const shouldCancel = !previewMuted || wasEnabled || current !== null
     queue.length = 0
     current = null
     clearFallback()
     setSpeaking(false)
-    if (!isPreview && synth) {
+    if (shouldCancel && synth) {
       try {
         synth.cancel()
       } catch {
@@ -162,6 +164,15 @@ export function createTts(
     wasInspecting = false
   }
 
+  function setPreviewMuted(muted: boolean) {
+    if (previewMuted === muted) return
+    if (muted) {
+      stopSpeech()
+      wasEnabled = false
+    }
+    previewMuted = muted
+  }
+
   function update(
     active: boolean,
     enabled: boolean,
@@ -170,7 +181,7 @@ export function createTts(
     spilled = false,
     inspecting = false
   ) {
-    if (isPreview || !synth) return
+    if (previewMuted || !synth) return
     if (!active || !enabled) {
       if (wasEnabled) stopSpeech()
       wasEnabled = false
@@ -207,7 +218,7 @@ export function createTts(
   }
 
   function chefSay(active: boolean, enabled: boolean, speech: ChefSpeechInput, nowMs = Date.now()): boolean {
-    if (isPreview || !synth) return false
+    if (previewMuted || !synth) return false
     if (!active || !enabled) {
       if (wasEnabled) stopSpeech()
       wasEnabled = false
@@ -234,7 +245,7 @@ export function createTts(
   }
 
   function praise(active: boolean, enabled: boolean, key: string, nowMs = Date.now()): boolean {
-    if (isPreview || !synth) return false
+    if (previewMuted || !synth) return false
     if (!active || !enabled) {
       if (wasEnabled) stopSpeech()
       wasEnabled = false
@@ -255,5 +266,5 @@ export function createTts(
     stopSpeech()
   }
 
-  return {update, chefSay, dispose, praise}
+  return {update, chefSay, dispose, praise, setPreviewMuted}
 }

@@ -20,9 +20,56 @@ import './style.css'
 
 const stage=document.getElementById('root')!
 stage.innerHTML=`<div id="call">${callToAction}</div>`
+const isPreview=window.top!==window.self
 const sound=playback(stage)
 let ttsEnabled=false
-const tts=createTts(window.top!==window.self,undefined,speaking=>sound.setDucking(speaking))
+let latestSnapshot:Snapshot|undefined
+const tts=createTts(isPreview,undefined,speaking=>sound.setDucking(speaking))
+const audioBus=typeof BroadcastChannel==='function' ? new BroadcastChannel('liveplay-audio-owner') : null
+const previewId=crypto.randomUUID()
+let previewAudioEnabled=false
+const previewOwners=new Set<string>()
+if(isPreview){
+  if(audioBus) audioBus.onmessage=e=>{
+    if(e.data?.type==='preview-query' && previewAudioEnabled){
+      audioBus.postMessage({type:'preview-claim',id:previewId,active:true})
+    }
+  }
+  window.addEventListener('message',e=>{
+    if(e.source!==window.parent || e.origin!==location.origin || e.data?.type!=='liveplay:preview-audio'
+      || typeof e.data.enabled!=='boolean') return
+    const enabled=e.data.enabled
+    previewAudioEnabled=enabled
+    sound.setPreviewMuted(!enabled)
+    tts.setPreviewMuted(!enabled)
+    audioBus?.postMessage({type:'preview-claim',id:previewId,active:enabled})
+    if(!enabled){
+      sound()
+      tts.update(false,false)
+    }else if(latestSnapshot){
+      sound(running && online ? latestSnapshot.state?.ambience : undefined)
+    }
+  })
+}else if(audioBus){
+  sound.setPreviewMuted(true)
+  tts.setPreviewMuted(true)
+  const applyOwners=()=>{
+    sound.setPreviewMuted(previewOwners.size>0)
+    tts.setPreviewMuted(previewOwners.size>0)
+  }
+  audioBus.onmessage=e=>{
+    if(e.data?.type!=='preview-claim' || typeof e.data.id!=='string') return
+    if(e.data.active) previewOwners.add(e.data.id)
+    else previewOwners.delete(e.data.id)
+    const claimedByPreview=previewOwners.size>0
+    applyOwners()
+    if(!claimedByPreview && latestSnapshot){
+      sound(running && online ? latestSnapshot.state?.ambience : undefined)
+    }
+  }
+  audioBus.postMessage({type:'preview-query'})
+  window.setTimeout(applyOwners,200)
+}
 const hud=createHud(stage,speech=>{
   tts.chefSay(running && online, ttsEnabled, speech)
 })
@@ -120,6 +167,7 @@ let session='',running=false,online=false,raining=false,steaming=false,cheering=
 let lastServed=0,lastScoreTotal=0
 let sceneName:Scene='warung'
 function refresh(s:Snapshot){
+  latestSnapshot=s
   running=s.status==='running'
   const state=s.state
   ttsEnabled=!!state?.tts
@@ -327,6 +375,8 @@ function frame(now:number){
 screen.setAnimationLoop(frame)
 window.addEventListener('pagehide',e=>{
   if(e.persisted)return
+  if(isPreview) audioBus?.postMessage({type:'preview-claim',id:previewId,active:false})
+  audioBus?.close()
   window.clearInterval(reportTimer)
   stop()
   screen.setAnimationLoop(null)

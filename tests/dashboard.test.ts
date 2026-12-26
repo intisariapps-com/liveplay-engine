@@ -1,6 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { simulate, burst } from '../apps/dashboard/simulator.ts'
+import {
+  ORDER_MESSAGES,
+  VIEWER_NAMES,
+  burst,
+  pickRandomOrder,
+  pickRandomViewer,
+  simulate
+} from '../apps/dashboard/simulator.ts'
+import {isBaksoOrder, parseVariant} from '../games/warung-bakso/phrases.ts'
 
 test('ID penonton stabil dan ID event selalu berbeda', () => {
   const a = simulate('COMMENT','  Andi ', ' bakso 1 ')
@@ -21,6 +29,33 @@ test('gift final, like dan burst penonton berbeda', () => {
   assert.equal(events.length,10)
   assert.equal(new Set(events.map(e=>e.user.id)).size,10)
   assert.ok(events.every(e=>e.type==='COMMENT'))
+})
+
+test('simulator acak: pool nama natural menghindari ID aktif dan pesanan bervariasi (reguler, pedas, jumbo)', () => {
+  assert.ok(VIEWER_NAMES.length >= 30)
+  assert.ok(ORDER_MESSAGES.length >= 9)
+  assert.ok(ORDER_MESSAGES.every(msg => isBaksoOrder(msg)))
+  assert.ok(ORDER_MESSAGES.some(msg => parseVariant(msg) === 'spicy'))
+  assert.ok(ORDER_MESSAGES.some(msg => parseVariant(msg) === 'jumbo'))
+  assert.ok(ORDER_MESSAGES.some(msg => parseVariant(msg) === undefined))
+
+  const exclude = new Set(['budi', VIEWER_NAMES[0].toLowerCase(), VIEWER_NAMES[1].toLowerCase()])
+  for (let i = 0; i < 20; i++) {
+    const picked = pickRandomViewer(exclude)
+    assert.equal(exclude.has(picked.toLowerCase()), false)
+  }
+
+  const nextMsg = pickRandomOrder('bakso 1')
+  assert.notEqual(nextMsg, 'bakso 1')
+  assert.equal(isBaksoOrder(nextMsg), true)
+
+  const b1 = burst(exclude)
+  assert.equal(b1.length, 10)
+  assert.ok(b1.every(e => !exclude.has(e.user.id)))
+  const messages = b1.map(e => (e.data as {message: string}).message)
+  assert.ok(new Set(messages).size >= 3, 'burst harus memiliki variasi pesan, bukan hardcode tunggal')
+  assert.ok(messages.some(m => parseVariant(m) === 'spicy'), 'burst memuat varian pedas')
+  assert.ok(messages.some(m => parseVariant(m) === 'jumbo'), 'burst memuat varian jumbo')
 })
 
 import { readConfig } from '../apps/dashboard/config.ts'

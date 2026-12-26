@@ -1,4 +1,5 @@
 import {displayRegistry} from './displays.ts'
+import {MAX_RECORDING_BYTES, isWebmBuffer, saveEvaluationRecording} from './recording.ts'
 import {isDisplayReport} from '../../packages/game-sdk/index.ts'
 import {validMix,defaultMix,scenes,type Mix,type Scene} from '../../games/warung-bakso/ambience.ts'
 import {monitor} from './monitor.ts'
@@ -22,6 +23,7 @@ interface ServerOptions {
   initialMode?: 'simulator'|'tikfinity'
   autoStart?: boolean
   registry?: GameRegistry
+  recordingsDir?: string
 }
 
 export function buildServer({
@@ -34,7 +36,8 @@ export function buildServer({
   gameId = DEFAULT_GAME_ID,
   initialMode = 'simulator',
   autoStart = false,
-  registry = defaultRegistry
+  registry = defaultRegistry,
+  recordingsDir = fileURLToPath(new URL('../../recordings/', import.meta.url))
 }: ServerOptions) {
   if (!token.trim()) throw new Error('Operator token required')
   const entry = registry.getGame(gameId)
@@ -87,6 +90,9 @@ export function buildServer({
     const {origin, host, authorization} = req.headers
     const port = req.raw.socket.localPort
     const path = req.url.split('?')[0]
+    if(path==='/api/recording' && req.headers['x-forwarded-proto']){
+      return reply.code(403).send({result:'forbidden'})
+    }
     const localHost = host === '127.0.0.1:'+port || host === 'localhost:'+port
     const tunnelOverlay = !!host && req.headers['x-forwarded-proto'] === 'https' &&
       (req.method === 'GET' && overlayPaths.has(path) || (req.method === 'POST' && path === '/api/display'))
@@ -127,6 +133,9 @@ export function buildServer({
   app.setErrorHandler((error,req,reply)=>{
     const status = (error as {statusCode?:number}).statusCode ?? 500
     reply.code(status).send({result:status < 500 ? 'invalid' : 'error'})
+  })
+  app.addContentTypeParser('video/webm',{parseAs:'buffer',bodyLimit:MAX_RECORDING_BYTES},(_req,body,done)=>{
+    done(null,body)
   })
   app.register(staticFiles, {
     root:fileURLToPath(new URL('../../dist/', import.meta.url)),
@@ -274,6 +283,13 @@ export function buildServer({
     if (result === 'invalid') reply.code(400)
     if (['stale','ready','paused','destroyed'].includes(result)) reply.code(409)
     return {result}
+  })
+  app.post('/api/recording',async (req,reply)=>{
+    if(mode!=='simulator') return reply.code(409).send({result:'disabled'})
+    if(!isWebmBuffer(req.body)) return reply.code(400).send({result:'invalid'})
+    const saved=saveEvaluationRecording(recordingsDir,entry.gameId,req.body)
+    report?.('[Evaluasi] Rekaman tersimpan: '+saved.relativePath+' ('+Math.round(saved.bytes/1024)+' KB)')
+    return {result:'accepted',path:saved.relativePath,bytes:saved.bytes}
   })
   const timer = clock ? setInterval(()=>{ if(game.tick(100)) broadcast() },100).unref() : undefined
   let summary:ReturnType<typeof setInterval>|undefined

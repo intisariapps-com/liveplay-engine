@@ -1,5 +1,7 @@
-# LivePlay Engine v0.9.0-beta.6
+# LivePlay Engine v0.9.0-beta.7
 Fondasi game interaktif TikTok LIVE lokal. Game pertama Warung Bakso Nusantara. Dashboard React mengendalikan simulator, warung Three.js dan adaptor TikFinity Desktop eksperimental.
+
+Beta 7 menambahkan simulator penonton acak, suara pratinjau opt-in dan tombol Rekam (AI) khusus simulator. Rekam memerlukan izin berbagi tab dan dukungan Region Capture; kualitas audio/TTS hasil tangkapan masih memerlukan UAT perangkat.
 
 Beta 6 mengintegrasikan NPC opsional, mangkuk dan meja tumpah, suasana visual, tunnel LIVE Studio, ucapan gift dan TTS browser dari antigravity. Monitor dua tampilan dan kendali host tetap tersedia. Lihat [uji U13–U14](docs/MANUAL_TESTING.md). Kandidat ini masih memerlukan UAT perangkat dan sesi 60 menit.
 
@@ -26,7 +28,7 @@ Untuk merekam video `9:16` otomatis (`recordings/<gameId>/latest-eval.webm`) gun
 
 Buka URL **DASHBOARD PRIBADI** yang muncul otomatis di terminal interaktif. Ketik `link` lalu Enter untuk melihatnya lagi. Setelah menyalin URL, ketik `bersih` untuk membersihkan tampilan terminal. Rahasiakan bagian #token=. Untuk overlay gunakan hanya http://127.0.0.1:3210/game. [Paket Windows](docs/WINDOWS.md) · [Uji penerimaan](docs/MANUAL_TESTING.md) · [Uji beban](docs/PERFORMANCE.md).
 
-Sejak Beta 3, perintah `status` menampilkan kondisi sesi di terminal. Atur suara lewat **Suasana warung**. Audio hanya di halaman game mandiri ketika sesi berjalan. Gunakan node scripts/check-sound.mjs untuk uji browser setelah build.
+Sejak Beta 3, perintah `status` menampilkan kondisi sesi di terminal. Atur suara lewat **Suasana warung**. Audio tersedia di halaman game mandiri atau pratinjau yang dinyalakan operator ketika sesi berjalan. Gunakan node scripts/check-sound.mjs untuk uji browser setelah build.
 
 Untuk tes browser gunakan pnpm exec playwright install chromium lalu pnpm run e2e. Jalankan node scripts/load.mjs untuk uji beban 60 detik.
 

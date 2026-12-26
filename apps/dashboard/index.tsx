@@ -1,9 +1,10 @@
 import {HostPanel} from './host-panel.tsx'
 import {DisplayPanel} from './display-panel.tsx'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { subscribe, type Snapshot } from '../../packages/client/index.ts'
-import { simulate, simulateGift, voteBurst, burst } from './simulator.ts'
+import { burst, pickRandomOrder, pickRandomViewer, simulate, simulateGift, voteBurst } from './simulator.ts'
+import { startPreviewRecording, type RecordingHandle } from './recorder.ts'
 import {operatorToken} from './access.ts'
 import {AccessPanel,CoreSettingsPanel,LiveRulesPanel,useOperator} from './settings.tsx'
 import {Ambience} from './ambience.tsx'
@@ -64,7 +65,22 @@ function Dashboard(){
   const [feedback, tell] = useState('')
   const [copyLabel, label] = useState('Salin URL')
   const [tab, setTab] = useState<'main'|'live'|'sound'|'core'>('main')
+  const [autoRandom, setAutoRandom] = useState(true)
+  const [previewSound, setPreviewSound] = useState(false)
+  const [recRemaining, setRecRemaining] = useState<number|null>(null)
+  const [recPreparing, setRecPreparing] = useState(false)
+  const [recInfo, setRecInfo] = useState<{text:string; downloadUrl?:string}|null>(null)
+  const iframeRef = useRef<HTMLIFrameElement>(null)
+  const recRef = useRef<RecordingHandle|null>(null)
+  const recAllowed = useRef(false)
   useEffect(()=>subscribe(update,connect),[])
+  useEffect(()=>()=>{
+    recAllowed.current=false
+    recRef.current?.cancel()
+  },[])
+  useEffect(()=>()=>{
+    if (recInfo?.downloadUrl) URL.revokeObjectURL(recInfo.downloadUrl)
+  },[recInfo?.downloadUrl])
   useEffect(()=>{confirm(false)},[session?.sessionId])
   useEffect(()=>{
     if (copyLabel === 'Salin URL') return
@@ -80,6 +96,75 @@ function Dashboard(){
   const customers = session?.state?.customers ?? []
   const scores = session?.state?.scores ?? []
   const realCustomers = customers.filter(c => !(c as {npc?:boolean}).npc)
+  const activeViewerIds = new Set(realCustomers.map(c => c.id.toLowerCase()))
+  const externalGameActive = Boolean(operator?.displays?.some(d => d.kind === 'game' && d.status === 'healthy'))
+  recAllowed.current=simulator
+  useEffect(()=>{
+    if(!simulator){
+      recRef.current?.cancel()
+      recRef.current=null
+      setRecRemaining(null)
+    }
+  },[simulator])
+
+  function rollViewer(currentName = name, currentMsg = message) {
+    const exclude = new Set(activeViewerIds)
+    if (currentName.trim()) exclude.add(currentName.trim().toLowerCase())
+    rename(pickRandomViewer(exclude))
+    write(pickRandomOrder(currentMsg))
+  }
+
+  function togglePreviewSound() {
+    const next = !previewSound
+    setPreviewSound(next)
+    iframeRef.current?.contentWindow?.postMessage({type:'liveplay:preview-audio', enabled:next}, location.origin)
+  }
+
+  async function toggleRecording() {
+    if (recRef.current) {
+      recRef.current.stop()
+      return
+    }
+    if (!iframeRef.current || !simulator) return
+    if(recPreparing) return
+    setRecPreparing(true)
+    if (recInfo?.downloadUrl) URL.revokeObjectURL(recInfo.downloadUrl)
+    setRecInfo({text:'Menyiapkan perekaman 9:16…'})
+    const handle = await startPreviewRecording({
+      iframe: iframeRef.current,
+      maxDurationSec: 20,
+      upload: async blob => {
+        if(!recAllowed.current) return {ok:false}
+        const res = await fetch('/api/recording', {
+          method:'POST',
+          headers:{'Content-Type':'video/webm', Authorization:'Bearer '+token},
+          body: blob
+        })
+        if (!res.ok) return {ok:false}
+        const json = await res.json() as {result?:string; path?:string}
+        return {ok: json.result === 'accepted', path: json.path}
+      },
+      onTick: sec => setRecRemaining(sec),
+      onFinish: ({savedPath, downloadUrl, sizeKb}) => {
+        recRef.current = null
+        setRecRemaining(null)
+        if(!recAllowed.current){ URL.revokeObjectURL(downloadUrl); return }
+        setRecInfo({
+          text: savedPath ? `✓ Tersimpan (${sizeKb} KB): ${savedPath}` : `✓ Rekaman siap (${sizeKb} KB)`,
+          downloadUrl
+        })
+      },
+      onError: msg => {
+        recRef.current = null
+        setRecRemaining(null)
+        setRecInfo({text: msg})
+      }
+    })
+    setRecPreparing(false)
+    if(!recAllowed.current){handle?.cancel(); setRecRemaining(null); return}
+    recRef.current = handle
+    if (!handle) setRecRemaining(null)
+  }
   const targetFor = (mode: 'emote' | 'leave') => {
     const typed = name.trim()
     const typedKey = typed.toLowerCase()
@@ -103,13 +188,19 @@ function Dashboard(){
     lock(false)
   }
 
-  async function send(events:ReturnType<typeof simulate>[]) {
+  async function send(events:ReturnType<typeof simulate>[], rotateViewer = true) {
     if (!simulator || unavailable || status !== 'running') return
     lock(true)
     const replies = await Promise.all(events.map(event=>post('simulate',{sessionId:session.sessionId,event})))
     const count = replies.filter(x=>x==='accepted').length
     const failure = replies.find(x=>x!=='accepted')
     tell(events.length===1 ? messages[replies[0]] : count+' dari '+events.length+' diterima'+(failure ? ' · '+messages[failure] : ''))
+    if (autoRandom && rotateViewer) {
+      const exclude = new Set(activeViewerIds)
+      for (const ev of events) exclude.add(ev.user.id.toLowerCase())
+      rename(pickRandomViewer(exclude))
+      write(pickRandomOrder(message))
+    }
     lock(false)
   }
 
@@ -125,7 +216,7 @@ function Dashboard(){
             connecting:'Menghubungkan',connected:'Terhubung',retrying:'Mencoba kembali',stopped:'Terhenti'
           })[operator.connection] : 'SIMULATOR LOKAL'
         }</div>
-        <h1>Warung Bakso Nusantara</h1>
+        <h1>{operator?.gameTitle ?? 'Warung Bakso Nusantara'}</h1>
         <section className="session">
           <span><b className={status}/>{{ready:'Siap',paused:'Dijeda',running:'Berjalan',destroyed:'Selesai'}[status]}</span>
           {confirming ? <>
@@ -155,6 +246,15 @@ function Dashboard(){
           {operator && !issue && <DisplayPanel operator={operator} session={connected?session:undefined}/>}
           <section className="panel">
             <div className="row"><h2>Interaksi penonton</h2><output>{feedback}</output></div>
+            <div className="sim-bar">
+              <label className="sim-toggle">
+                <input type="checkbox" checked={autoRandom} onChange={e=>setAutoRandom(e.target.checked)}/>
+                <span>🎲 Auto-ganti penonton &amp; variasi pesanan</span>
+              </label>
+              <button type="button" className="sim-roll" disabled={!simulator || unavailable} onClick={()=>rollViewer()}>
+                Acak sekarang
+              </button>
+            </div>
             <form onSubmit={e=>{e.preventDefault(); void send([simulate('COMMENT',name,message)])}}>
               <fieldset disabled={!simulator || unavailable || status!=='running'}>
                 <div className="fields">
@@ -164,15 +264,15 @@ function Dashboard(){
                 </div>
                 <div className="quick">
                   {quick.map(([kind,text,path])=><button key={kind} type="button" disabled={kind!=='BURST' && empty}
-                    onClick={()=>send(kind==='BURST'?burst():kind==='BERSIH'?[simulate('COMMENT',name,'bersih')]:[simulate(kind,name)])}><Icon path={path}/>{text}</button>)}
+                    onClick={()=>send(kind==='BURST'?burst(activeViewerIds):kind==='BERSIH'?[simulate('COMMENT',name,'bersih')]:[simulate(kind,name)])}><Icon path={path}/>{text}</button>)}
                 </div>
                 <div className="quick">
                   <button type="button" disabled={empty} onClick={()=>send([simulate('COMMENT',name,'bakso pedas')])}>Bakso Pedas 🌶️</button>
                   <button type="button" disabled={empty} onClick={()=>send([simulate('COMMENT',name,'bakso jumbo')])}>Bakso Jumbo</button>
-                  <button type="button" disabled={!hasTarget} onClick={()=>send([simulate('COMMENT',targetFor('emote'),'joget')])}>Joget 💃</button>
-                  <button type="button" disabled={!hasTarget} onClick={()=>send([simulate('COMMENT',targetFor('emote'),'lompat')])}>Lompat 🦘</button>
-                  <button type="button" disabled={!hasTarget} onClick={()=>send([simulate('COMMENT',targetFor('emote'),'mantap')])}>Mantap 👍</button>
-                  <button type="button" disabled={!hasTarget} onClick={()=>send([simulate('COMMENT',targetFor('leave'),'keluar')])}>Keluar</button>
+                  <button type="button" disabled={!hasTarget} onClick={()=>send([simulate('COMMENT',targetFor('emote'),'joget')], false)}>Joget 💃</button>
+                  <button type="button" disabled={!hasTarget} onClick={()=>send([simulate('COMMENT',targetFor('emote'),'lompat')], false)}>Lompat 🦘</button>
+                  <button type="button" disabled={!hasTarget} onClick={()=>send([simulate('COMMENT',targetFor('emote'),'mantap')], false)}>Mantap 👍</button>
+                  <button type="button" disabled={!hasTarget} onClick={()=>send([simulate('COMMENT',targetFor('leave'),'keluar')], false)}>Keluar</button>
                 </div>
                 <div className="quick">
                   <button type="button" onClick={()=>send(voteBurst('hujan'))}>Vote Hujan (3×)</button>
@@ -205,14 +305,38 @@ function Dashboard(){
       </article>
       <aside>
         <div className="row"><h2>Pratinjau game</h2><small>9 : 16</small></div>
-        <iframe name={previewName} title="Warung Bakso Nusantara" src="/game"/>
+        <iframe ref={iframeRef} name={previewName} title={operator?.gameTitle ?? 'Warung Bakso Nusantara'} src="/game"
+          onLoad={()=>{
+            if (previewSound) {
+              iframeRef.current?.contentWindow?.postMessage({type:'liveplay:preview-audio', enabled:true}, location.origin)
+            }
+          }}/>
         <div className="tools">
-          <button onClick={async()=>{
+          <button type="button" onClick={async()=>{
             try { await navigator.clipboard.writeText(url); label('Tersalin') }
             catch { label(url) }
           }}><Icon path="M9 9h12v12H9z M15 6V3H3v12h3"/>{copyLabel}</button>
           <a href="/game" target="_blank" rel="noopener">Buka game<Icon path="M6 18 19 5M8 5h11v11"/></a>
+          <button type="button" className={previewSound ? 'tool-on' : ''} aria-pressed={previewSound} onClick={togglePreviewSound}>
+            <Icon path={previewSound ? 'M11 5 6 9H2v6h4l5 4V5zM16 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12' : 'M11 5 6 9H2v6h4l5 4V5zM22 9l-6 6M16 9l6 6'}/>
+            {previewSound ? 'Suara: Aktif' : 'Suara: Mati'}
+          </button>
+          <button type="button" className={recRemaining !== null ? 'tool-rec' : ''} disabled={recPreparing || (!simulator && recRemaining === null)}
+            title={simulator ? 'Rekam kotak 9:16 untuk evaluasi AI' : 'Rekam evaluasi hanya tersedia pada mode Simulator'}
+            onClick={()=>void toggleRecording()}>
+            <Icon path={recRemaining !== null ? 'M6 6h12v12H6z' : 'M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z'}/>
+            {recPreparing ? 'Menyiapkan…' : recRemaining !== null ? `Stop (${recRemaining}d)` : 'Rekam (AI)'}
+          </button>
         </div>
+        {previewSound && externalGameActive && (
+          <p className="aside-note">Tab/layar game lain terdeteksi; tab Chrome yang sama otomatis dibisukan agar tidak gema.</p>
+        )}
+        {recInfo && (
+          <p className="aside-note">
+            {recInfo.text}
+            {recInfo.downloadUrl && <> · <a href={recInfo.downloadUrl} download={`eval-${operator?.gameId ?? 'warung-bakso'}.webm`}>Unduh .webm</a></>}
+          </p>
+        )}
       </aside>
     </main>
   </>
