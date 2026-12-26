@@ -15,6 +15,15 @@ Gunakan Node.js 24 dan pnpm 11 di direktori yang berisi package.json.
     pnpm build
     pnpm start
 
+Untuk langsung menyalakan tunnel LIVE Studio, memulai sesi otomatis, membuka dashboard, dan menyalin URL `/game`:
+
+    npm run start:tunnel startGame open copy
+    npm run start:live
+
+Untuk merekam video `9:16` otomatis (`recordings/<gameId>/latest-eval.webm`) guna evaluasi visual AI:
+
+    npm run record:eval warung-bakso
+
 Buka URL **DASHBOARD PRIBADI** yang muncul otomatis di terminal interaktif. Ketik `link` lalu Enter untuk melihatnya lagi. Setelah menyalin URL, ketik `bersih` untuk membersihkan tampilan terminal. Rahasiakan bagian #token=. Untuk overlay gunakan hanya http://127.0.0.1:3210/game. [Paket Windows](docs/WINDOWS.md) · [Uji penerimaan](docs/MANUAL_TESTING.md) · [Uji beban](docs/PERFORMANCE.md).
 
 Sejak Beta 3, perintah `status` menampilkan kondisi sesi di terminal. Atur suara lewat **Suasana warung**. Audio hanya di halaman game mandiri ketika sesi berjalan. Gunakan node scripts/check-sound.mjs untuk uji browser setelah build.

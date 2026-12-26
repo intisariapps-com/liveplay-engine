@@ -44,7 +44,7 @@ pnpm run e2e
 node scripts/check-sound.mjs
 ```
 
-Untuk simulator, hentikan aplikasi lain yang memakai port 3210 setelah sesi selesai, kemudian jalankan `pnpm start`. Gunakan URL dashboard pribadi dari terminal. Hanya /game untuk OBS. Preset lokal dipakai bersama dengan versi portabel pada akun Windows yang sama. Ikuti [U01–U13](MANUAL_TESTING.md) untuk validasi perangkat.
+Untuk simulator, hentikan aplikasi lain yang memakai port 3210 setelah sesi selesai, kemudian jalankan `pnpm start` (atau `npm run start:tunnel startGame open copy` untuk langsung memulai sesi dengan tunnel dan membuka dashboard). Di terminal interaktif tersedia perintah `mulai`, `jeda`, `lanjut`, `reset`, `status`, `link`, `tunnel`, dan `bersih`. Untuk merekam evaluasi visual 9:16 per-`gameId`, jalankan `npm run record:eval warung-bakso`. Gunakan URL dashboard pribadi dari terminal. Hanya `/game` (atau `/game/<gameId>`) untuk OBS/LIVE Studio. Preset lokal dipakai bersama dengan versi portabel pada akun Windows yang sama. Ikuti [U01–U13](MANUAL_TESTING.md) untuk validasi perangkat.
 
 ## 4. Buka proyek di Codex lokal
 

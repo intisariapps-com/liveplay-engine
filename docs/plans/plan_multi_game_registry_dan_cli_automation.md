@@ -90,10 +90,11 @@ flowchart TD
 
 ## 4. TODO / Checklist Detail Bertingkat
 
-### Fase 1: Pembaruan Spesifikasi SRS & Dokumentasi Lokal
-- [ ] Perbarui `docs/SRS.md` dan `docs/LOCAL.md` / `README.md` untuk mencatat kontrak `Game Registry` (`gameId`), argumen otomasi CLI (`startGame`, `open`, `copy`, `tikfinity`, `--game`), perintah terminal interaktif baru, serta `npm run record:eval`.
-- [ ] Pastikan `recordings/` terdaftar di `.gitignore`.
-- [ ] Commit otomatis pembaruan dokumen (`"docs(srs): spesifikasi multi-game registry dan otomasi CLI"`) serta push ke `origin/main`.
+### Fase 1: Pembaruan Panduan AI (`AGENTS.md`), Spesifikasi SRS & Dokumentasi Lokal
+- [x] Tambahkan panduan `games/registry.ts` (`gameId`), argumen otomasi CLI (`startGame`, `open`, `copy`, `tikfinity`, `--game`), perintah terminal interaktif (`mulai`, `jeda`, `lanjut`, `reset`), serta `npm run record:eval` ke **`AGENTS.md`** agar seluruh model AI langsung memahami cara memakainya.
+- [x] Perbarui `docs/SRS.md`, `docs/LOCAL.md`, dan `README.md` untuk menyelaraskan kontrak `Game Registry` (`gameId`) dan otomasi CLI.
+- [x] Tambahkan `recordings/` ke `.gitignore`.
+- [x] Commit otomatis pembaruan dokumen (`"docs(srs,agents): panduan multi-game registry, otomasi CLI dan rekaman evaluasi AI"`) serta push ke `origin/main`.
 
 ### Fase 2: TDD Pre-Flight (Penulisan Unit Test Gagal / *RED*)
 - [ ] Buat `tests/registry.test.ts` untuk memverifikasi `DEFAULT_GAME_ID`, `getGame('warung-bakso')`, `listGames()`, isolasi kunci SQLite `<gameId>/v1`, dan penolakan `gameId` asing.

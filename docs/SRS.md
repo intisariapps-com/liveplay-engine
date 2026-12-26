@@ -37,7 +37,7 @@ Modular monolith TypeScript dalam workspace pnpm. Satu proses Node.js lokal meme
                                   ↓                                          ↓
                              node:sqlite                             OBS / LIVE Studio
 
-- `apps/server` merangkai modul. Hanya adapter mengetahui format vendor. Simulator memakai jalur validasi yang sama. Dashboard React mengirim perintah operator. Renderer Three.js hanya menampilkan state, memakai geometri/GLB lokal.
+- `apps/server` merangkai modul melalui katalog multi-game `games/registry.ts` berbasis `gameId` unik (default `'warung-bakso'`). Hanya adapter mengetahui format vendor. Simulator memakai jalur validasi yang sama. Dashboard React mengirim perintah operator. Renderer Three.js hanya menampilkan state, memakai geometri/GLB lokal.
 - `packages/game-sdk` mendefinisikan tipe bersama. `packages/core` bergantung pada SDK. `games/*` hanya memakai SDK dan layanan yang disuntikkan. Larang impor game konkret dari `core`. Daftar plugin tepercaya saat build. Jangan memuat kode dari komentar atau URL pengguna.
 
 ## Kontrak event dan sesi (`S01–S03`)
@@ -62,17 +62,20 @@ Fastify mengikat loopback `127.0.0.1`. Operator memakai URL terminal dengan frag
 | Endpoint | Body | Dampak |
 |---|---|---|
 | `GET /health` | — | Status server `{result:'ok'}` |
-| `GET /game`, `GET /dashboard` | — | Halaman overlay & kontrol operator |
+| `GET /game`, `GET /game/:gameId`, `GET /dashboard` | — | Halaman overlay game aktif/spesifik & kontrol operator |
 | `WS /ws` | — | Snapshot `{version:1,sessionId,seq,gameId,status,state}` |
-| `POST /api/operator` | `{}` | Mengembalikan `mode`, `connection`, `preset`, `sessionId`, `displays` |
+| `POST /api/operator` | `{}` | Mengembalikan `gameId`, `gameTitle`, `games`, `mode`, `connection`, `preset`, `sessionId`, `displays` |
 | `POST /api/config` | `{mode,preset}` | Hanya `ready`. Ganti sumber (`simulator`/`tikfinity`), simpan preset, buat ulang sesi |
 | `POST /api/session/{start,pause,resume,reset}` | `{}` | Transisi lifecycle sesi |
 | `POST /api/simulate` | `{sessionId,event}` | Hanya mode dan sumber `simulator` |
 
-`SQLite` bawaan Node 24 (`node:sqlite`) menyimpan preset warung termasuk aturan live/TTS dan audio. Skor, pelanggan dan ucapan hanya di memori sesi. `LIKE` memperpanjang uap hingga 8 detik, `FOLLOW` mengaktifkan lampu 10 detik, `GIFT` final memicu kategori efek S12 maksimal 10 detik. `SHARE` memicu ucapan, `JOIN` diabaikan. Mode kembali ke simulator setelah restart.
+`SQLite` bawaan Node 24 (`node:sqlite`) menyimpan preset per-`gameId` (`<gameId>/v1` dan `<gameId>/audio-v1`) termasuk aturan live/TTS dan audio. Skor, pelanggan dan ucapan hanya di memori sesi. `LIKE` memperpanjang uap hingga 8 detik, `FOLLOW` mengaktifkan lampu 10 detik, `GIFT` final memicu kategori efek S12 maksimal 10 detik. `SHARE` memicu ucapan, `JOIN` diabaikan. Mode bawaan tanpa flag eksplisit kembali ke simulator setelah restart.
 
-## Monitor terminal & akses operator (`Beta 4`)
-Server mencetak sumber, status sesi, koneksi Desktop, serta ringkasan per 15 detik tanpa nama, isi chat atau ID (maksimal 12 baris rincian per interval). URL pribadi tidak dicetak jika `stdin`/`stdout` dialihkan. Perintah terminal interaktif: `link`, `status`, `bersih`, `tunnel`, `bantuan`, `Ctrl+C`. Saat token ditolak, dashboard mengunci panel *Sumber & pengaturan* dan memulihkan akses saat fragmen token baru dibuka di tab yang sama.
+## Monitor terminal, otomasi CLI & akses operator (`Beta 4` + Multi-Game CLI)
+Server mencetak `gameId`/judul game, sumber, status sesi, koneksi Desktop, serta ringkasan per 15 detik tanpa nama, isi chat atau ID (maksimal 12 baris rincian per interval). URL pribadi tidak dicetak jika `stdin`/`stdout` dialihkan.
+- **Argumen CLI (`apps/server/cli-args.ts`)**: menerima `[gameId]` atau `--game=<id>`, `startGame` / `--autostart` (mulai sesi otomatis), `open` / `--open` (buka URL dashboard pribadi pada TTY interaktif), `copy` / `--copy` (salin URL tunnel `/game` ke clipboard Windows), `--tunnel`, serta `tikfinity` / `--mode=tikfinity` (opsional eksplisit).
+- **Perintah terminal interaktif**: `mulai`, `jeda`, `lanjut`, `reset`, `link`, `status`, `bersih`, `tunnel`, `bantuan`, `Ctrl+C`. Saat token ditolak, dashboard mengunci panel *Sumber & pengaturan* dan memulihkan akses saat fragmen token baru dibuka di tab yang sama.
+- **Rekaman evaluasi visual AI (`npm run record:eval [gameId]`)**: `scripts/record-eval.mjs` merekam tampilan `9:16` (WebGL 3D + DOM HUD) pada sesi simulator lokal ke `recordings/<gameId>/latest-eval.webm` (diabaikan Git).
 
 ## Suasana warung sinkron (`Beta 3` + Visual 3D)
 `POST /api/ambience` dilindungi token operator dan menerima `{mode,volume}`. Mode `auto`, `pagi`, `warung`, `angin`, `malam`, `hujan`, `petir` atau `off`. Volume bilangan bulat `0–100` (bawaan `auto` dan `30`). Jam server memutar siklus 60 detik `warung`, 30 detik `angin`, 30 detik `hujan`, 20 detik `petir`, 30 detik `malam`, 30 detik `pagi`. `Pause` membekukan jam; `Reset` mengembalikan jam ke nol tanpa menghapus pilihan.
