@@ -1,0 +1,36 @@
+# SRS Khusus Game 2 — Panjat Pinang 3D (`panjat-pinang`)
+
+Dokumen spesifikasi teknis resmi untuk game kedua di **LivePlay Engine** (`gameId: 'panjat-pinang'`, judul **Panjat Pinang 3D**), mengacu pada [Master Roadmap v0.0.0-beta → v1.0.0](plans/plan_roadmap_panjat_pinang_3d_v0_ke_v1.md).
+
+---
+
+## 1. Identitas Multi-Game & Isolasi
+- **`gameId`**: `panjat-pinang` (terdaftar di `games/registry.ts`).
+- **Kunci SQLite Terisolasi**: `panjat-pinang/v1` (preset) dan `panjat-pinang/audio-v1` (audio).
+- **Routing Overlay Dinamis**: `/game` dan `/game/panjat-pinang` menyajikan `dist/game-panjat-pinang.html`, `/game-panjat-pinang.js`, dan `/game-panjat-pinang.css` secara terpisah dari `warung-bakso` (`dist/game.*`).
+- **Isolasi Mutlak**: Tidak boleh mengubah perilaku, file, atau tes `warung-bakso`.
+
+---
+
+## 2. Scope Lock `v1.0.0` (Anti-Overcode)
+- **Mekanik Inti (Zero Logika Warung)**:
+  1. **Sistem Antrian Pemanjat**: Tiket reguler `🌹 Rose` (`1` koin, anti-dobel jadi bonus kapur `+10%`), salip VIP #1 `🧴 Parfum` (`20` koin + aura emas + *shield* anti-oli `3 dtk`), fallback komentar gratis `NAIK` (`+0,25m`) & `LICIN` (`+3%` oli, `-0,22m`).
+  2. **Fisika Tiang 15m & Kadar Oli (`0–100%`)**: 3 zona gesekan (Kesat `0–30%`, Licin `31–70%`, Banjir Oli `71–100%`), *cliffhanger* 1 tangan (`1,8–2,5 dtk`), 5 hadiah fisik roda 17-an (`PRIZES_17AN`).
+  3. **14 Gift Murni Panjat Pinang**: 6 Helper/Tiket (`rose`, `coffee`, `jarihati`, `parfum`, `moneygun`, `galaxy`) & 8 Troll/Chaos (`cabai`, `petir`, `eskrim`, `donat`, `topi`, `kacamata`, `corgi`, `confetti`) dengan deduplikasi streak TikFinity.
+  4. **4-State Closing Machine & *Anti-Collision Gift Buffer***: `CLIMBING` → `FAIL_SPLASH` (`4,0 dtk`) / `WIN_SUMMIT` (`5,0 dtk`) → `HANDOVER` (`2,0 dtk`), eksekusi `pendingGiftBuffer` berjeda `0,65 dtk` saat masuk `CLIMBING`.
+  5. **Pacing Durasi Live & 4 Fase Makro (`LIVE_SESSION_CONFIG`)**: preset `4m`/`30m`/`60m`/`120m` (Wave Loop `>= 90m`), transisi `day` → `sunset` → `night` → `final_push`.
+  6. **Renderer 3D Prosedural (`apps/renderer-panjat/`)**: Three.js prosedural *low-poly* tanpa aset `.glb` eksternal, Object Pooling `<= 120` partikel, Canvas Reuse 2-fase username `THREE.Sprite`, kamera vertikal 3-lapis, Web Audio SFX prosedural, HUD 9:16.
+  7. **Dashboard Workspace (`apps/dashboard/games/panjat-pinang/`)**: zero-scroll 3-kolom, 1 kolom perintah, 14 Gift berurutan, pemilih preset durasi.
+- **Di Luar Cakupan `v1.0.0` (Backlog `v1.1+`)**: model Blender `.glb`/Draco, server bridge terpisah `tiktok-live-connector`, Prisma lintas-sesi, Neural TTS backend.
+
+---
+
+## 3. Versi & Fase Pengerjaan
+- `v0.0.0-beta`: Fondasi multi-game, kontrak `packages/client/panjat-pinang.ts`, skeleton `games/panjat-pinang/*`, overlay routing `dist/game-panjat-pinang.*`.
+- `v0.1.0-beta`: Core 14 Gift, `ClimberQueue` (1k/VIP 20k/NAIK) & `GiftBuffer`.
+- `v0.2.0-beta`: Fisika 15m, Kadar Oli, *Cliffhanger* & 4-State Closing Machine.
+- `v0.3.0-beta`: `SessionPacer` 4 Fase Makro, Wave Loop & integrasi REST/WS.
+- `v0.5.0-beta`: Renderer 3D Prosedural (arena, tiang, pemanjat, roda hadiah, kamera).
+- `v0.7.0-beta`: `ParticlePool <= 120`, Corgi 3D, Sprite Username, SFX & HUD 9:16.
+- `v0.9.0-rc`: Dashboard Workspace, E2E Playwright & rekaman evaluasi 2 menit.
+- `v1.0.0`: Release Lock, zero regresi `warung-bakso`, packaging portable & sign-off.
