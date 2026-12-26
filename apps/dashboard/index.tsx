@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { subscribe, type Snapshot } from '../../packages/client/index.ts'
 import { burst, pickRandomOrder, pickRandomViewer, simulate, simulateGift, voteBurst } from './simulator.ts'
+import {V3_GIFTS} from '../../games/warung-bakso/gifts.ts'
 import { startPreviewRecording, type RecordingHandle } from './recorder.ts'
 import {operatorToken} from './access.ts'
 import {AccessPanel,CoreSettingsPanel,LiveRulesPanel,TunnelPanel,useOperator} from './settings.tsx'
@@ -299,9 +300,13 @@ function Dashboard(){
                   <button type="button" onClick={()=>send(voteBurst('hujan'))}>Vote Hujan (3×)</button>
                   <button type="button" onClick={()=>send(voteBurst('malam'))}>Vote Malam (3×)</button>
                   <button type="button" onClick={()=>send(voteBurst('pagi'))}>Vote Pagi (3×)</button>
-                  <button type="button" disabled={empty} onClick={()=>send([simulateGift(name,'coffee',1)])}>Gift Kopi ☕</button>
-                  <button type="button" disabled={empty} onClick={()=>send([simulateGift(name,'galaxy',1)])}>Gift Galaxy 🌌</button>
                   <button type="button" disabled={empty} onClick={()=>send([simulateGift(name,'doughnut',1)])}>Gift Donat 🍩</button>
+                </div>
+                <div className="gift-catalog">
+                  <p>Uji 13 konsep gift V3. Aksi khususnya belum semua tersedia; nama dan harga LIVE belum diverifikasi.</p>
+                  <div className="gift-grid">
+                    {V3_GIFTS.map(g=><button key={g.key} type="button" disabled={empty} onClick={()=>send([simulateGift(name,g.key,1)])}>{g.label}</button>)}
+                  </div>
                 </div>
               </fieldset>
             </form>

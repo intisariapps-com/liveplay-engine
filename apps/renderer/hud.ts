@@ -151,7 +151,8 @@ export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec
   const state = snapshot.state
   if (state?.thanks?.kind === 'GIFT') {
     const t=state.thanks
-    return {tone:'thanks',icon:'🎁',title:'Makasih '+clipName(t.username,12)+'!',sub:(t.count??1)+'× '+clipName(t.giftName||'Hadiah',20)}
+    const waiting=state.giftQueue?.pending??0
+    return {tone:'thanks',icon:'🎁',title:'Makasih '+clipName(t.username,12)+'!',sub:(t.count??1)+'× '+clipName(t.giftName||'Hadiah',20)+(waiting?` · ${waiting} antre`:'')}
   }
   if (state?.likeParty) {
     return {tone: 'thanks', icon: '🎉', title: 'PESTA LIKE TERCAPAI!', sub: 'Target 500 Like tembus! Warung berpesta!'}
@@ -174,6 +175,11 @@ export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec
     return {tone: 'thanks', icon: '❤️', title: `Makasih ${who}!`, sub: `${t.count ?? 1} tap-tap layar!`}
   }
   return null
+}
+
+export function menuPageRows(menu:readonly {gift:string;action:string}[],page:number):string[] {
+  const start=Math.max(0,Math.floor(page))*3
+  return menu.slice(start,start+3).map(row=>row.gift+' · '+row.action)
 }
 
 export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech) => void) {
@@ -204,6 +210,9 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
 
   let lastMenu = ''
   let lastQueue = ''
+  let menuSource = ''
+  let menuPage = 0
+  let menuChangedAt = 0
   let lastRank = ''
   let lastSpotlight = ''
   let lastCookPill = ''
@@ -216,6 +225,26 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   let lastSnap: Snapshot | undefined
   let lastOnline = false
   let lastInspecting = false
+
+  function syncMenu(snapshot:Snapshot,online:boolean,timeSec:number){
+    const menu=snapshot.state?.giftMenu??[]
+    const source=JSON.stringify(menu)
+    if(source!==menuSource || previousSession!==snapshot.sessionId){menuSource=source;menuPage=0;menuChangedAt=timeSec}
+    const idle=online && snapshot.status==='running' && !snapshot.state?.thanks && !snapshot.state?.giftQueue?.pending && !caption
+    if(!idle) menuChangedAt=timeSec
+    else if(menu.length>3 && timeSec-menuChangedAt>=8){menuPage=(menuPage+1)%Math.ceil(menu.length/3);menuChangedAt=timeSec}
+    const qRows=menuPageRows(menu,menuPage)
+    if(!qRows.length) qRows.push('Menu LIVE belum tersedia')
+    const qKey=qRows.join('\n')
+    if(qKey!==lastQueue){
+      lastQueue=qKey
+      queueBody.replaceChildren(...qRows.map(line=>{
+        const row=document.createElement('div')
+        row.textContent=line
+        return row
+      }))
+    }
+  }
 
   function syncSpotlight(snapshot: Snapshot, online: boolean, inspecting: boolean, timeSec: number) {
     lastTime=timeSec
@@ -332,23 +361,13 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   }
 
   function update(snapshot: Snapshot, online: boolean, inspecting = false, timeSec = 0) {
+    syncMenu(snapshot,online,timeSec)
     if(previousSession!==snapshot.sessionId || !online || snapshot.status!=='running') {caption=null;heldServe=null;lastSpokenKey=''}
     previousSession=snapshot.sessionId
     lastSnap = snapshot
     lastOnline = online
     lastInspecting = inspecting
     syncSpotlight(snapshot, online, inspecting, timeSec)
-
-    const qRows = snapshot.state?.giftMenu?.map(row=>row.gift+' · '+row.action) ?? ['Menu belum tersedia']
-    const qKey = qRows.join('\n')
-    if (qKey !== lastQueue) {
-      lastQueue = qKey
-      queueBody.replaceChildren(...qRows.map(line => {
-        const row = document.createElement('div')
-        row.textContent = line
-        return row
-      }))
-    }
 
     const rRows = formatRankRows(snapshot)
     const rKey = rRows.map(r => `${r.name}:${r.score}`).join('\n')
@@ -377,7 +396,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   }
 
   function tick(timeSec: number) {
-    if (lastSnap) syncSpotlight(lastSnap, lastOnline, lastInspecting, timeSec)
+    if (lastSnap){syncSpotlight(lastSnap, lastOnline, lastInspecting, timeSec);syncMenu(lastSnap,lastOnline,timeSec)}
   }
 
   function dispose() {

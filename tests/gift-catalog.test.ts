@@ -41,7 +41,7 @@ test('V3-1 menu memakai aksi aktual; mode LIVE tidak mengiklankan katalog simula
     assert.equal(row.action,resolveGift(entry.simulatorId,entry.label).action)
   }
   assert.deepEqual(giftMenu('5655','simulator'),[{gift:'Rose',action:'Bunga'}])
-  assert.deepEqual(giftMenu('', 'tikfinity'),[{gift:'Gift LIVE',action:'Hujan bakso'}])
+  assert.deepEqual(giftMenu('', 'tikfinity'),[{gift:'Gift LIVE',action:'Reaksi warung'}])
   assert.deepEqual(restaurant(defaults,undefined,defaultMix,'tikfinity').snapshot().giftMenu,
-    [{gift:'Gift LIVE',action:'Hujan bakso'}])
+    [{gift:'Gift LIVE',action:'Reaksi warung'}])
 })

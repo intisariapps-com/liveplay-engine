@@ -58,7 +58,7 @@ export function resolveGift(giftId:string,giftName?:string):GiftMapping {
 
 /** Public overlay advertises only current effects, never planned V3 choreography or unverified LIVE gifts. */
 export function giftMenu(filter='',mode:'simulator'|'tikfinity'='simulator'):{gift:string;action:string}[] {
-  if(mode==='tikfinity') return [{gift:'Gift LIVE',action:ACTION.rain}]
+  if(mode==='tikfinity') return [{gift:'Gift LIVE',action:'Reaksi warung'}]
   if(filter){
     const mapped=resolveGift(filter)
     return [{gift:mapped.key==='unknown'?'Gift '+filter:mapped.label,action:mapped.action}]

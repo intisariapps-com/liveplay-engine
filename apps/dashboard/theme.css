@@ -41,6 +41,13 @@ input{display:block;margin-top:7px;font-weight:500;width:100%;color:var(--teal)}
 .quick{grid-template-columns:repeat(3,1fr);border-top:1px solid #eeede8;padding-top:20px}
 .quick button{padding:0 6px;height:48px;background:#fbfbf6}
 .quick button:nth-child(1) svg,.quick button:nth-child(3) svg,.quick button:nth-child(6) svg{color:#e85721}
+.gift-catalog{margin-top:18px;padding:14px;border:1px solid #d4b182;border-radius:12px;background:#fff8e8}
+.gift-catalog p{font-size:13px;line-height:1.4;color:#5b4229;margin-bottom:12px}
+.gift-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gift-grid button{min-height:42px;padding:6px 8px;border:1px solid #a86932;border-radius:8px;background:#fffdf5;color:#4a2218;font-weight:700;cursor:pointer}
+.gift-grid button:disabled{opacity:.5;cursor:not-allowed}
+.gift-grid button:focus-visible{outline:3px solid #134a43;outline-offset:2px}
+@media(max-width:480px){.gift-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 em,.people span{font-size:13px;font-weight:700;font-style:normal;padding:3px 10px;border-radius:8px;background:#e7efe6;overflow-wrap:anywhere}
 p{color:#526c62;font-size:14px;margin-top:12px}
 p[role=alert]{color:#95390f;margin:10px}

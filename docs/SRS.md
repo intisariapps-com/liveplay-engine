@@ -1,5 +1,9 @@
-# LivePlay • SRS dan blueprint v0.9.0-beta.7.3
+# LivePlay • SRS dan blueprint v0.9.0-beta.7.4
 Bagian I mendeskripsikan kontrak implementasi terintegrasi; Bagian II menyimpan target mendatang. Status aktif tidak berarti UAT lulus. Lihat [STATUS.md](STATUS.md) untuk bukti pengujian aktual.
+
+### Revisi UI Beta 7.4 (P09–P10)
+
+Dashboard simulator memakai `V3_GIFTS` yang sama dengan resolver untuk 13 tombol uji; label panel menegaskan aksi khusus V3 dan harga LIVE belum terverifikasi. Overlay menampilkan paling banyak tiga baris menu per halaman. Halaman berganti tiap 8 detik waktu renderer hanya saat sesi berjalan tanpa gift/ucapan aktif, antrean gift atau subtitle; halaman berhenti saat adegan aktif. Bidang spotlight gift menampilkan jumlah `giftQueue.pending` tanpa membuat panel ketiga. Dua kartu menu–porsi tetap sejajar pada 270×480 dan 1080×1920. Mode TikFinity memakai label generik `Gift LIVE · Reaksi warung`, bukan klaim semua gift menghasilkan hujan bakso. Bentuk snapshot tidak berubah dari Beta 7.3; katalog gift akun/harga tetap belum lulus verifikasi.
 
 ### Revisi antrean Beta 7.3 (P10)
 
@@ -7,7 +11,7 @@ Bagian I mendeskripsikan kontrak implementasi terintegrasi; Bagian II menyimpan 
 
 ### Revisi katalog Beta 7.2 (P09)
 
-`games/warung-bakso/gifts.ts` adalah satu sumber 13 konsep gift V3 untuk simulator dan resolver. Pencocokan ID/alias persis setelah normalisasi spasi dan huruf; ID yang dikenal mendahului nama yang bertentangan. Alias kategori lama dan Doughnut tetap diterima; gift tidak dikenal memakai `rain`/Hujan bakso. Konsep V3 yang belum mempunyai koreografi khusus sementara memakai salah satu empat efek aktual; label konsep tersebut belum masuk menu overlay. Snapshot `state.giftMenu?` tetap bentuk v1. Pada mode simulator menu menunjukkan tiga efek aktual atau filter preset; pada mode TikFinity menu hanya `Gift LIVE → Hujan bakso` sebagai penjelasan fallback, tanpa nama/ID/harga akun yang belum diverifikasi. Mode diberikan ke plugin game melalui argumen `create(..., mode?)`; plugin lain boleh mengabaikannya. Katalog LIVE dan harga belum lulus verifikasi.
+`games/warung-bakso/gifts.ts` adalah satu sumber 13 konsep gift V3 untuk simulator dan resolver. Pencocokan ID/alias persis setelah normalisasi spasi dan huruf; ID yang dikenal mendahului nama yang bertentangan. Alias kategori lama dan Doughnut tetap diterima; gift tidak dikenal memakai `rain`/Hujan bakso. Konsep V3 yang belum mempunyai koreografi khusus sementara memakai salah satu empat efek aktual; label konsep tersebut belum masuk menu overlay. Snapshot `state.giftMenu?` tetap bentuk v1. Pada mode simulator menu menunjukkan tiga efek aktual atau filter preset; pada mode TikFinity menu memakai label generik `Gift LIVE → Reaksi warung` sejak Beta 7.4, tanpa nama/ID/harga akun yang belum diverifikasi. Mode diberikan ke plugin game melalui argumen `create(..., mode?)`; plugin lain boleh mengabaikannya. Katalog LIVE dan harga belum lulus verifikasi.
 
 ### Revisi UI Beta 7.1 (P04–P05, P07, P09 sebagian)
 
@@ -140,9 +144,9 @@ Opsi `--tunnel` (`npm run start:tunnel` atau perintah `tunnel`) menjalankan `clo
 ---
 
 ## `S12` · Ucapan terima kasih & 4 kategori animasi gift (Aktif)
-Ucapan ditampilkan melalui `state.thanks` opsional (`{kind: 'FOLLOW'|'GIFT'|'LIKE'|'SHARE', username: string, giftName?: string, count?: number}`), diformat di `phrases.ts`, ditulis sebagai teks DOM, tampil 3,5 detik simulasi, membeku saat jeda dan hilang saat reset. Ucapan baru menggantikan yang lama; cooldown `LIKE` global sesi 6 detik. Filter substring tanpa membedakan kapital memeriksa nama pemain, pesan komentar dan nama gift sebelum efek/ucapan. Banner berada di `bottom:26%` di atas CTA.
+Ucapan ditampilkan melalui `state.thanks` opsional (`{kind: 'FOLLOW'|'GIFT'|'LIKE'|'SHARE', username: string, giftName?: string, count?: number, eventId?: string}`), diformat di `phrases.ts`, ditulis sebagai teks DOM dan membeku saat jeda. Gift mendapat adegan 3,5–10 detik dan antrean FIFO; ucapan sosial terbaru menunggu antrean gift kosong. Cooldown `LIKE` global sesi 6 detik. Filter moderasi substring tanpa membedakan kapital memeriksa nama pemain, pesan komentar dan nama gift sebelum efek/ucapan. Spotlight tunggal berada di area tenda di atas kartu menu–porsi.
 
-Adapter TikFinity meneruskan `giftName` setelah trim dan pemotongan 40 unit UTF-16. `gifts.ts` mencocokkan substring pada gabungan `giftId` dan nama, tanpa membedakan kapital, dengan prioritas `flower` → `coffee` → `party` → fallback `rain`. Filter `preset.giftId` tetap berlaku sebelum pemetaan. Durasi efek kategori = `min(10000, 2000 + 500 × count)` ms; event berikutnya mengganti durasi kategori tersebut.
+Adapter TikFinity meneruskan `giftName` setelah trim dan pemotongan 40 unit UTF-16. `gifts.ts` mencocokkan ID atau alias persis setelah normalisasi kapital dan spasi; ID dikenal menang atas nama yang bertentangan, lalu fallback `rain`. Filter `preset.giftId` tetap berlaku sebelum pemetaan. Durasi adegan = `max(3500, min(10000, 2000 + 500 × count))` ms; event berikutnya mengantre tanpa memotong adegan aktif.
 1. `flower` (`rose`, `mawar`, `flower`, `heart`, `love`, `5655`): 28 partikel merah muda jatuh.
 2. `coffee` (`coffee`, `kopi`, `tea`, `teh`, `ice cream`): 22 partikel cokelat berputar naik; belum mengubah koki atau uap panci.
 3. `party` (`galaxy`, `universe`, `lion`, `car`, `unicorn`, `swan`, `fireworks`, `5269`, `5879`, `6064`): 36 partikel konfeti kuning; belum ada lampu pesta atau ekspresi khusus koki.

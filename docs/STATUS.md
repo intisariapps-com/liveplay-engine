@@ -1,4 +1,4 @@
-# LivePlay v0.9.0-beta.7.3 • Serah terima
+# LivePlay v0.9.0-beta.7.4 • Serah terima
 
 Kandidat integrasi Beta 6 menggabungkan antigravity sampai f8a4bec ke main. Mulai dari bagian integrasi terbaru di akhir dokumen, README.md dan MANUAL_TESTING.md. Catatan Beta 3–5 di bawah adalah riwayat, bukan kelulusan ulang Beta 6. Versi ini belum divalidasi untuk siaran publik.
 
@@ -469,3 +469,11 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - Berkas utama: `games/warung-bakso/{play.ts,phrases.ts}`, `packages/client/index.ts`, `apps/{renderer/tts.ts,server/tts.ts}`, `tests/{gift-queue.test.ts,s12.test.ts,tts.test.ts,server-tts.test.ts}`, `docs/SRS.md`, `README.md`, `package.json`.
 - Bukti lokal: tes V3-2 RED sebelum implementasi (termasuk expiry), lalu tes terarah **23/23**, `npm test` **187/187**, `npm run check`, `npm run build`, `npm run e2e` dan `git diff --check` lulus. Keterbatasan: status antrean belum tampak pada HUD, belum ada evaluasi video LIVE/ponsel dan katalog akun LIVE terverifikasi; CI branch terpisah dari tes lokal.
 - Satu langkah berikutnya: task V3-3 menu serta panel simulator. Lulus bila 13 konsep dapat diuji dari Dashboard, menu tetap simetris/terbaca di 270×480 dan 1080×1920, status antrean ringkas terlihat, tanpa harga atau tombol palsu pada overlay.
+
+## 26 Desember 2026 · Task V3-3 menu dan panel uji simulator (P09–P10)
+
+- Selesai: Dashboard memiliki 13 tombol uji dari katalog V3 yang sama dengan resolver; panel menjelaskan bahwa koreografi V3 dan harga LIVE belum terverifikasi. Menu overlay tetap dua kartu simetris, menampilkan paling banyak tiga baris dan berganti halaman hanya saat tidak ada gift/ucapan aktif. Jumlah gift menunggu muncul di spotlight gift. Mode LIVE memakai label generik “Reaksi warung”, bukan aksi hujan yang tidak selalu benar.
+- Keputusan dan dampak: versi sumber `0.9.0-beta.7.4`; tidak menambah tombol palsu atau harga di overlay. Halaman menu dibekukan saat gift/ucapan/subtitle agar fokus tontonan tidak terganggu. `state.giftMenu` dan snapshot v1 tetap kompatibel; koreografi V3 masih pekerjaan task 4–8.
+- Berkas utama: `apps/{dashboard/index.tsx,dashboard/theme.css,renderer/hud.ts}`, `games/warung-bakso/gifts.ts`, `tests/{ui-symmetry.test.ts,gift-catalog.test.ts}`, `scripts/check-ui-symmetry.mjs`, `docs/SRS.md`, `README.md`, `package.json`.
+- Bukti lokal: tes baru RED sebelum implementasi; tes terarah **8/8**, `npm test` **189/189**, `npm run check`, `npm run build`, `npm run e2e`, dan render Chromium sintetis 270×480/1080×1920 **10 kondisi** lulus. Rotasi halaman hanya idle dan klik tombol Petir mengirim ID `lightning` dengan respons `accepted`. Screenshot lokal di `recordings/ui-symmetry/` diabaikan Git; dua kartu sejajar, tidak melampaui CTA, satu bidang ucapan dan tanpa error halaman. Keterbatasan: evaluasi video asli dan lapisan TikTok LIVE belum tersedia; katalog akun/harga LIVE belum diverifikasi dan UI belum UAT pemilik.
+- Satu langkah berikutnya: task V3-4 aksi Rose, Coffee dan fallback. Lulus bila ketiganya terbaca tanpa suara pada warung sepi, tidak menambah porsi/pelanggan/mangkuk, dan semua objek/pose pulih saat jeda/reset/dispose.
