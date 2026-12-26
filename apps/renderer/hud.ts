@@ -136,8 +136,8 @@ export function pickCallHint(timeSec: number, queueS08: boolean, spilled = false
   const hints = [
     'Main gratis: ketik <b>BAKSO</b>!',
     'Coba: <b>BAKSO PEDAS</b> 🌶️ / <b>JUMBO</b>!',
-    'Lagi antre? Ketik <b>JOGET</b> / <b>LOMPAT</b> / <b>MANTAP</b>!',
-    'Ubah cuaca: 3× ketik <b>HUJAN</b> / <b>MALAM</b> / <b>PAGI</b>!',
+    'Ketik <b>JOGET</b> / <b>LOMPAT</b> / <b>MANTAP</b>!',
+    '3× <b>HUJAN</b> / <b>MALAM</b> / <b>PAGI</b>!',
     ...(queueS08 ? ['Sudah selesai? Ketik <b>KELUAR</b>!'] : [])
   ]
   const idx = Math.floor(Math.max(0, timeSec) / 6) % hints.length
@@ -199,22 +199,10 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   let cookPillEl: HTMLDivElement | null = null
   let chefBubbleEl: HTMLDivElement | null = null
 
-  // Marquee daftar Gift 2 baris datar berjalan kontinu ke kiri di atas toko (Blueprint V3)
-  const giftMarquee = document.createElement('div')
-  giftMarquee.className = 'gift-marquee menu'
-  const row1 = document.createElement('div')
-  row1.className = 'marquee-row row-1'
-  const track1 = document.createElement('div')
-  track1.className = 'marquee-track'
-  row1.append(track1)
-
-  const row2 = document.createElement('div')
-  row2.className = 'marquee-row row-2'
-  const track2 = document.createElement('div')
-  track2.className = 'marquee-track'
-  row2.append(track2)
-
-  giftMarquee.append(row1, row2)
+  // Daftar 13 Gift berbaris statis 3 baris rapi di atas toko (Cuaca 4 | Lucu 4 | Sultan 5)
+  const giftBoard = document.createElement('div')
+  giftBoard.className = 'gift-board menu'
+  const chipEls = new Map<string, HTMLElement>()
 
   const feverBar = document.createElement('div')
   feverBar.className = 'fever-bar'
@@ -237,13 +225,11 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   rankCard.append(rankTitle, rankBody)
 
   boards.append(rankCard)
-  stage.append(giftMarquee, feverBar, boards)
+  stage.append(giftBoard, feverBar, boards)
 
   let lastMenu = ''
-  let lastQueue = ''
+  let lastActiveGiftKey = ''
   let menuSource = ''
-  let menuPage = 0
-  let menuChangedAt = 0
   let lastRank = ''
   let lastFever = ''
   let lastSpotlight = ''
@@ -258,57 +244,67 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   let lastOnline = false
   let lastInspecting = false
 
-  function renderMarqueeTrack(track: HTMLDivElement, items: readonly {icon?:string;gift:string;action:string}[]) {
-    const makeGroup = () => items.map(item => {
-      const pill = document.createElement('span')
-      pill.className = 'marquee-pill'
-      const label = document.createElement('span')
-      label.className = 'mp-gift'
-      label.textContent = `${item.icon ? item.icon + ' ' : ''}${item.gift}`
-      const sep = document.createElement('span')
-      sep.className = 'mp-sep'
-      sep.textContent = '·'
-      const act = document.createElement('b')
+  function makeGiftRow(
+    items: readonly {key?:string;icon?:string;gift:string;action:string}[],
+    colClass: string
+  ) {
+    const row = document.createElement('div')
+    row.className = `gift-row ${colClass}`
+    for (const item of items) {
+      const chip = document.createElement('div')
+      chip.className = 'gift-chip'
+      const title = document.createElement('span')
+      title.className = 'gc-gift'
+      title.textContent = `${item.icon ? item.icon + ' ' : ''}${item.gift}`
+      const act = document.createElement('span')
+      act.className = 'gc-act'
       act.textContent = item.action
-      pill.append(label, sep, act)
-      return pill
-    })
-    // Duplikasi 2x untuk loop marquee kiri mulus tanpa jeda
-    track.replaceChildren(...makeGroup(), ...makeGroup())
+      chip.append(title, act)
+      if (item.key) chipEls.set(item.key, chip)
+      row.append(chip)
+    }
+    return row
   }
 
   function syncMenu(snapshot:Snapshot,online:boolean,_timeSec:number){
-    const paused = !online || snapshot.status !== 'running' || snapshot.state?.quality === 'low'
-    giftMarquee.classList.toggle('is-paused', paused)
+    const paused = !online || snapshot.status !== 'running'
+    giftBoard.classList.toggle('is-paused', paused)
     const menu=snapshot.state?.giftMenu??[]
     const source=JSON.stringify(menu)
-    if(source===menuSource && previousSession===snapshot.sessionId) return
-    menuSource=source
-    if(!menu.length){
-      const fallback=[{icon:'🎁',gift:'Gift LIVE',action:'Reaksi warung'}]
-      renderMarqueeTrack(track1, fallback)
-      row2.hidden = true
-      return
+    if(source!==menuSource || previousSession!==snapshot.sessionId){
+      menuSource=source
+      chipEls.clear()
+      lastActiveGiftKey=''
+      if(!menu.length){
+        giftBoard.replaceChildren(makeGiftRow([{icon:'🎁',gift:'Gift LIVE',action:'Reaksi warung'}], 'cols-auto'))
+      } else if (menu.length === 13) {
+        // Pengelompokan 3 baris rapi sesuai Blueprint V3: Cuaca (4), Lucu (4), Sultan (5)
+        giftBoard.replaceChildren(
+          makeGiftRow(menu.slice(0, 4), 'cols-4'),
+          makeGiftRow(menu.slice(4, 8), 'cols-4'),
+          makeGiftRow(menu.slice(8, 13), 'cols-5')
+        )
+      } else if (menu.length <= 4) {
+        giftBoard.replaceChildren(makeGiftRow(menu, 'cols-auto'))
+      } else {
+        const mid = Math.ceil(menu.length / 2)
+        giftBoard.replaceChildren(
+          makeGiftRow(menu.slice(0, mid), 'cols-4'),
+          makeGiftRow(menu.slice(mid), 'cols-4')
+        )
+      }
     }
-    const explicitRow1 = menu.filter(m => m.row === 1)
-    const explicitRow2 = menu.filter(m => m.row === 2)
-    let items1 = explicitRow1
-    let items2 = explicitRow2
-    if (!explicitRow1.length && !explicitRow2.length) {
-      const mid = Math.ceil(menu.length / 2)
-      items1 = menu.slice(0, mid)
-      items2 = menu.slice(mid)
-    } else if (!explicitRow1.length) {
-      items1 = explicitRow2
-      items2 = []
-    }
-    renderMarqueeTrack(track1, items1)
-    if (items2.length) {
-      row2.hidden = false
-      renderMarqueeTrack(track2, items2)
-    } else {
-      row2.hidden = true
-      track2.replaceChildren()
+    const activeKey = online && snapshot.status === 'running' ? (snapshot.state?.giftScene?.key ?? '') : ''
+    if (activeKey !== lastActiveGiftKey) {
+      if (lastActiveGiftKey) {
+        const prev = chipEls.get(lastActiveGiftKey)
+        if (prev) prev.className = 'gift-chip'
+      }
+      if (activeKey) {
+        const next = chipEls.get(activeKey)
+        if (next) next.className = 'gift-chip is-active'
+      }
+      lastActiveGiftKey = activeKey
     }
   }
 
@@ -483,7 +479,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   }
 
   function dispose() {
-    giftMarquee.remove()
+    giftBoard.remove()
     feverBar.remove()
     boards.remove()
     spotlightEl?.remove()

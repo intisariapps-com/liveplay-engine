@@ -753,3 +753,17 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - `npm run build`, `npm run e2e`, `node scripts/check-ui-symmetry.mjs` (**12/12**, `270px` & `1080px`): seluruhnya lulus.
   - Verifikasi visual 1080p: Anti-Gravitasi mengangkat 4 meja & pelanggan, Close-Up wajah koki merah Cabai, Sprite `MALING BAKSO!` Corgi, serta Galaxy salto 360° + uap emas + 2 lampu sorot + 95 konfeti + Hologram langit + Bar `🔥 FEVER 2×`.
 - Satu langkah berikutnya: uji interaktif langsung di PC/browser (`$env:PORT=3211; npm start -- open`) dan evaluasi sesi LIVE nyata sebelum merge `refactor/kurangi-overcoding` ke `main`.
+
+
+## 27 Desember 2026 · Daftar 13 Gift Berbaris Statis 3 Baris (Tanpa Marquee) & Rekaman Demo Penuh 2 Menit
+
+- Selesai:
+  - **Daftar 13 Gift Berbaris Statis 3 Baris Rapi** (`apps/renderer/{hud.ts,style.css}`, `apps/renderer/camera.ts`, `tests/hud.test.ts`, `scripts/check-ui-symmetry.mjs`, `docs/{SRS.md,UI-UX.md}`):
+    - Mengganti marquee berjalan 2 baris menjadi **grid statis 3 baris** (`.gift-board.menu` di `top: 13.3%`): Baris 1 Cuaca (4 kolom), Baris 2 Lucu (4 kolom), Baris 3 Sultan (5 kolom) sehingga seluruh 13 Gift terbaca 100% sekaligus dalam sekali pandang tanpa terpotong di tepi & lebih hemat CPU/GPU.
+    - Menambahkan sorotan emas otomatis (`.gift-chip.is-active`) pada chip gift yang sedang berjalan, serta menaikkan `DEFAULT_CAMERA_LOOK[1]` (`1.65 → 2.15`) agar `.fever-bar` (`top: 23.1%`) duduk rapi di ruang langit bersih tepat di atas papan `WARUNG BAKSO NUSANTARA` tanpa tumpang tindih.
+- Bukti lokal Windows x64 Node 24 (`refactor/kurangi-overcoding`):
+  - `npm run check`: lulus (`0` error)
+  - `npm test`: **233/233** lulus (`0` gagal)
+  - `npm run build`, `npm run e2e`, `node scripts/check-ui-symmetry.mjs` (`270px` & `1080px`): seluruhnya lulus.
+  - Rekaman video penuh 2 menit (`00:02:01`, `540×960` 9:16 H.264 25fps, lokal `recordings/warung-bakso/v3-full-2menit.mp4`) memverifikasi pesanan `BAKSO`, seluruh 13 Gift berurutan `#01 → #13`, chip `.is-active`, `FEVER 2×`, Hologram 3D, Mahkota 3D, Anti-Gravitasi, Close-Up Cabai, Corgi, Drone 360°, Money Gun, dan Galaxy salto 360°.
+- Satu langkah berikutnya: tinjau video demo 2 menit dan lanjutkan uji LIVE nyata / merge ke `main`.

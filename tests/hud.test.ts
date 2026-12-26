@@ -419,18 +419,21 @@ test('S15.3 resolveChefSpeech & createHud menahan visual balon sajian 3 detik da
   }
 })
 
-test('UI/UX 9:16: marquee 2 baris top 13.8%, .spotlight top 22.8%, #call di bottom 24.5%, Porsi Terbanyak di bawah #call (bottom 11.2%)', async () => {
+test('UI/UX 9:16: daftar 13 Gift berbaris statis 3 baris top 13.5%, .fever-bar top 22.6%, .spotlight top 25%, #call bottom 24.5%, Sultan Bakso bottom 11.2%', async () => {
   const {readFileSync} = await import('node:fs')
   const {position} = await import('../apps/renderer/layout.ts')
 
   const css = readFileSync('apps/renderer/style.css', 'utf8')
-  const marqueeTop = Number(css.match(/\.gift-marquee\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
-  assert.ok(marqueeTop >= 13.5 && marqueeTop <= 15, `.gift-marquee harus di zona aman atas (aktual: ${marqueeTop}%)`)
-  assert.match(css, /@keyframes marqueeLeft/, 'CSS wajib memiliki animasi @keyframes marqueeLeft berjalan ke kiri')
+  const boardTop = Number(css.match(/\.gift-board\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
+  assert.ok(boardTop >= 13.2 && boardTop <= 15, `.gift-board harus di zona aman atas (aktual: ${boardTop}%)`)
+  assert.doesNotMatch(css, /@keyframes marqueeLeft/, 'Daftar gift statis tidak boleh memakai animasi marquee berjalan')
+  assert.match(css, /\.gift-chip\.is-active\{/, 'Chip gift aktif wajib memiliki gaya sorotan .is-active')
+  const feverTop = Number(css.match(/\.fever-bar\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
+  assert.ok(feverTop >= 22 && feverTop <= 24, `.fever-bar harus rapi tepat di bawah daftar gift 3 baris (aktual: ${feverTop}%)`)
   const spotlightTop = Number(css.match(/\.spotlight\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
-  assert.ok(spotlightTop >= 21 && spotlightTop <= 24.5, `.spotlight harus rapi di bawah marquee (aktual: ${spotlightTop}%)`)
+  assert.ok(spotlightTop >= 24.5 && spotlightTop <= 26.5, `.spotlight harus rapi di bawah fever-bar (aktual: ${spotlightTop}%)`)
   assert.match(css, /#call\{[^}]*bottom:24\.5%/, '#call harus berada di bottom 24.5% di atas kartu Porsi Terbanyak')
-  assert.match(css, /\.boards\{[^}]*bottom:11\.2%/, '.boards (Porsi Terbanyak) harus diturunkan ke bawah #call pada bottom 11.2%')
+  assert.match(css, /\.boards\{[^}]*bottom:11\.2%/, '.boards (Sultan Bakso) harus diturunkan ke bawah #call pada bottom 11.2%')
   assert.match(css, /\.boards\{[^}]*right:3\.5%/)
 
   // Badge khusus Sutradara 360° & Maling Bakso pada resolveSpotlight

@@ -41,26 +41,30 @@ try {
       const metric=await page.evaluate(()=>{
         const rect=el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,bottom:r.bottom}}
         const cards=[...document.querySelectorAll('.card')]
-        const marquee=document.querySelector('.gift-marquee')
-        const rows=[...document.querySelectorAll('.marquee-row')]
+        const board=document.querySelector('.gift-board')
+        const rows=[...document.querySelectorAll('.gift-row')]
+        const chips=[...document.querySelectorAll('.gift-chip')]
+        const fever=document.querySelector('.fever-bar')
         const slots=[...document.querySelectorAll('.spotlight,.chef-bubble,.cook-pill')]
-        return {cards:cards.map(rect),marquee:marquee?rect(marquee):null,marqueeRows:rows.length,
-          marqueePaused:marquee?.classList.contains('is-paused')??false,
+        return {cards:cards.map(rect),board:board?rect(board):null,boardRows:rows.length,chipCount:chips.length,
+          fever:fever?rect(fever):null,
+          boardPaused:board?.classList.contains('is-paused')??false,
           slots:slots.map(rect),cta:rect(document.querySelector('#call')),
           font:parseFloat(getComputedStyle(document.querySelector('.card-body')).fontSize),
           overflow:cards.some(el=>el.scrollHeight>el.clientHeight+1),
           messages:slots.map(el=>el.textContent),menu:document.querySelector('.menu').textContent}
       })
       assert.equal(metric.cards.length,1,'Blueprint V3 hanya menampilkan 1 kartu peringkat kanan bawah')
-      assert.ok(metric.marquee && metric.marqueeRows===2,'Blueprint V3 wajib menampilkan marquee 2 baris')
-      assert.ok(metric.marquee.y>=width*16/9*0.13,'marquee harus di bawah zona aman UI atas TikTok')
+      assert.ok(metric.board && metric.boardRows===3 && metric.chipCount===13,'Blueprint V3 wajib menampilkan daftar 13 gift statis dalam 3 baris rapi')
+      assert.ok(metric.board.y>=width*16/9*0.13,'daftar gift harus di bawah zona aman UI atas TikTok')
+      assert.ok(metric.fever && metric.fever.y>=metric.board.bottom-1,'bar fever harus di bawah daftar gift 3 baris tanpa tumpang tindih')
       assert.ok(metric.cta.bottom<metric.cards[0].y,'CTA #call harus berada di atas kartu peringkat: '+JSON.stringify(metric))
       assert.ok(metric.cards[0].bottom<=width*16/9*0.90,'kartu peringkat harus di atas zona aman tombol bawah TikTok (10%): '+JSON.stringify(metric))
       assert.ok(metric.font>=11*width/270)
       assert.equal(metric.overflow,false,'card text overflows')
       assert.ok(metric.slots.length<=1,'multiple competing messages')
-      assert.match(metric.menu,/Rose.*Mawar/)
-      if(name==='paused') assert.equal(metric.marqueePaused,true,'marquee harus berhenti saat sesi dijeda')
+      assert.match(metric.menu,/Rose.*Hujan Mawar/)
+      if(name==='paused') assert.equal(metric.boardPaused,true,'daftar gift harus meredup saat sesi dijeda')
       if(name==='busy') {assert.match(metric.messages.join(' '),/999× Galaxy/);assert.match(metric.messages.join(' '),/2 antre/)}
       if(name==='paused') assert.equal(metric.slots.length,0)
       const file=`${name}-${width}.png`
@@ -69,9 +73,9 @@ try {
       console.log(`OK ${width}px ${name}`)
     }
     if(width===270){
-      assert.ok((await page.locator('.marquee-row.row-1 .marquee-pill').count())>=14,'baris 1 wajib menduplikasi 7 pill (14 total)')
-      assert.ok((await page.locator('.marquee-row.row-2 .marquee-pill').count())>=12,'baris 2 wajib menduplikasi 6 pill (12 total)')
-      console.log('OK 270px marquee 2 rows render all 13 gifts smoothly')
+      assert.equal(await page.locator('.gift-row').count(),3,'wajib 3 baris statis (Cuaca 4, Lucu 4, Sultan 5)')
+      assert.equal(await page.locator('.gift-chip').count(),13,'seluruh 13 gift wajib tampil utuh sekaligus')
+      console.log('OK 270px static 3-row gift board renders all 13 gifts cleanly')
     }
     assert.deepEqual(errors,[])
     await page.close()
