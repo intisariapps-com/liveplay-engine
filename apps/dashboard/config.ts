@@ -4,7 +4,7 @@ export type Configuration = {
   preset:{
     limit:number,cooldown:number,quality:'low'|'medium'|'high',blocked:string,giftId:string,
     npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:'browser'|'neural-edge',queueS08?:boolean,
-    sessionDurationSec?:number
+    sessionDurationSec?:number,autoKillLiveStudio?:boolean
   }
 }
 export type TunnelState = {
@@ -19,6 +19,7 @@ export type Operator = Configuration & DisplayState & {
   gameTitle?:string
   games?:{gameId:string; title:string}[]
   tunnel?:TunnelState
+  liveStudio?:{ok:boolean; status:string; detail:string}
 }
 
 export function readConfig(data:FormData): Configuration|null {

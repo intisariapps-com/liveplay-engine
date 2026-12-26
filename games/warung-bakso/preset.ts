@@ -2,12 +2,12 @@ export type TtsEngine = 'browser' | 'neural-edge'
 export type Preset={
   limit:number,cooldown:number,blocked:string,giftId:string,quality:string,
   npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean,
-  sessionDurationSec?:number
+  sessionDurationSec?:number,autoKillLiveStudio?:boolean
 }
-export type LiveRules={cooldown:number,npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean,sessionDurationSec?:number}
-export const defaults:Preset={limit:30,cooldown:0,blocked:'',giftId:'',quality:'medium',npc:false,npcCount:0,maxBowls:3,autoCleanSec:5,tts:false,ttsEngine:'neural-edge',queueS08:false,sessionDurationSec:0}
-const presetKeys=new Set(['limit','cooldown','blocked','giftId','quality','npc','npcCount','maxBowls','autoCleanSec','tts','ttsEngine','queueS08','sessionDurationSec'])
-const liveKeys=new Set(['cooldown','npc','npcCount','maxBowls','autoCleanSec','tts','ttsEngine','queueS08','sessionDurationSec'])
+export type LiveRules={cooldown:number,npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean,sessionDurationSec?:number,autoKillLiveStudio?:boolean}
+export const defaults:Preset={limit:30,cooldown:0,blocked:'',giftId:'',quality:'medium',npc:false,npcCount:0,maxBowls:3,autoCleanSec:5,tts:false,ttsEngine:'neural-edge',queueS08:false,sessionDurationSec:0,autoKillLiveStudio:false}
+const presetKeys=new Set(['limit','cooldown','blocked','giftId','quality','npc','npcCount','maxBowls','autoCleanSec','tts','ttsEngine','queueS08','sessionDurationSec','autoKillLiveStudio'])
+const liveKeys=new Set(['cooldown','npc','npcCount','maxBowls','autoCleanSec','tts','ttsEngine','queueS08','sessionDurationSec','autoKillLiveStudio'])
 
 export function isPreset(input:unknown):input is Preset {
   const p=input as Preset
@@ -26,7 +26,8 @@ export function isPreset(input:unknown):input is Preset {
     (p.tts===undefined || typeof p.tts==='boolean') &&
     (p.ttsEngine===undefined || p.ttsEngine==='browser' || p.ttsEngine==='neural-edge') &&
     (p.queueS08===undefined || typeof p.queueS08==='boolean') &&
-    (p.sessionDurationSec===undefined || (Number.isInteger(p.sessionDurationSec) && p.sessionDurationSec>=0 && p.sessionDurationSec<=43200))
+    (p.sessionDurationSec===undefined || (Number.isInteger(p.sessionDurationSec) && p.sessionDurationSec>=0 && p.sessionDurationSec<=43200)) &&
+    (p.autoKillLiveStudio===undefined || typeof p.autoKillLiveStudio==='boolean')
 }
 
 export function isLiveRules(input:unknown):input is LiveRules {
@@ -42,5 +43,6 @@ export function isLiveRules(input:unknown):input is LiveRules {
     (r.tts===undefined || typeof r.tts==='boolean') &&
     (r.ttsEngine===undefined || r.ttsEngine==='browser' || r.ttsEngine==='neural-edge') &&
     (r.queueS08===undefined || typeof r.queueS08==='boolean') &&
-    (r.sessionDurationSec===undefined || (Number.isInteger(r.sessionDurationSec) && r.sessionDurationSec>=0 && r.sessionDurationSec<=43200))
+    (r.sessionDurationSec===undefined || (Number.isInteger(r.sessionDurationSec) && r.sessionDurationSec>=0 && r.sessionDurationSec<=43200)) &&
+    (r.autoKillLiveStudio===undefined || typeof r.autoKillLiveStudio==='boolean')
 }

@@ -1,7 +1,7 @@
 import {chefActivity,type ChefSnapshot} from './activity.ts'
 import {defaultMix, sceneAt, validMix, type Mix, type Scene} from './ambience.ts'
 import {npcSpawner} from './npc.ts'
-import {resolveGift,giftMenu,type GiftKind} from './gifts.ts'
+import {resolveGift,giftMenu,estimateGiftCoins,type GiftKind} from './gifts.ts'
 import {isBaksoOrder, parseEmote, parseVariant, parseWeatherVote, type EmoteKind, type OrderVariant, type WeatherVote} from './phrases.ts'
 import {defaults, isLiveRules} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
@@ -35,6 +35,7 @@ type Restaurant = {
   helper?: {id:string,username:string}
   servedTotal?: number
   liveSession?: {durationSec:number,elapsedSec:number,remainingSec:number,phase:'open'|'closing'|'closed'}
+  coinStats?: {totalCoins:number,verifiedCoins:number,giftCount:number,giftEvents:number,topGift?:{name:string,coins:number}}
 }
 
 export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void, mix:Mix=defaultMix, sourceMode:'simulator'|'tikfinity'='simulator'):GamePlugin<Restaurant> & {
@@ -100,6 +101,11 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   let helper: Restaurant['helper']
   let helperMs = 0
   let servedTotal = 0
+  let totalCoins = 0
+  let verifiedCoins = 0
+  let giftCount = 0
+  let giftEvents = 0
+  let topGift: {name:string;coins:number} | undefined
   function advance(c:Customer,phase:Phase,ms:number) {
     c.phase=phase
     c.remaining=ms
@@ -389,6 +395,14 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         case 'GIFT': {
           if(activePreset.giftId && activePreset.giftId!==e.data.giftId) return 'ignored'
           const mapped=resolveGift(e.data.giftId,e.data.giftName)
+          const unitCoins = typeof e.data.coins === 'number' ? e.data.coins : estimateGiftCoins(mapped.key)
+          const eventCoins = unitCoins * e.data.count
+          totalCoins += eventCoins
+          if(e.source === 'tikfinity' && typeof e.data.coins === 'number') verifiedCoins += eventCoins
+          giftCount += e.data.count
+          giftEvents += 1
+          const displayGiftName = e.data.giftName?.trim() || mapped.label
+          if(!topGift || eventCoins > topGift.coins) topGift = {name: displayGiftName, coins: eventCoins}
           const durationMs=Math.max(3500,Math.min(10000,2000+500*e.data.count))
           const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}),count:e.data.count},key:mapped.key,kind:mapped.kind,durationMs,remainingMs:durationMs}
           giftReceipt={eventId:e.id,username:e.user.username,giftName:e.data.giftName??mapped.label,count:e.data.count,status:giftActive?'queued':'playing'}
@@ -417,7 +431,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           ...(value.tts!==undefined?{tts:value.tts}:{}),
           ...(value.ttsEngine!==undefined?{ttsEngine:value.ttsEngine}:{}),
           ...(value.queueS08!==undefined?{queueS08:value.queueS08}:{}),
-          ...(value.sessionDurationSec!==undefined?{sessionDurationSec:value.sessionDurationSec}:{})
+          ...(value.sessionDurationSec!==undefined?{sessionDurationSec:value.sessionDurationSec}:{}),
+          ...(value.autoKillLiveStudio!==undefined?{autoKillLiveStudio:value.autoKillLiveStudio}:{})
         }
         if(value.sessionDurationSec!==undefined) sessionDurationMs=Math.max(0,value.sessionDurationSec*1000)
         if(!activePreset.cooldown) nextOrder.clear()
@@ -462,6 +477,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       ...(helper?{helper}:{}),
       servedTotal,
       liveSession,
+      coinStats:{totalCoins,verifiedCoins,giftCount,giftEvents,...(topGift?{topGift}:{})},
       scores:[...scores.values()].sort((a,b)=>b.points-a.points).slice(0,30)
     }}
   }

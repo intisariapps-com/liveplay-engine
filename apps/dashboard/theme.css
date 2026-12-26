@@ -146,9 +146,21 @@ nav strong small{padding:4px 7px;font:700 11px/1.1 system-ui;letter-spacing:.2px
 .session-clock{margin-left:8px;padding:2px 8px;border-radius:999px;background:rgba(250,204,21,.2);color:#fde047;font-size:12px;font-weight:800}
 .close-live-btn{background:#991b1b;border-color:#fca5a5;color:#fff;padding:0 12px}
 .close-live-btn:enabled:hover{background:#7f1d1d}
-.session-schedule{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:9px 14px;border-radius:13px;background:#fffef9;border:1px solid #e6e4d9}
-.session-schedule label{margin:0;color:var(--teal);font-weight:700;font-size:13px;white-space:nowrap}
+.session-schedule{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:11px 14px;border-radius:13px;background:#fffef9;border:1px solid #e6e4d9}
+.schedule-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.schedule-row.kill-row{padding-top:8px;border-top:1px solid #ecebe2}
+.session-schedule label{margin:0;color:var(--teal);font-weight:700;font-size:13px}
 .session-schedule select{height:36px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--teal);font:inherit;font-size:13px;font-weight:600;min-width:170px}
+.kill-manual-btn{height:34px;padding:0 12px;font-size:12.5px;border-radius:9px;border:1px solid #fca5a5;background:#fef2f2;color:#991b1b;font-weight:700}
+.kill-manual-btn:enabled:hover{background:#fee2e2}
+.kill-confirm{display:flex;gap:6px}
+.kill-confirm button{height:34px;padding:0 10px;font-size:12.5px}
+.kill-note{font-size:12px;font-weight:600;color:#8b381b;background:#fff4ec;border-radius:8px;padding:6px 10px}
+.coin-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.coin-box{padding:10px 12px;border-radius:13px;background:linear-gradient(135deg,#0d3935,#144e48);color:#fffbe8;border:1px solid #facc1566;display:flex;flex-direction:column;gap:2px}
+.coin-box span{font-size:11.5px;color:#cde4dc;font-weight:600}
+.coin-box strong{font-size:16px;color:#fde047;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:560px){.coin-strip{grid-template-columns:1fr}}
 .cam-bar{margin-top:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .cam-bar button{height:34px;padding:0 8px;font-size:12px;border-radius:9px;background:#ffffff14;border:1px solid #ffffff38;color:#eef7f3;white-space:nowrap}
 .cam-bar button:enabled:hover{background:#ffffff28;color:#fff}

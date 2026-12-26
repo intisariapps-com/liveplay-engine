@@ -79,6 +79,8 @@ function Dashboard(){
   const [message, write] = useState('bakso 1')
   const [busy, lock] = useState(false)
   const [confirming, confirm] = useState(false)
+  const [confirmKill, setConfirmKill] = useState(false)
+  const [killStatus, setKillStatus] = useState('')
   const [feedback, tell] = useState('')
   const [copiedFlash, setCopiedFlash] = useState(false)
   const [tab, setTab] = useState<'main'|'live'|'sound'|'core'>('main')
@@ -223,14 +225,16 @@ function Dashboard(){
   const hasTarget = !empty || realCustomers.length > 0
 
   const liveSession = session?.state?.liveSession
+  const coinStats = session?.state?.coinStats
   const liveDurationSec = operator?.preset?.sessionDurationSec ?? liveSession?.durationSec ?? 0
+  const autoKillLiveStudio = Boolean(operator?.preset?.autoKillLiveStudio)
   const sessionStatusLabel = liveSession?.phase === 'closed'
     ? 'Warung tutup'
     : liveSession?.phase === 'closing'
       ? `Menutup (${liveSession.remainingSec}d)`
       : {ready:'Siap',paused:'Dijeda',running:'Berjalan',destroyed:'Selesai'}[status]
 
-  async function selectLiveDuration(sec: number) {
+  async function updateSessionControl(patch: {sessionDurationSec?: number; autoKillLiveStudio?: boolean}) {
     if (!operator) return
     const p = operator.preset
     const note = await applyLive({
@@ -242,9 +246,24 @@ function Dashboard(){
       tts: Boolean(p.tts),
       ttsEngine: p.ttsEngine ?? 'neural-edge',
       queueS08: Boolean(p.queueS08),
-      sessionDurationSec: sec
+      sessionDurationSec: patch.sessionDurationSec ?? (p.sessionDurationSec ?? 0),
+      autoKillLiveStudio: patch.autoKillLiveStudio ?? Boolean(p.autoKillLiveStudio)
     })
     tell(note)
+  }
+
+  async function stopLiveStudioNow() {
+    lock(true)
+    try {
+      const response = await request('live-studio/stop', {confirm: true})
+      const body = await response.json() as {result?: string; liveStudio?: {detail?: string}}
+      setConfirmKill(false)
+      setKillStatus(body.liveStudio?.detail ?? (response.ok ? 'Perintah dikirim.' : 'Gagal mematikan LIVE Studio.'))
+    } catch {
+      setKillStatus('Gagal menghubungi server lokal.')
+    } finally {
+      lock(false)
+    }
   }
 
   async function change(action:string) {
@@ -312,11 +331,46 @@ function Dashboard(){
           </>}
         </section>
         <div className="session-schedule">
-          <label htmlFor="live-duration-select">⏱ Durasi Sesi Live:</label>
-          <select id="live-duration-select" disabled={unavailable || !operator} value={liveDurationSec} onChange={e=>void selectLiveDuration(Number(e.target.value))}>
-            {LIVE_DURATIONS.map(([sec, lbl]) => <option key={sec} value={sec}>{lbl}</option>)}
-          </select>
+          <div className="schedule-row">
+            <label htmlFor="live-duration-select">⏱ Durasi Sesi Live:</label>
+            <select id="live-duration-select" disabled={unavailable || !operator} value={liveDurationSec} onChange={e=>void updateSessionControl({sessionDurationSec: Number(e.target.value)})}>
+              {LIVE_DURATIONS.map(([sec, lbl]) => <option key={sec} value={sec}>{lbl}</option>)}
+            </select>
+          </div>
+          <div className="schedule-row kill-row">
+            <label className="sim-toggle">
+              <input type="checkbox" disabled={unavailable || !operator} checked={autoKillLiveStudio} onChange={e=>void updateSessionControl({autoKillLiveStudio: e.target.checked})}/>
+              <span>🛑 Auto-tutup TikTok LIVE Studio saat sesi habis (+5 dtk)</span>
+            </label>
+            {confirmKill ? (
+              <div className="kill-confirm">
+                <button type="button" className="close-live-btn" disabled={unavailable} onClick={()=>void stopLiveStudioNow()}>Ya, matikan</button>
+                <button type="button" onClick={()=>setConfirmKill(false)}>Batal</button>
+              </div>
+            ) : (
+              <button type="button" className="kill-manual-btn" disabled={unavailable} onClick={()=>setConfirmKill(true)}>
+                Matikan LIVE Studio
+              </button>
+            )}
+          </div>
+          {(killStatus || operator?.liveStudio?.detail) && (
+            <div className="kill-note">{killStatus || operator?.liveStudio?.detail}</div>
+          )}
         </div>
+        <section className="coin-strip" aria-label="Ringkasan koin sesi live">
+          <div className="coin-box">
+            <span>🪙 Koin Sesi {operator?.mode === 'tikfinity' ? '(TikFinity)' : '(Simulasi)'}</span>
+            <strong>{(coinStats?.totalCoins ?? 0).toLocaleString('id-ID')} koin</strong>
+          </div>
+          <div className="coin-box">
+            <span>🎁 Gift Masuk</span>
+            <strong>{coinStats?.giftCount ?? 0} item ({coinStats?.giftEvents ?? 0}×)</strong>
+          </div>
+          <div className="coin-box">
+            <span>🏆 Gift Terbesar</span>
+            <strong>{coinStats?.topGift ? `${coinStats.topGift.name} (${coinStats.topGift.coins.toLocaleString('id-ID')})` : 'Belum ada'}</strong>
+          </div>
+        </section>
         {confirming && <p role="alert">Reset menghapus antrean dan skor sesi ini.</p>}
         {(!operator || issue) && <AccessPanel state={!token?'missing':issue ? issue : 'checking'}/>}
         <div className="tabs" role="tablist" aria-label="Menu dashboard">

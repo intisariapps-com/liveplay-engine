@@ -1,5 +1,6 @@
 import {displayRegistry} from './displays.ts'
 import {createChatEvaluator} from './chat-eval.ts'
+import {createLiveStudioController, type LiveStudioController, type LiveStudioStopResult} from './live-studio.ts'
 import {MAX_RECORDING_BYTES, isWebmBuffer, saveEvaluationRecording} from './recording.ts'
 import {createServerTts, type TtsClip, type TtsProvider} from './tts.ts'
 import {createEdgeTtsProvider} from './tts-edge.ts'
@@ -42,6 +43,8 @@ interface ServerOptions {
   evalChat?: boolean
   ttsProvider?: TtsProvider
   tunnel?: TunnelController
+  liveStudio?: LiveStudioController
+  liveStudioGraceMs?: number
 }
 
 export function buildServer({
@@ -59,7 +62,9 @@ export function buildServer({
   logsDir = fileURLToPath(new URL('../../logs/', import.meta.url)),
   evalChat = process.env.LIVEPLAY_EVAL_CHAT === '1',
   ttsProvider = createEdgeTtsProvider(),
-  tunnel = {status: () => ({status: 'off'}), control: () => false}
+  tunnel = {status: () => ({status: 'off'}), control: () => false},
+  liveStudio = createLiveStudioController(),
+  liveStudioGraceMs = 5000
 }: ServerOptions) {
   if (!token.trim()) throw new Error('Operator token required')
   const entry = registry.getGame(gameId)
@@ -120,7 +125,7 @@ export function buildServer({
     const {origin, host, authorization} = req.headers
     const port = req.raw.socket.localPort
     const path = req.url.split('?')[0]
-    if(path==='/api/recording' && req.headers['x-forwarded-proto']){
+    if((path==='/api/recording' || path==='/api/live-studio/stop') && req.headers['x-forwarded-proto']){
       return reply.code(403).send({result:'forbidden'})
     }
     const localHost = host === '127.0.0.1:'+port || host === 'localhost:'+port
@@ -226,6 +231,15 @@ export function buildServer({
   })
 
   let lastSound=''
+  let autoKillTimer: ReturnType<typeof setTimeout> | undefined
+  let autoKillSessionId = ''
+  let lastLiveStudioResult: LiveStudioStopResult | undefined
+  function cancelAutoKill() {
+    if (autoKillTimer) {
+      clearTimeout(autoKillTimer)
+      autoKillTimer = undefined
+    }
+  }
   function sendWs(payload:unknown) {
     const data = JSON.stringify(payload)
     for (const client of app.websocketServer.clients) {
@@ -250,13 +264,35 @@ export function buildServer({
   })
   function broadcast() {
     const snapshot = game.snapshot()
-    const state = snapshot.state as {ambience?:Mix & {scene:Scene}; customers?:Parameters<NonNullable<typeof log>['activity']>[0]} | null
+    const state = snapshot.state as {
+      ambience?:Mix & {scene:Scene}
+      customers?:Parameters<NonNullable<typeof log>['activity']>[0]
+      liveSession?:{phase:'open'|'closing'|'closed'}
+    } | null
     const sound=state?.ambience
     if(sound && report){
       const text=snapshot.status==='running' && sound.mode!=='off' && sound.volume>0
         ? sound.scene+' | volume '+sound.volume+'% | mode '+sound.mode : 'senyap'
       if(lastSound!==text) report('[Suasana] '+text)
       lastSound=text
+    }
+    if (
+      state?.liveSession?.phase === 'closed' &&
+      (preset as {autoKillLiveStudio?:boolean}).autoKillLiveStudio === true &&
+      autoKillSessionId !== snapshot.sessionId
+    ) {
+      autoKillSessionId = snapshot.sessionId
+      cancelAutoKill()
+      const sid = snapshot.sessionId
+      report?.(`[LIVE Studio] Sesi selesai — menutup TikTok LIVE Studio dalam ${Math.round(liveStudioGraceMs / 1000)} detik…`)
+      autoKillTimer = setTimeout(() => {
+        autoKillTimer = undefined
+        if (game.snapshot().sessionId !== sid) return
+        void liveStudio.stop().then(res => {
+          lastLiveStudioResult = res
+          report?.('[LIVE Studio] ' + res.detail)
+        })
+      }, liveStudioGraceMs).unref()
     }
     log?.activity(state?.customers??[])
     sendWs(snapshot)
@@ -293,8 +329,17 @@ export function buildServer({
       preset,
       sessionId:game.snapshot().sessionId,
       displays:displays.read(performance.now()),
-      tunnel:tunnel.status()
+      tunnel:tunnel.status(),
+      ...(lastLiveStudioResult ? {liveStudio: lastLiveStudioResult} : {})
     }
+  })
+  app.post<{Body:{confirm?:unknown}}>('/api/live-studio/stop',async(req,reply)=>{
+    if(req.body?.confirm !== true) return reply.code(400).send({result:'invalid'})
+    cancelAutoKill()
+    const outcome = await liveStudio.stop()
+    lastLiveStudioResult = outcome
+    report?.('[LIVE Studio] ' + outcome.detail)
+    return {result:'accepted', liveStudio: outcome}
   })
   app.post<{Body:{action?:unknown}}>('/api/tunnel',async(req,reply)=>{
     const action=req.body?.action
@@ -325,7 +370,7 @@ export function buildServer({
 
   function controlSession(action:'start'|'pause'|'resume'|'reset'):boolean {
     if (!game[action]()) return false
-    if(action==='reset') { displays.clear(); serverTts.reset() }
+    if(action==='reset') { cancelAutoKill(); autoKillSessionId=''; displays.clear(); serverTts.reset() }
     log?.session(game.snapshot().status)
     if (action==='reset' && mode==='tikfinity') { bridge.stop(); bridge.start() }
     broadcast()
@@ -379,6 +424,6 @@ export function buildServer({
     log.session(game.snapshot().status)
     summary=setInterval(log.summary,15000).unref()
   })
-  app.addHook('onClose',async ()=>{ clearInterval(summary); clearInterval(timer); bridge.stop(); displays.clear(); serverTts.dispose(); game.destroy(); db.close() })
+  app.addHook('onClose',async ()=>{ cancelAutoKill(); clearInterval(summary); clearInterval(timer); bridge.stop(); displays.clear(); serverTts.dispose(); game.destroy(); db.close() })
   return app
 }

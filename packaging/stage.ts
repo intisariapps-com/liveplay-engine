@@ -2,7 +2,7 @@ import { cpSync, lstatSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 export const files = [
-  'games/registry.ts','apps/server/cli-args.ts','apps/server/chat-eval.ts','apps/server/recording.ts','apps/server/tts.ts','apps/server/tts-edge.ts',
+  'games/registry.ts','apps/server/cli-args.ts','apps/server/chat-eval.ts','apps/server/live-studio.ts','apps/server/recording.ts','apps/server/tts.ts','apps/server/tts-edge.ts',
   'apps/server/tunnel.ts','games/warung-bakso/npc.ts','games/warung-bakso/phrases.ts','games/warung-bakso/gifts.ts',
   'games/warung-bakso/ambience.ts','assets/ambience/warung.mp3','assets/ambience/angin.mp3','assets/ambience/hujan.mp3',
   'package.json', 'pnpm-lock.yaml', 'apps/server/cli.ts', 'apps/server/terminal.ts', 'apps/server/monitor.ts', 'apps/server/index.ts', 'apps/server/displays.ts',

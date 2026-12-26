@@ -6,7 +6,7 @@ export type LiveEvent = {
  } & (
   | {type:'COMMENT',data:{message:string}}
   | {type:'LIKE',data:{count:number}}
-  | {type:'GIFT',data:{giftId:string,giftName?:string,count:number,streakId:string,final:boolean}}
+  | {type:'GIFT',data:{giftId:string,giftName?:string,count:number,streakId:string,final:boolean,coins?:number}}
   | {type:'FOLLOW'|'JOIN'|'SHARE',data:Record<string,never>}
 )
 export interface GamePlugin<T> {

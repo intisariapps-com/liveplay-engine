@@ -648,3 +648,17 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - `node scripts/check-ui-symmetry.mjs`: **12/12** lulus
   - Video penutupan warung 30 detik → Rolling Shutter menutup penuh direkam lokal ke `recordings/warung-bakso/v3-closing-30s.mp4` (`4,58 MB`, diabaikan Git).
 - Satu langkah berikutnya: uji coba langsung di browser (`$env:PORT=3211; npm start -- open`) dengan memilih `Uji tutup (45 detik)` atau `1 jam` / `2 jam` di Dashboard sebelum persiapan merge ke `main`.
+
+
+## 27 Desember 2026 · Laporan Koin Sesi Live (`coinStats`) & Backend Kill TikTok LIVE Studio (`live-studio.ts`)
+
+- Selesai:
+  - **Pelacakan Koin Sesi Jujur** (`packages/connectors/tikfinity/index.ts`, `packages/game-sdk/index.ts`, `packages/core/index.ts`, `games/warung-bakso/{gifts.ts,play.ts}`, `packages/client/index.ts`): `mapTikFinity()` membaca `diamondCount` asli dari frame gift TikFinity (`coins`) untuk diakumulasi pada `state.coinStats` (`totalCoins`, `verifiedCoins`, `giftCount`, `giftEvents`, `topGift`), sementara mode simulator memakai estimasi simulasi lokal dan dilabeli jujur `(Simulasi)` vs `(TikFinity)`. Hanya tampil di Dashboard operator (tidak tampil di layar publik `/game`) dan direset bersih pada sesi baru.
+  - **Backend Kill TikTok LIVE Studio Aman** (`apps/server/live-studio.ts`, `apps/server/index.ts`, `games/warung-bakso/preset.ts`, `games/registry.ts`, `packaging/stage.ts`): target proses dikunci ketat ke `TikTok LIVE Studio.exe` via `execFile('taskkill.exe')`, ditolak `403` dari tunnel HTTPS, wajib `Bearer token` + `{confirm: true}` pada `POST /api/live-studio/stop`. Mendukung toggle opt-in `autoKillLiveStudio` (bawaan `false`) untuk menutup TikTok LIVE Studio otomatis 5 detik setelah `liveSession.phase === 'closed'` (dibatalkan bila operator menekan `Reset`).
+  - **Panel Dashboard** (`apps/dashboard/{config.ts,settings.tsx,index.tsx,theme.css}`): menambahkan strip **3 kartu laporan koin** (`🪙 Koin Sesi`, `🎁 Gift Masuk`, `🏆 Gift Terbesar`), checkbox **`Auto-tutup TikTok LIVE Studio (+5 dtk)`**, dan tombol **`Matikan LIVE Studio`** dengan konfirmasi 2 langkah.
+- Bukti lokal Windows x64 Node 24 (`refactor/kurangi-overcoding`):
+  - TDD RED → GREEN `tests/live-studio-coins.test.ts` (3/3, 100% mocked tanpa menyentuh proses OS)
+  - `npm run check`: lulus
+  - `npm test`: **220/220** lulus (`0` gagal, termasuk `packaging.test.ts`)
+  - `npm run build`, `npm run e2e`, `node scripts/check-ui-symmetry.mjs` (**12/12**): seluruhnya lulus.
+- Satu langkah berikutnya: uji coba langsung pada sesi TikTok LIVE nyata (verifikasi `diamondCount` dari TikFinity & uji penutupan TikTok LIVE Studio lokal oleh pemilik) sebelum keputusan merge ke `main`.

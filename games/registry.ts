@@ -72,7 +72,8 @@ const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof resta
       ...(rules.tts !== undefined ? {tts: rules.tts} : {}),
       ...(rules.ttsEngine !== undefined ? {ttsEngine: rules.ttsEngine} : {}),
       ...(rules.queueS08 !== undefined ? {queueS08: rules.queueS08} : {}),
-      ...(rules.sessionDurationSec !== undefined ? {sessionDurationSec: rules.sessionDurationSec} : {})
+      ...(rules.sessionDurationSec !== undefined ? {sessionDurationSec: rules.sessionDurationSec} : {}),
+      ...(rules.autoKillLiveStudio !== undefined ? {autoKillLiveStudio: rules.autoKillLiveStudio} : {})
     }
   },
   create(preset, explain, mix = defaultMix, mode = 'simulator') {
