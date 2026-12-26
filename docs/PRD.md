@@ -30,6 +30,8 @@ Prioritas pemilik terbaru: selesaikan komposisi simetris, menu teks dan penempat
 
 HTML V3 yang diberikan pemilik dipetakan sebagai [13 konsep gift dan kamera hibrida untuk Warung Bakso yang sama](plans/warung-v3-sequential.md), dikerjakan satu task demi satu task pada branch `refactor/kurangi-overcoding`. Ini memperinci kandidat varian visual P11, bukan game/backend kedua atau bukti katalog gift/harga LIVE. Target delapan keluarga aksi pada Beta 9 tetap berlaku sampai varian V3 lolos implementasi dan evaluasi; skor porsi dari komentar tidak boleh bertambah hanya karena gift.
 
+Karakter pelanggan, variasi kostum, gerak antre/makan/keluar dan label nama LivePlay tetap menjadi representasi penonton. Model pelanggan sementara, sprite nama berkedip dan penambahan pelanggan otomatis pada setiap gift dalam HTML V3 tidak diperlukan; reaksi gift boleh menambah emote atau prop visual tanpa mengubah fase, kursi dan skor pelanggan.
+
 Kamera isometrik, bentuk low-poly, warung khas Indonesia, papan nama jelas, meja di sisi antrean, instruksi di area aman. Uji keterbacaan lewat pratinjau ponsel dengan overlay LIVE aktif. Ukur waktu respons, pesanan selesai, event ditolak per alasan, FPS dan penggunaan memori. Target numerik ada di SRS.
 
 Masukan pemilik untuk tahap sesudah Beta 6: suasana hujan/malam harus tetap menarik saat sepi, suara nyaman didengar, dan meja rapi otomatis tanpa operator mengatur ambang teknis. [Rancangan S14](SRS-SUASANA-OTOMATIS.md) menjabarkan usulan serta bukti penerimaannya. Ini belum mengubah kriteria rilis atau perilaku Beta 6.
