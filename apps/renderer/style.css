@@ -6,7 +6,7 @@ body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;f
 #call b{color:#ffca46;letter-spacing:.14cqw;font-weight:950}
 #call.warn{background:#92400e;border-color:#fde68a;box-shadow:0 .7cqw #451a03}
 .boards{position:absolute;bottom:24.4%;left:50%;transform:translateX(-50%);width:90%;display:grid;grid-template-columns:1fr 1fr;gap:2cqw}
-.card{border-radius:2.2cqw;padding:1.2cqw 1.8cqw;box-shadow:0 .65cqw rgba(0,0,0,.35);border:.4cqw solid #ffe899;min-height:15.2cqw;display:flex;flex-direction:column;gap:.55cqw}
+.card{border-radius:2.2cqw;padding:1cqw 1.6cqw;box-shadow:0 .65cqw rgba(0,0,0,.35);border:.4cqw solid #ffe899;min-height:13.2cqw;display:flex;flex-direction:column;gap:.45cqw}
 .card.queue{background:rgba(19,74,67,.94);color:#fffbe8}
 .card.rank{background:rgba(255,249,230,.95);color:#4a2218;border-color:#b26a36}
 .card h2{margin:0;font-size:2.35cqw;text-align:center;letter-spacing:.05em;padding-bottom:.45cqw;border-bottom:.28cqw solid currentColor;opacity:.92}
