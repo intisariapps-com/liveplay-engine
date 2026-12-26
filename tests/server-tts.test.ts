@@ -51,6 +51,7 @@ test('server-tts mensintesis dialog P1/P2/P3 dengan role Ardi/Gadis, cache LRU, 
   assert.equal(calls.length, 1)
   assert.equal(calls[0].role, 'chef')
   assert.equal(clips.length, 1)
+  assert.equal(clips[0].text, calls[0].text)
   assert.match(clips[0].url, /^\/tts\/[a-f0-9-]{36}\.mp3$/)
   assert.ok(engine.getClip(clips[0].id))
 

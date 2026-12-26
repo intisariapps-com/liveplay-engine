@@ -25,7 +25,8 @@ const sound=playback(stage)
 let ttsEnabled=false
 let ttsNeural=false
 let latestSnapshot:Snapshot|undefined
-const tts=createTts(isPreview,undefined,speaking=>sound.setDucking(speaking))
+let hud:ReturnType<typeof createHud>|undefined
+const tts=createTts(isPreview,undefined,speaking=>sound.setDucking(speaking),undefined,caption=>hud?.setCaption(caption))
 const audioBus=typeof BroadcastChannel==='function' ? new BroadcastChannel('liveplay-audio-owner') : null
 const previewId=crypto.randomUUID()
 let previewAudioEnabled=false
@@ -71,7 +72,7 @@ if(isPreview){
   audioBus.postMessage({type:'preview-query'})
   window.setTimeout(applyOwners,200)
 }
-const hud=createHud(stage,speech=>{
+hud=createHud(stage,speech=>{
   if(!ttsNeural) tts.chefSay(running && online, ttsEnabled, speech)
 })
 const scene=new T.Scene()
@@ -176,6 +177,7 @@ function refresh(s:Snapshot){
   const nextServed=state?.servedTotal??0
   const nextScoreTotal=(state?.scores??[]).reduce((a,x)=>a+x.points,0)
   if(session!==s.sessionId){
+    tts.dispose()
     time=0
     lastServed=nextServed
     lastScoreTotal=nextScoreTotal
@@ -263,7 +265,7 @@ function refresh(s:Snapshot){
   }else{
     tts.update(running && online, ttsEnabled, state?.thanks, state?.reminder, !!state?.tables?.some(t=>t.spilled), inspecting)
   }
-  hud.update(s, online, inspecting, Math.floor(time))
+  hud!.update(s, online, inspecting, Math.floor(time))
   sceneName=state?.ambience?.scene??'warung'
   const lampOn=!!state?.effects.lamp || weatherTarget(sceneName).nightLamp
   light.color.set(lampOn?0xffffcf:0xe78033)
@@ -291,7 +293,7 @@ function frame(now:number){
   const advance=running&&online?dt:0
   time+=advance
   const sec=Math.floor(time)
-  if(sec!==lastHudSec){lastHudSec=sec;hud.tick(sec)}
+  if(sec!==lastHudSec){lastHudSec=sec;hud!.tick(sec)}
   // Smooth one 100 ms simulation step only. Never finish an action locally.
   leadMs=Math.min(100,leadMs+advance*1000)
   station.pose(action,leadMs,time,counterService)

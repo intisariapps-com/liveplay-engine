@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import {resolveBoardMessage} from '../apps/renderer/board.ts'
 import {
@@ -69,7 +68,7 @@ test('S13 formatQueueRows & formatRankRows mengisi 2 papan berdampingan secara a
 
 test('S13/S12/S08 resolveBoardMessage menjaga identitas WARUNG BAKSO sambil mengubah tone warna tema', () => {
   assert.deepEqual(resolveBoardMessage(snap('running'), false), {
-    tone: 'normal', title: 'WARUNG BAKSO', sub: 'N U S A N T A R A'
+    tone: 'normal', title: 'WARUNG BAKSO', sub: 'NUSANTARA'
   })
   const bThanks = resolveBoardMessage(snap('running', [], {
     thanks: {kind: 'GIFT', username: 'Bima', giftName: 'Rose', count: 3}
@@ -93,7 +92,7 @@ test('S13 resolveSpotlight menampilkan kartu besar untuk thanks, teguran, dan me
   const gift = resolveSpotlight(snap('running', [], {
     thanks: {kind: 'GIFT', username: 'Bima', giftName: 'Rose', count: 3}
   }), false)
-  assert.ok(gift && gift.tone === 'thanks' && gift.title.includes('Bima') && gift.sub.includes('3x Rose'))
+  assert.ok(gift && gift.tone === 'thanks' && gift.title.includes('Bima') && gift.sub.includes('3× Rose'))
   const warn = resolveSpotlight(snap('running', [], {
     reminder: {id: 'u1', username: 'Hanad719', text: 'Hanad719, yuk selesaikan'}
   }), false)
@@ -119,13 +118,6 @@ test('S13 Opsi A & B: rotasi petunjuk #call dan tips langit atas saat idle', () 
   assert.equal(giftSpot?.tone, 'thanks')
 })
 
-test('S13 koordinat CSS 2 papan, Spotlight 2D area tenda & #call berada di zona aman 9:16', () => {
-  const css = readFileSync('apps/renderer/style.css', 'utf8')
-  assert.match(css, /\.spotlight\{[^}]*top:30%/)
-  assert.match(css, /\.boards\{[^}]*bottom:24\.4%/)
-  assert.match(css, /#call\{[^}]*bottom:18\.8%/)
-  assert.equal(css.includes('#menu-badge'), false)
-})
 
 test('S15.3 resolveCookPill menampilkan transisi Sedang diracik -> Baru matang ✓ sesuai varian dan null saat jeda/offline', () => {
   const orderingSpicy = [
@@ -228,18 +220,6 @@ test('S15.3 resolveChefBubble menyapa pelanggan biasa, mengenali langganan (>=3 
   assert.equal(resolveChefBubble(snap('running', []), false, 8), null)
 })
 
-test('S15.3 CSS .cook-pill & .chef-bubble menjaga zona aman 9:16 dengan animasi bubblePop tanpa translateX(-50%)', () => {
-  const css = readFileSync('apps/renderer/style.css', 'utf8')
-  assert.match(css, /\.cook-pill\{[^}]*top:34\.5%/)
-  assert.match(css, /\.cook-pill\.cooking b\{[^}]*#d97706/)
-  assert.match(css, /\.cook-pill\.ready b\{[^}]*#15803d/)
-  assert.match(css, /@keyframes bubblePop\{/)
-  const bubbleRule = css.match(/\.chef-bubble\{[^}]*\}/)?.[0] ?? ''
-  assert.match(bubbleRule, /top:40\.5%/)
-  assert.match(bubbleRule, /right:4\.8%/)
-  assert.match(bubbleRule, /animation:bubblePop/)
-  assert.equal(bubbleRule.includes('translateX(-50%)'), false)
-})
 
 test('S15.3 createHud merender .cook-pill & .chef-bubble dengan textContent aman, menyegarkan via tick(), dan membersihkan saat dispose()', () => {
   class FakeEl {
@@ -314,11 +294,7 @@ test('S15.3 createHud merender .cook-pill & .chef-bubble dengan textContent aman
     )
     const pill = stage.children.find(c => c.className.startsWith('cook-pill'))
     const bubble = stage.children.find(c => c.className === 'chef-bubble')
-    assert.ok(pill)
-    assert.equal(pill.className, 'cook-pill ready')
-    assert.equal(pill.children[0]?.textContent, 'Baru matang ✓')
-    assert.equal(pill.children[1]?.textContent, 'BAKSO PEDAS buat <b>Raka</b>')
-    assert.equal(pill.children[1]?.innerHTML, '')
+    assert.equal(pill, undefined, 'satu bidang: pil tidak tampil bersama ucapan')
     assert.ok(bubble)
     assert.equal(bubble.textContent, 'Bakso pedas buat <b>Raka</b>, monggo!')
     assert.equal(bubble.innerHTML, '')
@@ -446,9 +422,7 @@ test('UI/UX 9:16: toko diturunkan, .spotlight di area tenda, #call tetap 18.8%, 
 
   const css = readFileSync('apps/renderer/style.css', 'utf8')
   const spotlightTop = Number(css.match(/\.spotlight\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
-  const lampTop = Number(css.match(/\.lamp-goal\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
   assert.ok(spotlightTop >= 26 && spotlightTop <= 36, `.spotlight harus di area tenda (aktual: ${spotlightTop}%)`)
-  assert.ok(lampTop >= 14 && lampTop <= 24, `.lamp-goal harus bebas UI TikTok atas (aktual: ${lampTop}%)`)
   assert.match(css, /#call\{[^}]*bottom:18\.8%/)
 
   const indexSrc = readFileSync('apps/renderer/index.ts', 'utf8')

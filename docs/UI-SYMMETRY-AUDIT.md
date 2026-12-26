@@ -1,8 +1,10 @@
 # Analisis komposisi layar dan teks ucapan
 
+**Hasil implementasi setelah audit:** opsi A diterapkan pada versi `0.9.0-beta.7.1`. Jalankan `node scripts/check-ui-symmetry.mjs` sesudah build untuk sepuluh tangkapan layar simulator 270/1080 px di `recordings/ui-symmetry/index.html`. Menu, porsi dan satu bidang ucapan telah diuji secara lokal; validasi video LIVE asli masih terbuka. Rincian di bawah adalah dasar keputusan sebelum implementasi.
+
 26 Desember 2026 · baseline `db7056d` · versi runtime `0.9.0-beta.7`.
 
-## Keputusan prioritas
+## Keputusan prioritas (baseline sebelum implementasi)
 
 Arahan terbaru pemilik: rapikan UI/UX yang simetris, menu teks dan penempatan ucapan sebelum menambah animasi atau mekanik gift. Rekomendasi utama adalah **nama warung tetap → satu bidang ucapan terpusat → panggung → dua papan daftar sejajar**. Ini analisis/desain, belum perubahan renderer atau kelulusan tampilan LIVE.
 

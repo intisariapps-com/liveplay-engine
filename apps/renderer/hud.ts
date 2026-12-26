@@ -1,6 +1,6 @@
 import type {Snapshot} from '../../packages/client/index.ts'
 import {CHEF_CALLS, callToAction} from '../../games/warung-bakso/phrases.ts'
-import {lampMilestone} from './stage-life.ts'
+import type {SpeechCaption} from './tts.ts'
 
 const QUEUE_PHASES = new Set(['WAITING', 'SPAWN', 'WALK_TO_QUEUE', 'ORDERING', 'RECEIVING'])
 
@@ -34,7 +34,7 @@ export function formatQueueRows(snapshot: Snapshot, online: boolean): string[] {
 
 export function formatRankRows(snapshot: Snapshot): {name: string; score: string}[] {
   const scores = snapshot.state?.scores ?? []
-  return scores.slice(0, 5).map((s, idx) => ({
+  return scores.slice(0, 3).map((s, idx) => ({
     name: `${idx + 1}. ${clipName(s.username, 11)}`,
     score: `${s.points} porsi`
   }))
@@ -149,6 +149,10 @@ export function pickIdleTip(timeSec: number): SpotlightCard | null {
 
 export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec = -1): SpotlightCard | null {
   const state = snapshot.state
+  if (state?.thanks?.kind === 'GIFT') {
+    const t=state.thanks
+    return {tone:'thanks',icon:'🎁',title:'Makasih '+clipName(t.username,12)+'!',sub:(t.count??1)+'× '+clipName(t.giftName||'Hadiah',20)}
+  }
   if (state?.likeParty) {
     return {tone: 'thanks', icon: '🎉', title: 'PESTA LIKE TERCAPAI!', sub: 'Target 500 Like tembus! Warung berpesta!'}
   }
@@ -164,16 +168,10 @@ export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec
   }
   if (state?.thanks) {
     const t = state.thanks
-    const who = clipName(t.username, 16)
-    if (t.kind === 'GIFT') {
-      return {tone: 'thanks', icon: '🎁', title: `Makasih ${who}!`, sub: `${t.count ?? 1}x ${clipName(t.giftName || 'Hadiah', 20)}`}
-    }
+    const who = clipName(t.username, 12)
     if (t.kind === 'FOLLOW') return {tone: 'thanks', icon: '⭐', title: `Makasih ${who}!`, sub: 'Sudah follow Warung Bakso!'}
     if (t.kind === 'SHARE') return {tone: 'thanks', icon: '📢', title: `Makasih ${who}!`, sub: 'Sudah bagikan siaran ini!'}
     return {tone: 'thanks', icon: '❤️', title: `Makasih ${who}!`, sub: `${t.count ?? 1} tap-tap layar!`}
-  }
-  if (timeSec >= 0 && snapshot.status === 'running') {
-    return pickIdleTip(timeSec)
   }
   return null
 }
@@ -183,14 +181,12 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   const boards = document.createElement('div')
   boards.className = 'boards'
   let spotlightEl: HTMLDivElement | null = null
-  let likeBarEl: HTMLDivElement | null = null
-  let lampGoalEl: HTMLDivElement | null = null
   let cookPillEl: HTMLDivElement | null = null
   let chefBubbleEl: HTMLDivElement | null = null
   const queueCard = document.createElement('div')
-  queueCard.className = 'card queue'
+  queueCard.className = 'card menu'
   const queueTitle = document.createElement('h2')
-  queueTitle.textContent = 'BERIKUTNYA'
+  queueTitle.textContent = 'Menu gift'
   const queueBody = document.createElement('div')
   queueBody.className = 'card-body'
   queueCard.append(queueTitle, queueBody)
@@ -198,7 +194,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   const rankCard = document.createElement('div')
   rankCard.className = 'card rank'
   const rankTitle = document.createElement('h2')
-  rankTitle.textContent = 'PORSI TERBANYAK'
+  rankTitle.textContent = 'Porsi terbanyak'
   const rankBody = document.createElement('div')
   rankBody.className = 'card-body'
   rankCard.append(rankTitle, rankBody)
@@ -210,26 +206,32 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   let lastQueue = ''
   let lastRank = ''
   let lastSpotlight = ''
-  let lastLike = ''
-  let lastLampGoal = ''
   let lastCookPill = ''
   let lastChefBubble = ''
   let lastSpokenKey = ''
   let heldServe: {sessionId: string; key: string; text: string; expiresAtSec: number} | null = null
+  let caption:SpeechCaption|null=null
+  let lastTime=0
+  let previousSession=''
   let lastSnap: Snapshot | undefined
   let lastOnline = false
   let lastInspecting = false
 
   function syncSpotlight(snapshot: Snapshot, online: boolean, inspecting: boolean, timeSec: number) {
+    lastTime=timeSec
     const warn = !online || snapshot.status !== 'running'
-    const nextMenu = warn ? formatMenuStatus(snapshot, online) : pickCallHint(timeSec, !!snapshot.state?.queueS08)
+    const nextMenu = warn ? formatMenuStatus(snapshot, online) : 'Main gratis: ketik <b>BAKSO</b>'
     if (callEl && nextMenu !== lastMenu) {
       callEl.classList.toggle('warn', warn)
       if (warn) callEl.textContent = nextMenu
       else callEl.innerHTML = nextMenu
       lastMenu = nextMenu
     }
-    const spot = resolveSpotlight(snapshot, inspecting, online ? timeSec : -1)
+    const live=online && snapshot.status==='running'
+    const spoken=live?caption:null
+    const spot:SpotlightCard|null = spoken
+      ? {tone:'tip',icon:'',title:'',sub:(spoken.role==='chef'?'Koki: ':'Pelanggan: ')+spoken.text}
+      : live?resolveSpotlight(snapshot, inspecting, timeSec):null
     const sKey = spot ? `${spot.tone}|${spot.icon}|${spot.title}|${spot.sub}` : ''
     if (!spot) {
       if (spotlightEl) {
@@ -243,7 +245,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
         spotlightEl = document.createElement('div')
         stage.append(spotlightEl)
       }
-      spotlightEl.className = `spotlight ${spot.tone}`
+      spotlightEl.className = `spotlight ${spot.tone}${spoken?' caption':''}`
       const icon = document.createElement('span')
       icon.className = 'sp-icon'
       icon.textContent = spot.icon
@@ -257,29 +259,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
       spotlightEl.replaceChildren(icon, textWrap)
     }
 
-    const showLampGoal = online && snapshot.status === 'running' && !spot
-    const ms = showLampGoal ? lampMilestone(snapshot.state?.servedTotal ?? 0) : null
-    const totalServed = snapshot.state?.servedTotal ?? 0
-    const lampKey = ms ? `${ms.celebrating ? '1' : '0'}|${ms.label}|${totalServed}` : ''
-    if (!ms) {
-      if (lampGoalEl) {
-        lampGoalEl.remove()
-        lampGoalEl = null
-        lastLampGoal = ''
-      }
-    } else if (lampKey !== lastLampGoal) {
-      lastLampGoal = lampKey
-      if (!lampGoalEl) {
-        lampGoalEl = document.createElement('div')
-        stage.append(lampGoalEl)
-      }
-      lampGoalEl.className = ms.celebrating ? 'lamp-goal full' : 'lamp-goal'
-      lampGoalEl.textContent = ms.celebrating
-        ? `💡 ${ms.label} (${totalServed} porsi)`
-        : `💡 ${ms.label}`
-    }
-
-    const pill = resolveCookPill(snapshot, online)
+    const pill = !spot && !resolveChefSpeech(snapshot,online,timeSec) && !heldServe ? resolveCookPill(snapshot, online) : null
     const pKey = pill ? `${pill.stage}|${pill.badge}|${pill.detail}` : ''
     if (!pill) {
       if (cookPillEl) {
@@ -328,7 +308,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
       onChefSpeech?.(activeSpeech)
     }
 
-    const bubble = rawSpeech?.kind === 'serve'
+    const bubble = spot || (snapshot.state?.tts && snapshot.state?.ttsEngine==='neural-edge') ? null : rawSpeech?.kind === 'serve'
       ? rawSpeech.text
       : heldServe
         ? heldServe.text
@@ -352,12 +332,14 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   }
 
   function update(snapshot: Snapshot, online: boolean, inspecting = false, timeSec = 0) {
+    if(previousSession!==snapshot.sessionId || !online || snapshot.status!=='running') {caption=null;heldServe=null;lastSpokenKey=''}
+    previousSession=snapshot.sessionId
     lastSnap = snapshot
     lastOnline = online
     lastInspecting = inspecting
     syncSpotlight(snapshot, online, inspecting, timeSec)
 
-    const qRows = formatQueueRows(snapshot, online)
+    const qRows = snapshot.state?.giftMenu?.map(row=>row.gift+' · '+row.action) ?? ['Menu belum tersedia']
     const qKey = qRows.join('\n')
     if (qKey !== lastQueue) {
       lastQueue = qKey
@@ -385,30 +367,13 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
           name.className = 'rank-name'
           name.textContent = r.name
           const score = document.createElement('span')
-          score.textContent = r.score
+          score.textContent = r.score.replace(' porsi','')
           row.append(name, score)
           return row
         }))
       }
     }
 
-    const goal = snapshot.state?.likeGoal
-    const likeText = goal && goal.count > 0 ? `❤️ Like ${goal.count}/${goal.target} → Pesta` : ''
-    if (!likeText) {
-      if (likeBarEl) {
-        likeBarEl.remove()
-        likeBarEl = null
-        lastLike = ''
-      }
-    } else if (likeText !== lastLike) {
-      lastLike = likeText
-      if (!likeBarEl) {
-        likeBarEl = document.createElement('div')
-        likeBarEl.className = 'like-bar'
-        stage.append(likeBarEl)
-      }
-      likeBarEl.textContent = likeText
-    }
   }
 
   function tick(timeSec: number) {
@@ -418,11 +383,13 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   function dispose() {
     boards.remove()
     spotlightEl?.remove()
-    likeBarEl?.remove()
-    lampGoalEl?.remove()
     cookPillEl?.remove()
     chefBubbleEl?.remove()
   }
 
-  return {update, tick, dispose}
+  function setCaption(value:SpeechCaption|null) {
+    caption=value
+    if(lastSnap) syncSpotlight(lastSnap,lastOnline,lastInspecting,lastTime)
+  }
+  return {update, tick, dispose, setCaption}
 }

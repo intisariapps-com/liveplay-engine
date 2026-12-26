@@ -7,7 +7,7 @@ export type BoardMessage = {tone: BoardTone; title: string; sub: string}
 export function resolveBoardMessage(snapshot: Snapshot, inspecting: boolean): BoardMessage {
   const state = snapshot.state
   const title = 'WARUNG BAKSO'
-  const sub = 'N U S A N T A R A'
+  const sub = 'NUSANTARA'
   if (state?.tables?.some(t => t.spilled)) return {tone: 'spilled', title, sub}
   if (inspecting || state?.reminder) return {tone: 'warn', title, sub}
   if (state?.thanks) return {tone: 'thanks', title, sub}
@@ -52,12 +52,12 @@ export function createSignBoard(scene: T.Scene) {
     ctx.font = '1000 104px sans-serif'
     ctx.fillText(msg.title, 512, 126, 950)
     ctx.fillStyle = p.sub
-    ctx.font = 'bold 70px sans-serif'
+    ctx.font = 'bold 84px sans-serif'
     ctx.fillText(msg.sub, 512, 212, 950)
     texture.needsUpdate = true
   }
 
-  draw({tone: 'normal', title: 'WARUNG BAKSO', sub: 'N U S A N T A R A'})
+  draw({tone: 'normal', title: 'WARUNG BAKSO', sub: 'NUSANTARA'})
 
   return {
     update(snapshot: Snapshot, inspecting = false) {

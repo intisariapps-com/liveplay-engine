@@ -1,5 +1,7 @@
-# LivePlay Engine v0.9.0-beta.7
+# LivePlay Engine v0.9.0-beta.7.1
 Fondasi game interaktif TikTok LIVE lokal. Game pertama Warung Bakso Nusantara. Dashboard React mengendalikan simulator, warung Three.js dan adaptor TikFinity Desktop eksperimental.
+
+Beta 7.1 merapikan overlay ponsel: nama warung tetap, menu reaksi gift dan Porsi Terbanyak sejajar, serta satu bidang pesan/ucapan di tengah. Teks klip Neural mengikuti ucapan yang sedang diputar. [Lihat mockup](docs/mockup/ui-symmetry.html) dan render simulator [270 px](docs/mockup/ui-symmetry-final-270.png) / [1080 px](docs/mockup/ui-symmetry-final-1080.png); jalankan `node scripts/check-ui-symmetry.mjs` setelah build untuk melihat semua kondisi lokal di `recordings/ui-symmetry/index.html`. Menu berisi tiga contoh efek yang sudah ada; katalog gift LIVE dan antrean apresiasi Beta 8 belum selesai.
 
 Beta 7 menambahkan simulator penonton acak, suara pratinjau opt-in dan tombol Rekam (AI) khusus simulator. Rekam memerlukan izin berbagi tab dan dukungan Region Capture; kualitas audio/TTS hasil tangkapan masih memerlukan UAT perangkat.
 

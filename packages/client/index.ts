@@ -6,6 +6,7 @@ export type State = {
   chef?:ChefSnapshot
   activity?:{kind:"idle"|"serving",startedAtMs:number,durationMs:number|null}
   ambience?:Mix & {scene:Scene}
+  giftMenu?: {gift:string;action:string}[]
   quality?:string
   tables?: {bowls:number,spilled:boolean}[]
   customers: {
@@ -25,7 +26,7 @@ export type State = {
   servedTotal?: number
 }
 export type Snapshot = SessionSnapshot<State> & {
-  ttsClip?: {id:string,url:string,role:'chef'|'customer',ownerDisplayId?:string}
+  ttsClip?: {id:string,url:string,role:'chef'|'customer',text?:string,ownerDisplayId?:string}
 }
 type Cursor = Pick<Snapshot,'sessionId'|'seq'|'ttsClip'>
 export function acceptSnapshot(last:Cursor|undefined, next:Cursor) {

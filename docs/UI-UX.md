@@ -1,6 +1,8 @@
 # Panduan & Peta Koordinat UI/UX 9:16 (`apps/renderer`)
 
-**Arahan terbaru 26 Desember 2026:** [analisis komposisi simetris](UI-SYMMETRY-AUDIT.md) memprioritaskan menu teks, satu bidang ucapan dan dua papan sejajar sebelum fitur gift baru. Statusnya rancangan, belum CSS aktif. Dokumen di bawah masih mencampur koordinat historis dan terbaru; gunakan kode/screenshot sebagai bukti aktual, bukan menganggap seluruh angka di sini sudah konsisten atau lulus LIVE.
+**Arahan terbaru 26 Desember 2026:** [analisis komposisi simetris](UI-SYMMETRY-AUDIT.md) memprioritaskan menu teks, satu bidang ucapan dan dua papan sejajar sebelum fitur gift baru. Opsi A sudah aktif di Beta 7.1. Bagian historis di bawah masih memuat koordinat lama; gunakan paragraf implementasi berikut serta kode/screenshot sebagai bukti aktual. Tampilan LIVE belum lulus.
+
+**Implementasi Beta 7.1:** opsi A kini aktif di renderer. Papan nama tetap, tulisan NUSANTARA dirapatkan; `.spotlight`, `.chef-bubble` dan `.cook-pill` berbagi area tengah `top:32%`, hanya satu tampil pada satu waktu. Dua kartu `.boards` di `bottom:25%` berisi Menu gift dan Porsi Terbanyak dengan tinggi/lebarnya sama. `#call` di `bottom:18.8%` menjelaskan permainan gratis. Ukuran awal isi kartu `4.1cqw` (≈11,1 px pada lebar 270 px). Layout diuji di simulator 270 × 480 dan 1080 × 1920; koordinat lama di bagian bawah adalah riwayat. Validasi lapisan TikTok LIVE di ponsel masih diperlukan.
 
 Dokumen ini menjadi acuan wajib sebelum mengubah tata letak HUD 2D (`#score`, `#call`, `.table-alert`) atau kamera 3D di `apps/renderer/` agar tidak menutupi elemen warung 3D maupun tertutup antarmuka TikTok LIVE.
 

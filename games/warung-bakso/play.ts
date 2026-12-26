@@ -1,7 +1,7 @@
 import {chefActivity,type ChefSnapshot} from './activity.ts'
 import {defaultMix, sceneAt, validMix, type Mix, type Scene} from './ambience.ts'
 import {npcSpawner} from './npc.ts'
-import {resolveGift} from './gifts.ts'
+import {resolveGift,giftMenu} from './gifts.ts'
 import {isBaksoOrder, parseEmote, parseVariant, parseWeatherVote, type EmoteKind, type OrderVariant, type WeatherVote} from './phrases.ts'
 import {defaults, isLiveRules} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
@@ -17,6 +17,7 @@ type Restaurant = {
   chef:ChefSnapshot
   activity:{kind:'idle'|'serving',startedAtMs:number,durationMs:null}
   ambience:Mix & {scene:Scene}
+  giftMenu?: {gift:string;action:string}[]
   quality:string
   tables: TableState[]
   customers: Omit<Customer,'remaining'|'eatMs'|'warned'|'emoteMs'>[]
@@ -363,6 +364,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       chef:chef.snapshot(),
       activity:{kind:customers.some(p=>!p.npc)?'serving':'idle',startedAtMs,durationMs:null},
       quality:activePreset.quality,
+      giftMenu:giftMenu(activePreset.giftId),
       ambience:{...mix,scene:weatherOverride && mix.mode==='auto' ? weatherOverride.scene : sceneAt(clock,mix.mode)},
       tables:tables.map(({bowls,spilled})=>({bowls,spilled})),
       customers:customers.map(({remaining,eatMs,warned,emoteMs,...rest})=>rest),

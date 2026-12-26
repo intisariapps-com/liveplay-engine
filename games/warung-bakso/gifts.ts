@@ -18,3 +18,12 @@ export function resolveGift(giftId: string, giftName?: string): GiftMapping {
   if (hasAny(key, PARTY_KEYS)) return {kind: 'party', label: cleanName || 'Pesta'}
   return {kind: 'rain', label: cleanName || `Hadiah ${giftId}`}
 }
+
+/** Labels describe existing effects, not future choreography or Coin prices. */
+export function giftMenu(filter = ''): {gift:string;action:string}[] {
+  if(filter) {
+    const names:Record<GiftKind,string>={flower:'Bunga',coffee:'Pusaran kopi',party:'Konfeti',rain:'Hujan bakso'}
+    return [{gift:'Gift '+filter,action:names[resolveGift(filter).kind]}]
+  }
+  return [{gift:'Rose',action:'Bunga'},{gift:'Coffee',action:'Pusaran'},{gift:'Galaxy',action:'Konfeti'}]
+}

@@ -15,6 +15,7 @@ export type SpeechUtteranceLike = {
   rate: number
   pitch?: number
   voice: SpeechVoiceLike | null
+  onstart?: (() => void) | null
   onend?: (() => void) | null
   onerror?: (() => void) | null
 }
@@ -29,11 +30,12 @@ export type SpeechSynthLike = {
 
 export type ReminderLike = {id: string; username: string; text: string}
 export type ChefSpeechInput = {key: string; text: string; kind: 'serve' | 'idle'}
-export type TtsClipInput = {id: string; url: string; role: 'chef' | 'customer'; ownerDisplayId?: string}
+export type TtsClipInput = {id: string; url: string; role: 'chef' | 'customer'; text?: string; ownerDisplayId?: string}
 export type AudioClipLike = {
   src: string
   volume: number
   paused: boolean
+  onplaying?: (() => void) | null
   onended?: (() => void) | null
   onerror?: (() => void) | null
   play(): Promise<void>
@@ -48,7 +50,8 @@ const IDLE_COOLDOWN_MS = 14000
 
 type SpeechRole = 'chef' | 'customer'
 type QueueItem = {text: string; role: SpeechRole}
-type ClipItem = {id: string; url: string; role: SpeechRole}
+type ClipItem = {id: string; url: string; role: SpeechRole; text?: string}
+export type SpeechCaption = {text:string;role:SpeechRole}
 
 /** Melunakkan kata huruf besar penuh (BAKSO -> bakso) agar tidak dieja per huruf oleh Web Speech API. */
 export function normalizeSpeechText(text: string): string {
@@ -66,7 +69,8 @@ export function createTts(
   isPreview: boolean,
   customSynth?: SpeechSynthLike,
   onSpeakingChange?: (speaking: boolean) => void,
-  customAudioFactory?: AudioClipFactory
+  customAudioFactory?: AudioClipFactory,
+  onCaption?: (caption:SpeechCaption|null)=>void
 ) {
   const synth: SpeechSynthLike | undefined = customSynth ?? (
     typeof window !== 'undefined' && 'speechSynthesis' in window
@@ -135,9 +139,11 @@ export function createTts(
         if (current !== utter) return
         clearFallback()
         current = null
+        onCaption?.(null)
         flush()
         if (!current) setSpeaking(false)
       }
+      utter.onstart = () => {if(current===utter) onCaption?.({text:utter.text,role:next.role})}
       utter.onend = finish
       utter.onerror = finish
       clearFallback()
@@ -181,9 +187,11 @@ export function createTts(
         if (currentAudio !== audio) return
         clearClipTimer()
         currentAudio = null
+        onCaption?.(null)
         flushClip()
         if (!currentAudio && !current) setSpeaking(false)
       }
+      audio.onplaying = () => {if(currentAudio===audio && next.text) onCaption?.({text:next.text,role:next.role})}
       audio.onended = finish
       audio.onerror = finish
       clearClipTimer()
@@ -199,6 +207,7 @@ export function createTts(
   }
 
   function stopSpeech() {
+    onCaption?.(null)
     const shouldCancel = !previewMuted || wasEnabled || current !== null || currentAudio !== null
     queue.length = 0
     clipQueue.length = 0

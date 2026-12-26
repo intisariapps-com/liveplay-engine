@@ -28,6 +28,7 @@ export type TtsClip = {
   id: string
   url: string
   role: TtsRole
+  text?: string
   ownerDisplayId?: string
 }
 
@@ -88,14 +89,14 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     }
   }
 
-  function storeClip(audio: Buffer, role: TtsRole): TtsClip {
+  function storeClip(audio: Buffer, role: TtsRole, text: string): TtsClip {
     const id = randomUUID()
     clipStore.set(id, audio)
     if (clipStore.size > MAX_CLIPS) {
       const oldest = clipStore.keys().next().value
       if (oldest !== undefined) clipStore.delete(oldest)
     }
-    return {id, url: `/tts/${id}.mp3`, role}
+    return {id, url: `/tts/${id}.mp3`, role, text}
   }
 
   function resetTracking(nowMs = -Infinity) {
@@ -118,7 +119,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     const cached = textCache.get(cacheKey)
     if (cached) {
       setCache(cacheKey, cached)
-      options.onClip(storeClip(cached, role))
+      options.onClip(storeClip(cached, role, text))
       return
     }
     if (inFlightKeys.has(cacheKey)) return
@@ -131,7 +132,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
       const audio = await provider.synthesize(text, role, ac.signal)
       if (!disposed && Buffer.isBuffer(audio) && audio.length > 0) {
         setCache(cacheKey, audio)
-        options.onClip(storeClip(audio, role))
+        options.onClip(storeClip(audio, role, text))
       }
     } catch {
       // Fail-soft: kegagalan/timeout provider TTS tidak boleh mengganggu permainan

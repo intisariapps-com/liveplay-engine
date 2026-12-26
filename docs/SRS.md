@@ -1,5 +1,11 @@
-# LivePlay • SRS dan blueprint v0.9.0-beta.7
+# LivePlay • SRS dan blueprint v0.9.0-beta.7.1
 Bagian I mendeskripsikan kontrak implementasi terintegrasi; Bagian II menyimpan target mendatang. Status aktif tidak berarti UAT lulus. Lihat [STATUS.md](STATUS.md) untuk bukti pengujian aktual.
+
+### Revisi UI Beta 7.1 (P04–P05, P07, P09 sebagian)
+
+`state.giftMenu?` adalah daftar `{gift,action}` opsional dari game aktif. Warung Bakso menampilkan Rose/Bunga, Coffee/Pusaran, Galaxy/Konfeti; jika preset `giftId` terisi, hanya gift itu dengan kategori efek yang diselesaikan resolver lama. Ini **contoh reaksi efek aktif**, belum katalog gift/ID/harga LIVE terverifikasi. Renderer memakai `textContent`, menempatkan menu dan tiga porsi teratas dalam dua kartu sejajar; status antrean rinci tidak lagi tampil pada overlay. Event dan snapshot envelope tetap versi 1 karena field baru opsional.
+
+`ttsClip.text?` menambahkan teks ucapan yang sudah dinormalisasi pada klip Neural. Renderer hanya menampilkan subtitle klip saat pemutaran dimulai, lalu menghapusnya pada akhir/error/jeda/reset. Saat TTS mati, pesan koki dari state tetap tampil pada bidang yang sama. Satu bidang pesan terpusat memprioritaskan subtitle yang sedang diputar, kemudian gift, alert permainan, baru status masak. Ini belum menyelesaikan antrean apresiasi gift saat event beruntun (target Beta 8 P10). Paket sumber/portabel naik ke `0.9.0-beta.7.1`; kontrak ini diuji oleh `tests/ui-symmetry.test.ts`, tes HUD/TTS, dan render Chromium sintetis.
 
 Arahan produk terbaru (26 Desember 2026): [audit gift dan rencana Beta 8 → Beta 9 → RC1](GIFT-UX-AUDIT.md), terkait P04, P07, P09–P11. Menu gift, antrean apresiasi dan delapan koreografi dalam laporan masih target, bukan kontrak aktif. Implementasi harus memperbarui skema/versi/tes bila kontrak berubah. Catatan selisih: pemetaan aktif masih empat kategori berbasis substring, preset `giftId` adalah filter satu ID; belum merupakan katalog pemetaan yang dapat diedit.
 
