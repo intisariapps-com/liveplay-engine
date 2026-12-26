@@ -17,7 +17,7 @@ test('V3-9 integrasi seluruh 13 konsep gift simulator berjalan berurutan dan pul
   const sid = session.snapshot().sessionId
 
   const scene = new T.Scene()
-  const cam = new T.OrthographicCamera(-5.65, 5.65, 5.65 * 16 / 9, -5.65 * 16 / 9, 0.1, 90)
+  const cam = new T.PerspectiveCamera(40, 9 / 16, 0.1, 120)
   const rig = createCameraRig(cam)
   const stage = {append() {}} as unknown as HTMLElement
   const fxBase = giftEffects3d(scene, stage)

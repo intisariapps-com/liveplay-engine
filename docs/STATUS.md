@@ -581,3 +581,10 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - `node scripts/check-ui-symmetry.mjs`: lulus **12/12** skenario
   - Video showcase 3D 9:16 seluruh 13 animasi direkam lokal ke `recordings/warung-bakso/v3-showcase.mp4` (diabaikan Git).
 - Keterbatasan & Satu Langkah Berikutnya: rekaman headless tidak memuat track audio (SFX/TTS diuji langsung lewat browser `$env:PORT=3211; npm start -- open`), dan katalog gift akun TikTok LIVE nyata serta UAT `U09` 60 menit tetap menunggu verifikasi pemilik sebelum merge ke `main`.
+
+
+## 27 Desember 2026 · Rombak Visual 3D Perspektif HTML V3 · Phase 1 selesai (`PerspectiveCamera` 3D Sinematik)
+
+- Selesai: migrasi penuh proyeksi kamera renderer dari `OrthographicCamera` ke `PerspectiveCamera(40, 9/16, 0.1, 120)` di `apps/renderer/camera.ts` dan `apps/renderer/index.ts`, dilengkapi preset sudut `default` (`[1.4, 10.8, 26.2]` → `lookAt(0, 1.65, 1.45)`), **`iso`** (`Kamera: Iso 3D` di `apps/dashboard/index.tsx`), `closeup`, `orbit`, serta override sinematik `galaxy` (`Nebula Cam`), `corgiTrack`, `drone`, dan shake teredam. Memperbarui `docs/UI-UX.md`, `docs/SRS.md`, `tests/camera-rig.test.ts`, dan `tests/v3-integration.test.ts`.
+- Bukti lokal Windows x64 Node 24 (`refactor/kurangi-overcoding`): TDD RED → GREEN `tests/camera-rig.test.ts` (3/3), `npm run check`, `npm test` **209/209**, `npm run build`, serta verifikasi visual screenshot 9:16 `PerspectiveCamera`.
+- Satu langkah berikutnya: **Phase 2** (Awan 3D Low-Poly & Langit Bintang Nebula di `apps/renderer/sky-props.ts`).

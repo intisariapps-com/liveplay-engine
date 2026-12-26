@@ -10,7 +10,7 @@ Dokumen ini menjadi acuan wajib sebelum mengubah tata letak HUD 2D (`#score`, `#
 
 ## 1. Peta Zona Vertikal Layar 9:16 (`0%` Atas → `100%` Bawah)
 
-Berdasarkan `OrthographicCamera(-5.05, 5.05, 5.05*16/9, -5.05*16/9, 0.1, 90)` pada posisi `(3.9, 17.8, 28.05)` melihat ke `(0, 0, 1.45)` di [index.ts](file:///d:/liveplay-engine/apps/renderer/index.ts):
+Berdasarkan `PerspectiveCamera(40, 9/16, 0.1, 120)` pada posisi default `(1.4, 10.8, 26.2)` melihat ke `(0, 1.65, 1.45)` (mendukung sudut hibrida `default`, `iso`, `closeup`, `orbit`, serta override acara `nebula`/`corgiTrack`/`drone`) di [camera.ts](file:///d:/liveplay-engine/apps/renderer/camera.ts) dan [index.ts](file:///d:/liveplay-engine/apps/renderer/index.ts):
 
 | Rentang Vertikal | Isi Layar 3D Aktual | Risiko UI TikTok LIVE (HP 9:16) | Aturan Penempatan HUD 2D |
 |---|---|---|---|

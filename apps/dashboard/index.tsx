@@ -66,7 +66,7 @@ function Dashboard(){
   const [tab, setTab] = useState<'main'|'live'|'sound'|'core'>('main')
   const [autoRandom, setAutoRandom] = useState(true)
   const [previewSound, setPreviewSound] = useState(false)
-  const [camMode, setCamMode] = useState<'default'|'closeup'|'orbit'>('default')
+  const [camMode, setCamMode] = useState<'default'|'iso'|'closeup'|'orbit'>('default')
   const [previewVisible, setPreviewVisible] = useState(() => {
     try { return localStorage.getItem('liveplay:preview-visible') !== '0' } catch { return true }
   })
@@ -120,7 +120,7 @@ function Dashboard(){
     write(pickRandomOrder(currentMsg))
   }
 
-  function selectCamMode(mode:'default'|'closeup'|'orbit') {
+  function selectCamMode(mode:'default'|'iso'|'closeup'|'orbit') {
     setCamMode(mode)
     iframeRef.current?.contentWindow?.postMessage({type:'liveplay:camera-mode', mode}, location.origin)
   }
@@ -379,7 +379,7 @@ function Dashboard(){
         </div>
         {previewVisible && (
           <div className="quick" style={{marginTop:'8px'}} aria-label="Sudut kamera pratinjau">
-            {([['default','Kamera: Auto'],['closeup','Kamera: Koki'],['orbit','Kamera: Orbit']] as const).map(([m,lbl])=>(
+            {([['default','Kamera: Auto'],['iso','Kamera: Iso 3D'],['closeup','Kamera: Koki'],['orbit','Kamera: Orbit']] as const).map(([m,lbl])=>(
               <button key={m} type="button" className={camMode===m?'tool-on':''} aria-pressed={camMode===m} onClick={()=>selectCamMode(m)}>{lbl}</button>
             ))}
           </div>

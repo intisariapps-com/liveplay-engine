@@ -6,20 +6,20 @@ export type CameraGiftScene = {
   kind: 'flower' | 'coffee' | 'party' | 'rain'
 }
 
-export type CameraManualMode = 'default' | 'closeup' | 'orbit'
+export type CameraManualMode = 'default' | 'iso' | 'closeup' | 'orbit'
 
-export const DEFAULT_CAMERA_FRUSTUM = 5.65
-export const DEFAULT_CAMERA_POS: [number, number, number] = [0.9, 11.8, 28.05]
-export const DEFAULT_CAMERA_LOOK: [number, number, number] = [0, 1.55, 1.45]
+export const DEFAULT_CAMERA_FOV = 40
+export const DEFAULT_CAMERA_POS: [number, number, number] = [1.4, 10.8, 26.2]
+export const DEFAULT_CAMERA_LOOK: [number, number, number] = [0, 1.65, 1.45]
 
 /**
- * Mengelola kamera ortografik siaran 9:16 secara aman (Hybrid Camera Phase B):
- * - sudut default tetap menampilkan papan, koki, empat meja, dan HUD;
+ * Mengelola kamera perspektif siaran 9:16 secara aman (Phase 1 PerspectiveCamera):
+ * - sudut default menampilkan papan, koki, empat meja, dan langit lega dengan kedalaman 3D sejati;
  * - idle sway lembut saat sepi;
- * - override acara (corgiTrack, galaxyTilt, drone 360°, shake teredam, zoom);
- * - kontrol manual operator (default | closeup | orbit) dan pemulihan penuh saat reset.
+ * - override acara (corgiTrack, nebula/galaxyTilt, drone 360°, shake teredam, push-in);
+ * - kontrol manual operator (default | iso | closeup | orbit) dan pemulihan penuh saat reset.
  */
-export function createCameraRig(camera: T.OrthographicCamera) {
+export function createCameraRig(camera: T.PerspectiveCamera) {
   const basePos = new T.Vector3(...DEFAULT_CAMERA_POS)
   const baseLook = new T.Vector3(...DEFAULT_CAMERA_LOOK)
   const targetPos = basePos.clone()
@@ -40,7 +40,7 @@ export function createCameraRig(camera: T.OrthographicCamera) {
     targetLook.copy(baseLook)
     currentLook.copy(baseLook)
     camera.position.copy(basePos)
-    camera.zoom = 1
+    camera.fov = DEFAULT_CAMERA_FOV
     camera.lookAt(baseLook)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
@@ -69,39 +69,48 @@ export function createCameraRig(camera: T.OrthographicCamera) {
     const scale = lowQuality ? 0.45 : 1
     targetPos.copy(basePos)
     targetLook.copy(baseLook)
-    let targetZoom = 1
+    let targetFov = DEFAULT_CAMERA_FOV
 
     if (giftScene) {
       switch (giftScene.key) {
         case 'drone': {
-          const angle = Math.sin(eventClock * 1.65) * 0.36 * scale
+          const angle = Math.sin(eventClock * 1.65) * 0.38 * scale
           const radius = Math.hypot(basePos.x, basePos.z - baseLook.z)
           targetPos.set(
             Math.sin(angle) * radius,
-            basePos.y + Math.sin(eventClock * 1.9) * 0.75 * scale,
+            basePos.y + Math.sin(eventClock * 1.9) * 1.15 * scale,
             baseLook.z + Math.cos(angle) * radius
           )
-          targetZoom = 1 + 0.045 * scale
+          targetFov = DEFAULT_CAMERA_FOV - 1.5 * scale
           break
         }
         case 'corgi': {
-          const trackX = T.MathUtils.clamp((corgiX ?? 0) * 0.55, -2.4, 2.4) * scale
-          targetPos.set(basePos.x + trackX, basePos.y - 0.65 * scale, basePos.z)
-          targetLook.set(trackX * 0.65, baseLook.y - 0.25 * scale, baseLook.z + 0.35 * scale)
-          targetZoom = 1 + 0.05 * scale
+          const trackX = T.MathUtils.clamp((corgiX ?? 0) * 0.95, -3.6, 3.6) * scale
+          targetPos.set(
+            basePos.x + trackX,
+            basePos.y - 3.2 * scale,
+            basePos.z - 4.2 * scale
+          )
+          targetLook.set(trackX * 0.72, baseLook.y - 0.55 * scale, baseLook.z + 0.85 * scale)
+          targetFov = DEFAULT_CAMERA_FOV - 1.2 * scale
           break
         }
         case 'galaxy': {
-          targetPos.set(basePos.x * 0.5, basePos.y - 0.85 * scale, basePos.z)
-          targetLook.set(baseLook.x, baseLook.y + 0.95 * scale, baseLook.z - 0.85 * scale)
-          targetZoom = 1 + 0.075 * scale
+          // Nebula Cam: turun lebih rendah lalu mendongak ke langit bintang & nebula
+          targetPos.set(
+            basePos.x * 0.35 + Math.sin(eventClock * 0.7) * 1.4 * scale,
+            basePos.y - 3.8 * scale,
+            basePos.z - 2.6 * scale
+          )
+          targetLook.set(baseLook.x, baseLook.y + 2.6 * scale, baseLook.z - 3.2 * scale)
+          targetFov = DEFAULT_CAMERA_FOV + 3.0 * scale
           break
         }
         case 'lightning':
         case 'giantbakso':
         case 'tornado': {
           const damp = Math.exp(-eventClock * 1.6)
-          const amp = 0.28 * scale * (0.35 + 0.65 * damp)
+          const amp = 0.34 * scale * (0.35 + 0.65 * damp)
           targetPos.set(
             basePos.x + Math.sin(eventClock * 38) * amp,
             basePos.y + Math.cos(eventClock * 44) * amp * 0.7,
@@ -113,42 +122,51 @@ export function createCameraRig(camera: T.OrthographicCamera) {
         case 'coffee':
         case 'chili':
         case 'moneygun': {
-          targetZoom = 1 + 0.06 * scale
-          targetLook.set(baseLook.x, baseLook.y + 0.22 * scale, baseLook.z - 0.35 * scale)
+          targetPos.set(basePos.x * 0.85, basePos.y - 0.8 * scale, basePos.z - 2.4 * scale)
+          targetLook.set(baseLook.x, baseLook.y + 0.28 * scale, baseLook.z - 0.5 * scale)
+          targetFov = DEFAULT_CAMERA_FOV - 1.6 * scale
           break
         }
         default: {
-          targetZoom = 1 + 0.025 * scale
+          targetFov = DEFAULT_CAMERA_FOV - 0.8 * scale
           break
         }
       }
+    } else if (manualMode === 'iso') {
+      // Iso View 3D sinematik ala HTML V3
+      targetPos.set(
+        basePos.x + 6.4 * scale + Math.sin(idleClock * 0.45) * 0.35 * scale,
+        basePos.y + 0.4 * scale,
+        basePos.z - 2.6 * scale
+      )
+      targetLook.set(0, baseLook.y - 0.1, baseLook.z - 0.25)
     } else if (manualMode === 'closeup') {
-      targetPos.set(0.25, basePos.y - 1.1 * scale, basePos.z)
-      targetLook.set(0, baseLook.y + 0.45 * scale, baseLook.z - 1.4 * scale)
-      targetZoom = 1 + 0.18 * scale
+      targetPos.set(0.45, basePos.y - 4.4 * scale, basePos.z - 12.2 * scale)
+      targetLook.set(0, baseLook.y + 0.55 * scale, baseLook.z - 2.8 * scale)
+      targetFov = DEFAULT_CAMERA_FOV - 2.5 * scale
     } else if (manualMode === 'orbit') {
-      const angle = Math.sin(idleClock * 0.9) * 0.34 * scale
+      const angle = Math.sin(idleClock * 0.85) * 0.42 * scale
       const radius = Math.hypot(basePos.x, basePos.z - baseLook.z)
       targetPos.set(
         Math.sin(angle) * radius,
-        basePos.y + Math.sin(idleClock * 1.2) * 0.45 * scale,
+        basePos.y + Math.sin(idleClock * 1.1) * 0.75 * scale,
         baseLook.z + Math.cos(angle) * radius
       )
     } else {
       // Idle cinematic sway halus saat sepi
       targetPos.set(
-        basePos.x + Math.sin(idleClock * 0.55) * 0.32 * scale,
-        basePos.y + Math.sin(idleClock * 0.38) * 0.14 * scale,
+        basePos.x + Math.sin(idleClock * 0.55) * 0.42 * scale,
+        basePos.y + Math.sin(idleClock * 0.38) * 0.18 * scale,
         basePos.z
       )
     }
 
-    const alpha = Math.min(1, dt * (giftScene || manualMode !== 'default' ? 7.5 : 4.5))
+    const alpha = Math.min(1, dt * (giftScene || manualMode !== 'default' ? 6.5 : 4.2))
     camera.position.lerp(targetPos, alpha)
     currentLook.lerp(targetLook, alpha)
-    const nextZoom = T.MathUtils.lerp(camera.zoom, targetZoom, alpha)
-    if (Math.abs(nextZoom - camera.zoom) > 1e-4) {
-      camera.zoom = nextZoom
+    const nextFov = T.MathUtils.lerp(camera.fov, targetFov, alpha)
+    if (Math.abs(nextFov - camera.fov) > 1e-3) {
+      camera.fov = nextFov
       camera.updateProjectionMatrix()
     }
     camera.lookAt(currentLook)

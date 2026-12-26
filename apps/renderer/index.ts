@@ -8,7 +8,7 @@ import {createWeather, weatherTarget} from './weather.ts'
 import {createGiftWeather, weatherOverrideForGift} from './gift-weather.ts'
 import {createGiftComedy} from './gift-comedy.ts'
 import {createGiftPremium} from './gift-premium.ts'
-import {createCameraRig, DEFAULT_CAMERA_FRUSTUM} from './camera.ts'
+import {createCameraRig, DEFAULT_CAMERA_FOV} from './camera.ts'
 import {disposeAssets} from './resources.ts'
 import * as T from 'three'
 import {subscribe,type Snapshot} from '../../packages/client/index.ts'
@@ -45,7 +45,7 @@ if(isPreview){
   }
   window.addEventListener('message',e=>{
     if(e.source!==window.parent || e.origin!==location.origin) return
-    if(e.data?.type==='liveplay:camera-mode' && (e.data.mode==='default' || e.data.mode==='closeup' || e.data.mode==='orbit')){
+    if(e.data?.type==='liveplay:camera-mode' && (e.data.mode==='default' || e.data.mode==='iso' || e.data.mode==='closeup' || e.data.mode==='orbit')){
       cameraRig.setManualMode(e.data.mode)
       return
     }
@@ -89,14 +89,17 @@ hud=createHud(stage,speech=>{
   if(!ttsNeural) tts.chefSay(running && online, ttsEnabled, speech)
 })
 const scene=new T.Scene()
-const view=new T.OrthographicCamera(-DEFAULT_CAMERA_FRUSTUM,DEFAULT_CAMERA_FRUSTUM,DEFAULT_CAMERA_FRUSTUM*16/9,-DEFAULT_CAMERA_FRUSTUM*16/9,.1,90)
+const view=new T.PerspectiveCamera(DEFAULT_CAMERA_FOV,9/16,.1,120)
 const cameraRig=createCameraRig(view)
 const screen=new T.WebGLRenderer({alpha:true,antialias:true})
 stage.prepend(screen.domElement)
 let quality=1.5
 function resize(){
-  const scale=Math.min(1080/stage.clientWidth,devicePixelRatio*quality)
-  screen.setSize(Math.max(1,stage.clientWidth*scale),Math.max(1,stage.clientHeight*scale),false)
+  const w=Math.max(1,stage.clientWidth), h=Math.max(1,stage.clientHeight)
+  const scale=Math.min(1080/w,devicePixelRatio*quality)
+  screen.setSize(Math.max(1,w*scale),Math.max(1,h*scale),false)
+  view.aspect=w/h
+  view.updateProjectionMatrix()
 }
 const observer=new ResizeObserver(resize)
 observer.observe(stage)
