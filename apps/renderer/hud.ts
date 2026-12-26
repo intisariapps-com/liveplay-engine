@@ -152,7 +152,11 @@ export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec
   if (state?.thanks?.kind === 'GIFT') {
     const t=state.thanks
     const waiting=state.giftQueue?.pending??0
-    return {tone:'thanks',icon:'🎁',title:'Makasih '+clipName(t.username,12)+'!',sub:(t.count??1)+'× '+clipName(t.giftName||'Hadiah',20)+(waiting?` · ${waiting} antre`:'')}
+    const who=clipName(t.username,12)
+    const sub=(t.count??1)+'× '+clipName(t.giftName||'Hadiah',20)+(waiting?` · ${waiting} antre`:'')
+    if (state.giftScene?.key === 'drone') return {tone:'thanks',icon:'🎥',title:`SUTRADARA 360°: ${who}`,sub}
+    if (state.giftScene?.key === 'corgi') return {tone:'thanks',icon:'🐶',title:`MALING BAKSO! ${who}`,sub}
+    return {tone:'thanks',icon:'🎁',title:'Makasih '+who+'!',sub}
   }
   if (state?.likeParty) {
     return {tone: 'thanks', icon: '🎉', title: 'PESTA LIKE TERCAPAI!', sub: 'Target 500 Like tembus! Warung berpesta!'}
@@ -190,12 +194,22 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   let cookPillEl: HTMLDivElement | null = null
   let chefBubbleEl: HTMLDivElement | null = null
 
-  // Running Ticker Gift 1 baris ramping di zona aman langit atas (Phase 4)
-  const giftTicker = document.createElement('div')
-  giftTicker.className = 'gift-ticker menu'
-  const tickerText = document.createElement('div')
-  tickerText.className = 'ticker-text'
-  giftTicker.append(tickerText)
+  // Marquee daftar Gift 2 baris datar berjalan kontinu ke kiri di atas toko (Blueprint V3)
+  const giftMarquee = document.createElement('div')
+  giftMarquee.className = 'gift-marquee menu'
+  const row1 = document.createElement('div')
+  row1.className = 'marquee-row row-1'
+  const track1 = document.createElement('div')
+  track1.className = 'marquee-track'
+  row1.append(track1)
+
+  const row2 = document.createElement('div')
+  row2.className = 'marquee-row row-2'
+  const track2 = document.createElement('div')
+  track2.className = 'marquee-track'
+  row2.append(track2)
+
+  giftMarquee.append(row1, row2)
 
   const rankCard = document.createElement('div')
   rankCard.className = 'card rank'
@@ -206,7 +220,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   rankCard.append(rankTitle, rankBody)
 
   boards.append(rankCard)
-  stage.append(giftTicker, boards)
+  stage.append(giftMarquee, boards)
 
   let lastMenu = ''
   let lastQueue = ''
@@ -226,18 +240,57 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   let lastOnline = false
   let lastInspecting = false
 
-  function syncMenu(snapshot:Snapshot,online:boolean,timeSec:number){
+  function renderMarqueeTrack(track: HTMLDivElement, items: readonly {icon?:string;gift:string;action:string}[]) {
+    const makeGroup = () => items.map(item => {
+      const pill = document.createElement('span')
+      pill.className = 'marquee-pill'
+      const label = document.createElement('span')
+      label.className = 'mp-gift'
+      label.textContent = `${item.icon ? item.icon + ' ' : ''}${item.gift}`
+      const sep = document.createElement('span')
+      sep.className = 'mp-sep'
+      sep.textContent = '·'
+      const act = document.createElement('b')
+      act.textContent = item.action
+      pill.append(label, sep, act)
+      return pill
+    })
+    // Duplikasi 2x untuk loop marquee kiri mulus tanpa jeda
+    track.replaceChildren(...makeGroup(), ...makeGroup())
+  }
+
+  function syncMenu(snapshot:Snapshot,online:boolean,_timeSec:number){
+    const paused = !online || snapshot.status !== 'running' || snapshot.state?.quality === 'low'
+    giftMarquee.classList.toggle('is-paused', paused)
     const menu=snapshot.state?.giftMenu??[]
     const source=JSON.stringify(menu)
-    if(source!==menuSource || previousSession!==snapshot.sessionId){menuSource=source;menuPage=0;menuChangedAt=timeSec}
-    const idle=online && snapshot.status==='running' && !snapshot.state?.thanks && !snapshot.state?.giftQueue?.pending && !caption
-    if(!idle) menuChangedAt=timeSec
-    else if(menu.length>3 && timeSec-menuChangedAt>=8){menuPage=(menuPage+1)%Math.ceil(menu.length/3);menuChangedAt=timeSec}
-    const qRows=menuPageRows(menu,menuPage)
-    const line=qRows.length ? '🎁 ' + qRows.join('  ✦  ') : '🎁 Menu LIVE belum tersedia'
-    if(line!==lastQueue){
-      lastQueue=line
-      tickerText.textContent=line
+    if(source===menuSource && previousSession===snapshot.sessionId) return
+    menuSource=source
+    if(!menu.length){
+      const fallback=[{icon:'🎁',gift:'Gift LIVE',action:'Reaksi warung'}]
+      renderMarqueeTrack(track1, fallback)
+      row2.hidden = true
+      return
+    }
+    const explicitRow1 = menu.filter(m => m.row === 1)
+    const explicitRow2 = menu.filter(m => m.row === 2)
+    let items1 = explicitRow1
+    let items2 = explicitRow2
+    if (!explicitRow1.length && !explicitRow2.length) {
+      const mid = Math.ceil(menu.length / 2)
+      items1 = menu.slice(0, mid)
+      items2 = menu.slice(mid)
+    } else if (!explicitRow1.length) {
+      items1 = explicitRow2
+      items2 = []
+    }
+    renderMarqueeTrack(track1, items1)
+    if (items2.length) {
+      row2.hidden = false
+      renderMarqueeTrack(track2, items2)
+    } else {
+      row2.hidden = true
+      track2.replaceChildren()
     }
   }
 
@@ -395,7 +448,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   }
 
   function dispose() {
-    giftTicker.remove()
+    giftMarquee.remove()
     boards.remove()
     spotlightEl?.remove()
     cookPillEl?.remove()

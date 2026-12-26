@@ -416,17 +416,37 @@ test('S15.3 resolveChefSpeech & createHud menahan visual balon sajian 3 detik da
   }
 })
 
-test('UI/UX 9:16 Phase 4: ticker 1 baris di top 14%, .spotlight atas atap top 19%, 1 kartu rank kanan bawah, #call 18.8%', async () => {
+test('UI/UX 9:16 Blueprint V3: marquee 2 baris di top 13.8%, .spotlight di top 22.8%, badge Sutradara/Corgi, 1 kartu rank kanan bawah', async () => {
   const {readFileSync} = await import('node:fs')
   const {position} = await import('../apps/renderer/layout.ts')
 
   const css = readFileSync('apps/renderer/style.css', 'utf8')
-  const tickerTop = Number(css.match(/\.gift-ticker\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
-  assert.ok(tickerTop >= 13.5 && tickerTop <= 16, `.gift-ticker harus di zona aman atas (aktual: ${tickerTop}%)`)
+  const marqueeTop = Number(css.match(/\.gift-marquee\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
+  assert.ok(marqueeTop >= 13.5 && marqueeTop <= 15, `.gift-marquee harus di zona aman atas (aktual: ${marqueeTop}%)`)
+  assert.match(css, /@keyframes marqueeLeft/, 'CSS wajib memiliki animasi @keyframes marqueeLeft berjalan ke kiri')
   const spotlightTop = Number(css.match(/\.spotlight\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
-  assert.ok(spotlightTop >= 18 && spotlightTop <= 22, `.spotlight harus melayang di atas papan nama (aktual: ${spotlightTop}%)`)
+  assert.ok(spotlightTop >= 21 && spotlightTop <= 24.5, `.spotlight harus rapi di bawah marquee (aktual: ${spotlightTop}%)`)
   assert.match(css, /#call\{[^}]*bottom:18\.8%/)
   assert.match(css, /\.boards\{[^}]*right:4%/)
+
+  // Badge khusus Sutradara 360° & Maling Bakso pada resolveSpotlight
+  const droneSpot = resolveSpotlight(
+    snap('running', [], {
+      giftScene: {eventId: 'd1', key: 'drone', kind: 'rain'},
+      thanks: {kind: 'GIFT', username: 'Bima', giftName: 'Kacamata', count: 1}
+    }),
+    false
+  )
+  assert.ok(droneSpot && /SUTRADARA 360°/i.test(droneSpot.title), 'gift drone wajib menampilkan badge SUTRADARA 360°')
+
+  const corgiSpot = resolveSpotlight(
+    snap('running', [], {
+      giftScene: {eventId: 'c1', key: 'corgi', kind: 'rain'},
+      thanks: {kind: 'GIFT', username: 'Rian', giftName: 'Corgi', count: 1}
+    }),
+    false
+  )
+  assert.ok(corgiSpot && /MALING BAKSO/i.test(corgiSpot.title), 'gift corgi wajib menampilkan badge MALING BAKSO!')
 
   const {DEFAULT_CAMERA_LOOK} = await import('../apps/renderer/camera.ts')
   assert.ok(DEFAULT_CAMERA_LOOK[1] >= 1.5, `kamera lookAt.y harus dinaikkan agar toko turun (aktual: ${DEFAULT_CAMERA_LOOK[1]})`)

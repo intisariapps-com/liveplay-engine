@@ -6,7 +6,7 @@ export type State = {
   chef?:ChefSnapshot
   activity?:{kind:"idle"|"serving",startedAtMs:number,durationMs:number|null}
   ambience?:Mix & {scene:Scene}
-  giftMenu?: {gift:string;action:string}[]
+  giftMenu?: {key?:string;icon?:string;gift:string;action:string;row?:1|2}[]
   quality?:string
   tables?: {bowls:number,spilled:boolean}[]
   customers: {

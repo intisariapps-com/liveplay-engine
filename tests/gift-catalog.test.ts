@@ -6,7 +6,7 @@ import {restaurant} from '../games/warung-bakso/play.ts'
 import {defaults} from '../games/warung-bakso/preset.ts'
 import {defaultMix} from '../games/warung-bakso/ambience.ts'
 
-test('V3-1 katalog simulator memiliki 13 konsep unik dan sumber data simulator sama dengan resolver', () => {
+test('V3-1 katalog memiliki 13 konsep unik dan sumber data simulator sama dengan resolver', () => {
   assert.equal(V3_GIFTS.length,13)
   assert.equal(new Set(V3_GIFTS.map(g=>g.key)).size,13)
   for(const entry of V3_GIFTS){
@@ -19,7 +19,7 @@ test('V3-1 katalog simulator memiliki 13 konsep unik dan sumber data simulator s
   assert.equal(simulateGift('Budi','doughnut').data.giftName,'Doughnut')
 })
 
-test('V3-1 ID dan alias cocok persis; ID dikenal menang atas nama yang bertentangan', () => {
+test('V3-1 pemetaan ID & alias Blueprint V3 (Es Krim->snow, Parfum->giantbakso, Topi->antigrav, Kacamata->drone, Donat->tornado)', () => {
   assert.equal(resolveGift('5655','Rose').kind,'flower')
   assert.equal(resolveGift('999','Mawar').kind,'flower')
   assert.equal(resolveGift('101','Coffee').kind,'coffee')
@@ -31,17 +31,39 @@ test('V3-1 ID dan alias cocok persis; ID dikenal menang atas nama yang bertentan
   assert.equal(resolveGift('x','Heart Car').kind,'rain')
   assert.equal(resolveGift('5655','Coffee').key,'rose')
   assert.equal(resolveGift('x','Lion').kind,'party')
+
+  // Pemetaan spesifik Blueprint Psikologi V3
+  assert.equal(resolveGift('x','Es Krim').key,'snow')
+  assert.equal(resolveGift('x','Ice Cream Cone').key,'snow')
+  assert.equal(resolveGift('x','Ice Cream').key,'snow')
+  assert.equal(resolveGift('x','Finger Heart').key,'nightparty')
+  assert.equal(resolveGift('x','Doughnut').key,'tornado')
+  assert.equal(resolveGift('x','Donat').key,'tornado')
+  assert.equal(resolveGift('x','Chili').key,'chili')
+  assert.equal(resolveGift('x','Parfum').key,'giantbakso')
+  assert.equal(resolveGift('x','Perfume').key,'giantbakso')
+  assert.equal(resolveGift('x','Topi').key,'antigrav')
+  assert.equal(resolveGift('x','Cap').key,'antigrav')
+  assert.equal(resolveGift('x','Corgi').key,'corgi')
+  assert.equal(resolveGift('x','Kacamata').key,'drone')
+  assert.equal(resolveGift('x','Sunglasses').key,'drone')
+  assert.equal(resolveGift('x','Money Gun').key,'moneygun')
 })
 
-test('V3-1 menu memakai aksi aktual; mode LIVE tidak mengiklankan katalog simulator', () => {
+test('Blueprint V3 giftMenu mengembalikan 13 item terstruktur (2 baris) untuk simulator & tikfinity serta menghormati filter', () => {
   const menu=giftMenu('', 'simulator')
-  assert.deepEqual(menu.map(x=>x.gift),['Rose','Coffee','Galaxy'])
-  for(const row of menu){
-    const entry=V3_GIFTS.find(x=>x.label===row.gift)!
-    assert.equal(row.action,resolveGift(entry.simulatorId,entry.label).action)
+  assert.equal(menu.length,13)
+  assert.equal(menu.filter(x=>x.row===1).length,7)
+  assert.equal(menu.filter(x=>x.row===2).length,6)
+  for(const item of menu){
+    assert.ok(item.icon && item.gift && item.action, 'setiap item menu harus punya icon, gift, dan action')
   }
-  assert.deepEqual(giftMenu('5655','simulator'),[{gift:'Rose',action:'Bunga'}])
-  assert.deepEqual(giftMenu('', 'tikfinity'),[{gift:'Gift LIVE',action:'Reaksi warung'}])
-  assert.deepEqual(restaurant(defaults,undefined,defaultMix,'tikfinity').snapshot().giftMenu,
-    [{gift:'Gift LIVE',action:'Reaksi warung'}])
+
+  const filtered=giftMenu('5655','simulator')
+  assert.equal(filtered.length,1)
+  assert.equal(filtered[0].gift,'Rose')
+
+  const liveMenu=giftMenu('', 'tikfinity')
+  assert.equal(liveMenu.length,13)
+  assert.equal(restaurant(defaults,undefined,defaultMix,'tikfinity').snapshot().giftMenu?.length,13)
 })

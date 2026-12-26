@@ -17,7 +17,7 @@ type Restaurant = {
   chef:ChefSnapshot
   activity:{kind:'idle'|'serving',startedAtMs:number,durationMs:null}
   ambience:Mix & {scene:Scene}
-  giftMenu?: {gift:string;action:string}[]
+  giftMenu?: {key?:string;icon?:string;gift:string;action:string;row?:1|2}[]
   quality:string
   tables: TableState[]
   customers: Omit<Customer,'remaining'|'eatMs'|'warned'|'emoteMs'>[]

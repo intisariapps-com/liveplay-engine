@@ -1,26 +1,36 @@
 export type GiftKind = 'flower' | 'coffee' | 'party' | 'rain'
 export type GiftMapping = {key:string;kind:GiftKind;label:string;action:string}
+export type GiftMenuItem = {key?:string;icon?:string;gift:string;action:string;row?:1|2}
 
 type GiftEntry = {
-  key:string; label:string; simulatorId:string; kind:GiftKind
-  aliases?:readonly string[]; primary?:boolean
+  key:string
+  icon:string
+  label:string
+  marqueeGift:string
+  fxShort:string
+  row:1|2
+  simulatorId:string
+  kind:GiftKind
+  aliases?:readonly string[]
+  primary?:boolean
 }
 
-// These are simulator concepts, not verified LIVE IDs or Coin prices.
+// Katalog 13 trigger Gift selaras Blueprint Psikologi Warung Bakso Nusantara V3.
+// Tanpa klaim harga Koin TikTok di overlay publik /game.
 export const V3_GIFTS = [
-  {key:'lightning',label:'Petir',simulatorId:'lightning',kind:'rain',aliases:['petir']},
-  {key:'snow',label:'Salju',simulatorId:'snow',kind:'rain',aliases:['salju']},
-  {key:'nightparty',label:'Jari Hati',simulatorId:'nightparty',kind:'rain',aliases:['jari hati']},
-  {key:'tornado',label:'Donat Topan',simulatorId:'tornado',kind:'rain',aliases:['donat topan']},
-  {key:'chili',label:'Cabai Mercon',simulatorId:'chili',kind:'rain',aliases:['cabai mercon']},
-  {key:'giantbakso',label:'Bakso Jumbo',simulatorId:'giantbakso',kind:'rain',aliases:['bakso jumbo']},
-  {key:'antigrav',label:'Anti-Gravitasi',simulatorId:'antigrav',kind:'rain',aliases:['anti-gravitasi']},
-  {key:'corgi',label:'Corgi Pencuri',simulatorId:'corgi',kind:'rain',aliases:['corgi pencuri']},
-  {key:'rose',label:'Rose',simulatorId:'5655',kind:'flower',aliases:['mawar','flower','heart','love'],primary:true},
-  {key:'coffee',label:'Coffee',simulatorId:'coffee',kind:'coffee',aliases:['kopi','tea','teh','ice cream'],primary:true},
-  {key:'drone',label:'Sutradara 360°',simulatorId:'drone',kind:'rain',aliases:['sutradara 360°']},
-  {key:'moneygun',label:'Money Gun',simulatorId:'moneygun',kind:'party',aliases:['money gun']},
-  {key:'galaxy',label:'Galaxy',simulatorId:'5269',kind:'party',aliases:['universe'],primary:true}
+  {key:'lightning',icon:'⚡',label:'Petir',marqueeGift:'Petir',fxShort:'Hujan Badai',row:1,simulatorId:'lightning',kind:'rain',aliases:['petir','thunder','tiktok']},
+  {key:'snow',icon:'❄️',label:'Salju',marqueeGift:'Es Krim',fxShort:'Badai Salju',row:1,simulatorId:'snow',kind:'rain',aliases:['salju','es krim','ice cream','ice cream cone','snowflake']},
+  {key:'nightparty',icon:'🌙',label:'Jari Hati',marqueeGift:'Jari Hati',fxShort:'Malam Lampion',row:1,simulatorId:'nightparty',kind:'rain',aliases:['jari hati','finger heart','heart me']},
+  {key:'tornado',icon:'🌪️',label:'Donat Topan',marqueeGift:'Donat',fxShort:'Topan Bakso',row:1,simulatorId:'tornado',kind:'rain',aliases:['donat topan','donat','doughnut','donut']},
+  {key:'chili',icon:'🌶️',label:'Cabai Mercon',marqueeGift:'Cabai',fxShort:'Koki Pedas',row:1,simulatorId:'chili',kind:'rain',aliases:['cabai mercon','cabai','chili','chilli','gg']},
+  {key:'giantbakso',icon:'🏀',label:'Bakso Jumbo',marqueeGift:'Parfum',fxShort:'Bakso Raksasa',row:1,simulatorId:'giantbakso',kind:'rain',aliases:['bakso jumbo','parfum','perfume','hand heart']},
+  {key:'antigrav',icon:'🛸',label:'Anti-Gravitasi',marqueeGift:'Topi',fxShort:'Anti-Gravitasi',row:1,simulatorId:'antigrav',kind:'rain',aliases:['anti-gravitasi','topi','hat and mustache','cap','ufo']},
+  {key:'corgi',icon:'🐶',label:'Corgi Pencuri',marqueeGift:'Corgi',fxShort:'Maling Bakso',row:2,simulatorId:'corgi',kind:'rain',aliases:['corgi pencuri','dog']},
+  {key:'rose',icon:'🌹',label:'Rose',marqueeGift:'Rose',fxShort:'Hujan Mawar',row:2,simulatorId:'5655',kind:'flower',aliases:['mawar','flower','heart','love'],primary:true},
+  {key:'coffee',icon:'☕',label:'Coffee',marqueeGift:'Coffee',fxShort:'Turbo Kopi',row:2,simulatorId:'coffee',kind:'coffee',aliases:['kopi','tea','teh'],primary:true},
+  {key:'drone',icon:'🎥',label:'Sutradara 360°',marqueeGift:'Kacamata',fxShort:'Sutradara 360°',row:2,simulatorId:'drone',kind:'rain',aliases:['sutradara 360°','kacamata','sunglasses','camera']},
+  {key:'moneygun',icon:'💵',label:'Money Gun',marqueeGift:'Money Gun',fxShort:'Hujan Emas',row:2,simulatorId:'moneygun',kind:'party',aliases:['money gun','money']},
+  {key:'galaxy',icon:'🌌',label:'Galaxy',marqueeGift:'Galaxy',fxShort:'Nebula & Salto',row:2,simulatorId:'5269',kind:'party',aliases:['universe'],primary:true}
 ] as const satisfies readonly GiftEntry[]
 
 export type V3GiftKey = typeof V3_GIFTS[number]['key']
@@ -34,7 +44,7 @@ function byId(id:string):GiftEntry|undefined {
   return V3_GIFTS.find(g=>norm(g.simulatorId)===id || g.key===id)
 }
 function byName(name:string):GiftEntry|undefined {
-  return V3_GIFTS.find(g=>norm(g.label)===name || g.key===name || g.aliases?.some(alias=>alias===name))
+  return V3_GIFTS.find(g=>norm(g.label)===name || norm(g.marqueeGift)===name || g.key===name || g.aliases?.some(alias=>alias===name))
 }
 
 export function simulatorGift(key:SimulatorGiftKey):{giftId:string;giftName:string} {
@@ -56,12 +66,13 @@ export function resolveGift(giftId:string,giftName?:string):GiftMapping {
   return {key:'unknown',kind:'rain',label:giftName?.trim()||`Hadiah ${giftId}`,action:ACTION.rain}
 }
 
-/** Public overlay advertises only current effects, never planned V3 choreography or unverified LIVE gifts. */
-export function giftMenu(filter='',mode:'simulator'|'tikfinity'='simulator'):{gift:string;action:string}[] {
-  if(mode==='tikfinity') return [{gift:'Gift LIVE',action:'Reaksi warung'}]
+/** Menampilkan daftar 13 trigger Gift terpetakan (2 baris marquee) sesuai filter operator. */
+export function giftMenu(filter='',_mode:'simulator'|'tikfinity'='simulator'):GiftMenuItem[] {
   if(filter){
     const mapped=resolveGift(filter)
-    return [{gift:mapped.key==='unknown'?'Gift '+filter:mapped.label,action:mapped.action}]
+    const entry=V3_GIFTS.find(g=>g.key===mapped.key)
+    if(entry) return [{key:entry.key,icon:entry.icon,gift:entry.marqueeGift,action:entry.fxShort,row:entry.row}]
+    return [{icon:'🎁',gift:mapped.key==='unknown'?'Gift '+filter:mapped.label,action:mapped.action,row:1}]
   }
-  return V3_GIFTS.filter(g=>(g as GiftEntry).primary).map(g=>({gift:g.label,action:ACTION[g.kind]}))
+  return V3_GIFTS.map(g=>({key:g.key,icon:g.icon,gift:g.marqueeGift,action:g.fxShort,row:g.row}))
 }

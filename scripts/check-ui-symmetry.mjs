@@ -41,21 +41,25 @@ try {
       const metric=await page.evaluate(()=>{
         const rect=el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,bottom:r.bottom}}
         const cards=[...document.querySelectorAll('.card')]
-        const ticker=document.querySelector('.gift-ticker')
+        const marquee=document.querySelector('.gift-marquee')
+        const rows=[...document.querySelectorAll('.marquee-row')]
         const slots=[...document.querySelectorAll('.spotlight,.chef-bubble,.cook-pill')]
-        return {cards:cards.map(rect),ticker:ticker?rect(ticker):null,slots:slots.map(rect),cta:rect(document.querySelector('#call')),
+        return {cards:cards.map(rect),marquee:marquee?rect(marquee):null,marqueeRows:rows.length,
+          marqueePaused:marquee?.classList.contains('is-paused')??false,
+          slots:slots.map(rect),cta:rect(document.querySelector('#call')),
           font:parseFloat(getComputedStyle(document.querySelector('.card-body')).fontSize),
           overflow:cards.some(el=>el.scrollHeight>el.clientHeight+1),
           messages:slots.map(el=>el.textContent),menu:document.querySelector('.menu').textContent}
       })
-      assert.equal(metric.cards.length,1,'Phase 4 hanya menampilkan 1 kartu peringkat kanan bawah')
-      assert.ok(metric.ticker,'Phase 4 wajib menampilkan running ticker 1 baris')
-      assert.ok(metric.ticker.y>=width*16/9*0.13,'ticker harus di bawah zona aman UI atas TikTok')
+      assert.equal(metric.cards.length,1,'Blueprint V3 hanya menampilkan 1 kartu peringkat kanan bawah')
+      assert.ok(metric.marquee && metric.marqueeRows===2,'Blueprint V3 wajib menampilkan marquee 2 baris')
+      assert.ok(metric.marquee.y>=width*16/9*0.13,'marquee harus di bawah zona aman UI atas TikTok')
       assert.ok(metric.cards[0].bottom<metric.cta.y,'rank card must not overlap CTA: '+JSON.stringify(metric))
       assert.ok(metric.font>=11*width/270)
       assert.equal(metric.overflow,false,'card text overflows')
       assert.ok(metric.slots.length<=1,'multiple competing messages')
-      assert.match(metric.menu,/Rose.*Bunga/)
+      assert.match(metric.menu,/Rose.*Mawar/)
+      if(name==='paused') assert.equal(metric.marqueePaused,true,'marquee harus berhenti saat sesi dijeda')
       if(name==='busy') {assert.match(metric.messages.join(' '),/999× Galaxy/);assert.match(metric.messages.join(' '),/2 antre/)}
       if(name==='paused') assert.equal(metric.slots.length,0)
       const file=`${name}-${width}.png`
@@ -64,14 +68,9 @@ try {
       console.log(`OK ${width}px ${name}`)
     }
     if(width===270){
-      const catalog=[...giftMenu(),{gift:'Gift 4',action:'Aksi 4'},{gift:'Gift 5',action:'Aksi 5'}]
-      socket.send(JSON.stringify({...base,seq:base.seq+1,status:'running',state:{...base.state,giftMenu:catalog}}))
-      await page.waitForFunction(()=>document.querySelector('.menu')?.textContent?.includes('Rose'))
-      await page.waitForFunction(()=>document.querySelector('.menu')?.textContent?.includes('Gift 4'),undefined,{timeout:12000})
-      socket.send(JSON.stringify({...base,seq:base.seq+2,status:'running',state:{...base.state,giftMenu:catalog,thanks:{kind:'GIFT',username:'Ayu',giftName:'Rose',count:1}}}))
-      await page.waitForTimeout(8500)
-      assert.match(await page.locator('.menu').innerText(),/Gift 4/,'menu page must freeze during gift')
-      console.log('OK 270px menu pages rotate only while idle')
+      assert.ok((await page.locator('.marquee-row.row-1 .marquee-pill').count())>=14,'baris 1 wajib menduplikasi 7 pill (14 total)')
+      assert.ok((await page.locator('.marquee-row.row-2 .marquee-pill').count())>=12,'baris 2 wajib menduplikasi 6 pill (12 total)')
+      console.log('OK 270px marquee 2 rows render all 13 gifts smoothly')
     }
     assert.deepEqual(errors,[])
     await page.close()

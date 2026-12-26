@@ -93,3 +93,17 @@ test('Phase 1 kamera mendukung iso, nebula (galaxy), corgiTrack, closeup, dan or
   rig.reset()
   assert.equal(cam.fov, DEFAULT_CAMERA_FOV)
 })
+
+test('Blueprint V3 Auto-Director berganti halus ke Soft Isometric saat idle > 26 dtk serta snow/antigrav memakai Soft Iso', () => {
+  const cam = new T.PerspectiveCamera(DEFAULT_CAMERA_FOV, 9 / 16, 0.1, 120)
+  const rig = createCameraRig(cam)
+
+  // Setelah 28 detik idle (slot ke-3: Soft Isometric pada siklus 3 × 13 detik), posisi X bergeser ke sudut Iso halus
+  for (let i = 0; i < 280; i++) rig.step(0.1, null, false)
+  assert.ok(cam.position.x > DEFAULT_CAMERA_POS[0] + 1.8, `Auto-Director harus menggeser ke Soft Isometric (aktual x: ${cam.position.x})`)
+
+  // Gift snow / antigrav memakai sudut Soft Isometric
+  rig.reset()
+  for (let i = 0; i < 15; i++) rig.step(0.1, {eventId: 's1', key: 'snow', kind: 'rain'}, false)
+  assert.ok(cam.position.x > DEFAULT_CAMERA_POS[0] + 1.8, 'gift snow harus mengarah ke Soft Isometric')
+})

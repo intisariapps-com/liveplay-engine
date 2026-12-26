@@ -118,6 +118,17 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
           )
           break
         }
+        case 'snow':
+        case 'antigrav': {
+          // Soft Isometric untuk badai salju & anti-gravitasi (Blueprint V3)
+          targetPos.set(
+            basePos.x + 4.4 * scale,
+            basePos.y + 0.3 * scale,
+            basePos.z - 1.8 * scale
+          )
+          targetLook.set(0, baseLook.y - 0.08, baseLook.z - 0.2)
+          break
+        }
         case 'rose':
         case 'coffee':
         case 'chili':
@@ -153,12 +164,31 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
         baseLook.z + Math.cos(angle) * radius
       )
     } else {
-      // Idle cinematic sway halus saat sepi
-      targetPos.set(
-        basePos.x + Math.sin(idleClock * 0.55) * 0.42 * scale,
-        basePos.y + Math.sin(idleClock * 0.38) * 0.18 * scale,
-        basePos.z
-      )
+      // Auto-Director Lapis 1 (Blueprint V3): berganti halus tiap 13 dtk antar 3 sudut aman
+      const slot = Math.floor(idleClock / 13) % 3
+      if (slot === 2) {
+        // Soft Isometric
+        targetPos.set(
+          basePos.x + 4.2 * scale + Math.sin(idleClock * 0.4) * 0.28 * scale,
+          basePos.y + 0.25 * scale,
+          basePos.z - 1.6 * scale
+        )
+        targetLook.set(0, baseLook.y - 0.05, baseLook.z - 0.15)
+      } else if (slot === 1) {
+        // Dolly Sway kiri-kanan lembut
+        targetPos.set(
+          basePos.x + Math.sin(idleClock * 0.62) * 1.45 * scale,
+          basePos.y + Math.sin(idleClock * 0.42) * 0.24 * scale,
+          basePos.z
+        )
+      } else {
+        // Front Hero dengan sway sangat halus
+        targetPos.set(
+          basePos.x + Math.sin(idleClock * 0.55) * 0.42 * scale,
+          basePos.y + Math.sin(idleClock * 0.38) * 0.18 * scale,
+          basePos.z
+        )
+      }
     }
 
     const alpha = Math.min(1, dt * (giftScene || manualMode !== 'default' ? 6.5 : 4.2))

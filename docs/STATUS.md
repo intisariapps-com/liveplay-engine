@@ -615,3 +615,19 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - `node scripts/check-ui-symmetry.mjs`: **12/12** lulus (`270px` & `1080px` idle, gift, serving, busy, paused, rotasi ticker saat idle & beku saat gift, dashboard 13 konsep)
   - Video showcase 9:16 final direkam lokal ke `recordings/warung-bakso/v3-showcase-final.mp4` (diabaikan Git) bersama screenshot verifikasi 4 sudut.
 - Satu langkah berikutnya: peninjauan visual hasil akhir oleh pemilik (membandingkan `v3-showcase-final.mp4` terhadap `html-v3-ref.mp4`) sebelum menentukan keputusan UAT LIVE & merge ke `main`.
+
+
+## 27 Desember 2026 · Blueprint Psikologi V3 · Marquee 2 Baris, Pemetaan 13 Alias Backend & Auto-Director
+
+- Selesai:
+  - **Pemetaan 13 Alias Blueprint V3** (`games/warung-bakso/gifts.ts`, `play.ts`, `packages/client/index.ts`): memperbaiki konflik `Es Krim`/`ice cream` → **`snow`** (bukan `coffee`), melengkapi alias TikFinity (`Parfum`/`perfume` → `giantbakso`, `Topi`/`cap`/`hat and mustache` → `antigrav`, `Kacamata`/`sunglasses` → `drone`, `Donat`/`doughnut` → `tornado`, `Jari Hati`/`finger heart` → `nightparty`, `Cabai`/`chili` → `chili`, `Corgi` → `corgi`, `Money Gun` → `moneygun`), serta memperbarui `giftMenu()` agar mengirim seluruh **13 trigger terstruktur** (`{key, icon, gift, action, row}`) sesuai filter operator.
+  - **Marquee 2 Baris Datar Berjalan ke Kiri** (`apps/renderer/hud.ts`, `style.css`): mengganti ticker 1 baris menjadi `.gift-marquee.menu` 2 baris berjalan kontinu ke kiri (`@keyframes marqueeLeft`, 7 item baris 1 + 6 item baris 2) di `top: 13.8%` (tepat di atas papan nama dan di bawah zona aman UI atas TikTok), otomatis jeda saat `paused`/`lowQuality`, serta memindahkan `.spotlight`/`.cook-pill`/`.chef-bubble` ke `top: 22.8%` dengan badge khusus **`🎥 SUTRADARA 360°`** (`drone`) dan **`🐶 MALING BAKSO!`** (`corgi`).
+  - **Auto-Director Kamera Lapis 1** (`apps/renderer/camera.ts`): rotasi otomatis tiap 13 detik antar 3 sudut aman (`Front Hero → Dolly Sway → Soft Isometric`) saat idle + `Soft Isometric` untuk `snow` dan `antigrav`.
+- Bukti lokal Windows x64 Node 24 (`refactor/kurangi-overcoding`):
+  - TDD RED → GREEN (`gift-catalog.test.ts`, `ui-symmetry.test.ts`, `hud.test.ts`, `camera-rig.test.ts`)
+  - `npm run check`: lulus
+  - `npm test`: **213/213** lulus (`0` gagal)
+  - `npm run build`: lulus
+  - `npm run e2e` (`node scripts/browser.mjs`): lulus
+  - `node scripts/check-ui-symmetry.mjs`: **12/12** lulus + audit visual screenshot `1080px` (`idle` & `gift`) terkonfirmasi rapi tanpa tumpang tindih.
+- Satu langkah berikutnya: uji coba langsung oleh pemilik di browser (`$env:PORT=3211; npm start -- open`) atau penentuan apakah bar **`🔥 FEVER 2×`** juga akan ditambahkan di fase berikutnya sebelum merge ke `main`.
