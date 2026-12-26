@@ -20,7 +20,12 @@ Dokumen spesifikasi teknis resmi untuk game kedua di **LivePlay Engine** (`gameI
   4. **4-State Closing Machine & *Anti-Collision Gift Buffer***: `CLIMBING` → `FAIL_SPLASH` (`4,0 dtk`) / `WIN_SUMMIT` (`5,0 dtk`) → `HANDOVER` (`2,0 dtk`), eksekusi `pendingGiftBuffer` berjeda `0,65 dtk` saat masuk `CLIMBING`.
   5. **Pacing Durasi Live & 4 Fase Makro (`LIVE_SESSION_CONFIG`)**: preset `4m`/`30m`/`60m`/`120m` (Wave Loop `>= 90m`), transisi `day` → `sunset` → `night` → `final_push`.
   6. **Renderer 3D Prosedural (`apps/renderer-panjat/`)**: Three.js prosedural *low-poly* tanpa aset `.glb` eksternal, Object Pooling `<= 120` partikel, Canvas Reuse 2-fase username `THREE.Sprite`, kamera vertikal 3-lapis, Web Audio SFX prosedural, HUD 9:16.
-  7. **Dashboard Workspace (`apps/dashboard/games/panjat-pinang/`)**: zero-scroll 3-kolom, 1 kolom perintah, 14 Gift berurutan, pemilih preset durasi.
+  7. **Dashboard Workspace (`apps/dashboard/games/panjat-pinang/`)**: zero-scroll 3-kolom, 1 kolom perintah, 14 Gift berurutan, pemilih preset durasi, serta dukungan global `POST /api/game/switch` dari Dashboard.
+  8. **Buka-Tutup Tirai Sesi Live & Auto-Kill LIVE Studio (`liveSession`, `apps/renderer-panjat/closing.ts`)**:
+     - `PanjatPreset` & `PanjatLiveRules` mendukung `sessionDurationSec` (`0` = tanpa batas, `45–43200` detik) dan `autoKillLiveStudio` (`boolean`, bawaan `false`).
+     - `PanjatState` menyertakan `liveSession: {durationSec, elapsedSec, remainingSec, phase: 'open' | 'closing' | 'closed'}` dan `totalWins`, serta `hostAction('close-soon')` untuk tombol global **`Tutup 30d`** (`POST /api/session/close`).
+     - **Buka Tirai (Opening Curtain 1,2 dtk)**: tirai panggung Merah-Putih terbelah kiri-kanan halus saat sesi berubah `ready → running`.
+     - **Tutup Tirai (Closing Curtain 30 dtk → 10 dtk → Closed)**: pada 30 detik terakhir suasana masuk malam + banner hitung mundur `ARENA TUTUP DALAM XX DETIK!`; pada 10 detik terakhir tirai Merah-Putih turun halus `0 → 1` hingga menutup penuh 100% di `closed` dengan **Plakat Rekap Panjat Pinang 3D (Total Juara, Total Gift, Top 3 Hall of Fame)**, mengunci input penonton baru, dan memicu **Auto-Kill TikTok LIVE Studio (+5 dtk)** di `apps/server/index.ts` bila `autoKillLiveStudio === true`.
 - **Di Luar Cakupan `v1.0.0` (Backlog `v1.1+`)**: model Blender `.glb`/Draco, server bridge terpisah `tiktok-live-connector`, Prisma lintas-sesi, Neural TTS backend.
 
 ---
