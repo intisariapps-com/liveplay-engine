@@ -512,3 +512,10 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - Berkas utama: `apps/renderer/{gift-weather.ts,chef.ts,index.ts}`, `tests/gift-weather.test.ts`, `docs/{STATUS.md,plans/warung-v3-sequential.md}`.
 - Bukti lokal Windows x64 Node 24: TDD RED (`tests/gift-weather.test.ts`) → GREEN (`3/3`), `npm run check`, `npm test` **198/198**, `npm run build`, dan `git diff --check` lulus di branch `refactor/kurangi-overcoding`.
 - Satu langkah berikutnya: **task V3-7 empat aksi komedi** (Cabai Mercon, Bakso Jumbo, Anti-Gravitasi, Corgi Pencuri) tanpa mengubah posisi/fase pelanggan serta cleanup penuh.
+
+## 26 Desember 2026 · Task V3-7 empat aksi komedi (P11)
+
+- Selesai: menambahkan modul visual `apps/renderer/gift-comedy.ts` (`createGiftComedy`) untuk empat aksi komedi (`chili` cabai api + pose kepedasan, `giantbakso` bakso raksasa memantul tanpa menambah porsi/mangkuk, `antigrav` mengangkat prop mangkuk/botol tanpa mengubah posisi/fase pelanggan, `corgi` karakter corgi acara melintas membawa bakso tanpa menyentuh state pelanggan) lengkap dengan pemulihan posisi dan cleanup penuh pada `dispose()`. `apps/renderer/chef.ts` dan `apps/renderer/index.ts` mengintegrasikan pose reaksi koki dan animasi komedi.
+- Berkas utama: `apps/renderer/{gift-comedy.ts,chef.ts,index.ts}`, `tests/gift-comedy.test.ts`, `docs/{STATUS.md,plans/warung-v3-sequential.md}`.
+- Bukti lokal Windows x64 Node 24: TDD RED (`tests/gift-comedy.test.ts`) → GREEN (`2/2`), `npm run check`, `npm test` **200/200**, `npm run build`, dan `git diff --check` lulus di branch `refactor/kurangi-overcoding`.
+- Satu langkah berikutnya: **task V3-8 tiga aksi premium** (Sutradara 360°, Money Gun, Galaxy) yang terhubung ke kamera hibrida dan orkestrasi antrean dengan pemulihan penuh.

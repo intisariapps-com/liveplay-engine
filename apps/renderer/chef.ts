@@ -183,6 +183,34 @@ export function chefStation(){
       yaw=-0.22+0.25*Math.sin(time*8)
       reach=0.82
       target.set(-0.32,2.05,-2.15)
+    }else if(phase==='idle' && giftKey==='chili'){
+      x=-0.38
+      rise+=0.2+0.08*Math.abs(Math.sin(time*14))
+      lean=-0.12
+      yaw=0.45*Math.sin(time*12)
+      reach=0.92
+      target.set(-0.18,2.22,-1.95)
+    }else if(phase==='idle' && giftKey==='giantbakso'){
+      x=-0.78
+      rise+=0.12
+      lean=-0.2
+      yaw=0.15
+      reach=0.88
+      target.set(-0.35,2.28,-2.1)
+    }else if(phase==='idle' && giftKey==='antigrav'){
+      x=-0.52
+      rise+=0.14+0.06*Math.sin(time*3)
+      lean=-0.18
+      yaw=0.2*Math.sin(time*2.5)
+      reach=0.9
+      target.set(0.1,2.38,-2.05)
+    }else if(phase==='idle' && giftKey==='corgi'){
+      x=-0.12+0.24*Math.sin(time*6)
+      rise+=0.08
+      lean=0.18
+      yaw=0.55*Math.sin(time*4)
+      reach=0.84
+      target.set(0.25*Math.sin(time*4),1.72,-1.85)
     }else if(phase==='idle' && giftKind==='flower'){
       x=-0.18
       rise+=0.08
