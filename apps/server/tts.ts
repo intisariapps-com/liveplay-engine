@@ -56,7 +56,7 @@ function isNpcEntry(c: {npc?: boolean; source?: string}): boolean {
 }
 
 export function createServerTts(provider: TtsProvider, options: ServerTtsOptions) {
-  const timeoutMs = options.timeoutMs ?? 2500
+  const timeoutMs = options.timeoutMs ?? 10000
   const textCache = new Map<string, Buffer>()
   const clipStore = new Map<string, Buffer>()
   const inFlightKeys = new Set<string>()

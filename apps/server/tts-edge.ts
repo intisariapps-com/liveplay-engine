@@ -21,16 +21,12 @@ function runEdgeTtsCli(
   const args = [
     '-m',
     'edge_tts',
-    '--voice',
-    cfg.voice,
-    '--rate',
-    cfg.rate,
-    '--pitch',
-    cfg.pitch,
-    '--text',
-    text,
-    '--write-media',
-    outFile
+    `--voice=${cfg.voice}`,
+    `--rate=${cfg.rate}`,
+    `--pitch=${cfg.pitch}`,
+    `--text=${text}`,
+    '--no-progress',
+    `--write-media=${outFile}`
   ]
   return new Promise((resolve, reject) => {
     execFile(pythonBin, args, {signal, windowsHide: true}, err => {

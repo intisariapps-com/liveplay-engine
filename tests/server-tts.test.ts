@@ -137,3 +137,11 @@ test('server-tts fail-soft saat provider error atau timeout dan tidak aktif saat
   assert.equal(clips.length, 0)
   engine.dispose()
 })
+
+test('tts-edge memakai format --pitch=-2Hz dengan tanda = agar tidak ditolak argparse Python', async () => {
+  const {readFileSync} = await import('node:fs')
+  const src = readFileSync('apps/server/tts-edge.ts', 'utf8')
+  assert.match(src, /`--pitch=\$\{cfg\.pitch\}`/)
+  assert.match(src, /`--text=\$\{text\}`/)
+  assert.match(src, /`--write-media=\$\{outFile\}`/)
+})
