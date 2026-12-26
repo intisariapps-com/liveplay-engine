@@ -24,7 +24,8 @@ export function formatQueueRows(snapshot: Snapshot, online: boolean): string[] {
   if (waiting.length === 0) return ['Belum ada antrean.', 'Pesan langsung masuk!']
   const top = waiting.slice(0, 3).map((c, idx) => {
     const isNpc = Boolean((c as {npc?: boolean}).npc) || c.source === 'npc'
-    const label = isNpc ? 'Tamu (NPC)' : clipName(c.username, 13)
+    const raw = c.username.trim()
+    const label = clipName(raw || (isNpc ? 'Tamu Warung' : 'Tamu'), isNpc ? 15 : 13)
     return `${idx + 1}. ${label}`
   })
   if (waiting.length > 3) top.push(`+${waiting.length - 3} menunggu`)
@@ -85,7 +86,8 @@ export function resolveCookPill(snapshot: Snapshot, online: boolean): CookPill |
   const target = rec ?? ord
   if (!target) return null
   const isNpc = isNpcEntry(target as {npc?: boolean; source?: string})
-  const who = isNpc ? 'Tamu Warung' : clipName(target.username, 14)
+  const raw = target.username.trim()
+  const who = clipName(raw || (isNpc ? 'Tamu Warung' : 'Tamu'), isNpc ? 16 : 14)
   const variant = (target as {variant?: string}).variant
   const menu = variant === 'spicy' ? 'BAKSO PEDAS' : variant === 'jumbo' ? 'BAKSO JUMBO' : 'BAKSO'
   return rec

@@ -148,13 +148,42 @@ test('S15.3 resolveCookPill menampilkan transisi Sedang diracik -> Baru matang â
   })
 
   const npcAtCounter = [
-    {source: 'npc', id: 'npc-1', username: 'NPC 1', phase: 'ORDERING', seat: null, npc: true}
+    {source: 'npc', id: 'npc-2', username: 'Pelanggan Tetap', phase: 'ORDERING', seat: null, npc: true}
   ]
   assert.deepEqual(resolveCookPill(snap('running', npcAtCounter), true), {
     stage: 'cooking',
     badge: 'Sedang diracik',
+    detail: 'BAKSO buat Pelanggan Tetap'
+  })
+
+  const npcLocalReady = [
+    {source: 'npc', id: 'npc-3', username: 'Pembeli Lokal', phase: 'RECEIVING', seat: 1, npc: true}
+  ]
+  assert.deepEqual(resolveCookPill(snap('running', npcLocalReady), true), {
+    stage: 'ready',
+    badge: 'Baru matang âœ“',
+    detail: 'BAKSO buat Pembeli Lokal'
+  })
+
+  const npcEmptyFallback = [
+    {source: 'npc', id: 'npc-0', username: '   ', phase: 'ORDERING', seat: null, npc: true}
+  ]
+  assert.deepEqual(resolveCookPill(snap('running', npcEmptyFallback), true), {
+    stage: 'cooking',
+    badge: 'Sedang diracik',
     detail: 'BAKSO buat Tamu Warung'
   })
+
+  assert.deepEqual(
+    formatQueueRows(
+      snap('running', [
+        {source: 'npc', id: 'npc-2', username: 'Pelanggan Tetap', phase: 'WAITING', seat: null},
+        {source: 'npc', id: 'npc-3', username: 'Pembeli Lokal', phase: 'WAITING', seat: null}
+      ]),
+      true
+    ),
+    ['1. Pelanggan Tetap', '2. Pembeli Lokal']
+  )
 
   assert.equal(resolveCookPill(snap('paused', receivingJumbo), true), null)
   assert.equal(resolveCookPill(snap('running', receivingJumbo), false), null)
