@@ -1,0 +1,48 @@
+export type WorkspaceKind = 'warung-bakso' | 'empty'
+
+export type GameMenuEntry = {
+  gameId: string
+  title: string
+  icon: string
+  kind: WorkspaceKind
+  placeholder?: boolean
+}
+
+const KNOWN_ICONS: Record<string, string> = {
+  'warung-bakso': '🍜'
+}
+
+export function resolveGameWorkspaceKind(gameId: string | undefined): WorkspaceKind {
+  if (gameId === 'warung-bakso') return 'warung-bakso'
+  return 'empty'
+}
+
+/**
+ * Membangun daftar menu katalog game di Dashboard Shell:
+ * - seluruh game terdaftar dari backend (`operator.games`);
+ * - plus 1 slot kosong `+ Game Baru` agar operator/pengembang melihat pemisahan layout antar game.
+ */
+export function buildGameMenuEntries(
+  registered: readonly {gameId: string; title: string}[] = []
+): GameMenuEntry[] {
+  const base = registered.length
+    ? registered
+    : [{gameId: 'warung-bakso', title: 'Warung Bakso Nusantara'}]
+
+  const entries: GameMenuEntry[] = base.map(g => ({
+    gameId: g.gameId,
+    title: g.title,
+    icon: KNOWN_ICONS[g.gameId] ?? '🎮',
+    kind: resolveGameWorkspaceKind(g.gameId)
+  }))
+
+  entries.push({
+    gameId: '__slot-game-baru__',
+    title: 'Slot Game Lain',
+    icon: '➕',
+    kind: 'empty',
+    placeholder: true
+  })
+
+  return entries
+}

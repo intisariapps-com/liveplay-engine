@@ -662,3 +662,17 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - `npm test`: **220/220** lulus (`0` gagal, termasuk `packaging.test.ts`)
   - `npm run build`, `npm run e2e`, `node scripts/check-ui-symmetry.mjs` (**12/12**): seluruhnya lulus.
 - Satu langkah berikutnya: uji coba langsung pada sesi TikTok LIVE nyata (verifikasi `diamondCount` dari TikFinity & uji penutupan TikTok LIVE Studio lokal oleh pemilik) sebelum keputusan merge ke `main`.
+
+
+## 27 Desember 2026 · Arsitektur Dashboard Multi-Game (Shell + Workspace Modular) & Daftar 13 Gift Berurutan
+
+- Selesai:
+  - **Dashboard Shell Multi-Game** (`apps/dashboard/index.tsx`, `games/{registry-meta.ts,registry.tsx,empty-workspace.tsx}`): memisahkan shell universal (Header, **Menu Katalog Game**: `🍜 Warung Bakso Nusantara` + `➕ Slot Game Lain (Kosong)`, kontrol sesi, durasi live, auto-tutup LIVE Studio, strip 3 kartu koin, pratinjau 9:16, tab `Sumber & pengaturan`) dari workspace spesifik tiap game. `apps/dashboard/index.tsx` kini lebih ramping (~390 baris) dan game baru dapat ditambahkan tanpa mengubah layout Warung Bakso.
+  - **Workspace Warung Bakso & Komponen Reusable Daftar Gift Berurutan** (`apps/dashboard/games/warung-bakso/workspace.tsx`, `components/{gift-sequence.ts,gift-sequence-panel.tsx}`, `theme.css`): menyatukan seluruh 13 Gift ke dalam **Daftar Gift Terstruktur (`#01`–`#13`)** dengan tombol kirim satuan serta fitur **`▶ Kirim Berurutan (1→13)`** (jeda `3 / 4,5 / 6 dtk`, bar progres live, sorotan kartu aktif, tombol `⏹ Hentikan`, otomatis berhenti saat sesi jeda/tutup/reset).
+- Bukti lokal Windows x64 Node 24 (`refactor/kurangi-overcoding`):
+  - TDD RED → GREEN `tests/dashboard-multigame.test.ts` (2/2)
+  - `npm run check`: lulus
+  - `npm test`: **222/222** lulus (`0` gagal)
+  - `npm run build`, `npm run e2e`, `node scripts/check-ui-symmetry.mjs` (**12/12**): lulus
+  - Audit 2 screenshot Playwright Dashboard (Daftar 13 Gift Berurutan aktif & Slot Game Lain kosong) terkonfirmasi rapi.
+- Satu langkah berikutnya: uji coba langsung pada browser lokal (`$env:PORT=3211; npm start -- open`) atau memulai penambahan game kedua pada slot modular baru.
