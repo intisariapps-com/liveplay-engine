@@ -540,3 +540,10 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - `git diff --check`: bersih
 - Keterbatasan (belum diberi label rilis LIVE lulus): verifikasi katalog gift/harga akun TikTok nyata, uji audio/visual langsung pada layar ponsel & TikTok LIVE Studio asli, serta uji ketahanan 60 menit (`U09`) belum dilakukan; CI branch dilaporkan terpisah dari tes lokal.
 - Satu langkah berikutnya: UAT manual pemilik pada kandidat `refactor/kurangi-overcoding` menggunakan simulator (`$env:PORT=3211; npm start -- open`) lalu overlay LIVE Studio (`U09`), sebelum memutuskan merge ke `main`.
+
+## 26 Desember 2026 · Polish HTML V3 · Phase A selesai (SFX Web Audio per Gift)
+
+- Selesai: menambahkan `apps/renderer/gift-sfx.ts` (`giftSfxPattern`, `createGiftSfx`) dengan efek suara prosedural singkat (gain puncak tenang `<= 0.16`) untuk seluruh 13 konsep gift V3 + fallback, deduplikasi `eventId`, *cooldown* `400 ms`, dukungan `previewMuted` / koordinasi BroadcastChannel, dan *audio ducking* (`0.45×`) saat TTS aktif. Diintegrasikan ke `apps/renderer/index.ts`.
+- Berkas utama: `apps/renderer/{gift-sfx.ts,index.ts}`, `tests/gift-sfx.test.ts`, `docs/{SRS.md,STATUS.md}`.
+- Bukti lokal Windows x64 Node 24: TDD RED (`tests/gift-sfx.test.ts`) → GREEN (`2/2`), `npm run check`, `npm test` **205/205**, `npm run build`, dan `git diff --check` lulus di branch `refactor/kurangi-overcoding`.
+- Satu langkah berikutnya: **Phase B** (Hybrid Camera penuh: *idle sway*, `corgiTrack`, `galaxyTilt`, orbit 360°, dan tombol override sudut kamera di Dashboard).

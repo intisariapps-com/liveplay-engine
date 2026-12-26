@@ -3,6 +3,7 @@ import {reportIntervalMs} from '../../packages/game-sdk/index.ts'
 import type {Scene} from '../../games/warung-bakso/ambience.ts'
 import {callToAction} from '../../games/warung-bakso/phrases.ts'
 import {playback} from './ambience.ts'
+import {createGiftSfx} from './gift-sfx.ts'
 import {createWeather, weatherTarget} from './weather.ts'
 import {createGiftWeather, weatherOverrideForGift} from './gift-weather.ts'
 import {createGiftComedy} from './gift-comedy.ts'
@@ -26,11 +27,12 @@ const stage=document.getElementById('root')!
 stage.innerHTML=`<div id="call">${callToAction}</div>`
 const isPreview=window.top!==window.self
 const sound=playback(stage)
+const giftSfx=createGiftSfx({preview:isPreview})
 let ttsEnabled=false
 let ttsNeural=false
 let latestSnapshot:Snapshot|undefined
 let hud:ReturnType<typeof createHud>|undefined
-const tts=createTts(isPreview,undefined,speaking=>sound.setDucking(speaking),undefined,caption=>hud?.setCaption(caption))
+const tts=createTts(isPreview,undefined,speaking=>{sound.setDucking(speaking);giftSfx.setDucking(speaking)},undefined,caption=>hud?.setCaption(caption))
 const audioBus=typeof BroadcastChannel==='function' ? new BroadcastChannel('liveplay-audio-owner') : null
 const previewId=crypto.randomUUID()
 let previewAudioEnabled=false
@@ -48,6 +50,7 @@ if(isPreview){
     previewAudioEnabled=enabled
     sound.setPreviewMuted(!enabled)
     tts.setPreviewMuted(!enabled)
+    giftSfx.setPreviewMuted(!enabled)
     audioBus?.postMessage({type:'preview-claim',id:previewId,active:enabled})
     if(!enabled){
       sound()
@@ -59,9 +62,11 @@ if(isPreview){
 }else if(audioBus){
   sound.setPreviewMuted(true)
   tts.setPreviewMuted(true)
+  giftSfx.setPreviewMuted(true)
   const applyOwners=()=>{
     sound.setPreviewMuted(previewOwners.size>0)
     tts.setPreviewMuted(previewOwners.size>0)
+    giftSfx.setPreviewMuted(previewOwners.size>0)
   }
   audioBus.onmessage=e=>{
     if(e.data?.type!=='preview-claim' || typeof e.data.id!=='string') return
@@ -186,6 +191,7 @@ function refresh(s:Snapshot){
   const nextScoreTotal=(state?.scores??[]).reduce((a,x)=>a+x.points,0)
   if(session!==s.sessionId){
     tts.dispose()
+    giftSfx.reset()
     cameraRig.reset()
     time=0
     lastServed=nextServed
@@ -273,6 +279,7 @@ function refresh(s:Snapshot){
   giftWeather.update(state?.giftScene?.key)
   giftComedy.update(state?.giftScene?.key)
   giftPremium.update(state?.giftScene?.key)
+  if(state?.giftScene?.eventId) giftSfx.play(state.giftScene.key, state.giftScene.eventId, running && online)
   const inspecting=action?.phase==='inspect'
   sign.update(s, inspecting)
   if(ttsNeural){
