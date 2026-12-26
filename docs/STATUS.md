@@ -588,3 +588,10 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - Selesai: migrasi penuh proyeksi kamera renderer dari `OrthographicCamera` ke `PerspectiveCamera(40, 9/16, 0.1, 120)` di `apps/renderer/camera.ts` dan `apps/renderer/index.ts`, dilengkapi preset sudut `default` (`[1.4, 10.8, 26.2]` → `lookAt(0, 1.65, 1.45)`), **`iso`** (`Kamera: Iso 3D` di `apps/dashboard/index.tsx`), `closeup`, `orbit`, serta override sinematik `galaxy` (`Nebula Cam`), `corgiTrack`, `drone`, dan shake teredam. Memperbarui `docs/UI-UX.md`, `docs/SRS.md`, `tests/camera-rig.test.ts`, dan `tests/v3-integration.test.ts`.
 - Bukti lokal Windows x64 Node 24 (`refactor/kurangi-overcoding`): TDD RED → GREEN `tests/camera-rig.test.ts` (3/3), `npm run check`, `npm test` **209/209**, `npm run build`, serta verifikasi visual screenshot 9:16 `PerspectiveCamera`.
 - Satu langkah berikutnya: **Phase 2** (Awan 3D Low-Poly & Langit Bintang Nebula di `apps/renderer/sky-props.ts`).
+
+
+## 27 Desember 2026 · Rombak Visual 3D Perspektif HTML V3 · Phase 2 selesai (Awan 3D Low-Poly & Langit Bintang Nebula)
+
+- Selesai: menambahkan modul baru `apps/renderer/sky-props.ts` (`createSkyProps`) berisi 4 gugus awan 3D putih *low-poly* yang melayang lembut saat siang/pagi/angin/hujan dan 64 bintang 3D berkerlip penuh saat malam atau gift `Galaxy`, membeku saat jeda (`dt === 0`), serta membersihkan seluruh geometri/material saat `dispose()`. Terhubung ke `apps/renderer/index.ts`.
+- Bukti lokal Windows x64 Node 24 (`refactor/kurangi-overcoding`): TDD RED → GREEN `tests/sky-props.test.ts` (2/2), `npm run check`, `npm test` **211/211**, dan `npm run build` lulus.
+- Satu langkah berikutnya: **Phase 3** (Papan LED 3D di bawah kanopi & warna papan hijau-emas di `apps/renderer/board.ts`).

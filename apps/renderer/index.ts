@@ -5,6 +5,7 @@ import {callToAction} from '../../games/warung-bakso/phrases.ts'
 import {playback} from './ambience.ts'
 import {createGiftSfx} from './gift-sfx.ts'
 import {createWeather, weatherTarget} from './weather.ts'
+import {createSkyProps} from './sky-props.ts'
 import {createGiftWeather, weatherOverrideForGift} from './gift-weather.ts'
 import {createGiftComedy} from './gift-comedy.ts'
 import {createGiftPremium} from './gift-premium.ts'
@@ -108,6 +109,7 @@ sun.position.set(-7,10,4)
 const hemi=new T.HemisphereLight(0xfffaff,0xffdac3,1.94)
 scene.add(sun,hemi,market())
 const weather=createWeather(scene,stage,sun,hemi)
+const skyProps=createSkyProps(scene)
 const giftWeather=createGiftWeather(scene,stage)
 const giftComedy=createGiftComedy(scene)
 const giftPremium=createGiftPremium(scene)
@@ -327,7 +329,9 @@ function frame(now:number){
   leadMs=Math.min(100,leadMs+advance*1000)
   cameraRig.step(advance,activeGiftScene,lowQualityMode,giftComedy.corgiX())
   station.pose(action,leadMs,time,counterService,giftKind,activeGiftScene?.key ?? null)
-  weather.step(advance,weatherOverrideForGift(activeGiftScene?.key,sceneName),time,()=>sound.thunder())
+  const activeScene=weatherOverrideForGift(activeGiftScene?.key,sceneName)
+  weather.step(advance,activeScene,time,()=>sound.thunder())
+  skyProps.step(advance,activeScene,activeGiftScene?.key ?? null,time)
   giftWeather.step(time)
   giftComedy.step(time)
   giftPremium.step(time)
@@ -422,7 +426,7 @@ window.addEventListener('pagehide',e=>{
   stop()
   screen.setAnimationLoop(null)
   observer.disconnect()
-  const assets:{dispose():void}[]=[rain,giftFx,tts,weather,hud,sign,stageLife]
+  const assets:{dispose():void}[]=[rain,giftFx,tts,weather,skyProps,hud,sign,stageLife]
   for(const object of [scene,shoe,shade,sparkleSrc,tableStacks.baseBowl,npcCostume.group,...costumes.map(c=>c.group)]){
     object.traverse(node=>{
       if(node instanceof T.Mesh) assets.push(node.geometry,node.material)
