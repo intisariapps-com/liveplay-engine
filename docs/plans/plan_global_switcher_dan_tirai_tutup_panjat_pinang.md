@@ -98,65 +98,42 @@ stateDiagram-v2
 ## 4. Rencana Eksekusi & TODO Checklist Detail Bertingkat
 
 ### Fase 1 — Pembaruan Spesifikasi (Auto-SRS & Auto-Commit)
-- [ ] Perbarui `docs/SRS.md` dengan kontrak endpoint `POST /api/game/switch` (otentikasi Bearer + khusus loopback/tolak tunnel, proteksi `409 busy` saat `running` kecuali `force: true`, serta kontrak auto-reload overlay `/game` saat `snapshot.gameId` berubah).
-- [ ] Perbarui `docs/SRS-PANJAT-PINANG.md` dengan spesifikasi `liveSession` (`open`/`closing`/`closed`), `sessionDurationSec`, `autoKillLiveStudio`, `hostAction('close-soon')`, serta animasi **Buka Tirai (Opening 1,2s)** dan **Tutup Tirai Merah-Putih 17-an (30d hitung mundur → 10d tirai turun → Plakat Hall of Fame)**.
-- [ ] Jalankan `git add docs/SRS.md docs/SRS-PANJAT-PINANG.md` dan `git commit -m "docs(srs): perbarui spesifikasi global game switcher dan tirai tutup panjat pinang"` sebelum menyentuh kode aplikasi.
+- [x] Perbarui `docs/SRS.md` dengan kontrak endpoint `POST /api/game/switch` (otentikasi Bearer + khusus loopback/tolak tunnel, proteksi `409 busy` saat `running` kecuali `force: true`, serta kontrak auto-reload overlay `/game` saat `snapshot.gameId` berubah).
+- [x] Perbarui `docs/SRS-PANJAT-PINANG.md` dengan spesifikasi `liveSession` (`open`/`closing`/`closed`), `sessionDurationSec`, `autoKillLiveStudio`, `hostAction('close-soon')`, serta animasi **Buka Tirai (Opening 1,2s)** dan **Tutup Tirai Merah-Putih 17-an (30d hitung mundur → 10d tirai turun → Plakat Hall of Fame)**.
+- [x] Jalankan `git add docs/SRS.md docs/SRS-PANJAT-PINANG.md` dan `git commit -m "docs(srs): perbarui spesifikasi global game switcher dan tirai tutup panjat pinang"` sebelum menyentuh kode aplikasi.
 
 ### Fase 2 — TDD Pre-Flight (Test-First, Isolasi Mutlak)
-- [ ] Buat `tests/game-switcher.test.ts` (TDD Red):
-  - [ ] Verifikasi `POST /api/game/switch` berpindah `warung-bakso` → `panjat-pinang` → `warung-bakso` dalam 1 instance `buildServer` tanpa restart, memuat preset SQLite masing-masing secara terisolasi.
-  - [ ] Verifikasi `GET /game` berubah HTML bundle (`game.js` ↔ `game-panjat-pinang.js`), dan kedua bundle JS/CSS masuk `overlayPaths` tunnel HTTPS.
-  - [ ] Verifikasi proteksi: tolak `400` untuk `gameId` asing, tolak `403` dari tunnel HTTPS (`x-forwarded-proto`), tolak `409 busy` saat sesi `running` tanpa `force: true`, dan izinkan saat `force: true`.
-  - [ ] Verifikasi WebSocket menyiarkan snapshot dengan `gameId` baru agar klien `/game` dapat melakukan auto-reload.
-- [ ] Buat `tests/panjat-closing.test.ts` (TDD Red):
-  - [ ] Verifikasi `liveSession` Panjat Pinang: `open` → `closing` saat sisa `<= 30s` → `closed` saat `0s` (dan menolak event baru saat `closed`).
-  - [ ] Verifikasi `hostAction('close-soon')` dan `POST /api/session/close` memicu sisa `30 detik` instan (`phase: 'closing'`).
-  - [ ] Verifikasi `autoKillLiveStudio: true` memicu callback `liveStudio.stop()` setelah grace period saat `phase === 'closed'` (terisolasi dengan mock `liveStudio`!).
-  - [ ] Verifikasi modul `apps/renderer-panjat/closing.ts`: fungsi `panjatShutterProgress` (`0` saat `>10s`, naik halus `0..1` pada `10..0s`, `1` saat `closed`), opening curtain saat `ready → running`, plakat rekap Top 3 Hall of Fame, serta `dispose()` bersih.
+- [x] Buat `tests/game-switcher.test.ts` (TDD Red → Green):
+  - [x] Verifikasi `POST /api/game/switch` berpindah `warung-bakso` → `panjat-pinang` → `warung-bakso` dalam 1 instance `buildServer` tanpa restart, memuat preset SQLite masing-masing secara terisolasi.
+  - [x] Verifikasi `GET /game` berubah HTML bundle (`game.js` ↔ `game-panjat-pinang.js`), dan kedua bundle JS/CSS masuk `overlayPaths` tunnel HTTPS.
+  - [x] Verifikasi proteksi: tolak `400` untuk `gameId` asing, tolak `403` dari tunnel HTTPS (`x-forwarded-proto`), tolak `409 busy` saat sesi `running` tanpa `force: true`, dan izinkan saat `force: true`.
+  - [x] Verifikasi WebSocket menyiarkan snapshot dengan `gameId` baru agar klien `/game` dapat melakukan auto-reload.
+- [x] Buat `tests/panjat-closing.test.ts` (TDD Red → Green):
+  - [x] Verifikasi `liveSession` Panjat Pinang: `open` → `closing` saat sisa `<= 30s` → `closed` saat `0s` (dan menolak event baru saat `closed`).
+  - [x] Verifikasi `hostAction('close-soon')` dan `POST /api/session/close` memicu sisa `30 detik` instan (`phase: 'closing'`).
+  - [x] Verifikasi `autoKillLiveStudio: true` memicu callback `liveStudio.stop()` setelah grace period saat `phase === 'closed'` (terisolasi dengan mock `liveStudio`!).
+  - [x] Verifikasi modul `apps/renderer-panjat/closing.ts`: fungsi `panjatShutterProgress` (`0` saat `>10s`, naik halus `0..1` pada `10..0s`, `1` saat `closed`), opening curtain saat `ready → running`, plakat rekap Top 3 Hall of Fame, serta `dispose()` bersih.
 
 ### Fase 3 — Implementasi Kode Modular
 
 #### 3A. Global 1 Perintah & Hot-Swap Game Switcher
-- [ ] Refactor `apps/server/index.ts`:
-  - [ ] Ubah `entry`, `presetKey`, `audioKey`, `preset`, `mix`, `game`, `gameBundle`, dan `chatEval` menjadi state aktif yang dikelola oleh fungsi internal `activateGame(nextGameId)`.
-  - [ ] Daftarkan seluruh aset bundle game terdaftar (`registry.listGames()`) di `overlayPaths` dan route static `GET /<bundle>.js|.css` agar `/game` maupun tunnel HTTPS dapat berganti game kapan saja tanpa 404.
-  - [ ] Tambahkan `POST /api/game/switch` (`{gameId, force?: boolean}`) khusus loopback + Bearer token (blokir jika `x-forwarded-proto` ada).
-  - [ ] Pastikan `activateGame` menghentikan `autoKillTimer`, `bridge`, `serverTts`, memanggil `game.destroy()`, membersihkan `displays`, membuat sesi baru, menyalakan ulang `bridge` jika `mode === 'tikfinity'`, lalu memanggil `broadcast()`.
-  - [ ] Izinkan `GET /game/:gameId` menyajikan bundle game aktif (atau `404` jika tidak cocok `activeEntry.gameId`).
-- [ ] Auto-reload klien overlay 1-URL permanen (`/game`):
-  - [ ] Di `apps/renderer/index.ts`: jika menerima snapshot WebSocket dengan `s.gameId && s.gameId !== 'warung-bakso'`, lakukan `window.location.reload()`.
-  - [ ] Di `apps/renderer-panjat/index.ts`: jika menerima snapshot WebSocket dengan `s.gameId && s.gameId !== 'panjat-pinang'`, lakukan `window.location.reload()`.
-- [ ] Dashboard Switcher (`apps/dashboard/settings.tsx` & `apps/dashboard/index.tsx`):
-  - [ ] Tambahkan helper `switchGame(gameId, force?)` di `useOperator()` (`apps/dashboard/settings.tsx`).
-  - [ ] Saat operator mengklik game lain di Sidebar Katalog Game:
-    - Jika sesi `ready` / `paused`: langsung panggil `POST /api/game/switch` → reload iframe pratinjau (`/game?g=${activeServerGameId}`) & otomatis tampilkan workspace game tujuan!
-    - Jika sesi sedang `running`: tampilkan banner konfirmasi aman *"Sesi sedang berjalan. Ganti ke [Nama Game] sekarang? (Sesi aktif akan dihentikan)"* dengan tombol **Ya, Ganti Game** (`force: true`) & **Batal**.
+- [x] Refactor `apps/server/index.ts` (`loadActiveGame`, `overlayPaths` semua game, `POST /api/game/switch`).
+- [x] Auto-reload klien overlay 1-URL permanen (`/game`) di `apps/renderer/index.ts` & `apps/renderer-panjat/index.ts`.
+- [x] Dashboard Switcher (`apps/dashboard/settings.tsx` & `apps/dashboard/index.tsx` dengan konfirmasi aman saat `running`).
 
 #### 3B. Logika Buka-Tutup Tirai & Auto-Kill LIVE Studio pada Panjat Pinang 3D
-- [ ] Perbarui kontrak `packages/client/panjat-pinang.ts`:
-  - [ ] Tambahkan `liveSession: {durationSec: number; elapsedSec: number; remainingSec: number; phase: 'open' | 'closing' | 'closed'}` dan `totalWins: number` pada `PanjatState`.
-- [ ] Perbarui `games/panjat-pinang/preset.ts`:
-  - [ ] Tambahkan `sessionDurationSec: number` (`0` = tanpa batas, atau `45`..`10800` detik) dan `autoKillLiveStudio: boolean` pada `PanjatPreset` & `PanjatLiveRules` (tetap kompatibel mundur dengan preset SQLite lama!).
-- [ ] Perbarui `games/panjat-pinang/play.ts`:
-  - [ ] Tambahkan helper `liveSessionState()`, pembatasan `clock` saat `sessionDurationSec > 0`, penolakan event baru saat `closed`, serta `hostAction('close-soon')` untuk memicu hitung mundur `30 detik` terakhir kapan saja.
-  - [ ] Sinkronkan `timeOfDay` ke `'night'` saat `liveSession.phase === 'closing' || 'closed'` agar atmosfer penutupan meriah.
-- [ ] Buat modul `apps/renderer-panjat/closing.ts` & perbarui `apps/renderer-panjat/index.ts` + `style.css`:
-  - [ ] **Opening Curtain (Buka Tirai)**: tirai panggung Merah-Putih terbelah ke kiri & kanan (`1,2 detik`) saat status berpindah `ready → running` (atau saat reset → mulai).
-  - [ ] **Timer Live & Banner 30 Detik Terakhir**: lencana `⏱ LIVE MM:SS` / `🔔 Tutup 00:XX` + banner `🎪 ARENA TUTUP DALAM XX DETIK!` dengan progress bar.
-  - [ ] **Closing Curtain (Tutup Tirai)**: pada 10 detik terakhir (`remainingSec <= 10`), tirai Merah-Putih turun halus (`0 → 1`) hingga menutup penuh 100% di `closed`, menampilkan **Plakat Penutup Panjat Pinang 3D** (Total Juara Puncak, Total Gift, dan Top 3 Hall of Fame `👑/🥈/🥉`).
-- [ ] Aktifkan kembali kontrol sesi global di `apps/dashboard/index.tsx`:
-  - [ ] Tampilkan **`Tutup 30d`** dan **`session-meta-card`** (Durasi, `Auto-tutup LIVE Studio (+5d)`, `Matikan LIVE Studio`, dan `Strip Koin Sesi`) untuk **kedua game** (`warung-bakso` & `panjat-pinang`), dengan `updateSessionControl` yang menyesuaikan payload `POST /api/live` sesuai `workspaceKind` aktif!
-  - [ ] Pastikan Dashboard tetap **100% zero-scroll** pada `1440×900` & `1366×768` untuk kedua game.
+- [x] Perbarui kontrak `packages/client/panjat-pinang.ts` (`liveSession`, `totalWins`).
+- [x] Perbarui `games/panjat-pinang/preset.ts`, `games/panjat-pinang/play.ts`, & `games/registry.ts` (`sessionDurationSec`, `autoKillLiveStudio`, `hostAction('close-soon')`).
+- [x] Buat modul `apps/renderer-panjat/closing.ts` & perbarui `apps/renderer-panjat/index.ts` + `style.css` (Opening Curtain Merah-Putih, Timer Live, Banner 30d, Closing Curtain Merah-Putih + Plakat Hall of Fame).
+- [x] Aktifkan kembali kontrol sesi global (`Tutup 30d` & `session-meta-card`) di `apps/dashboard/index.tsx` untuk kedua game dengan zero-scroll `1440×900` & `1366×768`.
 
 ### Fase 4 — Validasi, Pengujian & Rekaman Demo Visual
-- [ ] Jalankan `npm run check` (`0` error) dan `npm run build`.
-- [ ] Jalankan `npm run test:panjat`, `npm run test:core`, `node --test tests/game-switcher.test.ts tests/panjat-closing.test.ts`, lalu regresi penuh `npm test` + `npm run e2e` + `node scripts/check-ui-symmetry.mjs`.
-- [ ] Audit zero-scroll Dashboard `1440×900` & `1366×768` pada kedua game (setelah switch langsung dari Dashboard).
-- [ ] Rekam video demo singkat (MP4) membuktikan:
-  1. 1 server global `npm start` → pindah game langsung dari Dashboard (`Warung Bakso` ↔ `Panjat Pinang`) dan layar `/game` otomatis berganti!
-  2. Animasi **Buka Tirai → Klik `Tutup 30d` → Hitung Mundur 30 Detik → Tirai Merah-Putih Menutup Penuh + Plakat Hall of Fame** di Panjat Pinang 3D!
+- [x] Jalankan `npm run check` (`0` error) dan `npm run build`.
+- [x] Jalankan `npm test` (257/257), `npm run e2e`, dan `node scripts/check-ui-symmetry.mjs`.
+- [x] Audit zero-scroll Dashboard `1440×900` & `1366×768` pada kedua game setelah klik sidebar.
+- [x] Rekam & audit video demo (`panjat_switcher_dan_tirai_demo.mp4` + `panjat_switcher_dashboard_1440.png`).
 
 ### Fase 5 — Dokumentasi & Final Commit + Push
-- [ ] Audit batas `< 1.000` baris seluruh berkas yang disentuh.
-- [ ] Perbarui `docs/STATUS.md` dengan bukti tes, hasil visual, dan batasan.
-- [ ] Commit terpisah dan rapi (`feat(server): ...`, `feat(panjat-pinang): ...`), push ke `origin/feat/panjat-pinang-3d`, dan verifikasi `git rev-parse HEAD === git ls-remote origin`.
+- [x] Audit batas `< 1.000` baris seluruh berkas yang disentuh (`0` pelanggaran).
+- [x] Perbarui `docs/STATUS.md` dengan bukti tes, hasil visual, dan batasan.
+- [x] Commit terpisah dan rapi, push ke `origin/feat/panjat-pinang-3d`, dan verifikasi `git rev-parse HEAD === git ls-remote origin`.

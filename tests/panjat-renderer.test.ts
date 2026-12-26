@@ -240,7 +240,9 @@ test('v0.7.0-beta hud: merender 14 chip gift Helper/Troll + sorotan .is-active, 
         phase: {id: 'rivalry', label: 'Fase 2 · Perang Kubu', timeOfDay: 'sunset', scoreMultiplier: 1, wave: 1, elapsedSec: 120, totalSec: 3600},
         activeGift: {eventId: 'g1', key: 'donat', side: 'troll', username: 'Rian', giftName: 'Donat', count: 1},
         hallOfFame: [{username: 'Budi', wins: 2, bestPrize: 'Sepeda 17-an'}],
+        totalWins: 2,
         giftMenu: panjatGiftMenu(),
+        liveSession: {durationSec: 0, elapsedSec: 120, remainingSec: 0, phase: 'open'},
         coinStats: {totalCoins: 30, verifiedCoins: 0, giftCount: 1, giftEvents: 1}
       }
     }, true, 2)

@@ -46,7 +46,9 @@ export type PanjatState = {
   activeGift?: {eventId: string; key: string; side: 'helper' | 'troll'; username: string; giftName: string; count: number}
   lastOutcome?: {kind: 'fail' | 'win'; climber: string; by?: string; prize?: string}
   hallOfFame: {username: string; wins: number; bestPrize: string}[]
+  totalWins: number
   giftMenu: PanjatGiftMenuItem[]
+  liveSession: {durationSec: number; elapsedSec: number; remainingSec: number; phase: 'open' | 'closing' | 'closed'}
   coinStats: {totalCoins: number; verifiedCoins: number; giftCount: number; giftEvents: number; topGift?: {name: string; coins: number}}
 }
 

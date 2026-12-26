@@ -9,6 +9,7 @@ import {createPanjatCameraRig, PANJAT_CAM_FOV} from './camera.ts'
 import {createParticlePool, createCorgiActor, createNameplateSprite} from './effects.ts'
 import {createPanjatSfx} from './sfx.ts'
 import {createPanjatHud} from './hud.ts'
+import {createPanjatClosingOverlay} from './closing.ts'
 import './style.css'
 
 const stage = document.getElementById('root')!
@@ -34,6 +35,7 @@ const corgi = createCorgiActor(scene)
 const nameplate = createNameplateSprite(scene)
 const sfx = createPanjatSfx({preview: isPreview})
 const hud = createPanjatHud(stage)
+const closingOverlay = createPanjatClosingOverlay(stage)
 
 if (isPreview) {
   window.addEventListener('message', e => {
@@ -62,9 +64,17 @@ let online = false
 let prevRunState = ''
 let prevGiftEventId = ''
 let prevHeight = 1.5
+let reloadingGame = false
 const display = createDisplayReporter(isPreview, fetch, window.name)
 
 function onSnapshot(s: PanjatSnapshot) {
+  if (s.gameId && s.gameId !== 'panjat-pinang') {
+    if (!reloadingGame) {
+      reloadingGame = true
+      window.location.reload()
+    }
+    return
+  }
   latest = s
   const st = s.state
   const running = s.status === 'running' && online
@@ -132,6 +142,7 @@ function onSnapshot(s: PanjatSnapshot) {
   prevHeight = st.heightM
   prevRunState = st.runState
   hud.update(s, online, Math.floor(time))
+  closingOverlay.update(s)
 }
 
 const stop = subscribePanjat(onSnapshot, active => {
@@ -192,5 +203,6 @@ window.addEventListener('pagehide', e => {
   nameplate.dispose()
   sfx.dispose()
   hud.dispose()
+  closingOverlay.dispose()
   renderer.dispose()
 })

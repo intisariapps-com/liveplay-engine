@@ -26,12 +26,16 @@ export type PanjatPreset = {
   durationMinutes: number
   autoDemo: boolean
   cooldown: number
+  sessionDurationSec?: number
+  autoKillLiveStudio?: boolean
 }
 
 export type PanjatLiveRules = {
   durationMinutes?: number
   autoDemo?: boolean
   cooldown?: number
+  sessionDurationSec?: number
+  autoKillLiveStudio?: boolean
 }
 
 const VALID_DURATIONS = new Set([4, 30, 60, 120])
@@ -42,7 +46,9 @@ export const panjatDefaults: PanjatPreset = {
   giftId: '',
   durationMinutes: 60,
   autoDemo: false,
-  cooldown: 0
+  cooldown: 0,
+  sessionDurationSec: 0,
+  autoKillLiveStudio: false
 }
 
 export function buildSessionConfig(totalMinutes: number): LiveSessionConfig {
@@ -62,8 +68,8 @@ export function buildSessionConfig(totalMinutes: number): LiveSessionConfig {
   }
 }
 
-const presetKeys = new Set(['quality', 'blocked', 'giftId', 'durationMinutes', 'autoDemo', 'cooldown'])
-const liveKeys = new Set(['durationMinutes', 'autoDemo', 'cooldown'])
+const presetKeys = new Set(['quality', 'blocked', 'giftId', 'durationMinutes', 'autoDemo', 'cooldown', 'sessionDurationSec', 'autoKillLiveStudio'])
+const liveKeys = new Set(['durationMinutes', 'autoDemo', 'cooldown', 'sessionDurationSec', 'autoKillLiveStudio'])
 
 export function isPanjatPreset(input: unknown): input is PanjatPreset {
   const p = input as PanjatPreset
@@ -75,7 +81,9 @@ export function isPanjatPreset(input: unknown): input is PanjatPreset {
     typeof p.giftId === 'string' && p.giftId.length <= 64 &&
     VALID_DURATIONS.has(p.durationMinutes) &&
     typeof p.autoDemo === 'boolean' &&
-    Number.isInteger(p.cooldown) && p.cooldown >= 0 && p.cooldown <= 120
+    Number.isInteger(p.cooldown) && p.cooldown >= 0 && p.cooldown <= 120 &&
+    (p.sessionDurationSec === undefined || (Number.isInteger(p.sessionDurationSec) && p.sessionDurationSec >= 0 && p.sessionDurationSec <= 43200)) &&
+    (p.autoKillLiveStudio === undefined || typeof p.autoKillLiveStudio === 'boolean')
 }
 
 export function isPanjatLiveRules(input: unknown): input is PanjatLiveRules {
@@ -85,5 +93,7 @@ export function isPanjatLiveRules(input: unknown): input is PanjatLiveRules {
   return keys.length >= 1 && keys.every(k => liveKeys.has(k)) &&
     (r.durationMinutes === undefined || VALID_DURATIONS.has(r.durationMinutes)) &&
     (r.autoDemo === undefined || typeof r.autoDemo === 'boolean') &&
-    (r.cooldown === undefined || (Number.isInteger(r.cooldown) && r.cooldown >= 0 && r.cooldown <= 120))
+    (r.cooldown === undefined || (Number.isInteger(r.cooldown) && r.cooldown >= 0 && r.cooldown <= 120)) &&
+    (r.sessionDurationSec === undefined || (Number.isInteger(r.sessionDurationSec) && r.sessionDurationSec >= 0 && r.sessionDurationSec <= 43200)) &&
+    (r.autoKillLiveStudio === undefined || typeof r.autoKillLiveStudio === 'boolean')
 }

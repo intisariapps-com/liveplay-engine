@@ -95,7 +95,9 @@ const panjatPinangGame: RegisteredGame<PanjatPreset, ReturnType<ReturnType<typeo
       ...preset,
       ...(rules.durationMinutes !== undefined ? {durationMinutes: rules.durationMinutes} : {}),
       ...(rules.autoDemo !== undefined ? {autoDemo: rules.autoDemo} : {}),
-      ...(rules.cooldown !== undefined ? {cooldown: rules.cooldown} : {})
+      ...(rules.cooldown !== undefined ? {cooldown: rules.cooldown} : {}),
+      ...(rules.sessionDurationSec !== undefined ? {sessionDurationSec: rules.sessionDurationSec} : {}),
+      ...(rules.autoKillLiveStudio !== undefined ? {autoKillLiveStudio: rules.autoKillLiveStudio} : {})
     }
   },
   create(preset, explain) {

@@ -871,3 +871,25 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - Keterbatasan & satu langkah berikutnya:
   - Keterbatasan: uji LIVE nyata dengan TikFinity Desktop & TikTok LIVE Studio (OBS `1080×1920`) serta sesi ketahanan `60–120` menit belum dijalankan di perangkat produksi.
   - Langkah berikutnya: tinjau kandidat rilis pada branch `feat/panjat-pinang-3d` (jalankan `npm start -- panjat-pinang open`), jalankan daftar UAT manual `PP-U01`–`PP-U06` di [SRS-PANJAT-PINANG.md](SRS-PANJAT-PINANG.md), lalu lakukan merge ke `main` apabila dinyatakan lulus oleh pemilik.
+
+
+## 27 Desember 2026 · Global 1 Perintah (Hot-Swap Game Switcher) & Buka-Tutup Tirai Panjat Pinang 3D
+
+- Branch: `feat/panjat-pinang-3d`
+- Selesai:
+  - **Global 1 Perintah & Hot-Swap Game Switcher (`POST /api/game/switch`)**:
+    - `apps/server/index.ts` (485 baris): mengubah state game aktif menjadi dinamis via `loadActiveGame()`, mendaftarkan seluruh aset bundle game terdaftar (`game.*`, `game-panjat-pinang.*`) pada `overlayPaths` tunnel HTTPS, serta menambahkan `POST /api/game/switch` (`{gameId, force?}`, khusus loopback + Bearer token, menolak tunnel `403`, menolak `409 busy` saat `running` tanpa `force: true`). Cukup jalankan **1 perintah global** (`npm start` / `npm run start:tunnel`) lalu pilih game bebas langsung dari sidebar Dashboard.
+    - `apps/renderer/index.ts` & `apps/renderer-panjat/index.ts`: mendeteksi perubahan `snapshot.gameId` pada WebSocket `/ws` dan otomatis `window.location.reload()` sehingga **1 URL OBS/LIVE Studio permanen (`/game`)** langsung berganti game tanpa mengubah tautan.
+    - `apps/dashboard/settings.tsx` & `apps/dashboard/index.tsx` (637 baris): klik game di sidebar Katalog Game langsung memanggil `switchGame()` (dengan banner konfirmasi aman bila sesi sedang `running`) serta me-reload pratinjau `/game?g=<gameId>`.
+  - **Logika Buka-Tutup Tirai & Auto-Kill LIVE Studio pada Panjat Pinang 3D**:
+    - `packages/client/panjat-pinang.ts`, `games/panjat-pinang/preset.ts`, `games/panjat-pinang/play.ts` (420 baris), & `games/registry.ts`: menambahkan `liveSession: {durationSec, elapsedSec, remainingSec, phase: 'open' | 'closing' | 'closed'}`, `totalWins`, `sessionDurationSec`, `autoKillLiveStudio`, serta `hostAction('close-soon')` (`Tutup 30d` via `POST /api/session/close`) yang otomatis terhubung ke Auto-Kill TikTok LIVE Studio (+5 dtk) di server.
+    - `apps/renderer-panjat/closing.ts` (213 baris) & `style.css`: menambahkan **Buka Tirai Merah-Putih (1,2 dtk)** saat `ready → running`, lencana timer live & banner **30 detik terakhir** (`ARENA TUTUP DALAM XX DETIK!`), serta **Tirai Penutup Merah-Putih 17-an** (turun halus pada 10 detik terakhir → 100% `closed`) dengan **Plakat Rekap Hall of Fame**.
+    - `apps/dashboard/index.tsx`: mengaktifkan kembali tombol **`Tutup 30d`** dan kartu `Durasi / Auto-tutup LIVE Studio (+5d) / Strip Koin Sesi` secara global untuk kedua game sambil mempertahankan zero-scroll pada `1440×900` & `1366×768`.
+- Bukti verifikasi lokal Windows x64 Node 24 (`feat/panjat-pinang-3d`):
+  - `npm run check` (`tsc --noEmit`): **Lulus (`0` error)**
+  - `npm run build`: **Lulus**
+  - `npm test`: **257/257 lulus (`0` gagal, `3,18 dtk`)** — mencakup `tests/game-switcher.test.ts` (2/2) & `tests/panjat-closing.test.ts` (3/3) + seluruh regresi `warung-bakso`, `panjat-pinang`, `core`, `packaging`
+  - `npm run e2e` (`browser.mjs`) & `node scripts/check-ui-symmetry.mjs`: **Lulus** (zero regresi)
+  - Audit visual Playwright: klik sidebar Dashboard `Warung Bakso → Panjat Pinang 3D` lulus zero-scroll pada `1440×900` & `1366×768` (`0` error), dan video demo 9:16 `48,2 dtk` (`0` error) membuktikan auto-reload `/game` dari Warung Bakso ke Panjat Pinang 3D, Buka Tirai, hitung mundur 30 detik, hingga Tirai Merah-Putih menutup penuh dengan Plakat Penutup.
+  - Audit batas `< 1.000` baris: **0 pelanggaran** (terbesar `apps/dashboard/index.tsx` `637` baris).
+- Satu langkah berikutnya: jalankan **1 perintah global** `npm start -- open` (atau `npm run start:tunnel`) untuk uji UAT manual pindah game & tirai tutup langsung di OBS/LIVE Studio, lalu putuskan waktu merge branch `feat/panjat-pinang-3d` ke `main`.

@@ -34,7 +34,7 @@ type BufferedGift = {
 export function panjatPinang(
   preset: PanjatPreset = panjatDefaults,
   explain?: (reason: 'blocked' | 'other' | 'cooldown') => void
-): GamePlugin<PanjatState> {
+): GamePlugin<PanjatState> & {hostAction(action: 'close-soon'): boolean} {
   let activePreset = {...preset}
   let sessionCfg = buildSessionConfig(activePreset.durationMinutes)
   const blocked = activePreset.blocked.toLowerCase().split(',').map(w => w.trim()).filter(Boolean)
@@ -43,7 +43,21 @@ export function panjatPinang(
   const giftBuffer = createGiftBuffer<BufferedGift>()
   const hofMap = new Map<string, {username: string; wins: number; bestPrize: string}>()
 
+  const CLOSING_WINDOW_MS = 30000
+  let sessionDurationMs = Math.max(0, (activePreset.sessionDurationSec ?? 0) * 1000)
   let elapsedMs = 0
+
+  function liveSessionState(): PanjatState['liveSession'] {
+    const durationSec = Math.round(sessionDurationMs / 1000)
+    const elapsedSec = Math.floor(elapsedMs / 1000)
+    if (sessionDurationMs <= 0) {
+      return {durationSec: 0, elapsedSec, remainingSec: 0, phase: 'open'}
+    }
+    const remainingMs = Math.max(0, sessionDurationMs - elapsedMs)
+    const remainingSec = Math.ceil(remainingMs / 1000)
+    const phase = remainingMs <= 0 ? 'closed' : remainingMs <= CLOSING_WINDOW_MS ? 'closing' : 'open'
+    return {durationSec, elapsedSec, remainingSec, phase}
+  }
   let runState: PanjatRunState = 'CLIMBING'
   let stateRemainingMs = 0
   let heightM = START_HEIGHT_M
@@ -189,7 +203,15 @@ export function panjatPinang(
   }
 
   return {
+    hostAction(action) {
+      if (action !== 'close-soon') return false
+      const live = liveSessionState()
+      if (live.phase === 'closed') return false
+      sessionDurationMs = elapsedMs + CLOSING_WINDOW_MS
+      return true
+    },
     onEvent(e) {
+      if (liveSessionState().phase === 'closed') return 'ignored'
       const text = (e.user.username + ' ' + (e.type === 'COMMENT' ? e.data.message : e.type === 'GIFT' ? e.data.giftName ?? '' : '')).toLowerCase()
       if (blocked.some(w => text.includes(w))) {
         explain?.('blocked')
@@ -269,16 +291,25 @@ export function panjatPinang(
         ...activePreset,
         ...(value.durationMinutes !== undefined ? {durationMinutes: value.durationMinutes} : {}),
         ...(value.autoDemo !== undefined ? {autoDemo: value.autoDemo} : {}),
-        ...(value.cooldown !== undefined ? {cooldown: value.cooldown} : {})
+        ...(value.cooldown !== undefined ? {cooldown: value.cooldown} : {}),
+        ...(value.sessionDurationSec !== undefined ? {sessionDurationSec: value.sessionDurationSec} : {}),
+        ...(value.autoKillLiveStudio !== undefined ? {autoKillLiveStudio: value.autoKillLiveStudio} : {})
+      }
+      if (value.sessionDurationSec !== undefined) {
+        sessionDurationMs = Math.max(0, value.sessionDurationSec * 1000)
       }
       sessionCfg = buildSessionConfig(activePreset.durationMinutes)
       return true
     },
     tick(ms) {
       if (ms <= 0) return false
+      const prevLive = liveSessionState()
       const prevSec = Math.floor(elapsedMs / 1000)
       elapsedMs += ms
-      let changed = Math.floor(elapsedMs / 1000) !== prevSec
+      if (sessionDurationMs > 0 && elapsedMs > sessionDurationMs) elapsedMs = sessionDurationMs
+      const nextLive = liveSessionState()
+      let changed = Math.floor(elapsedMs / 1000) !== prevSec || prevLive.phase !== nextLive.phase || prevLive.remainingSec !== nextLive.remainingSec
+      if (nextLive.phase === 'closed') return changed
 
       if (activeGiftMs > 0) {
         activeGiftMs = Math.max(0, activeGiftMs - ms)
@@ -349,8 +380,10 @@ export function panjatPinang(
     snapshot() {
       const pacing = currentPacing()
       const phase = pacing.spec
+      const liveSession = liveSessionState()
+      const timeOfDay = liveSession.phase === 'closing' || liveSession.phase === 'closed' ? 'night' : phase.timeOfDay
       return {
-        versionTag: 'v0.3.0-beta',
+        versionTag: 'v1.0.0',
         quality: activePreset.quality,
         runState,
         stateRemainingSec: Number((stateRemainingMs / 1000).toFixed(1)),
@@ -368,7 +401,7 @@ export function panjatPinang(
         phase: {
           id: phase.id,
           label: phase.label,
-          timeOfDay: phase.timeOfDay,
+          timeOfDay,
           scoreMultiplier: phase.scoreMultiplier * (goldenRoundMs > 0 ? 2 : 1),
           wave: pacing.wave,
           elapsedSec: pacing.elapsedSec,
@@ -377,7 +410,9 @@ export function panjatPinang(
         ...(activeGift ? {activeGift} : {}),
         ...(lastOutcome ? {lastOutcome} : {}),
         hallOfFame: [...hofMap.values()].sort((a, b) => b.wins - a.wins).slice(0, 10),
+        totalWins: winCounter,
         giftMenu: panjatGiftMenu(activePreset.giftId),
+        liveSession,
         coinStats: {totalCoins, verifiedCoins, giftCount, giftEvents, ...(topGift ? {topGift} : {})}
       }
     }

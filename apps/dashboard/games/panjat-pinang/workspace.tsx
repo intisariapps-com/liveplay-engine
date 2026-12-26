@@ -69,9 +69,10 @@ export function PanjatPinangWorkspace({
 
   const st = session?.state
   const isMismatch = activeServerGameId !== 'panjat-pinang'
+  const isClosed = st?.liveSession?.phase === 'closed'
   const empty = !name.trim()
-  const canSimulate = !isMismatch && simulator && !unavailable && status === 'running'
-  const canRunSequence = !isMismatch && simulator && Boolean(operator) && !issue && status === 'running' && !empty
+  const canSimulate = !isMismatch && simulator && !unavailable && status === 'running' && !isClosed
+  const canRunSequence = !isMismatch && simulator && Boolean(operator) && !issue && status === 'running' && !isClosed && !empty
 
   const giftCatalog = useMemo<GiftCatalogItem[]>(
     () => PANJAT_GIFTS.map(g => ({
