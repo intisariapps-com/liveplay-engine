@@ -25,7 +25,7 @@ export function parseCliArgs(
     autoStart: false,
     openDashboard: false,
     copyTunnel: false,
-    evalChat: false,
+    evalChat: true,
     mode: 'simulator',
     errors: []
   }
@@ -57,6 +57,10 @@ export function parseCliArgs(
     }
     if (lower === '--eval-chat' || lower === 'evalchat') {
       opts.evalChat = true
+      continue
+    }
+    if (lower === '--no-eval-chat' || lower === 'no-eval-chat') {
+      opts.evalChat = false
       continue
     }
     if (lower === 'tikfinity' || lower === '--tikfinity' || lower === '--mode=tikfinity') {
