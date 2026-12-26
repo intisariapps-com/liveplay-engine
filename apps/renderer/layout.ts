@@ -13,7 +13,7 @@ export function position(phase:string,seat:number|null,index:number):Point {
     case 'RECEIVING':return [0,-.64]
     case 'LEAVING':return [Math.sign(projectSeat(seat)[0])*6.4,5.5]
     default:
-      if (index < 5) return [1.6 - index * 1.1, .65]
+      if (index < 5) return [1.75 - index * 1.12, index % 2 === 0 ? .55 : 1.12]
       if (index < 10) return [index % 2 === 0 ? .65 : -.65, 2.35 + (index - 5) * .75]
       return [-5.8 - (index - 10) * 1.1, .75]
   }

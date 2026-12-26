@@ -92,7 +92,7 @@ export function createWeather(scene3d: T.Scene, stage: HTMLElement, sun: T.Direc
       const sceneChanged = current !== scene
       if (sceneChanged) {
         current = scene
-        stage.style.background = `linear-gradient(${spec.skyTop},${spec.skyBottom} 18%,#98bf53 35%)`
+        stage.style.background = `linear-gradient(${spec.skyTop},${spec.skyBottom} 26%,#98bf53 43%)`
       }
       if (dt <= 0 && hasStepped && !sceneChanged) {
         return weatherMotion(scene, frozenTime)
@@ -133,7 +133,7 @@ export function createWeather(scene3d: T.Scene, stage: HTMLElement, sun: T.Direc
             continue
           }
           const x = ((i * 5.17) % 10) - 5
-          const y = 14 - ((activeTime * motion.rainSpeed + i * 2.91) % 15)
+          const y = 16.5 - ((activeTime * motion.rainSpeed + i * 2.91) % 17.5)
           const z = ((i * 3.73) % 12) - 5
           drops.setMatrixAt(i, mat.makeTranslation(x, y, z))
         }
@@ -171,7 +171,7 @@ export function createWeather(scene3d: T.Scene, stage: HTMLElement, sun: T.Direc
           const baseX = side * (2.9 + (i % 4) * 0.55)
           const baseZ = ((i * 1.91) % 6.2) - 3.6
           const fx = baseX + 0.35 * Math.sin(activeTime * 0.7 + i * 1.3)
-          const fy = 1.15 + (i % 5) * 0.32 + 0.22 * Math.sin(activeTime * 1.1 + i * 0.9)
+          const fy = 1.6 + (i % 5) * 0.45 + 0.25 * Math.sin(activeTime * 1.1 + i * 0.9)
           const fz = baseZ + 0.3 * Math.cos(activeTime * 0.55 + i * 1.7)
           const pulse = 0.65 + 0.35 * Math.sin(activeTime * 2.1 + i * 1.4)
           pos.set(fx, fy, fz)

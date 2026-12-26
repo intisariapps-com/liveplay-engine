@@ -395,3 +395,12 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - Menambahkan tombol **`Sembunyikan`** / **`Tampilkan`** di header panel pratinjau kanan (`apps/dashboard/index.tsx` & `theme.css`) yang meng-unmount `<iframe>` WebGL 3D (0% beban render 3D di Dashboard saat disembunyikan, dengan persistensi `localStorage`).
 - **Bukti Pengujian Lokal (Windows x64, Node 24.13.0)**: `npm run check`, `npm test` (**177/177** lulus, `0` gagal, `0` dilewati), dan `npm run build` lulus di branch `antigravity`.
 - **Keterbatasan & Satu Langkah Berikutnya**: Uji visual tombol `Sembunyikan` / `Tampilkan` di browser pengguna belum dilakukan. Langkah berikutnya: buka Dashboard lewat link terminal saat perlu mengatur LIVE, uji tombol `Sembunyikan`, dan pastikan beban CPU Chrome turun sementara kontrol tetap berjalan.
+
+## 26 Desember 2026 · Mitigasi UI/UX TikTok LIVE (`IMG_3359.MP4`: Toko Turun, Spotlight Tenda & Anti-Tumpuk)
+
+- **Bagian Selesai**:
+  - **Tahap 1 (Tata Letak & Kamera)**: `apps/renderer/index.ts` menurunkan proyeksi warung 3D (`camera.position.set(0.9, 12.2, 28.05)` & `lookAt(0, 2.45, 1.45)`) sehingga ruang langit suasana atas (`13.5%–25%`) lebih lega dan bebas dari UI atas TikTok (`0%–13.5%`). `apps/renderer/style.css` memindahkan `.spotlight` ke area tenda (`top: 30%`, ramping), `.lamp-goal` ke `top: 20.5%`, `.cook-pill` ke `top: 34.5%`, `.chef-bubble` ke `top: 40.5%`, dan mempertahankan `#call` di `bottom: 18.8%` serta `.boards` di `bottom: 24.4%`.
+  - **Tahap 2 (Animasi & Anti-Tumpuk)**: `apps/renderer/layout.ts` memberi *stagger* kedalaman `z` zig-zag (`0.55` vs `1.12`) pada antrean 0..4 agar label `.label` tidak menumpuk; `apps/renderer/weather.ts` menyelaraskan gradasi cakrawala langit (`26%` / `43%`) serta ketinggian hujan & kunang-kunang ke langit atas yang lebih luas.
+  - Memperbarui `scripts/browser.mjs` agar selaras dengan Dashboard tanpa `Kendali koki` & `Monitor tampilan` serta menguji tombol `Sembunyikan`/`Tampilkan` pratinjau.
+- **Bukti Pengujian Lokal (Windows x64, Node 24.13.0)**: `npm run check`, `npm test` (**178/178** lulus), `npm run build`, dan `node scripts/browser.mjs` lulus di branch `antigravity`.
+- **Keterbatasan & Satu Langkah Berikutnya**: Tampilan aktual hasil tata letak baru di layar HP TikTok LIVE perlu diverifikasi pada siaran LIVE berikutnya. Langkah berikutnya: merge `antigravity` ke `main` bila siap rilis, lalu cek di LIVE Studio apakah `.spotlight` masuk rapi ke area tenda, langit suasana terlihat lega, dan UI atas TikTok tidak lagi menabrak teks.

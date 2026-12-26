@@ -119,9 +119,9 @@ test('S13 Opsi A & B: rotasi petunjuk #call dan tips langit atas saat idle', () 
   assert.equal(giftSpot?.tone, 'thanks')
 })
 
-test('S13 koordinat CSS 2 papan, Spotlight 2D atas & #call berada di zona aman 9:16', () => {
+test('S13 koordinat CSS 2 papan, Spotlight 2D area tenda & #call berada di zona aman 9:16', () => {
   const css = readFileSync('apps/renderer/style.css', 'utf8')
-  assert.match(css, /\.spotlight\{[^}]*top:5\.5%/)
+  assert.match(css, /\.spotlight\{[^}]*top:30%/)
   assert.match(css, /\.boards\{[^}]*bottom:24\.4%/)
   assert.match(css, /#call\{[^}]*bottom:18\.8%/)
   assert.equal(css.includes('#menu-badge'), false)
@@ -230,12 +230,12 @@ test('S15.3 resolveChefBubble menyapa pelanggan biasa, mengenali langganan (>=3 
 
 test('S15.3 CSS .cook-pill & .chef-bubble menjaga zona aman 9:16 dengan animasi bubblePop tanpa translateX(-50%)', () => {
   const css = readFileSync('apps/renderer/style.css', 'utf8')
-  assert.match(css, /\.cook-pill\{[^}]*top:24\.8%/)
+  assert.match(css, /\.cook-pill\{[^}]*top:34\.5%/)
   assert.match(css, /\.cook-pill\.cooking b\{[^}]*#d97706/)
   assert.match(css, /\.cook-pill\.ready b\{[^}]*#15803d/)
   assert.match(css, /@keyframes bubblePop\{/)
   const bubbleRule = css.match(/\.chef-bubble\{[^}]*\}/)?.[0] ?? ''
-  assert.match(bubbleRule, /top:31\.2%/)
+  assert.match(bubbleRule, /top:40\.5%/)
   assert.match(bubbleRule, /right:4\.8%/)
   assert.match(bubbleRule, /animation:bubblePop/)
   assert.equal(bubbleRule.includes('translateX(-50%)'), false)
@@ -438,4 +438,24 @@ test('S15.3 resolveChefSpeech & createHud menahan visual balon sajian 3 detik da
     if (prevDoc === undefined) delete (globalThis as {document?: unknown}).document
     else (globalThis as {document?: unknown}).document = prevDoc
   }
+})
+
+test('UI/UX 9:16: toko diturunkan, .spotlight di area tenda, #call tetap 18.8%, dan antrean zig-zag anti-tumpuk', async () => {
+  const {readFileSync} = await import('node:fs')
+  const {position} = await import('../apps/renderer/layout.ts')
+
+  const css = readFileSync('apps/renderer/style.css', 'utf8')
+  const spotlightTop = Number(css.match(/\.spotlight\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
+  const lampTop = Number(css.match(/\.lamp-goal\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
+  assert.ok(spotlightTop >= 26 && spotlightTop <= 36, `.spotlight harus di area tenda (aktual: ${spotlightTop}%)`)
+  assert.ok(lampTop >= 14 && lampTop <= 24, `.lamp-goal harus bebas UI TikTok atas (aktual: ${lampTop}%)`)
+  assert.match(css, /#call\{[^}]*bottom:18\.8%/)
+
+  const indexSrc = readFileSync('apps/renderer/index.ts', 'utf8')
+  const lookY = Number(indexSrc.match(/view\.lookAt\(\s*0\s*,\s*([0-9.]+)\s*,/)?.[1] ?? 0)
+  assert.ok(lookY >= 1.5, `kamera lookAt.y harus dinaikkan agar toko turun (aktual: ${lookY})`)
+
+  const p0 = position('WAITING', null, 0)
+  const p1 = position('WAITING', null, 1)
+  assert.notEqual(p0[1], p1[1], 'slot antrean bersebelahan harus memiliki stagger z agar label nama tidak bertumpuk')
 })
