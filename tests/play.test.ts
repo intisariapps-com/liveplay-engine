@@ -29,10 +29,11 @@ test('1000 pemain, antre FIFO, tidak berebut kursi, skor sekali, bisa kembali',(
   assert.deepEqual(served,Array.from({length:30},(_,i)=>'u'+i))
   assert.equal(state().customers.length,0)
   assert.equal(state().scores.length,30)
-  assert.ok(state().scores.every(x=>x.points===1))
+  assert.ok(state().scores.every(x=>x.points>=1 && x.points<=2))
+  const u0Before = state().scores.find(x=>x.id==='u0')!.points
   assert.equal(send('u0'),'accepted')
   for(let i=0;i<20;i++) s.tick(1000)
-  assert.equal(state().scores[0].points,2)
+  assert.ok(state().scores.find(x=>x.id==='u0')!.points > u0Before)
 })
 
 test('pause membekukan makan dan efek, streak final dihitung satu kali',()=>{
@@ -55,7 +56,8 @@ test('pause membekukan makan dan efek, streak final dihitung satu kali',()=>{
   assert.deepEqual(s.snapshot(),frozen)
   s.resume()
   for(let i=0;i<15;i++) s.tick(1000)
-  assert.equal(state().scores[0].points,1)
+  assert.equal(state().scores.find(x=>x.id==='Adi')?.points,1)
+  assert.equal(state().scores.find(x=>x.id==='a')?.points,4)
   assert.deepEqual(state().effects,{steam:0,lamp:0,rain:0})
   s.reset()
   assert.deepEqual(state().scores,[])

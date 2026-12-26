@@ -9,12 +9,13 @@ import {createSkyProps} from './sky-props.ts'
 import {createGiftWeather, weatherOverrideForGift} from './gift-weather.ts'
 import {createGiftComedy} from './gift-comedy.ts'
 import {createGiftPremium} from './gift-premium.ts'
+import {createHologramSky, createStageSpotlights, createCrownMesh} from './hologram.ts'
 import {createCameraRig, DEFAULT_CAMERA_FOV} from './camera.ts'
 import {disposeAssets} from './resources.ts'
 import * as T from 'three'
 import {subscribe,type Snapshot} from '../../packages/client/index.ts'
 import {chefStation,type ChefState,type CounterServicePhase} from './chef.ts'
-import {createTableStacks} from './tables.ts'
+import {createTableStacks, createTableFurniture} from './tables.ts'
 import {giftEffects3d} from './gifts3d.ts'
 import {createTts} from './tts.ts'
 import {createHud, playerBadge} from './hud.ts'
@@ -114,8 +115,11 @@ const skyProps=createSkyProps(scene)
 const giftWeather=createGiftWeather(scene,stage)
 const giftComedy=createGiftComedy(scene)
 const giftPremium=createGiftPremium(scene)
+const hologramSky=createHologramSky(scene)
+const stageSpotlights=createStageSpotlights(scene)
 const station=chefStation()
 scene.add(station.group)
+const tableFurniture=createTableFurniture(scene)
 const tableStacks=createTableStacks(scene,stage)
 const giftFx=giftEffects3d(scene,stage)
 const flower=flowers()
@@ -154,7 +158,8 @@ for(const sign of [-1,1]){
   scene.add(l)
   l.position.set(sign*2.96,3.26,-1.49)
 }
-const puff=new T.Mesh(new T.IcosahedronGeometry(.13,1),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.64}))
+const puffMat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.64})
+const puff=new T.Mesh(new T.IcosahedronGeometry(.13,1),puffMat)
 const steam=Array.from({length:16},()=>puff.clone())
 const meat=new T.Mesh(new T.IcosahedronGeometry(.17,1),new T.MeshLambertMaterial({color:0xcb7846}))
 const rain=new T.InstancedMesh(meat.geometry,meat.material,34)
@@ -175,18 +180,22 @@ function visitor(index:number,npc=false){
   shadow.position.y=.05
   const bowl=food.clone()
   bowl.position.set(0,.54,.5)
+  const crown=createCrownMesh()
+  crown.visible=false
+  body.add(crown)
   const label=document.createElement('div')
   label.className=npc?'label npc':'label'
   stage.append(label)
   group.add(body,...feet,shadow,bowl)
   scene.add(group)
   return {
-    label,group,body,rig,seed:index,eatStart:-10,feet,bowl,target:new T.Vector3(),phase:'',walking:false,velocity:0,
+    label,group,body,rig,crown,seed:index,eatStart:-10,feet,bowl,target:new T.Vector3(),phase:'',walking:false,velocity:0,
     lastSeat:null as number|null,npc,emote:undefined as string|undefined,variant:undefined as string|undefined
   }
 }
 const visitors=new Map<string,ReturnType<typeof visitor>>()
 let session='',running=false,online=false,raining=false,steaming=false,cheering=false
+let feverActive=false,turboActive=false,autoCamEnabled=true,antiGravActive=false
 let giftKind:'flower'|'coffee'|'party'|'rain'|null=null
 let activeGiftScene:NonNullable<Snapshot['state']>['giftScene']
 let lowQualityMode=false
@@ -256,6 +265,7 @@ function refresh(s:Snapshot){
     const nextLabel=`${badge?badge.icon+' ':''}${p.username}${variantIcon}${emoteIcon}`
     if(v.label.textContent!==nextLabel) v.label.textContent=nextLabel
     v.label.className=isNpc?'label npc':badge?`label ${badge.tier}`:'label'
+    v.crown.visible=!isNpc && badge?.tier==='vip'
     v.emote=p.emote
     v.variant=p.variant
     v.bowl.scale.setScalar(p.variant==='jumbo'?1.35:1)
@@ -284,6 +294,10 @@ function refresh(s:Snapshot){
   steaming=!!state?.effects.steam
   raining=!!state?.effects.rain
   cheering=!!state?.effects.cheer
+  feverActive=!!state?.fever?.active
+  turboActive=!!(state?.effects.turbo && state.effects.turbo>0)
+  autoCamEnabled=state?.autoCam??true
+  antiGravActive=state?.giftScene?.key==='antigrav'
   activeGiftScene=state?.giftScene
   giftKind=state?.giftScene?.kind ?? null
   lowQualityMode=scale<1
@@ -291,6 +305,10 @@ function refresh(s:Snapshot){
   giftWeather.update(state?.giftScene?.key)
   giftComedy.update(state?.giftScene?.key)
   giftPremium.update(state?.giftScene?.key)
+  hologramSky.update(state?.giftScene ? {...state.giftScene, username: state.thanks?.username} : null)
+  const spotlightOn=feverActive || state?.giftScene?.key==='drone' || state?.giftScene?.key==='moneygun' || state?.giftScene?.key==='galaxy'
+  stageSpotlights.update(spotlightOn, feverActive)
+  puffMat.color.setHex(feverActive?0xfde047:0xffffff)
   if(state?.giftScene?.eventId) giftSfx.play(state.giftScene.key, state.giftScene.eventId, running && online)
   const inspecting=action?.phase==='inspect'
   sign.update(s, inspecting)
@@ -331,9 +349,9 @@ function frame(now:number){
   if(sec!==lastHudSec){lastHudSec=sec;hud!.tick(sec)}
   // Smooth one 100 ms simulation step only. Never finish an action locally.
   leadMs=Math.min(100,leadMs+advance*1000)
-  cameraRig.step(advance,activeGiftScene,lowQualityMode,giftComedy.corgiX())
+  cameraRig.step(advance,activeGiftScene,lowQualityMode,giftComedy.corgiX(),autoCamEnabled)
   const closingWave = latestSnapshot?.state?.liveSession?.phase === 'closing' ? 'flower' : null
-  station.pose(action,leadMs,time,counterService,giftKind ?? closingWave,activeGiftScene?.key ?? null)
+  station.pose(action,leadMs,time,counterService,giftKind ?? closingWave,activeGiftScene?.key ?? null,turboActive)
   const activeScene=weatherOverrideForGift(activeGiftScene?.key,sceneName)
   weather.step(advance,activeScene,time,()=>sound.thunder())
   skyProps.step(advance,activeScene,activeGiftScene?.key ?? null,time)
@@ -341,6 +359,14 @@ function frame(now:number){
   giftComedy.step(time)
   giftPremium.step(time)
   giftFx.step(time)
+  hologramSky.step(time)
+  stageSpotlights.step(time)
+  tableFurniture.stepAntiGrav(antiGravActive,time,advance)
+  tableStacks.stepAntiGrav(antiGravActive,time,advance)
+  if(activeGiftScene?.key==='lightning'){
+    const blink=Math.sin(time*28)>0
+    light.color.setHex(blink?0xffffff:0x78350f)
+  }
   stageLife.step(advance,time,{
     windy:sceneName==='angin'||sceneName==='hujan'||sceneName==='petir',
     cheering,
@@ -363,12 +389,13 @@ function frame(now:number){
   plants.forEach((plant,i)=>{
     plant.rotation.z=quality<1?0:.082*Math.sin(time*1.6+i*.7)+.03*Math.sin(time*3.12+i)
   })
-  const hot=steaming || action?.phase==='cook' || counterService==='RECEIVING'
+  const hot=steaming || turboActive || feverActive || action?.phase==='cook' || counterService==='RECEIVING'
+  const steamRate=turboActive || feverActive ? 1.45 : .72
   steam.forEach((m,i)=>{
     m.visible=i<(hot?(quality<1?6:quality<2?11:16):3)
-    const h=(time*.72+i*.217)%1
-    m.position.set(1.86+.24*Math.sin(time+i*5),2.1+h*(hot?2:.88),-2.14+h)
-    m.scale.setScalar((1-h)*(hot?2:1))
+    const h=(time*steamRate+i*.217)%1
+    m.position.set(1.86+.24*Math.sin(time+i*5),2.1+h*(hot?2.2:.88),-2.14+h)
+    m.scale.setScalar((1-h)*(hot?2.1:1))
   })
   rain.visible=raining
   if(raining){
@@ -395,9 +422,11 @@ function frame(now:number){
       :v.emote==='thumb'?Math.abs(Math.sin(time*12))*.25:0
     if(!v.walking && v.emote==='dance') group.rotation.y+=.38*Math.sin(time*5)
     const sway=v.phase==='EATING'?.055*Math.sin(time*2.4+v.seed):.025*Math.sin(time*1.9+v.seed)
-    body.position.y=Math.abs(stride)*.09+hop
-    body.rotation.x=v.emote==='thumb'?.28*Math.sin(time*14):v.phase==='EATING'?.10+.09*Math.sin(time*4.6+v.seed):0
-    body.rotation.z=v.emote==='dance'?.42*Math.sin(time*10):v.emote==='spicy'?.16*Math.sin(time*24):sway
+    const antiLift=antiGravActive?1.08+Math.sin(time*2.4+v.seed)*.34:0
+    body.position.y=Math.abs(stride)*.09+hop+antiLift
+    body.rotation.x=antiGravActive?Math.sin(time*1.7+v.seed)*.22:v.emote==='thumb'?.28*Math.sin(time*14):v.phase==='EATING'?.10+.09*Math.sin(time*4.6+v.seed):0
+    body.rotation.z=antiGravActive?Math.cos(time*1.9+v.seed)*.22:v.emote==='dance'?.42*Math.sin(time*10):v.emote==='spicy'?.16*Math.sin(time*24):sway
+    if(v.crown.visible) v.crown.rotation.y=time*2.2
     const happy=v.emote==='thumb'||(v.phase==='EATING'&&time-v.eatStart<1.8)
     const blinkCycle=3.1+(v.seed%7)*.31
     const blinking=((time+v.seed*.47)%blinkCycle)<.14
@@ -431,8 +460,8 @@ window.addEventListener('pagehide',e=>{
   stop()
   screen.setAnimationLoop(null)
   observer.disconnect()
-  const assets:{dispose():void}[]=[rain,giftFx,tts,weather,skyProps,hud,closingOverlay,sign,stageLife]
-  for(const object of [scene,shoe,shade,sparkleSrc,tableStacks.baseBowl,npcCostume.group,...costumes.map(c=>c.group)]){
+  const assets:{dispose():void}[]=[rain,giftFx,giftWeather,giftComedy,giftPremium,hologramSky,stageSpotlights,tts,weather,skyProps,hud,closingOverlay,sign,stageLife]
+  for(const object of [scene,shoe,shade,sparkleSrc,tableStacks.baseBowl,tableFurniture.baseTable,npcCostume.group,...costumes.map(c=>c.group)]){
     object.traverse(node=>{
       if(node instanceof T.Mesh) assets.push(node.geometry,node.material)
     })

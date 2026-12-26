@@ -50,6 +50,28 @@ export function chefStation(){
   const group=new T.Group(),chef=actor(-1),bowl=meal()
   const {arm,hand,ladle,cloth,glints}=kitchenTools()
   chef.scale.setScalar(1.03)
+  // Ekspresi wajah koki untuk Cabai (merah + mulut terbuka) dan Salju (kebiruan menggigil)
+  const spicyFace = new T.Group()
+  const redCheeks = new T.Mesh(
+    new T.SphereGeometry(.505, 12, 10),
+    new T.MeshBasicMaterial({color: 0xef4444, transparent: true, opacity: .45})
+  )
+  redCheeks.position.set(0, 1.11, .02)
+  const openMouth = new T.Mesh(
+    new T.SphereGeometry(.12, 8, 8),
+    new T.MeshBasicMaterial({color: 0x450a0a})
+  )
+  openMouth.scale.set(1.15, 1.35, .65)
+  openMouth.position.set(0, .95, .445)
+  spicyFace.add(redCheeks, openMouth)
+  spicyFace.visible = false
+  const coldFace = new T.Mesh(
+    new T.SphereGeometry(.505, 12, 10),
+    new T.MeshBasicMaterial({color: 0x38bdf8, transparent: true, opacity: .4})
+  )
+  coldFace.position.set(0, 1.11, .02)
+  coldFace.visible = false
+  chef.add(spicyFace, coldFace)
   group.add(chef,bowl,arm,hand,ladle,cloth,glints)
   const shoulder=new T.Vector3(),direction=new T.Vector3(),target=new T.Vector3()
 
@@ -60,12 +82,16 @@ export function chefStation(){
     time: number,
     service: CounterServicePhase = null,
     giftKind: ChefGiftKind = null,
-    giftKey: string | null = null
+    giftKey: string | null = null,
+    turbo = false
   ){
     const phase=action?.phase??'idle'
+    const tAnim = turbo ? time * 2 : time
     const p=action && action.durationMs>0 ? T.MathUtils.clamp((action.elapsedMs+leadMs)/action.durationMs,0,1) : 0
     const wave=Math.sin(Math.PI*p)
-    let lean=0,reach=0,x=-.56,y=.96,z=-2.46,yaw=.28*Math.sin(time*2),rise=.044*Math.sin(time*4)
+    let lean=0,reach=0,x=-.56,y=.96,z=-2.46,yaw=.28*Math.sin(tAnim*2),rise=.044*Math.sin(tAnim*4)
+    spicyFace.visible = giftKey === 'chili'
+    coldFace.visible = giftKey === 'snow'
     bowl.position.set(0,1.28,-2)
     cloth.visible=phase==='clean' && p>.09 && p<.91
     ladle.visible=phase==='cook' && p>.06 && p<.94
@@ -147,7 +173,7 @@ export function chefStation(){
       yaw=0.28
       lean=0.08
       ladle.visible=true
-      const stirAngle=time*7
+      const stirAngle=tAnim*7
       ladle.position.set(1.87+0.22*Math.sin(stirAngle),2.02+0.08*Math.abs(Math.cos(stirAngle)),-2.2+0.2*Math.cos(stirAngle))
       reach=0.9
       target.set(x+0.5,2.12,-2.32)
@@ -226,12 +252,14 @@ export function chefStation(){
       reach=0.94
       target.set(-0.05,2.34,-1.96)
     }else if(phase==='idle' && giftKey==='galaxy'){
+      // Lompat salto 360° penuh di udara saat gift Galaxy (Blueprint V3)
+      const flipPhase = ((time * 1.45) % 1 + 1) % 1
       x=-0.56
-      rise+=0.26+0.12*Math.abs(Math.sin(time*5))
-      lean=0.05
-      yaw=time*3.8
+      rise+=0.34+0.68*Math.sin(flipPhase*Math.PI)
+      lean=-flipPhase*Math.PI*2
+      yaw=0.35*Math.sin(time*3.2)
       reach=0.95
-      target.set(0,2.42,-2.1)
+      target.set(0,2.42+0.5*Math.sin(flipPhase*Math.PI),-2.1)
     }else if(phase==='idle' && giftKind==='flower'){
       x=-0.18
       rise+=0.08

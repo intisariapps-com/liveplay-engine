@@ -3,11 +3,12 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {createSession} from '../packages/core/index.ts'
 import {restaurant} from '../games/warung-bakso/play.ts'
+import {defaults} from '../games/warung-bakso/preset.ts'
 import {giftEffects3d} from '../apps/renderer/gifts3d.ts'
 import {chefStation} from '../apps/renderer/chef.ts'
 
 test('V3-4 Rose, Coffee, fallback berganti sesuai antrean tanpa mengubah permainan',()=>{
-  const s=createSession({gameId:'warung-bakso',create:restaurant})
+  const s=createSession({gameId:'warung-bakso',create:()=>restaurant({...defaults,giftPoints:false})})
   s.start()
   const sid=s.snapshot().sessionId
   function gift(id:string,giftId:string,giftName:string){
@@ -20,7 +21,7 @@ test('V3-4 Rose, Coffee, fallback berganti sesuai antrean tanpa mengubah permain
   assert.equal(s.snapshot().state?.giftScene?.kind,'flower')
   for(let i=0;i<4;i++) s.tick(1000)
   assert.deepEqual(s.snapshot().state?.giftScene,{eventId:'c',key:'coffee',kind:'coffee'})
-  for(let i=0;i<4;i++) s.tick(1000)
+  for(let i=0;i<5;i++) s.tick(1000)
   assert.deepEqual(s.snapshot().state?.giftScene,{eventId:'u',key:'unknown',kind:'rain'})
   const state=s.snapshot().state!
   assert.equal(state.servedTotal,0)

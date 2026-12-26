@@ -84,6 +84,14 @@ export function createGiftPremium(scene: T.Scene) {
   )
   moneyBills.name = 'gift-premium-money-bills'
 
+  // 24 koin emas 3D memantul di lantai saat Money Gun (Blueprint V3)
+  const moneyCoins = new T.InstancedMesh(
+    new T.CylinderGeometry(.16, .16, .045, 12),
+    new T.MeshLambertMaterial({color: 0xfacc15, emissive: 0x854d0e, emissiveIntensity: .3}),
+    24
+  )
+  moneyCoins.name = 'gift-premium-money-coins'
+
   const galaxyStars = new T.InstancedMesh(
     new T.OctahedronGeometry(.1, 0),
     new T.MeshBasicMaterial({color: 0xfef08a, transparent: true, opacity: .92}),
@@ -91,7 +99,7 @@ export function createGiftPremium(scene: T.Scene) {
   )
   galaxyStars.name = 'gift-premium-stars'
 
-  for (const m of [moneyBills, galaxyStars]) {
+  for (const m of [moneyBills, moneyCoins, galaxyStars]) {
     m.frustumCulled = false
     m.visible = false
     scene.add(m)
@@ -106,6 +114,7 @@ export function createGiftPremium(scene: T.Scene) {
     drone.visible = active === 'drone'
     moneygun.visible = active === 'moneygun'
     moneyBills.visible = active === 'moneygun'
+    moneyCoins.visible = active === 'moneygun'
     galaxy.visible = active === 'galaxy'
     galaxyStars.visible = active === 'galaxy'
   }
@@ -129,6 +138,17 @@ export function createGiftPremium(scene: T.Scene) {
         moneyBills.setMatrixAt(i, dummy.matrix)
       }
       moneyBills.instanceMatrix.needsUpdate = true
+      for (let i = 0; i < moneyCoins.count; i++) {
+        const bounce = Math.abs(Math.sin(time * 4.2 + i * 1.1))
+        const angle = i * 2.399 + time * .6
+        const r = 1.1 + (i % 5) * .85
+        dummy.position.set(Math.cos(angle) * r, .15 + bounce * 2.2, .4 + Math.sin(angle) * r * .75)
+        dummy.rotation.set(Math.PI / 2, time * 5 + i, time * 2)
+        dummy.scale.setScalar(.85 + .2 * bounce)
+        dummy.updateMatrix()
+        moneyCoins.setMatrixAt(i, dummy.matrix)
+      }
+      moneyCoins.instanceMatrix.needsUpdate = true
     } else if (active === 'galaxy') {
       galaxy.position.y = 5.2 + Math.sin(time * 1.8) * .25
       galaxy.rotation.y = time * 1.1
@@ -150,7 +170,7 @@ export function createGiftPremium(scene: T.Scene) {
 
   function dispose() {
     for (const g of [drone, moneygun, galaxy]) disposeGroup(scene, g)
-    for (const m of [moneyBills, galaxyStars]) {
+    for (const m of [moneyBills, moneyCoins, galaxyStars]) {
       scene.remove(m)
       m.geometry.dispose()
       ;(m.material as T.Material).dispose()

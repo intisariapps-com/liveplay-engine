@@ -110,11 +110,19 @@ export function giftEffects3d(scene: T.Scene, stage: HTMLElement) {
     new T.MeshLambertMaterial({color: 0x78350f}),
     22
   )
+  // 95 keping konfeti warna-warni meledak saat Galaxy & Pesta (Blueprint V3)
   const partyMesh = new T.InstancedMesh(
     new T.BoxGeometry(.18, .06, .18),
-    new T.MeshBasicMaterial({color: 0xfacc15}),
-    36
+    new T.MeshBasicMaterial({color: 0xffffff}),
+    95
   )
+  const confettiPalette = [0xfacc15, 0xf472b6, 0x38bdf8, 0x4ade80, 0xfb923c, 0xc084fc]
+  const tmpColor = new T.Color()
+  for (let i = 0; i < partyMesh.count; i++) {
+    tmpColor.setHex(confettiPalette[i % confettiPalette.length])
+    partyMesh.setColorAt(i, tmpColor)
+  }
+  if (partyMesh.instanceColor) partyMesh.instanceColor.needsUpdate = true
 
   const roseProp = buildRoseBouquet()
   const coffeeProp = buildCoffeeCup()

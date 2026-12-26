@@ -77,7 +77,7 @@ export function useOperator(request:Request, enabled:boolean){
       save(false)
     }
   }
-  async function applyLive(rules:{cooldown:number,npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:'browser'|'neural-edge',queueS08?:boolean,sessionDurationSec?:number,autoKillLiveStudio?:boolean}) {
+  async function applyLive(rules:{cooldown:number,npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:'browser'|'neural-edge',queueS08?:boolean,sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean}) {
     save(true)
     try {
       const response = await request('live',rules)
@@ -235,7 +235,7 @@ export function CoreSettingsPanel({operator,disabled,apply}:{
 
 export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
   operator:Operator, liveDisabled:boolean,
-  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge',queueS08:boolean})=>Promise<string>
+  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge',queueS08:boolean,autoCam:boolean,giftPoints:boolean})=>Promise<string>
 }) {
   const [liveInfo,notifyLive] = useState('')
   const {preset} = operator
@@ -273,6 +273,18 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
           <select key={'engine-'+(preset.ttsEngine??'neural-edge')} name="ttsEngine" defaultValue={preset.ttsEngine??'neural-edge'}>
             <option value="neural-edge">Neural Backend (Ardi &amp; Gadis · 48kHz)</option>
             <option value="browser">Browser bawaan (SAPI5)</option>
+          </select>
+        </label>
+        <label>🎬 Auto-Cam (Auto-Director 13 dtk)
+          <select key={'autocam-'+String(preset.autoCam??true)} name="autoCam" defaultValue={(preset.autoCam??true)?'on':'off'}>
+            <option value="on">Aktif (otomatis)</option>
+            <option value="off">Mati (kunci Front Hero)</option>
+          </select>
+        </label>
+        <label>👑 Poin Gift (Sultan Bakso)
+          <select key={'giftpts-'+String(preset.giftPoints??true)} name="giftPoints" defaultValue={(preset.giftPoints??true)?'on':'off'}>
+            <option value="on">Aktif (+2 s/d +150 poin)</option>
+            <option value="off">Mati (hanya porsi BAKSO)</option>
           </select>
         </label>
         <label>Teguran &amp; jam makan S08 (8d/15d)

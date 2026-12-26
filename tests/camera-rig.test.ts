@@ -106,4 +106,16 @@ test('Blueprint V3 Auto-Director berganti halus ke Soft Isometric saat idle > 26
   rig.reset()
   for (let i = 0; i < 15; i++) rig.step(0.1, {eventId: 's1', key: 'snow', kind: 'rain'}, false)
   assert.ok(cam.position.x > DEFAULT_CAMERA_POS[0] + 1.8, 'gift snow harus mengarah ke Soft Isometric')
+
+  // Gift chili memakai Close-Up wajah koki (z jauh lebih dekat)
+  rig.reset()
+  for (let i = 0; i < 15; i++) rig.step(0.1, {eventId: 'ch1', key: 'chili', kind: 'rain'}, false)
+  assert.ok(cam.position.z < DEFAULT_CAMERA_POS[2] - 6, 'gift chili wajib close-up wajah koki')
+
+  // Gift nightparty memakai Dolly Sway halus (x bergeser seiring waktu)
+  rig.reset()
+  rig.step(0.5, {eventId: 'np1', key: 'nightparty', kind: 'rain'}, false)
+  const npX1 = cam.position.x
+  rig.step(1.2, {eventId: 'np1', key: 'nightparty', kind: 'rain'}, false)
+  assert.notEqual(cam.position.x, npX1, 'gift nightparty harus melakukan Dolly Sway')
 })

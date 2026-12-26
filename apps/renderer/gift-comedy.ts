@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {createFloatingBadgeSprite} from './hologram.ts'
 
 export type GiftComedyKey = 'chili' | 'giantbakso' | 'antigrav' | 'corgi'
 
@@ -126,18 +127,23 @@ export function createGiftComedy(scene: T.Scene) {
   const ufo = buildUfoRing()
   const corgiRig = buildCorgiProp()
   const corgi = corgiRig.group
+  // Badge berkedip 3D `🐶 MALING BAKSO!` menempel di atas tubuh Corgi (Blueprint V3)
+  const corgiBadge = createFloatingBadgeSprite('🐶 MALING BAKSO!')
+  corgiBadge.sprite.position.set(0.15, 1.32, 0)
+  corgi.add(corgiBadge.sprite)
 
   const chiliFlames = new T.InstancedMesh(
     new T.DodecahedronGeometry(.14, 0),
     new T.MeshBasicMaterial({color: 0xf97316, transparent: true, opacity: .88}),
-    24
+    32
   )
   chiliFlames.name = 'gift-comedy-chili-flames'
 
+  // 26 pecahan bakso kecil memantul ke seluruh teras (Blueprint V3)
   const giantShards = new T.InstancedMesh(
-    new T.IcosahedronGeometry(.22, 0),
+    new T.IcosahedronGeometry(.21, 0),
     new T.MeshLambertMaterial({color: 0x8d6e63}),
-    12
+    26
   )
   giantShards.name = 'gift-comedy-giantbakso-shards'
 
@@ -226,10 +232,13 @@ export function createGiftComedy(scene: T.Scene) {
         leg.rotation.z = Math.sin(legPhase + (idx % 2 === 0 ? 0 : Math.PI)) * .55
       })
       corgiRig.tail.rotation.z = .35 + Math.sin(time * 22) * .45
+      corgiBadge.step(time)
     }
   }
 
   function dispose() {
+    corgi.remove(corgiBadge.sprite)
+    corgiBadge.dispose()
     for (const g of [chili, giant, antigrav, ufo, corgi]) disposeGroup(scene, g)
     for (const m of [chiliFlames, giantShards]) {
       scene.remove(m)

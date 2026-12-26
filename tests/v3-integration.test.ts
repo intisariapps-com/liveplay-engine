@@ -3,16 +3,17 @@ import test from 'node:test'
 import * as T from 'three'
 import {createSession} from '../packages/core/index.ts'
 import {restaurant} from '../games/warung-bakso/play.ts'
-import {V3_GIFTS, simulatorGift} from '../games/warung-bakso/gifts.ts'
+import {V3_GIFTS, giftDurationMs, simulatorGift} from '../games/warung-bakso/gifts.ts'
 import {createCameraRig} from '../apps/renderer/camera.ts'
 import {giftEffects3d} from '../apps/renderer/gifts3d.ts'
 import {createGiftWeather, weatherOverrideForGift} from '../apps/renderer/gift-weather.ts'
 import {createGiftComedy} from '../apps/renderer/gift-comedy.ts'
 import {createGiftPremium} from '../apps/renderer/gift-premium.ts'
 import {chefStation} from '../apps/renderer/chef.ts'
+import {defaults} from '../games/warung-bakso/preset.ts'
 
 test('V3-9 integrasi seluruh 13 konsep gift simulator berjalan berurutan dan pulih bersih tanpa menambah skor/pelanggan', () => {
-  const session = createSession({gameId: 'warung-bakso', create: restaurant})
+  const session = createSession({gameId: 'warung-bakso', create: () => restaurant({...defaults, giftPoints: false})})
   session.start()
   const sid = session.snapshot().sessionId
 
@@ -54,7 +55,8 @@ test('V3-9 integrasi seluruh 13 konsep gift simulator berjalan berurutan dan pul
     fxComedy.step(stepIdx + 1)
     fxPremium.step(stepIdx + 1)
 
-    for (let t = 0; t < 4; t++) session.tick(1000)
+    const secs = Math.ceil(giftDurationMs(st.giftScene.key, 1) / 1000)
+    for (let t = 0; t < secs; t++) session.tick(1000)
   }
 
   assert.deepEqual(seenKeys, V3_GIFTS.map(g => g.key))

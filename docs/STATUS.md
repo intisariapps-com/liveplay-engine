@@ -733,3 +733,23 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - `npm run build`, `npm run e2e`, `node scripts/check-ui-symmetry.mjs` (**12/12**, 270px & 1080px, `overflow: false`, `cta.bottom < cards[0].y`, `cards[0].bottom <= 90%`): seluruhnya lulus.
   - Verifikasi visual 1080px (`recordings/ui-symmetry/idle-1080.png` & `gift-1080.png`): 4 meja 3D utuh, `#call` di atas `Porsi terbanyak`, zero overlap.
 - Satu langkah berikutnya: uji coba langsung di browser (`$env:PORT=3211; npm start -- open`) dan evaluasi kesiapan merge ke `main`.
+
+
+## 27 Desember 2026 · Implementasi 100% Blueprint Psikologi, Visual & Mekanik Animasi V3
+
+- Selesai:
+  - **Bar `🔥 FEVER 2×` ("Jam Ramai") & Coffee Turbo 2×** (`games/warung-bakso/{gifts.ts,preset.ts,play.ts}`, `packages/client/index.ts`, `apps/renderer/{hud.ts,style.css}`):
+    - `BAKSO` menaikkan `fever.pct` `+6%`, gift menaikkan `+8%..+45%` sesuai tier, dan `Galaxy` langsung memicu `FEVER 2×` aktif 15 detik (`remainingSec`, membeku saat jeda, reset ke `0%`): seluruh porsi selesai & poin gift dikali **`2×`**, uap dandang berubah keemasan, 2 lampu sorot volumetrik menyala, dan bar `.fever-bar` tampil ramping di `top: 20.1%`.
+    - Durasi gift spesial sesuai Blueprint (`antigrav` 6 dtk, `drone` 8 dtk, `galaxy` 7 dtk, `moneygun` 6 dtk, `corgi` 5,5 dtk, `coffee` 5 dtk dengan `effects.turbo` mempercepat memasak & uap koki `2×`).
+    - Poin leaderboard **`👑 Sultan Bakso`** (`+2..+150` via `preset.giftPoints`, bawaan `true`, dapat dimatikan/nyalakan live via Dashboard).
+  - **Dramatisasi 3D Penuh, Hologram Langit, Mahkota 3D & Kamera Hybrid 3-Lapis** (`apps/renderer/{hologram.ts,gift-weather.ts,gift-comedy.ts,gift-premium.ts,gifts3d.ts,chef.ts,tables.ts,art.ts,camera.ts,index.ts}`):
+    - Modul baru `apps/renderer/hologram.ts`: **Hologram Username 3D `THREE.Sprite`** berkedip neon 2-fase di langit, **2 Lampu Sorot Volumetrik**, badge sprite **`🐶 MALING BAKSO!`** di atas Corgi 3D, dan **Mahkota Emas 3D** berputar di atas kepala avatar peringkat #1.
+    - Upgrade 13 efek & reaksi koki: 85 hujan + kedip lampu (`lightning`), 80 salju + wajah koki kebiruan (`snow`), lampion warna-warni + kamera *Dolly Sway* (`nightparty`), 42 objek topan + bendera berkibar (`tornado`), wajah koki merah + mulut terbuka + *True Close-Up* (`chili`), 26 pecahan bakso (`giantbakso`), **Anti-Gravitasi mengangkat 4 meja & pelanggan asli** (`antigrav`), koin emas 3D + orbit 360° (`moneygun` & `drone`), 95 konfeti warna-warni + **koki salto 360° penuh** (`galaxy`).
+    - Animasi kedip neon 2-fase pada `.label` pelanggan serta sakelar **`🎬 Auto-Cam`** & **`👑 Poin Gift`** di `apps/dashboard/{config.ts,settings.tsx}`.
+- Bukti lokal Windows x64 Node 24 (`refactor/kurangi-overcoding`):
+  - TDD RED → GREEN (`tests/fever-and-v3-rules.test.ts` + `tests/camera-rig.test.ts`)
+  - `npm run check`: lulus (`0` error)
+  - `npm test`: **233/233** lulus (`0` gagal)
+  - `npm run build`, `npm run e2e`, `node scripts/check-ui-symmetry.mjs` (**12/12**, `270px` & `1080px`): seluruhnya lulus.
+  - Verifikasi visual 1080p: Anti-Gravitasi mengangkat 4 meja & pelanggan, Close-Up wajah koki merah Cabai, Sprite `MALING BAKSO!` Corgi, serta Galaxy salto 360° + uap emas + 2 lampu sorot + 95 konfeti + Hologram langit + Bar `🔥 FEVER 2×`.
+- Satu langkah berikutnya: uji interaktif langsung di PC/browser (`$env:PORT=3211; npm start -- open`) dan evaluasi sesi LIVE nyata sebelum merge `refactor/kurangi-overcoding` ke `main`.

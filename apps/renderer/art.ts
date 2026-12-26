@@ -123,17 +123,19 @@ export function market(){
     tub(x===-2.05?red:0xec9220,x,1.48,-2.12,.125,.44)
     tub(cream,x,1.77,-2.12,.055,.19,.136)
   }
-  for(const [x,z] of tables){
-    ball(0xe3aa71,x,.012,z-.27,1.19,.025,1.56)
-    tub(wood,x,.4,z,.22,.8)
-    tub(wood,x,.82,z,1,.16)
-    tub(honey,x,.92,z,1,.07)
-    box(red,x,.967,z,.55,.03,1.94)
-    tub(0x179789,x+.43,1.17,z-.24,.19,.39,.15)
-    box(cream,x+.43,1.5,z-.24,.038,.47,.038,0,.18)
-    tub(wood,x,.23,z-.92,.25,.46)
-    tub(teal,x,.52,z-.92,.48,.15)
-  }
+  return b.bake()
+}
+export function tableUnit(){
+  const b=builder(), {ball,tub,box}=b
+  ball(0xe3aa71,0,.012,-.27,1.19,.025,1.56)
+  tub(wood,0,.4,0,.22,.8)
+  tub(wood,0,.82,0,1,.16)
+  tub(honey,0,.92,0,1,.07)
+  box(red,0,.967,0,.55,.03,1.94)
+  tub(0x179789,.43,1.17,-.24,.19,.39,.15)
+  box(cream,.43,1.5,-.24,.038,.47,.038,0,.18)
+  tub(wood,0,.23,-.92,.25,.46)
+  tub(teal,0,.52,-.92,.48,.15)
   return b.bake()
 }
 export type ActorRig = {

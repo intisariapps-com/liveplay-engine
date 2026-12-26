@@ -14,7 +14,7 @@ export type State = {
     emote?:'dance'|'jump'|'thumb'|'spicy',variant?:'spicy'|'jumbo'
   }[]
   scores: {id:string,username:string,points:number}[]
-  effects: {steam:number,lamp:number,rain:number,flower?:number,coffee?:number,party?:number,cheer?:number}
+  effects: {steam:number,lamp:number,rain:number,flower?:number,coffee?:number,party?:number,cheer?:number,turbo?:number}
   thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number,eventId?:string}
   giftReceipt?: {eventId:string,username:string,giftName:string,count:number,status:'playing'|'queued'|'compact'|'completed'}
   giftQueue?: {pending:number,compact:number}
@@ -22,6 +22,9 @@ export type State = {
   reminder?: {id:string,username:string,text:string}
   likeGoal?: {count:number,target:number}
   likeParty?: boolean
+  fever?: {pct:number,active:boolean,remainingSec:number}
+  autoCam?: boolean
+  giftPoints?: boolean
   tts?: boolean
   ttsEngine?: 'browser'|'neural-edge'
   queueS08?: boolean

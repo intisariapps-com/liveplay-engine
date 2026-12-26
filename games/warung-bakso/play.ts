@@ -1,7 +1,7 @@
 import {chefActivity,type ChefSnapshot} from './activity.ts'
 import {defaultMix, sceneAt, validMix, type Mix, type Scene} from './ambience.ts'
 import {npcSpawner} from './npc.ts'
-import {resolveGift,giftMenu,estimateGiftCoins,type GiftKind} from './gifts.ts'
+import {resolveGift,giftMenu,estimateGiftCoins,giftPointsFor,giftDurationMs,giftFeverGain,type GiftKind} from './gifts.ts'
 import {isBaksoOrder, parseEmote, parseVariant, parseWeatherVote, type EmoteKind, type OrderVariant, type WeatherVote} from './phrases.ts'
 import {defaults, isLiveRules} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
@@ -22,14 +22,17 @@ type Restaurant = {
   tables: TableState[]
   customers: Omit<Customer,'remaining'|'eatMs'|'warned'|'emoteMs'>[]
   scores: Score[]
-  effects: {lamp:number,steam:number,rain:number,flower?:number,coffee?:number,party?:number,cheer?:number}
+  effects: {lamp:number,steam:number,rain:number,flower?:number,coffee?:number,party?:number,cheer?:number,turbo?:number}
   thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number,eventId?:string}
   giftReceipt?: {eventId:string,username:string,giftName:string,count:number,status:'playing'|'queued'|'compact'|'completed'}
   giftQueue?: {pending:number,compact:number}
-  giftScene?: {eventId:string,key:string,kind:GiftKind}
+  giftScene?: {eventId:string,key:string,kind:GiftKind,username?:string}
   reminder?: {id:string,username:string,text:string}
   likeGoal?: {count:number,target:number}
   likeParty?: boolean
+  fever?: {pct:number,active:boolean,remainingSec:number}
+  autoCam?: boolean
+  giftPoints?: boolean
   tts?: boolean
   queueS08?: boolean
   helper?: {id:string,username:string}
@@ -66,10 +69,30 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const tables:TableState[]=[0,1,2,3].map(()=>({bowls:0,spilled:false}))
   let autoCleanMs=0
   const scores = new Map<string,Score>()
-  const effects = {lamp:0,steam:0,rain:0,flower:0,coffee:0,party:0,cheer:0}
+  const effects = {lamp:0,steam:0,rain:0,flower:0,coffee:0,party:0,cheer:0,turbo:0}
   const LIKE_TARGET = 500
+  const FEVER_DURATION_MS = 15000
+  let feverPct = 0
+  let feverRemainingMs = 0
   let likeProgress = 0
   let likePartyMs = 0
+  function addFever(delta: number) {
+    if (delta <= 0) return
+    if (feverRemainingMs > 0) {
+      if (delta >= 100) feverRemainingMs = FEVER_DURATION_MS
+      return
+    }
+    feverPct = Math.min(100, feverPct + delta)
+    if (feverPct >= 100) {
+      feverPct = 100
+      feverRemainingMs = FEVER_DURATION_MS
+    }
+  }
+  function addScore(id: string, username: string, basePoints: number) {
+    if (basePoints <= 0) return
+    const mult = feverRemainingMs > 0 ? 2 : 1
+    scores.set(id, {id, username, points: (scores.get(id)?.points ?? 0) + basePoints * mult})
+  }
   const weatherVotes = new Map<string,WeatherVote>()
   let weatherOverride: {scene:WeatherVote, remainingMs:number} | null = null
   let weatherCooldownMs = 0
@@ -93,6 +116,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     thanksMs=0
     effects[scene.kind]=Math.max(effects[scene.kind],scene.durationMs)
     effects.cheer=Math.max(effects.cheer,2500)
+    if(scene.key==='coffee') effects.turbo=Math.max(effects.turbo,5000)
     if(giftReceipt && giftReceipt.eventId===scene.thanks.eventId){giftReceipt.status='playing';giftReceiptMs=0}
   }
   let reminder: Restaurant['reminder']
@@ -113,8 +137,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   function finishEating(c:Customer) {
     if(c.phase!=='EATING') return false
     if(!c.npc) {
-      const {id,username}=c
-      scores.set(id,{id,username,points:(scores.get(id)?.points??0)+1})
+      addScore(c.id,c.username,1)
     }
     const maxBowls=activePreset.maxBowls??0
     if(maxBowls>0 && c.seat!==null){
@@ -133,7 +156,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     if(sessionDurationMs > 0 && clock > sessionDurationMs) clock = sessionDurationMs
     const nextLive = liveSessionState()
     for(const [id,due] of nextOrder) if(due<=clock) nextOrder.delete(id)
-    let changed=chef.tick(ms,seat=>{
+    const chefStepMs = effects.turbo > 0 ? ms * 2 : ms
+    let changed=chef.tick(chefStepMs,seat=>{
       if(seat!==null && tables[seat]){
         tables[seat].bowls=0
         tables[seat].spilled=false
@@ -141,6 +165,12 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     }) || sceneAt(clock-ms,mix.mode)!==sceneAt(clock,mix.mode)
       || prevLive.remainingSec !== nextLive.remainingSec
       || prevLive.phase !== nextLive.phase
+    if(feverRemainingMs>0){
+      const prevSec=Math.ceil(feverRemainingMs/1000)
+      feverRemainingMs=Math.max(0,feverRemainingMs-ms)
+      if(feverRemainingMs===0){feverPct=0;changed=true}
+      else if(Math.ceil(feverRemainingMs/1000)!==prevSec) changed=true
+    }
     if(likeCooldown>0) likeCooldown=Math.max(0,likeCooldown-ms)
     if(thanksMs>0){
       thanksMs=Math.max(0,thanksMs-ms)
@@ -167,7 +197,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       weatherOverride.remainingMs=Math.max(0,weatherOverride.remainingMs-ms)
       if(weatherOverride.remainingMs===0){weatherOverride=null;changed=true}
     }
-    for(const name of ['steam','lamp','rain','flower','coffee','party','cheer'] as const) {
+    for(const name of ['steam','lamp','rain','flower','coffee','party','cheer','turbo'] as const) {
       if(effects[name]>0) {
         effects[name]=Math.max(0,effects[name]-ms)
         changed=true
@@ -193,7 +223,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       if(c.phase==='EATING' && activePreset.queueS08 && !c.npc){
         c.eatMs=(c.eatMs??0)+ms
       }
-      c.remaining=Math.max(0,c.remaining-ms)
+      const phaseStep = (effects.turbo > 0 && (c.phase === 'ORDERING' || c.phase === 'RECEIVING')) ? ms * 2 : ms
+      c.remaining=Math.max(0,c.remaining-phaseStep)
       if(c.remaining>0 || c.phase==='WAITING') continue
       switch(c.phase){
         case 'SPAWN': advance(c,'WALK_TO_QUEUE',2000); break
@@ -368,6 +399,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             id:e.user.id,username:e.user.username,source:e.source,phase:'SPAWN',remaining:1000,seat:null,
             ...(variant?{variant}:{})
           })
+          addFever(6)
           return 'accepted'
         case 'LIKE':
           helper={id:e.user.id,username:e.user.username}
@@ -403,7 +435,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           giftEvents += 1
           const displayGiftName = e.data.giftName?.trim() || mapped.label
           if(!topGift || eventCoins > topGift.coins) topGift = {name: displayGiftName, coins: eventCoins}
-          const durationMs=Math.max(3500,Math.min(10000,2000+500*e.data.count))
+          const durationMs=giftDurationMs(mapped.key,e.data.count)
+          if(mapped.key==='coffee') effects.turbo=Math.max(effects.turbo,5000)
+          if(activePreset.giftPoints ?? true) addScore(e.user.id,e.user.username,giftPointsFor(mapped.key)*e.data.count)
+          addFever(giftFeverGain(mapped.key))
           const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}),count:e.data.count},key:mapped.key,kind:mapped.kind,durationMs,remainingMs:durationMs}
           giftReceipt={eventId:e.id,username:e.user.username,giftName:e.data.giftName??mapped.label,count:e.data.count,status:giftActive?'queued':'playing'}
           giftReceiptMs=0
@@ -432,7 +467,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           ...(value.ttsEngine!==undefined?{ttsEngine:value.ttsEngine}:{}),
           ...(value.queueS08!==undefined?{queueS08:value.queueS08}:{}),
           ...(value.sessionDurationSec!==undefined?{sessionDurationSec:value.sessionDurationSec}:{}),
-          ...(value.autoKillLiveStudio!==undefined?{autoKillLiveStudio:value.autoKillLiveStudio}:{})
+          ...(value.autoKillLiveStudio!==undefined?{autoKillLiveStudio:value.autoKillLiveStudio}:{}),
+          ...(value.autoCam!==undefined?{autoCam:value.autoCam}:{}),
+          ...(value.giftPoints!==undefined?{giftPoints:value.giftPoints}:{})
         }
         if(value.sessionDurationSec!==undefined) sessionDurationMs=Math.max(0,value.sessionDurationSec*1000)
         if(!activePreset.cooldown) nextOrder.clear()
@@ -462,10 +499,14 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         ...(effects.flower>0?{flower:effects.flower}:{}),
         ...(effects.coffee>0?{coffee:effects.coffee}:{}),
         ...(effects.party>0?{party:effects.party}:{}),
-        ...(effects.cheer>0?{cheer:effects.cheer}:{})
+        ...(effects.cheer>0?{cheer:effects.cheer}:{}),
+        ...(effects.turbo>0?{turbo:effects.turbo}:{})
       },
       likeGoal:{count:likeProgress,target:LIKE_TARGET},
       ...(likePartyMs>0?{likeParty:true}:{}),
+      fever:{pct:feverRemainingMs>0?100:Math.round(feverPct),active:feverRemainingMs>0,remainingSec:Math.ceil(feverRemainingMs/1000)},
+      autoCam:activePreset.autoCam??true,
+      giftPoints:activePreset.giftPoints??true,
       tts:activePreset.tts??false,
       ttsEngine:activePreset.ttsEngine??'neural-edge',
       ...(activePreset.queueS08?{queueS08:true}:{}),

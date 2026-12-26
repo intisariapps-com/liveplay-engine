@@ -216,16 +216,28 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
 
   giftMarquee.append(row1, row2)
 
+  const feverBar = document.createElement('div')
+  feverBar.className = 'fever-bar'
+  const feverTrack = document.createElement('div')
+  feverTrack.className = 'fever-track'
+  const feverFill = document.createElement('div')
+  feverFill.className = 'fever-fill'
+  feverTrack.append(feverFill)
+  const feverText = document.createElement('span')
+  feverText.className = 'fever-text'
+  feverText.textContent = '🔥 FEVER 2× · 0%'
+  feverBar.append(feverTrack, feverText)
+
   const rankCard = document.createElement('div')
   rankCard.className = 'card rank'
   const rankTitle = document.createElement('h2')
-  rankTitle.textContent = 'Porsi terbanyak'
+  rankTitle.textContent = '👑 Sultan Bakso'
   const rankBody = document.createElement('div')
   rankBody.className = 'card-body'
   rankCard.append(rankTitle, rankBody)
 
   boards.append(rankCard)
-  stage.append(giftMarquee, boards)
+  stage.append(giftMarquee, feverBar, boards)
 
   let lastMenu = ''
   let lastQueue = ''
@@ -233,6 +245,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   let menuPage = 0
   let menuChangedAt = 0
   let lastRank = ''
+  let lastFever = ''
   let lastSpotlight = ''
   let lastCookPill = ''
   let lastChefBubble = ''
@@ -425,6 +438,20 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
     lastInspecting = inspecting
     syncSpotlight(snapshot, online, inspecting, timeSec)
 
+    const fv = snapshot.state?.fever
+    const fPct = Math.max(0, Math.min(100, fv?.pct ?? 0))
+    const fActive = Boolean(fv?.active)
+    const fRem = fv?.remainingSec ?? 0
+    const fKey = `${fPct}|${fActive}|${fRem}|${snapshot.status}`
+    if (fKey !== lastFever) {
+      lastFever = fKey
+      feverBar.className = fActive ? 'fever-bar is-fever' : 'fever-bar'
+      if (feverFill.style) feverFill.style.width = `${fActive ? 100 : fPct}%`
+      feverText.textContent = fActive
+        ? `🔥 FEVER 2× AKTIF · ${fRem}d`
+        : `🔥 FEVER 2× · ${fPct}%`
+    }
+
     const rRows = formatRankRows(snapshot)
     const rKey = rRows.map(r => `${r.name}:${r.score}`).join('\n')
     if (rKey !== lastRank) {
@@ -457,6 +484,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
 
   function dispose() {
     giftMarquee.remove()
+    feverBar.remove()
     boards.remove()
     spotlightEl?.remove()
     cookPillEl?.remove()

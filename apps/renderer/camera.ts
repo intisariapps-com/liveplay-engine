@@ -54,7 +54,8 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
     dt: number,
     giftScene: CameraGiftScene | null | undefined,
     lowQuality: boolean,
-    corgiX?: number
+    corgiX?: number,
+    autoCam = true
   ) {
     if (dt <= 0) return
 
@@ -73,12 +74,14 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
 
     if (giftScene) {
       switch (giftScene.key) {
-        case 'drone': {
-          const angle = Math.sin(eventClock * 1.65) * 0.38 * scale
+        case 'drone':
+        case 'moneygun': {
+          // Orbit Drone 360° penuh mengelilingi warung selama 8 detik (Blueprint V3)
+          const angle = eventClock * ((Math.PI * 2) / 8) * scale
           const radius = Math.hypot(basePos.x, basePos.z - baseLook.z)
           targetPos.set(
             Math.sin(angle) * radius,
-            basePos.y + Math.sin(eventClock * 1.9) * 1.15 * scale,
+            basePos.y + Math.sin(eventClock * 1.6) * 1.15 * scale,
             baseLook.z + Math.cos(angle) * radius
           )
           targetFov = DEFAULT_CAMERA_FOV - 1.5 * scale
@@ -129,13 +132,28 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
           targetLook.set(0, baseLook.y - 0.08, baseLook.z - 0.2)
           break
         }
-        case 'rose':
-        case 'coffee':
+        case 'nightparty': {
+          // Dolly Sway sinematik lembut untuk Jari Hati / Malam Syahdu (Blueprint V3)
+          targetPos.set(
+            basePos.x + Math.sin(eventClock * 1.05) * 2.4 * scale,
+            basePos.y + Math.sin(eventClock * 0.75) * 0.26 * scale,
+            basePos.z - 0.9 * scale
+          )
+          break
+        }
         case 'chili':
-        case 'moneygun': {
-          targetPos.set(basePos.x * 0.85, basePos.y - 0.8 * scale, basePos.z - 2.4 * scale)
-          targetLook.set(baseLook.x, baseLook.y + 0.28 * scale, baseLook.z - 0.5 * scale)
-          targetFov = DEFAULT_CAMERA_FOV - 1.6 * scale
+        case 'rose': {
+          // Close-Up ke wajah koki untuk Cabai Mercon & Rose (Blueprint V3)
+          targetPos.set(0.35, basePos.y - 4.4 * scale, basePos.z - 12.2 * scale)
+          targetLook.set(-0.22, baseLook.y + 0.55 * scale, baseLook.z - 3.0 * scale)
+          targetFov = DEFAULT_CAMERA_FOV - 2.4 * scale
+          break
+        }
+        case 'coffee': {
+          // Front Hero mantap untuk Coffee Turbo 2×
+          targetPos.set(basePos.x * 0.85, basePos.y - 0.6 * scale, basePos.z - 1.9 * scale)
+          targetLook.set(baseLook.x, baseLook.y + 0.2 * scale, baseLook.z - 0.4 * scale)
+          targetFov = DEFAULT_CAMERA_FOV - 1.2 * scale
           break
         }
         default: {
@@ -163,6 +181,10 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
         basePos.y + Math.sin(idleClock * 1.1) * 0.75 * scale,
         baseLook.z + Math.cos(angle) * radius
       )
+    } else if (!autoCam) {
+      // Sakelar Auto-Cam OFF (Lapis 3 Blueprint V3): kunci tenang di Front Hero
+      targetPos.copy(basePos)
+      targetLook.copy(baseLook)
     } else {
       // Auto-Director Lapis 1 (Blueprint V3): berganti halus tiap 13 dtk antar 3 sudut aman
       const slot = Math.floor(idleClock / 13) % 3

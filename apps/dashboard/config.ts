@@ -4,7 +4,7 @@ export type Configuration = {
   preset:{
     limit:number,cooldown:number,quality:'low'|'medium'|'high',blocked:string,giftId:string,
     npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:'browser'|'neural-edge',queueS08?:boolean,
-    sessionDurationSec?:number,autoKillLiveStudio?:boolean
+    sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean
   }
 }
 export type TunnelState = {
@@ -43,7 +43,7 @@ export function readConfig(data:FormData): Configuration|null {
   return {mode,preset:{limit,cooldown,quality,blocked,giftId,...(npc?{npc:true}:{}),...(tts?{tts:true}:{}),...(ttsEngine?{ttsEngine}:{}),...(queueS08?{queueS08:true}:{})}}
 }
 
-export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge',queueS08:boolean}|null {
+export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge',queueS08:boolean,autoCam:boolean,giftPoints:boolean}|null {
   const num=(key:string)=>{
     const raw=String(data.get(key)??'').trim()
     const val=Number(raw)
@@ -57,9 +57,13 @@ export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:n
   const ttsEngineRaw = String(data.get('ttsEngine')??'').trim()
   const ttsEngine = ttsEngineRaw==='browser' ? 'browser' : 'neural-edge'
   const queueS08 = String(data.get('queueS08')??'').trim()==='on'
+  const autoCamRaw = String(data.get('autoCam')??'on').trim()
+  const autoCam = autoCamRaw!=='off'
+  const giftPointsRaw = String(data.get('giftPoints')??'on').trim()
+  const giftPoints = giftPointsRaw!=='off'
   if (cooldown===null || cooldown<0 || cooldown>120) return null
   if (npcCount===null || npcCount<0 || npcCount>15) return null
   if (maxBowls===null || maxBowls<0 || maxBowls>15) return null
   if (autoCleanSec===null || autoCleanSec<0 || autoCleanSec>60) return null
-  return {cooldown,npc:npcCount>0,npcCount,maxBowls,autoCleanSec,tts,ttsEngine,queueS08}
+  return {cooldown,npc:npcCount>0,npcCount,maxBowls,autoCleanSec,tts,ttsEngine,queueS08,autoCam,giftPoints}
 }
