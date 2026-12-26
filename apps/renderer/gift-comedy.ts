@@ -52,46 +52,103 @@ function buildAntiGravProps(): T.Group {
   return g
 }
 
-function buildCorgiProp(): T.Group {
+function buildUfoRing(): T.Group {
   const g = new T.Group()
-  g.name = 'gift-comedy-corgi'
-  const body = new T.Mesh(new T.BoxGeometry(.75, .38, .42), new T.MeshLambertMaterial({color: 0xf59e0b}))
-  body.position.y = .34
-  const belly = new T.Mesh(new T.BoxGeometry(.62, .16, .43), new T.MeshLambertMaterial({color: 0xfffbeb}))
-  belly.position.y = .2
-  const head = new T.Mesh(new T.BoxGeometry(.36, .32, .34), new T.MeshLambertMaterial({color: 0xf59e0b}))
-  head.position.set(.44, .52, 0)
-  const earL = new T.Mesh(new T.ConeGeometry(.09, .2, 4), new T.MeshLambertMaterial({color: 0xd97706}))
-  earL.position.set(.42, .74, .11)
-  const earR = earL.clone()
-  earR.position.z = -.11
-  const loot = new T.Mesh(new T.SphereGeometry(.14, 8, 8), new T.MeshLambertMaterial({color: 0x8d6e63}))
-  loot.position.set(.68, .46, 0)
-  g.add(body, belly, head, earL, earR, loot)
-  g.position.set(-4.5, 0, .95)
+  g.name = 'gift-comedy-ufo'
+  const saucer = new T.Mesh(new T.TorusGeometry(1.15, .16, 8, 20), new T.MeshBasicMaterial({color: 0x38bdf8}))
+  saucer.rotation.x = Math.PI / 2
+  const dome = new T.Mesh(new T.SphereGeometry(.55, 12, 8), new T.MeshBasicMaterial({color: 0xa5f3fc, transparent: true, opacity: .75}))
+  dome.position.y = .15
+  const beam = new T.Mesh(
+    new T.ConeGeometry(1.85, 4.4, 16, 1, true),
+    new T.MeshBasicMaterial({color: 0x7dd3fc, transparent: true, opacity: .22, side: T.DoubleSide})
+  )
+  beam.position.y = -2.2
+  g.add(saucer, dome, beam)
+  g.position.set(0, 5.4, .5)
   g.visible = false
   return g
 }
 
+function buildCorgiProp(): {group: T.Group; legs: T.Mesh[]; tail: T.Mesh} {
+  const g = new T.Group()
+  g.name = 'gift-comedy-corgi'
+  const body = new T.Mesh(new T.BoxGeometry(.78, .38, .42), new T.MeshLambertMaterial({color: 0xf59e0b}))
+  body.position.y = .36
+  const belly = new T.Mesh(new T.BoxGeometry(.64, .16, .43), new T.MeshLambertMaterial({color: 0xfffbeb}))
+  belly.position.y = .22
+  const head = new T.Mesh(new T.BoxGeometry(.36, .32, .34), new T.MeshLambertMaterial({color: 0xf59e0b}))
+  head.position.set(.46, .54, 0)
+  const earL = new T.Mesh(new T.ConeGeometry(.09, .2, 4), new T.MeshLambertMaterial({color: 0xd97706}))
+  earL.position.set(.44, .76, .11)
+  const earR = earL.clone()
+  earR.position.z = -.11
+  const tail = new T.Mesh(new T.BoxGeometry(.18, .12, .12), new T.MeshLambertMaterial({color: 0xfffbeb}))
+  tail.position.set(-.44, .46, 0)
+  const loot = new T.Mesh(new T.SphereGeometry(.16, 8, 8), new T.MeshLambertMaterial({color: 0x8d6e63}))
+  loot.position.set(.7, .48, 0)
+
+  const legGeo = new T.BoxGeometry(.12, .22, .12)
+  const legMat = new T.MeshLambertMaterial({color: 0xfffbeb})
+  const legs: T.Mesh[] = []
+  for (const [lx, lz] of [[.24, .14], [.24, -.14], [-.24, .14], [-.24, -.14]]) {
+    const leg = new T.Mesh(legGeo, legMat)
+    leg.position.set(lx, .12, lz)
+    legs.push(leg)
+    g.add(leg)
+  }
+  g.add(body, belly, head, earL, earR, tail, loot)
+  g.position.set(-4.5, 0, .95)
+  g.visible = false
+  return {group: g, legs, tail}
+}
+
 function disposeGroup(scene: T.Scene, group: T.Group) {
   scene.remove(group)
+  const geos = new Set<T.BufferGeometry>()
+  const mats = new Set<T.Material>()
   group.traverse(obj => {
     const mesh = obj as T.Mesh
-    if (mesh.geometry) mesh.geometry.dispose()
+    if (mesh.geometry) geos.add(mesh.geometry)
     if (mesh.material) {
-      if (Array.isArray(mesh.material)) mesh.material.forEach(m => m.dispose())
-      else mesh.material.dispose()
+      if (Array.isArray(mesh.material)) mesh.material.forEach(m => mats.add(m))
+      else mats.add(mesh.material)
     }
   })
+  for (const g of geos) g.dispose()
+  for (const m of mats) m.dispose()
 }
 
 export function createGiftComedy(scene: T.Scene) {
   const chili = buildChiliProp()
   const giant = buildGiantBakso()
   const antigrav = buildAntiGravProps()
-  const corgi = buildCorgiProp()
-  scene.add(chili, giant, antigrav, corgi)
+  const ufo = buildUfoRing()
+  const corgiRig = buildCorgiProp()
+  const corgi = corgiRig.group
 
+  const chiliFlames = new T.InstancedMesh(
+    new T.DodecahedronGeometry(.14, 0),
+    new T.MeshBasicMaterial({color: 0xf97316, transparent: true, opacity: .88}),
+    24
+  )
+  chiliFlames.name = 'gift-comedy-chili-flames'
+
+  const giantShards = new T.InstancedMesh(
+    new T.IcosahedronGeometry(.22, 0),
+    new T.MeshLambertMaterial({color: 0x8d6e63}),
+    12
+  )
+  giantShards.name = 'gift-comedy-giantbakso-shards'
+
+  for (const m of [chiliFlames, giantShards]) {
+    m.frustumCulled = false
+    m.visible = false
+    scene.add(m)
+  }
+  scene.add(chili, giant, antigrav, ufo, corgi)
+
+  const dummy = new T.Object3D()
   let active: GiftComedyKey | null = null
 
   function update(giftKey: string | null | undefined) {
@@ -100,8 +157,11 @@ export function createGiftComedy(scene: T.Scene) {
         ? giftKey
         : null
     chili.visible = active === 'chili'
+    chiliFlames.visible = active === 'chili'
     giant.visible = active === 'giantbakso'
+    giantShards.visible = active === 'giantbakso'
     antigrav.visible = active === 'antigrav'
+    ufo.visible = active === 'antigrav'
     corgi.visible = active === 'corgi'
     if (!active) {
       antigrav.position.y = .6
@@ -115,25 +175,74 @@ export function createGiftComedy(scene: T.Scene) {
       chili.position.y = 2.2 + Math.sin(time * 9) * .18
       chili.rotation.y = time * 2.6
       chili.scale.setScalar(.95 + Math.abs(Math.sin(time * 12)) * .2)
+      for (let i = 0; i < chiliFlames.count; i++) {
+        const h = (time * 1.9 + i * .13) % 1
+        const angle = i * 1.7 + time * 2.5
+        const r = .35 + h * 2.1
+        dummy.position.set(Math.cos(angle) * r, 1.5 + h * 3.4, -1.5 + Math.sin(angle) * r * .7)
+        dummy.rotation.set(time * 4 + i, time * 3, 0)
+        dummy.scale.setScalar(Math.max(.2, 1.2 - h * .9))
+        dummy.updateMatrix()
+        chiliFlames.setMatrixAt(i, dummy.matrix)
+      }
+      chiliFlames.instanceMatrix.needsUpdate = true
     } else if (active === 'giantbakso') {
-      const bounce = Math.abs(Math.sin(time * 3.8))
-      giant.position.y = 1.05 + bounce * 2.4
-      giant.rotation.x = time * 1.4
+      const cycle = (time * .9) % 1
+      const falling = cycle < 0.45
+      if (falling) {
+        const p = cycle / 0.45
+        giant.position.y = 5.4 - p * p * 4.2
+        giant.scale.setScalar(1)
+      } else {
+        const p = (cycle - 0.45) / 0.55
+        giant.position.y = 1.15 + Math.abs(Math.sin(p * Math.PI * 2)) * .7
+        giant.scale.setScalar(Math.max(.55, 1 - p * .35))
+      }
+      giant.rotation.x = time * 1.6
       giant.rotation.z = Math.sin(time * 2) * .25
+      for (let i = 0; i < giantShards.count; i++) {
+        const spread = falling ? 0 : ((cycle - 0.45) / 0.55) * 2.8
+        const angle = (i / giantShards.count) * Math.PI * 2
+        const bounce = falling ? 0 : Math.abs(Math.sin(((cycle - 0.45) / 0.55) * Math.PI * 2 + i)) * 1.1
+        dummy.position.set(Math.cos(angle) * spread, .4 + bounce, .4 + Math.sin(angle) * spread * .8)
+        dummy.rotation.set(time * 4 + i, time * 3 + i, 0)
+        dummy.scale.setScalar(falling ? 0.001 : .95)
+        dummy.updateMatrix()
+        giantShards.setMatrixAt(i, dummy.matrix)
+      }
+      giantShards.instanceMatrix.needsUpdate = true
     } else if (active === 'antigrav') {
       antigrav.position.y = 1.45 + Math.sin(time * 2.4) * .55
       antigrav.rotation.y = time * .9
+      ufo.rotation.y = time * 2.1
+      ufo.position.y = 5.4 + Math.sin(time * 2.6) * .22
     } else if (active === 'corgi') {
       const phase = ((time * .75) % 1 + 1) % 1
       corgi.position.x = -4.6 + phase * 9.2
       corgi.position.y = Math.abs(Math.sin(time * 16)) * .22
       corgi.rotation.y = 0
+      const legPhase = time * 18
+      corgiRig.legs.forEach((leg, idx) => {
+        leg.rotation.z = Math.sin(legPhase + (idx % 2 === 0 ? 0 : Math.PI)) * .55
+      })
+      corgiRig.tail.rotation.z = .35 + Math.sin(time * 22) * .45
     }
   }
 
   function dispose() {
-    for (const g of [chili, giant, antigrav, corgi]) disposeGroup(scene, g)
+    for (const g of [chili, giant, antigrav, ufo, corgi]) disposeGroup(scene, g)
+    for (const m of [chiliFlames, giantShards]) {
+      scene.remove(m)
+      m.geometry.dispose()
+      ;(m.material as T.Material).dispose()
+      m.dispose()
+    }
   }
 
-  return {update, step, dispose}
+  return {
+    update,
+    step,
+    corgiX: () => (active === 'corgi' ? corgi.position.x : 0),
+    dispose
+  }
 }

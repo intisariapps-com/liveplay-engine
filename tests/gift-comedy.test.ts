@@ -68,3 +68,38 @@ test('V3-7 reaksi koki berbeda untuk komedi (chili/antigrav) dan pulih saat sele
   station.pose(undefined, 0, 2, null, null, null)
   assert.deepEqual(station.chef.position.toArray(), idle.toArray())
 })
+
+test('Phase D komedi chaos: serpihan Bakso Jumbo, semburan api Cabai, cincin UFO, dan corgiX + kaki corgi', () => {
+  const scene = new T.Scene()
+  const fx = createGiftComedy(scene)
+
+  const shards = scene.getObjectByName('gift-comedy-giantbakso-shards')!
+  const flames = scene.getObjectByName('gift-comedy-chili-flames')!
+  const ufo = scene.getObjectByName('gift-comedy-ufo')!
+  const corgi = scene.getObjectByName('gift-comedy-corgi')!
+  assert.ok(shards && flames && ufo && corgi)
+
+  fx.update('chili')
+  fx.step(0.6)
+  assert.equal(flames.visible, true)
+
+  fx.update('giantbakso')
+  fx.step(0.2)
+  fx.step(1.2)
+  assert.equal(shards.visible, true, 'Bakso Jumbo harus memunculkan serpihan bola kecil saat mendarat')
+
+  fx.update('antigrav')
+  fx.step(0.8)
+  assert.equal(ufo.visible, true)
+
+  fx.update('corgi')
+  fx.step(0.3)
+  const x1 = fx.corgiX()
+  fx.step(1.1)
+  const x2 = fx.corgiX()
+  assert.equal(typeof x1, 'number')
+  assert.notEqual(x1, x2, 'corgiX harus bergerak untuk corgiTrack kamera')
+
+  fx.dispose()
+  assert.equal(scene.children.length, 0)
+})

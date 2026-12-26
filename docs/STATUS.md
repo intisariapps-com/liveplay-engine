@@ -561,3 +561,10 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - Berkas utama: `apps/renderer/{gift-weather.ts,style.css,index.ts}`, `tests/gift-weather.test.ts`, `docs/STATUS.md`.
 - Bukti lokal Windows x64 Node 24: TDD RED (`tests/gift-weather.test.ts`) → GREEN (`4/4`), `npm run check`, `npm test` **207/207**, `npm run build`, dan `git diff --check` lulus di branch `refactor/kurangi-overcoding`.
 - Satu langkah berikutnya: **Phase D** (Polish 3D komedi chaos: Bakso Jumbo pecah, 4 kaki Corgi mengayun + `corgiTrack`, semburan api Cabai Mercon, cincin UFO Anti-Gravitasi).
+
+## 26 Desember 2026 · Polish HTML V3 · Phase D selesai (Polish 3D Komedi Chaos)
+
+- Selesai: meningkatkan `apps/renderer/gift-comedy.ts` dan `apps/renderer/index.ts` untuk seluruh 4 aksi komedi: **Bakso Jumbo** jatuh lalu pecah memantul menjadi 12 serpihan (`gift-comedy-giantbakso-shards`), **Corgi Pencuri** dengan 4 kaki mengayun (`legPhase`) + ekor goyang + ekspor `corgiX()` ke `cameraRig.step` (`corgiTrack`), **Cabai Mercon** dengan 24 partikel semburan api (`gift-comedy-chili-flames`), serta **Anti-Gravitasi** dengan cincin UFO bercahaya (`gift-comedy-ufo`), seluruhnya pulih & dilepas bersih pada `dispose()`.
+- Berkas utama: `apps/renderer/{gift-comedy.ts,index.ts}`, `tests/gift-comedy.test.ts`, `docs/STATUS.md`.
+- Bukti lokal Windows x64 Node 24: TDD RED (`tests/gift-comedy.test.ts`) → GREEN (`3/3`), `npm run check`, `npm test` **208/208**, `npm run build`, dan `git diff --check` lulus di branch `refactor/kurangi-overcoding`.
+- Satu langkah berikutnya: **Phase E** (Polish 3D Premium, Rose/Coffee & Audit Screenshot 9:16 Akhir).

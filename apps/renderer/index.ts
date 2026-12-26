@@ -322,7 +322,7 @@ function frame(now:number){
   if(sec!==lastHudSec){lastHudSec=sec;hud!.tick(sec)}
   // Smooth one 100 ms simulation step only. Never finish an action locally.
   leadMs=Math.min(100,leadMs+advance*1000)
-  cameraRig.step(advance,activeGiftScene,lowQualityMode)
+  cameraRig.step(advance,activeGiftScene,lowQualityMode,giftComedy.corgiX())
   station.pose(action,leadMs,time,counterService,giftKind,activeGiftScene?.key ?? null)
   weather.step(advance,weatherOverrideForGift(activeGiftScene?.key,sceneName),time,()=>sound.thunder())
   giftWeather.step(time)
