@@ -11,11 +11,11 @@ Berdasarkan `OrthographicCamera(-5.05, 5.05, 5.05*16/9, -5.05*16/9, 0.1, 90)` pa
 | Rentang Vertikal | Isi Layar 3D Aktual | Risiko UI TikTok LIVE (HP 9:16) | Aturan Penempatan HUD 2D |
 |---|---|---|---|
 | **`0% – 4%`** | Langit atas | Bar status / notch HP & tombol tutup | Hindari teks penting di `< 3%` |
-| **`4% – 10%`** | Langit di atas atap warung | Sisi kiri ada pill profil host; tengah-kanan relatif lega | **Zona ideal `#score`** (`top: 4%`, tinggi ~`4.5%`) |
-| **`10% – 19%`** | **Papan nama 3D `WARUNG BAKSO NUSANTARA`** (`y=5.33, z=-2.325`) | Aman dari UI TikTok | **TERLARANG untuk HUD permanen** (pasti menutupi papan nama!) |
-| **`19% – 36%`** | Kanopi merah-putih, lampu, & loket koki | Aman dari UI TikTok | **Hindari HUD permanen**; hanya boleh alert sementara bila perlu |
-| **`36% – 72%`** | 4 meja pelanggan (`tables 0–3`) & jalur antrean tengah | Aman di tengah; kiri bawah mulai area chat | Jangan taruh HUD permanen |
-| **`72% – 82%`** | Lantai depan kosong di bawah meja `2` & `3` | Di atas bar tombol bawah (`0%–12%` dari bawah) | **Zona ideal `#call` bawah** (`bottom: 18%–20%`) atau alert sementara |
+| **`13.5% – 25%`** | Langit suasana lega (pagi/malam/hujan/petir) | Aman dari UI TikTok | **Zona `.lamp-goal`** (`top: 20.5%`), ruang langit suasana bebas teks besar |
+| **`25% – 34%`** | **Papan nama 3D `WARUNG BAKSO NUSANTARA`** (diturunkan kamera) | Aman dari UI TikTok | **Hindari HUD permanen** |
+| **`30% – 42%`** | Kanopi merah-putih tenda & loket koki | Aman dari UI TikTok | **Zona `.spotlight` sementara** (`top: 30%`, di area tenda) & `.cook-pill` (`top: 34.5%`) |
+| **`42% – 66%`** | 4 meja pelanggan (`tables 0–3`) & jalur antrean tengah | Aman di tengah; kiri bawah mulai area chat | Jangan taruh HUD permanen |
+| **`66% – 81%`** | Lantai depan kosong di bawah meja `2` & `3` | Di atas bar tombol bawah (`0%–12%` dari bawah) | **Zona `.boards`** (`bottom: 24.4%`) & **`#call` tetap di `bottom: 18.8%`** |
 | **`82% – 100%`** | Tepi bawah panggung & rumput | **Tertutup** kolom ketik, Gift, Share, Like (`bottom: 0%–12%`) & chat (`12%–20%`) | **TERLARANG untuk `#call`** (`bottom: 9%` sebelumnya tertutup UI TikTok) |
 
 ---
@@ -54,10 +54,10 @@ Setiap perubahan posisi HUD di `apps/renderer/style.css` atau kamera di `apps/re
 
 | Elemen / Selektor | Isi Teks Aktual | Kondisi Tampil | Posisi & Gaya |
 |---|---|---|---|
-| `.spotlight` | Kartu besar (*Hero Moment*) dengan ikon + judul `4.1cqw` + subteks untuk Gift/Follow/Like/Share, teguran 8d, dan meja penuh | Sementara (`3,5–4` detik) saat event aktif; otomatis hilang saat normal | Kartu pop-in di ruang langit atas `top: 5.5%`, di atas atap & bebas dari notch/profil host |
-| Papan 3D (`board.ts`) | Selalu `WARUNG BAKSO NUSANTARA` (warna latar/bingkai berpendar mengikuti tema event) | Selalu tampil konsisten di atap gerobak | Mesh 3D (`5.85 × 1.48` di `y=5.42, z=-2.26`), area ~`14%–23%` |
+| `.spotlight` | Kartu besar (*Hero Moment*) dengan ikon + judul `3.8cqw` + subteks untuk Gift/Follow/Like/Share, teguran 8d, dan meja penuh | Sementara (`3,5–4` detik) saat event aktif; otomatis hilang saat normal | Kartu pop-in di **area tenda warung (`top: 30%`)**, tidak memakan langit suasana atas dan bebas dari UI atas TikTok |
+| Papan 3D (`board.ts`) | Selalu `WARUNG BAKSO NUSANTARA` (warna latar/bingkai berpendar mengikuti tema event) | Selalu tampil konsisten di atap gerobak | Mesh 3D (`5.85 × 1.48`), area ~`25%–34%` setelah kamera diturunkan |
 | `.boards` (`.card.queue` & `.card.rank`) | Kiri `BERIKUTNYA` (maks 3 antrean + `+N menunggu`); Kanan `PORSI TERBANYAK` (maks 5 peringkat) | Selalu tampil di lantai depan di bawah meja | Grid 2 kolom ramping `bottom: 24.4%`, `min-height: 15.2cqw` |
-| `#call` | `Ketik BAKSO untuk main!` (saat aktif) atau status `Sesi dijeda` / `Menunggu mulai` / `Koneksi terputus` | Selalu tampil | Pill hijau tua `#134a43`, `bottom: 18.8%` (kelas `.warn` saat jeda/putus) |
+| `#call` | `Ketik BAKSO untuk main!` (saat aktif) atau status `Sesi dijeda` / `Menunggu mulai` / `Koneksi terputus` | Selalu tampil | Pill hijau tua `#134a43`, **`bottom: 18.8%`** (tetap) |
 | `.label` | `<username>` penonton | Selama karakter aktif di layar | Pill krem `#fffbe8`, mengikuti proyeksi kepala karakter 3D |
 | `.label.npc` | `Tamu Warung`, `Pelanggan Tetap`, `Pembeli Lokal` (rotasi) | Saat `npcCount > 0` & tidak ada pelanggan nyata | Pill abu-abu `#eef2f6` dengan garis putus-putus |
 | `#enable-sound` | `Aktifkan suara` / `Coba suara lagi` | Hanya saat audio aktif (di `/game` mandiri atau ketika tombol Suara Pratinjau dinyalakan) dan browser memblokir autoplay | Pill hijau tua `#134a43`, `bottom: 2%` |
