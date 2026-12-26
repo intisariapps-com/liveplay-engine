@@ -416,14 +416,17 @@ test('S15.3 resolveChefSpeech & createHud menahan visual balon sajian 3 detik da
   }
 })
 
-test('UI/UX 9:16: toko diturunkan, .spotlight di area tenda, #call tetap 18.8%, dan antrean zig-zag anti-tumpuk', async () => {
+test('UI/UX 9:16 Phase 4: ticker 1 baris di top 14%, .spotlight atas atap top 19%, 1 kartu rank kanan bawah, #call 18.8%', async () => {
   const {readFileSync} = await import('node:fs')
   const {position} = await import('../apps/renderer/layout.ts')
 
   const css = readFileSync('apps/renderer/style.css', 'utf8')
+  const tickerTop = Number(css.match(/\.gift-ticker\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
+  assert.ok(tickerTop >= 13.5 && tickerTop <= 16, `.gift-ticker harus di zona aman atas (aktual: ${tickerTop}%)`)
   const spotlightTop = Number(css.match(/\.spotlight\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
-  assert.ok(spotlightTop >= 26 && spotlightTop <= 36, `.spotlight harus di area tenda (aktual: ${spotlightTop}%)`)
+  assert.ok(spotlightTop >= 18 && spotlightTop <= 22, `.spotlight harus melayang di atas papan nama (aktual: ${spotlightTop}%)`)
   assert.match(css, /#call\{[^}]*bottom:18\.8%/)
+  assert.match(css, /\.boards\{[^}]*right:4%/)
 
   const {DEFAULT_CAMERA_LOOK} = await import('../apps/renderer/camera.ts')
   assert.ok(DEFAULT_CAMERA_LOOK[1] >= 1.5, `kamera lookAt.y harus dinaikkan agar toko turun (aktual: ${DEFAULT_CAMERA_LOOK[1]})`)

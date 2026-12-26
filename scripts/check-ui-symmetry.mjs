@@ -41,17 +41,17 @@ try {
       const metric=await page.evaluate(()=>{
         const rect=el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,bottom:r.bottom}}
         const cards=[...document.querySelectorAll('.card')]
+        const ticker=document.querySelector('.gift-ticker')
         const slots=[...document.querySelectorAll('.spotlight,.chef-bubble,.cook-pill')]
-        return {cards:cards.map(rect),slots:slots.map(rect),cta:rect(document.querySelector('#call')),
+        return {cards:cards.map(rect),ticker:ticker?rect(ticker):null,slots:slots.map(rect),cta:rect(document.querySelector('#call')),
           font:parseFloat(getComputedStyle(document.querySelector('.card-body')).fontSize),
           overflow:cards.some(el=>el.scrollHeight>el.clientHeight+1),
           messages:slots.map(el=>el.textContent),menu:document.querySelector('.menu').textContent}
       })
-      assert.equal(metric.cards.length,2)
-      assert.ok(Math.abs(metric.cards[0].width-metric.cards[1].width)<1)
-      assert.equal(metric.cards[0].y,metric.cards[1].y)
-      assert.equal(metric.cards[0].height,metric.cards[1].height)
-      assert.ok(metric.cards[0].bottom<metric.cta.y,'cards must not overlap CTA: '+JSON.stringify(metric))
+      assert.equal(metric.cards.length,1,'Phase 4 hanya menampilkan 1 kartu peringkat kanan bawah')
+      assert.ok(metric.ticker,'Phase 4 wajib menampilkan running ticker 1 baris')
+      assert.ok(metric.ticker.y>=width*16/9*0.13,'ticker harus di bawah zona aman UI atas TikTok')
+      assert.ok(metric.cards[0].bottom<metric.cta.y,'rank card must not overlap CTA: '+JSON.stringify(metric))
       assert.ok(metric.font>=11*width/270)
       assert.equal(metric.overflow,false,'card text overflows')
       assert.ok(metric.slots.length<=1,'multiple competing messages')

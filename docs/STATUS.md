@@ -602,3 +602,16 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - Selesai: memperbarui `apps/renderer/board.ts` dengan warna papan utama hijau-emas tegas (`#0c5c46` / `#facc15`) dan menambahkan mesh **Papan LED 3D hitam-kuning** (`sign-led-bar`, `y=3.55, z=-1.26`) tepat di bawah kanopi merah-putih dengan `resolveLedText()` dinamis (idle, `@NAMA · GIFT`, teguran, meja penuh) serta pembersihan kanvas/tekstur penuh pada `dispose()`.
 - Bukti lokal Windows x64 Node 24 (`refactor/kurangi-overcoding`): TDD RED → GREEN `tests/board.test.ts` (1/1), `npm run check`, `npm test` **212/212**, dan `npm run build` lulus.
 - Satu langkah berikutnya: **Phase 4** (HUD Ramping: Running Ticker 1 Baris + Kartu Peringkat Kanan Bawah + Spotlight Atas Atap + Video Showcase Akhir).
+
+
+## 27 Desember 2026 · Rombak Visual 3D Perspektif HTML V3 · Phase 4 selesai (HUD Ramping & Video Showcase Final)
+
+- Selesai: merombak HUD 9:16 di `apps/renderer/hud.ts` dan `apps/renderer/style.css` menjadi **Running Ticker Gift 1 baris ramping** (`.gift-ticker.menu` di `top: 14%`, di bawah zona aman UI atas TikTok `0%–13.5%`), **Spotlight atas atap** (`.spotlight` / `.cook-pill` / `.chef-bubble` di `top: 19%` dengan gradasi emerald-emas sehingga tidak menutupi kanopi/wajah koki), dan **1 kartu `Porsi terbanyak` kanan bawah** (`.boards` di `bottom: 24.5%`, `right: 4%`, `width: 44%`) agar teras kiri-tengah dan 4 meja terbuka lega; `#call` tetap di `bottom: 18.8%`. Memperbarui `docs/UI-UX.md`, `docs/SRS.md`, `tests/hud.test.ts`, dan `scripts/check-ui-symmetry.mjs`.
+- Bukti lokal Windows x64 Node 24 (`refactor/kurangi-overcoding`):
+  - `npm run check` (`tsc --noEmit`): lulus
+  - `npm test`: **212/212** lulus (`0` gagal, `0` dilewati)
+  - `npm run build`: lulus
+  - `npm run e2e` (`node scripts/browser.mjs`): lulus
+  - `node scripts/check-ui-symmetry.mjs`: **12/12** lulus (`270px` & `1080px` idle, gift, serving, busy, paused, rotasi ticker saat idle & beku saat gift, dashboard 13 konsep)
+  - Video showcase 9:16 final direkam lokal ke `recordings/warung-bakso/v3-showcase-final.mp4` (diabaikan Git) bersama screenshot verifikasi 4 sudut.
+- Satu langkah berikutnya: peninjauan visual hasil akhir oleh pemilik (membandingkan `v3-showcase-final.mp4` terhadap `html-v3-ref.mp4`) sebelum menentukan keputusan UAT LIVE & merge ke `main`.

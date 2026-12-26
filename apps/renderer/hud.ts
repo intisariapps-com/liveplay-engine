@@ -189,13 +189,13 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   let spotlightEl: HTMLDivElement | null = null
   let cookPillEl: HTMLDivElement | null = null
   let chefBubbleEl: HTMLDivElement | null = null
-  const queueCard = document.createElement('div')
-  queueCard.className = 'card menu'
-  const queueTitle = document.createElement('h2')
-  queueTitle.textContent = 'Menu gift'
-  const queueBody = document.createElement('div')
-  queueBody.className = 'card-body'
-  queueCard.append(queueTitle, queueBody)
+
+  // Running Ticker Gift 1 baris ramping di zona aman langit atas (Phase 4)
+  const giftTicker = document.createElement('div')
+  giftTicker.className = 'gift-ticker menu'
+  const tickerText = document.createElement('div')
+  tickerText.className = 'ticker-text'
+  giftTicker.append(tickerText)
 
   const rankCard = document.createElement('div')
   rankCard.className = 'card rank'
@@ -205,8 +205,8 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   rankBody.className = 'card-body'
   rankCard.append(rankTitle, rankBody)
 
-  boards.append(queueCard, rankCard)
-  stage.append(boards)
+  boards.append(rankCard)
+  stage.append(giftTicker, boards)
 
   let lastMenu = ''
   let lastQueue = ''
@@ -234,15 +234,10 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
     if(!idle) menuChangedAt=timeSec
     else if(menu.length>3 && timeSec-menuChangedAt>=8){menuPage=(menuPage+1)%Math.ceil(menu.length/3);menuChangedAt=timeSec}
     const qRows=menuPageRows(menu,menuPage)
-    if(!qRows.length) qRows.push('Menu LIVE belum tersedia')
-    const qKey=qRows.join('\n')
-    if(qKey!==lastQueue){
-      lastQueue=qKey
-      queueBody.replaceChildren(...qRows.map(line=>{
-        const row=document.createElement('div')
-        row.textContent=line
-        return row
-      }))
+    const line=qRows.length ? '🎁 ' + qRows.join('  ✦  ') : '🎁 Menu LIVE belum tersedia'
+    if(line!==lastQueue){
+      lastQueue=line
+      tickerText.textContent=line
     }
   }
 
@@ -400,6 +395,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   }
 
   function dispose() {
+    giftTicker.remove()
     boards.remove()
     spotlightEl?.remove()
     cookPillEl?.remove()
