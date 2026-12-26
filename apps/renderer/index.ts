@@ -6,6 +6,7 @@ import {playback} from './ambience.ts'
 import {createWeather, weatherTarget} from './weather.ts'
 import {createGiftWeather, weatherOverrideForGift} from './gift-weather.ts'
 import {createGiftComedy} from './gift-comedy.ts'
+import {createGiftPremium} from './gift-premium.ts'
 import {createCameraRig, DEFAULT_CAMERA_FRUSTUM} from './camera.ts'
 import {disposeAssets} from './resources.ts'
 import * as T from 'three'
@@ -97,6 +98,7 @@ scene.add(sun,hemi,market())
 const weather=createWeather(scene,stage,sun,hemi)
 const giftWeather=createGiftWeather(scene)
 const giftComedy=createGiftComedy(scene)
+const giftPremium=createGiftPremium(scene)
 const station=chefStation()
 scene.add(station.group)
 const tableStacks=createTableStacks(scene,stage)
@@ -270,6 +272,7 @@ function refresh(s:Snapshot){
   giftFx.update(state?.effects, state?.giftScene)
   giftWeather.update(state?.giftScene?.key)
   giftComedy.update(state?.giftScene?.key)
+  giftPremium.update(state?.giftScene?.key)
   const inspecting=action?.phase==='inspect'
   sign.update(s, inspecting)
   if(ttsNeural){
@@ -313,6 +316,7 @@ function frame(now:number){
   weather.step(advance,weatherOverrideForGift(activeGiftScene?.key,sceneName),time,()=>sound.thunder())
   giftWeather.step(time)
   giftComedy.step(time)
+  giftPremium.step(time)
   giftFx.step(time)
   stageLife.step(advance,time,{
     windy:sceneName==='angin'||sceneName==='hujan'||sceneName==='petir',

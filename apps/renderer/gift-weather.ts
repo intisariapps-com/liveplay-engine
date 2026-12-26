@@ -3,10 +3,10 @@ import type {Scene} from '../../games/warung-bakso/ambience.ts'
 
 export type GiftWeatherKey = 'lightning' | 'snow' | 'nightparty' | 'tornado'
 
-/** Memetakan gift cuaca ke scene ambience sementara; pulih ke scene asli saat selesai. */
+/** Memetakan gift cuaca/premium ke scene ambience sementara; pulih ke scene asli saat selesai. */
 export function weatherOverrideForGift(giftKey: string | null | undefined, baseScene: Scene): Scene {
   if (giftKey === 'lightning') return 'petir'
-  if (giftKey === 'nightparty') return 'malam'
+  if (giftKey === 'nightparty' || giftKey === 'galaxy') return 'malam'
   if (giftKey === 'tornado') return 'angin'
   return baseScene
 }

@@ -519,3 +519,10 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - Berkas utama: `apps/renderer/{gift-comedy.ts,chef.ts,index.ts}`, `tests/gift-comedy.test.ts`, `docs/{STATUS.md,plans/warung-v3-sequential.md}`.
 - Bukti lokal Windows x64 Node 24: TDD RED (`tests/gift-comedy.test.ts`) → GREEN (`2/2`), `npm run check`, `npm test` **200/200**, `npm run build`, dan `git diff --check` lulus di branch `refactor/kurangi-overcoding`.
 - Satu langkah berikutnya: **task V3-8 tiga aksi premium** (Sutradara 360°, Money Gun, Galaxy) yang terhubung ke kamera hibrida dan orkestrasi antrean dengan pemulihan penuh.
+
+## 26 Desember 2026 · Task V3-8 tiga aksi premium (P11)
+
+- Selesai: menambahkan modul visual `apps/renderer/gift-premium.ts` (`createGiftPremium`) untuk tiga aksi premium (`drone` drone kamera mengorbit bersama kamera hibrida, `moneygun` mahkota emas simbolik + kilau aman tanpa klaim nilai uang, `galaxy` planet bercincin & bintang + override cuaca `malam` sementara) dengan pemulihan penuh kamera/cuaca/pose dan cleanup `dispose()`. `apps/renderer/gift-weather.ts`, `chef.ts`, dan `index.ts` mengintegrasikan ketiganya.
+- Berkas utama: `apps/renderer/{gift-premium.ts,gift-weather.ts,chef.ts,index.ts}`, `tests/gift-premium.test.ts`, `docs/{STATUS.md,plans/warung-v3-sequential.md}`.
+- Bukti lokal Windows x64 Node 24: TDD RED (`tests/gift-premium.test.ts`) → GREEN (`2/2`), `npm run check`, `npm test` **202/202**, `npm run build`, dan `git diff --check` lulus di branch `refactor/kurangi-overcoding`.
+- Satu langkah berikutnya: **task V3-9 integrasi penuh & kandidat UAT** (verifikasi seluruh 13 konsep simulator, E2E Playwright, `check-ui-symmetry.mjs`, dan pembaruan dokumen STATUS/PRD/SRS).

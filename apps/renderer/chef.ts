@@ -211,6 +211,27 @@ export function chefStation(){
       yaw=0.55*Math.sin(time*4)
       reach=0.84
       target.set(0.25*Math.sin(time*4),1.72,-1.85)
+    }else if(phase==='idle' && giftKey==='drone'){
+      x=-0.34
+      rise+=0.1
+      lean=-0.1
+      yaw=0.35*Math.sin(time*2.6)
+      reach=0.92
+      target.set(0.18,2.24,-1.88)
+    }else if(phase==='idle' && giftKey==='moneygun'){
+      x=-0.2
+      rise+=0.16+0.06*Math.abs(Math.sin(time*6))
+      lean=-0.06
+      yaw=0.22*Math.sin(time*4.5)
+      reach=0.94
+      target.set(-0.05,2.34,-1.96)
+    }else if(phase==='idle' && giftKey==='galaxy'){
+      x=-0.56
+      rise+=0.26+0.12*Math.abs(Math.sin(time*5))
+      lean=0.05
+      yaw=time*3.8
+      reach=0.95
+      target.set(0,2.42,-2.1)
     }else if(phase==='idle' && giftKind==='flower'){
       x=-0.18
       rise+=0.08
