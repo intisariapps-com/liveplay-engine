@@ -86,7 +86,8 @@ fieldset{border:0;padding:0;min-width:0}
 .gift-reset-check{height:22px;padding:0 7px;font-size:10.5px;border-radius:6px;background:#fff;border:1px solid #c99d62;color:#78350f}
 .gift-seq-controls{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .gift-seq-controls select{height:28px;padding:0 7px;border-radius:7px;border:1px solid #c99d62;background:#fffdf7;color:#4a2218;font-size:11.5px;font-weight:700}
-.gift-next-btn{height:28px;padding:0 10px;border-radius:7px;border:none;background:#c2410c;color:#fffbe8;font-size:11.5px;font-weight:800;white-space:nowrap}
+.gift-next-tag{padding:3px 8px;border-radius:7px;background:#fff1dc;border:1px solid #e4b483;color:#9a3412;font-size:11.5px;font-weight:800;white-space:nowrap}
+.gift-next-btn{height:28px;padding:0 11px;border-radius:7px;border:none;background:#c2410c;color:#fffbe8;font-size:11.5px;font-weight:800;white-space:nowrap}
 .gift-next-btn:enabled:hover{background:#9a3412}
 .gift-seq-play{height:28px;padding:0 10px;border-radius:7px;border:none;background:var(--teal);color:#fffbe8;font-size:11.5px;font-weight:800}
 .gift-seq-play:enabled:hover{background:#185950}

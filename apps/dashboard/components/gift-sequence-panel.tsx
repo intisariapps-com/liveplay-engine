@@ -86,14 +86,17 @@ export function GiftSequencePanel({
           )}
         </div>
         <div className="gift-seq-controls">
+          <span className="gift-next-tag" title="Urutan gift berikutnya">
+            ⏭ #{String(nextIndex + 1).padStart(2, '0')} {nextItem?.label}
+          </span>
           <button
             type="button"
             className="gift-next-btn"
             disabled={!canRunSequence || progress.running || !nextItem}
-            title="Kirim gift sesuai urutan (bukan acak) lalu lanjut ke nomor berikutnya"
+            title={`Kirim Hadiah berikutnya (#${String(nextIndex + 1).padStart(2, '0')} ${nextItem?.label ?? ''}) secara berurutan`}
             onClick={() => void onSendNextSequential()}
           >
-            ⏭ #{String(nextIndex + 1).padStart(2, '0')} {nextItem?.label}
+            Hadiah
           </button>
           <select
             aria-label="Jeda kirim gift berurutan"

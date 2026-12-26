@@ -18,7 +18,6 @@ export type WarungWorkspaceTab = 'main' | 'live' | 'sound' | 'core'
 const quick = [
   ['LIKE', 'Suka ×100'],
   ['FOLLOW', 'Ikuti'],
-  ['GIFT', 'Hadiah'],
   ['SHARE', 'Bagikan'],
   ['JOIN', 'Gabung'],
   ['BERSIH', 'Bersih'],
@@ -199,10 +198,7 @@ export function WarungBaksoWorkspace({
                     type="button"
                     className="mini-chip"
                     disabled={kind !== 'BURST' && empty}
-                    onClick={() => {
-                      if (kind === 'GIFT') { void sendGiftAtIndex(nextGiftIdx); return }
-                      void send(kind === 'BURST' ? burst(new Set(activeViewerIds)) : kind === 'BERSIH' ? [simulate('COMMENT', name, 'bersih')] : [simulate(kind, name)])
-                    }}
+                    onClick={() => void send(kind === 'BURST' ? burst(new Set(activeViewerIds)) : kind === 'BERSIH' ? [simulate('COMMENT', name, 'bersih')] : [simulate(kind, name)])}
                   >
                     {text}
                   </button>
