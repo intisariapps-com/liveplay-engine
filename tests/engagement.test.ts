@@ -83,7 +83,7 @@ test('Gelombang B (Opsi 2 & 6): target like kolektif memicu pesta dan voting cua
   assert.ok((afterParty.state!.effects.cheer ?? 0) > 0)
   assert.equal(afterParty.state!.likeParty, true)
   const spot = resolveSpotlight(afterParty, false)
-  assert.ok(spot && spot.title.includes('PESTA LIKE'))
+  assert.equal(spot?.title, 'Pesta Like!')
 
   // Opsi 6: Voting cuaca 3 pemilih berbeda -> override ke hujan + cooldown 45 detik
   assert.equal(session.dispatch(msg('v1', 'u1', 'Ayu', 'hujan', 3), sid), 'accepted')

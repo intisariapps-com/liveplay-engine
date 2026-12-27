@@ -419,7 +419,7 @@ test('S15.3 resolveChefSpeech & createHud menahan visual balon sajian 3 detik da
   }
 })
 
-test('UI/UX 9:16: daftar 13 Gift berbaris statis 3 baris top 13.5%, .fever-bar top 22.6%, .spotlight top 25%, #call bottom 24.5%, Sultan Bakso bottom 11.2%', async () => {
+test('UI/UX 9:16: daftar gift, fever, banner dan peringkat mengikuti batas toko', async () => {
   const {readFileSync} = await import('node:fs')
   const {position} = await import('../apps/renderer/layout.ts')
 
@@ -429,12 +429,12 @@ test('UI/UX 9:16: daftar 13 Gift berbaris statis 3 baris top 13.5%, .fever-bar t
   assert.doesNotMatch(css, /@keyframes marqueeLeft/, 'Daftar gift statis tidak boleh memakai animasi marquee berjalan')
   assert.match(css, /\.gift-chip\.is-active\{/, 'Chip gift aktif wajib memiliki gaya sorotan .is-active')
   const feverTop = Number(css.match(/\.fever-bar\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
-  assert.ok(feverTop >= 22 && feverTop <= 24, `.fever-bar harus rapi tepat di bawah daftar gift 3 baris (aktual: ${feverTop}%)`)
+  assert.ok(feverTop >= 21.8 && feverTop <= 22.1, `.fever-bar harus rapi tepat di bawah daftar gift 3 baris (aktual: ${feverTop}%)`)
   const spotlightTop = Number(css.match(/\.spotlight\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
-  assert.ok(spotlightTop >= 24.5 && spotlightTop <= 26.5, `.spotlight harus rapi di bawah fever-bar (aktual: ${spotlightTop}%)`)
+  assert.ok(spotlightTop >= 23.2 && spotlightTop <= 23.8, `.spotlight harus di bawah fever-bar tanpa menutup papan toko (aktual: ${spotlightTop}%)`)
   assert.match(css, /#call\{[^}]*bottom:24\.5%/, '#call harus berada di bottom 24.5% di atas kartu Porsi Terbanyak')
   assert.match(css, /\.boards\{[^}]*bottom:11\.2%/, '.boards (Sultan Bakso) harus diturunkan ke bawah #call pada bottom 11.2%')
-  assert.match(css, /\.boards\{[^}]*right:3\.5%/)
+  assert.match(css, /\.boards\{[^}]*right:calc\(100% - var\(--shop-text-right/)
 
   // Badge khusus Sutradara 360° & Maling Bakso pada resolveSpotlight
   const droneSpot = resolveSpotlight(

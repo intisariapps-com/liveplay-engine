@@ -143,12 +143,12 @@ export function createHologramSky(scene: T.Scene) {
     }
     const pulse = 1 + (isGalaxy ? 0.05 : 0.032) * Math.sin(time * 5.2)
     if (camera) {
-      // Camera-Locked Unproject (S18): Hologram SELALU mendarat di Zona Emas 34.5% di SEMUA 13 kamera gift!
+      // Camera-Locked Unproject (S18/P13): hologram di bawah papan toko pada semua kamera gift.
       const anchor = projectHologramAnchor(camera, {
         targetTopPct: SAFE_ZONES.hologramCenterPct,
         distance: 14,
         bobPct: Math.sin(time * 2.8) * 0.65,
-        scaleMultiplier: (isGalaxy ? 1.08 : 0.96) * pulse
+        scaleMultiplier: (isGalaxy ? 0.95 : 0.92) * pulse
       })
       sprite.position.copy(anchor.position)
       sprite.scale.set(anchor.worldWidth, anchor.worldHeight, 1)

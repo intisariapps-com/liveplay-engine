@@ -15,7 +15,7 @@ import {createGiftComedy} from '../apps/renderer/gift-comedy.ts'
 import {createGiftPremium} from '../apps/renderer/gift-premium.ts'
 import {giftEffects3d} from '../apps/renderer/gifts3d.ts'
 
-test('S18 projectHologramAnchor mengunci hologram di Zona Emas (30%-39%) untuk semua 13 preset kamera gift', () => {
+test('S18/P13 projectHologramAnchor mengunci hologram di bawah papan toko untuk semua 13 preset kamera gift', () => {
   const cam = new T.PerspectiveCamera(DEFAULT_CAMERA_FOV, 9 / 16, 0.1, 120)
   const rig = createCameraRig(cam)
 
@@ -39,6 +39,18 @@ test('S18 projectHologramAnchor mengunci hologram di Zona Emas (30%-39%) untuk s
     )
     assert.ok(projected.z >= -1 && projected.z <= 1, `Hologram ${gift.key} harus di dalam frustum kamera`)
   }
+})
+
+test('P13 hologram teks gift berada di bawah papan nama dan cukup kecil untuk lebar toko', () => {
+  const cam = new T.PerspectiveCamera(DEFAULT_CAMERA_FOV, 9 / 16, 0.1, 120)
+  createCameraRig(cam).reset()
+  const anchor = projectHologramAnchor(cam)
+  const projected = anchor.position.clone().project(cam)
+  const centerTopPct = (1 - projected.y) * 50
+  const heightPct = anchor.worldHeight / (2 * 14 * Math.tan(T.MathUtils.degToRad(cam.fov) / 2)) * 100
+  assert.ok(centerTopPct - heightPct / 2 >= 37, 'tepi atas hologram harus di bawah papan nama toko')
+  const frustumWidth = 2 * 14 * Math.tan(T.MathUtils.degToRad(cam.fov) / 2) * cam.aspect
+  assert.ok(anchor.worldWidth / frustumWidth <= .5, 'hologram maksimal setengah viewport')
 })
 
 test('S18 projectSafeLabel menahan label pelanggan dari Header Poin dan menyembunyikan objek di belakang kamera', () => {

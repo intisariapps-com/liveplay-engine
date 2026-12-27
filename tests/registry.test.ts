@@ -42,7 +42,7 @@ test('createGameRegistry mendukung pendaftaran lebih dari satu game dengan ID te
   ])
 
   assert.deepEqual(reg.listGames(), [
-    {gameId: 'warung-bakso', title: 'Warung Bakso Nusantara', version: '4.2.0'},
+    {gameId: 'warung-bakso', title: 'Warung Bakso Nusantara', version: '4.2.1'},
     {gameId: 'kafe-kopi', title: 'Kafe Kopi Nusantara'}
   ])
   const second = reg.getGame('kafe-kopi')

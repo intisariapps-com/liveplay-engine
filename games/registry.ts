@@ -64,7 +64,7 @@ export function createGameRegistry(entries: readonly RegisteredGame<any, any>[])
 const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof restaurant>['snapshot']>> = {
   gameId: 'warung-bakso',
   title: 'Warung Bakso Nusantara',
-  version: '4.2.0',
+  version: '4.2.1',
   defaultPreset: defaults,
   isPreset,
   isLiveRules,

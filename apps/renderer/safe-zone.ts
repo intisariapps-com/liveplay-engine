@@ -4,25 +4,25 @@ import * as T from 'three'
  * Peta Zona Vertikal Ketat untuk kanvas vertikal 9:16 (S18):
  * - Zona 0 (0% - 12.2%)   : UI bawaan TikTok LIVE
  * - Zona 1 (12.2% - 21.2%): Header Poin (.hype-hud) / Papan Gift (.gift-board)
- * - Zona 2 (22.0% - 28.0%): Satu slot tunggal Banner (.spotlight / .cook-pill / .chef-bubble)
- * - Zona 3 (29.5% - 39.5%): Zona Emas Hologram User 3D (pusat 34.5%)
- * - Zona 4 (40.0% - 72.5%): Panggung 3D & Label Pelanggan (terklamp aman di bawah HUD)
+ * - Zona 2 (23.4% - 29.0%): Satu slot tunggal Banner (.spotlight / .cook-pill / .chef-bubble)
+ * - Zona 3 (37% - 46%): Hologram User 3D di bawah papan toko (pusat 42%)
+ * - Zona 4 (48% - 72.5%): Panggung 3D & Label Pelanggan saat hologram aktif
  * - Zona 5 (73.0% - 89.0%): CTA #call & Kartu Peringkat Sultan Bakso
  * - Zona 6 (89.5% - 100%) : Ruang aman chat TikTok LIVE
  */
 export const SAFE_ZONES = {
   headerTopPct: 13.3,
   headerBottomPct: 22.6,
-  bannerTopPct: 25.5,
-  bannerBottomPct: 30.8,
-  hologramMinPct: 31.5,
-  hologramCenterPct: 36.2,
-  hologramMaxPct: 40.5,
+  bannerTopPct: 23.4,
+  bannerBottomPct: 29,
+  hologramMinPct: 37,
+  hologramCenterPct: 42,
+  hologramMaxPct: 46,
   labelMinIdlePct: 31.8,
-  labelMinWithHologramPct: 42.5,
+  labelMinWithHologramPct: 48,
   labelMaxBottomPct: 74.5,
-  labelMinLeftPct: 16.0,
-  labelMaxLeftPct: 84.0
+  labelMinLeftPct: 21.0,
+  labelMaxLeftPct: 79.0
 } as const
 
 export type HologramAnchorOptions = {
@@ -43,7 +43,7 @@ const _dir = new T.Vector3()
 
 /**
  * Menghitung posisi dunia 3D tepat di depan kamera agar `THREE.Sprite` Hologram
- * SELALU terproyeksi di Zona Emas layar (default `top = 34.5%`, `left = 50%`)
+ * SELALU terproyeksi di bawah papan nama layar (default `top = 42%`, `left = 50%`)
  * dan memiliki ukuran visual konsisten pada semua 13 sudut kamera (Default, Close-Up,
  * Track, Soft Iso, Orbit 360°, maupun Nebula).
  */
@@ -73,8 +73,8 @@ export function projectHologramAnchor(
   const frustumHeight = 2 * distance * Math.tan(vFovRad / 2)
   const frustumWidth = frustumHeight * (camera.aspect || 9 / 16)
 
-  // Hologram menempati ~68% lebar layar & rasio 512:148 (sekitar ~11% tinggi layar)
-  const worldWidth = frustumWidth * 0.68 * scaleMul
+  // 50% viewport menjaga tulisan gift di bawah papan nama tanpa menutupnya.
+  const worldWidth = frustumWidth * 0.50 * scaleMul
   const worldHeight = worldWidth * (148 / 512)
 
   return {position, worldWidth, worldHeight}
@@ -140,7 +140,7 @@ export type LabelPlacement = {
 export function resolveLabelStack(
   items: readonly LabelPlacement[],
   minGapY = 3.4,
-  minGapX = 18
+  minGapX = 28
 ): LabelPlacement[] {
   const placed: LabelPlacement[] = []
   const result = items.map(item => ({...item}))

@@ -11,6 +11,7 @@ import {createGiftComedy} from './gift-comedy.ts'
 import {createGiftPremium} from './gift-premium.ts'
 import {createHologramSky, createStageSpotlights, createCrownMesh} from './hologram.ts'
 import {createCameraRig, DEFAULT_CAMERA_FOV} from './camera.ts'
+import {shopTextBounds} from './shop-text-bounds.ts'
 import {projectSafeLabel, resolveLabelStack, type LabelPlacement} from './safe-zone.ts'
 import {disposeAssets} from './resources.ts'
 import * as T from 'three'
@@ -100,6 +101,10 @@ stage.prepend(screen.domElement)
 let quality=1.5
 function resize(){
   const w=Math.max(1,stage.clientWidth), h=Math.max(1,stage.clientHeight)
+  const textBounds=shopTextBounds(w,h)
+  stage.style.setProperty('--shop-text-width',`${textBounds.maxWidth}px`)
+  stage.style.setProperty('--shop-text-center',`${textBounds.center}px`)
+  stage.style.setProperty('--shop-text-right',`${textBounds.right}px`)
   const scale=Math.min(1080/w,devicePixelRatio*quality)
   screen.setSize(Math.max(1,w*scale),Math.max(1,h*scale),false)
   view.aspect=w/h

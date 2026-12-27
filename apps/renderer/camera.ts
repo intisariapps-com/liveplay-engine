@@ -10,7 +10,7 @@ export type CameraManualMode = 'default' | 'iso' | 'closeup' | 'orbit'
 
 export const DEFAULT_CAMERA_FOV = 40
 export const DEFAULT_CAMERA_POS: [number, number, number] = [1.4, 10.8, 26.2]
-export const DEFAULT_CAMERA_LOOK: [number, number, number] = [0, 2.15, 1.45]
+export const DEFAULT_CAMERA_LOOK: [number, number, number] = [0, 2.8, 1.45]
 
 /**
  * Mengelola kamera perspektif siaran 9:16 secara aman (Phase 1 PerspectiveCamera):

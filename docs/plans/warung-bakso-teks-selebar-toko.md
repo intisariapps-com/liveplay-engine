@@ -1,6 +1,6 @@
 # P13 · Rencana audit teks Warung Bakso selebar toko
 
-**Status:** rencana implementasi, belum perubahan tampilan. **Basis:** `main` pada 27 Desember 2026, foto LIVE 591 × 1280 yang diberikan pemilik, kode renderer dan SRS `S13`, `S18`, `S19`. Foto adalah bahan evaluasi lokal; jangan salin foto, nama penonton, komentar, atau media referensi ke repo. Cakupan hanya `warung-bakso`; Panjat Pinang dan UI asli TikTok di luar kendali renderer ini.
+**Status:** implementasi lokal di `feat/bakso-teks-selebar-toko`; UAT LIVE menunggu pemilik. **Basis:** `main` pada 27 Desember 2026, foto LIVE 591 × 1280 yang diberikan pemilik, kode renderer dan SRS `S13`, `S18`, `S19`, `S20`. Foto adalah bahan evaluasi lokal; jangan salin foto, nama penonton, komentar, atau media referensi ke repo. Cakupan hanya `warung-bakso`; Panjat Pinang dan UI asli TikTok di luar kendali renderer ini.
 
 ## 1. Masalah yang tampak dan penyebab di kode
 
@@ -59,3 +59,10 @@ Contoh copy **usulan untuk diuji**, bukan kontrak ucapan aktif: banner Like “P
 - Target ini adalah tata teks Warung Bakso (`P13`). Rencana komentar pelanggan dan keluar manual (`P12`) tetap terpisah; balon baru dari P12 kelak harus mengikuti batas dan hirarki teks yang sama.
 
 **Langkah berikutnya:** mulai Fase A di branch terpisah. Lulus bila batas kanopi terukur dan semua kondisi baseline punya angka lebar/overlap, lalu implementasikan Fase B bertahap.
+
+## 6. Hasil implementasi lokal, 27 Desember 2026
+
+- **Fase A–D:** `shop-text-bounds.ts` mengukur kanopi kamera default dan mengirim batas ke CSS. Pada bidang 591×1051, kanopi ≈378px dan batas teks ≈394px; tambahan tepat 16px. Kamera default dinaikkan arah pandangnya ke `y=2.8` agar papan nama terlihat di bawah slot banner. Chip V3 dibuat lebih rapat; pada pratinjau ≤320px baris aksi sekunder disembunyikan agar 13 nama tetap tampil. Hologram gift diperkecil menjadi maksimal 50% viewport dan dipusatkan di 42% tinggi frame, di bawah papan nama. Label aktor dijepit pada 21%–79%; plakat dan rail penutup mengikuti pusat proyeksi toko.
+- **Fase C:** banner Like memakai “Pesta Like!” / “500 suka terkumpul”; CTA dan V4 pada layar sempit memakai frasa ringkas dengan angka utuh. `formatServeSpeech()` menjadi sumber naskah sajian yang sama untuk Neural dan fallback browser; caption tetap mengikuti audio aktif. Pemotongan nama panjang tetap disengaja pada nama, bukan angka atau perintah.
+- **Fase E lokal:** `tests/shop-text-bounds.test.ts`, `tests/gift-safe-zone.test.ts`, dan `scripts/check-ui-symmetry.mjs` menguji rumus serta kotak DOM V3/V4/penutup pada 270, 591, 1080 px. `pnpm check`, `pnpm build`, `pnpm test` (322/322), `pnpm e2e`, audit Mock TikFinity (24/24), dan pemeriksaan screenshot lulus. Rekaman Mock TikFinity 30,000 detik ada di `recordings/warung-bakso/latest-mock-tikfinity.webm` dan diabaikan Git. Rekaman Playwright tanpa audio; tidak membuktikan keterbacaan komposit TikTok atau TTS di OBS.
+- **Sisa UAT:** pemilik memeriksa komposit LIVE 9:16 dengan UI TikTok nyata, subtitle TTS beserta audio, dan keterbacaan chip V3 pada layar target. Lulus bila papan toko, header, banner, hologram, label dan area chat tidak saling menutup serta teks ucapan identik dengan suara.
