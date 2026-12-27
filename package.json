@@ -14,6 +14,8 @@
     "build": "node scripts/build.mjs",
     "clean:dist": "node scripts/clean-dist.mjs",
     "build:release": "node packaging/release-folder.mjs",
+    "live-studio:status": "node scripts/live-studio-ctl.mjs status",
+    "live-studio:stop": "node scripts/live-studio-ctl.mjs stop",
     "start": "node apps/server/cli.ts",
     "start:tunnel": "node apps/server/cli.ts --tunnel",
     "start:live": "node apps/server/cli.ts --tunnel startGame open copy",

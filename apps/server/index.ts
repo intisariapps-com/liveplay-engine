@@ -186,7 +186,7 @@ export function buildServer({
     const {origin, host, authorization} = req.headers
     const port = req.raw.socket.localPort
     const path = req.url.split('?')[0]
-    if((path==='/api/recording' || path==='/api/live-studio/stop' || path==='/api/game/switch') && req.headers['x-forwarded-proto']){
+    if((path==='/api/recording' || path==='/api/live-studio/stop' || path==='/api/live-studio/status' || path==='/api/game/switch') && req.headers['x-forwarded-proto']){
       return reply.code(403).send({result:'forbidden'})
     }
     const localHost = host === '127.0.0.1:'+port || host === 'localhost:'+port
@@ -421,6 +421,12 @@ export function buildServer({
       tunnel:tunnel.status(),
       ...(lastLiveStudioResult ? {liveStudio: lastLiveStudioResult} : {})
     }
+  })
+  app.post('/api/live-studio/status',async()=>{
+    const status = liveStudio.status
+      ? await liveStudio.status()
+      : {available: false, label: 'unknown', detail: 'Pemeriksaan status LIVE Studio tidak tersedia.'}
+    return {result:'accepted', liveStudioStatus: status}
   })
   app.post<{Body:{confirm?:unknown}}>('/api/live-studio/stop',async(req,reply)=>{
     if(req.body?.confirm !== true) return reply.code(400).send({result:'invalid'})
