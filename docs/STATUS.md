@@ -1196,3 +1196,19 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - **Berkas utama:** `AGENTS.md`, `.agents/skills/git-workflow/SKILL.md`, `docs/STATUS.md`.
 - **Pemeriksaan:** `git diff --check` dan sinkronisasi antar panduan global & skill `git-workflow` (hanya pembaruan panduan, tanpa perubahan runtime).
 - **Satu langkah berikutnya:** buat branch `feat/azure-tts-multi-provider` dari `origin/main` terbaru saat pemilik memberi aba-aba eksekusi `S21`, push seluruh progres ke `origin/feat/azure-tts-multi-provider`, dan tunggu UAT serta perintah eksplisit pemilik sebelum merge ke `main` atau menghapus branch.
+
+## 27 Desember 2026 · Perbaikan Tombol Stop Urutan 13 Gift Warung Bakso (`fix/bakso-gift-seq-stop`)
+
+- **Branch kerja:** `fix/bakso-gift-seq-stop` (dibuat langsung dari `origin/main` `db59baf`; **belum di-merge ke `main` dan tidak dihapus** menunggu validasi pemilik & izin eksplisit). Catatan pemilik: **`S21` audio Azure di branch `feat/azure-tts-multi-provider` sudah di-ACC pemilik** (tetap belum di-merge ke `main` sampai ada perintah eksplisit).
+- **Akar masalah:**
+  1. Saat **`⏹ Stop`** diklik selama `Auto 1→13`, `GiftSequencePanel` menghentikan pengiriman *gift baru* dari browser, tetapi antrean **`giftPending` & efek visual aktif di server** (`games/warung-bakso/play.ts`, termasuk `HypeBurst` V4.1) tetap berjalan berurutan selama puluhan detik sehingga terlihat tidak berhenti.
+  2. `stopSequence()` belum mengosongkan `runnerRef.current` dan `progress.running` secara sinkron (rentan *race condition* bila `Stop` ditekan saat `await onSend` atau disusul `Play` cepat).
+- **Perbaikan:**
+  - `games/warung-bakso/play.ts`: menambah `hostAction('clear-gifts')` untuk langsung menghentikan `giftActive`, mengosongkan `giftPending`, membersihkan `giftCompact`/`giftReceipt`/`thanks` gift, dan menolkan efek visual gift (`rain`, `flower`, `coffee`, `party`, `turbo`, `cheer`) **tanpa** menghapus skor, pelanggan, meja, atau aktivitas koki.
+  - `apps/server/index.ts`: mengizinkan `action: 'clear-gifts'` pada `POST /api/host` (tetap terlindungi token operator, loopback, dan deduplikasi `requestId`).
+  - `apps/dashboard/components/gift-sequence-panel.tsx` & `apps/dashboard/games/warung-bakso/workspace.tsx`: `stopSequence()` langsung mereset UI secara sinkron, menjaga `runnerRef.current === runner` di `onProgress`, mengirim `clear-gifts` ke server, dan menampilkan tombol **`⏹ Stop Gift (N)`** selama antrean gift server masih aktif.
+- **Bukti verifikasi di VM Linux (Node `v22.23.5`, pnpm `11.25.0`, `/usr/bin/google-chrome`):**
+  - `node --test tests/gift-sequence-stop.test.ts tests/dashboard-multigame.test.ts`: **10/10 lulus** (TDD Red → Green).
+  - `pnpm check` & `pnpm build`: **Lulus (`0` error)**.
+  - Playwright Headless Chrome (`1440×900`): klik `▶ Auto 1→13` (interval `3 dtk`) → `⏹ Stop (1/13)` → antrean server bersih (`remainingStopBtns=0`), setelah tunggu `3,3 dtk` tetap `Dicoba: 1/13 ✓`, **`0` page error**.
+- **Keterbatasan:** belum divalidasi langsung oleh pemilik di Windows Node 24. **Satu langkah berikutnya:** validasi tombol Stop pada `fix/bakso-gift-seq-stop` di PC Windows lokal (`git fetch origin`, `git checkout fix/bakso-gift-seq-stop`, `corepack pnpm build`, `corepack pnpm start -- open`); setelah terkonfirmasi, beri perintah eksplisit jika ingin menggabungkan `feat/azure-tts-multi-provider` dan `fix/bakso-gift-seq-stop` ke `main`.

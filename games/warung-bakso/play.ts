@@ -46,7 +46,7 @@ type Restaurant = {
 }
 
 export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void, mix:Mix=defaultMix, sourceMode:'simulator'|'tikfinity'='simulator'):GamePlugin<Restaurant> & {
-  hostAction(action:'cook'|'clean'|'close-soon'):boolean
+  hostAction(action:'cook'|'clean'|'close-soon'|'clear-gifts'):boolean
 } {
   let activePreset={...preset}
   const chef=chefActivity()
@@ -405,7 +405,39 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     return best
   }
   return {
-    hostAction(action:'cook'|'clean'|'close-soon'){
+    hostAction(action:'cook'|'clean'|'close-soon'|'clear-gifts'){
+      if(action==='clear-gifts'){
+        const hasAny = Boolean(
+          giftActive ||
+          giftPending.length > 0 ||
+          giftCompact > 0 ||
+          thanks?.kind === 'GIFT' ||
+          effects.rain > 0 ||
+          effects.flower > 0 ||
+          effects.coffee > 0 ||
+          effects.party > 0 ||
+          effects.turbo > 0 ||
+          effects.cheer > 0
+        )
+        if(!hasAny) return false
+        giftActive = undefined
+        giftPending.length = 0
+        giftCompact = 0
+        giftReceipt = undefined
+        giftReceiptMs = 0
+        deferredSocial = undefined
+        if(thanks?.kind === 'GIFT'){
+          thanks = undefined
+          thanksMs = 0
+        }
+        effects.rain = 0
+        effects.flower = 0
+        effects.coffee = 0
+        effects.party = 0
+        effects.turbo = 0
+        effects.cheer = 0
+        return true
+      }
       if(action==='close-soon'){
         if(liveSessionState().phase==='closed') return false
         sessionDurationMs = clock + CLOSING_WINDOW_MS
