@@ -80,52 +80,29 @@ flowchart TD
 Setiap bagian di-uji TDD (`npm run test:warung` + `npm run test:core`), di-build, lalu **di-commit & di-push terpisah** ke `origin/feat/warung-bakso-v41-poin-akumulasi` agar mudah di-debug!
 
 ### 🔹 Bagian 1 — Fondasi SRS V4.1 & Core Domain `hype-tank.ts` (TDD Murni)
-- [ ] Perbarui `docs/SRS.md` (Auto-SRS + Auto-Commit) mendokumentasikan spesifikasi `S16 · Warung Bakso V4.1 Akumulasi Energi, Wave Rollover, Overflow Bank & 4 Tier Koin`.
-- [ ] Tulis TDD Red di `tests/hype-tank.test.ts` mencakup seluruh 6 kondisi batas V4.1:
-  - [ ] Rumus konversi energi (`Like +25⚡`, `Follow +40⚡`, `BAKSO +6⚡`, `Gift N koin × 15⚡`).
-  - [ ] Tangga 5 Level (`100 / 300 / 700 / 1.500 / 3.000 ⚡`) + scaling Wave (`+12%`/wave, cap `2×`) + kredit *Last-Hit Finisher* + Zona Sniping (`85%–99%`).
-  - [ ] *Clean Wave Rollover* + **`FINALE_LOCK` (6,0 detik)** + **`overflowBank`** (gift besar `500 koin = +7.500⚡` menyimpan sisa tanpa hangus, lalu mengalir `160⚡/detik` di Wave berikutnya memicu *Chain Reaction* beruntun!).
-  - [ ] Aksi masuk selama `FINALE_LOCK` masuk `overflowBank` (energi) & langsung dihitung `2×` FEVER (porsi).
-  - [ ] *Adaptive Like Scaling* (`round(50 × 1.45^(wave-1))`, maks `1.000`) & *Idle Decay* (`-20%` tiap `60 detik` sepi, lantai `50`).
-- [ ] Implementasikan `games/warung-bakso/hype-tank.ts` & perbarui `packaging/stage.ts` agar semua tes `tests/hype-tank.test.ts` lulus 100%.
-- [ ] Commit & push Bagian 1 ke `origin/feat/warung-bakso-v41-poin-akumulasi`.
+- [x] Perbarui `docs/SRS.md` (Auto-SRS + Auto-Commit) mendokumentasikan spesifikasi `S16 · Warung Bakso V4.1 Akumulasi Energi, Wave Rollover, Overflow Bank & 4 Tier Koin`.
+- [x] Tulis TDD Red → Green di `tests/hype-tank.test.ts` mencakup seluruh 6 kondisi batas V4.1.
+- [x] Implementasikan `games/warung-bakso/hype-tank.ts` & perbarui `packaging/stage.ts`.
+- [x] Commit & push Bagian 1 (`a8e000d`) ke `origin/feat/warung-bakso-v41-poin-akumulasi`.
 
 ### 🔹 Bagian 2 — Integrasi `play.ts`, 4 Tier Koin, 3 Signature Bypass & Kudeta Takhta
-- [ ] Perbarui `games/warung-bakso/gifts.ts` menambahkan konstanta **4 Tier Koin V4** (`V4_TIERS`) & **3 Signature Bypass** (`chili`, `drone`, `corgi`) serta konfigurasi nilai energi/porsi V4.1.
-- [ ] Perbarui `packages/client/index.ts` menambahkan kontrak opsional `hype?: { wave, energy, nextThreshold, levelThresholds, unlockedLevels, overflowBank, finaleLockSec, sniping, likeCount, likeTarget, lastFinisher?, crownCoup? }` dan `giftMode?: 'v4-hype' | 'v3-legacy'`.
-- [ ] Perbarui `games/warung-bakso/preset.ts` (tambahkan `giftMode?: 'v4-hype' | 'v3-legacy'`, default `'v4-hype'`) & `games/warung-bakso/play.ts`:
-  - [ ] Hubungkan `LIKE`, `FOLLOW`, `COMMENT (BAKSO)`, dan `GIFT` (koin asli TikFinity `e.data.coins` atau estimasi simulator) ke `hypeTank`.
-  - [ ] Jalankan efek instan **3 Signature Bypass** (`Cabai`, `Kacamata 360°`, `Corgi`) + tetap setor energi ke tangki.
-  - [ ] Petakan ledakan **Lv.1 → Lv.5** ke adegan 3D V3 yang sudah ada (Lv.1: `chili`/`lightning`/`coffee` turbo, Lv.2: `snow`/`nightparty`/`giantbakso`, Lv.3: `tornado`, Lv.4: `antigrav`+`corgi`+`drone`, Lv.5: `galaxy`+`moneygun`+FEVER `2×` 15 dtk).
-  - [ ] Tambahkan deteksi **Kudeta Takhta (`👑 TAKHTA BARU!`)** saat peringkat `#1` `scores` berubah, dan pastikan `scores` + `servedTotal` **TIDAK reset** saat `Wave +1` (hanya reset saat `Reset Sesi`).
-- [ ] Verifikasi seluruh tes `npm run test:warung` + `npm run test:core` lulus (tambahkan tes integrasi di `tests/hype-tank.test.ts`).
-- [ ] Commit & push Bagian 2 ke `origin/feat/warung-bakso-v41-poin-akumulasi`.
+- [x] Perbarui `games/warung-bakso/gifts.ts` (`V4_COIN_TIERS` & `V4_SIGNATURE_BYPASS`), `packages/client/index.ts`, `preset.ts`, `registry.ts`, & `play.ts`.
+- [x] Verifikasi seluruh tes `npm run test:warung` + `npm run test:core` lulus.
+- [x] Commit & push Bagian 2 (`01d31e7`) ke `origin/feat/warung-bakso-v41-poin-akumulasi`.
 
 ### 🔹 Bagian 3 — Rombak HUD 9:16 Warung Bakso V4.1 (`apps/renderer/hype-hud.ts`, `hud.ts`, `closing.ts`)
-- [ ] Buat modul baru `apps/renderer/hype-hud.ts` (ramping & modular):
-  - [ ] **Baris 1 (Tangki Eskalasi 5 Level)**: lencana `WAVE N`, target berikutnya (`Menuju Lv.3 · Donat Topan 540/700 ⚡`), pil **`+X⚡ Cadangan`** (saat `overflowBank > 0`), bar progres gradasi dengan efek kedip kuning-merah **Zona Sniping (85%–99% · `🔥 TINGGAL DIKIT LAGI!`)**, dan 5 indikator milestone `Lv.1..Lv.5`.
-  - [ ] **Baris 2 (Strip Kontribusi 1 Baris)**: `❤️ Like 18/50 (+25⚡) · ➕ Follow (+40⚡) · 🎁 Gift 1k = +15⚡`.
-  - [ ] Banner Spotlight khusus: **`⚡ @Nama PENENTU LEDAKAN [LEVEL]!`** & **`👑 TAKHTA BARU! @Nama`**.
-- [ ] Perbarui `apps/renderer/hud.ts`, `index.ts`, & `style.css`: saat `giftMode === 'v4-hype'`, tampilkan HUD 2 baris V4.1 (menggantikan papan 13 gift lama yang padat di langit atas!) sambil menjaga plang warung & wajah koki 100% bersih; tetap kompatibel dengan `v3-legacy` bila operator memilih mode klasik.
-- [ ] Perbarui `apps/renderer/closing.ts` agar Plakat Tutup (`SESSION_SUMMARY`) juga menampilkan **Total Wave** & **MVP Sultan Bakso #1**.
-- [ ] Tulis & luluskan `tests/warung-v41-hud.test.ts` + periksa `scripts/check-ui-symmetry.mjs`.
-- [ ] Commit & push Bagian 3 ke `origin/feat/warung-bakso-v41-poin-akumulasi`.
+- [x] Buat modul `apps/renderer/hype-hud.ts`, perbarui `hud.ts`, `closing.ts`, & `style.css`.
+- [x] Tulis & luluskan `tests/warung-v41-hud.test.ts`.
+- [x] Commit & push Bagian 3 (`278c908`) ke `origin/feat/warung-bakso-v41-poin-akumulasi`.
 
 ### 🔹 Bagian 4 — Pembaruan Dashboard Workspace Warung Bakso V4.1 (Zero-Scroll)
-- [ ] Perbarui `apps/dashboard/games/warung-bakso/workspace.tsx` (tetap 100% zero-scroll pada `1440×900` & `1366×768`):
-  - [ ] Tambahkan strip **Status Tangki V4.1** di workspace (`Wave`, `Energi / Target`, `Cadangan Overflow`, `Like X/Y`).
-  - [ ] Tambahkan tombol uji cepat **4 Tier Koin V4.1** (*Receh 1k*, *Lompat Lv 30k*, *Chain 199k*, *Sultan 500k*) & **3 Signature Bypass** (*🌶️ Cabai*, *🎥 Kacamata*, *🐶 Corgi*) + tombol `+50 Like` & `+Follow` untuk simulasi keroyokan penonton!
-  - [ ] Pertahankan kompatibilitas `GiftSequencePanel` & 1 kolom perintah (`#1..#13`, `/like`, `/follow`, `bakso`) serta opsi pemilih mode `V4.1 Akumulasi (Bawaan)` / `V3 Klasik 13 Gift` di tab **Aturan Live**.
-- [ ] Commit & push Bagian 4 ke `origin/feat/warung-bakso-v41-poin-akumulasi`.
+- [x] Perbarui `apps/dashboard/config.ts`, `settings.tsx` (sakelar `V4.1`/`V3`), & `apps/dashboard/games/warung-bakso/workspace.tsx` (tombol 4 Tier Koin + status live Tangki V4.1, zero-scroll `1440×900` & `1366×768`).
+- [x] Commit & push Bagian 4 (`2cd6c4d`) ke `origin/feat/warung-bakso-v41-poin-akumulasi`.
 
 ### 🔹 Bagian 5 — Validasi Penuh, Rekaman Video Demo V4.1 & Sign-Off
-- [ ] Jalankan seluruh gerbang validasi: `npm run check`, `npm run build`, `npm test` (100% lulus termasuk zero regresi `panjat-pinang` & `game-switcher`), `npm run e2e`, `node scripts/check-ui-symmetry.mjs`, dan audit zero-scroll `1440×900` & `1366×768`.
-- [ ] Rekam video demo 9:16 lengkap (**MP4 H.264**) membuktikan seluruh siklus V4.1:
-  1. Gotong royong `Like + Follow + BAKSO` mengisi Tangki Lv.1 → Lv.2.
-  2. Zona Sniping `85%–99%` + Gift receh merebut *Last-Hit* Lv.3 Topan Bakso.
-  3. Signature Bypass (`🌶️ Cabai`, `🐶 Corgi`, `🎥 Kacamata 360°`).
-  4. Sultan mengirim `Money Gun 500k (+7.500⚡)` → tembus **Lv.5 Grand Finale Galaxy + FEVER 2× (`FINALE_LOCK 6 dtk`)** + sisa masuk **`overflowBank`** → rollover **Wave 2** dengan *Chain Reaction* otomatis tanpa mereset takhta **👑 Sultan Bakso**!
-- [ ] Audit batas `< 1.000` baris seluruh berkas (`0` pelanggaran), perbarui `docs/STATUS.md`, commit & push final ke `origin/feat/warung-bakso-v41-poin-akumulasi`.
+- [x] Jalankan seluruh gerbang validasi penuh: `npm run check`, `npm run build`, `npm test` (262/262), `npm run e2e`, `node scripts/check-ui-symmetry.mjs`, dan audit zero-scroll `1440×900` & `1366×768`.
+- [x] Rekam & audit video demo 9:16 V4.1 (`warung_bakso_v41_demo.mp4` + `warung_v41_dashboard_1440.png`).
+- [x] Audit batas `< 1.000` baris (`0` pelanggaran), perbarui `docs/STATUS.md`, commit & push final ke `origin/feat/warung-bakso-v41-poin-akumulasi`.
 
 ---
 

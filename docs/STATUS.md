@@ -893,3 +893,24 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - Audit visual Playwright: klik sidebar Dashboard `Warung Bakso → Panjat Pinang 3D` lulus zero-scroll pada `1440×900` & `1366×768` (`0` error), dan video demo 9:16 `48,2 dtk` (`0` error) membuktikan auto-reload `/game` dari Warung Bakso ke Panjat Pinang 3D, Buka Tirai, hitung mundur 30 detik, hingga Tirai Merah-Putih menutup penuh dengan Plakat Penutup.
   - Audit batas `< 1.000` baris: **0 pelanggaran** (terbesar `apps/dashboard/index.tsx` `637` baris).
 - Satu langkah berikutnya: jalankan **1 perintah global** `npm start -- open` (atau `npm run start:tunnel`) untuk uji UAT manual pindah game & tirai tutup langsung di OBS/LIVE Studio, lalu putuskan waktu merge branch `feat/panjat-pinang-3d` ke `main`.
+
+
+## 27 Desember 2026 · Warung Bakso Nusantara V4.1 — Rombak Logika Gift Menjadi Poin Akumulasi Energi (`S16`)
+
+- Branch: `feat/warung-bakso-v41-poin-akumulasi` (dicabangkan dari `feat/panjat-pinang-3d`, fokus khusus **Game 1: Warung Bakso Nusantara**; `panjat-pinang` tidak disentuh).
+- Selesai (5 Bagian Bertahap):
+  - **Bagian 1 (`a8e000d`)**: `docs/SRS.md` (`S16`), `games/warung-bakso/hype-tank.ts` (235 baris), `packaging/stage.ts`, & `tests/hype-tank.test.ts` — mesin akumulasi energi V4.1 (`Like +25⚡` adaptif `50 → 1.000` + *Idle Decay* `-20%`/60 dtk, `Follow +40⚡`, `BAKSO +6⚡`, `Gift 1 koin = +15⚡`), tangga 5 level (`100/300/700/1.500/3.000⚡` + scaling Wave `+12%` maks `2×`), Zona Sniping `85%–99%`, `FINALE_LOCK 6 dtk`, *Zero Lost Coins* `overflowBank` (`160⚡/dtk`), dan Wave Rollover.
+  - **Bagian 2 (`01d31e7`)**: `games/warung-bakso/gifts.ts` (`V4_COIN_TIERS` 4 Tier + `V4_SIGNATURE_BYPASS` 3 bypass: `🌶️ Cabai`, `🎥 Kacamata`, `🐶 Corgi`), `preset.ts` (`giftMode: 'v4-hype' | 'v3-legacy'`, bawaan `'v4-hype'`), `play.ts` (619 baris), `registry.ts`, `packages/client/index.ts`, & `apps/renderer/hud.ts` (Kudeta Takhta `👑 TAKHTA BARU!`, kredit `⚡ PENENTU LEDAKAN`, dan `scores` permanen lintas Wave).
+  - **Bagian 3 (`278c908`)**: `apps/renderer/hype-hud.ts` (171 baris), `hud.ts`, `closing.ts`, `style.css`, & `tests/warung-v41-hud.test.ts` — HUD 9:16 2 baris ramping (*Tangki 5 Level + Wave + Cadangan Overflow + Zona Sniping* & *Strip Kontribusi*) menggantikan papan 13 gift padat pada mode V4.1, serta Plakat Tutup menyertakan Total Wave.
+  - **Bagian 4 (`2cd6c4d`)**: `apps/dashboard/config.ts`, `settings.tsx` (sakelar live `V4.1 Akumulasi Energi` / `V3 Klasik 13 Gift`), & `apps/dashboard/games/warung-bakso/workspace.tsx` (tombol cepat 4 Tier Koin + status live Wave/Energi/Overflow/Like, tetap zero-scroll).
+  - **Bagian 5**: Regresi penuh, audit batas `< 1.000` baris, audit zero-scroll `1440×900` & `1366×768`, serta video demo 9:16 V4.1 (`recordings/warung-bakso/v41-demo.mp4`, lokal saja).
+- Bukti verifikasi lokal Windows x64 Node 24 (`feat/warung-bakso-v41-poin-akumulasi`):
+  - `npm run check` (`tsc --noEmit`): **Lulus (`0` error)**
+  - `npm run build`: **Lulus**
+  - `npm test`: **262/262 lulus (`0` gagal, `3,23 dtk`)** — termasuk `tests/hype-tank.test.ts` (4/4), `tests/warung-v41-hud.test.ts` (1/1), serta zero regresi `panjat-pinang`, `game-switcher`, dan `packaging`
+  - `npm run e2e` (`browser.mjs`) & `node scripts/check-ui-symmetry.mjs`: **Lulus**
+  - Audit zero-scroll Dashboard Warung Bakso V4.1: **`1440×900`** (`900=900`, `0` error) & **`1366×768`** (`768=768`, `0` error)
+  - Audit batas `< 1.000` baris: **0 pelanggaran** (terbesar `apps/dashboard/index.tsx` `637` baris; `games/warung-bakso/play.ts` `619` baris).
+- Keterbatasan & satu langkah berikutnya:
+  - Keterbatasan: uji LIVE nyata dengan TikFinity Desktop (koin asli berbagai gift non-katalog V3) belum dilakukan pada siaran publik; fitur V4.1 ini khusus **Warung Bakso Nusantara** saja.
+  - Langkah berikutnya: uji lokal `npm start -- open` pada branch `feat/warung-bakso-v41-poin-akumulasi` untuk evaluasi langsung mekanik Tangki 5 Level + Wave Rollover, lalu tentukan apakah **Track 2 (Panjat Pinang 3D)** perlu penyesuaian serupa atau langsung review merge ke `main`.
