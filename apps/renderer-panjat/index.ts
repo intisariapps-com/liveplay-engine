@@ -181,7 +181,7 @@ function frame(now: number) {
   const lowQ = quality < 1
 
   cameraRig.step(adv || 0.016, heightM, runState, giftKey, lowQ)
-  arena.step(time, adv, runState === 'WIN_SUMMIT', giftKey === 'topi' || st?.phase.id === 'chaos')
+  arena.step(time, adv, runState === 'WIN_SUMMIT', giftKey === 'topi' || st?.phase.id === 'chaos', runState === 'FAIL_SPLASH')
   pole.step(time, adv, runState === 'WIN_SUMMIT' ? st?.lastOutcome?.prize : undefined)
   comedy.step(time, adv || 0.016)
   climber.setComedyTint(comedy.currentTint())

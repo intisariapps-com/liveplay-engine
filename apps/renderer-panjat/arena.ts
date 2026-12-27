@@ -13,11 +13,22 @@ const LIGHT_PRESET: Record<PanjatTimeOfDay, {sunHex: number; sunInt: number; hem
   night: {sunHex: 0xc7d2fe, sunInt: 1.45, hemiSky: 0x818cf8, hemiGround: 0x334155, hemiInt: 1.75}
 }
 
+type ChibiSpectator = {
+  root: T.Group
+  baseX: number
+  baseZ: number
+  armL: T.Group
+  armR: T.Group
+  head: T.Group
+  seed: number
+}
+
 /**
- * Arena Desa 17-an Prosedural Low-Poly (Fase 4 · v0.5.0-beta):
- * - Kolam lumpur + 2 cincin riak animasi BYUR!
- * - Gapura bambu merah-putih + umbul-umbul/bendera berkibar
- * - 6 penonton desa InstancedMesh bersorak + bintang malam
+ * Arena Desa 17-an Prosedural Low-Poly Hidup & Gemas (Fase C · v1.1.0):
+ * - Kolam lumpur + 2 cincin riak BYUR! + 5 gelembung lumpur meletup
+ * - Gapura bambu merah-putih + bendera berkibar + 4 lampion hangat saat senja/malam
+ * - 6 Penonton Chibi Desa berkarakter (mata, pipi merona, tangan melambai & bendera mini)
+ * - 4 Awan low-poly siang + 42 Bintang malam
  */
 export function createPanjatArena(
   scene: T.Scene,
@@ -50,6 +61,18 @@ export function createPanjatArena(
   )
   mudPool.position.y = 0.01
   group.add(mudPool)
+
+  // 5 Gelembung lumpur meletup-letup lucu di kolam lumpur
+  const bubbleGeo = new T.SphereGeometry(0.18, 8, 6)
+  const bubbleMat = new T.MeshStandardMaterial({color: 0x7c4a26, roughness: 0.2, metalness: 0.12})
+  const mudBubbles: {mesh: T.Mesh; phase: number; speed: number}[] = [
+    [-1.7, 1.3], [-1.2, -1.6], [1.4, -1.4], [0.8, 2.2], [-2.2, -0.3]
+  ].map(([bx, bz], i) => {
+    const m = new T.Mesh(bubbleGeo, bubbleMat)
+    m.position.set(bx, 0.07, bz)
+    group.add(m)
+    return {mesh: m, phase: i * 1.3, speed: 0.9 + (i % 3) * 0.25}
+  })
 
   // 2 cincin riak lumpur saat FAIL_SPLASH
   const rippleGeo = new T.RingGeometry(0.45, 0.65, 24)
@@ -84,7 +107,24 @@ export function createPanjatArena(
   archStripe.position.set(0, 5.55, -4.8)
   group.add(archTop, archStripe)
 
-  // Bendera merah-putih berkibar di kanan & kiri
+  // 4 Lampion 17-an gantung di gapura (menyala hangat saat senja & malam)
+  const lanternMat = new T.MeshStandardMaterial({
+    color: 0xef4444,
+    emissive: 0xf59e0b,
+    emissiveIntensity: 0.15,
+    roughness: 0.4
+  })
+  const lanternGeo = new T.SphereGeometry(0.24, 10, 8)
+  const lanterns: T.Mesh[] = []
+  for (const lx of [-3.4, -1.2, 1.2, 3.4]) {
+    const lt = new T.Mesh(lanternGeo, lanternMat)
+    lt.scale.set(1, 1.2, 1)
+    lt.position.set(lx, 4.95, -4.55)
+    lanterns.push(lt)
+    group.add(lt)
+  }
+
+  // Bendera merah-putih berkibar
   const flagMeshes: T.Mesh[] = []
   for (let i = 0; i < 6; i++) {
     const x = -4.0 + i * 1.6
@@ -92,35 +132,111 @@ export function createPanjatArena(
       new T.PlaneGeometry(0.65, 0.42),
       new T.MeshBasicMaterial({color: i % 2 === 0 ? 0xef4444 : 0xffffff, side: T.DoubleSide})
     )
-    f.position.set(x, 5.1, -4.6)
+    f.position.set(x, 5.2, -4.6)
     flagMeshes.push(f)
     group.add(f)
   }
 
-  // 6 Penonton desa InstancedMesh (hemat draw call, bersorak)
-  const crowdGeo = new T.CylinderGeometry(0.28, 0.34, 1.35, 8)
-  const crowdMat = new T.MeshLambertMaterial({color: 0xffffff})
-  const crowd = new T.InstancedMesh(crowdGeo, crowdMat, 6)
-  crowd.name = 'panjat-crowd'
+  // 6 Penonton Chibi Desa Berkarakter (kepala bulat, mata, pipi merona, tangan + bendera/pom-pom!)
+  const crowdGroup = new T.Group()
+  crowdGroup.name = 'panjat-crowd'
   const crowdPalette = [0xef4444, 0x3b82f6, 0xf59e0b, 0x10b981, 0xa855f7, 0xec4899]
-  const tmpColor = new T.Color()
   const crowdBase: [number, number][] = [
     [-4.3, 1.4], [-3.8, -1.6], [-2.5, -3.2],
     [2.5, -3.2], [3.8, -1.6], [4.3, 1.4]
   ]
-  const dummy = new T.Object3D()
-  crowdBase.forEach(([x, z], i) => {
-    tmpColor.setHex(crowdPalette[i % crowdPalette.length])
-    crowd.setColorAt(i, tmpColor)
-    dummy.position.set(x, 0.68, z)
-    dummy.updateMatrix()
-    crowd.setMatrixAt(i, dummy.matrix)
+  const skinMat = new T.MeshLambertMaterial({color: 0xffd2a6})
+  const eyeMat = new T.MeshBasicMaterial({color: 0x111827})
+  const blushMat = new T.MeshBasicMaterial({color: 0xfb7185})
+  const stickMat = new T.MeshBasicMaterial({color: 0xfef3c7})
+  const flagSmallRed = new T.MeshBasicMaterial({color: 0xef4444, side: T.DoubleSide})
+  const pomMat = new T.MeshBasicMaterial({color: 0xfacc15})
+
+  const bodyGeo = new T.SphereGeometry(0.32, 10, 8)
+  const headGeo = new T.SphereGeometry(0.32, 12, 10)
+  const armGeo = new T.CylinderGeometry(0.065, 0.06, 0.34, 6)
+  const eyeGeo = new T.SphereGeometry(0.048, 6, 6)
+  const blushGeo = new T.SphereGeometry(0.045, 6, 6)
+
+  const spectators: ChibiSpectator[] = crowdBase.map(([x, z], i) => {
+    const sp = new T.Group()
+    const shirt = new T.Mesh(bodyGeo, new T.MeshLambertMaterial({color: crowdPalette[i % crowdPalette.length]}))
+    shirt.scale.set(1, 1.2, 0.9)
+    shirt.position.y = 0.42
+
+    const head = new T.Group()
+    head.position.y = 0.96
+    const hMesh = new T.Mesh(headGeo, skinMat)
+    const eL = new T.Mesh(eyeGeo, eyeMat)
+    eL.position.set(-0.11, 0.03, 0.28)
+    const eR = new T.Mesh(eyeGeo, eyeMat)
+    eR.position.set(0.11, 0.03, 0.28)
+    const bL = new T.Mesh(blushGeo, blushMat)
+    bL.position.set(-0.19, -0.05, 0.24)
+    const bR = new T.Mesh(blushGeo, blushMat)
+    bR.position.set(0.19, -0.05, 0.24)
+    head.add(hMesh, eL, eR, bL, bR)
+
+    const armL = new T.Group()
+    armL.position.set(-0.30, 0.60, 0)
+    const aL = new T.Mesh(armGeo, skinMat)
+    aL.position.y = 0.14
+    armL.add(aL)
+
+    const armR = new T.Group()
+    armR.position.set(0.30, 0.60, 0)
+    const aR = new T.Mesh(armGeo, skinMat)
+    aR.position.y = 0.14
+    armR.add(aR)
+    // Bergantian pegang bendera mini merah-putih atau pom-pom kuning!
+    if (i % 2 === 0) {
+      const pole = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 0.55, 5), stickMat)
+      pole.position.set(0, 0.44, 0)
+      const fl = new T.Mesh(new T.PlaneGeometry(0.32, 0.20), flagSmallRed)
+      fl.position.set(0.16, 0.60, 0)
+      armR.add(pole, fl)
+    } else {
+      const pom = new T.Mesh(new T.DodecahedronGeometry(0.15, 0), pomMat)
+      pom.position.set(0, 0.34, 0)
+      armR.add(pom)
+    }
+
+    sp.add(shirt, head, armL, armR)
+    sp.position.set(x, 0, z)
+    sp.rotation.y = Math.atan2(-x, -z)
+    crowdGroup.add(sp)
+    return {root: sp, baseX: x, baseZ: z, armL, armR, head, seed: i * 1.15}
   })
-  if (crowd.instanceColor) crowd.instanceColor.needsUpdate = true
-  crowd.instanceMatrix.needsUpdate = true
-  group.add(crowd)
+  group.add(crowdGroup)
+
+  // 4 Awan Low-Poly Siang/Senja
+  const cloudGroup = new T.Group()
+  cloudGroup.name = 'panjat-clouds'
+  const cloudMat = new T.MeshLambertMaterial({color: 0xffffff})
+  const cloudPuffGeo = new T.SphereGeometry(0.95, 10, 8)
+  const clouds: {g: T.Group; baseX: number; speed: number}[] = [
+    [-7.5, 14.5, -11, 0.35],
+    [6.5, 17.5, -12, 0.28],
+    [-4.5, 20.5, -13, 0.22],
+    [8.0, 11.5, -10, 0.32]
+  ].map(([cx, cy, cz, speed]) => {
+    const cg = new T.Group()
+    const p1 = new T.Mesh(cloudPuffGeo, cloudMat)
+    const p2 = new T.Mesh(cloudPuffGeo, cloudMat)
+    p2.scale.setScalar(0.75)
+    p2.position.set(-0.85, -0.15, 0)
+    const p3 = new T.Mesh(cloudPuffGeo, cloudMat)
+    p3.scale.setScalar(0.72)
+    p3.position.set(0.85, -0.18, 0)
+    cg.add(p1, p2, p3)
+    cg.position.set(cx, cy, cz)
+    cloudGroup.add(cg)
+    return {g: cg, baseX: cx, speed}
+  })
+  group.add(cloudGroup)
 
   // Bintang malam (tampil saat timeOfDay === 'night')
+  const dummy = new T.Object3D()
   const stars = new T.InstancedMesh(
     new T.OctahedronGeometry(0.12, 0),
     new T.MeshBasicMaterial({color: 0xfef9c3}),
@@ -154,6 +270,8 @@ export function createPanjatArena(
     hemi.groundColor.setHex(p.hemiGround)
     hemi.intensity = p.hemiInt
     stars.visible = tod === 'night'
+    cloudGroup.visible = tod !== 'night'
+    lanternMat.emissiveIntensity = tod === 'night' ? 1.15 : tod === 'sunset' ? 0.65 : 0.12
     if (stage?.style) stage.style.background = SKY_GRADIENT[tod]
   }
 
@@ -161,23 +279,47 @@ export function createPanjatArena(
     splashClock = 0
   }
 
-  function step(time: number, dt: number, cheering: boolean, windy: boolean) {
+  function step(time: number, dt: number, cheering: boolean, windy: boolean, laughing = false) {
     const waveSpeed = windy ? 14 : 4.2
     const waveAmp = windy ? 0.65 : 0.22
     flagMeshes.forEach((f, i) => {
       f.rotation.y = Math.sin(time * waveSpeed + i * 0.7) * waveAmp
     })
-
-    const hopAmp = cheering ? 0.34 : 0.08
-    const hopFreq = cheering ? 9.5 : 3.2
-    crowdBase.forEach(([x, z], i) => {
-      dummy.position.set(x, 0.68 + Math.abs(Math.sin(time * hopFreq + i * 1.1)) * hopAmp, z)
-      dummy.rotation.set(0, Math.atan2(-x, -z), 0)
-      dummy.scale.setScalar(1)
-      dummy.updateMatrix()
-      crowd.setMatrixAt(i, dummy.matrix)
+    lanterns.forEach((lt, i) => {
+      lt.rotation.z = Math.sin(time * (windy ? 7 : 2.2) + i) * (windy ? 0.25 : 0.08)
     })
-    crowd.instanceMatrix.needsUpdate = true
+
+    // Awan melayang lembut
+    if (cloudGroup.visible) {
+      for (const c of clouds) {
+        c.g.position.x = c.baseX + Math.sin(time * c.speed) * 1.8
+      }
+    }
+
+    // Gelembung lumpur membesar lalu meletup
+    for (const b of mudBubbles) {
+      const cyc = (time * b.speed + b.phase) % 2.4
+      if (cyc < 1.5) {
+        const s = Math.sin((cyc / 1.5) * Math.PI) * 1.1
+        b.mesh.visible = s > 0.05
+        b.mesh.scale.set(s, s * 0.72, s)
+      } else {
+        b.mesh.visible = false
+      }
+    }
+
+    // 6 Penonton Chibi bereaksi hidup (sorak / ketawa goyang saat nyebur / melambai)
+    const hopAmp = cheering ? 0.42 : laughing ? 0.18 : 0.10
+    const hopFreq = cheering ? 10.5 : laughing ? 13 : 3.8
+    for (const sp of spectators) {
+      const hop = Math.abs(Math.sin(time * hopFreq + sp.seed)) * hopAmp
+      sp.root.position.y = hop
+      sp.root.rotation.z = laughing ? Math.sin(time * 13 + sp.seed) * 0.22 : Math.sin(time * 3 + sp.seed) * 0.06
+      sp.head.rotation.x = laughing ? -0.25 + Math.sin(time * 16 + sp.seed) * 0.16 : Math.sin(time * 4 + sp.seed) * 0.08
+      const wave = Math.sin(time * (cheering ? 14 : 6) + sp.seed)
+      sp.armL.rotation.z = 0.4 + wave * (cheering ? 0.65 : 0.3)
+      sp.armR.rotation.z = -0.4 - wave * (cheering ? 0.65 : 0.35)
+    }
 
     if (splashClock >= 0) {
       splashClock += dt
@@ -210,7 +352,6 @@ export function createPanjatArena(
     })
     for (const g of geos) g.dispose()
     for (const m of mats) m.dispose()
-    crowd.dispose()
     stars.dispose()
   }
 
