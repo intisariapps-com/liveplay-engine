@@ -1,7 +1,7 @@
 # Plan Detail Implementasi (`S21`): Setup Azure AI Speech TTS Multi-Provider, Keamanan API Key & Pemilih Multi-Slot Suara Per-Game
 
 > **Status:** Rencana siap eksekusi (belum ada perubahan kode runtime).
-> **Branch kerja implementasi (wajib dari `origin/main` terbaru):** `feat/azure-tts-multi-provider`
+> **Branch kerja implementasi (wajib dari `origin/main` terbaru):** `feat/azure-tts-multi-provider` (**WAJIB DIPERTAHANKAN / JANGAN DIHAPUS** baik lokal maupun remote selama sesi `S21` hingga pemilik selesai UAT dan memberi izin eksplisit).
 > **Prioritas:** **Fokus utama saat ini.** (Pengembangan *Database Komentar & Setup `Heboh-Sultan` V5* pada [blueprint V5](warung-bakso-psikologi-interaksi-dan-database-komentar.md) dijadwalkan sebagai **milestone berikutnya** setelah `S21` selesai dan terverifikasi).
 
 ---
@@ -194,7 +194,7 @@ Seluruh berkas jauh di bawah batas mutlak **1.000 baris**.
   - Baris kontrol atas: Dropdown **Engine TTS** (`Azure AI Speech` / `Neural Edge` / `Browser`), Dropdown **Profil Cepat**, Switch Mode **`Manual` vs `Acak Otomatis Tiap LIVE`**, tombol **`🎲 Acak Sekarang`**, dan tombol **`🔊 Tes Duet`** (aktif bila `ttsRoles.length >= 2`).
 - [ ] Pasang pada Tab Suasana di `warung-bakso/workspace.tsx` & `panjat-pinang/workspace.tsx`, pastikan **zero-scroll** pada `1440×900` dan `1366×768` tetap terjaga (detail API Key ada di Modal).
 
-### Fase 6 — Verifikasi Menyeluruh, Audit Keamanan & Integrasi `main`
+### Fase 6 — Verifikasi Menyeluruh, Audit Keamanan & Penyimpanan Branch `S21` (Tanpa Hapus Branch)
 - [ ] Jalankan penuh di lokal:
   - `pnpm check` (`tsc --noEmit`)
   - `pnpm build`
@@ -204,5 +204,6 @@ Seluruh berkas jauh di bawah batas mutlak **1.000 baris**.
   - Audit zero-scroll Playwright Dashboard (`1440×900` & `1366×768`) untuk tampilan **2 kolom pemilih suara** + buka/tutup **Modal Setup API Key Azure**.
   - Audit batas `< 1.000` baris & audit keamanan (`git status` memastikan tidak ada file `settings.secrets.*` atau `cache/` yang terlacak).
 - [ ] Perbarui `docs/SRS.md` (ubah status `S21` dari *Rancangan* → *Aktif*) dan `docs/STATUS.md` dengan bukti pengujian lengkap.
-- [ ] Gabungkan *fast-forward* ke `main`, push ke `origin/main`, verifikasi SHA, dan bersihkan branch sementara `feat/azure-tts-multi-provider`.
-- [ ] **UAT Pemilik di PC Windows:** masukkan API Key Azure asli Anda (`southeastasia`, F0) langsung di Modal Dashboard, klik **Tes Koneksi & Muat Suara**, coba **2 kolom Manual** & **`🎲 Acak`**, lalu dengarkan **`🔊 Tes Duet`**!
+- [ ] Push seluruh commit ke `origin/feat/azure-tts-multi-provider` dan verifikasi `git rev-parse HEAD` == `git ls-remote origin refs/heads/feat/azure-tts-multi-provider`.
+- [ ] **JANGAN hapus branch `feat/azure-tts-multi-provider`** (baik lokal maupun di `origin`) selama sesi `S21`! Pertahankan branch tersebut agar pemilik dapat menguji/UAT langsung di PC Windows; merge ke `main` dan/atau penghapusan branch hanya dilakukan setelah pemilik memberi persetujuan eksplisit.
+- [ ] **UAT Pemilik di PC Windows:** checkout `feat/azure-tts-multi-provider`, masukkan API Key Azure asli Anda (`southeastasia`, F0) langsung di Modal Dashboard, klik **Tes Koneksi & Muat Suara**, coba **2 kolom Manual** & **`🎲 Acak`**, lalu dengarkan **`🔊 Tes Duet`**!
