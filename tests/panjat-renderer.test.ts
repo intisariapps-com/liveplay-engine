@@ -83,9 +83,37 @@ test('v0.5.0-beta climber: mendukung 4 runState (CLIMBING, FAIL_SPLASH, WIN_SUMM
   // HANDOVER: pemanjat baru berjalan masuk
   actor.step(3.0, 0.1, 1.5, 'HANDOVER', 1.0, false, profile)
   assert.ok(actor.root.position.x < 0)
+  assert.equal(actor.expression(), 'excited')
+
+  actor.step(3.2, 0.05, 5.0, 'CLIMBING', 0, true, profile)
+  assert.equal(actor.expression(), 'panic')
+  actor.step(3.5, 0.05, 0, 'FAIL_SPLASH', 2.0, false, profile)
+  assert.equal(actor.expression(), 'dizzy')
+  actor.step(3.8, 0.05, 15, 'WIN_SUMMIT', 3.0, false, profile)
+  assert.equal(actor.expression(), 'happy')
+  assert.ok(actor.body.scale.y > 0.5 && actor.body.scale.x > 0.5)
+  actor.setComedyTint('spicy')
+  actor.step(4.0, 0.05, 4.0, 'CLIMBING', 0, false, profile)
+  actor.setComedyTint('none')
 
   actor.dispose()
   assert.equal(scene.children.length, 0)
+})
+
+test('v1.1.0 Fase A spring.ts menjaga volume Squash & Stretch dan meredam overshoot pegas', async () => {
+  const {applySquashStretch, createSpring, secondaryWave} = await import('../apps/renderer-panjat/spring.ts')
+  const sp = createSpring(1, 170, 10)
+  sp.impulse(5)
+  let peak = 1
+  for (let i = 0; i < 40; i++) peak = Math.max(peak, sp.step(0.03))
+  assert.ok(peak > 1.15, 'spring impulse harus menghasilkan overshoot > 1.15')
+  for (let i = 0; i < 120; i++) sp.step(0.03)
+  assert.ok(Math.abs(sp.value() - 1) < 0.02, 'spring harus meredam kembali ke target 1.0')
+
+  const g = new T.Group()
+  const sc = applySquashStretch(g, 1.44)
+  assert.ok(Math.abs(sc.x * sc.y * sc.z - 1) < 0.001, 'squash-stretch wajib volume-preserving (x*y*z === 1)')
+  assert.equal(typeof secondaryWave(1, 5, 0.2), 'number')
 })
 
 test('v0.5.0-beta camera: mengikuti ketinggian 0-15m & auto-cut (WIN_SUMMIT, FAIL_SPLASH, kacamata, corgi, galaxy)', () => {
