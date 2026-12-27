@@ -101,45 +101,35 @@ flowchart TD
 ## 4. Rencana Pengerjaan Bertahap & Checklist Detail (5 Fase)
 
 ### Fase 1 — Pembaruan SRS Audio & TTS Panjat Pinang (Auto-SRS + Auto-Commit)
-- [ ] Perbarui `docs/SRS-PANJAT-PINANG.md` menambahkan spesifikasi **Sistem Audio Multi-Bus Panjat Pinang (`v3.1.0`)**:
-  - [ ] Katalog 16 SFX berlapis + 5 kanal cooldown independen + Master `DynamicsCompressorNode`.
-  - [ ] Suasana cuaca/latar (`auto`/`calm`/`storm`/`off`, volume `0–100%`, re-use `/angin.mp3` & `/hujan.mp3`, `#enable-sound`).
-  - [ ] Dual-Engine TTS Komentator 17-an (`neural-edge` Ardi/Gadis + `browser`), Priority Queue `P1/P2/P3`, cooldown anti-spam, `ownerDisplayId` anti-comb-filtering, dan Real-Time Audio Ducking (`35%` ambience / `45%` SFX).
-- [ ] Commit & push otomatis perubahan `docs/SRS-PANJAT-PINANG.md` di branch `antigravity` sebelum menyentuh kode aplikasi.
+- [x] Perbarui `docs/SRS-PANJAT-PINANG.md` menambahkan spesifikasi **Sistem Audio Multi-Bus Panjat Pinang (`v3.1.0`)**:
+  - [x] Katalog 17 SFX berlapis + 5 kanal cooldown independen + Master `DynamicsCompressorNode`.
+  - [x] Suasana cuaca/latar (`auto`/`calm`/`storm`/`off`, volume `0–100%`, re-use `/angin.mp3` & `/hujan.mp3`, `#enable-sound`).
+  - [x] Dual-Engine TTS Komentator 17-an (`neural-edge` Ardi/Gadis + `browser`), Priority Queue `P1/P2/P3`, cooldown anti-spam, `ownerDisplayId` anti-comb-filtering, dan Real-Time Audio Ducking (`35%` ambience / `45%` SFX).
+- [x] Commit & push otomatis perubahan `docs/SRS-PANJAT-PINANG.md` (`48110e2`) di branch `antigravity`.
 
 ### Fase 2 — TDD Pre-Flight (Test-First untuk Phrases, SFX Multi-Kanal, Ambience & Server/Client TTS)
-- [ ] Tulis unit test gagal terlebih dahulu (TDD Red → Green) di `tests/panjat-audio-tts.test.ts`:
-  - [ ] **Phrases & Normalisasi (`games/panjat-pinang/phrases.ts`)**: verifikasi variasi kalimat MC & Warga (jatuh nyebur, juara puncak, cliffhanger, kudeta Sultan, ledakan level, ajakan sepi), sanitasi username panjang/simbol, dan pelunakan huruf kapital (`NAIK`/`LICIN`/`PINANG`/`VIP`).
-  - [ ] **SFX Multi-Kanal & Ducking (`apps/renderer-panjat/sfx.ts` + `sfx-synth.ts`)**: verifikasi seluruh 16 jenis SFX (`fall_whistle`, `splash`, `duck_squeak`, `crowd_laugh`, `crowd_cheer`, `fireworks`, `win`, `wind_gust`, `thunder`, `spicy_sizzle`, `ice_freeze`, `cliff_heartbeat`, `crown_coup`, `corgi_bonk`, `chalk`, `climb`), per-channel cooldown (kanal berbeda tidak saling memblokir!), ducking `45%`, `previewMuted`, master compressor, dan `dispose()` bersih.
-  - [ ] **Ambience Cuaca (`apps/renderer-panjat/ambience.ts`)**: verifikasi mapping cuaca/fase (`storm`/`topi` → `/angin.mp3`, `chaos`/`hujan` → `/hujan.mp3`), mode `off`/volume `0` benar-benar hening, ducking `35%`, dan `previewMuted`.
-  - [ ] **Server TTS Panjat Pinang (`apps/server/tts-panjat.ts`)**: verifikasi prioritas `P1` (`FAIL_SPLASH`, `WIN_SUMMIT`, `crownCoup`) > `P2` (`cliffhanger`, `activeGift`) > `P3` (`idle`), cooldown anti-spam, cache LRU, `fail-soft` saat provider error, serta `POST /api/live` (`tts`, `ttsEngine`, `sfxVolume`, `ambienceMode`, `ambienceVolume`) tanpa reset sesi.
-  - [ ] **Client TTS Panjat Pinang (`apps/renderer-panjat/tts.ts`)**: verifikasi pemutaran `ttsClip` MP3 + `ownerDisplayId` anti-comb-filtering, fallback browser `speechSynthesis`, batas antrean `<= 2`, `onSpeakingChange` memicu ducking, dan `dispose()` bersih.
+- [x] Tulis unit test gagal terlebih dahulu (TDD Red → Green) di `tests/panjat-audio-tts.test.ts`:
+  - [x] **Phrases & Normalisasi (`games/panjat-pinang/phrases.ts`)**: variasi kalimat MC & Warga, sanitasi username, pelunakan huruf kapital.
+  - [x] **SFX Multi-Kanal & Ducking (`apps/renderer-panjat/sfx.ts` + `sfx-synth.ts`)**: 17 jenis SFX, per-channel cooldown, ducking `45%`, `previewMuted`, master compressor, dan `dispose()`.
+  - [x] **Ambience Cuaca (`apps/renderer-panjat/ambience.ts`)**: `/angin.mp3` & `/hujan.mp3`, mode `off`/volume `0`, ducking `35%`, `previewMuted`.
+  - [x] **Server TTS Panjat Pinang (`apps/server/tts-panjat.ts`)**: prioritas `P1`/`P2`/`P3`, cooldown anti-spam, cache LRU, fail-soft, serta `POST /api/live`.
+  - [x] **Client TTS Panjat Pinang (`apps/renderer-panjat/tts.ts`)**: `ttsClip` MP3 + `ownerDisplayId`, fallback browser `speechSynthesis`, batas antrean `<= 2`, `onSpeakingChange` ducking, dan `dispose()`.
 
 ### Fase 3 — Implementasi SFX Komedi/Cuaca/Sorak & Ambience (`sfx-synth.ts`, `sfx.ts`, `ambience.ts`)
-- [ ] Buat `apps/renderer-panjat/sfx-synth.ts`:
-  - [ ] Shared pre-allocated White & Pink Noise `AudioBuffer` (sekali alokasi).
-  - [ ] Sintesis realistis: **Jatuh + BYUR! Lumpur + gelembung**, **Bebek Karet *SQUEAK!***, **Ketawa Penonton Kocak (`crowd_laugh`)**, **Sorak & Tepuk Tangan Meriah 17-an (`crowd_cheer`)**, **Angin Topan (`wind_gust`)**, **Petir & Guntur (`thunder`)**, **Kembang Api (*whistle + DUAR + crackle*)**, **Cabai Sizzle (`spicy_sizzle`)**, **Es Beku (`ice_freeze`)**, **Detak Jantung Cliffhanger (`cliff_heartbeat`)**, dan **Fanfare Kudeta Takhta (`crown_coup`)**.
-- [ ] Perbarui `apps/renderer-panjat/sfx.ts`:
-  - [ ] Master `GainNode` + `DynamicsCompressorNode` (Limiter anti-clipping).
-  - [ ] Per-channel cooldown (`movement`, `comedy`, `weather`, `crowd`, `fanfare`), `setVolume(0..100)`, `setDucking(active)`, dan dukungan opsional custom audio override.
-- [ ] Buat `apps/renderer-panjat/ambience.ts`:
-  - [ ] Re-use `/angin.mp3` & `/hujan.mp3`, crossfade volume halus mengikuti fase & cuaca (`topi`/`chaos` → badai angin/hujan), ducking `35%`, dan tombol `#enable-sound` bila autoplay browser diblokir.
-- [ ] Jalankan `npm run check && npm run test:panjat`, lalu commit & push Fase 3.
+- [x] Buat `apps/renderer-panjat/sfx-synth.ts` (shared pre-allocated White/Pink Noise Buffer + 17 resep SFX berlapis).
+- [x] Perbarui `apps/renderer-panjat/sfx.ts` (Master `GainNode` + `DynamicsCompressorNode`, 5 kanal cooldown independen, `setVolume`, `setDucking`).
+- [x] Buat `apps/renderer-panjat/ambience.ts` (re-use `/angin.mp3` & `/hujan.mp3`, ducking `35%`, `#enable-sound`).
+- [x] Jalankan `npm run check && npm run test:panjat`, lalu commit & push Fase 3 (`0bf808c`).
 
 ### Fase 4 — Implementasi Dual-Engine TTS Komentator 17-an, Wiring Renderer & Tab Audio Dasbor
-- [ ] Buat `games/panjat-pinang/phrases.ts` & `apps/server/tts-panjat.ts` (daftarkan keduanya di `packaging/stage.ts`).
-- [ ] Perbarui `games/panjat-pinang/preset.ts`, `play.ts`, `games/registry.ts`, `packages/client/panjat-pinang.ts`, dan `apps/server/index.ts`:
-  - [ ] Tambah aturan live audio/TTS Panjat Pinang (`tts: boolean`, `ttsEngine: 'neural-edge' | 'browser'`, `sfxVolume: number`, `ambienceMode: 'auto' | 'calm' | 'storm' | 'off'`, `ambienceVolume: number`) yang tersimpan per-`panjat-pinang` di SQLite dan dapat diubah live tanpa reset.
-  - [ ] Routing `serverTts` di `apps/server/index.ts` otomatis memilih inspektor `warung-bakso` atau `panjat-pinang` sesuai `snapshot.gameId` (zero regresi Warung Bakso!).
-  - [ ] Perbarui `subscribePanjat` di `packages/client/panjat-pinang.ts` agar menerima `ttsClip` pada `seq` sama (mengikuti pola `acceptSnapshot`).
-- [ ] Buat `apps/renderer-panjat/tts.ts` & hubungkan seluruh bus audio (SFX + Ambience + TTS + Real-Time Ducking + Subtitle opsional + tombol `#enable-sound`) di `apps/renderer-panjat/index.ts` & `style.css`:
-  - [ ] Rangkaian event lengkap: `FAIL_SPLASH` → `fall_whistle` → `splash` + `duck_squeak` → `crowd_laugh` + komentar MC; `WIN_SUMMIT` → `win` + `fireworks` + `crowd_cheer` + komentar MC; `topi` / Lv.2 → `wind_gust` + swell `/angin.mp3`; `petir` → `thunder`; `cabai` → `spicy_sizzle`; `eskrim` → `ice_freeze`; `cliffhanger` → `cliff_heartbeat`; `crownCoup` → `crown_coup` + komentar MC!
-- [ ] Perbarui Tab **Suasana** di `apps/dashboard/games/panjat-pinang/workspace.tsx` (tetap 100% zero-scroll `1440×900` & `1366×768`):
-  - [ ] Tambah kontrol live: toggle **Suara Komentator TTS** (`Aktif`/`Mati`), pilih mesin **Neural Edge (Ardi/Gadis) / Browser**, **Volume SFX (`0–100%`)**, **Mode Suasana Cuaca (`Auto`/`Tenang`/`Badai`/`Mati`)**, **Volume Suasana (`0–100%`)**, serta tombol **Tes Bunyi** (*Jatuh+Ketawa*, *Sorak Juara*, *Angin Topan*, *Petir*)!
-- [ ] Jalankan `npm run check && npm run build && npm run test:panjat && npm run test:core`, lalu commit & push Fase 4.
+- [x] Buat `games/panjat-pinang/phrases.ts` & `apps/server/tts-panjat.ts` (terdaftar di `packaging/stage.ts`).
+- [x] Perbarui `games/panjat-pinang/preset.ts`, `play.ts`, `games/registry.ts`, `packages/client/panjat-pinang.ts`, dan `apps/server/index.ts`.
+- [x] Buat `apps/renderer-panjat/tts.ts` & hubungkan seluruh bus audio (SFX + Ambience + TTS + Ducking + Subtitle + `#enable-sound`) di `apps/renderer-panjat/index.ts` & `style.css`.
+- [x] Perbarui Tab **Suasana** di `apps/dashboard/games/panjat-pinang/workspace.tsx` (kontrol live TTS/SFX/Ambience + 6 tombol Tes Bunyi, tetap zero-scroll).
+- [x] Jalankan `npm run check && npm run build && npm run test:panjat && npm run test:core`, lalu commit & push Fase 4 (`82fb1c2`).
 
 ### Fase 5 — Validasi Penuh, Audit Zero-Scroll, Uji Audio & Video Demo 9:16 + Sign-Off
-- [ ] Jalankan regresi penuh: `npm run check`, `npm run build`, `npm test` (100% lulus lintas `warung-bakso` + `panjat-pinang` + `core` + `packaging`), `npm run e2e`, `node scripts/check-ui-symmetry.mjs`.
-- [ ] Audit zero-scroll Dasbor Panjat Pinang (Tab Utama & Tab Suasana/Audio) pada `1440×900` & `1366×768` (`0` overflow, `0` console error).
-- [ ] Jalankan uji browser Playwright nyata pada `/game/panjat-pinang` dengan audio aktif untuk memverifikasi zero `AudioContext` error, zero `pageerror`, seluruh 16 SFX + Ambience + TTS + Subtitle + Ducking terpicu bersih, dan simpan tangkapan/demo evaluasi.
-- [ ] Audit batas `< 1.000` baris pada seluruh berkas tersentuh (`0` pelanggaran), perbarui `docs/STATUS.md`, centang checklist plan ini, commit & push final ke `origin/antigravity`, lalu verifikasi `HEAD === origin/antigravity`.
+- [x] Jalankan regresi penuh: `npm run check`, `npm run build`, `npm test` (279/279 lulus), `npm run e2e`, `node scripts/check-ui-symmetry.mjs`.
+- [x] Audit zero-scroll Dasbor Panjat Pinang (Tab Utama & Tab Suasana/Audio) pada `1440×900` & `1366×768` (`0` overflow, `0` console error).
+- [x] Jalankan uji browser Playwright nyata pada `/game/panjat-pinang` dengan audio aktif (`0` error, dual-role MC + Warga + subtitle `.pp-tts-caption` terverifikasi).
+- [x] Audit batas `< 1.000` baris pada seluruh berkas tersentuh (`0` pelanggaran), perbarui `docs/STATUS.md`, centang checklist plan ini, commit & push final ke `origin/antigravity`, lalu verifikasi `HEAD === origin/antigravity`.

@@ -993,3 +993,25 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - Uji Playwright nyata (`test-fixed-dashboard-autosync.mjs`): lulus 100% membuka bookmark polos `/dashboard` tanpa `#token` DAN memulihkan tab browser lama secara otomatis saat server di-restart pada port yang sama dengan token baru berbeda (`0` reload manual, `0` error).
   - Audit batas `< 1.000` baris: **0 pelanggaran** (terbesar `apps/dashboard/index.tsx` `665` baris).
 - Satu langkah berikutnya: uji coba manual `npm start -- open` pada branch `antigravity` (bookmark `http://127.0.0.1:3210/dashboard` lalu coba restart server / ketik `rotasi-token`), kemudian merge fast-forward `antigravity` → `main` jika sudah sesuai.
+
+
+## 27 Desember 2026 · Panjat Pinang 3D `v3.1.0` — Sistem Audio Multi-Bus: 17 SFX Komedi/Cuaca/Sorak, Ambience 17-an & Dual-Engine TTS Komentator
+
+- Branch: `antigravity` (dibangun di atas `main` `3729fcb`).
+- Selesai (5 Fase Bertahap dengan commit & push terpisah):
+  - **Fase 1 (`48110e2`)**: Auto-SRS `docs/SRS-PANJAT-PINANG.md` (`v3.1.0`).
+  - **Fase 3 (`0bf808c`)**:
+    - `apps/renderer-panjat/sfx-synth.ts` (`264` baris) & `sfx.ts` (`135` baris): **17 SFX berlapis** memakai *shared pre-allocated White/Pink Noise Buffer*, Master `GainNode` → `DynamicsCompressorNode` (Limiter anti-*clipping*), **5 kanal cooldown independen** (`movement`, `comedy`, `weather`, `crowd`, `fanfare`), serta dukungan *real-time ducking* (`45%`) & `setVolume(0..100)` — mencakup rangkaian jatuh slapstick (`fall_whistle` → `splash` lumpur ber-noise + `duck_squeak` bebek karet → `crowd_laugh` ketawa warga desa), `crowd_cheer` sorak meriah + tepuk tangan + `fireworks` + `win` fanfare, `wind_gust` angin topan sweep, `thunder` petir + guntur bergema, `spicy_sizzle`, `ice_freeze`, `cliff_heartbeat`, `crown_coup`, dan `corgi_bonk`.
+    - `apps/renderer-panjat/ambience.ts` (`108` baris): memanfaatkan ulang `/angin.mp3` & `/hujan.mp3` (48 kHz broadcast) dengan mode `auto`/`calm`/`storm`/`off`, ducking `35%`, respek `previewMuted`, dan tombol `#enable-sound`.
+  - **Fase 4 (`82fb1c2`)**:
+    - `games/panjat-pinang/phrases.ts` (`107` baris) & `apps/server/tts-panjat.ts` (`204` baris, terdaftar di `packaging/stage.ts`): Dual-Role TTS Komentator 17-an (**MC Ardi `id-ID-ArdiNeural`** + **Warga Desa Gadis `id-ID-GadisNeural`**), Priority Queue `P1/P2/P3`, cooldown anti-spam per kategori, LRU cache, normalisasi ejaan (`NAIK`/`LICIN`/`PINANG`/`VIP`), sanitasi username, dan fail-soft saat provider error.
+    - `apps/renderer-panjat/tts.ts` (`250` baris), `index.ts` (`306` baris), & `style.css` (`103` baris): pemutar **Neural Edge MP3 48kHz** dengan `ownerDisplayId` anti-*comb-filtering* + fallback **Browser SpeechSynthesis**, antrean `<= 2`, subtitle `.pp-tts-caption`, tombol `#enable-sound`, dan *real-time ducking* ke Ambience (`35%`) & SFX (`45%`).
+    - `games/panjat-pinang/preset.ts`, `play.ts` (`660` baris), `games/registry.ts`, `packages/client/panjat-pinang.ts`, `apps/server/index.ts` (`518` baris), & `apps/dashboard/games/panjat-pinang/workspace.tsx` (`353` baris): konfigurasi audio & TTS live (`tts`, `ttsEngine`, `sfxVolume`, `ambienceMode`, `ambienceVolume` via `POST /api/live` tanpa reset) + 6 tombol **Tes Bunyi** di Tab **Suasana** (tetap zero-scroll).
+- Bukti verifikasi lokal Windows x64 Node 24 (`antigravity`):
+  - `npm run check` (`tsc --noEmit`) & `npm run build`: **Lulus (`0` error)**
+  - `npm test`: **279/279 lulus (`0` gagal, `3,47 dtk`)** — mencakup `tests/panjat-audio-tts.test.ts` (5/5), seluruh tes `panjat-pinang` (`36/36`), `warung-bakso` V4.1, `S17` auth, `core`, dan `packaging`.
+  - `npm run e2e` (`scripts/browser.mjs`) & `node scripts/check-ui-symmetry.mjs`: **Lulus**
+  - Audit zero-scroll Dasbor Panjat Pinang (Tab Utama & Tab Suasana): **`1440×900`** (`900=900`, `0` error) & **`1366×768`** (`768=768`, `0` error).
+  - Uji Playwright Audio & TTS nyata (`verify-panjat-audio-tts.mjs`, `0` page error): memverifikasi klik Tes Bunyi, sintesis & pemutaran dual-role MC Ardi + Warga Gadis + subtitle `.pp-tts-caption` (`🎙️ Waduh licin banget tiangnya, haha!`).
+  - Audit batas `< 1.000` baris: **0 pelanggaran** (berkas terbesar: `games/panjat-pinang/play.ts` `660` baris).
+- Satu langkah berikutnya: uji coba manual `npm start -- open` di branch `antigravity` (masuk Tab **Suasana** pada Panjat Pinang 3D untuk mendengar langsung tombol Tes Bunyi & TTS Ardi/Gadis), lalu merge fast-forward `antigravity` → `main` jika sudah pas di telinga.
