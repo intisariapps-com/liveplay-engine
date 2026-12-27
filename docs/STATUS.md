@@ -931,3 +931,25 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - Audit batas `< 1.000` baris: **0 pelanggaran** (berkas terbesar Panjat Pinang `climber.ts` `494` baris)
   - Audit visual Playwright (`0` error WebGL/console): tangkapan `panjat_v11_chibi_comedy_1080.png` & video demo `35 dtk` membuktikan wajah Chibi ekspresif, properti komedi slapstick per gift, Chibi Corgi BONK!, Bebek Karet terpental, 6 Penonton Chibi bersorak/ketawa, dan 5 Hadiah 17-an berayun di puncak.
 - Satu langkah berikutnya: kerjakan **Track 2 — Panjat Pinang 3D V2 (Poin Akumulasi Energi)** di atas animasi gemas `v1.1.0` ini.
+
+
+## 27 Desember 2026 · Panjat Pinang 3D V2 (`v2.0.0`) — Poin Akumulasi Energi Kolektif di Atas Animasi Gemas `v1.1.0`
+
+- Branch: `feat/warung-bakso-v41-poin-akumulasi` (sudah menggabungkan `feat/panjat-pinang-3d` `1466a43` termasuk seluruh animasi 3D Chibi Gemas `v1.1.0` pada commit `65933ce`, sehingga kedua game — **Warung Bakso Nusantara V4.1** dan **Panjat Pinang 3D V2 + Chibi 3D v1.1** — seragam dalam satu branch kerja).
+- Selesai (5 Bagian Bertahap + Auto-SRS):
+  - **Auto-SRS (`1c28816`)**: `docs/SRS-PANJAT-PINANG.md` diperbarui dengan spesifikasi **V2 Akumulasi Energi** (`Like +25⚡` adaptif `50 → 1.000` + *Idle Decay* `-20%`/60 dtk, `Follow +40⚡`, `NAIK +6⚡`, `LICIN +4⚡`, `Gift 1 koin = +15⚡`, 5 Level `100/300/700/1.500/3.000⚡` + scaling Wave `+12%` maks `2×`, Zona Sniping `85%–99%`, `FINALE_LOCK 6 dtk`, *Zero Lost Coins* `overflowBank` `160⚡/dtk` hanya saat `CLIMBING`, 4 Tier Koin, 3 Signature Bypass `donat`/`kacamata`/`corgi`, serta `giftMode: 'v2-hype' | 'v1-legacy'`).
+  - **Bagian 1 (`79bcb6d`)**: `games/panjat-pinang/hype-tank.ts` (234 baris), `packaging/stage.ts`, & `tests/panjat-hype.test.ts` — core engine Tangki Energi V2 Panjat Pinang.
+  - **Bagian 2 (`abbc6e9`)**: `games/panjat-pinang/gifts.ts` (`PANJAT_V2_TIERS`, `PANJAT_SIGNATURE_BYPASS`), `preset.ts` (`giftMode` bawaan `'v2-hype'`), `play.ts` (520 baris: `LIKE`/`FOLLOW`/`NAIK`/`LICIN`/`GIFT` → Tangki V2, tiket antrian `🌹 Rose` / `🧴 Parfum VIP #1`, 3 Signature Bypass, `Lv.5 Roket Puncak 2×` jaminan `WIN_SUMMIT` + `goldenRoundMs 15 dtk`, Kudeta Takhta `crownCoup`, dan **Hall of Fame permanen lintas Wave**), `games/registry.ts`, `packages/client/panjat-pinang.ts`, & `tests/panjat-physics.test.ts`.
+  - **Bagian 3 (`a16839b`)**: `apps/renderer-panjat/hype-hud.ts` (168 baris), `hud.ts` (242 baris), `closing.ts` (216 baris), & `style.css` (100 baris) — HUD 9:16 2-Baris Ramping Panjat V2 menggantikan papan 14-chip padat di mode `v2-hype` (otomatis kembali ke 14-chip di `v1-legacy`), banner `⚡ PENENTU LEDAKAN` & `👑 TAKHTA BARU`, serta jumlah `Wave` pada Plakat Tutup Merah-Putih.
+  - **Bagian 4 (`f9b80bc`)**: `apps/dashboard/games/panjat-pinang/workspace.tsx` (275 baris) — tombol cepat `+100 Like`, `+Follow`, 4 Tier Koin V2 (`Receh`/`Lompat`/`Chain`/`Sultan`), strip live `⚡ W{wave} · energy/target · +overflow · ❤️ Like` di footer, serta sakelar live **`V2 Akumulasi Energi (Bawaan)` ↔ `V1 Klasik (14 Gift)`** di tab *Aturan Live* tanpa reset sesi.
+  - **Bagian 5**: Regresi penuh lintas game, audit zero-scroll `1440×900` & `1366×768`, audit batas `< 1.000` baris, serta video demo 9:16 Panjat Pinang V2 + Chibi 3D v1.1 (`recordings/panjat-pinang/v2-hype-demo.mp4`, lokal saja).
+- Bukti verifikasi lokal Windows x64 Node 24 (`feat/warung-bakso-v41-poin-akumulasi`):
+  - `npm run check` (`tsc --noEmit`) & `npm run build`: **Lulus (`0` error)**
+  - `npm test`: **269/269 lulus (`0` gagal, `3,17 dtk`)** — mencakup `tests/panjat-hype.test.ts` (5/5), `tests/panjat-renderer.test.ts`, `tests/panjat-physics.test.ts`, `tests/panjat-closing.test.ts`, seluruh tes `warung-bakso` V4.1, `game-switcher`, `core`, dan `packaging`
+  - `npm run e2e` (`browser.mjs`) & `node scripts/check-ui-symmetry.mjs`: **Lulus** (zero regresi)
+  - Audit zero-scroll Dashboard Panjat Pinang V2: **`1440×900`** (`900=900`, `0` error) & **`1366×768`** (`768=768`, `0` error)
+  - Audit visual video demo 9:16 (`panjat_pinang_v2_hype_demo.mp4`, `0` page error): memverifikasi HUD 2-Baris V2 + Chibi 3D `v1.1.0` secara bersamaan — Gotong Royong → Zona Sniping `89%` → `🌹 Rose` Last-Hit Lv.1 → `🍩 Donat` + `🐶 Chibi Corgi` Bypass → `💵 Money Gun 500k` Lv.5 Roket Puncak `WIN_SUMMIT` + `+overflowBank` → Wave 2 mengalirkan cadangan sambil menjaga Hall of Fame.
+  - Audit batas `< 1.000` baris: **0 pelanggaran** (berkas terbesar pada Track 2: `games/panjat-pinang/play.ts` `520` baris).
+- Keterbatasan & satu langkah berikutnya:
+  - Keterbatasan: koneksi LIVE nyata TikFinity Desktop + kompatibilitas izin Administrator Windows untuk Auto-Kill TikTok LIVE Studio masih membutuhkan UAT manual di perangkat siaran pemilik.
+  - Satu langkah berikutnya: jalankan `npm start -- open` (disarankan terminal Administrator bila mengaktifkan Auto-Kill LIVE Studio) untuk UAT manual kedua game (**Warung Bakso V4.1** & **Panjat Pinang 3D V2 + Chibi Gemas**) via 1 Dashboard & 1 URL `/game`, lalu gabungkan `feat/warung-bakso-v41-poin-akumulasi` ke `main` bila UAT dinyatakan lulus.

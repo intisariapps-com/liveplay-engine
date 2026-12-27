@@ -82,35 +82,35 @@ flowchart TD
 ## 4. Rencana Pengerjaan Bertahap (5 Bagian Khusus — Track 2 Panjat Pinang)
 
 ### 🔹 Bagian 1 — Pembaruan SRS & Core Domain `games/panjat-pinang/hype-tank.ts` (TDD)
-- [ ] Perbarui `docs/SRS-PANJAT-PINANG.md` (Auto-SRS + Auto-Commit) menambahkan spesifikasi **V2 Akumulasi Energi** (rumus energi, 5 Level, `overflowBank`, `FINALE_LOCK`, 4 Tier Koin, 3 Signature Bypass, serta kompatibilitas `giftMode: 'v2-hype' | 'v1-legacy'`).
-- [ ] Tulis TDD Red → Green di `tests/panjat-hype.test.ts` (konversi energi, Zona Sniping `85%–99%`, *Adaptive Like Scaling* + *Idle Decay* 60 dtk, `FINALE_LOCK 6 dtk` + `overflowBank 160⚡/dtk`, serta integrasi dengan `GiftBuffer` saat `FAIL_SPLASH`/`WIN_SUMMIT`).
-- [ ] Implementasikan `games/panjat-pinang/hype-tank.ts` & daftarkan ke `packaging/stage.ts`.
-- [ ] Commit & push Bagian 1.
+- [x] Perbarui `docs/SRS-PANJAT-PINANG.md` (Auto-SRS + Auto-Commit) menambahkan spesifikasi **V2 Akumulasi Energi** (rumus energi, 5 Level, `overflowBank`, `FINALE_LOCK`, 4 Tier Koin, 3 Signature Bypass, serta kompatibilitas `giftMode: 'v2-hype' | 'v1-legacy'`).
+- [x] Tulis TDD Red → Green di `tests/panjat-hype.test.ts` (konversi energi, Zona Sniping `85%–99%`, *Adaptive Like Scaling* + *Idle Decay* 60 dtk, `FINALE_LOCK 6 dtk` + `overflowBank 160⚡/dtk`, serta integrasi dengan `GiftBuffer` saat `FAIL_SPLASH`/`WIN_SUMMIT`).
+- [x] Implementasikan `games/panjat-pinang/hype-tank.ts` & daftarkan ke `packaging/stage.ts`.
+- [x] Commit & push Bagian 1 (`1c28816`, `79bcb6d`).
 
 ### 🔹 Bagian 2 — Integrasi `play.ts`, Tiket Rose/VIP + 3 Bypass & Kudeta Juara Hall of Fame
-- [ ] Perbarui `games/panjat-pinang/gifts.ts` (`PANJAT_V2_TIERS` & `PANJAT_SIGNATURE_BYPASS`: `donat`, `kacamata`, `corgi`).
-- [ ] Perbarui `games/panjat-pinang/preset.ts`, `games/registry.ts`, dan `packages/client/panjat-pinang.ts` (`giftMode?: 'v2-hype' | 'v1-legacy'`, `hype?: PanjatHypeSnapshot & {crownCoup?}`).
-- [ ] Perbarui `games/panjat-pinang/play.ts`:
-  - [ ] Hubungkan `LIKE`, `FOLLOW`, `COMMENT (NAIK/LICIN)`, dan `GIFT` ke `hypeTank` saat `giftMode === 'v2-hype'`.
-  - [ ] Pertahankan tiket antrian `🌹 Rose` / `🧴 Parfum VIP #1`, efek instan 3 Signature Bypass, serta `GiftBuffer` anti-collision saat `FAIL_SPLASH` / `WIN_SUMMIT` / `HANDOVER`.
-  - [ ] Petakan ledakan Lv.1–Lv.5 ke fisika & visual 3D Panjat Pinang (`kapur`, `petir/topi`, `corgi+kacamata`, `moneygun`, `galaxy` → `WIN_SUMMIT` + `2×` Hall of Fame) dan pastikan **Hall of Fame TIDAK reset** saat `Wave +1`.
-  - [ ] Pertahankan 100% kompatibilitas mode `v1-legacy` (seluruh 22 tes `npm run test:panjat` tetap lulus).
-- [ ] Commit & push Bagian 2.
+- [x] Perbarui `games/panjat-pinang/gifts.ts` (`PANJAT_V2_TIERS` & `PANJAT_SIGNATURE_BYPASS`: `donat`, `kacamata`, `corgi`).
+- [x] Perbarui `games/panjat-pinang/preset.ts`, `games/registry.ts`, dan `packages/client/panjat-pinang.ts` (`giftMode?: 'v2-hype' | 'v1-legacy'`, `hype?: PanjatHypeSnapshot & {crownCoup?}`).
+- [x] Perbarui `games/panjat-pinang/play.ts`:
+  - [x] Hubungkan `LIKE`, `FOLLOW`, `COMMENT (NAIK/LICIN)`, dan `GIFT` ke `hypeTank` saat `giftMode === 'v2-hype'`.
+  - [x] Pertahankan tiket antrian `🌹 Rose` / `🧴 Parfum VIP #1`, efek instan 3 Signature Bypass, serta `GiftBuffer` anti-collision saat `FAIL_SPLASH` / `WIN_SUMMIT` / `HANDOVER`.
+  - [x] Petakan ledakan Lv.1–Lv.5 ke fisika & visual 3D Panjat Pinang (`kapur`, `petir/topi`, `corgi+kacamata`, `moneygun`, `galaxy` → `WIN_SUMMIT` + `2×` Hall of Fame) dan pastikan **Hall of Fame TIDAK reset** saat `Wave +1`.
+  - [x] Pertahankan 100% kompatibilitas mode `v1-legacy` (seluruh 22 tes `npm run test:panjat` tetap lulus).
+- [x] Commit & push Bagian 2 (`abbc6e9`).
 
 ### 🔹 Bagian 3 — HUD 9:16 2-Baris Ramping Panjat Pinang (`apps/renderer-panjat/hype-hud.ts`)
-- [ ] Buat `apps/renderer-panjat/hype-hud.ts` (seragam desain Warung V4.1: Baris 1 = `WAVE N` + Tangki 5 Level + `+X⚡ Cadangan` + Zona Sniping `85%–99%`; Baris 2 = `❤️ Like X/Y · 🌹 Antre / 🧴 VIP · 🎁 Gift 1k=+15⚡`).
-- [ ] Perbarui `apps/renderer-panjat/hud.ts`, `closing.ts` (tampilkan Total Wave di Plakat Merah-Putih), & `style.css`: sembunyikan 14 chip 3 baris pada mode `v2-hype`, tampilkan kembali saat `v1-legacy`.
-- [ ] Tambahkan uji unit HUD V2 pada `tests/panjat-hype.test.ts` (`dispose()` 0 sisa DOM).
-- [ ] Commit & push Bagian 3.
+- [x] Buat `apps/renderer-panjat/hype-hud.ts` (seragam desain Warung V4.1: Baris 1 = `WAVE N` + Tangki 5 Level + `+X⚡ Cadangan` + Zona Sniping `85%–99%`; Baris 2 = `❤️ Like X/Y · 🌹 Antre / 🧴 VIP · 🎁 Gift 1k=+15⚡`).
+- [x] Perbarui `apps/renderer-panjat/hud.ts`, `closing.ts` (tampilkan Total Wave di Plakat Merah-Putih), & `style.css`: sembunyikan 14 chip 3 baris pada mode `v2-hype`, tampilkan kembali saat `v1-legacy`.
+- [x] Tambahkan uji unit HUD V2 pada `tests/panjat-hype.test.ts` (`dispose()` 0 sisa DOM).
+- [x] Commit & push Bagian 3 (`a16839b`).
 
 ### 🔹 Bagian 4 — Dashboard Workspace Panjat Pinang V2 (Zero-Scroll)
-- [ ] Perbarui `apps/dashboard/games/panjat-pinang/workspace.tsx`:
-  - [ ] Tambahkan strip status live `⚡ W{wave} · energy/target · +overflow · ❤️ Like` di footer.
-  - [ ] Tambahkan tombol cepat **4 Tier Koin** + `+50 Like` & `+Follow` (tetap zero-scroll `1440×900` & `1366×768`).
-  - [ ] Tambahkan sakelar **`V2 Akumulasi Energi (Bawaan)` / `V1 Klasik (14 Gift)`** pada tab *Aturan Live*.
-- [ ] Commit & push Bagian 4.
+- [x] Perbarui `apps/dashboard/games/panjat-pinang/workspace.tsx`:
+  - [x] Tambahkan strip status live `⚡ W{wave} · energy/target · +overflow · ❤️ Like` di footer.
+  - [x] Tambahkan tombol cepat **4 Tier Koin** + `+100 Like` & `+Follow` (tetap zero-scroll `1440×900` & `1366×768`).
+  - [x] Tambahkan sakelar **`V2 Akumulasi Energi (Bawaan)` / `V1 Klasik (14 Gift)`** pada tab *Aturan Live*.
+- [x] Commit & push Bagian 4 (`f9b80bc`).
 
 ### 🔹 Bagian 5 — Validasi Penuh, Video Demo & Sign-Off
-- [ ] Jalankan `npm run check`, `npm run build`, `npm test` (100% regresi penuh `warung-bakso` + `panjat-pinang` + `core`), `npm run e2e`, `node scripts/check-ui-symmetry.mjs`, dan audit zero-scroll `1440×900` & `1366×768`.
-- [ ] Rekam video demo 9:16 Panjat Pinang V2 membuktikan Like+Follow+NAIK → Sniping → Corgi/Donat Bypass → Lv.5 Roket Puncak `15.0m` + `overflowBank` → Wave 2 tanpa reset Hall of Fame.
-- [ ] Audit batas `< 1.000` baris, perbarui `docs/STATUS.md`, commit & push final.
+- [x] Jalankan `npm run check`, `npm run build`, `npm test` (269/269 regresi penuh `warung-bakso` + `panjat-pinang` + `core`), `npm run e2e`, `node scripts/check-ui-symmetry.mjs`, dan audit zero-scroll `1440×900` & `1366×768`.
+- [x] Rekam video demo 9:16 Panjat Pinang V2 membuktikan Like+Follow+NAIK → Sniping → Corgi/Donat Bypass → Lv.5 Roket Puncak `15.0m` + `overflowBank` → Wave 2 tanpa reset Hall of Fame.
+- [x] Audit batas `< 1.000` baris, perbarui `docs/STATUS.md`, commit & push final.
