@@ -251,5 +251,19 @@ Berangkat dari analisis `1.064` komentar LIVE nyata (`logs/chat-eval-*.jsonl`) d
   - Prioritas startup: `--tik-port=<port>` (alias `--tikfinity-port=<port>`) > variabel lingkungan `TIKFINITY_PORT` > nilai tersimpan di SQLite `<gameId>/tikfinity-v1` > default `21213`.
   - `POST /api/config` menerima field opsional `tikPort` (`1024–65535`, kompatibel mundur penuh bila dihilangkan), menyimpannya ke `<gameId>/tikfinity-v1`, dan melakukan *rebind* dinamis melalui `createTikFinity().setPort()` tanpa perlu restart server. `POST /api/operator` mengembalikan `tikPort` aktif dan `CoreSettingsPanel` menampilkan input serta badge port aktif (`TikFinity :<port>`).
 
+## Matriks Pemetaan Komentar, Interaksi & Celah Kosong (`warung-bakso v4.1.1` — Terverifikasi Mock TikFinity + Playwright)
+Pemetaan aktual seluruh event pada `games/warung-bakso/play.ts` & `apps/renderer/index.ts` (diverifikasi end-to-end 27 Desember 2026 via Mock TikFinity WS → Server → Chromium `9:16`, `0` page error):
+
+| Input Penonton | Syarat Trigger | Efek Backend & Animasi 3D/HUD | Status |
+|---|---|---|---|
+| `bakso`, `baso`, `bakdo`, `bakso <angka>`, `𝙗𝙖𝙠𝙨𝙤`, `jumbo`, `mercon`, `pedas` | Belum aktif & tidak cooldown/full | Spawn 3D → antre → masak → saji → makan (`variant=spicy/jumbo`, mangkuk `1.35×` untuk jumbo, `🌶️` untuk pedas) + Fever/Hype | **Aktif (Terverifikasi)** |
+| `bakso` ulang saat sudah aktif | Pemain sudah `active` di warung | Tetap 1 kursi/skor (`outcome=active`), picu *micro-feedback* emote `jump` (`🦘` + lompat 3D `1.8 dtk`) | **Aktif (Terverifikasi)** |
+| `joget`/`goyang`/`nari`, `lompat`/`loncat`, `mantap`/`enak`/`jos`/`bintang 5`, `pedas`/`pedes`/`huhah` | Pemain sedang aktif di warung | Animasi 3D (goyang, lompat, happyEyes, getar pedas `3 dtk`) + ikon label (`💃`/`🦘`/`👍`/`🌶️`) | **Aktif Kondisional (pemain non-aktif → `other`)** |
+| `keluar` | **Exact 1 kata `keluar`** saat fase `EATING` | Selesai makan instan → `LEAVING`, skor `+1`, mangkuk meja `+1` | **Aktif Terbatas** *(Celah: `keluar bang` & Unicode `𝙠𝙚𝙡𝙪𝙖𝙧` belum didukung)* |
+| `bersih`, `berish`, kalimat mengandung `bersih` | Ada meja kosong bermangkuk (`bowls>0`/`spilled`) & koki idle | Koki jalan & animasi lap meja 3D (`chef.phase=clean`, `data-chef=clean`) | **Aktif Kondisional** *(meja bersih → `ignored`)* |
+| `malam`, `hujan`, `pagi` (exact word) | **3 penonton unik (`tally>=3`)**, `mix.mode==='auto'`, bebas cooldown `45 dtk` | Override suasana `30 dtk` (`malam` langit `#13203d` + 14 kunang-kunang + lampu, `hujan` 48 tetes + riak, `pagi` cerah) | **Aktif Terbatas** *(Celah: 1–2 voter belum ada indikator progres di HUD; frasa `malam bang`/`hujan deras` ditolak)* |
+| `LIKE`, `FOLLOW`, `SHARE`, `GIFT` (13 konsep + V4.1 Hype Lv.1–5) | Sesi `running` | Steam/Party/Helper (`LIKE`), Lamp/Poin (`FOLLOW`), Thanks (`SHARE`), 13 animasi 3D + Hologram + Koin (`GIFT`) | **Aktif (Terverifikasi)** |
+| `siang`, `sore`, `angin`, `petir`, `malam bang`, `hujan deras`, `es teh`, `mie ayam`, `keluar bang`, `𝙠𝙚𝙡𝙪𝙖𝙧`, `JOIN` | — | Tidak memicu animasi/state (`outcome=other`/`ignored`), tetap dicatat anonim ke `logs/chat-eval-warung-bakso.jsonl` | **Kosong / Tidak Ada Trigger** |
+
 ## Target pengujian penerimaan penuh (`U09` 60 menit & beban)
 Uji 60 menit penuh bersama TikTok LIVE Studio (`U09`: pantau RAM dan FPS, target minimal 30 FPS pada PC target). Batas saat ini 30 pelanggan nyata + sampai 15 NPC; kualitas tidak menaikkan kapasitas. Target High 60 FPS dengan 40–60 karakter adalah aspirasi, belum bukti kemampuan beta. `E1` mengukur p95 < 250 ms pada 100/500/1000 kiriman dalam 60 detik, bukan pelanggan atau koneksi serentak; penolakan `full` tetap dicatat. Lihat [PERFORMANCE.md](PERFORMANCE.md). Bukti U09 lama 37 menit belum meluluskan kandidat integrasi.
