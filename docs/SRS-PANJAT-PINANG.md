@@ -39,6 +39,11 @@ Dokumen spesifikasi teknis resmi untuk game kedua di **LivePlay Engine** (`gameI
 - `v0.7.0-beta`: `ParticlePool <= 120`, Corgi 3D, Sprite Username, SFX & HUD 9:16.
 - `v0.9.0-rc`: Dashboard Workspace, E2E Playwright & rekaman evaluasi 2 menit.
 - `v1.0.0` (**RELEASE LOCK · TERVERIFIKASI LOKAL**): Zero regresi `warung-bakso` (`252/252` `npm test`, `npm run e2e`, `check-ui-symmetry.mjs`, `check-sound.mjs`), packaging portable, audit `< 1.000` baris (`0` pelanggaran), serta Dashboard zero-scroll `1440×900` & `1366×768`.
+- `v1.1.0`: Rombak animasi 3D lucu & gemas (`spring.ts`, Pemanjat Chibi 5 ekspresi, `comedy-props.ts`, 6 Penonton Chibi, Chibi Corgi Gemoy, 5 Hadiah 17-an ikonik berayun pendulum).
+- `v2.0.0` (**Akumulasi Energi Seragam Warung V4.1**):
+  - **Konversi Energi Universal (`games/panjat-pinang/hype-tank.ts`)**: `❤️ Tap Like` (`+25⚡`/target adaptif `50 → 1.000`, turun `-20%`/60 dtk sepi), `➕ Follow` (`+40⚡`), `💬 NAIK` (`+6⚡`), `💬 LICIN` (`+4⚡`), dan **`🎁 Gift Apa Saja` (`1 koin = +15⚡`)** mengisi **Tangki 5 Level (`100 / 300 / 700 / 1.500 / 3.000 ⚡`, scaling `+12%`/Wave maks `2×`)**.
+  - **Tiket Antrian & 3 Signature Bypass Tetap Berlaku**: `🌹 Rose (1k)` antre + `+15⚡`, `🧴 Parfum (20k)` salip VIP #1 + shield 3 dtk + `+300⚡`; 3 Signature Bypass (`🍩 Donat`, `🎥 Kacamata 360°`, `🐶 Corgi`) memicu efek 3D instan **sekaligus** mengisi tangki penuh.
+  - **Wave Rollover, `FINALE_LOCK` (6 dtk) & `overflowBank` (`160⚡/dtk`)**: tembus Lv.5 meluncurkan Roket Puncak `15.0m` (`WIN_SUMMIT`) + poin Hall of Fame `2×` selama 15 dtk, menyimpan kelebihan energi ke `overflowBank` (*Zero Lost Coins*) tanpa pernah mereset **Hall of Fame**; sakelar live `giftMode: 'v2-hype' | 'v1-legacy'` (bawaan `'v2-hype'`) dan HUD 9:16 2-baris ramping (`apps/renderer-panjat/hype-hud.ts`).
 
 ---
 
