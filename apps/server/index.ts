@@ -125,6 +125,7 @@ export function buildServer({
   app.decorate('chatEval',{
     record:(input: Parameters<typeof chatEval.record>[0]) => chatEval.record(input),
     recordGift:(input: Parameters<typeof chatEval.recordGift>[0]) => chatEval.recordGift(input),
+    recordInteraction:(input: Parameters<typeof chatEval.recordInteraction>[0]) => chatEval.recordInteraction(input),
     insights:() => chatEval.insights(),
     setLogging:(enabled: boolean) => { evalChatEnabled = enabled; chatEval.setLogging(enabled) }
   })
@@ -149,6 +150,14 @@ export function buildServer({
           giftName:typeof d?.giftName==='string'?d.giftName:undefined,
           count:typeof d?.count==='number'?d.count:undefined,
           coins:typeof d?.coins==='number'?d.coins:undefined
+        })
+      } else if(evType==='LIKE' || evType==='FOLLOW' || evType==='SHARE' || evType==='JOIN'){
+        const countRaw=(event as {data?:{count?:unknown}})?.data?.count
+        chatEval.recordInteraction({
+          mode,
+          type:evType,
+          outcome,
+          count:evType==='LIKE' && typeof countRaw==='number' ? countRaw : 1
         })
       }
     }

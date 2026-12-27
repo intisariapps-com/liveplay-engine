@@ -1,5 +1,7 @@
+import {normalizeViewerText} from '../../packages/game-sdk/index.ts'
+
 /**
- * Bank Kalimat Komentator MC 17-an (Ardi) & Sahutan Warga Desa (Gadis) untuk Panjat Pinang 3D (v3.1.0).
+ * Bank Kalimat Komentator MC 17-an (Ardi) & Sahutan Warga Desa (Gadis) untuk Panjat Pinang 3D (v3.1.1).
  * Seluruh teks dinormalisasi agar singkatan/kata kapital (NAIK, LICIN, PINANG, VIP) tidak dieja per huruf.
  */
 
@@ -110,7 +112,7 @@ export type PanjatChatCommand = 'pinang' | 'naik' | 'licin'
 
 /** Menormalkan font bergaya Unicode (mis. `𝙣𝙖𝙞𝙠`, `𝙥𝙞𝙣𝙖𝙣𝙜`) dan memetakan perintah chat alami Panjat Pinang (v3.1.1). */
 export function parsePanjatChatCommand(message: string): PanjatChatCommand | null {
-  const text = message.normalize('NFKD').replace(/\s+/g, ' ').trim().toLowerCase()
+  const text = normalizeViewerText(message).toLowerCase()
   if (!text) return null
   if (/\b(?:pina+ng+|panjat+|antre|antri|daftar|ikut\s+panjat)\b/.test(text)) return 'pinang'
   if (/\b(?:nai+k+|naek+|dorong+|gas+)\b/.test(text)) return 'naik'

@@ -12,10 +12,22 @@ export type GiftEvalSummary = {
   totalCoins: number
 }
 
+export type InteractionKind = 'LIKE' | 'FOLLOW' | 'SHARE' | 'JOIN'
+
+export type InteractionEvalBucket = {
+  events: number
+  accepted: number
+  count: number
+}
+
+export type InteractionEvalSummary = Record<InteractionKind, InteractionEvalBucket>
+
 export type ChatEvalInsights = {
+  gameId: string
   logging: boolean
   logPath: string
   totals: {accepted: number; other: number; active: number; total: number}
+  interactions: InteractionEvalSummary
   topOtherTerms: {term: string; count: number}[]
   topAcceptedTerms: {term: string; count: number}[]
   topGifts: GiftEvalSummary[]
@@ -61,6 +73,12 @@ export function createChatEvaluator({
 }) {
   let logging = enabled
   let totals = {accepted: 0, other: 0, active: 0, total: 0}
+  const interactions: InteractionEvalSummary = {
+    LIKE: {events: 0, accepted: 0, count: 0},
+    FOLLOW: {events: 0, accepted: 0, count: 0},
+    SHARE: {events: 0, accepted: 0, count: 0},
+    JOIN: {events: 0, accepted: 0, count: 0}
+  }
   const otherTerms = new Map<string, number>()
   const acceptedTerms = new Map<string, number>()
   const giftBucket = new Map<string, GiftEvalSummary>()
@@ -135,9 +153,37 @@ export function createChatEvaluator({
     })
   }
 
+  /** Mencatat event interaksi sosial (LIKE/FOLLOW/SHARE/JOIN) secara 100% anonim lintas semua game. */
+  function recordInteraction(entry: {
+    mode: 'simulator' | 'tikfinity'
+    type: InteractionKind
+    outcome: string
+    count?: number
+  }): void {
+    const bucket = interactions[entry.type]
+    if (!bucket) return
+    const count =
+      typeof entry.count === 'number' && Number.isFinite(entry.count) && entry.count > 0
+        ? Math.trunc(entry.count)
+        : 1
+    bucket.events += 1
+    if (entry.outcome === 'accepted') bucket.accepted += 1
+    bucket.count += count
+    appendJsonl({
+      ts: new Date().toISOString(),
+      kind: 'interaction',
+      gameId: safeId,
+      mode: entry.mode,
+      type: entry.type,
+      outcome: entry.outcome,
+      count
+    })
+  }
+
   return {
     record,
     recordGift,
+    recordInteraction,
     setLogging(next: boolean) {
       logging = next
     },
@@ -147,13 +193,34 @@ export function createChatEvaluator({
         .slice(0, 20)
         .map(g => ({...g}))
       return {
+        gameId: safeId,
         logging,
         logPath: `logs/chat-eval-${safeId}.jsonl`,
         totals: {...totals},
+        interactions: {
+          LIKE: {...interactions.LIKE},
+          FOLLOW: {...interactions.FOLLOW},
+          SHARE: {...interactions.SHARE},
+          JOIN: {...interactions.JOIN}
+        },
         topOtherTerms: topTerms(otherTerms),
         topAcceptedTerms: topTerms(acceptedTerms),
         topGifts
       }
     }
   }
+}
+
+/** Memformat ringkasan evaluasi global (chat, interaksi sosial, dan top gift) untuk perintah terminal `eval`. */
+export function formatEvalSummary(info: ChatEvalInsights): string[] {
+  const topOther = info.topOtherTerms.slice(0, 8).map(t => `${t.term}(${t.count})`).join(', ') || 'belum ada'
+  const topGift = info.topGifts.slice(0, 5).map(g => `${g.giftName}(${g.count}x/${g.totalCoins} koin)`).join(', ') || 'belum ada'
+  const i = info.interactions
+  return [
+    `[Eval Global] Game: ${info.gameId} | Log JSONL: ${info.logging ? 'aktif' : 'mati'} (${info.logPath})`,
+    `              Chat: Total ${info.totals.total} | Diterima ${info.totals.accepted} | Bukan perintah ${info.totals.other}`,
+    `              Interaksi: Like ${i.LIKE.count} (${i.LIKE.events}x) | Follow ${i.FOLLOW.count} | Share ${i.SHARE.count} | Join ${i.JOIN.count}`,
+    `              Top gift: ${topGift}`,
+    `              Top bukan perintah: ${topOther}`
+  ]
 }

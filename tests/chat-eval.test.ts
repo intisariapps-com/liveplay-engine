@@ -3,7 +3,9 @@ import {existsSync, mkdtempSync, readFileSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import test from 'node:test'
-import {createChatEvaluator, sanitizeCommentText} from '../apps/server/chat-eval.ts'
+import {createChatEvaluator, formatEvalSummary, sanitizeCommentText} from '../apps/server/chat-eval.ts'
+import {buildServer} from '../apps/server/index.ts'
+import {normalizeViewerText} from '../packages/game-sdk/index.ts'
 
 test('sanitizeCommentText menyamarkan mention, merapikan spasi, dan memotong panjang teks', () => {
   assert.equal(
@@ -54,6 +56,148 @@ test('createChatEvaluator menulis JSONL anonim saat opt-in aktif tanpa username 
     assert.equal('userId' in row, false)
     assert.equal('user' in row, false)
   } finally {
+    rmSync(dir, {recursive: true, force: true})
+  }
+})
+
+test('normalizeViewerText di game-sdk menormalisasi font Unicode TikTok secara global', () => {
+  assert.equal(normalizeViewerText('  𝙗𝙖𝙠𝙨𝙤   𝟏𝟎  '), 'bakso 10')
+  assert.equal(normalizeViewerText('  𝙣𝙖𝙞𝙠  '), 'naik')
+})
+
+test('createChatEvaluator mencatat LIKE/FOLLOW/SHARE/JOIN anonim dan formatEvalSummary mencetak gameId + gift + interaksi', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'liveplay-chateval-global-'))
+  try {
+    const evaluator = createChatEvaluator({gameId: 'panjat-pinang', logsDir: dir, enabled: true})
+    evaluator.record({mode: 'tikfinity', outcome: 'accepted', text: 'naik'})
+    evaluator.record({mode: 'tikfinity', outcome: 'other', text: 'semangat terus'})
+    evaluator.recordGift({mode: 'tikfinity', outcome: 'accepted', giftId: '5655', giftName: 'Rose', count: 2, coins: 2})
+    evaluator.recordInteraction({mode: 'tikfinity', type: 'LIKE', outcome: 'accepted', count: 15})
+    evaluator.recordInteraction({mode: 'tikfinity', type: 'FOLLOW', outcome: 'accepted'})
+    evaluator.recordInteraction({mode: 'tikfinity', type: 'SHARE', outcome: 'accepted'})
+    evaluator.recordInteraction({mode: 'tikfinity', type: 'JOIN', outcome: 'ignored'})
+
+    const info = evaluator.insights()
+    assert.equal(info.gameId, 'panjat-pinang')
+    assert.equal(info.interactions.LIKE.events, 1)
+    assert.equal(info.interactions.LIKE.count, 15)
+    assert.equal(info.interactions.FOLLOW.count, 1)
+    assert.equal(info.interactions.SHARE.count, 1)
+    assert.equal(info.interactions.JOIN.events, 1)
+    assert.equal(info.interactions.JOIN.accepted, 0)
+
+    const lines = readFileSync(join(dir, 'chat-eval-panjat-pinang.jsonl'), 'utf8').trim().split(/\r?\n/)
+    assert.equal(lines.length, 7)
+    const likeRow = JSON.parse(lines[3]) as Record<string, unknown>
+    assert.equal(likeRow.kind, 'interaction')
+    assert.equal(likeRow.type, 'LIKE')
+    assert.equal(likeRow.count, 15)
+    assert.equal(likeRow.gameId, 'panjat-pinang')
+    assert.equal('username' in likeRow, false)
+    assert.equal('userId' in likeRow, false)
+
+    const summary = formatEvalSummary(info).join('\n')
+    assert.match(summary, /panjat-pinang/)
+    assert.match(summary, /Like 15/)
+    assert.match(summary, /Follow 1/)
+    assert.match(summary, /Share 1/)
+    assert.match(summary, /Rose\(2x\/2 koin\)/)
+  } finally {
+    rmSync(dir, {recursive: true, force: true})
+  }
+})
+
+test('server global otomatis merekam COMMENT, GIFT, LIKE, FOLLOW, SHARE untuk panjat-pinang & setelah switch game tanpa identitas penonton', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'liveplay-server-eval-pp-'))
+  const dbPath = join(dir, 'settings.db')
+  const logsDir = join(dir, 'logs')
+  const token = 'test-token-eval-global-123'
+  const app = buildServer({
+    token,
+    database: dbPath,
+    logsDir,
+    gameId: 'panjat-pinang',
+    autoStart: true,
+    evalChat: true,
+    clock: false
+  })
+  try {
+    const addr = await app.listen({host: '127.0.0.1', port: 0})
+    const headers = {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json'
+    }
+    const getSessionId = async () => {
+      const res = await fetch(`${addr}/api/operator`, {method: 'POST', headers, body: '{}'})
+      assert.equal(res.status, 200)
+      const data = (await res.json()) as {sessionId: string}
+      return data.sessionId
+    }
+    let sessionId = await getSessionId()
+    let seq = 0
+    const postSim = async (username: string, type: string, data: Record<string, unknown>) => {
+      const res = await fetch(`${addr}/api/simulate`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          sessionId,
+          event: {
+            id: `ev-${++seq}`,
+            source: 'simulator',
+            timestamp: Date.now() + seq,
+            user: {id: username.toLowerCase(), username},
+            type,
+            data
+          }
+        })
+      })
+      assert.equal(res.status, 200)
+    }
+    await postSim('BudiReal', 'COMMENT', {message: 'naik'})
+    await postSim('SitiReal', 'COMMENT', {message: 'halo min'})
+    await postSim('RinaReal', 'LIKE', {count: 10})
+    await postSim('RinaReal', 'FOLLOW', {})
+    await postSim('RinaReal', 'SHARE', {})
+    await postSim('SultanReal', 'GIFT', {giftId: '5655', giftName: 'Rose', count: 1, streakId: 'st-1', final: true, coins: 1})
+
+    const ppFile = join(logsDir, 'chat-eval-panjat-pinang.jsonl')
+    assert.equal(existsSync(ppFile), true)
+    const raw = readFileSync(ppFile, 'utf8')
+    for (const secret of ['BudiReal', 'SitiReal', 'RinaReal', 'SultanReal']) {
+      assert.equal(raw.includes(secret), false, `Identitas ${secret} tidak boleh bocor ke JSONL`)
+    }
+
+    const evalRes = await fetch(`${addr}/api/eval-chat`, {method: 'POST', headers, body: '{}'})
+    assert.equal(evalRes.status, 200)
+    const info = (await evalRes.json()) as ReturnType<ReturnType<typeof createChatEvaluator>['insights']>
+    assert.equal(info.gameId, 'panjat-pinang')
+    assert.equal(info.totals.accepted, 1)
+    assert.equal(info.totals.other, 1)
+    assert.equal(info.interactions.LIKE.count, 10)
+    assert.equal(info.interactions.FOLLOW.count, 1)
+    assert.equal(info.interactions.SHARE.count, 1)
+    assert.equal(info.topGifts[0]?.giftName, 'Rose')
+
+    // Switch game ke warung-bakso -> evaluasi otomatis berganti ke chat-eval-warung-bakso.jsonl
+    const swRes = await fetch(`${addr}/api/game/switch`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({gameId: 'warung-bakso', force: true})
+    })
+    assert.equal(swRes.status, 200)
+    const stRes = await fetch(`${addr}/api/session/start`, {method: 'POST', headers, body: '{}'})
+    assert.equal(stRes.status, 200)
+    sessionId = await getSessionId()
+    await postSim('DediReal', 'LIKE', {count: 5})
+
+    const wbFile = join(logsDir, 'chat-eval-warung-bakso.jsonl')
+    assert.equal(existsSync(wbFile), true)
+    const wbEvalRes = await fetch(`${addr}/api/eval-chat`, {method: 'POST', headers, body: '{}'})
+    const wbInfo = (await wbEvalRes.json()) as ReturnType<ReturnType<typeof createChatEvaluator>['insights']>
+    assert.equal(wbInfo.gameId, 'warung-bakso')
+    assert.equal(wbInfo.interactions.LIKE.count, 5)
+  } finally {
+    await app.close()
     rmSync(dir, {recursive: true, force: true})
   }
 })

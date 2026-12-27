@@ -57,3 +57,8 @@ export function isDisplayReport(value:unknown):value is DisplayReport {
     (r.kind==='game'||r.kind==='preview') && typeof r.frames==='number' &&
     Number.isSafeInteger(r.frames) && r.frames>=0 && typeof r.hidden==='boolean' && typeof r.connected==='boolean'
 }
+
+/** Menormalkan teks komentar penonton (termasuk font Unicode TikTok seperti `𝙗𝙖𝙠𝙨𝙤`/`𝙣𝙖𝙞𝙠`) menjadi teks bersih standar global. */
+export function normalizeViewerText(raw: string): string {
+  return raw.normalize('NFKD').replace(/\s+/g, ' ').trim()
+}

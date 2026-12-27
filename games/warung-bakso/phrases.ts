@@ -1,3 +1,5 @@
+import {normalizeViewerText} from '../../packages/game-sdk/index.ts'
+
 /** Kumpulan ucapan dan label teks di layar game Warung Bakso Nusantara. */
 export const npcLabels = [
   'Tamu Warung',
@@ -160,9 +162,9 @@ export type EmoteKind = 'dance' | 'jump' | 'thumb' | 'spicy'
 export type OrderVariant = 'spicy' | 'jumbo'
 export type WeatherVote = 'hujan' | 'malam' | 'pagi'
 
-/** Menormalkan font bergaya Unicode (mis. `𝙗𝙖𝙠𝙨𝙤`, `𝐁𝐀𝐊𝐒𝐎 𝟏𝟎`) ke ASCII biasa. */
+/** Menormalkan font bergaya Unicode (mis. `𝙗𝙖𝙠𝙨𝙤`, `𝐁𝐀𝐊𝐒𝐎 𝟏𝟎`) ke ASCII biasa melalui helper global SDK. */
 export function normalizeChatText(message: string): string {
-  return message.normalize('NFKD').replace(/\s+/g, ' ').trim()
+  return normalizeViewerText(message)
 }
 
 export function parseEmote(message: string): EmoteKind | null {

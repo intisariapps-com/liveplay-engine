@@ -3,7 +3,7 @@ import {mkdirSync,readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {homedir} from 'node:os'
 import {buildServer, type TunnelState} from './index.ts'
-import type {createChatEvaluator} from './chat-eval.ts'
+import {formatEvalSummary, type createChatEvaluator} from './chat-eval.ts'
 import {copyToClipboard, openDashboardApp, parseCliArgs, resolveServerPort} from './cli-args.ts'
 import {loadOrCreateOperatorToken} from './operator-token.ts'
 import {terminal} from './terminal.ts'
@@ -134,11 +134,7 @@ input.on('line',line=>{
       const cmd=line.trim().toLowerCase()
       if(cmd==='eval on') chatEval.setLogging(true)
       if(cmd==='eval off') chatEval.setLogging(false)
-      const info=chatEval.insights()
-      const top=info.topOtherTerms.slice(0,8).map(t=>`${t.term}(${t.count})`).join(', ') || 'belum ada'
-      console.log(`[Eval Chat] Log JSONL: ${info.logging?'aktif':'mati'} (${info.logPath})`)
-      console.log(`            Total: ${info.totals.total} | Diterima: ${info.totals.accepted} | Bukan perintah: ${info.totals.other}`)
-      console.log(`            Top bukan perintah: ${top}`)
+      for(const row of formatEvalSummary(chatEval.insights())) console.log(row)
       break
     }
     case 'link': console.log(ui.link()); break
