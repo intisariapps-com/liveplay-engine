@@ -138,7 +138,10 @@ export function createClosingOverlay(stage: HTMLElement) {
 
     plaque.hidden = !isClosed
     if (isClosed) {
-      plaqueStats.textContent = `Total tersaji sesi ini: ${served} mangkok bakso`
+      const wave = snapshot.state?.hype?.wave
+      plaqueStats.textContent = wave
+        ? `Total tersaji: ${served} mangkok · Wave ${wave}`
+        : `Total tersaji sesi ini: ${served} mangkok bakso`
       if (top3.length) {
         plaqueTop.replaceChildren(
           ...top3.map((s, idx) => {

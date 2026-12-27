@@ -23,6 +23,31 @@ body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;f
 .fever-text{position:relative;z-index:1;color:#fffbe8;font-size:2.45cqw;font-weight:900;letter-spacing:.05cqw;text-shadow:0 .18cqw rgba(0,0,0,.75);white-space:nowrap}
 .fever-bar.is-fever{border-color:#fef08a;animation:feverPulse .85s ease-in-out infinite}
 .fever-bar.is-fever .fever-fill{background:linear-gradient(90deg,#facc15,#f97316,#ef4444,#facc15)}
+/* === HUD V4.1 Akumulasi Energi (2 Baris Ramping, Zona Aman Atas 13.3%-25.2%) === */
+@keyframes hypeSnipe{0%,100%{border-color:#facc15;box-shadow:0 0 1.2cqw rgba(250,204,21,.75)}50%{border-color:#fb7185;box-shadow:0 0 2.4cqw rgba(244,63,94,.95)}}
+.hype-hud{box-sizing:border-box;position:absolute;top:13.3%;left:50%;transform:translateX(-50%);width:95%;display:flex;flex-direction:column;gap:.55cqw;z-index:3;pointer-events:none;transition:opacity .25s ease}
+.hype-hud.is-paused{opacity:.72}
+.hype-tank{box-sizing:border-box;display:flex;flex-direction:column;gap:.5cqw;padding:.9cqw 1.4cqw;border-radius:1.8cqw;background:rgba(10,33,29,.91);border:.3cqw solid rgba(250,204,21,.82);box-shadow:0 .45cqw rgba(0,0,0,.32)}
+.hype-tank.is-sniping{animation:hypeSnipe .65s ease-in-out infinite}
+.hype-tank.is-finale{border-color:#f0abfc;box-shadow:0 0 2.2cqw rgba(217,70,239,.9);background:linear-gradient(135deg,rgba(88,28,135,.94),rgba(15,23,42,.94))}
+.hype-head{display:flex;align-items:center;justify-content:space-between;gap:1cqw;min-width:0}
+.hype-left{display:flex;align-items:center;gap:.8cqw;min-width:0;overflow:hidden}
+.hype-wave{flex:none;padding:.22cqw 1.1cqw;border-radius:999px;background:rgba(250,204,21,.22);border:.2cqw solid #facc15;color:#fef08a;font-size:2.05cqw;font-weight:950;letter-spacing:.04cqw}
+.hype-target{font-size:2.45cqw;font-weight:900;color:#fffbe8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hype-right{display:flex;align-items:center;gap:.65cqw;flex:none}
+.hype-overflow{padding:.2cqw .95cqw;border-radius:.8cqw;background:rgba(14,165,233,.28);border:.2cqw solid #38bdf8;color:#bae6fd;font-size:2cqw;font-weight:900;white-space:nowrap}
+.hype-energy{font-size:2.35cqw;font-weight:950;color:#fde047;white-space:nowrap}
+.hype-track{height:2.1cqw;border-radius:999px;background:rgba(255,255,255,.14);border:.2cqw solid rgba(255,255,255,.18);overflow:hidden}
+.hype-fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#10b981,#facc15,#f43f5e);transition:width .3s ease}
+.hype-milestones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.45cqw;text-align:center}
+.hype-ms{padding:.24cqw .3cqw;border-radius:.8cqw;background:rgba(255,255,255,.08);border:.18cqw solid rgba(255,255,255,.16);color:#cbd5e1;font-size:1.85cqw;font-weight:850;white-space:nowrap}
+.hype-ms.is-next{background:rgba(250,204,21,.2);border-color:#facc15;color:#fef08a}
+.hype-ms.is-done{background:rgba(16,185,129,.28);border-color:#4ade80;color:#bbf7d0}
+.hype-strip{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:.8cqw;padding:.55cqw 1.4cqw;border-radius:1.2cqw;background:rgba(10,33,29,.88);border:.24cqw solid rgba(255,232,153,.45);color:#fffbe8;font-size:2.1cqw;font-weight:850;white-space:nowrap}
+.hs-like{color:#fecdd3}
+.hs-follow{color:#a7f3d0}
+.hs-gift{color:#fde047}
+.hs-fever{padding:.15cqw .9cqw;border-radius:999px;background:#c026d3;color:#fff;font-weight:950}
 .boards{position:absolute;bottom:11.2%;right:3.5%;width:45%;display:block}
 .card{box-sizing:border-box;border-radius:1.8cqw;padding:.75cqw 1.4cqw;border:.35cqw solid #b26a36;height:22.4cqw;display:flex;flex-direction:column;gap:.35cqw;background:rgba(255,251,232,.94);color:#4a2218;box-shadow:0 .5cqw #6e322233;min-width:0}
 .card.rank{background:rgba(255,251,232,.94);color:#4a2218}

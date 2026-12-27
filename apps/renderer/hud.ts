@@ -1,6 +1,7 @@
 import type {Snapshot} from '../../packages/client/index.ts'
 import {CHEF_CALLS, callToAction} from '../../games/warung-bakso/phrases.ts'
 import type {SpeechCaption} from './tts.ts'
+import {createHypeHud} from './hype-hud.ts'
 
 const QUEUE_PHASES = new Set(['WAITING', 'SPAWN', 'WALK_TO_QUEUE', 'ORDERING', 'RECEIVING'])
 
@@ -236,6 +237,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
 
   boards.append(rankCard)
   stage.append(giftBoard, feverBar, boards)
+  const hypeHud = createHypeHud(stage)
 
   let lastMenu = ''
   let lastActiveGiftKey = ''
@@ -436,7 +438,11 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   }
 
   function update(snapshot: Snapshot, online: boolean, inspecting = false, timeSec = 0) {
-    syncMenu(snapshot,online,timeSec)
+    const isV4 = snapshot.state?.giftMode === 'v4-hype' && Boolean(snapshot.state?.hype)
+    giftBoard.hidden = isV4
+    feverBar.hidden = isV4
+    hypeHud.update(snapshot, online)
+    if (!isV4) syncMenu(snapshot,online,timeSec)
     if(previousSession!==snapshot.sessionId || !online || snapshot.status!=='running') {caption=null;heldServe=null;lastSpokenKey=''}
     previousSession=snapshot.sessionId
     lastSnap = snapshot
@@ -489,6 +495,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   }
 
   function dispose() {
+    hypeHud.dispose()
     giftBoard.remove()
     feverBar.remove()
     boards.remove()
