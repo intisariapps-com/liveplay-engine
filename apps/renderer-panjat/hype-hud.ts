@@ -2,9 +2,9 @@ import type {PanjatSnapshot} from '../../packages/client/panjat-pinang.ts'
 
 const PANJAT_MILESTONES = [
   [1, 'Lv.1 🫰'],
-  [2, 'Lv.2 ⚡'],
-  [3, 'Lv.3 🐶'],
-  [4, 'Lv.4 💵'],
+  [2, 'Lv.2 🫧'],
+  [3, 'Lv.3 🛢️'],
+  [4, 'Lv.4 🐶'],
   [5, 'Lv.5 🌌']
 ] as const
 
@@ -65,7 +65,7 @@ export function createPanjatHypeHud(stage: HTMLElement) {
   likeSpan.className = 'pphs-like'
   const queueSpan = document.createElement('span')
   queueSpan.className = 'pphs-queue'
-  queueSpan.textContent = '🌹 Antre · 🧴 VIP'
+  queueSpan.textContent = '💬 PINANG · ➕/↗️ Fast'
   const giftSpan = document.createElement('span')
   giftSpan.className = 'pphs-gift'
   giftSpan.textContent = '🎁 Gift 1k=+15⚡'
@@ -152,7 +152,7 @@ export function createPanjatHypeHud(stage: HTMLElement) {
     likeSpan.textContent = `❤️ Like ${h.likeCount}/${h.likeTarget} (+25⚡)`
     if (golden) {
       goldenSpan.hidden = false
-      goldenSpan.textContent = '🏆 2× GOLDEN!'
+      goldenSpan.textContent = '🔥 2× FEVER!'
       queueSpan.hidden = true
     } else {
       goldenSpan.hidden = true

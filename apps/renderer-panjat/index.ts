@@ -180,7 +180,7 @@ function frame(now: number) {
   const giftKey = st?.activeGift?.key ?? null
   const lowQ = quality < 1
 
-  cameraRig.step(adv || 0.016, heightM, runState, giftKey, lowQ)
+  cameraRig.step(adv || 0.016, heightM, runState, giftKey, lowQ, st?.activeGift?.cameraMode)
   arena.step(time, adv, runState === 'WIN_SUMMIT', giftKey === 'topi' || st?.phase.id === 'chaos', runState === 'FAIL_SPLASH')
   pole.step(time, adv, runState === 'WIN_SUMMIT' ? st?.lastOutcome?.prize : undefined)
   comedy.step(time, adv || 0.016)

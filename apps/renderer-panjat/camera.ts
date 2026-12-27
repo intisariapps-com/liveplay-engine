@@ -38,7 +38,8 @@ export function createPanjatCameraRig(camera: T.PerspectiveCamera) {
     heightM: number,
     runState: PanjatRunState,
     activeGiftKey: string | null,
-    lowQuality: boolean
+    lowQuality: boolean,
+    cameraMode?: 'climberFollow' | 'widePole' | 'closeupHero' | 'orbit360' | 'summitHero'
   ) {
     if (dt <= 0) return
     clock += dt
@@ -54,14 +55,22 @@ export function createPanjatCameraRig(camera: T.PerspectiveCamera) {
     } else if (runState === 'FAIL_SPLASH') {
       targetPos.set(Math.sin(clock * 1.4) * 1.6, 4.0, 15.8)
       targetLook.set(0, 1.2, 0.6)
-    } else if (activeGiftKey === 'kacamata') {
+    } else if (cameraMode === 'orbit360' || activeGiftKey === 'kacamata') {
       const a = clock * 1.25 * scale
       targetPos.set(Math.sin(a) * 18.5, baseY + 1.4, Math.cos(a) * 18.5)
       targetLook.set(0, Math.max(2.5, heightM + 0.8), 0)
+    } else if (cameraMode === 'closeupHero') {
+      targetPos.set(Math.sin(clock * 1.6) * 1.2 * scale, baseY + 0.4, 13.6)
+      targetLook.set(0, Math.max(2.2, heightM + 0.7), 0)
+      targetFov = PANJAT_CAM_FOV - 3 * scale
+    } else if (cameraMode === 'widePole') {
+      targetPos.set(Math.sin(clock * 0.9) * 2.4 * scale, Math.max(6.2, baseY + 1.6), 25.2)
+      targetLook.set(0, Math.max(4.0, heightM + 1.2), 0)
+      targetFov = PANJAT_CAM_FOV + 2 * scale
     } else if (activeGiftKey === 'corgi') {
       targetPos.set(3.2 * scale, 2.8, 15.2)
       targetLook.set(0, 1.4, 0)
-    } else if (activeGiftKey === 'galaxy') {
+    } else if (cameraMode === 'summitHero' || activeGiftKey === 'galaxy') {
       targetPos.set(Math.sin(clock * 0.8) * 2.2, Math.max(4.0, heightM - 1.2), 20.5)
       targetLook.set(0, Math.min(17.5, heightM + 3.5), 0)
       targetFov = PANJAT_CAM_FOV + 4 * scale

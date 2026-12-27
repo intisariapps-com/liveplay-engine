@@ -57,7 +57,7 @@ export function PanjatPinangWorkspace({
   send: (events: (ReturnType<typeof simulate> | ReturnType<typeof simulateCustomGift>)[], rotateViewer?: boolean) => Promise<void>
   applyLive: (rules: Record<string, unknown>) => Promise<string>
 }) {
-  const [command, setCommand] = useState('NAIK')
+  const [command, setCommand] = useState('PINANG')
   const [nextGiftIdx, setNextGiftIdx] = useState(0)
   const [testedGifts, setTestedGifts] = useState<Set<string>>(() => new Set())
   const [liveNote, setLiveNote] = useState('')
@@ -147,21 +147,21 @@ export function PanjatPinangWorkspace({
                 <input value={name} onChange={e => rename(e.target.value)} maxLength={24} placeholder="Penonton" required/>
               </label>
               <label className="uc-input">
-                Perintah (NAIK / LICIN atau Gift #1–#14)
-                <input value={command} onChange={e => setCommand(e.target.value)} maxLength={120} placeholder="NAIK, LICIN, #1..#14, corgi, galaxy" required/>
+                Perintah (PINANG / NAIK / LICIN atau Gift #1–#14)
+                <input value={command} onChange={e => setCommand(e.target.value)} maxLength={120} placeholder="PINANG, NAIK, LICIN, #1..#14, corgi, galaxy" required/>
               </label>
               <button className="send" disabled={empty || !command.trim()}>Kirim</button>
             </div>
 
             <div className="chip-strip">
+              <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'PINANG')], autoRandom)}>💬 PINANG</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'NAIK')], autoRandom)}>⬆️ NAIK</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'LICIN')], autoRandom)}>🛢️ LICIN</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('LIKE', name.trim())], autoRandom)}>❤️ Like +100</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('FOLLOW', name.trim())], autoRandom)}>➕ Follow</button>
-              <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendGiftAt(0)}>🌹 Antre</button>
-              <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendGiftAt(3)}>🧴 VIP</button>
-              <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendGiftAt(9)}>🍩 Oli</button>
-              <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendGiftAt(12)}>🐶 Corgi</button>
+              <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('SHARE', name.trim())], autoRandom)}>↗️ Share</button>
+              <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendGiftAt(6)}>🌶️ Cabai</button>
+              <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendGiftAt(9)}>🍩 Donat</button>
               {PANJAT_V2_TIERS.map(tier => (
                 <button
                   key={tier.key}
@@ -218,10 +218,10 @@ export function PanjatPinangWorkspace({
             <strong>Pemanjat:</strong>
             <div className="lf-chips">
               <span className="lf-score">
-                {st?.climber ? `${st.climber.vip ? '👑 ' : ''}@${st.climber.username}` : 'Kosong'} · Antre {st?.queue.length ?? 0} · Buf {st?.giftBufferCount ?? 0}
+                {st?.climber ? `${st.climber.vip ? '👑 ' : ''}@${st.climber.username}` : 'Kosong'} · Antre {st?.queueMeta ? `${st.queueMeta.activeCount}/${st.queueMeta.maxSlots}${st.queueMeta.poolCount ? `+${st.queueMeta.poolCount}P` : ''}` : (st?.queue.length ?? 0)}
               </span>
-              {st?.hallOfFame?.[0] && (
-                <span className="lf-score">🏆 {st.hallOfFame[0].username} <b>{st.hallOfFame[0].wins}×</b></span>
+              {st?.sultanBoard?.[0] && (
+                <span className="lf-score">👑 {st.sultanBoard[0].username} <b>{st.sultanBoard[0].score}🏆</b></span>
               )}
             </div>
           </div>
@@ -243,7 +243,7 @@ export function PanjatPinangWorkspace({
           <fieldset disabled={unavailable || isMismatch}>
             <label>Mode Ekonomi &amp; Gift
               <select key={'pp-gm-' + presetGiftMode} name="giftMode" defaultValue={presetGiftMode}>
-                <option value="v2-hype">V2 Akumulasi Energi (Bawaan)</option>
+                <option value="v2-hype">V3 Universal Akumulatif (Bawaan)</option>
                 <option value="v1-legacy">V1 Klasik (14 Gift)</option>
               </select>
             </label>

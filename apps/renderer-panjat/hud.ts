@@ -12,9 +12,9 @@ export function pickPanjatCallHint(timeSec: number, cliffhanger: boolean, isV2 =
   if (cliffhanger) return '⚠️ SELAMATKAN! Ketik <b>NAIK</b> (3×) atau kirim Helper!'
   const hints = isV2
     ? [
-        'Tap <b>❤️ Like</b> (+25⚡) · <b>➕ Follow</b> (+40⚡) isi Tangki!',
-        'Ketik <b>NAIK</b> (+6⚡) bantu dorong · <b>LICIN</b> (+4⚡)!',
-        'Kirim <b>🎁 Gift apa saja</b> (1k=+15⚡) · 🌹 Antre · 🧴 VIP!'
+        'Ketik <b>PINANG</b> daftar antre · <b>NAIK</b> / <b>LICIN</b> duel tiang!',
+        'Tap <b>❤️ Like</b> (Lap Kapur +25⚡) · <b>➕ Follow</b> / <b>↗️ Share</b> Fast-Track!',
+        'Kirim <b>🎁 Gift apa saja</b> (1k=+15⚡) · <b>≥10k VIP #1</b>!'
       ]
     : [
         'Ketik <b>NAIK</b> bantu dorong · <b>LICIN</b> bikin licin!',
@@ -208,22 +208,33 @@ export function createPanjatHud(stage: HTMLElement) {
       else callEl.textContent = nextCall
     }
 
-    // Widget Giliran, Antrian, Buffer & Hall of Fame
-    const climberLabel = st.climber ? `${st.climber.vip ? '👑 ' : ''}@${st.climber.username}` : 'Menunggu Rose / NAIK'
+    // Widget Giliran, Antrian Terbatas (X/8 + Pool), Buffer & Sultan/Hall of Fame
+    const climberLabel = st.climber ? `${st.climber.vip ? '👑 ' : ''}@${st.climber.username}` : (isV2 ? 'Ketik PINANG / Follow' : 'Menunggu Rose / NAIK')
     const bufTag = st.giftBufferCount > 0 ? ` · ⏳ Buffer ${st.giftBufferCount}` : ''
     queueTitle.textContent = `🧗 ${climberLabel}${bufTag}`
     if (st.queue.length === 0) {
-      queueList.textContent = '📋 Antrian kosong — kirim 🌹 Rose (1k)!'
+      queueList.textContent = isV2
+        ? '📋 Antrian 0/8 — ketik PINANG / Follow / Share!'
+        : '📋 Antrian kosong — kirim 🌹 Rose (1k)!'
     } else {
       const topQ = st.queue.slice(0, 3).map((c, i) => `${i + 1}. ${c.vip ? '👑' : ''}@${c.username}`).join(' · ')
-      const more = st.queue.length > 3 ? ` +${st.queue.length - 3}` : ''
-      queueList.textContent = `📋 Antrian (${st.queue.length}): ${topQ}${more}`
+      if (isV2 && st.queueMeta) {
+        const poolTag = st.queueMeta.poolCount > 0 ? ` (+${st.queueMeta.poolCount} Pool)` : ''
+        queueList.textContent = `📋 Antrian ${st.queueMeta.activeCount}/${st.queueMeta.maxSlots} · ⏳ ~${st.queueMeta.estWaitMin} mnt${poolTag}: ${topQ}`
+      } else {
+        const more = st.queue.length > 3 ? ` +${st.queue.length - 3}` : ''
+        queueList.textContent = `📋 Antrian (${st.queue.length}): ${topQ}${more}`
+      }
     }
-    if (st.hallOfFame.length > 0) {
+    const topSultan = st.sultanBoard?.[0]
+    if (isV2 && topSultan) {
+      const hofTag = st.hallOfFame[0] ? ` · 🏆 ${st.hallOfFame[0].username} (${st.hallOfFame[0].wins}×)` : ''
+      hofLine.textContent = `👑 Sultan #1: @${topSultan.username} (${topSultan.score}🏆)${hofTag}`
+    } else if (st.hallOfFame.length > 0) {
       const top = st.hallOfFame.slice(0, 2).map(h => `🏆 ${h.username} (${h.wins})`).join(' · ')
       hofLine.textContent = top
     } else {
-      hofLine.textContent = '🏆 Hall of Fame: Belum ada juara puncak'
+      hofLine.textContent = isV2 ? '👑 Sultan Pinang: Belum ada skor' : '🏆 Hall of Fame: Belum ada juara puncak'
     }
   }
 

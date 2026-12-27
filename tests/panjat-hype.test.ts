@@ -230,7 +230,7 @@ test('Panjat V2 Bagian 3: HUD 9:16 2-Baris V2 menggantikan papan 14-chip, toggle
       s.dispatch({id: `p${i}`, source: 'simulator', timestamp: 3 + i, user: {id: `p${i}`, username: `Warga${i}`}, type: 'COMMENT', data: {message: 'PINANG'}}, sid)
     }
 
-    // Mode V2: .pp-hype-hud aktif, .pp-gifts tersembunyi, Zona Sniping aktif
+    // Mode V3: .pp-hype-hud aktif, .pp-gifts tersembunyi, Zona Sniping aktif, Antrian X/8 & Sultan #1 tampil
     hud.update(s.snapshot() as never, true, 1)
     const hypeRoot = stage.find('pp-hype-hud')!
     const giftBoard = stage.find('pp-gifts')!
@@ -238,6 +238,8 @@ test('Panjat V2 Bagian 3: HUD 9:16 2-Baris V2 menggantikan papan 14-chip, toggle
     assert.equal(hypeRoot.hidden, false)
     assert.equal(giftBoard.hidden, true)
     assert.ok(tank.className.includes('is-sniping'))
+    assert.match(stage.find('pp-q-body')!.textContent, /Antrian 4\/8/)
+    assert.match(stage.find('pp-q-hof')!.textContent, /Sultan #1/)
 
     // Rose memicu Lv.1 -> banner menampilkan PENENTU LEDAKAN
     const rose = simulatorPanjatGift('rose')
