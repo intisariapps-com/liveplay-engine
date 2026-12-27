@@ -1,0 +1,102 @@
+import type {DatabaseSync} from 'node:sqlite'
+import {
+  dialogueCategories, seedDialogueEntries, seedDialogueFragments,
+  type DialogueCategory, type DialogueEntry, type DialogueFragment
+} from './dialogue-seed.ts'
+
+const GAME_ID = 'warung-bakso'
+const allowedSlots = new Set(['name','gift','count','menu','title','leader','rival','gap','energyLeft'])
+const maxSlotValues: Record<string,string> = {
+  name:'N'.repeat(14), gift:'G'.repeat(20), count:'9'.repeat(10),
+  menu:'M'.repeat(20), title:'T'.repeat(16), leader:'L'.repeat(14),
+  rival:'R'.repeat(14), gap:'9'.repeat(10), energyLeft:'9'.repeat(10)
+}
+const banned = /\b(?:pelit|wajib\s+(?:gift|sawer)|harus\s+(?:gift|sawer)|kalau\s+(?:tidak|nggak|ga)\s+gift|transfer\s+uang|follow\s*back|hadiah\s+(?:uang|fisik))\b/i
+
+export type CustomDialogue = Pick<DialogueEntry,'id'|'category'|'subIntent'|'template'|'weight'> & {
+  replyTemplate?: string
+}
+
+function safeTemplate(value: string, maxLength: number): boolean {
+  if (!value || /[<>\r\n\t]/.test(value) || banned.test(value)) return false
+  const slots = [...value.matchAll(/\{([^{}]+)\}/g)].map(match => match[1])
+  if (slots.some(slot => !allowedSlots.has(slot))) return false
+  if (value.replace(/\{[^{}]+\}/g, '').includes('{') || value.replace(/\{[^{}]+\}/g, '').includes('}')) return false
+  const worst = value.replace(/\{(\w+)\}/g, (_, key: string) => maxSlotValues[key] ?? '')
+  return worst.length <= maxLength
+}
+
+export function isSafeDialogueText(text: string): boolean {
+  return text.length <= 78 && !/[<>\r\n\t]/.test(text) && !banned.test(text)
+}
+
+export function createDialogueStore(db: DatabaseSync) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS dialogue_entries (
+      game_id TEXT NOT NULL, id TEXT NOT NULL, category TEXT NOT NULL,
+      sub_intent TEXT NOT NULL, speaker TEXT NOT NULL, tone TEXT NOT NULL,
+      room_band TEXT NOT NULL, template TEXT NOT NULL, reply_template TEXT,
+      weight INTEGER NOT NULL, cooldown_sec INTEGER NOT NULL,
+      enabled INTEGER NOT NULL, source TEXT NOT NULL,
+      PRIMARY KEY (game_id, id)
+    );
+    CREATE TABLE IF NOT EXISTS dialogue_fragments (
+      game_id TEXT NOT NULL, id TEXT NOT NULL, category TEXT NOT NULL,
+      slot TEXT NOT NULL, text TEXT NOT NULL, compat_tag TEXT NOT NULL,
+      enabled INTEGER NOT NULL, PRIMARY KEY (game_id, id)
+    );
+    CREATE INDEX IF NOT EXISTS dialogue_entries_category ON dialogue_entries(game_id, category, enabled);
+    CREATE INDEX IF NOT EXISTS dialogue_fragments_category ON dialogue_fragments(game_id, category, enabled);
+  `)
+  const addSeed = db.prepare(`INSERT OR IGNORE INTO dialogue_entries
+    (game_id,id,category,sub_intent,speaker,tone,room_band,template,reply_template,weight,cooldown_sec,enabled,source)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+  const addFragment = db.prepare(`INSERT OR IGNORE INTO dialogue_fragments
+    (game_id,id,category,slot,text,compat_tag,enabled) VALUES (?,?,?,?,?,?,?)`)
+  for (const e of seedDialogueEntries) addSeed.run(GAME_ID,e.id,e.category,e.subIntent,e.speaker,e.tone,e.roomBand,e.template,e.replyTemplate ?? null,e.weight,e.cooldownSec,1,'seed')
+  for (const f of seedDialogueFragments) addFragment.run(GAME_ID,f.id,f.category,f.slot,f.text,f.compatTag,1)
+
+  function list(category: DialogueCategory): DialogueEntry[] {
+    const rows = db.prepare(`SELECT id,category,sub_intent,speaker,tone,room_band,template,reply_template,weight,cooldown_sec,enabled,source
+      FROM dialogue_entries WHERE game_id=? AND category=? ORDER BY id`).all(GAME_ID,category)
+    return rows.map(row => ({
+      id: String(row.id), category: row.category as DialogueCategory,
+      subIntent: String(row.sub_intent), speaker: row.speaker as DialogueEntry['speaker'],
+      tone: row.tone as DialogueEntry['tone'], roomBand: row.room_band as DialogueEntry['roomBand'],
+      template: String(row.template), replyTemplate: row.reply_template == null ? undefined : String(row.reply_template),
+      weight: Number(row.weight), cooldownSec: Number(row.cooldown_sec),
+      enabled: Boolean(row.enabled), source: row.source as DialogueEntry['source']
+    }))
+  }
+  function fragments(category: DialogueCategory): DialogueFragment[] {
+    return db.prepare(`SELECT id,category,slot,text,compat_tag,enabled FROM dialogue_fragments
+      WHERE game_id=? AND category=? AND enabled=1 ORDER BY id`).all(GAME_ID,category).map(row => ({
+      id:String(row.id), category:row.category as DialogueCategory,
+      slot:row.slot as DialogueFragment['slot'], text:String(row.text),
+      compatTag:row.compat_tag as DialogueFragment['compatTag'], enabled:Boolean(row.enabled)
+    }))
+  }
+  function addCustom(input: CustomDialogue): void {
+    if (!/^[a-z0-9_-]{3,48}$/.test(input.id) || !dialogueCategories.includes(input.category) ||
+      !/^[a-z0-9_-]{1,40}$/.test(input.subIntent) || !Number.isInteger(input.weight) ||
+      input.weight < 1 || input.weight > 100 || !safeTemplate(input.template,78) ||
+      (input.replyTemplate !== undefined && !safeTemplate(input.replyTemplate,68))) {
+      throw new Error('Kalimat custom tidak aman atau terlalu panjang')
+    }
+    db.prepare(`INSERT INTO dialogue_entries
+      (game_id,id,category,sub_intent,speaker,tone,room_band,template,reply_template,weight,cooldown_sec,enabled,source)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+      GAME_ID,input.id,input.category,input.subIntent,'chef','warm','any',input.template,
+      input.replyTemplate ?? null,input.weight,180,1,'custom'
+    )
+  }
+  function setEnabled(id: string, enabled: boolean): boolean {
+    const result = db.prepare('UPDATE dialogue_entries SET enabled=? WHERE game_id=? AND id=?').run(enabled ? 1 : 0,GAME_ID,id)
+    return result.changes === 1
+  }
+  function count(): number {
+    return Number(db.prepare('SELECT COUNT(*) AS total FROM dialogue_entries WHERE game_id=?').get(GAME_ID)?.total ?? 0)
+  }
+  return {list,fragments,addCustom,setEnabled,count}
+}
+export type DialogueStore = ReturnType<typeof createDialogueStore>

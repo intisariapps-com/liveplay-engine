@@ -390,6 +390,7 @@ Setiap fase wajib dijalankan pada branch terpisah dari `origin/main` terbaru (`f
 - **Baseline:** Ambil 1–2 sesi sampel dari `logs/chat-eval-warung-bakso.jsonl` (`eval` CLI) untuk mencatat angka dasar: *chat/menit*, *follow/jam*, *gift events/jam*, *coins/jam*.
 
 ### Fase 1 — Database Komentar & *Fresh Dialogue Engine* (`dialogue-seed.ts`, `dialogue-engine.ts`, SQLite)
+- **Status 28 Desember 2026:** fondasi kode dan tes pada branch `feat/warung-bakso-psikologi-v5-dialogue`; belum terhubung ke ucapan LIVE. Seed berisi 150 kombinasi dari pembuka/penutup terkurasi dalam 10 kategori, plus fragmen `A–D` di setiap kategori. Sisa kategori/naskah kreatif dalam bab 6 tetap rencana pengembangan bank berikutnya.
 - Bangun skema penyimpanan komentar custom SQLite (`warung-bakso/dialogue-v1`) + seed awal 150+ kalimat terkurasi + fragmen kombinatorial 4-slot untuk 10 kategori.
 - Implementasikan algoritma *Weighted LRU + Semantic Cooldown* + validator panjang `<= 78` karakter + validator anti-frasa terlarang (anti-begging).
 - Pertahankan ekspor lama di `games/warung-bakso/phrases.ts` sebagai *wrapper* agar 322 unit test eksisting tetap lulus 100%.

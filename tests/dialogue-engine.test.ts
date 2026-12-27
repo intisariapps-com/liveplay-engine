@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {DatabaseSync} from 'node:sqlite'
+import {mkdtempSync, rmdirSync, unlinkSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {createDialogueStore} from '../games/warung-bakso/dialogue-store.ts'
+import {createDialogueEngine} from '../games/warung-bakso/dialogue-engine.ts'
+import {dialogueCategories} from '../games/warung-bakso/dialogue-seed.ts'
+
+test('V5 Fase 1: setiap kategori memiliki empat slot fragmen yang dapat dikombinasikan', () => {
+  const db = new DatabaseSync(':memory:')
+  try {
+    const store = createDialogueStore(db)
+    const engine = createDialogueEngine(store, {random: () => 0.42})
+    for (const category of dialogueCategories) {
+      assert.deepEqual(new Set(store.fragments(category).map(fragment => fragment.slot)), new Set(['A','B','C','D']), category)
+      assert.ok(engine.next(category, {name:'Rani',gift:'Mawar',menu:'Bakso'})?.text)
+    }
+  } finally { db.close() }
+})
+
+test('V5 Fase 1: seed 150 kalimat tersimpan sekali dan edit lokal bertahan saat store dibuka ulang', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'liveplay-dialogue-'))
+  const file = join(dir, 'settings.db')
+  let db = new DatabaseSync(file)
+  try {
+    const store = createDialogueStore(db)
+    assert.ok(store.count() >= 150)
+    assert.equal(store.list('LIKE').length, 15)
+    const first = store.list('LIKE')[0]
+    store.setEnabled(first.id, false)
+    store.addCustom({id: 'custom_001', category: 'LIKE', subIntent: 'sapa', template: 'Kak {name}, warung senang kamu mampir!', weight: 30})
+    const expectedCount = store.count()
+    db.close()
+    db = new DatabaseSync(file)
+    const reopened = createDialogueStore(db)
+    assert.equal(reopened.count(), expectedCount)
+    assert.equal(reopened.list('LIKE').find(x => x.id === first.id)?.enabled, false)
+    assert.ok(reopened.list('LIKE').some(x => x.id === 'custom_001'))
+  } finally {
+    db.close()
+    unlinkSync(file)
+    rmdirSync(dir)
+  }
+})
+
+test('V5 Fase 1: 50 ucapan tiap kategori ramai minimal 90% unik, aman, dan maksimal 78 karakter', () => {
+  const db = new DatabaseSync(':memory:')
+  try {
+    const store = createDialogueStore(db)
+    let now = 0
+    const engine = createDialogueEngine(store, {random: () => 0.37, nowMs: () => now})
+    for (const category of ['LIKE', 'SERVE', 'GIFT_SMALL'] as const) {
+      engine.reset()
+      const lines: string[] = []
+      for (let i = 0; i < 50; i++) {
+        now += 1000
+        const result = engine.next(category, {name: 'Rani', count: 3, gift: 'Mawar', menu: 'Bakso pedas'})
+        assert.ok(result, `${category} panggilan ${i}`)
+        assert.ok(result.text.length <= 78, result.text)
+        assert.ok(!/(?:pelit|wajib\s+gift|transfer\s+uang)/i.test(result.text))
+        assert.notEqual(result.text, lines.at(-1))
+        lines.push(result.text)
+      }
+      assert.ok(new Set(lines).size >= 45, `${category}: ${new Set(lines).size}/50 unik`)
+    }
+  } finally { db.close() }
+})
+
+test('V5 Fase 1: input tidak aman ditolak, nama dibatasi, dan entri nonaktif tidak terpilih', () => {
+  const db = new DatabaseSync(':memory:')
+  try {
+    const store = createDialogueStore(db)
+    assert.throws(() => store.addCustom({id: 'unsafe', category: 'LIKE', subIntent: 'x', template: 'Kalau tidak gift live ditutup', weight: 10}))
+    assert.throws(() => store.addCustom({id: 'long', category: 'LIKE', subIntent: 'x', template: 'x'.repeat(79), weight: 10}))
+    assert.throws(() => store.addCustom({id: 'bad', category: 'LIKE', subIntent: 'x', template: 'Halo {secret}', weight: 10}))
+    const only = store.list('FOLLOW')[0]
+    for (const entry of store.list('FOLLOW')) store.setEnabled(entry.id, entry.id === only.id)
+    const engine = createDialogueEngine(store, {random: () => 0, nowMs: () => 0})
+    const result = engine.next('FOLLOW', {name: '<script>NamaPanjangSekali</script>'})
+    assert.equal(result?.entryId, only.id)
+    assert.ok(result && result.text.length <= 78)
+    assert.doesNotMatch(result!.text, /[<>]/)
+  } finally { db.close() }
+})
+
+test('V5 Fase 1: kata blokir operator dan nilai slot panjang tidak bocor ke ucapan', () => {
+  const db = new DatabaseSync(':memory:')
+  try {
+    const store = createDialogueStore(db)
+    const engine = createDialogueEngine(store, {random: () => 0.51, blocked: ['lampu']})
+    for (let i = 0; i < 50; i++) {
+      const result = engine.next('FOLLOW', {name: 'NamaPelangganSangatPanjang<script>'})
+      assert.ok(result)
+      assert.ok(result.text.length <= 78)
+      assert.doesNotMatch(result.text, /lampu|script|[<>]/i)
+    }
+    assert.equal(store.setEnabled('tidak_ada', false), false)
+  } finally { db.close() }
+})
