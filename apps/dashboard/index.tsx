@@ -372,7 +372,7 @@ function Dashboard() {
 
   return <div className="app-shell">
     <header><nav>
-      <strong><i><Icon path="M8 6v12l10-6z"/></i>LivePlay<small>Beta 6</small></strong>
+      <strong><i><Icon path="M8 6v12l10-6z"/></i>LivePlay<small>{operator?.engineVersion ? 'v' + operator.engineVersion : 'v0.9.0-beta.7.5'}</small></strong>
       <div className="nav-game-badge">
         <span className="kicker-inline">{
           operator?.mode === 'tikfinity' ? 'TIKFINITY · ' + ({
@@ -380,6 +380,7 @@ function Dashboard() {
           })[operator.connection] : 'SIMULATOR'
         }</span>
         <b>{currentMenuEntry.title}</b>
+        {currentMenuEntry.version && <small className="nav-ver-pill">v{currentMenuEntry.version}</small>}
       </div>
       <div className="nav-pills">
         {operator?.tunnel?.status === 'ready' && <span className="status-pill ok">Tunnel aktif</span>}
@@ -404,6 +405,7 @@ function Dashboard() {
               >
                 <span className="sb-ico">{entry.icon}</span>
                 <span className="sb-text">{entry.title}</span>
+                {entry.version && <small className="gs-pill">v{entry.version}</small>}
                 {entry.placeholder && <small className="gs-pill">Kosong</small>}
               </button>
             ))}

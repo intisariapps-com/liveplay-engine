@@ -14,8 +14,18 @@ import {DatabaseSync} from 'node:sqlite'
 import Fastify from 'fastify'
 import websocket from '@fastify/websocket'
 import staticFiles from '@fastify/static'
+import {readFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {createSession} from '../../packages/core/index.ts'
+
+const ENGINE_VERSION: string = (() => {
+  try {
+    const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as {version?: unknown}
+    return typeof pkg.version === 'string' && pkg.version.trim() ? pkg.version.trim() : '0.0.0'
+  } catch {
+    return '0.0.0'
+  }
+})()
 
 export type TunnelState = {
   status: 'off' | 'connecting' | 'ready' | 'error'
@@ -384,8 +394,10 @@ export function buildServer({
     accessReported=true
     return {
       result:'accepted',
+      engineVersion:ENGINE_VERSION,
       gameId:entry.gameId,
       gameTitle:entry.title,
+      ...(entry.version ? {gameVersion:entry.version} : {}),
       games:registry.listGames(),
       mode,
       connection,

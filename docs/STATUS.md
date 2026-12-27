@@ -1015,3 +1015,25 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - Uji Playwright Audio & TTS nyata (`verify-panjat-audio-tts.mjs`, `0` page error): memverifikasi klik Tes Bunyi, sintesis & pemutaran dual-role MC Ardi + Warga Gadis + subtitle `.pp-tts-caption` (`🎙️ Waduh licin banget tiangnya, haha!`).
   - Audit batas `< 1.000` baris: **0 pelanggaran** (berkas terbesar: `games/panjat-pinang/play.ts` `660` baris).
 - Satu langkah berikutnya: uji coba manual `npm start -- open` di branch `antigravity` (masuk Tab **Suasana** pada Panjat Pinang 3D untuk mendengar langsung tombol Tes Bunyi & TTS Ardi/Gadis), lalu merge fast-forward `antigravity` → `main` jika sudah pas di telinga.
+
+
+## 27 Desember 2026 · Pembersihan `dist/`, Versi Tunggal Dasbor + Per-Game & Workflow Build Folder Rilis (Non-ZIP)
+
+- Branch: `main` (digabungkan langsung sesuai kebijakan risiko rendah-menengah kompatibel mundur).
+- Selesai:
+  - **Pembersihan aman `dist/`**: menghapus artefak `.zip` & folder portabel lama di `dist/`, menyisakan hanya 9 berkas bundle web inti (`dashboard.{html,js,css}`, `game.{html,js,css}`, `game-panjat-pinang.{html,js,css}`), serta menambah skrip pengaman `scripts/clean-dist.mjs` (`npm run clean:dist`).
+  - **Sumber versi tunggal (Dasbor + tiap Game)**:
+    - `games/registry.ts` (`132` baris): menambahkan `version` per game (`warung-bakso`: `4.1.0`, `panjat-pinang`: `3.1.0`) pada `RegisteredGame` & `listGames()`.
+    - `apps/server/index.ts` (`530` baris): `POST /api/operator` kini mengirim `engineVersion` (dari `package.json`, `0.9.0-beta.7.5`), `gameVersion`, dan `version` pada setiap item `games`.
+    - `apps/dashboard/config.ts`, `games/registry-meta.ts`, `index.tsx` (`667` baris), & `theme.css`: mengganti label statis `Beta 6` di header dengan `v<engineVersion>` dinamis dan menampilkan lencana versi per game (`v4.1.0`, `v3.1.0`) di header & sidebar Katalog Game.
+  - **Builder folder rilis berversi + waktu (tanpa ZIP)**:
+    - `packaging/release-meta.ts` (`148` baris) & `packaging/release-folder.mjs` (`215` baris) (`npm run build:release`): Gatekeeper TDD *fail-fast* (`npm run check` + `npm test`), `npm run build`, staging portabel (`pnpm` atau fallback otomatis `npm --omit=dev`), `RELEASE-MANIFEST.json` + `VERSI.txt`, portable smoke test, lalu menyalin folder siap pakai ke `releases/LivePlay-v<engine>__wb-v<wb>_pp-v<pp>__YYYYMMDD-HHmm/` (mendukung `--label=`, `--keep=N`, `--clean-dist`, `--out-dir=`).
+    - `packaging/Start LivePlay.cmd`: default klik ganda langsung menjalankan `--open` (atau meneruskan argumen `%*`).
+    - `.gitignore`: menambahkan `releases/`.
+    - Workflow lokal `.agents/workflows/build-release-folder.md` (`/build-release-folder`).
+- Bukti verifikasi lokal Windows x64 Node 24 (`main`):
+  - `npm run clean:dist`, `npm run check`, `npm run build`: **Lulus (`0` error)**.
+  - `npm test`: **285/285 lulus (`0` gagal)** termasuk `tests/release-folder.test.ts` (6/6) & `tests/registry.test.ts` (2/2).
+  - `npm run e2e` & `node scripts/check-ui-symmetry.mjs`: **Lulus (`0` regresi)**.
+  - `npm run build:release`: **Lulus end-to-end (21 dtk)** termasuk portable smoke test, menghasilkan folder siap jalan `releases/LivePlay-v0.9.0-beta.7.5__wb-v4.1.0_pp-v3.1.0__20261227-1240` tanpa `.zip`.
+- Satu langkah berikutnya: jalankan `Start LivePlay.cmd` di dalam folder `releases/LivePlay-v0.9.0-beta.7.5__wb-v4.1.0_pp-v3.1.0__20261227-1240` untuk UAT langsung dari folder rilis, atau gunakan `/build-release-folder` (`npm run build:release -- --keep=3`) saat merilis versi baru.

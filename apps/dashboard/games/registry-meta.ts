@@ -3,6 +3,7 @@ export type WorkspaceKind = 'warung-bakso' | 'panjat-pinang' | 'empty'
 export type GameMenuEntry = {
   gameId: string
   title: string
+  version?: string
   icon: string
   kind: WorkspaceKind
   placeholder?: boolean
@@ -25,15 +26,16 @@ export function resolveGameWorkspaceKind(gameId: string | undefined): WorkspaceK
  * - plus 1 slot kosong `+ Game Baru` agar operator/pengembang melihat pemisahan layout antar game.
  */
 export function buildGameMenuEntries(
-  registered: readonly {gameId: string; title: string}[] = []
+  registered: readonly {gameId: string; title: string; version?: string}[] = []
 ): GameMenuEntry[] {
   const base = registered.length
     ? registered
-    : [{gameId: 'warung-bakso', title: 'Warung Bakso Nusantara'}]
+    : [{gameId: 'warung-bakso', title: 'Warung Bakso Nusantara', version: '4.1.0'}]
 
   const entries: GameMenuEntry[] = base.map(g => ({
     gameId: g.gameId,
     title: g.title,
+    ...(g.version ? {version: g.version} : {}),
     icon: KNOWN_ICONS[g.gameId] ?? '🎮',
     kind: resolveGameWorkspaceKind(g.gameId)
   }))

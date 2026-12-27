@@ -15,9 +15,11 @@ export type TunnelState = {
 
 export type Operator = Configuration & DisplayState & {
   connection:'connected'|'connecting'|'retrying'|'stopped'
+  engineVersion?:string
   gameId?:string
   gameTitle?:string
-  games?:{gameId:string; title:string}[]
+  gameVersion?:string
+  games?:{gameId:string; title:string; version?:string}[]
   tunnel?:TunnelState
   liveStudio?:{ok:boolean; status:string; detail:string}
 }

@@ -11,6 +11,7 @@ export type ExplainFn = (reason: ExplainReason) => void
 export type RegisteredGame<TPreset = unknown, TState = unknown> = {
   gameId: string
   title: string
+  version?: string
   defaultPreset: TPreset
   isPreset(value: unknown): value is TPreset
   isLiveRules(value: unknown): boolean
@@ -18,7 +19,7 @@ export type RegisteredGame<TPreset = unknown, TState = unknown> = {
   create(preset: TPreset, explain?: ExplainFn, mix?: Mix, mode?: 'simulator'|'tikfinity'): GamePlugin<TState>
 }
 
-export type GameSummary = {gameId: string; title: string}
+export type GameSummary = {gameId: string; title: string; version?: string}
 
 export type GameRegistry = {
   getGame(gameId: string): RegisteredGame | undefined
@@ -48,7 +49,11 @@ export function createGameRegistry(entries: readonly RegisteredGame<any, any>[])
       return map.get(gameId)
     },
     listGames() {
-      return Array.from(map.values(), ({gameId, title}) => ({gameId, title}))
+      return Array.from(map.values(), ({gameId, title, version}) => ({
+        gameId,
+        title,
+        ...(version ? {version} : {})
+      }))
     },
     has(gameId: string) {
       return map.has(gameId)
@@ -59,6 +64,7 @@ export function createGameRegistry(entries: readonly RegisteredGame<any, any>[])
 const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof restaurant>['snapshot']>> = {
   gameId: 'warung-bakso',
   title: 'Warung Bakso Nusantara',
+  version: '4.1.0',
   defaultPreset: defaults,
   isPreset,
   isLiveRules,
@@ -89,6 +95,7 @@ const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof resta
 const panjatPinangGame: RegisteredGame<PanjatPreset, ReturnType<ReturnType<typeof panjatPinang>['snapshot']>> = {
   gameId: 'panjat-pinang',
   title: 'Panjat Pinang 3D',
+  version: '3.1.0',
   defaultPreset: panjatDefaults,
   isPreset: isPanjatPreset,
   isLiveRules: isPanjatLiveRules,
