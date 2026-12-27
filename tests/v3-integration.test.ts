@@ -13,7 +13,7 @@ import {chefStation} from '../apps/renderer/chef.ts'
 import {defaults} from '../games/warung-bakso/preset.ts'
 
 test('V3-9 integrasi seluruh 13 konsep gift simulator berjalan berurutan dan pulih bersih tanpa menambah skor/pelanggan', () => {
-  const session = createSession({gameId: 'warung-bakso', create: () => restaurant({...defaults, giftPoints: false})})
+  const session = createSession({gameId: 'warung-bakso', create: () => restaurant({...defaults, giftPoints: false, giftMode: 'v3-legacy'})})
   session.start()
   const sid = session.snapshot().sessionId
 

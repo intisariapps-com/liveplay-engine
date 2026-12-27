@@ -1,5 +1,6 @@
 import type {ChefSnapshot} from '../../games/warung-bakso/activity.ts'
 import type {Mix,Scene} from '../../games/warung-bakso/ambience.ts'
+import type {HypeSnapshot} from '../../games/warung-bakso/hype-tank.ts'
 import type {SessionSnapshot} from '../game-sdk/index.ts'
 
 export type State = {
@@ -23,6 +24,8 @@ export type State = {
   likeGoal?: {count:number,target:number}
   likeParty?: boolean
   fever?: {pct:number,active:boolean,remainingSec:number}
+  giftMode?: 'v4-hype' | 'v3-legacy'
+  hype?: HypeSnapshot & {crownCoup?: {username:string;prevLeader?:string;eventId:string}}
   autoCam?: boolean
   giftPoints?: boolean
   tts?: boolean

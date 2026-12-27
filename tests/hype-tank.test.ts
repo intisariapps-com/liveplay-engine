@@ -110,3 +110,49 @@ test('V4.1 Bagian 1: Kondisi Batas Overflow Bank (Zero Lost Coins), FINALE_LOCK 
   assert.equal(tank.snapshot().energy, 160)
   assert.equal(tank.snapshot().overflowBank, 7342 - 160)
 })
+
+test('V4.1 Bagian 2: integrasi play.ts (3 Signature Bypass, Wave Rollover tanpa reset Sultan Bakso, Kudeta Takhta & toggle giftMode)', async () => {
+  const {createSession} = await import('../packages/core/index.ts')
+  const {restaurant} = await import('../games/warung-bakso/play.ts')
+  const {V4_COIN_TIERS, V4_SIGNATURE_BYPASS, simulatorGift} = await import('../games/warung-bakso/gifts.ts')
+
+  assert.equal(V4_COIN_TIERS.length, 4)
+  assert.equal(V4_SIGNATURE_BYPASS.length, 3)
+
+  const s = createSession({gameId: 'warung-bakso', create: restaurant})
+  s.start()
+  const sid = s.snapshot().sessionId
+  assert.equal(s.snapshot().state?.giftMode, 'v4-hype')
+
+  // Follow -> +40⚡ & +2 porsi ke Dimas (#1 pertama)
+  s.dispatch({id: 'f1', source: 'simulator', timestamp: 1, user: {id: 'u1', username: 'Dimas'}, type: 'FOLLOW', data: {}}, sid)
+  assert.equal(s.snapshot().state?.hype?.energy, 40)
+  assert.equal(s.snapshot().state?.scores[0]?.username, 'Dimas')
+  assert.equal(s.snapshot().state?.scores[0]?.points, 2)
+
+  // Signature Bypass Cabai (1 koin) -> langsung picu chili + setor +15⚡ (total 55⚡)
+  const chili = simulatorGift('chili')
+  s.dispatch({id: 'ch1', source: 'simulator', timestamp: 2, user: {id: 'u2', username: 'Sari'}, type: 'GIFT', data: {...chili, count: 1, streakId: 'ch1', final: true}}, sid)
+  assert.equal(s.snapshot().state?.giftScene?.key, 'chili')
+  assert.equal(s.snapshot().state?.hype?.energy, 55)
+
+  // SultanRaka kirim Money Gun (500 koin = +7.500⚡ & +1.000 porsi) -> Kudeta Takhta + Lv.5 Finale + overflowBank!
+  const mg = simulatorGift('moneygun')
+  s.dispatch({id: 'mg1', source: 'simulator', timestamp: 3, user: {id: 'u3', username: 'SultanRaka'}, type: 'GIFT', data: {...mg, count: 1, streakId: 'mg1', final: true}}, sid)
+  const stFinale = s.snapshot().state!
+  assert.equal(stFinale.hype?.finaleLockSec, 6)
+  assert.ok((stFinale.hype?.overflowBank ?? 0) > 4000, 'sisa energi Money Gun wajib masuk overflowBank')
+  assert.equal(stFinale.hype?.crownCoup?.username, 'SultanRaka', 'pergantian #1 wajib memicu Kudeta Takhta')
+  assert.equal(stFinale.fever?.active, true, 'Lv.5 wajib mengaktifkan FEVER 2x')
+
+  // Lewati 6 detik FINALE_LOCK -> masuk Wave 2, tetapi skor SultanRaka TIDAK reset!
+  for (let i = 0; i < 6; i++) s.tick(1000)
+  const stWave2 = s.snapshot().state!
+  assert.equal(stWave2.hype?.wave, 2)
+  assert.equal(stWave2.scores[0]?.username, 'SultanRaka')
+  assert.ok((stWave2.scores[0]?.points ?? 0) >= 1000, 'skor Sultan Bakso wajib permanen lintas Wave')
+
+  // Toggle live ke v3-legacy tanpa reset sesi
+  assert.equal(s.configure({cooldown: 0, giftMode: 'v3-legacy'}), true)
+  assert.equal(s.snapshot().state?.giftMode, 'v3-legacy')
+})

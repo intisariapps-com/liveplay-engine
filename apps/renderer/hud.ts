@@ -154,6 +154,9 @@ export function pickIdleTip(timeSec: number): SpotlightCard | null {
 
 export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec = -1): SpotlightCard | null {
   const state = snapshot.state
+  if (state?.likeParty && (!state.thanks || state.thanks.eventId?.startsWith('hype-'))) {
+    return {tone: 'thanks', icon: '🎉', title: 'PESTA LIKE TERCAPAI!', sub: 'Target 500 Like tembus! Warung berpesta!'}
+  }
   if (state?.thanks?.kind === 'GIFT') {
     const t=state.thanks
     const waiting=state.giftQueue?.pending??0
@@ -161,7 +164,14 @@ export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec
     const sub=(t.count??1)+'× '+clipName(t.giftName||'Hadiah',20)+(waiting?` · ${waiting} antre`:'')
     if (state.giftScene?.key === 'drone') return {tone:'thanks',icon:'🎥',title:`SUTRADARA 360°: ${who}`,sub}
     if (state.giftScene?.key === 'corgi') return {tone:'thanks',icon:'🐶',title:`MALING BAKSO! ${who}`,sub}
+    if (t.eventId?.startsWith('hype-')) {
+      return {tone:'thanks',icon:'⚡',title:`PENENTU LEDAKAN: ${who}!`,sub:clipName(t.giftName||'Ledakan Level',24)+(waiting?` · ${waiting} antre`:'')}
+    }
     return {tone:'thanks',icon:'🎁',title:'Makasih '+who+'!',sub}
+  }
+  if (state?.hype?.crownCoup) {
+    const c = state.hype.crownCoup
+    return {tone:'thanks',icon:'👑',title:`TAKHTA BARU: ${clipName(c.username,13)}!`,sub:c.prevLeader?`Menggeser ${clipName(c.prevLeader,14)} dari #1!`:'Pemegang #1 Sultan Bakso!'}
   }
   if (state?.likeParty) {
     return {tone: 'thanks', icon: '🎉', title: 'PESTA LIKE TERCAPAI!', sub: 'Target 500 Like tembus! Warung berpesta!'}

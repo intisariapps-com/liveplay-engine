@@ -57,7 +57,8 @@ test('pause membekukan makan dan efek, streak final dihitung satu kali',()=>{
   s.resume()
   for(let i=0;i<15;i++) s.tick(1000)
   assert.equal(state().scores.find(x=>x.id==='Adi')?.points,1)
-  assert.equal(state().scores.find(x=>x.id==='a')?.points,4)
+  // V4.1: Follow (+2 porsi) + Rose 2x1 koin (+4 porsi) = 6 porsi
+  assert.equal(state().scores.find(x=>x.id==='a')?.points,6)
   assert.deepEqual(state().effects,{steam:0,lamp:0,rain:0})
   s.reset()
   assert.deepEqual(state().scores,[])

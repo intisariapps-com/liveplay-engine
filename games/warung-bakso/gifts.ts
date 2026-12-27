@@ -41,6 +41,27 @@ export const V3_GIFTS = [
 export type V3GiftKey = typeof V3_GIFTS[number]['key']
 export type SimulatorGiftKey = V3GiftKey | 'doughnut'
 
+/** 4 Tier Dampak Koin V4.1 (menggantikan 13 kartu kaku pada mode Akumulasi Energi). */
+export const V4_COIN_TIERS = [
+  {key: 'receh', icon: '🌹', label: 'Booster Receh', range: '1–9 koin', sampleCoins: 1, sampleGiftKey: 'rose' as V3GiftKey, fxShort: 'Sniping +15⚡'},
+  {key: 'lompat', icon: '🍩', label: 'Lompat Level', range: '10–49 koin', sampleCoins: 30, sampleGiftKey: 'tornado' as V3GiftKey, fxShort: 'Tembus Lv +450⚡'},
+  {key: 'chain', icon: '🎥', label: 'Chain Reaction', range: '50–299 koin', sampleCoins: 199, sampleGiftKey: 'drone' as V3GiftKey, fxShort: 'Beruntun +2.985⚡'},
+  {key: 'overdrive', icon: '💵', label: 'Sultan Overdrive', range: '300–1000+ koin', sampleCoins: 500, sampleGiftKey: 'moneygun' as V3GiftKey, fxShort: 'Finale +7.500⚡'}
+] as const
+
+/** 3 Signature Bypass V4.1: efek instan langsung + tetap setor energi penuh ke Tangki. */
+export const V4_SIGNATURE_BYPASS = [
+  {key: 'chili' as V3GiftKey, icon: '🌶️', label: 'Cabai', coins: 1, fxShort: 'Koki Pedas +15⚡'},
+  {key: 'drone' as V3GiftKey, icon: '🎥', label: 'Kacamata', coins: 199, fxShort: 'Kamera 360° +2.985⚡'},
+  {key: 'corgi' as V3GiftKey, icon: '🐶', label: 'Corgi', coins: 299, fxShort: 'Maling Bakso +4.485⚡'}
+] as const
+
+const SIGNATURE_KEYS = new Set<string>(V4_SIGNATURE_BYPASS.map(s => s.key))
+
+export function isSignatureBypassKey(key: string): boolean {
+  return SIGNATURE_KEYS.has(key)
+}
+
 const ACTION:Record<GiftKind,string>={flower:'Bunga',coffee:'Pusaran',party:'Konfeti',rain:'Hujan bakso'}
 const legacyParty=new Set(['lion','unicorn','swan','car','fireworks','5879','6064'])
 const norm=(value:string)=>value.trim().toLowerCase().replace(/\s+/g,' ')
