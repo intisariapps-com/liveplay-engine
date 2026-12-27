@@ -65,12 +65,13 @@ export function createTikFinity({onEvent,onStatus,onFrame,port=21213,retryMs=100
   retryMs?:number
 }) {
   if (!positive(port) || port>65535 || !positive(retryMs)) throw new RangeError('Invalid TikFinity options')
+  let currentPort = port
   let active = false
   let socket: WebSocket|undefined
   let retry: ReturnType<typeof setTimeout>|undefined
   function connect() {
     if (!active) return
-    const ws = new WebSocket('ws://127.0.0.1:'+port+'/')
+    const ws = new WebSocket('ws://127.0.0.1:'+currentPort+'/')
     socket = ws
     ws.onopen = ()=>{ if (ws===socket) onStatus('connected') }
     ws.onmessage = ({data})=>{
@@ -105,20 +106,35 @@ export function createTikFinity({onEvent,onStatus,onFrame,port=21213,retryMs=100
     ws.onerror = disconnected
     onStatus('connecting')
   }
+  function start() {
+    if (active) return
+    active = true
+    connect()
+  }
+  function stop() {
+    if (!active) return
+    active = false
+    clearTimeout(retry)
+    const old = socket
+    socket = undefined
+    old?.close()
+    onStatus('stopped')
+  }
   return {
-    start() {
-      if (active) return
-      active = true
-      connect()
+    start,
+    stop,
+    getPort() {
+      return currentPort
     },
-    stop() {
-      if (!active) return
-      active = false
-      clearTimeout(retry)
-      const old = socket
-      socket = undefined
-      old?.close()
-      onStatus('stopped')
+    setPort(nextPort: number) {
+      if (!positive(nextPort) || nextPort>65535) throw new RangeError('Invalid TikFinity port')
+      if (nextPort === currentPort) return
+      const wasActive = active
+      currentPort = nextPort
+      if (wasActive) {
+        stop()
+        start()
+      }
     }
   }
 }

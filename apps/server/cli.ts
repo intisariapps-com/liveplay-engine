@@ -4,7 +4,7 @@ import {join} from 'node:path'
 import {homedir} from 'node:os'
 import {buildServer, type TunnelState} from './index.ts'
 import {formatEvalSummary, type createChatEvaluator} from './chat-eval.ts'
-import {copyToClipboard, listenWithFallback, openDashboardApp, parseCliArgs, resolveServerPort} from './cli-args.ts'
+import {copyToClipboard, listenWithFallback, openDashboardApp, parseCliArgs, resolveServerPort, resolveTikFinityPort} from './cli-args.ts'
 import {loadOrCreateOperatorToken} from './operator-token.ts'
 import {terminal} from './terminal.ts'
 import {startTunnel, type TunnelHandle} from './tunnel.ts'
@@ -80,11 +80,13 @@ function toggleTunnel(forceStart=false){
   }
   controlTunnel('start')
 }
+const explicitTikPort = resolveTikFinityPort(cli.tikPort)
 const app=buildServer({
   report,
   token,
   autoLocalAuth,
   database:join(dir,'settings.db'),
+  ...(explicitTikPort !== undefined ? {tikPort: explicitTikPort} : {}),
   gameId:cli.gameId,
   initialMode:cli.mode,
   autoStart:cli.autoStart,
@@ -108,6 +110,9 @@ const ui=terminal(origin,()=>token,interactive,autoLocalAuth)
 console.log(ui.start(version))
 if(bound.fallbackFrom!==undefined){
   report(`[Port] Port ${bound.fallbackFrom} sedang dipakai instance lain — otomatis berjalan di port ${port} (${origin}/dashboard)`)
+}
+if(explicitTikPort!==undefined){
+  report(`[TikFinity] Port kustom aktif: ${explicitTikPort} (ws://127.0.0.1:${explicitTikPort}/)`)
 }
 for(const row of pending) console.log(row)
 if(cli.autoStart) report('[Sesi] Otomatis dimulai ('+cli.gameId+')')

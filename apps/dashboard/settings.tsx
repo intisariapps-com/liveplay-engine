@@ -69,6 +69,7 @@ export function useOperator(
         ? activeGameId === 'warung-bakso'
           ? {
               mode: config.mode,
+              ...(config.tikPort !== undefined ? {tikPort: config.tikPort} : {}),
               preset: {
                 ...operator.preset,
                 ...config.preset,
@@ -79,6 +80,7 @@ export function useOperator(
             }
           : {
               mode: config.mode,
+              ...(config.tikPort !== undefined ? {tikPort: config.tikPort} : {}),
               preset: {
                 ...operator.preset,
                 ...config.preset
@@ -87,8 +89,15 @@ export function useOperator(
         : config
       const response = await request('config',merged)
       if (response.status === 409) return 'Reset sesi dahulu.'
-      if (!response.ok || (await response.json()).result !== 'accepted') return 'Pengaturan ditolak.'
-      set({...(operator ?? {} as Operator),mode:merged.mode,preset:merged.preset as Operator['preset'],connection:merged.mode==='tikfinity'?'connecting':'stopped'})
+      const body = await response.json() as {result?:string; tikPort?:number}
+      if (!response.ok || body.result !== 'accepted') return 'Pengaturan ditolak.'
+      set({
+        ...(operator ?? {} as Operator),
+        mode:merged.mode,
+        tikPort:body.tikPort ?? merged.tikPort ?? operator?.tikPort ?? 21213,
+        preset:merged.preset as Operator['preset'],
+        connection:merged.mode==='tikfinity'?'connecting':'stopped'
+      })
       return 'Tersimpan'
     } catch {
       return 'Pengaturan gagal disimpan.'
@@ -225,16 +234,19 @@ export function CoreSettingsPanel({operator,disabled,apply}:{
 }) {
   const [info,notify] = useState('')
   const [draft,select] = useState(operator.mode)
+  const activePort = operator.tikPort ?? 21213
+  const [portDraft, setPortDraft] = useState(String(activePort))
   const activeGameId = operator.gameId ?? 'warung-bakso'
   const isWarung = activeGameId === 'warung-bakso'
   const {preset} = operator
   useEffect(() => {
     select(operator.mode)
-  }, [operator.mode, activeGameId])
+    setPortDraft(String(operator.tikPort ?? 21213))
+  }, [operator.mode, operator.tikPort, activeGameId])
   const connLabel = {
-    connected: 'TikFinity Terhubung',
-    connecting: 'Menyambungkan TikFinity…',
-    retrying: 'Mencoba ulang TikFinity…',
+    connected: `TikFinity :${activePort} Terhubung`,
+    connecting: `Menyambungkan :${activePort}…`,
+    retrying: `Mencoba ulang :${activePort}…`,
     stopped: 'Simulator Lokal'
   }[operator.connection]
   return <section className="settings panel">
@@ -265,6 +277,13 @@ export function CoreSettingsPanel({operator,disabled,apply}:{
             <option value="tikfinity">TikFinity (eksperimental)</option>
           </select>
         </label>
+        {draft === 'tikfinity' ? (
+          <label>Port WebSocket TikFinity (1024–65535)
+            <input name="tikPort" type="number" required min="1024" max="65535" value={portDraft} onChange={e => setPortDraft(e.target.value)}/>
+          </label>
+        ) : (
+          <input type="hidden" name="tikPort" value={portDraft}/>
+        )}
         <label>Kualitas tampilan
           <select name="quality" defaultValue={preset.quality ?? 'medium'}>
             <option value="low">Rendah</option>
@@ -283,7 +302,7 @@ export function CoreSettingsPanel({operator,disabled,apply}:{
         <label>ID hadiah
           <input name="giftId" placeholder="Kosong untuk semua" maxLength={64} defaultValue={preset.giftId ?? ''}/>
         </label>
-        {draft==='tikfinity' && <p>TikFinity aktif untuk {operator.gameTitle ?? activeGameId}. Menyimpan pilihan ini akan menyambungkan WebSocket lokal TikFinity (port 21213) dan menonaktifkan simulasi.</p>}
+        {draft==='tikfinity' && <p>TikFinity aktif untuk {operator.gameTitle ?? activeGameId}. Menyimpan pilihan ini akan menyambungkan WebSocket lokal <code>ws://127.0.0.1:{portDraft || 21213}/</code> dan menonaktifkan simulasi.</p>}
         <button className="send">Simpan pengaturan</button>
       </fieldset>
       <span role="status">{info}</span>

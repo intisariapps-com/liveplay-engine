@@ -15,6 +15,7 @@ export type TunnelState = {
 
 export type Operator = Configuration & DisplayState & {
   connection:'connected'|'connecting'|'retrying'|'stopped'
+  tikPort?:number
   engineVersion?:string
   gameId?:string
   gameTitle?:string
@@ -26,6 +27,7 @@ export type Operator = Configuration & DisplayState & {
 
 export type CoreConfiguration = {
   mode:'simulator'|'tikfinity'
+  tikPort?:number
   preset:Record<string,unknown>
 }
 
@@ -56,11 +58,19 @@ export function readCoreConfig(
   gameId:string,
   currentPreset?:Record<string,unknown>
 ): CoreConfiguration|null {
+  const rawTikPort = data.get('tikPort')
+  let tikPort: number | undefined
+  if (rawTikPort !== null && String(rawTikPort).trim() !== '') {
+    const parsedPort = Number(String(rawTikPort).trim())
+    if (!Number.isInteger(parsedPort) || parsedPort < 1024 || parsedPort > 65535) return null
+    tikPort = parsedPort
+  }
   if (gameId === 'warung-bakso') {
     const base = readConfig(data)
     if (!base) return null
     return {
       mode: base.mode,
+      ...(tikPort !== undefined ? {tikPort} : {}),
       preset: {
         ...(currentPreset ?? {}),
         ...base.preset,
@@ -80,6 +90,7 @@ export function readCoreConfig(
   if (blocked.length>500 || giftId.length>64) return null
   return {
     mode,
+    ...(tikPort !== undefined ? {tikPort} : {}),
     preset: {
       ...(currentPreset ?? {}),
       quality,

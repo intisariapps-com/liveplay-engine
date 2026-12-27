@@ -161,3 +161,31 @@ test('listenWithFallback otomatis berpindah ke port berikutnya (3211+) saat 3210
     /EACCES/
   )
 })
+
+test('parseCliArgs & resolveTikFinityPort mendukung --tik-port / TIKFINITY_PORT dan menolak port tidak valid', async () => {
+  const {isValidTikFinityPort, resolveTikFinityPort} = await import('../apps/server/cli-args.ts')
+  assert.equal(isValidTikFinityPort(21213), true)
+  assert.equal(isValidTikFinityPort(1024), true)
+  assert.equal(isValidTikFinityPort(65535), true)
+  assert.equal(isValidTikFinityPort(80), false)
+  assert.equal(isValidTikFinityPort(70000), false)
+  assert.equal(isValidTikFinityPort('21213'), false)
+
+  const ok1 = parseCliArgs(['--tik-port=21214', 'tikfinity'], KNOWN)
+  assert.equal(ok1.errors.length, 0)
+  assert.equal(ok1.tikPort, 21214)
+
+  const ok2 = parseCliArgs(['--tikfinity-port=21215'], KNOWN)
+  assert.equal(ok2.errors.length, 0)
+  assert.equal(ok2.tikPort, 21215)
+
+  for (const bad of ['--tik-port=80', '--tik-port=70000', '--tik-port=abc']) {
+    const res = parseCliArgs([bad], KNOWN)
+    assert.equal(res.errors.length, 1, `Harus menolak ${bad}`)
+  }
+
+  assert.equal(resolveTikFinityPort(21214, '21215'), 21214)
+  assert.equal(resolveTikFinityPort(undefined, '21215'), 21215)
+  assert.equal(resolveTikFinityPort(undefined, '80'), undefined)
+  assert.equal(resolveTikFinityPort(undefined, undefined), undefined)
+})

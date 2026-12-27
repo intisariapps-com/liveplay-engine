@@ -8,6 +8,7 @@ import {createPanjatServerTts} from './tts-panjat.ts'
 import {isDisplayReport} from '../../packages/game-sdk/index.ts'
 import {validMix,defaultMix,scenes,type Mix,type Scene} from '../../games/warung-bakso/ambience.ts'
 import {monitor} from './monitor.ts'
+import {DEFAULT_TIKFINITY_PORT, isValidTikFinityPort} from './cli-args.ts'
 import {createTikFinity,type TikStatus} from '../../packages/connectors/tikfinity/index.ts'
 import {DEFAULT_GAME_ID, defaultRegistry, type GameRegistry} from '../../games/registry.ts'
 import {DatabaseSync} from 'node:sqlite'
@@ -101,16 +102,32 @@ export function buildServer({
   let entry = initialEntry
   let presetKey = entry.gameId + '/v1'
   let audioKey = entry.gameId + '/audio-v1'
+  let tikKey = entry.gameId + '/tikfinity-v1'
   let gameBundle = bundleNameFor(entry.gameId)
   let preset: unknown = entry.defaultPreset
   let mix: Mix = defaultMix
+  const explicitTikPort = tikPort !== undefined
+  function loadStoredTikPort(id: string): number {
+    if (explicitTikPort) return tikPort!
+    const row = db.prepare('SELECT config FROM presets WHERE game=?').get(id + '/tikfinity-v1')
+    if (!row) return DEFAULT_TIKFINITY_PORT
+    try {
+      const parsed = JSON.parse(String(row.config)) as {port?: unknown}
+      return isValidTikFinityPort(parsed?.port) ? parsed.port : DEFAULT_TIKFINITY_PORT
+    } catch {
+      return DEFAULT_TIKFINITY_PORT
+    }
+  }
+  let currentTikPort = loadStoredTikPort(initialEntry.gameId)
   let chatEval = createChatEvaluator({gameId:entry.gameId,logsDir,enabled:evalChatEnabled})
   let game!: ReturnType<typeof createSession>
+  let bridge!: ReturnType<typeof createTikFinity>
 
   function loadActiveGame(target: NonNullable<ReturnType<GameRegistry['getGame']>>) {
     entry = target
     presetKey = entry.gameId + '/v1'
     audioKey = entry.gameId + '/audio-v1'
+    tikKey = entry.gameId + '/tikfinity-v1'
     gameBundle = bundleNameFor(entry.gameId)
     const row=db.prepare('SELECT config FROM presets WHERE game=?').get(presetKey)
     const config:unknown=row ? JSON.parse(String(row.config)) : entry.defaultPreset
@@ -118,6 +135,9 @@ export function buildServer({
     const stored=db.prepare('SELECT config FROM presets WHERE game=?').get(audioKey)
     const audio:unknown=stored?JSON.parse(String(stored.config)):defaultMix
     mix=validMix(audio)?audio:defaultMix
+    currentTikPort = loadStoredTikPort(entry.gameId)
+    if (bridge) bridge.setPort(currentTikPort)
+    log?.tikfinityPort(currentTikPort)
     chatEval=createChatEvaluator({gameId:entry.gameId,logsDir,enabled:evalChatEnabled})
     game=createSession({gameId:entry.gameId,create:()=>entry.create(preset,value=>{reason=value},mix,mode)})
   }
@@ -165,14 +185,15 @@ export function buildServer({
     return result
   }
   let connection:TikStatus='stopped'
-  const bridge=createTikFinity({
-    port:tikPort,
+  bridge=createTikFinity({
+    port:currentTikPort,
     onFrame:log?.frame,
     onStatus:status=>{connection=status;log?.connection(status)},
     onEvent:event=>{
       if(mode==='tikfinity') dispatch(event,game.snapshot().sessionId)
     }
   })
+  log?.tikfinityPort(currentTikPort)
   const displays=displayRegistry()
   let displayExpires=0
   let displayRequests=0
@@ -424,6 +445,7 @@ export function buildServer({
       games:registry.listGames(),
       mode,
       connection,
+      tikPort:currentTikPort,
       preset,
       sessionId:game.snapshot().sessionId,
       displays:displays.read(performance.now()),
@@ -480,15 +502,25 @@ export function buildServer({
     broadcast()
     return {result:'accepted', gameId:entry.gameId, gameTitle:entry.title, switched:true}
   })
-  app.post<{Body:{mode?:string,preset?:unknown}}>('/api/config',async(req,reply)=>{
+  app.post<{Body:{mode?:string,tikPort?:unknown,preset?:unknown}}>('/api/config',async(req,reply)=>{
     const next=req.body
     if(!next || !entry.isPreset(next.preset) || (next.mode!=='simulator' && next.mode!=='tikfinity')){
       report?.(`[Config] Pengaturan ditolak untuk ${entry.gameId} (skema preset/mode tidak valid)`)
       return reply.code(400).send({result:'invalid'})
     }
+    if(next.tikPort!==undefined && !isValidTikFinityPort(next.tikPort)){
+      report?.(`[Config] Port TikFinity ditolak untuk ${entry.gameId} (gunakan angka 1024-65535)`)
+      return reply.code(400).send({result:'invalid'})
+    }
     if(game.snapshot().status!=='ready') return reply.code(409).send({result:'busy'})
     db.prepare('INSERT OR REPLACE INTO presets VALUES(?,?)').run(presetKey,JSON.stringify(next.preset))
     bridge.stop()
+    if(next.tikPort!==undefined){
+      currentTikPort=next.tikPort
+      db.prepare('INSERT OR REPLACE INTO presets VALUES(?,?)').run(tikKey,JSON.stringify({port:currentTikPort}))
+      bridge.setPort(currentTikPort)
+      log?.tikfinityPort(currentTikPort)
+    }
     preset=next.preset
     mode=next.mode
     game.reset()
@@ -497,7 +529,7 @@ export function buildServer({
     log?.session('ready')
     if(mode==='tikfinity') bridge.start()
     broadcast()
-    return {result:'accepted'}
+    return {result:'accepted', tikPort:currentTikPort}
   })
 
   function controlSession(action:'start'|'pause'|'resume'|'reset'):boolean {

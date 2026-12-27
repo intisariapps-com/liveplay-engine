@@ -1107,7 +1107,13 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - Menambahkan `listenWithFallback()` (`3210 → 3211..3220`) saat port bawaan `3210` sedang terpakai (`EADDRINUSE`) dan `PORT` tidak diset eksplisit, sehingga klik ganda `Start LivePlay.cmd` / `Start LivePlay (Admin).cmd` langsung jalan berdampingan di port kosong berikutnya tanpa error bentrok port.
   - Memperkuat elevasi UAC `Start LivePlay (Admin).cmd` via `$env:LP_SELF` agar kebal tanda kurung/spasi pada path folder.
   - Bukti verifikasi: `npm run check`, **`312/312` `npm test`** (termasuk `tests/cli-args.test.ts` 7/7), serta uji nyata saat `127.0.0.1:3210` dipakai LIVE Warung Bakso (PID `14344`) otomatis menyala di `127.0.0.1:3211`.
-- Satu langkah berikutnya: uji LIVE Panjat Pinang 3D via TikFinity dari folder rilis terbaru (`v0.9.0-beta.7.7`).
+- **Lanjutan Port TikFinity Dinamis (`v0.9.0-beta.7.8` — Multi-Instance & Multi-Game Ready)**:
+  - `packages/connectors/tikfinity/index.ts` (`140` baris): menambahkan `getPort()` & `setPort(nextPort)` untuk *rebind* WebSocket lokal (`ws://127.0.0.1:<port>/`) secara dinamis tanpa restart.
+  - `apps/server/cli-args.ts` (`245` baris), `apps/server/cli.ts` (`189` baris), `apps/server/monitor.ts` (`143` baris): mendukung `--tik-port=<1024..65535>` (alias `--tikfinity-port=`) & env `TIKFINITY_PORT`, serta menampilkan port aktif di terminal (`[TikFinity :<port>]`).
+  - `apps/server/index.ts` (`593` baris): menyimpan & memuat `tikPort` per game di SQLite (`<gameId>/tikfinity-v1`, tanpa mengubah skema preset masing-masing game), mengekspor `tikPort` pada `POST /api/operator`, serta menerima/memvalidasi `tikPort` opsional (`1024..65535`) pada `POST /api/config`.
+  - `apps/dashboard/config.ts` (`128` baris) & `apps/dashboard/settings.tsx` (`396` baris): menambahkan input **Port WebSocket TikFinity (`1024–65535`)** dan badge status koneksi beserta port aktif (`TikFinity :<port> Terhubung`) pada tab Sumber & Pengaturan Dasar.
+  - **Bukti verifikasi terisolasi (`port: 0`, nol gangguan terhadap LIVE port `3210`)**: `npm run check`, `npm run build`, **`315/315` `npm test`** (termasuk `tests/tikfinity.test.ts` 10/10 & `tests/cli-args.test.ts` 8/8), `npm run e2e`, dan `check-ui-symmetry.mjs` seluruhnya lulus (`0` error, `0` pelanggaran `< 1.000` baris).
+- Satu langkah berikutnya: jalankan `/build-release-folder` bila ingin langsung membungkus `v0.9.0-beta.7.8` ke folder rilis baru (aman, terpisah dari folder LIVE berjalan).
 
 ## 27 Desember 2026 · Analisis `P12` — Komentar pelanggan, keluar manual & adegan koki Warung Bakso
 

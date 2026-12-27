@@ -300,3 +300,148 @@ test('Switch game dari warung-bakso (mode tikfinity) ke panjat-pinang tetap meny
     return snaps.at(-1)?.gameId === 'panjat-pinang' && st?.climber?.username === 'LinaSwitch'
   })
 })
+
+test('createTikFinity.setPort melakukan rebind dinamis ke port WebSocket baru tanpa restart', {timeout: 8000}, async t => {
+  const srv1 = Fastify()
+  srv1.register(websocket)
+  srv1.register(async routes => {
+    routes.get('/', {websocket: true}, sock => {
+      sock.send(JSON.stringify({event: 'chat', data: {...base, msgId: 'p1-msg', comment: 'dari-port-1'}}))
+    })
+  })
+  const srv2 = Fastify()
+  srv2.register(websocket)
+  srv2.register(async routes => {
+    routes.get('/', {websocket: true}, sock => {
+      sock.send(JSON.stringify({event: 'chat', data: {...base, msgId: 'p2-msg', comment: 'dari-port-2'}}))
+    })
+  })
+  const port1 = Number(new URL(await srv1.listen({host: '127.0.0.1', port: 0})).port)
+  const port2 = Number(new URL(await srv2.listen({host: '127.0.0.1', port: 0})).port)
+
+  const received: string[] = []
+  const bridge = createTikFinity({
+    port: port1,
+    retryMs: 20,
+    onStatus: () => {},
+    onEvent: e => { if (e.type === 'COMMENT') received.push(e.data.message) }
+  })
+  t.after(async () => {
+    bridge.stop()
+    await srv1.close()
+    await srv2.close()
+  })
+
+  assert.equal(bridge.getPort(), port1)
+  bridge.start()
+  for (let i = 0; i < 200 && !received.includes('dari-port-1'); i++) await wait(10)
+  assert.ok(received.includes('dari-port-1'))
+
+  bridge.setPort(port2)
+  assert.equal(bridge.getPort(), port2)
+  for (let i = 0; i < 200 && !received.includes('dari-port-2'); i++) await wait(10)
+  assert.ok(received.includes('dari-port-2'))
+})
+
+test('POST /api/config tikPort dinamis: validasi ketat, rebind langsung ke port baru, persisten per game & readCoreConfig bersih', {timeout: 10000}, async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'liveplay-tikport-dyn-'))
+  const srvA = Fastify()
+  srvA.register(websocket)
+  let connA = 0
+  srvA.register(async routes => { routes.get('/', {websocket: true}, () => { connA++ }) })
+  const srvB = Fastify()
+  srvB.register(websocket)
+  let connB = 0
+  srvB.register(async routes => { routes.get('/', {websocket: true}, () => { connB++ }) })
+  const portA = Number(new URL(await srvA.listen({host: '127.0.0.1', port: 0})).port)
+  const portB = Number(new URL(await srvB.listen({host: '127.0.0.1', port: 0})).port)
+
+  // Uji readCoreConfig dengan tikPort untuk panjat-pinang & penolakan port invalid
+  const fdOk = new FormData()
+  fdOk.set('mode', 'tikfinity')
+  fdOk.set('tikPort', String(portB))
+  fdOk.set('quality', 'medium')
+  fdOk.set('blocked', '')
+  fdOk.set('giftId', '')
+  const parsed = readCoreConfig(fdOk, 'panjat-pinang', panjatDefaults)
+  assert.ok(parsed)
+  assert.equal(parsed.tikPort, portB)
+  assert.equal('tikPort' in parsed.preset, false, 'tikPort tidak boleh mengotori skema preset game')
+
+  const fdBad = new FormData()
+  fdBad.set('mode', 'tikfinity')
+  fdBad.set('tikPort', '80')
+  fdBad.set('quality', 'medium')
+  fdBad.set('blocked', '')
+  fdBad.set('giftId', '')
+  assert.equal(readCoreConfig(fdBad, 'panjat-pinang', panjatDefaults), null)
+
+  const server = buildServer({
+    token: 'tok-dyn',
+    database: join(dir, 'settings.db'),
+    gameId: 'panjat-pinang',
+    clock: false
+  })
+  const origin = await server.listen({host: '127.0.0.1', port: 0})
+  const overlay = new WebSocket(origin.replace('http', 'ws') + '/ws')
+  const snaps: Array<{gameId: string; state: Record<string, unknown> | null}> = []
+  overlay.onmessage = e => snaps.push(JSON.parse(String(e.data)))
+  t.after(async () => {
+    overlay.close()
+    await server.close()
+    await srvA.close()
+    await srvB.close()
+    rmSync(dir, {recursive: true, force: true})
+  })
+
+  const post = async (route: string, body: unknown = {}) => {
+    const res = await fetch(origin + '/api/' + route, {
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers: {authorization: 'Bearer tok-dyn', 'content-type': 'application/json'}
+    })
+    return {status: res.status, json: (await res.json()) as Record<string, unknown>}
+  }
+  const until = async (check: () => boolean) => {
+    for (let i = 0; i < 300; i++) {
+      if (check()) return
+      await wait(10)
+    }
+    assert.fail('Timed out waiting for dynamic tikPort')
+  }
+
+  // Port awal bawaan 21213
+  assert.equal((await post('operator')).json.tikPort, 21213)
+
+  // Port invalid (80, string, 70000) wajib ditolak 400
+  for (const badPort of [80, -1, 70000, '21214']) {
+    const badRes = await post('config', {mode: 'tikfinity', tikPort: badPort, preset: panjatDefaults})
+    assert.equal(badRes.status, 400, `Port invalid ${String(badPort)} wajib ditolak 400`)
+  }
+
+  // Simpan portB untuk panjat-pinang -> langsung tersambung ke srvB (bukan srvA)
+  const saveB = await post('config', parsed)
+  assert.equal(saveB.status, 200)
+  await until(() => connB === 1)
+  assert.equal(connA, 0)
+  assert.equal((await post('operator')).json.tikPort, portB)
+
+  assert.equal((await post('session/start')).status, 200)
+  for (const client of srvB.websocketServer.clients) {
+    client.send(JSON.stringify({event: 'chat', data: {userId: 'u-b', msgId: 'mb1', uniqueId: 'PortBUser', comment: 'pinang'}}))
+  }
+  await until(() => (snaps.at(-1)?.state as {climber?: {username?: string}} | null)?.climber?.username === 'PortBUser')
+
+  // Switch ke warung-bakso -> punya port terpisah (default 21213), simpan portA -> tersambung ke srvA
+  assert.equal((await post('game/switch', {gameId: 'warung-bakso', force: true})).status, 200)
+  assert.equal((await post('operator')).json.tikPort, 21213)
+  assert.equal((await post('config', {mode: 'tikfinity', tikPort: portA, preset: defaults})).status, 200)
+  await until(() => connA === 1)
+
+  // Kembali ke panjat-pinang -> otomatis memuat ulang portB yang tersimpan di SQLite!
+  assert.equal((await post('game/switch', {gameId: 'panjat-pinang', force: true})).status, 200)
+  assert.equal((await post('operator')).json.tikPort, portB)
+  await until(() => connB >= 2)
+  // Matikan mode tikfinity agar cleanup cepat
+  assert.equal((await post('config', {mode: 'simulator', preset: panjatDefaults})).status, 200)
+})

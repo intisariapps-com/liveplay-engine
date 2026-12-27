@@ -18,6 +18,7 @@ export function monitor(write:(line:string)=>void){
   let phase:SessionStatus='ready'
   let mode='Simulator lokal'
   let connection:TikStatus='stopped'
+  let tikPort=21213
   function detail(text:string){
     if(lines++<12) write(text)
     else skipped++
@@ -30,7 +31,7 @@ export function monitor(write:(line:string)=>void){
     return 'kursi '+seats+' | selesai '+completed+' | WS '+viewers
   }
   function sourceLabel(){
-    return mode==='TikFinity'?'TikFinity '+connections[connection]+' | data '+frames:mode
+    return mode==='TikFinity'?'TikFinity :'+tikPort+' '+connections[connection]+' | data '+frames:mode
   }
   function stats(full:boolean){
     const counts=['chat '+chats, 'format ditolak '+rejected, 'pesanan diterima '+accepted]
@@ -104,10 +105,13 @@ export function monitor(write:(line:string)=>void){
       mode=live?'TikFinity':'Simulator lokal'
       write(live?'[Sumber] TikFinity dipilih':'[Sumber] Simulator lokal | Komentar TikTok belum aktif')
     },
+    tikfinityPort(port:number){
+      tikPort=port
+    },
     connection(status:TikStatus){
       if(status===connection) return
       connection=status
-      detail('[TikFinity] '+connections[status])
+      detail('[TikFinity :'+tikPort+'] '+connections[status])
     },
     session(status:SessionStatus){
       phase=status

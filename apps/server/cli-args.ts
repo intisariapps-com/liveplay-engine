@@ -3,6 +3,8 @@ import {existsSync} from 'node:fs'
 import {join} from 'node:path'
 import {DEFAULT_GAME_ID} from '../../games/registry.ts'
 
+export const DEFAULT_TIKFINITY_PORT = 21213
+
 export type CliOptions = {
   gameId: string
   tunnel: boolean
@@ -13,7 +15,23 @@ export type CliOptions = {
   strictToken: boolean
   rotateToken: boolean
   mode: 'simulator' | 'tikfinity'
+  tikPort?: number
   errors: string[]
+}
+
+/** Validasi ketat port WebSocket TikFinity lokal (integer 1024-65535; host dikunci 127.0.0.1). */
+export function isValidTikFinityPort(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1024 && value <= 65535
+}
+
+/** Memilih port TikFinity eksplisit (CLI --tik-port > env TIKFINITY_PORT); mengembalikan undefined bila memakai SQLite/default. */
+export function resolveTikFinityPort(cliPort?: number, envRaw = process.env.TIKFINITY_PORT): number | undefined {
+  if (isValidTikFinityPort(cliPort)) return cliPort
+  if (envRaw !== undefined && envRaw.trim() !== '') {
+    const parsed = Number(envRaw.trim())
+    if (isValidTikFinityPort(parsed)) return parsed
+  }
+  return undefined
 }
 
 /** Membaca port server dari variabel lingkungan PORT (bawaan 3210; mendukung 0 untuk port acak OS). */
@@ -118,6 +136,16 @@ export function parseCliArgs(
     }
     if (lower === 'simulator' || lower === '--simulator' || lower === '--mode=simulator') {
       opts.mode = 'simulator'
+      continue
+    }
+    if (lower.startsWith('--tik-port=') || lower.startsWith('--tikfinity-port=')) {
+      const rawPort = arg.slice(arg.indexOf('=') + 1).trim()
+      const parsed = Number(rawPort)
+      if (rawPort !== '' && isValidTikFinityPort(parsed)) {
+        opts.tikPort = parsed
+      } else {
+        opts.errors.push(`Port TikFinity tidak valid: "${rawPort}". Gunakan angka 1024-65535.`)
+      }
       continue
     }
     if (lower.startsWith('--game=')) {
