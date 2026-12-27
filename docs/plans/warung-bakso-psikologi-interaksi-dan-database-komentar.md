@@ -381,11 +381,12 @@ Agar peningkatan interaksi ini **aman untuk akun LIVE jangka panjang** dan **ber
 
 Setiap fase wajib dijalankan pada branch sementara baru dari `origin/main` terbaru (`feat/warung-bakso-psikologi-v5-*`), diawali **tes gagal (TDD Red)**, diuji penuh di Windows lokal (`pnpm check`, `pnpm build`, `pnpm test`, `pnpm run e2e`, `node scripts/check-ui-symmetry.mjs`, `npm run audit:interactions warung-bakso`), dan tidak merusak perilaku lama saat opsi baru dimatikan.
 
-### Fase 0 — Penyelarasan Persona & Baseline Metrik (Pra-Kode)
-- **Keputusan pemilik yang perlu dikunci:**
-  1. Gaya bahasa dominan koki: *Hangat-Ramah*, *Lucu-Tongkrongan*, atau *Heboh-Sultan*? (atau semua tersedia sebagai preset di Dashboard).
-  2. Apakah event `JOIN` (`member`) ingin diaktifkan opsional (mati/nyala via Dashboard) agar aman saat room tiba-tiba sangat ramai?
-  3. Batas frekuensi *Drama Acak* bawaan (rekomendasi: tiap **75–110 detik**, bisa diatur).
+### Fase 0 — Penyelarasan Persona & Baseline Metrik (Keputusan Terkunci · 27 Desember 2026)
+- **Keputusan pemilik yang sudah dikunci:**
+  1. **Gaya bahasa bawaan koki:** **`Heboh-Sultan`** (penuh semangat, menyanjung tinggi, meriah saat follow/gift, tetap bebas mengemis; preset lain seperti *Hangat-Ramah*, *Lucu-Tongkrongan*, dan *Tenang* tetap tersedia di Dashboard agar bisa diubah kapan saja).
+  2. **Sambutan penonton baru masuk (`JOIN` / `member`):** **Opsional & dapat dimodifikasi langsung dari Dashboard** (toggle ON/OFF + pengaturan cooldown, sehingga operator bebas menyalakan saat room butuh pancingan atau mematikan saat sangat ramai).
+  3. **Interval bawaan Drama Warung Acak:** **Ideal setiap `2 menit` (`120 detik`)** (dapat disesuaikan di Dashboard; otomatis tertunda jika ada adegan gift aktif atau skor kejenuhan $O_{\text{jenuh}} \ge 0.50$).
+  4. **Arsitektur Audio & TTS Multi-Provider (Azure API Key + Edge + Browser):** Dirancang terpisah pada [rancangan audio TTS multi-provider & API Key Azure](rancangan-audio-tts-multi-provider-dan-apikey-azure.md) agar setiap sesi LIVE dapat menggunakan variasi suara/karakter berbeda.
 - **Baseline:** Ambil 1–2 sesi sampel dari `logs/chat-eval-warung-bakso.jsonl` (`eval` CLI) untuk mencatat angka dasar: *chat/menit*, *follow/jam*, *gift events/jam*, *coins/jam*.
 
 ### Fase 1 — Database Komentar & *Fresh Dialogue Engine* (`dialogue-seed.ts`, `dialogue-engine.ts`, SQLite)
