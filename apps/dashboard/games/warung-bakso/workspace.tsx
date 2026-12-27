@@ -245,8 +245,17 @@ export function WarungBaksoWorkspace({
             testedKeys={testedGifts}
             disabled={empty || !canSimulate || busy}
             canRunSequence={canRunSequence}
+            pendingQueueCount={simulator && status === 'running' ? (session?.state?.giftQueue?.pending ?? 0) + (session?.state?.giftScene ? 1 : 0) : 0}
             onSendGiftAt={sendGiftAtIndex}
             onSendNextSequential={() => sendGiftAtIndex(nextGiftIdx)}
+            onStopSequence={async () => {
+              if (!session?.sessionId || unavailable) return
+              await post('host', {
+                sessionId: session.sessionId,
+                requestId: `clear-gifts-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                action: 'clear-gifts'
+              })
+            }}
             onResetTested={() => { setNextGiftIdx(0); setTestedGifts(new Set()) }}
           />
 

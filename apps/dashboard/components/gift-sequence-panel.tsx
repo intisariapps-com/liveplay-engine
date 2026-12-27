@@ -18,8 +18,10 @@ export function GiftSequencePanel({
   testedKeys,
   disabled,
   canRunSequence,
+  pendingQueueCount = 0,
   onSendGiftAt,
   onSendNextSequential,
+  onStopSequence,
   onResetTested
 }: {
   catalog: readonly GiftCatalogItem[]
@@ -27,8 +29,10 @@ export function GiftSequencePanel({
   testedKeys: ReadonlySet<string>
   disabled: boolean
   canRunSequence: boolean
+  pendingQueueCount?: number
   onSendGiftAt: (index: number) => Promise<void> | void
   onSendNextSequential: () => Promise<void> | void
+  onStopSequence?: () => Promise<void> | void
   onResetTested: () => void
 }) {
   const [intervalMs, setIntervalMs] = useState<number>(4500)
@@ -45,11 +49,14 @@ export function GiftSequencePanel({
   useEffect(() => {
     if (!canRunSequence && runnerRef.current?.isRunning()) {
       runnerRef.current.stop()
+      runnerRef.current = null
+      setProgress({running: false, currentIndex: 0, total: catalog.length, currentLabel: ''})
     }
-  }, [canRunSequence])
+  }, [canRunSequence, catalog.length])
 
   useEffect(() => () => {
     runnerRef.current?.stop()
+    runnerRef.current = null
   }, [])
 
   function startSequence() {
@@ -58,14 +65,22 @@ export function GiftSequencePanel({
       items: catalog,
       intervalMs,
       onSend: (_item, idx) => onSendAtRef.current(idx),
-      onProgress: setProgress
+      onProgress: state => {
+        if (runnerRef.current !== runner) return
+        setProgress(state)
+        if (!state.running) runnerRef.current = null
+      }
     })
     runnerRef.current = runner
     void runner.start()
   }
 
   function stopSequence() {
-    runnerRef.current?.stop()
+    const activeRunner = runnerRef.current
+    runnerRef.current = null
+    activeRunner?.stop()
+    setProgress({running: false, currentIndex: 0, total: catalog.length, currentLabel: ''})
+    void onStopSequence?.()
   }
 
   const pct = progress.running && progress.total > 0
@@ -111,14 +126,26 @@ export function GiftSequencePanel({
               ⏹ Stop ({progress.currentIndex}/{progress.total})
             </button>
           ) : (
-            <button
-              type="button"
-              className="gift-seq-play"
-              disabled={!canRunSequence || !catalog.length}
-              onClick={startSequence}
-            >
-              ▶ Auto 1→{catalog.length}
-            </button>
+            <>
+              <button
+                type="button"
+                className="gift-seq-play"
+                disabled={!canRunSequence || !catalog.length}
+                onClick={startSequence}
+              >
+                ▶ Auto 1→{catalog.length}
+              </button>
+              {pendingQueueCount > 0 && onStopSequence && (
+                <button
+                  type="button"
+                  className="gift-seq-stop"
+                  title="Hentikan gift yang masih aktif dan kosongkan antrean di layar"
+                  onClick={stopSequence}
+                >
+                  ⏹ Stop Gift ({pendingQueueCount})
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>

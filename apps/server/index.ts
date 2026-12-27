@@ -480,10 +480,10 @@ export function buildServer({
     const body=req.body
     const id=(value:unknown):value is string=>typeof value==='string' && /^[a-zA-Z0-9_-]{1,64}$/.test(value)
     if(!body || Object.keys(body).length!==3 || !id(body.sessionId) || !id(body.requestId) ||
-       (body.action!=='cook' && body.action!=='clean')) return reply.code(400).send({result:'invalid'})
+       (body.action!=='cook' && body.action!=='clean' && body.action!=='clear-gifts')) return reply.code(400).send({result:'invalid'})
     const result=game.hostAction(body.action,body.requestId,body.sessionId)
     if(result!=='accepted') return reply.code(409).send({result})
-    report?.('[Koki] '+(body.action==='cook'?'Mulai memasak':'Membersihkan meja'))
+    report?.(body.action==='clear-gifts' ? '[Gift] Antrean gift dihentikan operator' : '[Koki] '+(body.action==='cook'?'Mulai memasak':'Membersihkan meja'))
     broadcast()
     return {result}
   })

@@ -1213,3 +1213,26 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - Verifikasi Playwright Headless Chrome nyata: **Warung Bakso** (`1440×900` `scroll=900/900` & `1366×768` `scroll=768/768`, 2 kolom berdampingan, Modal Azure `southeastasia` / `450000`, simpan key ter-mask `••••••c7e1` tanpa plaintext di DOM, hapus key bersih) & **Panjat Pinang** (`Suara 1 · MC Panjat Pinang | Suara 2 · Warga Desa`) — **0 page error**.
   - Audit batas `< 1.000` baris: **0 pelanggaran** (berkas terbesar pada cakupan ini: `apps/dashboard/index.tsx` `740` baris).
 - **Keterbatasan:** belum diuji di PC Windows Node 24 pemilik dan belum diuji dengan API Key Azure AI Speech nyata ke internet Microsoft. **Satu langkah berikutnya:** checkout `feat/azure-tts-multi-provider` di PC Windows lokal, jalankan `pnpm check && pnpm build && pnpm test`, masukkan API Key Azure asli Anda (`southeastasia`, F0) pada Modal Dashboard (`Tab Suasana → 🔑 Setup API Key Azure`), klik **Simpan & Tes Koneksi**, lalu uji **2 kolom Manual**, **`🎲 Acak`**, dan **`🔊 Tes Duet`** sebelum memberi perintah merge ke `main` (dan lanjut milestone berikutnya: Database Komentar & `Heboh-Sultan` V5).
+
+## 27 Desember 2026 · Perbaikan Tombol Stop Urutan 13 Gift Warung Bakso (`fix/bakso-gift-seq-stop`)
+
+- **Branch kerja:** `fix/bakso-gift-seq-stop` (dibuat langsung dari `origin/main` `db59baf`; **belum di-merge ke `main` dan tidak dihapus** menunggu validasi pemilik & izin eksplisit). Catatan pemilik: **`S21` audio Azure di branch `feat/azure-tts-multi-provider` sudah di-ACC pemilik** (tetap belum di-merge ke `main` sampai ada perintah eksplisit).
+- **Akar masalah:**
+  1. Saat **`⏹ Stop`** diklik selama `Auto 1→13`, `GiftSequencePanel` menghentikan pengiriman *gift baru* dari browser, tetapi antrean **`giftPending` & efek visual aktif di server** (`games/warung-bakso/play.ts`, termasuk `HypeBurst` V4.1) tetap berjalan berurutan selama puluhan detik sehingga terlihat tidak berhenti.
+  2. `stopSequence()` belum mengosongkan `runnerRef.current` dan `progress.running` secara sinkron (rentan *race condition* bila `Stop` ditekan saat `await onSend` atau disusul `Play` cepat).
+- **Perbaikan:**
+  - `games/warung-bakso/play.ts`: menambah `hostAction('clear-gifts')` untuk langsung menghentikan `giftActive`, mengosongkan `giftPending`, membersihkan `giftCompact`/`giftReceipt`/`thanks` gift, dan menolkan efek visual gift (`rain`, `flower`, `coffee`, `party`, `turbo`, `cheer`) **tanpa** menghapus skor, pelanggan, meja, atau aktivitas koki.
+  - `apps/server/index.ts`: mengizinkan `action: 'clear-gifts'` pada `POST /api/host` (tetap terlindungi token operator, loopback, dan deduplikasi `requestId`).
+  - `apps/dashboard/components/gift-sequence-panel.tsx` & `apps/dashboard/games/warung-bakso/workspace.tsx`: `stopSequence()` langsung mereset UI secara sinkron, menjaga `runnerRef.current === runner` di `onProgress`, mengirim `clear-gifts` ke server, dan menampilkan tombol **`⏹ Stop Gift (N)`** selama antrean gift server masih aktif.
+- **Bukti verifikasi di VM Linux (Node `v22.23.5`, pnpm `11.25.0`, `/usr/bin/google-chrome`):**
+  - `node --test tests/gift-sequence-stop.test.ts tests/dashboard-multigame.test.ts`: **10/10 lulus** (TDD Red → Green).
+  - `pnpm check` & `pnpm build`: **Lulus (`0` error)**.
+  - Playwright Headless Chrome (`1440×900`): klik `▶ Auto 1→13` (interval `3 dtk`) → `⏹ Stop (1/13)` → antrean server bersih (`remainingStopBtns=0`), setelah tunggu `3,3 dtk` tetap `Dicoba: 1/13 ✓`, **`0` page error**.
+- **Keterbatasan:** belum divalidasi langsung oleh pemilik di Windows Node 24. **Satu langkah berikutnya:** validasi tombol Stop pada `fix/bakso-gift-seq-stop` di PC Windows lokal (`git fetch origin`, `git checkout fix/bakso-gift-seq-stop`, `corepack pnpm build`, `corepack pnpm start -- open`); setelah terkonfirmasi, beri perintah eksplisit jika ingin menggabungkan `feat/azure-tts-multi-provider` dan `fix/bakso-gift-seq-stop` ke `main`.
+
+## 27 Desember 2026 · Merge `feat/azure-tts-multi-provider` & `fix/bakso-gift-seq-stop` ke `main`
+
+- **Selesai:** atas perintah eksplisit pemilik (`Siap gabungkan`), menggabungkan branch **`feat/azure-tts-multi-provider`** (`e1eb4fa`) dan **`fix/bakso-gift-seq-stop`** (`04dc9a0`) ke **`main`** dengan `--no-ff`. Konflik tunggal di `docs/STATUS.md` diselesaikan dengan mempertahankan kedua catatan.
+- **Kebijakan branch:** kedua branch (`feat/azure-tts-multi-provider` dan `fix/bakso-gift-seq-stop`) **dipertahankan (tidak dihapus lokal maupun remote)** sesuai instruksi pemilik.
+- **Verifikasi integrasi di `main`:** dijalankan pasca-merge (`pnpm check`, `pnpm build`, serta suite tes `S21`, `gift-sequence-stop`, `dashboard-multigame`, `server`, `server-tts`, `panjat-audio-tts`, dan `packaging`).
+- **Satu langkah berikutnya:** pemilik dapat menarik `main` di PC Windows lokal (`git checkout main`, `git pull origin main`, `corepack pnpm build`, `corepack pnpm start -- open`). Milestone berikutnya saat siap: **Database Komentar & `Heboh-Sultan` V5** ([plan psikologi](plans/warung-bakso-psikologi-interaksi-dan-database-komentar.md)).
