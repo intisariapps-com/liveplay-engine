@@ -24,6 +24,35 @@ export function resolveServerPort(raw = process.env.PORT, fallback = 3210): numb
   return parsed
 }
 
+/**
+ * Mencoba menyalakan server pada port bawaan; jika port terpakai (EADDRINUSE) dan PORT tidak
+ * dipaksa eksplisit lewat env, otomatis mencari port kosong berikutnya (mis. 3210 -> 3211..3220).
+ */
+export async function listenWithFallback(
+  listen: (port: number) => Promise<string>,
+  preferredPort: number,
+  options: {explicitPort?: boolean; maxAttempts?: number} = {}
+): Promise<{origin: string; port: number; fallbackFrom?: number}> {
+  const attempts = options.explicitPort || preferredPort === 0 ? 1 : Math.max(1, options.maxAttempts ?? 11)
+  let lastError: unknown
+  for (let offset = 0; offset < attempts; offset++) {
+    const candidate = preferredPort + offset
+    if (candidate > 65535) break
+    try {
+      const origin = await listen(candidate)
+      const actualPort = Number(new URL(origin).port) || candidate
+      return offset > 0
+        ? {origin, port: actualPort, fallbackFrom: preferredPort}
+        : {origin, port: actualPort}
+    } catch (err) {
+      lastError = err
+      const code = (err as NodeJS.ErrnoException | undefined)?.code
+      if (code !== 'EADDRINUSE' || offset + 1 >= attempts) throw err
+    }
+  }
+  throw lastError
+}
+
 export function parseCliArgs(
   argv: readonly string[],
   knownGames: readonly string[],

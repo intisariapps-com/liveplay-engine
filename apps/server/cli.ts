@@ -4,7 +4,7 @@ import {join} from 'node:path'
 import {homedir} from 'node:os'
 import {buildServer, type TunnelState} from './index.ts'
 import {formatEvalSummary, type createChatEvaluator} from './chat-eval.ts'
-import {copyToClipboard, openDashboardApp, parseCliArgs, resolveServerPort} from './cli-args.ts'
+import {copyToClipboard, listenWithFallback, openDashboardApp, parseCliArgs, resolveServerPort} from './cli-args.ts'
 import {loadOrCreateOperatorToken} from './operator-token.ts'
 import {terminal} from './terminal.ts'
 import {startTunnel, type TunnelHandle} from './tunnel.ts'
@@ -95,11 +95,20 @@ const control=app.getDecorator<(action:'start'|'pause'|'resume'|'reset')=>boolea
 const chatEval=app.getDecorator<ReturnType<typeof createChatEvaluator>>('chatEval')
 const rotateServerToken=app.getDecorator<(next:string)=>void>('rotateToken')
 const serverPort=resolveServerPort()
-const origin=await app.listen({host:'127.0.0.1',port:serverPort})
-const port=Number(new URL(origin).port)
+const explicitPort=Boolean(process.env.PORT?.trim())
+const bound=await listenWithFallback(
+  candidate=>app.listen({host:'127.0.0.1',port:candidate}),
+  serverPort,
+  {explicitPort}
+)
+const origin=bound.origin
+const port=bound.port
 const dashboardUrl=()=>autoLocalAuth?origin+'/dashboard':origin+'/dashboard#token='+token
 const ui=terminal(origin,()=>token,interactive,autoLocalAuth)
 console.log(ui.start(version))
+if(bound.fallbackFrom!==undefined){
+  report(`[Port] Port ${bound.fallbackFrom} sedang dipakai instance lain — otomatis berjalan di port ${port} (${origin}/dashboard)`)
+}
 for(const row of pending) console.log(row)
 if(cli.autoStart) report('[Sesi] Otomatis dimulai ('+cli.gameId+')')
 if(cli.tunnel) toggleTunnel(true)

@@ -8,6 +8,6 @@ if "%~1"=="" (
   "%~dp0node.exe" "apps\server\cli.ts" %*
 )
 if errorlevel 1 (
-  echo Server tidak dapat berjalan. Pastikan semua file diekstrak dan port 3210 tersedia.
+  echo Server tidak dapat berjalan. Pastikan semua file diekstrak dan port lokal tersedia ^(3210-3220^).
   pause
 )

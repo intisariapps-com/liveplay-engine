@@ -109,3 +109,55 @@ test('resolveServerPort membaca PORT dinamis, mendukung 0, dan fallback ke 3210 
   assert.equal(resolveServerPort('bukan-angka'), 3210)
   assert.equal(resolveServerPort('-1'), 3210)
 })
+
+test('listenWithFallback otomatis berpindah ke port berikutnya (3211+) saat 3210 terpakai (EADDRINUSE)', async () => {
+  const {listenWithFallback} = await import('../apps/server/cli-args.ts')
+  const tried: number[] = []
+  const res = await listenWithFallback(
+    async port => {
+      tried.push(port)
+      if (port === 3210 || port === 3211) {
+        const err = new Error('listen EADDRINUSE') as NodeJS.ErrnoException
+        err.code = 'EADDRINUSE'
+        throw err
+      }
+      return `http://127.0.0.1:${port}`
+    },
+    3210,
+    {explicitPort: false}
+  )
+  assert.deepEqual(tried, [3210, 3211, 3212])
+  assert.equal(res.origin, 'http://127.0.0.1:3212')
+  assert.equal(res.port, 3212)
+  assert.equal(res.fallbackFrom, 3210)
+
+  // Saat PORT diset eksplisit oleh user, EADDRINUSE harus tetap dilaporkan (tidak diam-diam pindah)
+  await assert.rejects(
+    () =>
+      listenWithFallback(
+        async () => {
+          const err = new Error('listen EADDRINUSE') as NodeJS.ErrnoException
+          err.code = 'EADDRINUSE'
+          throw err
+        },
+        3210,
+        {explicitPort: true}
+      ),
+    /EADDRINUSE/
+  )
+
+  // Error non-EADDRINUSE tidak boleh dicoba ulang
+  await assert.rejects(
+    () =>
+      listenWithFallback(
+        async () => {
+          const err = new Error('EACCES') as NodeJS.ErrnoException
+          err.code = 'EACCES'
+          throw err
+        },
+        3210,
+        {explicitPort: false}
+      ),
+    /EACCES/
+  )
+})

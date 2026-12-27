@@ -1103,7 +1103,11 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
     - `packages/client/index.ts` (`90` baris) & `packages/client/panjat-pinang.ts` (`136` baris): auto-reload halaman overlay `/game` otomatis saat `snapshot.gameId` berubah agar OBS / TikTok LIVE Studio langsung menampilkan game baru tanpa refresh manual.
     - Sinkronisasi versi: `package.json` → `0.9.0-beta.7.7`, `games/registry.ts` → `panjat-pinang: 3.1.2`.
   - **Bukti verifikasi terisolasi (`port: 0`, nol gangguan terhadap LIVE Warung Bakso port `3210`)**: `npm run check`, `npm run build`, **`311/311` `npm test`** (termasuk `tests/tikfinity.test.ts` 8/8 end-to-end Mock TikFinity WS → `panjat-pinang` & switch `warung-bakso` → `panjat-pinang`), `npm run e2e`, dan `check-ui-symmetry.mjs` seluruhnya lulus (`0` error, `0` pelanggaran `< 1.000` baris).
-- Satu langkah berikutnya: jalankan `/build-release-folder` kapan pun siap (menghasilkan folder rilis baru `v0.9.0-beta.7.7` terpisah dari folder `1530` yang sedang LIVE) lalu uji LIVE Panjat Pinang 3D via TikFinity setelah sesi Warung Bakso selesai.
+- **Lanjutan Port Dinamis Otomatis & Launcher Admin Aman (`apps/server/cli-args.ts`, `apps/server/cli.ts`, `packaging/Start LivePlay.cmd`, `packaging/Start LivePlay (Admin).cmd`)**:
+  - Menambahkan `listenWithFallback()` (`3210 → 3211..3220`) saat port bawaan `3210` sedang terpakai (`EADDRINUSE`) dan `PORT` tidak diset eksplisit, sehingga klik ganda `Start LivePlay.cmd` / `Start LivePlay (Admin).cmd` langsung jalan berdampingan di port kosong berikutnya tanpa error bentrok port.
+  - Memperkuat elevasi UAC `Start LivePlay (Admin).cmd` via `$env:LP_SELF` agar kebal tanda kurung/spasi pada path folder.
+  - Bukti verifikasi: `npm run check`, **`312/312` `npm test`** (termasuk `tests/cli-args.test.ts` 7/7), serta uji nyata saat `127.0.0.1:3210` dipakai LIVE Warung Bakso (PID `14344`) otomatis menyala di `127.0.0.1:3211`.
+- Satu langkah berikutnya: uji LIVE Panjat Pinang 3D via TikFinity dari folder rilis terbaru (`v0.9.0-beta.7.7`).
 
 ## 27 Desember 2026 · Analisis `P12` — Komentar pelanggan, keluar manual & adegan koki Warung Bakso
 
