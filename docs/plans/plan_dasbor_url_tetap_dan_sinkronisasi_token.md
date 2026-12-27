@@ -81,45 +81,45 @@ flowchart TD
 ## 4. Rencana Pengerjaan Bertahap & Checklist Detail (5 Fase)
 
 ### Fase 1 — Pembaruan SRS (Auto-SRS + Auto-Commit)
-- [ ] Perbarui `docs/SRS.md` menambahkan spesifikasi **URL Dasbor Tetap, Persistent Local Token (`~/.liveplay/operator.token`), Auto-Sync Loopback (`POST /api/auth/sync`), perintah terminal `rotasi-token`, serta flag `--strict-token` & `--rotate-token`**.
-- [ ] Commit & push otomatis perubahan `docs/SRS.md` (`docs(srs): perbarui spesifikasi url dasbor tetap dan sinkronisasi token otomatis`) di branch `antigravity` sebelum mengubah kode aplikasi.
+- [x] Perbarui `docs/SRS.md` menambahkan spesifikasi **URL Dasbor Tetap, Persistent Local Token (`~/.liveplay/operator.token`), Auto-Sync Loopback (`POST /api/auth/sync`), perintah terminal `rotasi-token`, serta flag `--strict-token` & `--rotate-token`**.
+- [x] Commit & push otomatis perubahan `docs/SRS.md` (`5040fcb`) di branch `antigravity` sebelum mengubah kode aplikasi.
 
 ### Fase 2 — TDD Pre-Flight (Test-First untuk Persistent Token, Guard Keamanan & Auto-Sync)
-- [ ] Tulis unit test baru di `tests/operator-token.test.ts` (sebelum implementasi):
-  - [ ] Verifikasi `loadOrCreateOperatorToken(dir)` membuat token 240-bit pada pemanggilan pertama dan mengembalikan **token identik** pada pemanggilan berikutnya (simulasi server restart).
-  - [ ] Verifikasi `loadOrCreateOperatorToken(dir, {rotate: true})` mengganti token dengan nilai baru yang berbeda dan menyimpannya ke disk.
-  - [ ] Verifikasi `POST /api/auth/sync`:
-    - [ ] Saat `autoLocalAuth: false` (bawaan `buildServer`): menolak dengan `403` (memastikan 100% perilaku lama & `scripts/browser.mjs` tetap ketat).
-    - [ ] Saat `autoLocalAuth: true` dengan `Host: 127.0.0.1:<port>`, `Origin: http://127.0.0.1:<port>`, `Sec-Fetch-Site: same-origin` tanpa `x-forwarded-proto`: mengembalikan `200 {token}`.
-    - [ ] Menolak `403` bila ada header `x-forwarded-proto: https` (simulasi Cloudflare Tunnel).
-    - [ ] Menolak `403` bila `Sec-Fetch-Site` adalah `cross-site` atau hilang, atau `Origin` berasal dari domain asing.
-  - [ ] Verifikasi rotasi token live (`rotateToken()`): token lama langsung `401`, lalu `POST /api/auth/sync` mengembalikan token baru yang langsung diterima `200` pada `/api/operator`.
-- [ ] Perluas `tests/dashboard-access.test.ts` untuk memverifikasi penyimpanan `localStorage` + `sessionStorage` dan helper `syncOperatorToken()`.
-- [ ] Perluas `tests/cli-args.test.ts` untuk flag `--strict-token` dan `--rotate-token`.
+- [x] Tulis unit test baru di `tests/operator-token.test.ts` (sebelum implementasi):
+  - [x] Verifikasi `loadOrCreateOperatorToken(dir)` membuat token 240-bit pada pemanggilan pertama dan mengembalikan **token identik** pada pemanggilan berikutnya (simulasi server restart).
+  - [x] Verifikasi `loadOrCreateOperatorToken(dir, {rotate: true})` mengganti token dengan nilai baru yang berbeda dan menyimpannya ke disk.
+  - [x] Verifikasi `POST /api/auth/sync`:
+    - [x] Saat `autoLocalAuth: false` (bawaan `buildServer`): menolak dengan `403` (memastikan 100% perilaku lama & `scripts/browser.mjs` tetap ketat).
+    - [x] Saat `autoLocalAuth: true` dengan `Host: 127.0.0.1:<port>`, `Origin: http://127.0.0.1:<port>`, `Sec-Fetch-Site: same-origin` tanpa `x-forwarded-proto`: mengembalikan `200 {token}`.
+    - [x] Menolak `403` bila ada header `x-forwarded-proto: https` (simulasi Cloudflare Tunnel).
+    - [x] Menolak `403` bila `Sec-Fetch-Site` adalah `cross-site` atau hilang, atau `Origin` berasal dari domain asing.
+  - [x] Verifikasi rotasi token live (`rotateToken()`): token lama langsung `401`, lalu `POST /api/auth/sync` mengembalikan token baru yang langsung diterima `200` pada `/api/operator`.
+- [x] Perluas `tests/dashboard-access.test.ts` untuk memverifikasi penyimpanan `localStorage` + `sessionStorage` dan helper `syncOperatorToken()`.
+- [x] Perluas `tests/cli-args.test.ts` untuk flag `--strict-token` dan `--rotate-token`.
 
 ### Fase 3 — Implementasi Backend & CLI (`operator-token.ts`, `index.ts`, `cli.ts`, `terminal.ts`)
-- [ ] Buat `apps/server/operator-token.ts` (`loadOrCreateOperatorToken`, validasi format base64url, simpan aman di direktori data lokal user, daftarkan di `packaging/stage.ts`).
-- [ ] Perbarui `apps/server/index.ts`:
-  - [ ] Tambah opsi `autoLocalAuth?: boolean` (bawaan `false`) dan method dekorator `rotateToken(nextToken: string)` agar token aktif bisa diperbarui live tanpa restart server.
-  - [ ] Tambah endpoint `POST /api/auth/sync` dengan 5 guard keamanan ketat (`autoLocalAuth`, loopback `host`, `!x-forwarded-proto`, same `Origin`, `sec-fetch-site === 'same-origin'`).
-- [ ] Perbarui `apps/server/cli-args.ts`, `apps/server/cli.ts`, dan `apps/server/terminal.ts`:
-  - [ ] Dukung flag `--strict-token` (mematikan `autoLocalAuth` bila diinginkan) dan `--rotate-token` (acak ulang token saat startup).
-  - [ ] Gunakan `loadOrCreateOperatorToken(dir, {rotate: cli.rotateToken})` dan aktifkan `autoLocalAuth: !cli.strictToken`.
-  - [ ] URL dasbor yang dibuka oleh `open` / `buka` & ditampilkan di terminal pada mode bawaan menjadi URL tetap bersih **`http://127.0.0.1:3210/dashboard`** (sedangkan perintah `link` tetap menyediakan URL lengkap bertoken bila dibutuhkan di mode `--strict-token`).
-  - [ ] Tambahkan perintah terminal **`rotasi-token`** untuk mengganti token secara live (tab dasbor lokal akan otomatis tersinkron tanpa perlu reload manual!).
+- [x] Buat `apps/server/operator-token.ts` (`loadOrCreateOperatorToken`, validasi format base64url, simpan aman di direktori data lokal user, daftarkan di `packaging/stage.ts`).
+- [x] Perbarui `apps/server/index.ts`:
+  - [x] Tambah opsi `autoLocalAuth?: boolean` (bawaan `false`) dan method dekorator `rotateToken(nextToken: string)` agar token aktif bisa diperbarui live tanpa restart server.
+  - [x] Tambah endpoint `POST /api/auth/sync` dengan 5 guard keamanan ketat (`autoLocalAuth`, loopback `host`, `!x-forwarded-proto`, same `Origin`, `sec-fetch-site === 'same-origin'`).
+- [x] Perbarui `apps/server/cli-args.ts`, `apps/server/cli.ts`, dan `apps/server/terminal.ts`:
+  - [x] Dukung flag `--strict-token` (mematikan `autoLocalAuth` bila diinginkan) dan `--rotate-token` (acak ulang token saat startup).
+  - [x] Gunakan `loadOrCreateOperatorToken(dir, {rotate: cli.rotateToken})` dan aktifkan `autoLocalAuth: !cli.strictToken`.
+  - [x] URL dasbor yang dibuka oleh `open` / `buka` & ditampilkan di terminal pada mode bawaan menjadi URL tetap bersih **`http://127.0.0.1:3210/dashboard`** (sedangkan perintah `link` tetap menyediakan URL lengkap bertoken bila dibutuhkan di mode `--strict-token`).
+  - [x] Tambahkan perintah terminal **`rotasi-token`** untuk mengganti token secara live (tab dasbor lokal akan otomatis tersinkron tanpa perlu reload manual!).
 
 ### Fase 4 — Implementasi Frontend Dashboard Auto-Sync (`access.ts`, `settings.tsx`, `index.tsx`)
-- [ ] Perbarui `apps/dashboard/access.ts`:
-  - [ ] Simpan & pulihkan token dari `localStorage` + `sessionStorage` (tetap kompatibel dengan `#token=...` dan `tests/dashboard-access.test.ts`).
-  - [ ] Tambah helper `saveOperatorToken()` dan `syncOperatorToken()` (`POST /api/auth/sync`).
-- [ ] Perbarui `apps/dashboard/settings.tsx` & `apps/dashboard/index.tsx`:
-  - [ ] Saat `token` kosong (buka bookmark polos `/dashboard`) atau saat menerima `401` (server restart dengan token baru / rotasi token), otomatis panggil `syncOperatorToken()` sekali; bila sukses, simpan token baru dan lanjutkan polling `operator` tanpa mengunci tab!
-  - [ ] Saat server sempat mati (`issue === 'network'`) lalu hidup lagi dengan token baru, `useOperator` otomatis menyinkronkan ulang token dan menyambung kembali tanpa aksi manual operator.
-  - [ ] Jika `syncOperatorToken()` ditolak (`--strict-token`), tetap tampilkan `AccessPanel` terkunci seperti sebelumnya.
+- [x] Perbarui `apps/dashboard/access.ts`:
+  - [x] Simpan & pulihkan token dari `localStorage` + `sessionStorage` (tetap kompatibel dengan `#token=...` dan `tests/dashboard-access.test.ts`).
+  - [x] Tambah helper `saveOperatorToken()` dan `syncOperatorToken()` (`POST /api/auth/sync`).
+- [x] Perbarui `apps/dashboard/settings.tsx` & `apps/dashboard/index.tsx`:
+  - [x] Saat `token` kosong (buka bookmark polos `/dashboard`) atau saat menerima `401` (server restart dengan token baru / rotasi token), otomatis panggil `syncOperatorToken()` sekali; bila sukses, simpan token baru dan lanjutkan polling `operator` tanpa mengunci tab!
+  - [x] Saat server sempat mati (`issue === 'network'`) lalu hidup lagi dengan token baru, `useOperator` otomatis menyinkronkan ulang token dan menyambung kembali tanpa aksi manual operator.
+  - [x] Jika `syncOperatorToken()` ditolak (`--strict-token`), tetap tampilkan `AccessPanel` terkunci seperti sebelumnya.
 
 ### Fase 5 — Validasi Penuh, E2E Playwright & Final Commit
-- [ ] Jalankan `npm run check`, `npm run build`, `npm test` (pastikan seluruh 271+ tes lama & baru lulus 100%), `npm run e2e` (`scripts/browser.mjs` — verifikasi mode strict tetap lulus), dan `node scripts/check-ui-symmetry.mjs`.
-- [ ] Jalankan uji Playwright nyata mensimulasikan skenario user:
+- [x] Jalankan `npm run check`, `npm run build`, `npm test` (274/274 lulus 100%), `npm run e2e` (`scripts/browser.mjs` — verifikasi mode strict tetap lulus), dan `node scripts/check-ui-symmetry.mjs`.
+- [x] Jalankan uji Playwright nyata mensimulasikan skenario user:
   1. Buka URL polos **`http://127.0.0.1:<port>/dashboard`** (tanpa `#token`) → otomatis terbuka & bisa klik `Mulai` / `Kirim`!
   2. Matikan server lalu jalankan server baru di port yang sama dengan **token berbeda** sementara **tab browser lama tetap dibiarkan terbuka** → verifikasi tab lama otomatis auto-sync token baru & kembali aktif tanpa reload manual!
-- [ ] Audit batas `< 1.000` baris (`0` pelanggaran), perbarui `docs/STATUS.md`, commit & push ke `origin/antigravity`, dan verifikasi `HEAD === origin/antigravity`.
+- [x] Audit batas `< 1.000` baris (`0` pelanggaran), perbarui `docs/STATUS.md`, commit & push ke `origin/antigravity`, dan verifikasi `HEAD === origin/antigravity`.

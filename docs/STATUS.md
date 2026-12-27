@@ -973,3 +973,23 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - Keterbatasan & satu langkah berikutnya:
   - Keterbatasan: uji LIVE nyata dengan TikFinity Desktop (`share` + koin nyata berbagai gift di luar katalog) & izin Administrator Windows untuk Auto-Kill LIVE Studio masih memerlukan UAT manual di perangkat siaran pemilik.
   - Satu langkah berikutnya: jalankan `npm start -- open` pada branch `feat/warung-bakso-v41-poin-akumulasi` untuk UAT langsung kedua game (**Warung Bakso V4.1** & **Panjat Pinang 3D V3**), lalu gabungkan ke `main` setelah UAT dinyatakan lulus.
+
+
+## 27 Desember 2026 · `S17` — URL Dasbor Tetap (`http://127.0.0.1:3210/dashboard`), Persistent Local Token & Auto-Sync Loopback
+
+- Branch: `antigravity` (dibangun di atas `main` `8c5f198` yang sudah memuat Warung Bakso V4.1, Panjat Pinang 3D V3 + Chibi `v1.1.0`, dan perintah terminal `buka`/`open`).
+- Selesai:
+  - **Auto-SRS (`5040fcb`)**: `docs/SRS.md` menambahkan `S17`.
+  - **Backend & CLI (`c1269ae`)**:
+    - `apps/server/operator-token.ts` (`26` baris, terdaftar di `packaging/stage.ts`): `loadOrCreateOperatorToken(dir, {rotate?})` menyimpan token 240-bit secara persisten di `%LOCALAPPDATA%\.liveplay\operator.token` (`0o600`, di luar repo Git) agar tidak berubah tiap restart.
+    - `apps/server/index.ts` (`512` baris): menambahkan `autoLocalAuth?: boolean` (bawaan `false`), dekorator `rotateToken()`, dan endpoint `POST /api/auth/sync` dengan **5 guard keamanan ketat** (`autoLocalAuth === true`, `Host` loopback, tanpa `x-forwarded-proto` / anti-tunnel `403`, `Origin === 'http://' + host`, dan `Sec-Fetch-Site: same-origin`).
+    - `apps/server/cli-args.ts` (`188` baris), `cli.ts` (`179` baris), & `terminal.ts` (`47` baris): mengaktifkan `autoLocalAuth: !cli.strictToken`, menambah flag `--strict-token` & `--rotate-token`, perintah terminal **`rotasi-token`**, serta menampilkan/membuka URL tetap **`http://127.0.0.1:3210/dashboard`**.
+  - **Frontend Dashboard (`c1269ae`)**:
+    - `apps/dashboard/access.ts` (`69` baris), `settings.tsx` (`348` baris), & `index.tsx` (`665` baris): menyimpan token di `localStorage` + `sessionStorage`, otomatis menyinkronkan token saat membuka bookmark polos `/dashboard` maupun saat tab lama menerima `401` setelah server restart/rotasi token — tanpa reload manual.
+- Bukti verifikasi lokal Windows x64 Node 24 (`antigravity`):
+  - `npm run check` (`tsc --noEmit`) & `npm run build`: **Lulus (`0` error)**
+  - `npm test`: **274/274 lulus (`0` gagal, `3,25 dtk`)** — mencakup `tests/operator-token.test.ts` (2/2), `tests/dashboard-access.test.ts` (3/3), `tests/cli-args.test.ts` (6/6), `tests/terminal.test.ts` (2/2), `tests/packaging.test.ts` (2/2), dan seluruh regresi kedua game.
+  - `npm run e2e` (`scripts/browser.mjs` mode ketat) & `node scripts/check-ui-symmetry.mjs`: **Lulus**
+  - Uji Playwright nyata (`test-fixed-dashboard-autosync.mjs`): lulus 100% membuka bookmark polos `/dashboard` tanpa `#token` DAN memulihkan tab browser lama secara otomatis saat server di-restart pada port yang sama dengan token baru berbeda (`0` reload manual, `0` error).
+  - Audit batas `< 1.000` baris: **0 pelanggaran** (terbesar `apps/dashboard/index.tsx` `665` baris).
+- Satu langkah berikutnya: uji coba manual `npm start -- open` pada branch `antigravity` (bookmark `http://127.0.0.1:3210/dashboard` lalu coba restart server / ketik `rotasi-token`), kemudian merge fast-forward `antigravity` → `main` jika sudah sesuai.
