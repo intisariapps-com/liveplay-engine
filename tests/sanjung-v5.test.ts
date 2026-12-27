@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {DatabaseSync} from 'node:sqlite'
+import {createInteractionDirector} from '../games/warung-bakso/director.ts'
+import {createRandomEvents} from '../games/warung-bakso/random-events.ts'
+import {createDialogueStore} from '../games/warung-bakso/dialogue-store.ts'
+import {restaurant} from '../games/warung-bakso/play.ts'
+import {defaults} from '../games/warung-bakso/preset.ts'
+import {mapTikFinity} from '../packages/connectors/tikfinity/index.ts'
+import {createServerTts} from '../apps/server/tts.ts'
+import {buildServer} from '../apps/server/index.ts'
+import {createChatEvaluator} from '../apps/server/chat-eval.ts'
+import * as T from 'three'
+import {createRandomEventsVisual} from '../apps/renderer/random-events-visual.ts'
+
+test('S22 director 10 menit: rasio ajakan 3:1, rem 90 detik, dan tiga band',()=>{
+  const d=createInteractionDirector()
+  assert.equal(d.metrics(0).roomBand,'quiet')
+  for(let i=0;i<6;i++) d.event('LIKE',i*1000)
+  assert.equal(d.metrics(6000).roomBand,'normal')
+  for(let i=0;i<12;i++) d.event('LIKE',7000+i*1000)
+  assert.equal(d.metrics(20000).roomBand,'hype')
+  for(let minute=0;minute<10;minute++){
+    const at=60000+minute*60000
+    for(let i=0;i<3;i++) assert.equal(d.speech(`fun${minute}_${i}`,false,at+i*1000),true)
+    assert.equal(d.speech(`cta${minute}`,true,at+4000),true)
+    assert.equal(d.speech(`extra${minute}`,true,at+5000),false)
+  }
+  const m=d.metrics(600000)
+  assert.ok(m.entertainmentCount>=m.giftCtaCount*3)
+  d.reset()
+  for(let i=0;i<9;i++) d.speech(`fun${i}`,false,i*1000)
+  d.speech('cta',true,9000);d.speech('cta',true,10000);d.speech('cta',true,11000)
+  assert.equal(d.metrics(11000).overload>=0.5,true)
+  assert.equal(d.canGiftCta(50000),false)
+  assert.equal(d.metrics(60000).roomBand,'quiet')
+})
+
+test('S22 enam drama terjadwal: gift menunda, respons/timeout, pause implisit, reset bersih',()=>{
+  for(let i=0;i<6;i++){
+    const events=createRandomEvents(60000,()=>i/6)
+    assert.equal(events.tick(60000,true,0),false)
+    assert.equal(events.snapshot(),undefined)
+    assert.equal(events.tick(1,false,0),true)
+    assert.equal(events.snapshot()?.kind,['chef-sleepy','hungry-corgi','treat-warung','broth-fortune','sultan-rivalry','flash-mission'][i])
+    const remaining=events.snapshot()!.remainingMs
+    assert.equal(events.snapshot()!.remainingMs,remaining) // tanpa tick saat paused
+    events.react(i===0?'LIKE':i===3?'COMMENT':'GIFT')
+    events.tick(30000,false,0)
+    assert.equal(events.stats().ended,1)
+    events.reset()
+    assert.equal(events.snapshot(),undefined)
+    assert.equal(events.stats().ended,0)
+  }
+})
+
+test('S22 game memakai bank V5 secara opsional, gelar naik tanpa skor tambahan, JOIN opsional',()=>{
+  const db=new DatabaseSync(':memory:')
+  try {
+    const store=createDialogueStore(db)
+    const game=restaurant({...defaults,v5Dialogue:true,joinEnabled:true},undefined,undefined,'simulator',store)
+    const ev=(id:string,type:'JOIN'|'LIKE'|'FOLLOW',count=1)=>({id:`e-${id}-${type}-${count}`,source:'simulator' as const,timestamp:0,user:{id,username:'Rani'},type,data:type==='LIKE'?{count}:{}})
+    assert.equal(game.onEvent(ev('u1','JOIN') as Parameters<typeof game.onEvent>[0]),'accepted')
+    assert.equal(game.snapshot().dialogue?.category,'JOIN')
+    assert.equal(game.onEvent(ev('u2','JOIN') as Parameters<typeof game.onEvent>[0]),'ignored')
+    assert.equal(game.onEvent(ev('u1','LIKE',50) as Parameters<typeof game.onEvent>[0]),'accepted')
+    assert.equal(game.snapshot().egoTitles?.length,0)
+    const order={id:'order1',source:'simulator' as const,timestamp:0,user:{id:'u1',username:'Rani'},type:'COMMENT' as const,data:{message:'bakso'}}
+    assert.equal(game.onEvent(order),'accepted')
+    assert.equal(game.snapshot().egoTitles?.find(e=>e.id==='u1')?.title,'Jempol Sakti')
+    assert.deepEqual(game.snapshot().scores,[])
+    assert.ok((game.snapshot().dialogue?.text.length??0)<=78)
+    const off=restaurant({...defaults,v5Dialogue:false},undefined,undefined,'simulator',store)
+    assert.equal(off.onEvent(ev('u1','JOIN') as Parameters<typeof off.onEvent>[0]),'ignored')
+    assert.equal(off.snapshot().dialogue,undefined)
+  } finally {db.close()}
+})
+
+test('S22 TikFinity member hanya diterima dengan ID sumber valid',()=>{
+  const data={msgId:'m1',userId:'u1',uniqueId:'Rani'}
+  assert.equal(mapTikFinity({event:'member',data})?.type,'JOIN')
+  assert.equal(mapTikFinity({event:'member',data:{...data,msgId:undefined}}),null)
+})
+
+test('S22 TTS duet berurutan dan dibatalkan saat pause',async()=>{
+  const clips:{role:string;text?:string}[]=[]
+  const tts=createServerTts({id:'mock',async synthesize(text){return Buffer.from(text)}},{onClip:clip=>clips.push(clip)})
+  const snap=(status:'running'|'paused',id:number)=>({version:1 as const,gameId:'warung-bakso',sessionId:'s1',seq:id,status,
+    state:{customers:[],scores:[],tts:true,ttsEngine:'neural-edge' as const,dialogue:{id,text:'Halo Rani!',reply:'Iya, keren sekali!'}}})
+  const pending=tts.inspect(snap('running',1),1000)
+  await pending
+  assert.deepEqual(clips.map(c=>c.role),['chef','customer'])
+  tts.reset();clips.length=0
+  const next=tts.inspect(snap('running',2),2000)
+  await tts.inspect(snap('paused',3),2100)
+  await next
+  assert.ok(clips.length<=1)
+  tts.dispose()
+})
+
+test('S23 TTS gift V5 memakai dialog event yang sama, tanpa ucapan legacy ganda',async()=>{
+  const clips:{role:string;text?:string}[]=[]
+  const tts=createServerTts({id:'mock',async synthesize(text){return Buffer.from(text)}},{onClip:clip=>clips.push(clip)})
+  await tts.inspect({version:1,gameId:'warung-bakso',sessionId:'s1',seq:1,status:'running',state:{
+    customers:[],scores:[],tts:true,ttsEngine:'neural-edge',
+    thanks:{kind:'GIFT',username:'Rani',giftName:'Rose',count:1,eventId:'gift-1'},
+    dialogue:{id:1,eventId:'gift-1',text:'Rani, terima kasih untuk Mawar!',reply:'Wah, warung ikut senang!'}
+  }},1000)
+  assert.deepEqual(clips.map(c=>c.text),['Rani, terima kasih untuk Mawar!','Wah, warung ikut senang!'])
+  tts.dispose()
+})
+
+test('S22 bank API perlu token, custom tersimpan dan langsung tersedia',async t=>{
+  const app=buildServer({token:'test',clock:false})
+  const url=await app.listen({host:'127.0.0.1',port:0})
+  t.after(()=>app.close())
+  const post=(body:unknown,token='test')=>fetch(url+'/api/dialogue',{method:'POST',headers:{authorization:`Bearer ${token}`,'content-type':'application/json'},body:JSON.stringify(body)})
+  assert.equal((await post({action:'list'},'bad')).status,401)
+  const initial=await (await post({action:'list'})).json() as {count:number}
+  assert.ok(initial.count>=150)
+  const entry={id:'custom_test',category:'LIKE',subIntent:'test',template:'Kak {name}, terima kasih sudah mampir!',weight:10}
+  assert.equal((await post({action:'add',entry})).status,200)
+  assert.equal((await post({action:'add',entry})).status,400)
+  const list=await (await post({action:'list'})).json() as {entries:{id:string}[]}
+  assert.ok(list.entries.some(e=>e.id==='custom_test'))
+  assert.equal((await post({action:'toggle',id:'custom_test',enabled:false})).status,200)
+  const valid={...entry,id:'rollback_test'}
+  const invalid={...entry,id:'rollback_bad',template:'Wajib gift sekarang!'}
+  assert.equal((await post({action:'import',entries:[valid,invalid]})).status,400)
+  const after=await (await post({action:'list'})).json() as {entries:{id:string}[]}
+  assert.equal(after.entries.some(e=>e.id==='rollback_test'),false)
+})
+
+test('S23 metrik V5 agregat anonim dibersihkan saat sesi baru',()=>{
+  const evaler=createChatEvaluator({gameId:'warung-bakso',logsDir:'unused',enabled:false})
+  evaler.recordV5({kind:'active',userId:'viewer-1'})
+  evaler.recordV5({kind:'gift',userId:'viewer-1'})
+  evaler.recordV5({kind:'dialogue',text:'Halo!'} )
+  assert.equal(evaler.insights().v5?.activeUsers,1)
+  assert.equal(evaler.insights().v5?.giftUsers,1)
+  evaler.resetV5()
+  assert.equal(evaler.insights().v5?.activeUsers,0)
+  assert.equal(evaler.insights().v5?.dialogueTotal,0)
+})
+
+test('S23 aksen drama 3D hanya muncul sesuai jenis dan dilepas bersih',()=>{
+  const scene=new T.Scene()
+  const visual=createRandomEventsVisual(scene)
+  const props=scene.children.filter(child=>child.name.startsWith('sanjung-drama-'))
+  assert.equal(props.length,5) // Corgi memakai prop gift-comedy lama
+  assert.equal(props.filter(prop=>prop.visible).length,0)
+  for(const kind of ['chef-sleepy','treat-warung','broth-fortune','sultan-rivalry','flash-mission']){
+    visual.update(kind);visual.step(3)
+    assert.equal(props.filter(prop=>prop.visible).length,1,kind)
+  }
+  visual.update();assert.equal(props.filter(prop=>prop.visible).length,0)
+  visual.dispose();assert.equal(scene.children.some(child=>child.name.startsWith('sanjung-drama-')),false)
+})

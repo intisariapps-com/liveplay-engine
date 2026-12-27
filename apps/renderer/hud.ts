@@ -185,6 +185,8 @@ export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec
     const who = clipName(state.reminder.username, 16)
     return {tone: 'warn', icon: '⏳', title: 'YUK SELESAIKAN BAKSONYA!', sub: `${who}, teman-teman sudah antre!`}
   }
+  if (state?.drama) return {tone:'tip',icon:'🎭',title:state.drama.title,sub:clipName(state.drama.text,72)}
+  if (state?.dialogue) return {tone:'thanks',icon:'💬',title:'Koki Warung',sub:clipName(state.dialogue.text,78)}
   if (state?.thanks) {
     const t = state.thanks
     const who = clipName(t.username, 12)

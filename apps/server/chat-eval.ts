@@ -31,6 +31,7 @@ export type ChatEvalInsights = {
   topOtherTerms: {term: string; count: number}[]
   topAcceptedTerms: {term: string; count: number}[]
   topGifts: GiftEvalSummary[]
+  v5?: {dialogueTotal:number;dialogueUnique:number;freshnessRate:number;giftUsers:number;activeUsers:number;repeatOrderUsers:number;dramaEnded:number;dramaResponded:number;meanOverload:number}
 }
 
 /** Menyamarkan @mention, merapikan spasi, dan memotong panjang teks agar bebas identitas penonton. */
@@ -82,6 +83,11 @@ export function createChatEvaluator({
   const otherTerms = new Map<string, number>()
   const acceptedTerms = new Map<string, number>()
   const giftBucket = new Map<string, GiftEvalSummary>()
+  const v5Lines=new Set<string>()
+  const v5Users=new Set<string>()
+  const v5Gifters=new Set<string>()
+  const v5Orders=new Map<string,number>()
+  let v5DialogueTotal=0,v5OverloadSum=0,v5OverloadSamples=0,v5DramaEnded=0,v5DramaResponded=0
   const safeId = gameId.replace(/[^a-z0-9-]/gi, '') || 'default'
   const logFile = join(logsDir, `chat-eval-${safeId}.jsonl`)
 
@@ -184,6 +190,19 @@ export function createChatEvaluator({
     record,
     recordGift,
     recordInteraction,
+    resetV5(){
+      v5Lines.clear();v5Users.clear();v5Gifters.clear();v5Orders.clear()
+      v5DialogueTotal=0;v5OverloadSum=0;v5OverloadSamples=0;v5DramaEnded=0;v5DramaResponded=0
+    },
+    /** ID penonton hanya dipakai dalam memori untuk agregat; tidak masuk log JSONL. */
+    recordV5(input:{userId?:string;kind:'dialogue'|'gift'|'order'|'active'|'overload'|'drama-end';text?:string;overload?:number;responded?:boolean}){
+      if(input.userId) v5Users.add(input.userId)
+      if(input.kind==='dialogue' && input.text){v5DialogueTotal++;v5Lines.add(input.text)}
+      if(input.kind==='gift' && input.userId) v5Gifters.add(input.userId)
+      if(input.kind==='order' && input.userId) v5Orders.set(input.userId,(v5Orders.get(input.userId)??0)+1)
+      if(input.kind==='overload' && typeof input.overload==='number'){v5OverloadSum+=input.overload;v5OverloadSamples++}
+      if(input.kind==='drama-end'){v5DramaEnded++;if(input.responded) v5DramaResponded++}
+    },
     setLogging(next: boolean) {
       logging = next
     },
@@ -205,7 +224,10 @@ export function createChatEvaluator({
         },
         topOtherTerms: topTerms(otherTerms),
         topAcceptedTerms: topTerms(acceptedTerms),
-        topGifts
+        topGifts,
+        v5:{dialogueTotal:v5DialogueTotal,dialogueUnique:v5Lines.size,freshnessRate:v5DialogueTotal?v5Lines.size/v5DialogueTotal:0,
+          giftUsers:v5Gifters.size,activeUsers:v5Users.size,repeatOrderUsers:[...v5Orders.values()].filter(n=>n>=2).length,
+          dramaEnded:v5DramaEnded,dramaResponded:v5DramaResponded,meanOverload:v5OverloadSamples?v5OverloadSum/v5OverloadSamples:0}
       }
     }
   }

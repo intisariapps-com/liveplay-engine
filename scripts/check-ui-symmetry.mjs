@@ -108,6 +108,38 @@ try {
     await page.screenshot({path:`${out}/${v4File}`})
     images.push(v4File)
     console.log(`OK ${width}px V4 Like`)
+    for(const [name,extra] of [
+      ['v5-dialogue',{dialogue:{id:1,text:'Kak PelangganNamaPanjang, warung senang kamu mampir!',category:'JOIN'},
+        customers:[{id:'v5',source:'simulator',username:'PelangganNamaPanjang',phase:'EATING',seat:0}],egoTitles:[{id:'v5',title:'Sultan Warung'}]}],
+      ['v5-drama',{drama:{id:1,kind:'broth-fortune',title:'Ramalan Kuah',text:'Kuah hangat meramal hari cerah!',remainingMs:20000,responded:false}}]
+    ]){
+      base.seq++
+      socket.send(JSON.stringify({...base,state:{...base.state,...extra}}))
+      await page.waitForTimeout(450)
+      const v5=await page.evaluate(()=>{
+        const root=document.querySelector('#root')
+        const center=parseFloat(root.style.getPropertyValue('--shop-text-center'))
+        const maxWidth=parseFloat(root.style.getPropertyValue('--shop-text-width'))
+        const spot=document.querySelector('.spotlight')
+        const header=document.querySelector('.hype-hud')
+        const label=document.querySelector('.label[data-title]')
+        const rect=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom}}
+        return {center,maxWidth,spot:spot?rect(spot):null,header:header?rect(header):null,
+          text:spot?.textContent??'',labelFont:label?parseFloat(getComputedStyle(label,'::before').fontSize):null,
+          labelTitle:label?.getAttribute('data-title')??null}
+      })
+      assert.ok(v5.spot && v5.spot.left>=v5.center-v5.maxWidth/2-1 && v5.spot.right<=v5.center+v5.maxWidth/2+1,
+        `V5 ${width}px ${name} melewati batas toko: ${JSON.stringify(v5)}`)
+      assert.ok(v5.header && v5.spot.top>=v5.header.bottom-1,`V5 ${width}px ${name} menumpuk header`)
+      if(name==='v5-dialogue'){
+        assert.match(v5.text,/PelangganNamaPanjang/)
+        assert.equal(v5.labelTitle,'Sultan Warung')
+        assert.ok(v5.labelFont>=7,'gelar harus terbaca pada lebar ponsel')
+      } else assert.match(v5.text,/Ramalan Kuah/)
+      const file=`${name}-${width}.png`
+      await page.screenshot({path:`${out}/${file}`});images.push(file)
+      console.log(`OK ${width}px ${name}`)
+    }
     base.seq++
     socket.send(JSON.stringify({...base,state:{...base.state,liveSession:{durationSec:60,elapsedSec:60,remainingSec:0,phase:'closed'},servedTotal:12}}))
     await page.waitForTimeout(550)

@@ -1,4 +1,6 @@
-# LivePlay Engine v0.9.0-beta.7.10
+# LivePlay Engine v0.9.0-beta.7.11
+Pratinjau opt-in S.A.N.J.U.N.G. V5 Warung Bakso ada di Dashboard → Aturan Live: aktifkan dialog, pilih gaya, sambutan JOIN, drama, duet, dan kelola Bank Komentar. Mode lama tetap bawaan. Pengujian akhir menggunakan Windows lokal; sesi TikFinity/LIVE nyata memerlukan UAT pemilik.
+Rekam contoh visual V5 30 detik dengan `pnpm record:eval warung-bakso --mock-tikfinity --sanjung-v5 --duration=30`; hasil lokal `recordings/warung-bakso/latest-sanjung-v5.webm` berisi video tanpa audio.
 Fondasi game interaktif TikTok LIVE lokal. Game pertama Warung Bakso Nusantara. Dashboard React mengendalikan simulator, warung Three.js dan adaptor TikFinity Desktop eksperimental.
 
 Beta 7.10 membatasi teks overlay Warung Bakso selebar proyeksi toko + 16 px, merapikan banner dan menyediakan rekaman 30 detik dari Mock TikFinity lokal. Jalankan `pnpm record:eval warung-bakso --mock-tikfinity --duration=30` dengan `ffmpeg` dan `ffprobe` pada `PATH`; hasilnya ada di `recordings/warung-bakso/latest-mock-tikfinity.webm` (lokal, tidak disimpan ke Git).

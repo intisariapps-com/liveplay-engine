@@ -8,6 +8,7 @@ import {Ambience} from '../../ambience.tsx'
 import {TtsVoicePicker} from '../../tts-voice-picker.tsx'
 import type {AudioApiCall} from '../../tts-setup-modal.tsx'
 import {GiftSequencePanel} from '../../components/gift-sequence-panel.tsx'
+import {SanjungPanel} from './sanjung-panel.tsx'
 import {
   advanceGiftCursor,
   markGiftTested,
@@ -47,6 +48,7 @@ export function WarungBaksoWorkspace({
   write,
   send,
   post,
+  request,
   applyLive,
   ttsAudio,
   onOpenAzureModal,
@@ -73,11 +75,12 @@ export function WarungBaksoWorkspace({
   write: (v: string) => void
   send: (events: ReturnType<typeof simulate>[], rotateViewer?: boolean) => Promise<void>
   post: (path: string, body: unknown) => Promise<string>
+  request: (path: string, body: unknown) => Promise<Response>
   applyLive: (rules: {
     cooldown: number; npc?: boolean; npcCount?: number; maxBowls?: number; autoCleanSec?: number;
     tts?: boolean; ttsEngine?: TtsEngineChoice; queueS08?: boolean;
     sessionDurationSec?: number; autoKillLiveStudio?: boolean; autoCam?: boolean; giftPoints?: boolean;
-    giftMode?: 'v4-hype' | 'v3-legacy'
+    giftMode?: 'v4-hype' | 'v3-legacy',v5Dialogue?:boolean,dialogueStyle?:'heboh-sultan'|'hangat-ramah'|'lucu-tongkrongan'|'tenang',dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number
   }) => Promise<string>
   ttsAudio?: TtsAudioStatusDto
   onOpenAzureModal: () => void
@@ -303,8 +306,9 @@ export function WarungBaksoWorkspace({
         </section>
       </div>
 
-      <div hidden={tab !== 'live'}>
+      <div className="tab-scroll-pane" hidden={tab !== 'live'}>
         {operator && !issue && <LiveRulesPanel operator={operator} liveDisabled={unavailable} applyLive={applyLive}/>}
+        {operator && !issue && <SanjungPanel operator={operator} disabled={unavailable} applyLive={applyLive} request={request} session={session}/>}
       </div>
 
       <div className="tab-scroll-pane" hidden={tab !== 'sound'}>

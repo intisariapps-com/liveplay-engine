@@ -97,6 +97,6 @@ export function createDialogueStore(db: DatabaseSync) {
   function count(): number {
     return Number(db.prepare('SELECT COUNT(*) AS total FROM dialogue_entries WHERE game_id=?').get(GAME_ID)?.total ?? 0)
   }
-  return {list,fragments,addCustom,setEnabled,count}
+  return {gameId:GAME_ID,categories:dialogueCategories,list,fragments,addCustom,setEnabled,count}
 }
 export type DialogueStore = ReturnType<typeof createDialogueStore>

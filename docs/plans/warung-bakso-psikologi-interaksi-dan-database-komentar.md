@@ -379,6 +379,10 @@ Agar peningkatan interaksi ini **aman untuk akun LIVE jangka panjang** dan **ber
 
 ## 8. Rencana Implementasi Bertahap (6 Fase · TDD-Ready)
 
+**Arahan eksekusi terbaru, 28 Desember 2026:** pemilik meminta kelanjutan seluruh kode V5 pada branch kerja S.A.N.J.U.N.G. yang sudah ada, dengan pemeriksaan integrasi dirangkum di akhir. Arahan ini menggantikan aturan branch terpisah per fase pada paragraf lama di bawah untuk pekerjaan lanjutan ini. Branch tidak digabung atau dihapus sebelum keputusan pemilik. UAT TikFinity/LIVE nyata dan angka peningkatan KPI tetap membutuhkan sesi yang dipimpin pemilik; tes simulator hanya membuktikan mekanisme kode.
+
+**Status implementasi kode lanjutan:** Fase 2–5 sudah memiliki modul runtime, kontrak opsional, kontrol Dashboard, dan tes sintetis; Fase 6 sudah memiliki penghitung agregat anonim per sesi. Enam drama mempunyai banner/teks dan aksen 3D ringan; koreografi filmik penuh, hasil suara pada perangkat pemilik, respons penonton TikTok nyata, dan perbandingan KPI A/B 60 menit belum diverifikasi. Rekaman `--sanjung-v5` berdurasi 30 detik adalah video visual tanpa audio; tidak dapat membuktikan kualitas duet TTS. Status UAT tetap terbuka.
+
 Setiap fase wajib dijalankan pada branch terpisah dari `origin/main` terbaru (`feat/warung-bakso-psikologi-v5-*`), diawali **tes gagal (TDD Red)**, diuji penuh di Windows lokal (`pnpm check`, `pnpm build`, `pnpm test`, `pnpm run e2e`, `node scripts/check-ui-symmetry.mjs`, `npm run audit:interactions warung-bakso`), dan tidak merusak perilaku lama saat opsi baru dimatikan. **Kebijakan branch (arahan pemilik):** pertahankan seluruh branch kerja (jangan dihapus lokal maupun di `origin`) sampai pemilik selesai melakukan UAT dan memberikan persetujuan eksplisit untuk merge/penghapusan.
 
 ### Fase 0 — Penyelarasan Persona & Baseline Metrik (Keputusan Terkunci · 27 Desember 2026)

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 export const files = [
   'games/registry.ts','apps/server/cli-args.ts','apps/server/chat-eval.ts','apps/server/live-studio.ts','apps/server/live-studio-streamdeck.ts','apps/server/operator-token.ts','apps/server/recording.ts','apps/server/tts.ts','apps/server/tts-edge.ts','apps/server/tts-panjat.ts','apps/server/tts-secrets.ts','apps/server/tts-azure.ts','apps/server/tts-profiles.ts','apps/server/tts-router.ts','apps/server/audio-routes.ts',
-  'apps/server/tunnel.ts','games/warung-bakso/npc.ts','games/warung-bakso/phrases.ts','games/warung-bakso/gifts.ts','games/warung-bakso/hype-tank.ts',
+  'apps/server/tunnel.ts','games/warung-bakso/npc.ts','games/warung-bakso/phrases.ts','games/warung-bakso/gifts.ts','games/warung-bakso/hype-tank.ts','games/warung-bakso/dialogue-seed.ts','games/warung-bakso/dialogue-store.ts','games/warung-bakso/dialogue-engine.ts','games/warung-bakso/director.ts','games/warung-bakso/random-events.ts',
   'games/warung-bakso/ambience.ts','assets/ambience/warung.mp3','assets/ambience/angin.mp3','assets/ambience/hujan.mp3',
   'package.json', 'pnpm-lock.yaml', 'apps/server/cli.ts', 'apps/server/terminal.ts', 'apps/server/monitor.ts', 'apps/server/index.ts', 'apps/server/displays.ts',
   'games/warung-bakso/activity.ts','games/warung-bakso/preset.ts','packages/connectors/tikfinity/index.ts', 'packages/core/index.ts', 'packages/game-sdk/index.ts', 'games/warung-bakso/play.ts',

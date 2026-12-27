@@ -4,6 +4,7 @@ import {defaults, isLiveRules, isPreset, type LiveRules, type Preset} from './wa
 import {panjatPinang} from './panjat-pinang/play.ts'
 import {panjatDefaults, isPanjatLiveRules, isPanjatPreset, type PanjatLiveRules, type PanjatPreset} from './panjat-pinang/preset.ts'
 import type {GamePlugin} from '../packages/game-sdk/index.ts'
+import type {DialogueStore} from './warung-bakso/dialogue-store.ts'
 
 export type ExplainReason = 'blocked' | 'other' | 'cooldown'
 export type ExplainFn = (reason: ExplainReason) => void
@@ -26,7 +27,7 @@ export type RegisteredGame<TPreset = unknown, TState = unknown> = {
   isPreset(value: unknown): value is TPreset
   isLiveRules(value: unknown): boolean
   mergeLiveRules?(preset: TPreset, rules: unknown): TPreset
-  create(preset: TPreset, explain?: ExplainFn, mix?: Mix, mode?: 'simulator'|'tikfinity'): GamePlugin<TState>
+  create(preset: TPreset, explain?: ExplainFn, mix?: Mix, mode?: 'simulator'|'tikfinity', dialogueStore?: DialogueStore): GamePlugin<TState>
 }
 
 export type GameSummary = {
@@ -118,7 +119,7 @@ const PANJAT_TTS_ROLES: readonly GameTtsRoleSpec[] = [
 const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof restaurant>['snapshot']>> = {
   gameId: 'warung-bakso',
   title: 'Warung Bakso Nusantara',
-  version: '4.2.1',
+  version: '5.0.0-beta.1',
   ttsRoles: WARUNG_TTS_ROLES,
   defaultPreset: defaults,
   isPreset,
@@ -139,11 +140,17 @@ const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof resta
       ...(rules.autoKillLiveStudio !== undefined ? {autoKillLiveStudio: rules.autoKillLiveStudio} : {}),
       ...(rules.autoCam !== undefined ? {autoCam: rules.autoCam} : {}),
       ...(rules.giftPoints !== undefined ? {giftPoints: rules.giftPoints} : {}),
-      ...(rules.giftMode !== undefined ? {giftMode: rules.giftMode} : {})
+      ...(rules.giftMode !== undefined ? {giftMode: rules.giftMode} : {}),
+      ...(rules.v5Dialogue !== undefined ? {v5Dialogue: rules.v5Dialogue} : {}),
+      ...(rules.dialogueStyle !== undefined ? {dialogueStyle: rules.dialogueStyle} : {}),
+      ...(rules.dramaEnabled !== undefined ? {dramaEnabled: rules.dramaEnabled} : {}),
+      ...(rules.joinEnabled !== undefined ? {joinEnabled: rules.joinEnabled} : {}),
+      ...(rules.duetEnabled !== undefined ? {duetEnabled: rules.duetEnabled} : {}),
+      ...(rules.dramaIntervalSec !== undefined ? {dramaIntervalSec: rules.dramaIntervalSec} : {})
     }
   },
-  create(preset, explain, mix = defaultMix, mode = 'simulator') {
-    return restaurant(preset, explain, mix, mode)
+  create(preset, explain, mix = defaultMix, mode = 'simulator', dialogueStore) {
+    return restaurant(preset, explain, mix, mode, dialogueStore)
   }
 }
 

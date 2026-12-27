@@ -86,6 +86,7 @@ export function createTts(
   let lastPraiseKey = ''
   let lastChefKey = ''
   let lastClipId = ''
+  let lastDialogueId = -1
   let lastPraiseAt = -Infinity
   let lastServeAt = -Infinity
   let lastIdleAt = -Infinity
@@ -235,6 +236,7 @@ export function createTts(
     lastPraiseKey = ''
     lastChefKey = ''
     lastClipId = ''
+    lastDialogueId = -1
     wasSpilled = false
     wasInspecting = false
   }
@@ -254,7 +256,8 @@ export function createTts(
     thanks?: ThanksBanner,
     reminder?: ReminderLike,
     spilled = false,
-    inspecting = false
+    inspecting = false,
+    dialogue?: {id:number;text:string;reply?:string;eventId?:string}
   ) {
     if (previewMuted || !synth) return
     if (!active || !enabled) {
@@ -267,9 +270,10 @@ export function createTts(
     const thanksKey = thanks ? `${thanks.eventId ?? ''}|${thanks.kind}|${thanks.username}|${thanks.giftName ?? ''}|${thanks.count ?? 0}` : ''
     const reminderKey = reminder ? `${reminder.id}|${reminder.text}` : ''
 
+    const dialogueReplacesThanks=Boolean(thanks && dialogue?.eventId && dialogue.eventId===thanks.eventId)
     if (thanks && thanksKey !== lastThanksKey) {
       lastThanksKey = thanksKey
-      enqueue(formatThanks(thanks, variant++))
+      if(!dialogueReplacesThanks) enqueue(formatThanks(thanks, variant++))
     } else if (!thanks) {
       lastThanksKey = ''
     }
@@ -290,6 +294,11 @@ export function createTts(
       enqueue(formatInspect(inspectVariant++))
     }
     wasInspecting = inspecting
+    if(dialogue && dialogue.id!==lastDialogueId && (!thanks || dialogueReplacesThanks)){
+      lastDialogueId=dialogue.id
+      enqueue(dialogue.text,'chef')
+      if(dialogue.reply) enqueue(dialogue.reply,'customer')
+    }
   }
 
   function chefSay(active: boolean, enabled: boolean, speech: ChefSpeechInput, nowMs = Date.now()): boolean {

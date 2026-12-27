@@ -4,7 +4,7 @@ import {isSafeDialogueText, type DialogueStore} from './dialogue-store.ts'
 
 export type DialogueVars = Partial<Record<'name'|'gift'|'count'|'menu'|'title'|'leader'|'rival'|'gap'|'energyLeft',string|number>>
 export type DialogueResult = {text:string; reply?:string; entryId:string; source:'template'|'fragments'}
-type Candidate = DialogueResult & {weight:number; subIntent:string; cooldownSec:number; fragmentIds:readonly string[]}
+type Candidate = DialogueResult & {weight:number; subIntent:string; cooldownSec:number; fragmentIds:readonly string[];tone:DialogueEntry['tone']}
 
 function cleanVar(key: string, raw: string | number | undefined): string {
   const fallback = key === 'name' ? 'Kak' : key === 'gift' ? 'Hadiah' : key === 'menu' ? 'Bakso' : ''
@@ -20,7 +20,7 @@ function candidateFromEntry(e: DialogueEntry, vars: DialogueVars): Candidate | n
   const text = render(e.template,vars)
   const reply = e.replyTemplate ? render(e.replyTemplate,vars) : undefined
   if (!isSafeDialogueText(text) || (reply && (reply.length > 68 || !isSafeDialogueText(reply)))) return null
-  return {text,reply,entryId:e.id,source:'template',weight:e.weight,subIntent:e.subIntent,cooldownSec:e.cooldownSec,fragmentIds:[]}
+  return {text,reply,entryId:e.id,source:'template',weight:e.weight,subIntent:e.subIntent,cooldownSec:e.cooldownSec,fragmentIds:[],tone:e.tone}
 }
 function combinations(fragments: readonly DialogueFragment[], vars: DialogueVars): Candidate[] {
   const bySlot = (slot: DialogueFragment['slot']) => fragments.filter(f => f.slot === slot)
@@ -31,7 +31,7 @@ function combinations(fragments: readonly DialogueFragment[], vars: DialogueVars
     const text = render(`${a.text} ${b.text} ${c.text} ${d.text}`,vars)
     if (!isSafeDialogueText(text)) continue
     result.push({text,entryId:`${a.id}/${b.id}/${c.id}/${d.id}`,source:'fragments',
-      weight:8,subIntent:b.id,cooldownSec:180,fragmentIds:[a.id,b.id,c.id,d.id]})
+      weight:8,subIntent:b.id,cooldownSec:180,fragmentIds:[a.id,b.id,c.id,d.id],tone:a.compatTag==='hype'?'hype':'warm'})
   }
   return result
 }
@@ -54,12 +54,12 @@ export function createDialogueEngine(store: DialogueStore, options: {
     recentFragments.length = 0
     usedAt.clear()
   }
-  function next(category: DialogueCategory, vars: DialogueVars = {}, roomBand: DialogueEntry['roomBand'] = 'normal', tone?: DialogueEntry['tone']): DialogueResult | null {
+  function next(category: DialogueCategory, vars: DialogueVars = {}, roomBand: DialogueEntry['roomBand'] = 'normal', tone?: DialogueEntry['tone'], maxLength=78): DialogueResult | null {
     const blocked = (options.blocked ?? []).map(word => normalizeViewerText(word).toLowerCase()).filter(Boolean)
     const entries = store.list(category).filter(e => e.enabled && (e.roomBand === 'any' || e.roomBand === roomBand))
     const candidates = [...entries.map(e => candidateFromEntry(e,vars)).filter((e):e is Candidate => Boolean(e)),
       ...combinations(store.fragments(category),vars)]
-      .filter(c => !blocked.some(word => c.text.toLowerCase().includes(word) || c.reply?.toLowerCase().includes(word)))
+      .filter(c => c.text.length<=maxLength && !blocked.some(word => c.text.toLowerCase().includes(word) || c.reply?.toLowerCase().includes(word)))
     if (!candidates.length) return null
     const now = nowMs()
     const scored = candidates.map(c => {
@@ -68,7 +68,7 @@ export function createDialogueEngine(store: DialogueStore, options: {
       if (last !== undefined && now - last < c.cooldownSec * 1000) return 0
       const intentFit = recentIntents.slice(-3).includes(c.subIntent) ? 0.15 : 1
       const fragmentFit = c.fragmentIds.length ? Math.max(0.25,1 - c.fragmentIds.filter(id => recentFragments.includes(id)).length * 0.18) : 1
-      const toneFit = tone && c.source === 'template' && entries.find(e => e.id === c.entryId)?.tone !== tone ? 0.6 : 1
+      const toneFit = tone && c.tone !== tone ? 0.05 : 1
       return c.weight * intentFit * fragmentFit * toneFit
     })
     const total = scored.reduce((sum,score) => sum + score,0)

@@ -21,6 +21,7 @@ import {createTableStacks, createTableFurniture} from './tables.ts'
 import {giftEffects3d} from './gifts3d.ts'
 import {createTts} from './tts.ts'
 import {createHud, playerBadge} from './hud.ts'
+import {createRandomEventsVisual} from './random-events-visual.ts'
 import {createClosingOverlay} from './closing.ts'
 import {createSignBoard} from './board.ts'
 import {createStageLife} from './stage-life.ts'
@@ -91,7 +92,7 @@ if(isPreview){
   window.setTimeout(applyOwners,200)
 }
 hud=createHud(stage,speech=>{
-  if(!ttsNeural) tts.chefSay(running && online, ttsEnabled, speech)
+  if(!ttsNeural && !latestSnapshot?.state?.dialogue) tts.chefSay(running && online, ttsEnabled, speech)
 })
 const scene=new T.Scene()
 const view=new T.PerspectiveCamera(DEFAULT_CAMERA_FOV,9/16,.1,120)
@@ -120,6 +121,7 @@ const weather=createWeather(scene,stage,sun,hemi)
 const skyProps=createSkyProps(scene)
 const giftWeather=createGiftWeather(scene,stage)
 const giftComedy=createGiftComedy(scene)
+const dramaVisual=createRandomEventsVisual(scene)
 const giftPremium=createGiftPremium(scene,stage)
 const hologramSky=createHologramSky(scene)
 const stageSpotlights=createStageSpotlights(scene)
@@ -278,6 +280,9 @@ function refresh(s:Snapshot){
     const variantIcon=p.variant==='spicy' && !emoteIcon?' 🌶️':''
     const nextLabel=`${badge?badge.icon+' ':''}${p.username}${variantIcon}${emoteIcon}`
     if(v.label.textContent!==nextLabel) v.label.textContent=nextLabel
+    const egoTitle=state?.egoTitles?.find(item=>item.id===p.id)?.title
+    if(egoTitle) v.label.dataset.title=egoTitle
+    else delete v.label.dataset.title
     v.label.className=isNpc?'label npc':badge?`label ${badge.tier}`:'label'
     v.crown.visible=!isNpc && badge?.tier==='vip'
     v.emote=p.emote
@@ -317,7 +322,8 @@ function refresh(s:Snapshot){
   lowQualityMode=scale<1
   giftFx.update(state?.effects, state?.giftScene)
   giftWeather.update(state?.giftScene?.key)
-  giftComedy.update(state?.giftScene?.key)
+  giftComedy.update(state?.giftScene?.key ?? (state?.drama?.kind==='hungry-corgi'?'corgi':null))
+  dramaVisual.update(state?.giftScene ? undefined : state?.drama?.kind)
   giftPremium.update(state?.giftScene?.key)
   hologramSky.update(state?.giftScene ? {...state.giftScene, username: state.thanks?.username} : null)
   const spotlightOn=feverActive || state?.giftScene?.key==='drone' || state?.giftScene?.key==='moneygun' || state?.giftScene?.key==='galaxy'
@@ -329,7 +335,7 @@ function refresh(s:Snapshot){
   if(ttsNeural){
     tts.playClip(running && online, ttsEnabled, s.ttsClip, display.displayId)
   }else{
-    tts.update(running && online, ttsEnabled, state?.thanks, state?.reminder, !!state?.tables?.some(t=>t.spilled), inspecting)
+    tts.update(running && online, ttsEnabled, state?.thanks, state?.reminder, !!state?.tables?.some(t=>t.spilled), inspecting, state?.dialogue)
   }
   hud!.update(s, online, inspecting, Math.floor(time))
   closingOverlay.update(s)
@@ -371,6 +377,7 @@ function frame(now:number){
   skyProps.step(advance,activeScene,activeGiftScene?.key ?? null,time)
   giftWeather.step(time)
   giftComedy.step(time)
+  dramaVisual.step(time)
   giftPremium.step(time)
   giftFx.step(time)
   hologramSky.step(time, view)
@@ -488,7 +495,7 @@ window.addEventListener('pagehide',e=>{
   stop()
   screen.setAnimationLoop(null)
   observer.disconnect()
-  const assets:{dispose():void}[]=[rain,giftFx,giftWeather,giftComedy,giftPremium,hologramSky,stageSpotlights,tts,weather,skyProps,hud,closingOverlay,sign,stageLife]
+  const assets:{dispose():void}[]=[rain,giftFx,giftWeather,giftComedy,dramaVisual,giftPremium,hologramSky,stageSpotlights,tts,weather,skyProps,hud,closingOverlay,sign,stageLife]
   for(const object of [scene,shoe,shade,sparkleSrc,tableStacks.baseBowl,tableFurniture.baseTable,npcCostume.group,...costumes.map(c=>c.group)]){
     object.traverse(node=>{
       if(node instanceof T.Mesh) assets.push(node.geometry,node.material)

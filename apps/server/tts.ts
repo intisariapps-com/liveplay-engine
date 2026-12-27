@@ -22,6 +22,7 @@ export type ServerTtsState = {
   tts?: boolean
   ttsEngine?: 'browser' | ServerTtsEngine
   servedTotal?: number
+  dialogue?: {id:number;text:string;reply?:string;eventId?:string}
 }
 
 export type TtsRole = 'chef' | 'customer'
@@ -94,6 +95,8 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
   let praiseVariant = 0
   let activeEngine: ServerTtsEngine = 'neural-edge'
   let activeGameId = 'warung-bakso'
+  let lastDialogueId = -1
+  let epoch = 0
 
   function setCache(cacheKey: string, audio: Buffer) {
     if (textCache.has(cacheKey)) textCache.delete(cacheKey)
@@ -115,6 +118,8 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
   }
 
   function resetTracking(nowMs = -Infinity) {
+    epoch++
+    lastDialogueId = -1
     lastThanksKey = ''
     lastReminderKey = ''
     lastServeKey = ''
@@ -128,6 +133,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
 
   async function emit(rawText: string, role: TtsRole, cacheable = false) {
     if (disposed) return
+    const requestedEpoch = epoch
     const text = normalizeSpeechText(rawText).trim()
     if (!text) return
     const salt = provider.cacheSalt?.(activeGameId, role, activeEngine) ?? activeEngine
@@ -135,7 +141,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     const cached = textCache.get(cacheKey)
     if (cached) {
       setCache(cacheKey, cached)
-      options.onClip(storeClip(cached, role, text))
+      if(requestedEpoch===epoch) options.onClip(storeClip(cached, role, text))
       return
     }
     if (inFlightKeys.has(cacheKey)) return
@@ -150,7 +156,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
         gameId: activeGameId,
         cacheable
       })
-      if (!disposed && Buffer.isBuffer(audio) && audio.length > 0) {
+      if (!disposed && requestedEpoch===epoch && Buffer.isBuffer(audio) && audio.length > 0) {
         setCache(cacheKey, audio)
         options.onClip(storeClip(audio, role, text))
       }
@@ -172,6 +178,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     const state = snapshot.state
     const engine = state?.ttsEngine ?? 'neural-edge'
     if (snapshot.status !== 'running' || !state || !state.tts || engine === 'browser') {
+      if(snapshot.status!=='running') epoch++
       return
     }
     activeEngine = engine
@@ -182,9 +189,12 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     // P1: Thanks (Gift / Follow / Like / Share)
     const t: ThanksBanner | undefined = state.thanks
     const thanksKey = t ? `${t.eventId ?? ''}|${t.kind}|${t.username}|${t.giftName ?? ''}|${t.count ?? 0}` : ''
+    const dialogue=state.dialogue
+    const dialogueReplacesThanks=Boolean(t && dialogue?.eventId && dialogue.eventId===t.eventId)
+    if(t?.kind==='GIFT' && thanksKey!==lastThanksKey) epoch++
     if (t && thanksKey !== lastThanksKey) {
       lastThanksKey = thanksKey
-      jobs.push(emit(formatThanks(t, variant++), 'chef'))
+      if(!dialogueReplacesThanks) jobs.push(emit(formatThanks(t, variant++), 'chef'))
     } else if (!t) {
       lastThanksKey = ''
     }
@@ -197,6 +207,17 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
       jobs.push(emit(formatReminder(r.username, variant++), 'chef'))
     } else if (!r) {
       lastReminderKey = ''
+    }
+
+    if(dialogue && dialogue.id!==lastDialogueId && jobs.length===0 && (!state.thanks || dialogueReplacesThanks)){
+      lastDialogueId=dialogue.id
+      const duetEpoch=epoch
+      jobs.push((async()=>{
+        await emit(dialogue.text,'chef')
+        if(!dialogue.reply || duetEpoch!==epoch) return
+        await new Promise<void>(resolve=>setTimeout(resolve,500))
+        if(duetEpoch===epoch) await emit(dialogue.reply!,'customer')
+      })())
     }
 
     // P1: Meja tumpah mangkuk

@@ -1,7 +1,8 @@
 /** Bank V5 Fase 1. Data ini hanya dipakai oleh Warung Bakso; belum mengubah ucapan LIVE. */
 export const dialogueCategories = [
   'JOIN', 'LIKE', 'LIKE_STREAK', 'SERVE', 'SERVE_LOYAL',
-  'FOLLOW', 'SHARE', 'GIFT_SMALL', 'GIFT_MID', 'GIFT_SULTAN'
+  'FOLLOW', 'SHARE', 'GIFT_SMALL', 'GIFT_MID', 'GIFT_SULTAN',
+  'EGO_SPARK','CROWN_COUP','SNIPING','RANDOM_EVENT','IDLE_FUN','SOFT_CTA','PANTUN'
 ] as const
 export type DialogueCategory = typeof dialogueCategories[number]
 export type DialogueSlot = 'A' | 'B' | 'C' | 'D'
@@ -89,7 +90,21 @@ const specs: readonly Spec[] = [
     openings:['Sultan {name} hadir,','Hormat Kak {name},','Luar biasa {name},','Heboh banget {name},','Panggung buat {name},'],
     closings:['warung meriah sekali!','{gift} disambut megah!','semua ikut bersorak!'],
     praise:['{name} tamu utama,','{name} penuh wibawa,','{name} bintang warung,','{name} sultan hebat,','{name} bikin takjub,'],
-    scene:['semua bersorak.','koki memberi hormat.','warung berkilau.','panci ikut menari.','meja jadi panggung.']}
+    scene:['semua bersorak.','koki memberi hormat.','warung berkilau.','panci ikut menari.','meja jadi panggung.']},
+  {category:'EGO_SPARK',tone:'flattery',tag:'warm',openings:['Kak {name},','Wih {name},','Salut {name},','Hebat {name},','Nah {name},'],
+    closings:['auranya bikin cerah!','koki ikut bangga!','jadi bintang warung!'],praise:['{name} makin hebat,','{name} bawa semangat,','{name} bikin ceria,','{name} tampil keren,','{name} teman juara,'],scene:['koki ikut bangga.','semua ikut senyum.','meja jadi ceria.','panci makin hangat.','warung meriah.']},
+  {category:'CROWN_COUP',tone:'hype',tag:'hype',openings:['Takhta berganti,','Wah {name},','Heboh sekali,','Hormat {name},','Panggung berubah,'],
+    closings:['{name} memimpin!','warung ikut riang!','semua bersorak!'],praise:['{name} naik takhta,','{name} tampil hebat,','{name} pemimpin baru,','{name} jadi bintang,','{name} bikin kagum,'],scene:['semua bersorak.','lampu berkilau.','koki memberi hormat.','panci ikut menari.','warung meriah.']},
+  {category:'SNIPING',tone:'hype',tag:'hype',openings:['Wah, tipis sekali!','Lihat takhta,','Koki penasaran,','Dua jagoan seru,','Suasana memanas,'],
+    closings:['siapa unggul nanti?','tetap sportif ya!','warung ikut heboh!'],praise:['dua jagoan hebat,','semua ikut semangat,','takhta makin seru,','persaingan sehat,','warung bergemuruh,'],scene:['koki ikut kagum.','meja jadi panggung.','semua bersorak.','lampu berkilau.','panci ikut goyang.']},
+  {category:'RANDOM_EVENT',tone:'comedy',tag:'warm',openings:['Ada cerita baru,','Koki punya kabar,','Wih, warung ramai,','Tunggu sebentar,','Nah, lihat ini,'],
+    closings:['panci ikut menari!','hari jadi ceria!','semua tersenyum!'],praise:['koki punya kejutan,','warung bikin senyum,','panci sedang heboh,','semua ikut penasaran,','meja terasa hidup,'],scene:['cerita baru mulai.','semua ikut senyum.','koki tertawa.','uap bergoyang.','warung makin hangat.']},
+  {category:'IDLE_FUN',tone:'comedy',tag:'warm',openings:['Saat sepi begini,','Koki sedang mikir,','Kuah berbisik,','Panci menyapa,','Warung lagi santai,'],
+    closings:['semoga harimu cerah!','yuk senyum dulu!','bakso tetap hangat!'],praise:['koki tetap ceria,','warung tetap hangat,','kuah masih harum,','panci masih riang,','meja siap menyapa,'],scene:['uap menari pelan.','semua tersenyum.','lampu hangat.','koki ikut santai.','suasana akrab.']},
+  {category:'SOFT_CTA',tone:'warm',tag:'warm',openings:['Kalau berkenan,','Bila suka warung,','Mampir lagi ya,','Suka suasananya?','Koki senang sekali,'],
+    closings:['ikuti warung ya!','temani kami lagi!','Mawar kecil pun disambut!'],praise:['teman boleh mampir,','kamu selalu diterima,','warung selalu terbuka,','senyummu berarti,','koki senang bertemu,'],scene:['suasana tetap santai.','bakso tetap hangat.','panci ikut senyum.','meja siap menyapa.','warung ceria.']},
+  {category:'PANTUN',tone:'comedy',tag:'warm',openings:['Bakso hangat berkuah,','Jalan pagi bawa bunga,','Panci kecil mengepul,','Duduk santai di warung,','Sendok kecil berkilau,'],
+    closings:['senyummu bikin cerah!','hari jadi riang!','koki ikut bahagia!'],praise:['{name} bawa senyum,','{name} teman hangat,','{name} bikin ceria,','{name} datang santai,','{name} tamu baik,'],scene:['uap ikut menari.','warung makin akrab.','koki tertawa.','kuah masih hangat.','semua tersenyum.']}
 ]
 
 /** 10 kategori × (5 pembuka × 3 penutup) = 150 kalimat terkurasi. */
@@ -99,8 +114,10 @@ export const seedDialogueEntries: readonly DialogueEntry[] = specs.flatMap(spec 
     category: spec.category,
     subIntent: `p${i}_c${j}`,
     template: `${opening} ${closing}`,
+    ...(spec.category==='GIFT_MID' || spec.category==='GIFT_SULTAN' || spec.category==='FOLLOW'
+      ? {replyTemplate:spec.category==='FOLLOW'?'Iya Kak, senang kamu jadi teman warung!':'Wah Kak, seluruh warung ikut bersorak!'} : {}),
     speaker: 'chef' as const,
-    tone: spec.tone,
+    tone: i===0?'warm' as const:i===1?'flattery' as const:i===2?'comedy' as const:i===3?'hype' as const:spec.tone,
     roomBand: 'any' as const,
     weight: 10,
     cooldownSec: 180,

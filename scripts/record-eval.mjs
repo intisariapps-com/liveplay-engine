@@ -15,6 +15,7 @@ function parseEvalArgs(argv) {
   let durationSec = 12
   let mockTikfinity = false
   let legacyGifts = false
+  let sanjungV5 = false
   for (const raw of argv) {
     const arg = raw.trim()
     if (!arg) continue
@@ -27,21 +28,27 @@ function parseEvalArgs(argv) {
       mockTikfinity = true
     } else if (arg === '--legacy-gifts') {
       legacyGifts = true
+    } else if (arg === '--sanjung-v5') {
+      sanjungV5 = true
     } else if (!arg.startsWith('-')) {
       gameId = arg
     }
   }
-  return {gameId, durationSec, mockTikfinity, legacyGifts}
+  return {gameId, durationSec, mockTikfinity, legacyGifts, sanjungV5}
 }
 
-const {gameId, durationSec, mockTikfinity, legacyGifts} = parseEvalArgs(process.argv.slice(2))
+const {gameId, durationSec, mockTikfinity, legacyGifts, sanjungV5} = parseEvalArgs(process.argv.slice(2))
 if (!getGame(gameId)) {
   const valid = listGames().map(g => g.gameId).join(', ')
   console.error(`[record:eval] Game "${gameId}" tidak terdaftar. Pilihan: ${valid}`)
   process.exit(1)
 }
-if ((mockTikfinity || legacyGifts) && gameId !== 'warung-bakso') {
+if ((mockTikfinity || legacyGifts || sanjungV5) && gameId !== 'warung-bakso') {
   console.error('[record:eval] Mock TikFinity dan gift V3 tersedia untuk warung-bakso')
+  process.exit(1)
+}
+if(sanjungV5 && !mockTikfinity){
+  console.error('[record:eval] --sanjung-v5 memerlukan --mock-tikfinity')
   process.exit(1)
 }
 
@@ -64,7 +71,7 @@ async function createMockTikFinity() {
 
 const token = randomUUID()
 const mock = mockTikfinity ? await createMockTikFinity() : null
-const server = buildServer({token, gameId, autoStart: !mockTikfinity && !legacyGifts, ...(mock ? {tikPort: mock.port} : {})})
+const server = buildServer({token, gameId, autoStart: !mockTikfinity && !legacyGifts && !sanjungV5, ...(mock ? {tikPort: mock.port} : {})})
 const origin = await server.listen({host: '127.0.0.1', port: 0})
 const tempVideoDir = mkdtempSync(join(tmpdir(), 'liveplay-eval-video-'))
 const outDir = join(process.cwd(), 'recordings', gameId)
@@ -97,11 +104,12 @@ let browser
 let context
 let recordedPath = ''
 try {
-  if (mock || legacyGifts) {
+  if (mock || legacyGifts || sanjungV5) {
     const config = await post('config', {
       mode: mock ? 'tikfinity' : 'simulator',
       ...(mock ? {tikPort: mock.port} : {}),
-      preset: {...warungDefaults, ...(legacyGifts ? {giftMode: 'v3-legacy'} : {})}
+      preset: {...warungDefaults, ...(legacyGifts ? {giftMode: 'v3-legacy'} : {}),
+        ...(sanjungV5 ? {v5Dialogue:true,joinEnabled:true,duetEnabled:true} : {})}
     })
     if (config.result !== 'accepted') throw new Error(`Konfigurasi rekaman gagal: ${config.result}`)
   }
@@ -141,6 +149,7 @@ try {
     [7500, makeEvent('COMMENT', 'SitiAulia', {message: 'mantap'})]
   ]
   const mockScript = [
+    ...(sanjungV5 ? [[100, 'member', {userId:'mj1',uniqueId:'TamuBaru'}]] : []),
     [300, 'chat', {userId: 'm1', uniqueId: 'RakaPratama', comment: 'bakso pedas'}],
     [900, 'chat', {userId: 'm2', uniqueId: 'SitiAulia', comment: 'bakso jumbo'}],
     [1600, 'chat', {userId: 'm3', uniqueId: 'DimasKurnia', comment: 'bakso'}],
@@ -181,9 +190,9 @@ try {
     throw new Error('Playwright tidak menghasilkan berkas video .webm')
   }
 
-  const latestFile = join(outDir, mock ? 'latest-mock-tikfinity.webm' : 'latest-eval.webm')
+  const latestFile = join(outDir, sanjungV5 ? 'latest-sanjung-v5.webm' : mock ? 'latest-mock-tikfinity.webm' : 'latest-eval.webm')
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
-  const stampedFile = join(outDir, `${mock ? 'mock-tikfinity' : 'eval'}-${stamp}.webm`)
+  const stampedFile = join(outDir, `${sanjungV5 ? 'sanjung-v5' : mock ? 'mock-tikfinity' : 'eval'}-${stamp}.webm`)
   if (mock) {
     const probe = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', recordedPath], {encoding: 'utf8'})
     const rawDuration = Number(probe.stdout?.trim())

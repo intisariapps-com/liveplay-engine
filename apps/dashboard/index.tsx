@@ -628,6 +628,7 @@ function Dashboard() {
                 write={write}
                 send={send}
                 post={post}
+                request={request}
                 applyLive={applyLive}
                 ttsAudio={resolvedTtsAudio}
                 onOpenAzureModal={() => setAzureModalOpen(true)}

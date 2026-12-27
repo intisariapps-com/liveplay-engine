@@ -16,6 +16,7 @@ import {monitor} from './monitor.ts'
 import {DEFAULT_TIKFINITY_PORT, isValidTikFinityPort} from './cli-args.ts'
 import {createTikFinity,type TikStatus} from '../../packages/connectors/tikfinity/index.ts'
 import {DEFAULT_GAME_ID, defaultRegistry, type GameRegistry} from '../../games/registry.ts'
+import {createDialogueStore, type CustomDialogue} from '../../games/warung-bakso/dialogue-store.ts'
 import {DatabaseSync} from 'node:sqlite'
 import Fastify from 'fastify'
 import websocket from '@fastify/websocket'
@@ -101,6 +102,7 @@ export function buildServer({
   // Store only operator configuration. Viewer identifiers stay in memory.
   const db=new DatabaseSync(database)
   db.exec('CREATE TABLE IF NOT EXISTS presets(game TEXT PRIMARY KEY, config TEXT NOT NULL)')
+  const dialogueStore=createDialogueStore(db)
   const runtimeDir = secretsDir ?? (database === ':memory:' ? fileURLToPath(new URL('../../', import.meta.url)) : dirname(database))
   const resolvedCacheDir = cacheDir ?? join(runtimeDir, 'cache', 'tts')
   const secretStore = createAzureSecretStore(runtimeDir)
@@ -146,6 +148,7 @@ export function buildServer({
   }
   let currentTikPort = loadStoredTikPort(initialEntry.gameId)
   let chatEval = createChatEvaluator({gameId:entry.gameId,logsDir,enabled:evalChatEnabled})
+  let lastV5Session='',lastV5Dialogue=0,lastV5Drama=0,lastV5Responded=0,lastV5Sample=-1
   let game!: ReturnType<typeof createSession>
   let bridge!: ReturnType<typeof createTikFinity>
 
@@ -165,7 +168,8 @@ export function buildServer({
     if (bridge) bridge.setPort(currentTikPort)
     log?.tikfinityPort(currentTikPort)
     chatEval=createChatEvaluator({gameId:entry.gameId,logsDir,enabled:evalChatEnabled})
-    game=createSession({gameId:entry.gameId,create:()=>entry.create(preset,value=>{reason=value},mix,mode)})
+    lastV5Session='';lastV5Dialogue=0;lastV5Drama=0;lastV5Responded=0;lastV5Sample=-1
+    game=createSession({gameId:entry.gameId,create:()=>entry.create(preset,value=>{reason=value},mix,mode,dialogueStore)})
   }
   loadActiveGame(initialEntry)
   app.decorate('chatEval',{
@@ -178,9 +182,18 @@ export function buildServer({
   if (autoStart) game.start()
   function dispatch(event:unknown,id:string){
     reason=undefined
+    const trackV5=entry.gameId===dialogueStore.gameId && Boolean((preset as {v5Dialogue?:boolean}).v5Dialogue)
+    const before=trackV5 ? game.snapshot().state as {customers?:{id:string}[];director?:unknown}|null : null
     const result=game.dispatch(event,id)
     const outcome=reason??result
     const evType=(event as {type?:unknown})?.type
+    if(result==='accepted' && trackV5 && before?.director){
+      const userId=(event as {user?:{id?:unknown}})?.user?.id
+      const uid=typeof userId==='string'?userId:undefined
+      const after=game.snapshot().state as {customers?:{id:string}[]}|null
+      const newOrder=evType==='COMMENT' && uid && !before.customers?.some(c=>c.id===uid) && after?.customers?.some(c=>c.id===uid)
+      if(uid) chatEval.recordV5({kind:evType==='GIFT'?'gift':newOrder?'order':'active',userId:uid})
+    }
     if(evType==='COMMENT'){
       log?.comment(outcome)
       const msg=(event as {data?:{message?:unknown}})?.data?.message
@@ -431,6 +444,18 @@ export function buildServer({
   })
   function broadcast() {
     const snapshot = game.snapshot()
+    if(snapshot.gameId===dialogueStore.gameId){
+      if(lastV5Session!==snapshot.sessionId){lastV5Session=snapshot.sessionId;lastV5Dialogue=0;lastV5Drama=0;lastV5Responded=0;lastV5Sample=-1}
+      const v5=snapshot.state as {dialogue?:{id:number;text:string};director?:{overload:number};dramaStats?:{ended:number;responded:number};liveSession?:{elapsedSec:number}}|null
+      if(v5?.dialogue && v5.dialogue.id>lastV5Dialogue){lastV5Dialogue=v5.dialogue.id;chatEval.recordV5({kind:'dialogue',text:v5.dialogue.text})}
+      if(v5?.dramaStats && v5.dramaStats.ended>lastV5Drama){
+        chatEval.recordV5({kind:'drama-end',responded:v5.dramaStats.responded>lastV5Responded})
+        lastV5Drama=v5.dramaStats.ended
+        lastV5Responded=v5.dramaStats.responded
+      }
+      const minute=Math.floor((v5?.liveSession?.elapsedSec??0)/60)
+      if(v5?.director && minute>lastV5Sample){lastV5Sample=minute;chatEval.recordV5({kind:'overload',overload:v5.director.overload})}
+    }
     const state = snapshot.state as {
       ambience?:Mix & {scene:Scene}
       customers?:Parameters<NonNullable<typeof log>['activity']>[0]
@@ -506,6 +531,37 @@ export function buildServer({
       tunnel:tunnel.status(),
       ttsAudio:ttsRouter.getStatus(entry.gameId),
       ...(lastLiveStudioResult ? {liveStudio: lastLiveStudioResult} : {})
+    }
+  })
+  app.post<{Body:{action?:unknown;entry?:unknown;id?:unknown;enabled?:unknown;entries?:unknown}}>('/api/dialogue',async(req,reply)=>{
+    if(entry.gameId!==dialogueStore.gameId) return reply.code(409).send({result:'wrong_game'})
+    const body=req.body
+    if(!body || typeof body!=='object' || Array.isArray(body)) return reply.code(400).send({result:'invalid'})
+    const list=()=>dialogueStore.categories.flatMap(category=>dialogueStore.list(category))
+    if(body.action==='list' || body.action==='export') return {result:'accepted',entries:list(),count:dialogueStore.count()}
+    if(body.action==='toggle'){
+      if(typeof body.id!=='string' || typeof body.enabled!=='boolean') return reply.code(400).send({result:'invalid'})
+      return dialogueStore.setEnabled(body.id,body.enabled)?{result:'accepted'}:reply.code(404).send({result:'not_found'})
+    }
+    const inputs=body.action==='add'?[body.entry]:body.action==='import' && Array.isArray(body.entries) && body.entries.length<=30?body.entries:null
+    if(!inputs || !inputs.length) return reply.code(400).send({result:'invalid'})
+    try {
+      db.exec('BEGIN')
+      for(const value of inputs){
+        if(!value || typeof value!=='object' || Array.isArray(value)) throw new Error('invalid')
+        const item=value as Record<string,unknown>
+        const custom:CustomDialogue={
+          id:item.id as string,category:item.category as CustomDialogue['category'],subIntent:item.subIntent as string,
+          template:item.template as string,weight:item.weight as number,
+          ...(typeof item.replyTemplate==='string'?{replyTemplate:item.replyTemplate}:{})
+        }
+        dialogueStore.addCustom(custom)
+      }
+      db.exec('COMMIT')
+      return {result:'accepted',count:dialogueStore.count()}
+    } catch {
+      db.exec('ROLLBACK')
+      return reply.code(400).send({result:'invalid'})
     }
   })
   app.post('/api/live-studio/status',async()=>{
@@ -593,7 +649,7 @@ export function buildServer({
       const rotated = voiceProfiles.onNewSessionStart(entry.gameId, ttsRouter.getCachedVoices(), activeServerTtsEngine())
       if (rotated) report?.(`[Audio] Profil suara sesi baru diacak otomatis (${entry.gameId})`)
     }
-    if(action==='reset') { cancelAutoKill(); autoKillSessionId=''; displays.clear(); serverTts.reset(); panjatTts.reset() }
+    if(action==='reset') { cancelAutoKill(); autoKillSessionId=''; displays.clear(); serverTts.reset(); panjatTts.reset(); chatEval.resetV5() }
     log?.session(game.snapshot().status)
     if (action==='reset' && mode==='tikfinity') { bridge.stop(); bridge.start() }
     broadcast()
