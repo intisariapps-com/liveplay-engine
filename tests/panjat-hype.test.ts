@@ -232,3 +232,43 @@ test('Panjat V2 Bagian 3: HUD 9:16 2-Baris V2 menggantikan papan 14-chip, toggle
     ;(globalThis as {document?: unknown}).document = prevDoc
   }
 })
+
+test('Panjat V2 Bagian 4: POST /api/live mengganti giftMode v2-hype <-> v1-legacy secara live tanpa reset sesi', async () => {
+  const {mkdtempSync, rmSync} = await import('node:fs')
+  const {tmpdir} = await import('node:os')
+  const {join} = await import('node:path')
+  const {buildServer} = await import('../apps/server/index.ts')
+
+  const dir = mkdtempSync(join(tmpdir(), 'pp-v2-live-'))
+  const token = 'pp-v2-token'
+  const app = buildServer({gameId: 'panjat-pinang', token, database: join(dir, 's.db'), evalChat: false})
+  const base = await app.listen({host: '127.0.0.1', port: 0})
+  const h = {'content-type': 'application/json', Authorization: `Bearer ${token}`}
+  try {
+    const rStart = await fetch(`${base}/api/session/start`, {method: 'POST', headers: h, body: '{}'})
+    assert.equal(rStart.status, 200)
+    await rStart.text()
+
+    const rOp0 = await fetch(`${base}/api/operator`, {method: 'POST', headers: h, body: '{}'})
+    assert.equal(rOp0.status, 200)
+    const op0 = await rOp0.json() as {preset: {giftMode?: string}}
+    assert.equal(op0.preset.giftMode, 'v2-hype')
+
+    const rLive = await fetch(`${base}/api/live`, {method: 'POST', headers: h, body: JSON.stringify({giftMode: 'v1-legacy'})})
+    assert.equal(rLive.status, 200)
+    await rLive.text()
+    const rOp1 = await fetch(`${base}/api/operator`, {method: 'POST', headers: h, body: '{}'})
+    const op1 = await rOp1.json() as {preset: {giftMode?: string}}
+    assert.equal(op1.preset.giftMode, 'v1-legacy')
+
+    const rBack = await fetch(`${base}/api/live`, {method: 'POST', headers: h, body: JSON.stringify({giftMode: 'v2-hype'})})
+    assert.equal(rBack.status, 200)
+    await rBack.text()
+    const rOp2 = await fetch(`${base}/api/operator`, {method: 'POST', headers: h, body: '{}'})
+    const op2 = await rOp2.json() as {preset: {giftMode?: string}}
+    assert.equal(op2.preset.giftMode, 'v2-hype')
+  } finally {
+    await app.close()
+    rmSync(dir, {recursive: true, force: true})
+  }
+})

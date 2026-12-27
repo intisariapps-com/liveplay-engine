@@ -1,6 +1,6 @@
 import {useEffect, useMemo, useState} from 'react'
 import type {PanjatSnapshot} from '../../../../packages/client/panjat-pinang.ts'
-import {PANJAT_GIFTS, simulatorPanjatGift} from '../../../../games/panjat-pinang/gifts.ts'
+import {PANJAT_GIFTS, PANJAT_V2_TIERS, simulatorPanjatGift} from '../../../../games/panjat-pinang/gifts.ts'
 import type {Operator} from '../../config.ts'
 import {simulate, simulateCustomGift} from '../../simulator.ts'
 import {GiftSequencePanel} from '../../components/gift-sequence-panel.tsx'
@@ -113,6 +113,7 @@ export function PanjatPinangWorkspace({
 
   const presetDur = Number((operator?.preset as {durationMinutes?: number} | undefined)?.durationMinutes ?? 60)
   const presetDemo = Boolean((operator?.preset as {autoDemo?: boolean} | undefined)?.autoDemo ?? false)
+  const presetGiftMode = String((operator?.preset as {giftMode?: string} | undefined)?.giftMode ?? 'v2-hype')
 
   return <>
     <div className="workspace-main" hidden={tab !== 'main'}>
@@ -155,11 +156,27 @@ export function PanjatPinangWorkspace({
             <div className="chip-strip">
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'NAIK')], autoRandom)}>⬆️ NAIK</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'LICIN')], autoRandom)}>🛢️ LICIN</button>
-              <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendGiftAt(0)}>🌹 Antre Rose</button>
-              <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendGiftAt(3)}>🧴 VIP Salip</button>
-              <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendGiftAt(9)}>🍩 Oli +30%</button>
+              <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('LIKE', name.trim())], autoRandom)}>❤️ Like +100</button>
+              <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('FOLLOW', name.trim())], autoRandom)}>➕ Follow</button>
+              <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendGiftAt(0)}>🌹 Antre</button>
+              <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendGiftAt(3)}>🧴 VIP</button>
+              <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendGiftAt(9)}>🍩 Oli</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendGiftAt(12)}>🐶 Corgi</button>
-              <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendGiftAt(5)}>🌌 Galaxy</button>
+              {PANJAT_V2_TIERS.map(tier => (
+                <button
+                  key={tier.key}
+                  type="button"
+                  className="mini-chip"
+                  disabled={empty}
+                  title={`${tier.label} (${tier.range}) → ${tier.fxShort}`}
+                  onClick={() => {
+                    const {giftId, giftName} = simulatorPanjatGift(tier.sampleGiftKey)
+                    void send([simulateCustomGift(name.trim(), giftId, giftName, 1)], autoRandom)
+                  }}
+                >
+                  {tier.icon} {tier.label.split(' ')[0]}
+                </button>
+              ))}
             </div>
           </fieldset>
         </form>
@@ -179,13 +196,22 @@ export function PanjatPinangWorkspace({
         />
 
         <div className="live-footer-bar">
+          {st?.hype && st?.giftMode !== 'v1-legacy' && (
+            <div className="lf-group">
+              <strong>⚡ W{st.hype.wave}:</strong>
+              <div className="lf-chips">
+                <span className="lf-score">{st.hype.energy}/{st.hype.nextThreshold}⚡</span>
+                {st.hype.overflowBank > 0 && <span className="lf-score">+{st.hype.overflowBank}⚡</span>}
+                <span className="lf-score">❤️ {st.hype.likeCount}/{st.hype.likeTarget}</span>
+              </div>
+            </div>
+          )}
           <div className="lf-group">
             <strong>Arena:</strong>
             <div className="lf-chips">
               <span className="lf-score">{st ? `${st.heightM.toFixed(1)}m / ${st.maxHeightM}m` : '0.0m / 15m'}</span>
               <span className="lf-score">Oli <b>{st?.oilLevel ?? 0}%</b></span>
               <span className="lf-score">{st?.runState ?? 'CLIMBING'}</span>
-              <span className="lf-score">{st?.phase.label ?? 'Fase 1'}</span>
             </div>
           </div>
           <div className="lf-group lf-scores">
@@ -211,9 +237,16 @@ export function PanjatPinangWorkspace({
           const fd = new FormData(e.currentTarget)
           const durationMinutes = Number(fd.get('durationMinutes') ?? 60)
           const autoDemo = fd.get('autoDemo') === 'on'
-          setLiveNote(await applyLive({durationMinutes, autoDemo}))
+          const giftMode = fd.get('giftMode') === 'v1-legacy' ? 'v1-legacy' : 'v2-hype'
+          setLiveNote(await applyLive({durationMinutes, autoDemo, giftMode}))
         }}>
           <fieldset disabled={unavailable || isMismatch}>
+            <label>Mode Ekonomi &amp; Gift
+              <select key={'pp-gm-' + presetGiftMode} name="giftMode" defaultValue={presetGiftMode}>
+                <option value="v2-hype">V2 Akumulasi Energi (Bawaan)</option>
+                <option value="v1-legacy">V1 Klasik (14 Gift)</option>
+              </select>
+            </label>
             <label>Preset Durasi &amp; 4 Fase Makro
               <select key={'pp-dur-' + presetDur} name="durationMinutes" defaultValue={String(presetDur)}>
                 {DURATION_OPTIONS.map(([m, label]) => <option key={m} value={m}>{label}</option>)}
