@@ -1,65 +1,36 @@
-export type PanjatSfxKind =
-  | 'climb'
-  | 'chalk'
-  | 'oil'
-  | 'fall_whistle'
-  | 'splash'
-  | 'fireworks'
-  | 'corgi_bonk'
-  | 'thunder'
-  | 'win'
+import {
+  createNoiseBank,
+  PANJAT_SFX_CHANNEL,
+  triggerPanjatSynth,
+  type NoiseBank,
+  type PanjatSfxKind,
+  type SfxChannel
+} from './sfx-synth.ts'
+
+export type {PanjatSfxKind, SfxChannel}
 
 export const PANJAT_SFX_KINDS: readonly PanjatSfxKind[] = [
-  'climb', 'chalk', 'oil', 'fall_whistle', 'splash', 'fireworks', 'corgi_bonk', 'thunder', 'win'
+  'climb', 'chalk', 'oil', 'fall_whistle', 'splash', 'duck_squeak',
+  'crowd_laugh', 'crowd_cheer', 'fireworks', 'corgi_bonk', 'wind_gust',
+  'thunder', 'spicy_sizzle', 'ice_freeze', 'cliff_heartbeat', 'crown_coup', 'win'
 ]
 
-type ToneSpec = {
-  freq: number
-  endFreq?: number
-  dur: number
-  type: OscillatorType
-  gain: number
-  delay: number
+const CHANNEL_COOLDOWN_MS: Record<SfxChannel, number> = {
+  movement: 200,
+  comedy: 240,
+  weather: 650,
+  crowd: 700,
+  fanfare: 260
 }
 
-const MAX_GAIN = 0.16
-const COOLDOWN_MS = 200
+const DUCK_FACTOR = 0.45
 
-const TONES: Record<PanjatSfxKind, readonly ToneSpec[]> = {
-  climb: [{freq: 380, endFreq: 520, dur: 0.1, type: 'triangle', gain: 0.09, delay: 0}],
-  chalk: [
-    {freq: 620, endFreq: 880, dur: 0.14, type: 'sine', gain: 0.1, delay: 0},
-    {freq: 880, endFreq: 1120, dur: 0.16, type: 'triangle', gain: 0.09, delay: 0.08}
-  ],
-  oil: [{freq: 260, endFreq: 130, dur: 0.22, type: 'sawtooth', gain: 0.11, delay: 0}],
-  fall_whistle: [{freq: 920, endFreq: 180, dur: 0.65, type: 'sine', gain: 0.13, delay: 0}],
-  splash: [
-    {freq: 145, endFreq: 55, dur: 0.34, type: 'sawtooth', gain: 0.15, delay: 0},
-    {freq: 95, endFreq: 42, dur: 0.38, type: 'triangle', gain: 0.14, delay: 0.06}
-  ],
-  fireworks: [
-    {freq: 523.25, dur: 0.12, type: 'triangle', gain: 0.11, delay: 0},
-    {freq: 659.25, dur: 0.14, type: 'triangle', gain: 0.12, delay: 0.09},
-    {freq: 783.99, dur: 0.18, type: 'sine', gain: 0.13, delay: 0.18},
-    {freq: 1046.5, dur: 0.28, type: 'sine', gain: 0.13, delay: 0.28}
-  ],
-  corgi_bonk: [
-    {freq: 520, dur: 0.08, type: 'square', gain: 0.1, delay: 0},
-    {freq: 160, endFreq: 80, dur: 0.2, type: 'triangle', gain: 0.14, delay: 0.09}
-  ],
-  thunder: [
-    {freq: 135, endFreq: 68, dur: 0.24, type: 'sawtooth', gain: 0.14, delay: 0},
-    {freq: 92, endFreq: 48, dur: 0.3, type: 'triangle', gain: 0.13, delay: 0.1}
-  ],
-  win: [
-    {freq: 523.25, dur: 0.12, type: 'sine', gain: 0.12, delay: 0},
-    {freq: 659.25, dur: 0.12, type: 'sine', gain: 0.12, delay: 0.1},
-    {freq: 783.99, dur: 0.14, type: 'sine', gain: 0.13, delay: 0.2},
-    {freq: 1046.5, dur: 0.32, type: 'triangle', gain: 0.14, delay: 0.3}
-  ]
-}
-
-/** Web Audio SFX prosedural Panjat Pinang V2 (gain tenang <= 0.16, respek previewMuted). */
+/**
+ * Web Audio SFX Multi-Kanal Panjat Pinang 3D (v3.1.0):
+ * - 5 kanal cooldown independen (movement, comedy, weather, crowd, fanfare) agar efek berlapis tidak saling blokir.
+ * - Master GainNode + DynamicsCompressorNode (Limiter anti-clipping di OBS/LIVE Studio).
+ * - Mendukung setVolume(0..100), setDucking(speaking), previewMuted, dan unlock autoplay.
+ */
 export function createPanjatSfx(options: {
   preview?: boolean
   now?: () => number
@@ -73,54 +44,92 @@ export function createPanjatSfx(options: {
   })
 
   let ctx: AudioContext | null = null
+  let masterGain: GainNode | null = null
+  let outputNode: AudioNode | null = null
+  let noiseBank: NoiseBank = {white: null, pink: null}
   let previewMuted = Boolean(options.preview)
-  let lastPlayedAt = -COOLDOWN_MS
+  let volumePct = 80
+  let ducked = false
+  const channelLastPlayed: Partial<Record<SfxChannel, number>> = {}
+
+  function applyMasterGain() {
+    if (!masterGain || !ctx) return
+    const target = Math.max(0, Math.min(1, volumePct / 100)) * (ducked ? DUCK_FACTOR : 1)
+    if (typeof masterGain.gain.setTargetAtTime === 'function') {
+      masterGain.gain.setTargetAtTime(target, ctx.currentTime, 0.04)
+    } else if (typeof masterGain.gain.setValueAtTime === 'function') {
+      masterGain.gain.setValueAtTime(target, ctx.currentTime)
+    } else {
+      masterGain.gain.value = target
+    }
+  }
 
   function ensureCtx(): AudioContext | null {
     if (!ctx) {
       try { ctx = makeCtx() } catch { return null }
+      if (ctx) {
+        masterGain = ctx.createGain()
+        if (typeof ctx.createDynamicsCompressor === 'function') {
+          const comp = ctx.createDynamicsCompressor()
+          comp.threshold.value = -14
+          comp.knee.value = 12
+          comp.ratio.value = 6
+          comp.attack.value = 0.005
+          comp.release.value = 0.15
+          masterGain.connect(comp)
+          comp.connect(ctx.destination)
+        } else {
+          masterGain.connect(ctx.destination)
+        }
+        outputNode = masterGain
+        noiseBank = createNoiseBank(ctx)
+        applyMasterGain()
+      }
     }
     if (ctx && ctx.state === 'suspended') void ctx.resume().catch(() => {})
     return ctx
   }
 
   function play(kind: PanjatSfxKind, active: boolean): boolean {
-    if (!active || previewMuted) return false
+    if (!active || previewMuted || volumePct <= 0) return false
+    const channel = PANJAT_SFX_CHANNEL[kind]
     const tNow = now()
-    if (tNow - lastPlayedAt < COOLDOWN_MS) return false
+    const prev = channelLastPlayed[channel] ?? -Infinity
+    if (tNow - prev < CHANNEL_COOLDOWN_MS[channel]) return false
     const audio = ensureCtx()
-    if (!audio) return false
+    if (!audio || !outputNode) return false
 
-    lastPlayedAt = tNow
-    const base = audio.currentTime
-    for (const note of TONES[kind]) {
-      const osc = audio.createOscillator()
-      const gain = audio.createGain()
-      const peak = Math.min(MAX_GAIN, note.gain)
-      const start = base + note.delay
-      const end = start + note.dur
-      osc.type = note.type
-      osc.frequency.setValueAtTime(note.freq, start)
-      if (note.endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, note.endFreq), end)
-      gain.gain.setValueAtTime(0.0001, start)
-      gain.gain.linearRampToValueAtTime(peak, start + 0.02)
-      gain.gain.exponentialRampToValueAtTime(0.0001, end)
-      osc.connect(gain)
-      gain.connect(audio.destination)
-      osc.start(start)
-      osc.stop(end + 0.02)
-    }
+    channelLastPlayed[channel] = tNow
+    triggerPanjatSynth(audio, outputNode, noiseBank, kind)
     return true
   }
 
   return {
     play,
+    unlock() {
+      ensureCtx()
+    },
+    isSuspended() {
+      return Boolean(ctx && ctx.state === 'suspended')
+    },
     setPreviewMuted(muted: boolean) {
       previewMuted = muted
+    },
+    setVolume(pct: number) {
+      volumePct = Math.max(0, Math.min(100, Math.round(pct)))
+      applyMasterGain()
+    },
+    setDucking(active: boolean) {
+      if (ducked === active) return
+      ducked = active
+      applyMasterGain()
     },
     dispose() {
       if (ctx && typeof ctx.close === 'function') void ctx.close().catch(() => {})
       ctx = null
+      masterGain = null
+      outputNode = null
+      noiseBank = {white: null, pink: null}
     }
   }
 }
