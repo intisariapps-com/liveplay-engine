@@ -151,6 +151,7 @@ try {
   cpSync(join(root, 'docs', 'WINDOWS.md'), join(cwd, 'README.txt'))
   cpSync(join(root, 'docs', 'MANUAL_TESTING.md'), join(cwd, 'MANUAL_TESTING.md'))
   cpSync(join(root, 'packaging', 'Start LivePlay.cmd'), join(cwd, 'Start LivePlay.cmd'))
+  cpSync(join(root, 'packaging', 'Start LivePlay (Admin).cmd'), join(cwd, 'Start LivePlay (Admin).cmd'))
   cpSync(join(root, 'packaging', 'Cek LivePlay.cmd'), join(cwd, 'Cek LivePlay.cmd'))
   cpSync(join(root, 'scripts', 'diagnostic.ts'), join(cwd, 'scripts', 'diagnostic.ts'))
 

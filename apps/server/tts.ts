@@ -44,8 +44,8 @@ export type ServerTtsOptions = {
 
 const MAX_CACHE_ENTRIES = 64
 const MAX_CLIPS = 32
-const SERVE_COOLDOWN_MS = 4500
-const IDLE_COOLDOWN_MS = 14000
+const SERVE_COOLDOWN_MS = 6000
+const IDLE_COOLDOWN_MS = 42000
 const PRAISE_COOLDOWN_MS = 20000
 
 /** Melunakkan kata huruf besar penuh (BAKSO -> bakso) agar tidak dieja per huruf oleh mesin suara. */

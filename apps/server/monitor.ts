@@ -72,16 +72,28 @@ export function monitor(write:(line:string)=>void){
     },
     event(input:unknown,result:string){
       events++
-      const e=input as {type?:unknown,data?:{count?:unknown}}|null
+      const e=input as {type?:unknown,data?:{count?:unknown,giftName?:unknown}}|null
       const count=e?.data?.count
       const n=typeof count==='number' && Number.isSafeInteger(count) && count>0?count:0
       const ok=result==='accepted'
       let label='Event'
       let effect='Diterima'
       switch(e?.type){
-        case 'LIKE': label='Like x'+n; effect='Uap bertambah'; if(ok) likes+=n; break
+        case 'LIKE':
+          label='Like x'+n
+          effect='Uap bertambah'
+          if(ok) likes+=n
+          // S19: Saat TikFinity LIVE, Like dirangkum di [15 dtk] agar tidak membanjiri ribuan baris terminal.
+          if(mode==='TikFinity' && ok) return
+          break
         case 'FOLLOW': label='Follow'; effect='Lampu menyala'; if(ok) follows++; break
-        case 'GIFT': label='Gift x'+n; effect='Hujan bakso'; if(ok) gifts+=n; break
+        case 'GIFT': {
+          label='Gift x'+n
+          const rawName=ok && typeof e?.data?.giftName==='string' ? e.data.giftName.replace(/\s+/g,' ').trim().slice(0,22) : ''
+          effect=rawName ? rawName : 'Diterima'
+          if(ok) gifts+=n
+          break
+        }
         case 'JOIN': label='Join'; break
         case 'SHARE': label='Share'; break
       }

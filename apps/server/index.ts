@@ -124,6 +124,7 @@ export function buildServer({
   loadActiveGame(initialEntry)
   app.decorate('chatEval',{
     record:(input: Parameters<typeof chatEval.record>[0]) => chatEval.record(input),
+    recordGift:(input: Parameters<typeof chatEval.recordGift>[0]) => chatEval.recordGift(input),
     insights:() => chatEval.insights(),
     setLogging:(enabled: boolean) => { evalChatEnabled = enabled; chatEval.setLogging(enabled) }
   })
@@ -132,12 +133,25 @@ export function buildServer({
     reason=undefined
     const result=game.dispatch(event,id)
     const outcome=reason??result
-    if((event as {type?:unknown})?.type==='COMMENT'){
+    const evType=(event as {type?:unknown})?.type
+    if(evType==='COMMENT'){
       log?.comment(outcome)
       const msg=(event as {data?:{message?:unknown}})?.data?.message
       if(typeof msg==='string') chatEval.record({mode,outcome,text:msg})
+    } else {
+      log?.event(event,outcome)
+      if(evType==='GIFT'){
+        const d=(event as {data?:{giftId?:unknown;giftName?:unknown;count?:unknown;coins?:unknown}})?.data
+        chatEval.recordGift({
+          mode,
+          outcome,
+          giftId:typeof d?.giftId==='string'?d.giftId:undefined,
+          giftName:typeof d?.giftName==='string'?d.giftName:undefined,
+          count:typeof d?.count==='number'?d.count:undefined,
+          coins:typeof d?.coins==='number'?d.coins:undefined
+        })
+      }
     }
-    else log?.event(event,outcome)
     if(result==='accepted') broadcast()
     return result
   }

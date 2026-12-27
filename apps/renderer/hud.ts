@@ -115,9 +115,9 @@ export function resolveChefSpeech(snapshot: Snapshot, online: boolean, timeSec =
   }
   if (!list.some(c => c.phase === 'ORDERING' || c.phase === 'RECEIVING') && timeSec >= 0) {
     const sec = Math.floor(timeSec)
-    const slot = sec % 18
+    const slot = sec % 42
     if (slot >= 7 && slot < 11) {
-      const cycle = Math.floor(sec / 18)
+      const cycle = Math.floor(sec / 42)
       return {
         key: `${snapshot.sessionId}:idle:${cycle}`,
         text: CHEF_CALLS[cycle % CHEF_CALLS.length],

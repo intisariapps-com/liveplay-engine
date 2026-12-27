@@ -3,7 +3,7 @@ import {defaultMix, sceneAt, validMix, type Mix, type Scene} from './ambience.ts
 import {npcSpawner} from './npc.ts'
 import {resolveGift,giftMenu,estimateGiftCoins,giftPointsFor,giftDurationMs,giftFeverGain,isSignatureBypassKey,type GiftKind} from './gifts.ts'
 import {createHypeTank,HYPE_RULES_V41,type HypeBurst,type HypeSnapshot} from './hype-tank.ts'
-import {isBaksoOrder, parseEmote, parseVariant, parseWeatherVote, type EmoteKind, type OrderVariant, type WeatherVote} from './phrases.ts'
+import {isBaksoOrder, parseCleanCommand, parseEmote, parseVariant, parseWeatherVote, type EmoteKind, type OrderVariant, type WeatherVote} from './phrases.ts'
 import {defaults, isLiveRules} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 
@@ -421,7 +421,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             const eating=customers.find(p=>p.id===e.user.id && !p.npc && p.phase==='EATING')
             return eating && finishEating(eating) ? 'accepted' : 'ignored'
           }
-          if(/^bersih$/i.test(e.data.message.trim())){
+          if(parseCleanCommand(e.data.message)){
             const dirty=dirtyTable()
             if(dirty<0) return 'ignored'
             const started=chef.start('clean',dirty)
@@ -451,7 +451,14 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             return 'accepted'
           }
           if(!isBaksoOrder(e.data.message)) { explain?.('other'); return 'ignored' }
-          if(customers.some(p=>p.id===e.user.id)) return 'active'
+          const existing=customers.find(p=>p.id===e.user.id)
+          if(existing){
+            if(!existing.npc && !existing.emote){
+              existing.emote='jump'
+              existing.emoteMs=1800
+            }
+            return 'active'
+          }
           if(nextOrder.has(e.user.id)) { explain?.('cooldown'); return 'ignored' }
           if(customers.filter(p=>!p.npc).length>=activePreset.limit) return 'full'
           if(activePreset.cooldown) nextOrder.set(e.user.id,clock+activePreset.cooldown*1000)

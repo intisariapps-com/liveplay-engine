@@ -1058,3 +1058,26 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - Audit DOM Zero-Overlap Playwright `9:16` (`verify-gift13-s18.mjs`): **`clashes=0`** di seluruh 17 titik uji (mode V4.1 Header Poin + seluruh 13 Gift berurutan), `0` page error, diverifikasi visual langsung via tangkapan layar ke-13 gift & rekaman video `gift13_tata_ulang_galaxy_grade.mp4`.
   - Audit batas `< 1.000` baris: **0 pelanggaran** (berkas terbesar pada cakupan ini: `apps/renderer/hud.ts` `513` baris).
 - Satu langkah berikutnya: review video `gift13_tata_ulang_galaxy_grade.mp4` & tangkapan layar oleh pemilik, lalu gabungkan *fast-forward* `refactor/gift-13-layout-dan-animasi` → `main` setelah disetujui.
+
+
+## 27 Desember 2026 · `S19` — 4 Perbaikan Berbasis Evaluasi LIVE Nyata (Parser Chat Pintar, TTS Tenang, Eval Gift Anonim & Launcher Admin)
+
+- Branch: `feat/live-eval-chat-tts-admin` (dibuat langsung dari `origin/main` `fe58290`).
+- Selesai:
+  - **Auto-SRS (`63b9c7d`)**: `docs/SRS.md` menambahkan spesifikasi `S19`.
+  - **1. Parser Chat Pintar (`games/warung-bakso/phrases.ts` `204` baris, `play.ts` `626` baris)**:
+    - `normalizeChatText()` menormalkan font Unicode TikTok (`𝙗𝙖𝙠𝙨𝙤` → `bakso`).
+    - `isBaksoOrder()` menerima pesanan berangka berapa pun (`bakso 2`, `bakso 5`, `bakso 10 bungkus`, `bakso 30 porsi`) sebagai 1 porsi adil, typo dekat (`bakdo`), serta varian singkat (`jumbo`, `mercon`, `pedas`).
+    - `parseCleanCommand()`, `parseWeatherVote()`, & `parseEmote()` menerima kalimat/variasi alami (`aku mau bantu bersih bersih`, `berish`, `hujan hujaan hujan`, `hujab`, `enak banget`, `bintang 5`).
+    - Pemain `active` yang mengetik `bakso` lagi memicu *micro-feedback* emote `'jump'` singkat sambil tetap mempertahankan anti-duplikasi kursi/skor (`'active'`).
+  - **2. TTS Koki Lebih Tenang (`apps/server/tts.ts` `253` baris, `apps/renderer/hud.ts` `513` baris)**: jeda idle koki dinaikkan dari `14 dtk`/`18 dtk` menjadi **`42 detik`** dan jeda sajian ke **`6 detik`** agar suara suasana tidak terus-menerus terkena *ducking* dan hemat request Edge TTS.
+  - **3. Evaluasi Gift Anonim & Terminal Bersih (`apps/server/chat-eval.ts` `152` baris, `apps/server/index.ts` `544` baris, `apps/server/monitor.ts` `139` baris)**:
+    - `chatEval.recordGift()` mencatat metadata gift (`giftId`, `giftName`, `count`, `coins`) secara **100% anonim** ke `logs/chat-eval-<gameId>.jsonl` dan `insights().topGifts`.
+    - Pada mode `TikFinity` LIVE, `monitor.ts` tidak lagi membanjiri terminal dengan baris `Like x15` per tap (tetap dirangkum di `[15 dtk]`), serta menampilkan nama gift anonim saat diterima.
+  - **4. Launcher Administrator (`packaging/Start LivePlay (Admin).cmd`, `packaging/release-folder.mjs` `251` baris, `packaging/windows.mjs` `64` baris, `packaging/release-meta.ts` `173` baris)**: menyertakan launcher `Start LivePlay (Admin).cmd` (otomatis meminta izin UAC Administrator) di setiap folder rilis agar Auto-Kill TikTok LIVE Studio tinggal klik ganda.
+- Bukti verifikasi lokal Windows x64 Node 24 (`feat/live-eval-chat-tts-admin`):
+  - `npm run check` & `npm run build`: **Lulus (`0` error)**.
+  - `npm test`: **295/295 lulus (`0` gagal)** termasuk `tests/live-eval-improvements.test.ts` (5/5).
+  - `npm run e2e` & `node scripts/check-ui-symmetry.mjs`: **Lulus (`0` regresi)**.
+  - Audit batas `< 1.000` baris: **0 pelanggaran** (terbesar: `games/warung-bakso/play.ts` `626` baris).
+- Satu langkah berikutnya: gabungkan *fast-forward* `feat/live-eval-chat-tts-admin` → `main` dan jalankan `/build-release-folder` setelah sesi LIVE berjalan selesai agar versi terbaru beserta `Start LivePlay (Admin).cmd` siap dipakai.

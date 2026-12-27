@@ -160,33 +160,45 @@ export type EmoteKind = 'dance' | 'jump' | 'thumb' | 'spicy'
 export type OrderVariant = 'spicy' | 'jumbo'
 export type WeatherVote = 'hujan' | 'malam' | 'pagi'
 
+/** Menormalkan font bergaya Unicode (mis. `𝙗𝙖𝙠𝙨𝙤`, `𝐁𝐀𝐊𝐒𝐎 𝟏𝟎`) ke ASCII biasa. */
+export function normalizeChatText(message: string): string {
+  return message.normalize('NFKD').replace(/\s+/g, ' ').trim()
+}
+
 export function parseEmote(message: string): EmoteKind | null {
-  const word = message.trim().toLowerCase()
-  if (/^(?:joget|goyang|nari)$/.test(word)) return 'dance'
-  if (/^(?:lompat|loncat)$/.test(word)) return 'jump'
-  if (/^(?:mantap|enak|jos+)$/.test(word)) return 'thumb'
-  if (/^(?:pedas|pedes|huhah)$/.test(word)) return 'spicy'
+  const text = normalizeChatText(message).toLowerCase()
+  if (/\b(?:joget|goyang|nari)\b/.test(text)) return 'dance'
+  if (/\b(?:lompat|loncat)\b/.test(text)) return 'jump'
+  if (/\b(?:mantap|enak|jos+|bintang\s*5)\b/.test(text)) return 'thumb'
+  if (/\b(?:pedas|pedes|huhah)\b/.test(text)) return 'spicy'
   return null
 }
 
 export function parseVariant(message: string): OrderVariant | undefined {
-  const text = message.toLowerCase()
-  if (/\b(?:pedas|pedes|mercon|sambal)\b/.test(text)) return 'spicy'
-  if (/\b(?:jumbo|besar|komplit)\b/.test(text)) return 'jumbo'
+  const text = normalizeChatText(message).toLowerCase()
+  if (/\b(?:pedas+|pedes+|mercon|sambal|level|lvl)\b/.test(text)) return 'spicy'
+  if (/\b(?:jumbo+|besar|komplit|raksasa|beranak)\b/.test(text)) return 'jumbo'
   return undefined
 }
 
+export function parseCleanCommand(message: string): boolean {
+  const text = normalizeChatText(message).toLowerCase()
+  return /\b(?:bersih|berish)\b/.test(text)
+}
+
 export function parseWeatherVote(message: string): WeatherVote | null {
-  const word = message.trim().toLowerCase()
-  if (word === 'hujan' || word === 'malam' || word === 'pagi') return word
+  const text = normalizeChatText(message).toLowerCase()
+  if (/^(?:(?:huja+n|hujab)(?:\s+|$))+$/.test(text)) return 'hujan'
+  if (/^(?:mala+m(?:\s+|$))+$/.test(text)) return 'malam'
+  if (/^(?:pagi+(?:\s+|$))+$/.test(text)) return 'pagi'
   return null
 }
 
-const orderWord = /(?:bak+s+o+|bas+o+)/i
-const nonSingleQty = /\b(?:bak+s+o+|bas+o+)\s+(?!1\b)\d+/i
+const orderWord = /(?:bak+s+o+|bas+o+|\bbakdo\b)/i
+const shortVariantOrder = /^\s*(?:mau\s+|beli\s+|pesan\s+|bang\s+|pak\s+|mang\s+)*(?:jumbo+|mercon|pedas+|pedes+)(?:\s+(?:\d+|bang|pak|mang|porsi|bungkus|dong|ya))*\s*$/i
 
-/** Matches any comment containing bakso/baso variants unless a quantity != 1 is given. */
+/** S19: menerima variasi bakso/baso/bakdo (termasuk angka berapa pun) & varian singkat sebagai 1 pesanan adil. */
 export function isBaksoOrder(message: string): boolean {
-  const text = message.trim()
-  return orderWord.test(text) && !nonSingleQty.test(text)
+  const text = normalizeChatText(message)
+  return orderWord.test(text) || shortVariantOrder.test(text)
 }

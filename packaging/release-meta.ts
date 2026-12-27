@@ -148,8 +148,9 @@ export function formatVersionReadme(manifest: ReleaseManifest): string {
     ...manifest.games.map(g => `- ${g.title} (${g.gameId} / ${g.code}): v${g.version}`),
     '',
     'Cara Menjalankan:',
-    '1. Klik ganda "Start LivePlay.cmd" untuk membuka server lokal & dashboard permanen (http://127.0.0.1:3210/dashboard).',
-    '2. Atau jalankan dari terminal di folder ini: .\\node.exe apps\\server\\cli.ts --tunnel startGame open copy'
+    '1. Klik ganda "Start LivePlay.cmd" untuk mode standar (server lokal & dashboard http://127.0.0.1:3210/dashboard).',
+    '2. Klik ganda "Start LivePlay (Admin).cmd" jika ingin mengaktifkan Auto-Kill TikTok LIVE Studio (otomatis minta izin Administrator).',
+    '3. Atau jalankan dari terminal di folder ini: .\\node.exe apps\\server\\cli.ts --tunnel startGame open copy'
   ]
   return lines.join('\r\n') + '\r\n'
 }

@@ -205,11 +205,11 @@ test('S15.3 resolveChefBubble menyapa pelanggan biasa, mengenali langganan (>=3 
     'Siap Dina, langganan balik lagi!'
   )
 
-  // Saat sepi (tanpa pelanggan di ORDERING/RECEIVING), muncul ajakan berkala pada slot detik 7..10 (siklus 18 detik)
+  // Saat sepi (tanpa pelanggan di ORDERING/RECEIVING), muncul ajakan berkala pada slot detik 7..10 (S19 siklus tenang 42 detik)
   const call0 = resolveChefBubble(snap('running', []), true, 7)
   const call0End = resolveChefBubble(snap('running', []), true, 10)
-  const call1 = resolveChefBubble(snap('running', []), true, 25)
-  const call2 = resolveChefBubble(snap('running', []), true, 43)
+  const call1 = resolveChefBubble(snap('running', []), true, 49)
+  const call2 = resolveChefBubble(snap('running', []), true, 91)
   assert.equal(call0, 'Bakso hangat, pedas atau jumbo, monggo dipilih!')
   assert.equal(call0End, call0)
   assert.equal(call1, 'Kuah kaldu segar siap diracik, ketik BAKSO!')
