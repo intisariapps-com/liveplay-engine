@@ -1,6 +1,7 @@
-import {useEffect, useMemo, useState} from 'react'
+import {useEffect, useMemo, useRef, useState} from 'react'
 import type {PanjatSnapshot} from '../../../../packages/client/panjat-pinang.ts'
 import {PANJAT_GIFTS, PANJAT_V2_TIERS, simulatorPanjatGift} from '../../../../games/panjat-pinang/gifts.ts'
+import {createPanjatSfx, type PanjatSfxKind} from '../../../renderer-panjat/sfx.ts'
 import type {Operator} from '../../config.ts'
 import {simulate, simulateCustomGift} from '../../simulator.ts'
 import {GiftSequencePanel} from '../../components/gift-sequence-panel.tsx'
@@ -61,6 +62,20 @@ export function PanjatPinangWorkspace({
   const [nextGiftIdx, setNextGiftIdx] = useState(0)
   const [testedGifts, setTestedGifts] = useState<Set<string>>(() => new Set())
   const [liveNote, setLiveNote] = useState('')
+  const [audioNote, setAudioNote] = useState('')
+  const testSfxRef = useRef<ReturnType<typeof createPanjatSfx> | null>(null)
+
+  useEffect(() => () => { testSfxRef.current?.dispose(); testSfxRef.current = null }, [])
+
+  function playTestCue(kinds: readonly PanjatSfxKind[]) {
+    if (!testSfxRef.current) testSfxRef.current = createPanjatSfx({preview: false})
+    const player = testSfxRef.current
+    player.setVolume(presetSfxVol)
+    kinds.forEach((k, idx) => {
+      if (idx === 0) player.play(k, true)
+      else window.setTimeout(() => player.play(k, true), idx * 480)
+    })
+  }
 
   useEffect(() => {
     setNextGiftIdx(0)
@@ -111,9 +126,24 @@ export function PanjatPinangWorkspace({
     }
   }
 
-  const presetDur = Number((operator?.preset as {durationMinutes?: number} | undefined)?.durationMinutes ?? 60)
-  const presetDemo = Boolean((operator?.preset as {autoDemo?: boolean} | undefined)?.autoDemo ?? false)
-  const presetGiftMode = String((operator?.preset as {giftMode?: string} | undefined)?.giftMode ?? 'v2-hype')
+  const presetObj = operator?.preset as {
+    durationMinutes?: number
+    autoDemo?: boolean
+    giftMode?: string
+    tts?: boolean
+    ttsEngine?: 'neural-edge' | 'browser'
+    sfxVolume?: number
+    ambienceMode?: 'auto' | 'calm' | 'storm' | 'off'
+    ambienceVolume?: number
+  } | undefined
+  const presetDur = Number(presetObj?.durationMinutes ?? 60)
+  const presetDemo = Boolean(presetObj?.autoDemo ?? false)
+  const presetGiftMode = String(presetObj?.giftMode ?? 'v2-hype')
+  const presetTts = presetObj?.tts ?? true
+  const presetTtsEngine = presetObj?.ttsEngine ?? 'neural-edge'
+  const presetSfxVol = Number(presetObj?.sfxVolume ?? 80)
+  const presetAmbMode = presetObj?.ambienceMode ?? 'auto'
+  const presetAmbVol = Number(presetObj?.ambienceVolume ?? 45)
 
   return <>
     <div className="workspace-main" hidden={tab !== 'main'}>
@@ -267,8 +297,56 @@ export function PanjatPinangWorkspace({
 
     <div className="tab-scroll-pane" hidden={tab !== 'sound'}>
       <section className="settings panel">
-        <div className="row"><h2>Audio SFX Prosedural Panjat Pinang</h2></div>
-        <p>Panjat Pinang 3D memakai 9 SFX Web Audio prosedural ringan (siulan jatuh, BYUR! lumpur, kapur, petir, kembang api, Corgi bonk). Nyalakan tombol <strong>Suara</strong> di panel Pratinjau 9:16 untuk mendengar suara lokal.</p>
+        <div className="row"><h2>Audio SFX, Cuaca &amp; TTS Komentator 17-an (tanpa reset)</h2></div>
+        <form onSubmit={async e => {
+          e.preventDefault()
+          const fd = new FormData(e.currentTarget)
+          const tts = fd.get('tts') === 'on'
+          const ttsEngine = fd.get('ttsEngine') === 'browser' ? 'browser' : 'neural-edge'
+          const sfxVolume = Math.max(0, Math.min(100, Math.round(Number(fd.get('sfxVolume') ?? 80))))
+          const ambienceMode = String(fd.get('ambienceMode') ?? 'auto')
+          const ambienceVolume = Math.max(0, Math.min(100, Math.round(Number(fd.get('ambienceVolume') ?? 45))))
+          setAudioNote(await applyLive({tts, ttsEngine, sfxVolume, ambienceMode, ambienceVolume}))
+        }}>
+          <fieldset disabled={unavailable || isMismatch}>
+            <label>Suara Komentator 17-an (TTS)
+              <select key={'pp-tts-' + String(presetTts)} name="tts" defaultValue={presetTts ? 'on' : 'off'}>
+                <option value="on">Aktif (MC Ardi + Warga Gadis)</option>
+                <option value="off">Mati</option>
+              </select>
+            </label>
+            <label>Mesin Suara TTS
+              <select key={'pp-ttse-' + presetTtsEngine} name="ttsEngine" defaultValue={presetTtsEngine}>
+                <option value="neural-edge">Neural Edge 48kHz (Natural · Ardi/Gadis)</option>
+                <option value="browser">Browser Speech (Offline fallback)</option>
+              </select>
+            </label>
+            <label>Volume Efek Suara SFX ({presetSfxVol}%)
+              <input key={'pp-sfxv-' + presetSfxVol} name="sfxVolume" type="range" min="0" max="100" step="5" defaultValue={presetSfxVol}/>
+            </label>
+            <label>Suasana Latar &amp; Cuaca (/angin.mp3 &amp; /hujan.mp3)
+              <select key={'pp-ambm-' + presetAmbMode} name="ambienceMode" defaultValue={presetAmbMode}>
+                <option value="auto">Otomatis ikuti cuaca &amp; fase</option>
+                <option value="calm">Tenang (angin sepoi)</option>
+                <option value="storm">Badai 17-an penuh</option>
+                <option value="off">Mati</option>
+              </select>
+            </label>
+            <label>Volume Suasana Cuaca ({presetAmbVol}%)
+              <input key={'pp-ambv-' + presetAmbVol} name="ambienceVolume" type="range" min="0" max="100" step="5" defaultValue={presetAmbVol}/>
+            </label>
+            <button className="send">Simpan audio &amp; TTS</button>
+          </fieldset>
+          {audioNote && <span role="status">{audioNote}</span>}
+        </form>
+        <div className="chip-strip" style={{marginTop: '10px'}}>
+          <button type="button" className="mini-chip" onClick={() => playTestCue(['fall_whistle', 'splash', 'duck_squeak', 'crowd_laugh'])}>🌊 Jatuh + Ketawa</button>
+          <button type="button" className="mini-chip" onClick={() => playTestCue(['win', 'crowd_cheer', 'fireworks'])}>🎉 Sorak Juara</button>
+          <button type="button" className="mini-chip" onClick={() => playTestCue(['wind_gust'])}>🌪️ Angin Topan</button>
+          <button type="button" className="mini-chip" onClick={() => playTestCue(['thunder'])}>⚡ Petir</button>
+          <button type="button" className="mini-chip" onClick={() => playTestCue(['spicy_sizzle'])}>🌶️ Cabai</button>
+          <button type="button" className="mini-chip" onClick={() => playTestCue(['corgi_bonk'])}>🐶 Corgi</button>
+        </div>
       </section>
     </div>
   </>

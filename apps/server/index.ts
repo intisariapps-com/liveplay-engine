@@ -4,6 +4,7 @@ import {createLiveStudioController, type LiveStudioController, type LiveStudioSt
 import {MAX_RECORDING_BYTES, isWebmBuffer, saveEvaluationRecording} from './recording.ts'
 import {createServerTts, type TtsClip, type TtsProvider} from './tts.ts'
 import {createEdgeTtsProvider} from './tts-edge.ts'
+import {createPanjatServerTts} from './tts-panjat.ts'
 import {isDisplayReport} from '../../packages/game-sdk/index.ts'
 import {validMix,defaultMix,scenes,type Mix,type Scene} from '../../games/warung-bakso/ambience.ts'
 import {monitor} from './monitor.ts'
@@ -238,7 +239,7 @@ export function buildServer({
   app.get<{Params:{file:string}}>('/tts/:file',async(req,reply)=>{
     const m=/^([a-f0-9-]{36})\.mp3$/i.exec(req.params.file)
     if(!m) return reply.code(404).send({result:'not_found'})
-    const clip=serverTts.getClip(m[1])
+    const clip=serverTts.getClip(m[1]) ?? panjatTts.getClip(m[1])
     if(!clip) return reply.code(404).send({result:'not_found'})
     reply.header('Content-Type','audio/mpeg')
     return reply.send(clip)
@@ -305,21 +306,21 @@ export function buildServer({
       else if (client.readyState === client.OPEN) client.send(data)
     }
   }
-  const serverTts=createServerTts(ttsProvider,{
-    onClip:(ttsClip:TtsClip)=>{
-      const current=game.snapshot()
-      if(current.status!=='running') return
-      const activeGames=displays.read(performance.now())
-        .filter(d=>d.kind==='game' && (d.status==='healthy' || d.status==='waiting'))
-      let ownerDisplayId:string|undefined
-      if(activeGames.length>=2){
-        activeGames.sort((a,b)=>(a.status==='healthy'?0:1)-(b.status==='healthy'?0:1) || a.ageMs-b.ageMs)
-        ownerDisplayId=activeGames[0].displayId
-      }
-      report?.('[TTS] Klip neural siap ('+ttsClip.role+', 48kHz)')
-      sendWs({...current,ttsClip:ownerDisplayId?{...ttsClip,ownerDisplayId}:ttsClip})
+  const emitTtsClip = (ttsClip:TtsClip)=>{
+    const current=game.snapshot()
+    if(current.status!=='running') return
+    const activeGames=displays.read(performance.now())
+      .filter(d=>d.kind==='game' && (d.status==='healthy' || d.status==='waiting'))
+    let ownerDisplayId:string|undefined
+    if(activeGames.length>=2){
+      activeGames.sort((a,b)=>(a.status==='healthy'?0:1)-(b.status==='healthy'?0:1) || a.ageMs-b.ageMs)
+      ownerDisplayId=activeGames[0].displayId
     }
-  })
+    report?.('[TTS] Klip neural siap ('+ttsClip.role+', 48kHz)')
+    sendWs({...current,ttsClip:ownerDisplayId?{...ttsClip,ownerDisplayId}:ttsClip})
+  }
+  const serverTts=createServerTts(ttsProvider,{onClip:emitTtsClip})
+  const panjatTts=createPanjatServerTts(ttsProvider,{onClip:emitTtsClip})
   function broadcast() {
     const snapshot = game.snapshot()
     const state = snapshot.state as {
@@ -354,7 +355,11 @@ export function buildServer({
     }
     log?.activity(state?.customers??[])
     sendWs(snapshot)
-    void serverTts.inspect(snapshot as Parameters<typeof serverTts.inspect>[0])
+    if (snapshot.gameId === 'panjat-pinang') {
+      void panjatTts.inspect(snapshot as Parameters<typeof panjatTts.inspect>[0])
+    } else {
+      void serverTts.inspect(snapshot as Parameters<typeof serverTts.inspect>[0])
+    }
   }
 
   app.post('/api/display',{bodyLimit:512},async (req,reply)=>{
@@ -424,6 +429,7 @@ export function buildServer({
     autoKillSessionId = ''
     bridge.stop()
     serverTts.reset()
+    panjatTts.reset()
     displays.clear()
     game.destroy()
     loadActiveGame(nextEntry)
@@ -453,7 +459,7 @@ export function buildServer({
 
   function controlSession(action:'start'|'pause'|'resume'|'reset'):boolean {
     if (!game[action]()) return false
-    if(action==='reset') { cancelAutoKill(); autoKillSessionId=''; displays.clear(); serverTts.reset() }
+    if(action==='reset') { cancelAutoKill(); autoKillSessionId=''; displays.clear(); serverTts.reset(); panjatTts.reset() }
     log?.session(game.snapshot().status)
     if (action==='reset' && mode==='tikfinity') { bridge.stop(); bridge.start() }
     broadcast()
@@ -507,6 +513,6 @@ export function buildServer({
     log.session(game.snapshot().status)
     summary=setInterval(log.summary,15000).unref()
   })
-  app.addHook('onClose',async ()=>{ cancelAutoKill(); clearInterval(summary); clearInterval(timer); bridge.stop(); displays.clear(); serverTts.dispose(); game.destroy(); db.close() })
+  app.addHook('onClose',async ()=>{ cancelAutoKill(); clearInterval(summary); clearInterval(timer); bridge.stop(); displays.clear(); serverTts.dispose(); panjatTts.dispose(); game.destroy(); db.close() })
   return app
 }

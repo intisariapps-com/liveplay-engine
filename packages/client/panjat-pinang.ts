@@ -72,9 +72,18 @@ export type PanjatState = {
   giftMenu: PanjatGiftMenuItem[]
   liveSession: {durationSec: number; elapsedSec: number; remainingSec: number; phase: 'open' | 'closing' | 'closed'}
   coinStats: {totalCoins: number; verifiedCoins: number; giftCount: number; giftEvents: number; topGift?: {name: string; coins: number}}
+  audio?: {
+    tts: boolean
+    ttsEngine: 'neural-edge' | 'browser'
+    sfxVolume: number
+    ambienceMode: 'auto' | 'calm' | 'storm' | 'off'
+    ambienceVolume: number
+  }
 }
 
-export type PanjatSnapshot = SessionSnapshot<PanjatState>
+export type PanjatSnapshot = SessionSnapshot<PanjatState> & {
+  ttsClip?: {id: string; url: string; role: 'chef' | 'customer'; text?: string; ownerDisplayId?: string}
+}
 
 export function subscribePanjat(
   onSnapshot: (s: PanjatSnapshot) => void,
@@ -92,7 +101,7 @@ export function subscribePanjat(
       if (stopped) return
       const next: PanjatSnapshot = JSON.parse(data)
       if (next.version !== 1) return
-      if (lastSession === next.sessionId && next.seq <= lastSeq) return
+      if (lastSession === next.sessionId && (next.seq < lastSeq || (next.seq === lastSeq && !next.ttsClip))) return
       if (!lastSession) onConnected(true)
       lastSession = next.sessionId
       lastSeq = next.seq

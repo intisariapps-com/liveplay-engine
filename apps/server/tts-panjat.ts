@@ -1,0 +1,204 @@
+import {randomUUID} from 'node:crypto'
+import type {PanjatSnapshot} from '../../packages/client/panjat-pinang.ts'
+import {
+  formatPanjatCliffhanger,
+  formatPanjatCrowdReaction,
+  formatPanjatFailSplash,
+  formatPanjatGiftCallout,
+  formatPanjatIdleCall,
+  formatPanjatSultanCoup,
+  formatPanjatWinSummit,
+  normalizePanjatSpeech
+} from '../../games/panjat-pinang/phrases.ts'
+import type {ServerTtsOptions, TtsClip, TtsProvider, TtsRole} from './tts.ts'
+
+const MAX_CACHE_ENTRIES = 64
+const MAX_CLIPS = 32
+const P1_COOLDOWN_MS = 3000
+const GIFT_COOLDOWN_MS = 4500
+const CLIFF_COOLDOWN_MS = 6000
+const CROWD_COOLDOWN_MS = 14000
+const IDLE_COOLDOWN_MS = 18000
+
+/**
+ * Inspektor Server Neural TTS khusus Panjat Pinang 3D (v3.1.0):
+ * - Priority Queue: P1 (Jatuh Nyebur, Juara Puncak, Kudeta Sultan) > P2 (Cliffhanger, Gift/Burst) > P3 (Sahutan Warga, Ajakan Sepi).
+ * - Cooldown per kategori anti-spam saat FYP + LRU cache + fail-soft saat provider gagal/timeout.
+ */
+export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsOptions) {
+  const timeoutMs = options.timeoutMs ?? 10000
+  const textCache = new Map<string, Buffer>()
+  const clipStore = new Map<string, Buffer>()
+  const inFlightKeys = new Set<string>()
+  let activeRequests = 0
+  let disposed = false
+
+  let sessionId = ''
+  let prevRunState = ''
+  let prevCoupId = ''
+  let prevGiftId = ''
+  let wasCliff = false
+  let lastP1At = -Infinity
+  let lastGiftAt = -Infinity
+  let lastCliffAt = -Infinity
+  let lastCrowdAt = -Infinity
+  let lastIdleAt = -Infinity
+  let variant = 0
+
+  function setCache(cacheKey: string, audio: Buffer) {
+    if (textCache.has(cacheKey)) textCache.delete(cacheKey)
+    textCache.set(cacheKey, audio)
+    if (textCache.size > MAX_CACHE_ENTRIES) {
+      const oldest = textCache.keys().next().value
+      if (oldest !== undefined) textCache.delete(oldest)
+    }
+  }
+
+  function storeClip(audio: Buffer, role: TtsRole, text: string): TtsClip {
+    const id = randomUUID()
+    clipStore.set(id, audio)
+    if (clipStore.size > MAX_CLIPS) {
+      const oldest = clipStore.keys().next().value
+      if (oldest !== undefined) clipStore.delete(oldest)
+    }
+    return {id, url: `/tts/${id}.mp3`, role, text}
+  }
+
+  function resetTracking(nowMs = -Infinity) {
+    prevRunState = ''
+    prevCoupId = ''
+    prevGiftId = ''
+    wasCliff = false
+    lastP1At = -Infinity
+    lastGiftAt = -Infinity
+    lastCliffAt = -Infinity
+    lastCrowdAt = -Infinity
+    lastIdleAt = nowMs
+  }
+
+  async function emit(rawText: string, role: TtsRole) {
+    if (disposed) return
+    const text = normalizePanjatSpeech(rawText).trim()
+    if (!text) return
+    const cacheKey = `pp:${role}:${text}`
+    const cached = textCache.get(cacheKey)
+    if (cached) {
+      setCache(cacheKey, cached)
+      options.onClip(storeClip(cached, role, text))
+      return
+    }
+    if (inFlightKeys.has(cacheKey)) return
+    inFlightKeys.add(cacheKey)
+    activeRequests++
+    const ac = new AbortController()
+    const timer = setTimeout(() => ac.abort(), timeoutMs)
+    if (typeof timer === 'object' && 'unref' in timer) timer.unref()
+    try {
+      const audio = await provider.synthesize(text, role, ac.signal)
+      if (!disposed && Buffer.isBuffer(audio) && audio.length > 0) {
+        setCache(cacheKey, audio)
+        options.onClip(storeClip(audio, role, text))
+      }
+    } catch {
+      // Fail-soft: kegagalan/timeout provider TTS tidak boleh mengganggu permainan
+    } finally {
+      clearTimeout(timer)
+      inFlightKeys.delete(cacheKey)
+      activeRequests = Math.max(0, activeRequests - 1)
+    }
+  }
+
+  async function inspect(snapshot: PanjatSnapshot, nowMs = Date.now()): Promise<void> {
+    if (disposed) return
+    if (snapshot.sessionId !== sessionId) {
+      sessionId = snapshot.sessionId
+      resetTracking(nowMs)
+    }
+    const st = snapshot.state
+    const audio = st?.audio
+    if (snapshot.status !== 'running' || !st || !audio?.tts || (audio.ttsEngine ?? 'neural-edge') !== 'neural-edge') {
+      return
+    }
+
+    const jobs: Promise<void>[] = []
+
+    // P1: FAIL_SPLASH (Jatuh ke lumpur) & WIN_SUMMIT (Juara puncak 15m)
+    if (st.runState === 'FAIL_SPLASH' && prevRunState !== 'FAIL_SPLASH') {
+      if (nowMs - lastP1At >= P1_COOLDOWN_MS) {
+        lastP1At = nowMs
+        const climber = st.lastOutcome?.climber ?? st.climber?.username ?? 'Pemanjat'
+        jobs.push(emit(formatPanjatFailSplash(climber, st.lastOutcome?.by, variant++), 'chef'))
+        if (nowMs - lastCrowdAt >= CROWD_COOLDOWN_MS) {
+          lastCrowdAt = nowMs
+          jobs.push(emit(formatPanjatCrowdReaction('fail', variant++), 'customer'))
+        }
+      }
+    } else if (st.runState === 'WIN_SUMMIT' && prevRunState !== 'WIN_SUMMIT') {
+      if (nowMs - lastP1At >= P1_COOLDOWN_MS) {
+        lastP1At = nowMs
+        const climber = st.lastOutcome?.climber ?? st.climber?.username ?? 'Pemanjat'
+        jobs.push(emit(formatPanjatWinSummit(climber, st.lastOutcome?.prize, variant++), 'chef'))
+        if (nowMs - lastCrowdAt >= CROWD_COOLDOWN_MS) {
+          lastCrowdAt = nowMs
+          jobs.push(emit(formatPanjatCrowdReaction('win', variant++), 'customer'))
+        }
+      }
+    }
+    prevRunState = st.runState
+
+    // P1: Kudeta Takhta Sultan Pinang #1
+    const coup = st.hype?.crownCoup
+    if (coup && coup.eventId !== prevCoupId) {
+      prevCoupId = coup.eventId
+      if (jobs.length === 0 && nowMs - lastP1At >= P1_COOLDOWN_MS) {
+        lastP1At = nowMs
+        jobs.push(emit(formatPanjatSultanCoup(coup.username, coup.prevLeader, variant++), 'chef'))
+      }
+    }
+
+    // P2: Cliffhanger 1 tangan
+    const cliff = Boolean(st.cliffhanger?.active)
+    if (cliff && !wasCliff && jobs.length === 0 && nowMs - lastCliffAt >= CLIFF_COOLDOWN_MS) {
+      lastCliffAt = nowMs
+      jobs.push(emit(formatPanjatCliffhanger(st.climber?.username ?? 'Pemanjat', variant++), 'chef'))
+    }
+    wasCliff = cliff
+
+    // P2: Gift besar / Signature Bypass / Ledakan Level Tangki
+    const gift = st.activeGift
+    if (gift && gift.eventId !== prevGiftId) {
+      prevGiftId = gift.eventId
+      const notable = gift.eventId.startsWith('pp-hype-') || ['corgi', 'donat', 'cabai', 'topi', 'petir', 'galaxy', 'moneygun'].includes(gift.key)
+      if (notable && jobs.length === 0 && nowMs - lastGiftAt >= GIFT_COOLDOWN_MS) {
+        lastGiftAt = nowMs
+        jobs.push(emit(formatPanjatGiftCallout(gift.username, gift.giftName, gift.key, variant++), 'chef'))
+      }
+    }
+
+    // P3: Ajakan hangat saat arena sepi (cooldown 18 dtk)
+    if (jobs.length === 0 && activeRequests === 0 && st.runState === 'CLIMBING' && nowMs - lastIdleAt >= IDLE_COOLDOWN_MS) {
+      lastIdleAt = nowMs
+      jobs.push(emit(formatPanjatIdleCall(variant++), 'chef'))
+    }
+
+    if (jobs.length > 0) {
+      lastIdleAt = nowMs
+      await Promise.allSettled(jobs)
+    }
+  }
+
+  return {
+    inspect,
+    getClip: (id: string) => clipStore.get(id),
+    reset() {
+      clipStore.clear()
+      resetTracking()
+    },
+    dispose() {
+      disposed = true
+      clipStore.clear()
+      textCache.clear()
+      inFlightKeys.clear()
+    }
+  }
+}

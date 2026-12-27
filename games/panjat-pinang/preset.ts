@@ -20,6 +20,8 @@ export type LiveSessionConfig = {
 }
 
 export type PanjatGiftMode = 'v2-hype' | 'v1-legacy'
+export type PanjatTtsEngine = 'neural-edge' | 'browser'
+export type PanjatAmbienceMode = 'auto' | 'calm' | 'storm' | 'off'
 
 export type PanjatPreset = {
   quality: 'low' | 'medium' | 'high'
@@ -31,6 +33,11 @@ export type PanjatPreset = {
   sessionDurationSec?: number
   autoKillLiveStudio?: boolean
   giftMode?: PanjatGiftMode
+  tts?: boolean
+  ttsEngine?: PanjatTtsEngine
+  sfxVolume?: number
+  ambienceMode?: PanjatAmbienceMode
+  ambienceVolume?: number
 }
 
 export type PanjatLiveRules = {
@@ -40,9 +47,15 @@ export type PanjatLiveRules = {
   sessionDurationSec?: number
   autoKillLiveStudio?: boolean
   giftMode?: PanjatGiftMode
+  tts?: boolean
+  ttsEngine?: PanjatTtsEngine
+  sfxVolume?: number
+  ambienceMode?: PanjatAmbienceMode
+  ambienceVolume?: number
 }
 
 const VALID_DURATIONS = new Set([4, 30, 60, 120])
+const VALID_AMBIENCE = new Set(['auto', 'calm', 'storm', 'off'])
 
 export const panjatDefaults: PanjatPreset = {
   quality: 'medium',
@@ -53,7 +66,12 @@ export const panjatDefaults: PanjatPreset = {
   cooldown: 0,
   sessionDurationSec: 0,
   autoKillLiveStudio: false,
-  giftMode: 'v2-hype'
+  giftMode: 'v2-hype',
+  tts: true,
+  ttsEngine: 'neural-edge',
+  sfxVolume: 80,
+  ambienceMode: 'auto',
+  ambienceVolume: 45
 }
 
 export function buildSessionConfig(totalMinutes: number): LiveSessionConfig {
@@ -73,8 +91,22 @@ export function buildSessionConfig(totalMinutes: number): LiveSessionConfig {
   }
 }
 
-const presetKeys = new Set(['quality', 'blocked', 'giftId', 'durationMinutes', 'autoDemo', 'cooldown', 'sessionDurationSec', 'autoKillLiveStudio', 'giftMode'])
-const liveKeys = new Set(['durationMinutes', 'autoDemo', 'cooldown', 'sessionDurationSec', 'autoKillLiveStudio', 'giftMode'])
+const presetKeys = new Set([
+  'quality', 'blocked', 'giftId', 'durationMinutes', 'autoDemo', 'cooldown',
+  'sessionDurationSec', 'autoKillLiveStudio', 'giftMode',
+  'tts', 'ttsEngine', 'sfxVolume', 'ambienceMode', 'ambienceVolume'
+])
+const liveKeys = new Set([
+  'durationMinutes', 'autoDemo', 'cooldown', 'sessionDurationSec', 'autoKillLiveStudio', 'giftMode',
+  'tts', 'ttsEngine', 'sfxVolume', 'ambienceMode', 'ambienceVolume'
+])
+
+const validAudioFields = (o: PanjatLiveRules) =>
+  (o.tts === undefined || typeof o.tts === 'boolean') &&
+  (o.ttsEngine === undefined || o.ttsEngine === 'neural-edge' || o.ttsEngine === 'browser') &&
+  (o.sfxVolume === undefined || (Number.isInteger(o.sfxVolume) && o.sfxVolume >= 0 && o.sfxVolume <= 100)) &&
+  (o.ambienceMode === undefined || VALID_AMBIENCE.has(o.ambienceMode)) &&
+  (o.ambienceVolume === undefined || (Number.isInteger(o.ambienceVolume) && o.ambienceVolume >= 0 && o.ambienceVolume <= 100))
 
 export function isPanjatPreset(input: unknown): input is PanjatPreset {
   const p = input as PanjatPreset
@@ -89,7 +121,8 @@ export function isPanjatPreset(input: unknown): input is PanjatPreset {
     Number.isInteger(p.cooldown) && p.cooldown >= 0 && p.cooldown <= 120 &&
     (p.sessionDurationSec === undefined || (Number.isInteger(p.sessionDurationSec) && p.sessionDurationSec >= 0 && p.sessionDurationSec <= 43200)) &&
     (p.autoKillLiveStudio === undefined || typeof p.autoKillLiveStudio === 'boolean') &&
-    (p.giftMode === undefined || p.giftMode === 'v2-hype' || p.giftMode === 'v1-legacy')
+    (p.giftMode === undefined || p.giftMode === 'v2-hype' || p.giftMode === 'v1-legacy') &&
+    validAudioFields(p)
 }
 
 export function isPanjatLiveRules(input: unknown): input is PanjatLiveRules {
@@ -102,5 +135,6 @@ export function isPanjatLiveRules(input: unknown): input is PanjatLiveRules {
     (r.cooldown === undefined || (Number.isInteger(r.cooldown) && r.cooldown >= 0 && r.cooldown <= 120)) &&
     (r.sessionDurationSec === undefined || (Number.isInteger(r.sessionDurationSec) && r.sessionDurationSec >= 0 && r.sessionDurationSec <= 43200)) &&
     (r.autoKillLiveStudio === undefined || typeof r.autoKillLiveStudio === 'boolean') &&
-    (r.giftMode === undefined || r.giftMode === 'v2-hype' || r.giftMode === 'v1-legacy')
+    (r.giftMode === undefined || r.giftMode === 'v2-hype' || r.giftMode === 'v1-legacy') &&
+    validAudioFields(r)
 }

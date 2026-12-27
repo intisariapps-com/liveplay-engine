@@ -487,7 +487,12 @@ export function panjatPinang(
         ...(value.cooldown !== undefined ? {cooldown: value.cooldown} : {}),
         ...(value.sessionDurationSec !== undefined ? {sessionDurationSec: value.sessionDurationSec} : {}),
         ...(value.autoKillLiveStudio !== undefined ? {autoKillLiveStudio: value.autoKillLiveStudio} : {}),
-        ...(value.giftMode !== undefined ? {giftMode: value.giftMode} : {})
+        ...(value.giftMode !== undefined ? {giftMode: value.giftMode} : {}),
+        ...(value.tts !== undefined ? {tts: value.tts} : {}),
+        ...(value.ttsEngine !== undefined ? {ttsEngine: value.ttsEngine} : {}),
+        ...(value.sfxVolume !== undefined ? {sfxVolume: value.sfxVolume} : {}),
+        ...(value.ambienceMode !== undefined ? {ambienceMode: value.ambienceMode} : {}),
+        ...(value.ambienceVolume !== undefined ? {ambienceVolume: value.ambienceVolume} : {})
       }
       if (value.sessionDurationSec !== undefined) {
         sessionDurationMs = Math.max(0, value.sessionDurationSec * 1000)
@@ -641,7 +646,14 @@ export function panjatPinang(
         hype: {...hype.snapshot(), ...(crownCoup ? {crownCoup} : {})},
         giftMenu: panjatGiftMenu(activePreset.giftId),
         liveSession,
-        coinStats: {totalCoins, verifiedCoins, giftCount, giftEvents, ...(topGift ? {topGift} : {})}
+        coinStats: {totalCoins, verifiedCoins, giftCount, giftEvents, ...(topGift ? {topGift} : {})},
+        audio: {
+          tts: activePreset.tts ?? true,
+          ttsEngine: activePreset.ttsEngine ?? 'neural-edge',
+          sfxVolume: activePreset.sfxVolume ?? 80,
+          ambienceMode: activePreset.ambienceMode ?? 'auto',
+          ambienceVolume: activePreset.ambienceVolume ?? 45
+        }
       }
     }
   }

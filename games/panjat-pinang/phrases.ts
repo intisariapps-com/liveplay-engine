@@ -1,0 +1,107 @@
+/**
+ * Bank Kalimat Komentator MC 17-an (Ardi) & Sahutan Warga Desa (Gadis) untuk Panjat Pinang 3D (v3.1.0).
+ * Seluruh teks dinormalisasi agar singkatan/kata kapital (NAIK, LICIN, PINANG, VIP) tidak dieja per huruf.
+ */
+
+export function sanitizePanjatSpeakerName(raw: string): string {
+  const cleaned = raw
+    .replace(/^@+/, '')
+    .replace(/[^A-Za-z0-9 _.-]/g, '')
+    .replace(/([_.-])\1+/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return (cleaned || 'Penonton').slice(0, 14).trim()
+}
+
+export function normalizePanjatSpeech(text: string): string {
+  return text.replace(/\b[A-Z]{2,}\b/g, w => w.toLowerCase())
+}
+
+const FAIL_LINES = [
+  (c: string, by: string) => by ? `Waduh! ${c} nyebur ke lumpur dikerjain ${by}! Hahaha!` : `Aduh! ${c} melorot langsung nyebur ke lumpur!`,
+  (c: string, by: string) => by ? `Byur! ${c} jatuh mandi lumpur gara-gara ${by}! Kocak banget!` : `Byur! Tiang licin banget, ${c} nyemplung ke kolam!`,
+  (c: string, by: string) => by ? `Yah! ${c} terpeleset parah, ${by} ketawa puas tuh!` : `Waduh ${c}, licin sekali tiangnya sampai bebek karet kaget!`
+] as const
+
+const WIN_LINES = [
+  (c: string, p: string) => `Gokil! ${c} juara puncak lima belas meter! Bawa pulang ${p}!`,
+  (c: string, p: string) => `Luar biasa! ${c} berhasil menaklukkan tiang pinang, hadiahnya ${p}!`,
+  (c: string, p: string) => `Sorak meriah untuk ${c}! Juara puncak tujuh belasan dapat ${p}!`
+] as const
+
+const CLIFF_LINES = [
+  (c: string) => `Awas! ${c} pegangan satu tangan! Ketik naik sekarang buat menyelamatkan!`,
+  (c: string) => `Deg-degan! ${c} hampir jatuh! Ayo ketik naik rame-rame!`
+] as const
+
+const COUP_LINES = [
+  (u: string, prev?: string) => prev
+    ? `Takhta baru! ${u} resmi menggeser ${prev} jadi Sultan Pinang nomor satu!`
+    : `Takhta baru! ${u} resmi jadi Sultan Pinang nomor satu!`,
+  (u: string) => `Kudeta meriah! ${u} mengambil alih mahkota Sultan Pinang!`
+] as const
+
+const IDLE_LINES = [
+  'Ayo ketik pinang buat ikut antre manjat, tap like biar kapur makin lengket!',
+  'Siapa berani taklukkan tiang lima belas meter? Ketik pinang atau follow biar salip antrean!',
+  'Ketik naik buat bantu dorong, atau ketik licin buat bikin tiang makin kocak!',
+  'Share live ini buat dapat perisai anti oli dua detik pas giliranmu naik!'
+] as const
+
+const CROWD_FAIL = [
+  'Hahaha, mandi lumpur lagi nih!',
+  'Waduh licin banget tiangnya, haha!',
+  'Bebek karetnya sampai kaget tuh!'
+] as const
+
+const CROWD_WIN = [
+  'Hore! Keren banget juara puncak!',
+  'Mantap jiwa, hadiah tujuh belasan dibawa pulang!',
+  'Sorak meriah warga desa, hebat banget!'
+] as const
+
+export function formatPanjatFailSplash(climber: string, by: string | undefined, idx: number): string {
+  const c = sanitizePanjatSpeakerName(climber)
+  const b = by ? sanitizePanjatSpeakerName(by) : ''
+  return normalizePanjatSpeech(FAIL_LINES[Math.abs(idx) % FAIL_LINES.length](c, b))
+}
+
+export function formatPanjatWinSummit(climber: string, prize: string | undefined, idx: number): string {
+  const c = sanitizePanjatSpeakerName(climber)
+  const p = (prize || 'Hadiah tujuh belasan').replace(/17-an/gi, 'tujuh belasan')
+  return normalizePanjatSpeech(WIN_LINES[Math.abs(idx) % WIN_LINES.length](c, p))
+}
+
+export function formatPanjatCliffhanger(climber: string, idx: number): string {
+  const c = sanitizePanjatSpeakerName(climber)
+  return normalizePanjatSpeech(CLIFF_LINES[Math.abs(idx) % CLIFF_LINES.length](c))
+}
+
+export function formatPanjatSultanCoup(username: string, prevLeader: string | undefined, idx: number): string {
+  const u = sanitizePanjatSpeakerName(username)
+  const p = prevLeader ? sanitizePanjatSpeakerName(prevLeader) : undefined
+  return normalizePanjatSpeech(COUP_LINES[Math.abs(idx) % COUP_LINES.length](u, p))
+}
+
+export function formatPanjatGiftCallout(username: string, giftName: string, giftKey: string, idx: number): string {
+  const u = sanitizePanjatSpeakerName(username)
+  const g = giftName.replace(/Lv\.\d+\s*·\s*/i, '').trim() || giftKey
+  if (giftKey === 'corgi') return normalizePanjatSpeech(`Awas! ${u} melepaskan Corgi gemoy tabrak tiang!`)
+  if (giftKey === 'donat') return normalizePanjatSpeech(`Waduh! ${u} menyiram ember oli donat raksasa!`)
+  if (giftKey === 'cabai') return normalizePanjatSpeech(`Haaah pedas! ${u} melempar cabai mercon sampai telinga berasap!`)
+  if (giftKey === 'topi') return normalizePanjatSpeech(`Angin topan tujuh belasan dari ${u}! Pegangan yang kuat!`)
+  if (giftKey === 'petir') return normalizePanjatSpeech(`Duar! Petir menyambar tiang dari ${u}!`)
+  if (giftKey === 'galaxy') return normalizePanjatSpeech(`Grand finale galaksi dua kali poin dari ${u}! Meriah banget!`)
+  return idx % 2 === 0
+    ? normalizePanjatSpeech(`Penentu ledakan ${u}! ${g} bikin panggung heboh!`)
+    : normalizePanjatSpeech(`Mantap ${u}! Kiriman ${g} langsung mengguncang arena!`)
+}
+
+export function formatPanjatIdleCall(idx: number): string {
+  return normalizePanjatSpeech(IDLE_LINES[Math.abs(idx) % IDLE_LINES.length])
+}
+
+export function formatPanjatCrowdReaction(kind: 'fail' | 'win', idx: number): string {
+  const list = kind === 'win' ? CROWD_WIN : CROWD_FAIL
+  return normalizePanjatSpeech(list[Math.abs(idx) % list.length])
+}

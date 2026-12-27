@@ -8,6 +8,8 @@ import {createClimberActor} from './climber.ts'
 import {createPanjatCameraRig, PANJAT_CAM_FOV} from './camera.ts'
 import {createParticlePool, createCorgiActor, createNameplateSprite} from './effects.ts'
 import {createPanjatSfx} from './sfx.ts'
+import {createPanjatAmbience} from './ambience.ts'
+import {createPanjatClientTts} from './tts.ts'
 import {createPanjatHud} from './hud.ts'
 import {createPanjatClosingOverlay} from './closing.ts'
 import {createPanjatComedyProps} from './comedy-props.ts'
@@ -36,6 +38,39 @@ const pool = createParticlePool(scene)
 const corgi = createCorgiActor(scene)
 const nameplate = createNameplateSprite(scene)
 const sfx = createPanjatSfx({preview: isPreview})
+const soundBtn = document.createElement('button')
+soundBtn.id = 'enable-sound'
+soundBtn.type = 'button'
+soundBtn.textContent = '🔊 Aktifkan Suara'
+soundBtn.hidden = true
+const ttsCaption = document.createElement('div')
+ttsCaption.className = 'pp-tts-caption'
+ttsCaption.hidden = true
+stage.append(ttsCaption, soundBtn)
+
+const ambience = createPanjatAmbience({
+  preview: isPreview,
+  onAutoplayBlocked(blocked) {
+    soundBtn.hidden = isPreview || !blocked
+  }
+})
+const clientTts = createPanjatClientTts({
+  isPreview,
+  onSpeakingChange(speaking) {
+    ambience.setDucking(speaking)
+    sfx.setDucking(speaking)
+  },
+  onCaption(text) {
+    ttsCaption.hidden = !text
+    ttsCaption.textContent = text ? `🎙️ ${text}` : ''
+  }
+})
+soundBtn.addEventListener('click', () => {
+  soundBtn.hidden = true
+  sfx.unlock()
+  ambience.unlock()
+})
+
 const hud = createPanjatHud(stage)
 const closingOverlay = createPanjatClosingOverlay(stage)
 
@@ -43,7 +78,10 @@ if (isPreview) {
   window.addEventListener('message', e => {
     if (e.source !== window.parent || e.origin !== location.origin) return
     if (e.data?.type === 'liveplay:preview-audio' && typeof e.data.enabled === 'boolean') {
-      sfx.setPreviewMuted(!e.data.enabled)
+      const muted = !e.data.enabled
+      sfx.setPreviewMuted(muted)
+      ambience.setPreviewMuted(muted)
+      clientTts.setPreviewMuted(muted)
     }
   })
 }
@@ -65,7 +103,9 @@ let sessionId = ''
 let online = false
 let prevRunState = ''
 let prevGiftEventId = ''
+let prevCoupEventId = ''
 let prevHeight = 1.5
+let lastHeartbeatAt = 0
 let reloadingGame = false
 const display = createDisplayReporter(isPreview, fetch, window.name)
 
@@ -83,8 +123,10 @@ function onSnapshot(s: PanjatSnapshot) {
   if (sessionId !== s.sessionId) {
     sessionId = s.sessionId
     cameraRig.reset()
+    clientTts.reset()
     prevRunState = ''
     prevGiftEventId = ''
+    prevCoupEventId = ''
     prevHeight = st?.heightM ?? 1.5
   }
   if (!st) return
@@ -98,21 +140,47 @@ function onSnapshot(s: PanjatSnapshot) {
   pole.setOilLevel(st.oilLevel)
   nameplate.update(st.climber?.username, Boolean(st.climber?.vip))
 
-  // Transisi state penutup sesi -> SFX & burst partikel pooled!
+  // Sinkronkan Bus Audio (Volume SFX, Suasana Cuaca & Dual-Engine TTS)
+  const audioCfg = st.audio
+  if (audioCfg) {
+    sfx.setVolume(audioCfg.sfxVolume)
+    const stormy = st.activeGift?.key === 'topi' || st.phase.timeOfDay === 'night' || st.phase.id === 'chaos'
+    const rainy = st.phase.id === 'chaos' || st.activeGift?.key === 'eskrim'
+    ambience.update({active: running, mode: audioCfg.ambienceMode, volume: audioCfg.ambienceVolume, stormy, rainy})
+    if (s.ttsClip && audioCfg.ttsEngine !== 'browser') {
+      clientTts.playClip(s.ttsClip, display.displayId, audioCfg.tts, running)
+    }
+    clientTts.syncBrowser(s, running)
+  }
+
+  // Transisi state penutup sesi -> SFX berlapis (Jatuh+Byur+Bebek+Ketawa / Juara+Kembang Api+Sorak)!
   if (st.runState === 'FAIL_SPLASH' && prevRunState !== 'FAIL_SPLASH') {
     arena.triggerSplash()
     comedy.triggerMudSplash()
     cameraRig.triggerShake(0.65)
     pool.spawnBurst(new T.Vector3(0, 0.3, 0.9), 30, 0x5c361c, 6.5, 11, 1.3, 0.16)
     sfx.play('fall_whistle', running)
-    window.setTimeout(() => sfx.play('splash', running), 700)
+    window.setTimeout(() => {
+      sfx.play('splash', running)
+      sfx.play('duck_squeak', running)
+    }, 560)
+    window.setTimeout(() => sfx.play('crowd_laugh', running), 960)
   } else if (st.runState === 'WIN_SUMMIT' && prevRunState !== 'WIN_SUMMIT') {
     pool.spawnBurst(new T.Vector3(0, 15.2, 0), 34, 0xfacc15, 7.2, 6, 1.6, 0.15)
     pool.spawnBurst(new T.Vector3(0, 15.6, 0), 26, 0xef4444, 6.8, 6, 1.5, 0.14)
     sfx.play('win', running)
+    sfx.play('crowd_cheer', running)
+    window.setTimeout(() => sfx.play('fireworks', running), 380)
   }
 
-  // Trigger gift baru -> burst partikel pooled + Corgi 3D + SFX
+  // Kudeta Takhta Sultan -> Fanfare + Sorak
+  if (st.hype?.crownCoup && st.hype.crownCoup.eventId !== prevCoupEventId) {
+    prevCoupEventId = st.hype.crownCoup.eventId
+    sfx.play('crown_coup', running)
+    sfx.play('crowd_cheer', running)
+  }
+
+  // Trigger gift baru -> burst partikel pooled + Corgi 3D + SFX spesifik
   if (st.activeGift && st.activeGift.eventId !== prevGiftEventId) {
     prevGiftEventId = st.activeGift.eventId
     const key = st.activeGift.key
@@ -123,10 +191,22 @@ function onSnapshot(s: PanjatSnapshot) {
       pole.triggerShake(0.32)
       cameraRig.triggerShake(0.45)
       sfx.play('corgi_bonk', running)
-    } else if (key === 'donat' || key === 'cabai' || key === 'eskrim') {
-      pool.spawnBurst(origin, 22, key === 'eskrim' ? 0xbae6fd : key === 'cabai' ? 0xef4444 : 0x3f2305, 5, 9, 1.1, 0.14)
+      sfx.play('crowd_laugh', running)
+    } else if (key === 'cabai') {
+      pool.spawnBurst(origin, 22, 0xef4444, 5, 9, 1.1, 0.14)
+      sfx.play('spicy_sizzle', running)
+    } else if (key === 'eskrim') {
+      pool.spawnBurst(origin, 22, 0xbae6fd, 5, 9, 1.1, 0.14)
+      sfx.play('ice_freeze', running)
+    } else if (key === 'donat') {
+      pool.spawnBurst(origin, 22, 0x3f2305, 5, 9, 1.1, 0.14)
       sfx.play('oil', running)
-    } else if (key === 'petir' || key === 'topi') {
+    } else if (key === 'topi') {
+      pole.triggerShake(0.28)
+      cameraRig.triggerShake(0.36)
+      pool.spawnBurst(origin, 22, 0xe0f2fe, 6.5, 8, 1.0, 0.13)
+      sfx.play('wind_gust', running)
+    } else if (key === 'petir') {
       pole.triggerShake(0.24)
       cameraRig.triggerShake(0.38)
       pool.spawnBurst(origin, 20, 0xfef08a, 6, 8, 0.9, 0.13)
@@ -138,9 +218,16 @@ function onSnapshot(s: PanjatSnapshot) {
       pool.spawnBurst(origin, 32, 0xfacc15, 7, 6, 1.4, 0.15)
       pool.spawnBurst(origin, 24, 0x38bdf8, 6.5, 6, 1.3, 0.14)
       sfx.play('fireworks', running)
+      sfx.play('crowd_cheer', running)
     }
   } else if (st.runState === 'CLIMBING' && st.heightM > prevHeight + 0.2) {
     sfx.play('climb', running)
+  }
+
+  // Detak jantung lembut saat Cliffhanger 1 tangan
+  if (running && st.cliffhanger.active && Date.now() - lastHeartbeatAt >= 900) {
+    lastHeartbeatAt = Date.now()
+    sfx.play('cliff_heartbeat', running)
   }
 
   prevHeight = st.heightM
@@ -209,6 +296,10 @@ window.addEventListener('pagehide', e => {
   corgi.dispose()
   nameplate.dispose()
   sfx.dispose()
+  ambience.dispose()
+  clientTts.dispose()
+  soundBtn.remove()
+  ttsCaption.remove()
   hud.dispose()
   closingOverlay.dispose()
   renderer.dispose()

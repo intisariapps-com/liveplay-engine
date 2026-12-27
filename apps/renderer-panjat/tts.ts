@@ -1,0 +1,250 @@
+import type {PanjatSnapshot} from '../../packages/client/panjat-pinang.ts'
+import {
+  formatPanjatCliffhanger,
+  formatPanjatFailSplash,
+  formatPanjatGiftCallout,
+  formatPanjatIdleCall,
+  formatPanjatSultanCoup,
+  formatPanjatWinSummit,
+  normalizePanjatSpeech
+} from '../../games/panjat-pinang/phrases.ts'
+
+export type PanjatTtsClip = {
+  id: string
+  url: string
+  role: 'chef' | 'customer'
+  text?: string
+  ownerDisplayId?: string
+}
+
+type AudioClipLike = {
+  src: string
+  volume: number
+  paused: boolean
+  onplaying?: (() => void) | null
+  onended?: (() => void) | null
+  onerror?: (() => void) | null
+  play(): Promise<void>
+  pause(): void
+}
+
+type SpeechSynthLike = {
+  paused?: boolean
+  getVoices(): {lang: string; name?: string}[]
+  speak(u: SpeechSynthesisUtterance): void
+  cancel(): void
+  resume?(): void
+}
+
+const MAX_QUEUE = 2
+const FALLBACK_END_MS = 12000
+
+/**
+ * Pemutar TTS Klien Panjat Pinang 3D (v3.1.0):
+ * - Mendukung Neural Edge MP3 48kHz via /tts/:id.mp3 dengan ownerDisplayId (anti-comb-filtering multi-layar).
+ * - Fallback otomatis ke Browser SpeechSynthesis bila operator memilih engine 'browser'.
+ * - Antrean ketat <= 2 klip agar komentar selalu real-time & real-time ducking via onSpeakingChange.
+ */
+export function createPanjatClientTts(options: {
+  isPreview?: boolean
+  onSpeakingChange?: (speaking: boolean) => void
+  onCaption?: (text: string | null) => void
+  createAudio?: (src: string) => AudioClipLike
+  customSynth?: SpeechSynthLike
+} = {}) {
+  const makeAudio = options.createAudio ?? (
+    typeof Audio === 'function' ? (src => new Audio(src) as unknown as AudioClipLike) : undefined
+  )
+  const synth: SpeechSynthLike | undefined = options.customSynth ?? (
+    typeof window !== 'undefined' && 'speechSynthesis' in window
+      ? (window.speechSynthesis as unknown as SpeechSynthLike)
+      : undefined
+  )
+
+  let previewMuted = Boolean(options.isPreview)
+  let speaking = false
+  let lastClipId = ''
+  let currentAudio: AudioClipLike | null = null
+  let currentUtter: SpeechSynthesisUtterance | null = null
+  let clipTimer: ReturnType<typeof setTimeout> | undefined
+  let utterTimer: ReturnType<typeof setTimeout> | undefined
+  const clipQueue: PanjatTtsClip[] = []
+  const speechQueue: {text: string; role: 'chef' | 'customer'}[] = []
+
+  // Pelacakan snapshot untuk mode Browser SpeechSynthesis
+  let prevSession = ''
+  let prevRunState = ''
+  let prevCoupId = ''
+  let prevGiftId = ''
+  let wasCliff = false
+  let lastIdleAt = 0
+  let variant = 0
+
+  function setSpeaking(next: boolean) {
+    if (speaking === next) return
+    speaking = next
+    options.onSpeakingChange?.(next)
+  }
+
+  function clearTimers() {
+    if (clipTimer) { clearTimeout(clipTimer); clipTimer = undefined }
+    if (utterTimer) { clearTimeout(utterTimer); utterTimer = undefined }
+  }
+
+  function flushClips() {
+    if (!makeAudio || currentAudio || clipQueue.length === 0) return
+    const next = clipQueue.shift()!
+    try {
+      const el = makeAudio(next.url)
+      el.volume = 0.92
+      currentAudio = el
+      const finish = () => {
+        if (currentAudio !== el) return
+        if (clipTimer) { clearTimeout(clipTimer); clipTimer = undefined }
+        currentAudio = null
+        options.onCaption?.(null)
+        flushClips()
+        if (!currentAudio && !currentUtter) setSpeaking(false)
+      }
+      el.onplaying = () => {
+        if (currentAudio === el && next.text) options.onCaption?.(next.text)
+      }
+      el.onended = finish
+      el.onerror = finish
+      clipTimer = setTimeout(finish, FALLBACK_END_MS)
+      if (typeof clipTimer === 'object' && 'unref' in clipTimer) clipTimer.unref()
+      setSpeaking(true)
+      const p = el.play()
+      if (p && typeof p.catch === 'function') p.catch(finish)
+    } catch {
+      currentAudio = null
+      if (!currentUtter) setSpeaking(false)
+    }
+  }
+
+  function flushSpeech() {
+    if (!synth || currentUtter || speechQueue.length === 0) return
+    if (typeof globalThis.SpeechSynthesisUtterance !== 'function') return
+    const next = speechQueue.shift()!
+    try {
+      const utter = new SpeechSynthesisUtterance(normalizePanjatSpeech(next.text))
+      utter.lang = 'id-ID'
+      utter.volume = 0.9
+      utter.pitch = next.role === 'customer' ? 1.18 : 0.98
+      utter.rate = next.role === 'customer' ? 1.08 : 1.04
+      const idVoices = synth.getVoices().filter(v => v.lang.toLowerCase().startsWith('id'))
+      if (idVoices.length > 0) utter.voice = (next.role === 'customer' && idVoices[1] ? idVoices[1] : idVoices[0]) as SpeechSynthesisVoice
+      currentUtter = utter
+      const finish = () => {
+        if (currentUtter !== utter) return
+        if (utterTimer) { clearTimeout(utterTimer); utterTimer = undefined }
+        currentUtter = null
+        options.onCaption?.(null)
+        flushSpeech()
+        if (!currentAudio && !currentUtter) setSpeaking(false)
+      }
+      utter.onstart = () => { if (currentUtter === utter) options.onCaption?.(utter.text) }
+      utter.onend = finish
+      utter.onerror = finish
+      utterTimer = setTimeout(finish, FALLBACK_END_MS)
+      if (typeof utterTimer === 'object' && 'unref' in utterTimer) utterTimer.unref()
+      if (synth.paused && typeof synth.resume === 'function') synth.resume()
+      setSpeaking(true)
+      synth.speak(utter)
+    } catch {
+      currentUtter = null
+      if (!currentAudio) setSpeaking(false)
+    }
+  }
+
+  function enqueueBrowser(text: string, role: 'chef' | 'customer' = 'chef') {
+    if (!synth || !text) return
+    speechQueue.push({text, role})
+    if (speechQueue.length > MAX_QUEUE) speechQueue.splice(0, speechQueue.length - MAX_QUEUE)
+    flushSpeech()
+  }
+
+  function stopAll() {
+    clearTimers()
+    clipQueue.length = 0
+    speechQueue.length = 0
+    if (currentAudio) {
+      const a = currentAudio
+      currentAudio = null
+      try { a.pause() } catch {}
+    }
+    if (currentUtter) {
+      currentUtter = null
+      try { synth?.cancel() } catch {}
+    }
+    options.onCaption?.(null)
+    setSpeaking(false)
+  }
+
+  return {
+    playClip(clip: PanjatTtsClip | undefined, myDisplayId: string, enabled: boolean, active: boolean) {
+      if (!clip || !enabled || !active || previewMuted) return
+      if (clip.ownerDisplayId && clip.ownerDisplayId !== myDisplayId) return
+      if (clip.id === lastClipId) return
+      lastClipId = clip.id
+      clipQueue.push(clip)
+      if (clipQueue.length > MAX_QUEUE) clipQueue.splice(0, clipQueue.length - MAX_QUEUE)
+      flushClips()
+    },
+    syncBrowser(snapshot: PanjatSnapshot, active: boolean, nowMs = Date.now()) {
+      const st = snapshot.state
+      if (!active || previewMuted || !st?.audio?.tts || st.audio.ttsEngine !== 'browser') {
+        if (!active || !st?.audio?.tts) stopAll()
+        return
+      }
+      if (snapshot.sessionId !== prevSession) {
+        prevSession = snapshot.sessionId
+        prevRunState = ''
+        prevCoupId = ''
+        prevGiftId = ''
+        wasCliff = false
+        lastIdleAt = nowMs
+      }
+      if (st.runState === 'FAIL_SPLASH' && prevRunState !== 'FAIL_SPLASH') {
+        enqueueBrowser(formatPanjatFailSplash(st.lastOutcome?.climber ?? 'Pemanjat', st.lastOutcome?.by, variant++), 'chef')
+        lastIdleAt = nowMs
+      } else if (st.runState === 'WIN_SUMMIT' && prevRunState !== 'WIN_SUMMIT') {
+        enqueueBrowser(formatPanjatWinSummit(st.lastOutcome?.climber ?? 'Pemanjat', st.lastOutcome?.prize, variant++), 'chef')
+        lastIdleAt = nowMs
+      }
+      prevRunState = st.runState
+
+      const coup = st.hype?.crownCoup
+      if (coup && coup.eventId !== prevCoupId) {
+        prevCoupId = coup.eventId
+        enqueueBrowser(formatPanjatSultanCoup(coup.username, coup.prevLeader, variant++), 'chef')
+        lastIdleAt = nowMs
+      }
+      const cliff = Boolean(st.cliffhanger?.active)
+      if (cliff && !wasCliff) {
+        enqueueBrowser(formatPanjatCliffhanger(st.climber?.username ?? 'Pemanjat', variant++), 'chef')
+        lastIdleAt = nowMs
+      }
+      wasCliff = cliff
+
+      const gift = st.activeGift
+      if (gift && gift.eventId !== prevGiftId) {
+        prevGiftId = gift.eventId
+        if (gift.eventId.startsWith('pp-hype-') || ['corgi', 'donat', 'cabai', 'topi', 'petir', 'galaxy'].includes(gift.key)) {
+          enqueueBrowser(formatPanjatGiftCallout(gift.username, gift.giftName, gift.key, variant++), 'chef')
+          lastIdleAt = nowMs
+        }
+      }
+      if (st.runState === 'CLIMBING' && nowMs - lastIdleAt >= 18000) {
+        lastIdleAt = nowMs
+        enqueueBrowser(formatPanjatIdleCall(variant++), 'chef')
+      }
+    },
+    setPreviewMuted(muted: boolean) {
+      previewMuted = muted
+      if (muted) stopAll()
+    },
+    reset: stopAll,
+    dispose: stopAll
+  }
+}

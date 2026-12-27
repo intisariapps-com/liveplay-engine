@@ -98,3 +98,6 @@ body{margin:0;background:#0d2922;height:100dvh;display:grid;place-items:center;f
 .pp-closed-top{display:flex;flex-direction:column;gap:.7cqw}
 .pp-closed-rank{padding:.85cqw 1.6cqw;border-radius:1.2cqw;background:rgba(255,255,255,.08);font-size:2.7cqw;font-weight:800;color:#fffbe8}
 .pp-curtain-rail{position:relative;z-index:2;padding:1.5cqw 2cqw;background:linear-gradient(90deg,#78350f,#f59e0b,#78350f);border-top:.4cqw solid #fef08a;text-align:center;font-size:2.55cqw;font-weight:950;color:#fffbe8;letter-spacing:.05em}
+/* === Subtitle TTS Komentator 17-an & Tombol Unlock Audio === */
+.pp-tts-caption{box-sizing:border-box;position:absolute;left:50%;transform:translateX(-50%);bottom:29.8%;max-width:90%;padding:.65cqw 2cqw;border-radius:1.4cqw;background:rgba(15,23,42,.9);border:.26cqw solid #fde047;color:#fffbe8;font-size:2.75cqw;font-weight:800;text-align:center;line-height:1.25;z-index:7;pointer-events:none;box-shadow:0 .4cqw 1.4cqw rgba(0,0,0,.4)}
+#enable-sound{position:absolute;bottom:2.2%;left:50%;transform:translateX(-50%);cursor:pointer;font:800 3cqw system-ui;color:#fffbe8;background:#134a43;border:.28cqw solid #fde047;border-radius:999px;padding:1cqw 2.8cqw;z-index:22}

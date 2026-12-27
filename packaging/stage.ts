@@ -2,12 +2,12 @@ import { cpSync, lstatSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 export const files = [
-  'games/registry.ts','apps/server/cli-args.ts','apps/server/chat-eval.ts','apps/server/live-studio.ts','apps/server/operator-token.ts','apps/server/recording.ts','apps/server/tts.ts','apps/server/tts-edge.ts',
+  'games/registry.ts','apps/server/cli-args.ts','apps/server/chat-eval.ts','apps/server/live-studio.ts','apps/server/operator-token.ts','apps/server/recording.ts','apps/server/tts.ts','apps/server/tts-edge.ts','apps/server/tts-panjat.ts',
   'apps/server/tunnel.ts','games/warung-bakso/npc.ts','games/warung-bakso/phrases.ts','games/warung-bakso/gifts.ts','games/warung-bakso/hype-tank.ts',
   'games/warung-bakso/ambience.ts','assets/ambience/warung.mp3','assets/ambience/angin.mp3','assets/ambience/hujan.mp3',
   'package.json', 'pnpm-lock.yaml', 'apps/server/cli.ts', 'apps/server/terminal.ts', 'apps/server/monitor.ts', 'apps/server/index.ts', 'apps/server/displays.ts',
   'games/warung-bakso/activity.ts','games/warung-bakso/preset.ts','packages/connectors/tikfinity/index.ts', 'packages/core/index.ts', 'packages/game-sdk/index.ts', 'games/warung-bakso/play.ts',
-  'games/panjat-pinang/config.ts','games/panjat-pinang/gifts.ts','games/panjat-pinang/preset.ts','games/panjat-pinang/queue.ts','games/panjat-pinang/physics.ts','games/panjat-pinang/pacing.ts','games/panjat-pinang/hype-tank.ts','games/panjat-pinang/play.ts','packages/client/panjat-pinang.ts',
+  'games/panjat-pinang/config.ts','games/panjat-pinang/phrases.ts','games/panjat-pinang/gifts.ts','games/panjat-pinang/preset.ts','games/panjat-pinang/queue.ts','games/panjat-pinang/physics.ts','games/panjat-pinang/pacing.ts','games/panjat-pinang/hype-tank.ts','games/panjat-pinang/play.ts','packages/client/panjat-pinang.ts',
   ...['dashboard','game','game-panjat-pinang'].flatMap(name => ['html','js','css'].map(ext=>'dist/'+name+'.'+ext))
 ]
 
