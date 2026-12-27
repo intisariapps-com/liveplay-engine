@@ -36,6 +36,21 @@ test('S22 director 10 menit: rasio ajakan 3:1, rem 90 detik, dan tiga band',()=>
   assert.equal(d.metrics(60000).roomBand,'quiet')
 })
 
+test('R1 memisahkan CTA gift dari follow/gratis dan hanya menghitung gift untuk rasio',()=>{
+  const d=createInteractionDirector()
+  assert.equal(d.speech('follow',true,0,'follow'),true)
+  assert.equal(d.speech('free',true,1000,'free'),true)
+  assert.equal(d.metrics(1000).giftCtaCount,0)
+  assert.equal(d.canGiftCta(2000),false)
+  assert.equal(d.speech('gift',true,2000,'gift'),false)
+  d.speech('fun-1',false,3000)
+  d.speech('fun-2',false,4000)
+  d.speech('fun-3',false,5000)
+  assert.equal(d.speech('gift',true,6000,'gift'),true)
+  assert.equal(d.metrics(6000).giftCtaCount,1)
+  assert.equal(d.metrics(6000).entertainmentCount,3)
+})
+
 test('S22 enam drama terjadwal: gift menunda, respons/timeout, pause implisit, reset bersih',()=>{
   for(let i=0;i<6;i++){
     const events=createRandomEvents(60000,()=>i/6)

@@ -3,7 +3,7 @@ import type {DialogueCategory, DialogueEntry, DialogueFragment} from './dialogue
 import {isSafeDialogueText, type DialogueStore} from './dialogue-store.ts'
 
 export type DialogueVars = Partial<Record<'name'|'gift'|'count'|'menu'|'title'|'leader'|'rival'|'gap'|'energyLeft',string|number>>
-export type DialogueResult = {text:string; reply?:string; entryId:string; source:'template'|'fragments'}
+export type DialogueResult = {text:string; reply?:string; entryId:string; source:'template'|'fragments'; ctaIntent?: 'gift'|'follow'|'free'}
 type Candidate = DialogueResult & {weight:number; subIntent:string; cooldownSec:number; fragmentIds:readonly string[];tone:DialogueEntry['tone']}
 
 function cleanVar(key: string, raw: string | number | undefined): string {
@@ -20,7 +20,7 @@ function candidateFromEntry(e: DialogueEntry, vars: DialogueVars): Candidate | n
   const text = render(e.template,vars)
   const reply = e.replyTemplate ? render(e.replyTemplate,vars) : undefined
   if (!isSafeDialogueText(text) || (reply && (reply.length > 68 || !isSafeDialogueText(reply)))) return null
-  return {text,reply,entryId:e.id,source:'template',weight:e.weight,subIntent:e.subIntent,cooldownSec:e.cooldownSec,fragmentIds:[],tone:e.tone}
+  return {text,reply,entryId:e.id,source:'template',ctaIntent:e.ctaIntent,weight:e.weight,subIntent:e.subIntent,cooldownSec:e.cooldownSec,fragmentIds:[],tone:e.tone}
 }
 function combinations(fragments: readonly DialogueFragment[], vars: DialogueVars): Candidate[] {
   const bySlot = (slot: DialogueFragment['slot']) => fragments.filter(f => f.slot === slot)
@@ -54,9 +54,9 @@ export function createDialogueEngine(store: DialogueStore, options: {
     recentFragments.length = 0
     usedAt.clear()
   }
-  function next(category: DialogueCategory, vars: DialogueVars = {}, roomBand: DialogueEntry['roomBand'] = 'normal', tone?: DialogueEntry['tone'], maxLength=78): DialogueResult | null {
+  function next(category: DialogueCategory, vars: DialogueVars = {}, roomBand: DialogueEntry['roomBand'] = 'normal', tone?: DialogueEntry['tone'], maxLength=78, ctaIntent?: 'gift'|'follow'|'free'): DialogueResult | null {
     const blocked = (options.blocked ?? []).map(word => normalizeViewerText(word).toLowerCase()).filter(Boolean)
-    const entries = store.list(category).filter(e => e.enabled && (e.roomBand === 'any' || e.roomBand === roomBand))
+    const entries = store.list(category).filter(e => e.enabled && (e.roomBand === 'any' || e.roomBand === roomBand) && (!ctaIntent || e.ctaIntent===ctaIntent))
     const candidates = [...entries.map(e => candidateFromEntry(e,vars)).filter((e):e is Candidate => Boolean(e)),
       ...combinations(store.fragments(category),vars)]
       .filter(c => c.text.length<=maxLength && !blocked.some(word => c.text.toLowerCase().includes(word) || c.reply?.toLowerCase().includes(word)))
@@ -88,7 +88,7 @@ export function createDialogueEngine(store: DialogueStore, options: {
     if (recentIds.length > 50) recentIds.shift()
     if (recentIntents.length > 20) recentIntents.shift()
     while (recentFragments.length > 20) recentFragments.shift()
-    return {text:selected.text,reply:selected.reply,entryId:selected.entryId,source:selected.source}
+    return {text:selected.text,reply:selected.reply,entryId:selected.entryId,source:selected.source,ctaIntent:selected.ctaIntent}
   }
   return {next,reset}
 }

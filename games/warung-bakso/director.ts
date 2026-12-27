@@ -8,7 +8,7 @@ export type DirectorMetrics = {
 
 export function createInteractionDirector() {
   let events: {at:number; kind:string}[] = []
-  let speeches: {at:number; cta:boolean; intent:string}[] = []
+  let speeches: {at:number; cta:boolean; intent:string; ctaIntent?:'gift'|'follow'|'free'}[] = []
   let mutedUntilMs = 0
   let lastJoinMs = -Infinity
   function prune(now:number) {
@@ -18,8 +18,8 @@ export function createInteractionDirector() {
   function metrics(now:number):DirectorMetrics {
     prune(now)
     const epm = events.length
-    const cta = speeches.filter(s=>s.cta).length
-    const fun = speeches.length-cta
+    const cta = speeches.filter(s=>s.cta && s.ctaIntent==='gift').length
+    const fun = speeches.filter(s=>!s.cta).length
     const repeated = speeches.length > 1 && speeches.at(-1)?.intent === speeches.at(-2)?.intent ? 1 : 0
     const ttsDense = speeches.filter(s=>now-s.at<60000).length > 8 ? 1 : 0
     const overload = Math.min(1,0.45*Math.max(0,cta-2)+0.35*repeated+0.20*ttsDense)
@@ -36,9 +36,9 @@ export function createInteractionDirector() {
     const m=metrics(now)
     return now>=mutedUntilMs && m.overload<0.5 && m.entertainmentCount>=3*(m.giftCtaCount+1)
   }
-  function speech(intent:string,cta:boolean,now:number):boolean {
-    if(cta && !canGiftCta(now)) return false
-    speeches.push({at:now,cta,intent}); metrics(now)
+  function speech(intent:string,cta:boolean,now:number,ctaIntent:'gift'|'follow'|'free'='gift'):boolean {
+    if(cta && ctaIntent==='gift' && !canGiftCta(now)) return false
+    speeches.push({at:now,cta,intent,ctaIntent}); metrics(now)
     return true
   }
   function canJoin(now:number,giftBusy:boolean):boolean {

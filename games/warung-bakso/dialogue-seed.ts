@@ -11,6 +11,7 @@ export type DialogueEntry = {
   id: string
   category: DialogueCategory
   subIntent: string
+  ctaIntent?: 'gift'|'follow'|'free'
   template: string
   replyTemplate?: string
   speaker: 'chef' | 'customer' | 'duet'
@@ -122,7 +123,8 @@ export const seedDialogueEntries: readonly DialogueEntry[] = specs.flatMap(spec 
     weight: 10,
     cooldownSec: 180,
     enabled: true,
-    source: 'seed' as const
+    source: 'seed' as const,
+    ...(spec.category==='SOFT_CTA' ? {ctaIntent: i===0?'follow' as const:i===1?'free' as const:'gift' as const} : {})
   })))
 )
 

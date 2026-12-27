@@ -84,14 +84,14 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       : e.follow || e.orders>=2 ? 1 : 0
     e.tier=Math.max(e.tier,next)
   }
-  function say(category:DialogueCategory, vars:{name?:string;gift?:string;menu?:string;count?:number},eventId?:string){
+  function say(category:DialogueCategory, vars:{name?:string;gift?:string;menu?:string;count?:number},eventId?:string, ctaIntent?:'gift'|'follow'|'free'){
     if(!activePreset.v5Dialogue || !dialogueEngine) return
     const tone = activePreset.dialogueStyle==='tenang' ? 'warm'
       : activePreset.dialogueStyle==='hangat-ramah' ? 'flattery'
       : activePreset.dialogueStyle==='lucu-tongkrongan' ? 'comedy' : 'hype'
     const band=director.metrics(clock).roomBand
-    const selected:DialogueResult|null=dialogueEngine.next(category,vars,band,tone,band==='hype'?55:78)
-    if(!selected || !director.speech(category,category==='SOFT_CTA',clock)) return
+    const selected:DialogueResult|null=dialogueEngine.next(category,vars,band,tone,band==='hype'?55:78,ctaIntent)
+    if(!selected || !director.speech(category,category==='SOFT_CTA',clock,selected.ctaIntent)) return
     dialogueNotice={id:++dialogueSeq,text:selected.text,category,
       ...(activePreset.duetEnabled && selected.reply ? {reply:selected.reply}: {}),...(eventId?{eventId}:{})}
     dialogueMs=4200
@@ -266,9 +266,11 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           }
         }
       }
-      if(clock-lastCtaAt>=180000 && director.canGiftCta(clock) && !giftActive && !dramas.snapshot()){
+      if(clock-lastCtaAt>=180000 && !giftActive && !dramas.snapshot()){
         lastCtaAt=clock
-        say('SOFT_CTA',{name:'Kak'})
+        const metrics=director.metrics(clock)
+        const intent=director.canGiftCta(clock) && (metrics.roomBand==='hype' || metrics.ego>=0.5) ? 'gift' : metrics.entertainmentCount%2===0 ? 'follow' : 'free'
+        say('SOFT_CTA',{name:'Kak'},undefined,intent)
       }
       if(director.metrics(clock).roomBand==='quiet' && clock-lastIdleDialogueAt>=32000 && !giftActive && !dramas.snapshot()){
         lastIdleDialogueAt=clock
