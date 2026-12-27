@@ -11,6 +11,7 @@ import {createGiftComedy} from './gift-comedy.ts'
 import {createGiftPremium} from './gift-premium.ts'
 import {createHologramSky, createStageSpotlights, createCrownMesh} from './hologram.ts'
 import {createCameraRig, DEFAULT_CAMERA_FOV} from './camera.ts'
+import {projectSafeLabel, resolveLabelStack, type LabelPlacement} from './safe-zone.ts'
 import {disposeAssets} from './resources.ts'
 import * as T from 'three'
 import {subscribe,type Snapshot} from '../../packages/client/index.ts'
@@ -114,7 +115,7 @@ const weather=createWeather(scene,stage,sun,hemi)
 const skyProps=createSkyProps(scene)
 const giftWeather=createGiftWeather(scene,stage)
 const giftComedy=createGiftComedy(scene)
-const giftPremium=createGiftPremium(scene)
+const giftPremium=createGiftPremium(scene,stage)
 const hologramSky=createHologramSky(scene)
 const stageSpotlights=createStageSpotlights(scene)
 const station=chefStation()
@@ -367,7 +368,7 @@ function frame(now:number){
   giftComedy.step(time)
   giftPremium.step(time)
   giftFx.step(time)
-  hologramSky.step(time)
+  hologramSky.step(time, view)
   stageSpotlights.step(time)
   tableFurniture.stepAntiGrav(antiGravActive,time,advance)
   tableStacks.stepAntiGrav(antiGravActive,time,advance)
@@ -378,7 +379,8 @@ function frame(now:number){
   stageLife.step(advance,time,{
     windy:sceneName==='angin'||sceneName==='hujan'||sceneName==='petir',
     cheering,
-    view
+    view,
+    hologramActive:hologramSky.sprite.visible
   })
   meals.forEach((m,i)=>{
     if(!m.visible){mealSparkles[i].visible=false;return}
@@ -412,8 +414,10 @@ function frame(now:number){
     }
     rain.instanceMatrix.needsUpdate=true
   }
-  for(const v of visitors.values()){
-    const {group,target,body,rig,feet,label}=v
+  const labelQueue: {v: ReturnType<typeof visitor>; placement: LabelPlacement}[] = []
+  const holoActive = hologramSky.sprite.visible
+  for(const [id, v] of visitors.entries()){
+    const {group,target,body,rig,feet}=v
     const diff=target.clone().sub(group.position)
     const dist=diff.length()
     v.walking=dist>.01
@@ -452,9 +456,20 @@ function frame(now:number){
     feet.forEach((f,i)=>f.position.set(i?.164:-.164,.19+hop*.85,.03+(i?1:-1)*stride*.2))
     const p=group.position.clone()
     p.y+=2.2+body.position.y
-    p.project(view)
-    label.style.left=(p.x+1)*50+'%'
-    label.style.top=(1-p.y)*50+'%'
+    const safe = group.visible
+      ? projectSafeLabel(p, view, {hologramActive: holoActive})
+      : {visible: false, leftPct: 50, topPct: 50, clampedTop: false}
+    labelQueue.push({v, placement: {id, leftPct: safe.leftPct, topPct: safe.topPct, visible: safe.visible}})
+  }
+  const stacked = resolveLabelStack(labelQueue.map(x => x.placement))
+  for (let i = 0; i < labelQueue.length; i++) {
+    const {v} = labelQueue[i]
+    const pos = stacked[i]
+    v.label.hidden = !pos.visible
+    if (pos.visible) {
+      v.label.style.left = `${pos.leftPct.toFixed(2)}%`
+      v.label.style.top = `${pos.topPct.toFixed(2)}%`
+    }
   }
   screen.render(scene,view)
   if(!screen.getContext().isContextLost()) display.rendered()

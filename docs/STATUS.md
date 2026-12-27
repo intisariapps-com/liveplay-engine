@@ -1037,3 +1037,24 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - `npm run e2e` & `node scripts/check-ui-symmetry.mjs`: **Lulus (`0` regresi)**.
   - `npm run build:release`: **Lulus end-to-end (21 dtk)** termasuk portable smoke test, menghasilkan folder siap jalan `releases/LivePlay-v0.9.0-beta.7.5__wb-v4.1.0_pp-v3.1.0__20261227-1240` tanpa `.zip`.
 - Satu langkah berikutnya: jalankan `Start LivePlay.cmd` di dalam folder `releases/LivePlay-v0.9.0-beta.7.5__wb-v4.1.0_pp-v3.1.0__20261227-1240` untuk UAT langsung dari folder rilis, atau gunakan `/build-release-folder` (`npm run build:release -- --keep=3`) saat merilis versi baru.
+
+
+## 27 Desember 2026 · `S18` — Tata Ulang Layout Label (Anti-Tertutup Header Poin) & Upgrade 13 Animasi Gift "Galaxy-Grade"
+
+- Branch: `refactor/gift-13-layout-dan-animasi` (branch terisolasi Risiko Tinggi dari `main` `0e05710`).
+- Selesai:
+  - **Auto-SRS (`9059479`)**: `docs/SRS.md` menambahkan spesifikasi `S18`.
+  - **Peta Zona Vertikal Ketat & Anti-Tumpuk (`apps/renderer/safe-zone.ts`, `style.css`, `hologram.ts`, `hud.ts`, `stage-life.ts`, `index.ts`)**:
+    - `apps/renderer/safe-zone.ts` (`145` baris): `projectHologramAnchor()` (camera-locked unproject agar `hologramSky` selalu mendarat di Zona Emas `31.5%–40.5%` pada semua 13 sudut kamera), `projectSafeLabel()` (menahan `.label` & `.helper-tag` dari Header Poin, clamp tepi `16%–84%`, dan menyembunyikan label di belakang kamera `ndc.z > 1` saat orbit 360°), serta `resolveLabelStack()` (anti-tabrakan vertikal antar label berdekatan).
+    - `apps/renderer/hologram.ts` (`279` baris): aksen warna & judul spesifik untuk seluruh 13 gift + sinkronisasi `step(time, view)` mengikuti kamera.
+    - `apps/renderer/style.css` (`126` baris) & `hud.ts` (`513` baris): perampingan `.hype-hud`, banner aksi 1-baris kompak `.spotlight.is-gift-compact` / `.cook-pill` / `.chef-bubble`, hierarki `z-index` rapi, dan bingkai Viewfinder `.drone-rec-frame` di sudut aman bawah-kiri.
+  - **Kamera & Upgrade Visual 13 Gift "Galaxy-Grade"** (`camera.ts` `275` baris, `gift-weather.ts` `369` baris, `gift-comedy.ts` `347` baris, `gifts3d.ts` `256` baris, `gift-premium.ts` `243` baris):
+    - Kamera `chili` (*Hero Medium Close-Up*), `rose` (*Medium Romantic Sway*), `corgi` (*Smooth Track*), `moneygun` (*Low-Angle Sultan Hero Sway* unik dari `drone`), `lightning` (mendongak + *impact shake*), `giantbakso` (*impact shake* benturan), dan `galaxy` (*Nebula Cam*).
+    - Properti 3D baru: awan badai & petir bercabang (`lightning`), salju 2-ukuran & es teras (`snow`), 8 lampion & 36 hati 3D asli (`nightparty`), corong topan tebal & 48 donat berglasir + debu (`tornado`), semburan 45 bola api koki + cincin panas (`chili`), target lantai + bakso `r=1.28` + *shockwave ring* (`giantbakso`), UFO neon + sinar traktor lebar + 8 properti (`antigrav`), Corgi `1.35×` + jejak debu lari (`corgi`), 55 kelopak mawar organik (`rose`), cincin energi + 24 *speed-lines* Turbo 2× (`coffee`), drone ber-strobo + Viewfinder `● REC 360°` (`drone`), 2 meriam koin/uang Sultan + mahkota besar (`moneygun`), dan cincin aurora kosmik (`galaxy`).
+- Bukti verifikasi lokal Windows x64 Node 24 (`refactor/gift-13-layout-dan-animasi`):
+  - `npm run check` (`tsc --noEmit`) & `npm run build`: **Lulus (`0` error)**.
+  - `npm test`: **290/290 lulus (`0` gagal)** termasuk `tests/gift-safe-zone.test.ts` (5/5) & `tests/hud.test.ts`.
+  - `npm run e2e` & `node scripts/check-ui-symmetry.mjs`: **Lulus (`0` regresi)**.
+  - Audit DOM Zero-Overlap Playwright `9:16` (`verify-gift13-s18.mjs`): **`clashes=0`** di seluruh 17 titik uji (mode V4.1 Header Poin + seluruh 13 Gift berurutan), `0` page error, diverifikasi visual langsung via tangkapan layar ke-13 gift & rekaman video `gift13_tata_ulang_galaxy_grade.mp4`.
+  - Audit batas `< 1.000` baris: **0 pelanggaran** (berkas terbesar pada cakupan ini: `apps/renderer/hud.ts` `513` baris).
+- Satu langkah berikutnya: review video `gift13_tata_ulang_galaxy_grade.mp4` & tangkapan layar oleh pemilik, lalu gabungkan *fast-forward* `refactor/gift-13-layout-dan-animasi` → `main` setelah disetujui.

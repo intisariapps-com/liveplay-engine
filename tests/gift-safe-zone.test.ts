@@ -1,0 +1,164 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import * as T from 'three'
+import {V3_GIFTS} from '../games/warung-bakso/gifts.ts'
+import {createCameraRig, DEFAULT_CAMERA_FOV} from '../apps/renderer/camera.ts'
+import {
+  SAFE_ZONES,
+  projectHologramAnchor,
+  projectSafeLabel,
+  resolveLabelStack
+} from '../apps/renderer/safe-zone.ts'
+import {getHologramAccent, createHologramSky} from '../apps/renderer/hologram.ts'
+import {createGiftWeather} from '../apps/renderer/gift-weather.ts'
+import {createGiftComedy} from '../apps/renderer/gift-comedy.ts'
+import {createGiftPremium} from '../apps/renderer/gift-premium.ts'
+import {giftEffects3d} from '../apps/renderer/gifts3d.ts'
+
+test('S18 projectHologramAnchor mengunci hologram di Zona Emas (30%-39%) untuk semua 13 preset kamera gift', () => {
+  const cam = new T.PerspectiveCamera(DEFAULT_CAMERA_FOV, 9 / 16, 0.1, 120)
+  const rig = createCameraRig(cam)
+
+  for (const gift of V3_GIFTS) {
+    rig.reset()
+    for (let step = 0; step < 30; step++) {
+      rig.step(0.1, {eventId: `ev-${gift.key}`, key: gift.key, kind: gift.kind}, false, 2.4, true)
+    }
+    const anchor = projectHologramAnchor(cam, {targetTopPct: SAFE_ZONES.hologramCenterPct})
+    const projected = anchor.position.clone().project(cam)
+    const leftPct = (projected.x + 1) * 50
+    const topPct = (1 - projected.y) * 50
+
+    assert.ok(
+      Math.abs(leftPct - 50) < 0.5,
+      `Hologram ${gift.key} harus di tengah horizontal (dapat ${leftPct.toFixed(2)}%)`
+    )
+    assert.ok(
+      topPct >= SAFE_ZONES.hologramMinPct && topPct <= SAFE_ZONES.hologramMaxPct,
+      `Hologram ${gift.key} meleset dari Zona Emas (${SAFE_ZONES.hologramMinPct}-${SAFE_ZONES.hologramMaxPct}%): dapat ${topPct.toFixed(2)}%`
+    )
+    assert.ok(projected.z >= -1 && projected.z <= 1, `Hologram ${gift.key} harus di dalam frustum kamera`)
+  }
+})
+
+test('S18 projectSafeLabel menahan label pelanggan dari Header Poin dan menyembunyikan objek di belakang kamera', () => {
+  const cam = new T.PerspectiveCamera(DEFAULT_CAMERA_FOV, 9 / 16, 0.1, 120)
+  const rig = createCameraRig(cam)
+  rig.reset()
+
+  // Pelanggan melayang ekstrem (anti-grav) di dekat area Header Poin
+  const lifted = projectSafeLabel(new T.Vector3(0, 6.2, -1.5), cam, {
+    hologramActive: true,
+    headerSafeBottomPct: SAFE_ZONES.labelMinIdlePct
+  })
+  assert.equal(lifted.visible, true)
+  assert.ok(
+    lifted.topPct >= SAFE_ZONES.labelMinWithHologramPct,
+    `Label di tengah saat hologram aktif harus >= ${SAFE_ZONES.labelMinWithHologramPct}%, dapat ${lifted.topPct.toFixed(2)}%`
+  )
+
+  // Tanpa hologram aktif, tetap tidak boleh menembus Header Poin + Banner (Zona 1-2)
+  const idleHigh = projectSafeLabel(new T.Vector3(-2.5, 6.8, -1.5), cam, {
+    hologramActive: false,
+    headerSafeBottomPct: SAFE_ZONES.labelMinIdlePct
+  })
+  assert.equal(idleHigh.visible, true)
+  assert.ok(
+    idleHigh.topPct >= SAFE_ZONES.labelMinIdlePct,
+    `Label idle tidak boleh menembus zona aman ${SAFE_ZONES.labelMinIdlePct}%, dapat ${idleHigh.topPct.toFixed(2)}%`
+  )
+
+  // Objek di belakang kamera (mis. saat drone orbit 360°) wajib disembunyikan
+  const behindCam = projectSafeLabel(new T.Vector3(1.4, 12, 34), cam, {
+    hologramActive: false,
+    headerSafeBottomPct: SAFE_ZONES.labelMinIdlePct
+  })
+  assert.equal(behindCam.visible, false)
+})
+
+test('S18 resolveLabelStack memisahkan dua label yang menumpuk di koordinat layar berdekatan', () => {
+  const placed = resolveLabelStack([
+    {id: 'a', leftPct: 50, topPct: 48, visible: true},
+    {id: 'b', leftPct: 51, topPct: 48.2, visible: true},
+    {id: 'c', leftPct: 20, topPct: 48, visible: true}
+  ])
+  const a = placed.find(x => x.id === 'a')!
+  const b = placed.find(x => x.id === 'b')!
+  const c = placed.find(x => x.id === 'c')!
+  assert.ok(Math.abs(b.topPct - a.topPct) >= 3.2, `Label a dan b harus dipisahkan vertikal (selisih ${Math.abs(b.topPct - a.topPct)})`)
+  assert.equal(c.topPct, 48)
+})
+
+test('S18 hologram menyediakan aksen khusus untuk semua 13 gift dan bergerak sinkron mengikuti kamera', () => {
+  const titles = new Set<string>()
+  for (const gift of V3_GIFTS) {
+    const accent = getHologramAccent(gift.key)
+    assert.ok(accent.title.length >= 4, `Aksen judul untuk ${gift.key} tidak boleh kosong`)
+    assert.notEqual(accent.title, '🎁 TERIMA KASIH', `Gift ${gift.key} wajib punya aksen spesifik, bukan fallback generik`)
+    titles.add(accent.title)
+  }
+  assert.equal(titles.size, 13)
+
+  const scene = new T.Scene()
+  const cam = new T.PerspectiveCamera(DEFAULT_CAMERA_FOV, 9 / 16, 0.1, 120)
+  const rig = createCameraRig(cam)
+  rig.step(1.0, {eventId: 'ev-chili', key: 'chili', kind: 'rain'}, false, 0, true)
+
+  const holo = createHologramSky(scene)
+  holo.update({eventId: 'ev-chili', key: 'chili', kind: 'rain', username: 'Budi'})
+  holo.step(1.2, cam)
+
+  const projected = holo.sprite.position.clone().project(cam)
+  const topPct = (1 - projected.y) * 50
+  assert.ok(
+    topPct >= SAFE_ZONES.hologramMinPct && topPct <= SAFE_ZONES.hologramMaxPct,
+    `Hologram chili setelah step(time, cam) harus di Zona Emas, dapat ${topPct.toFixed(2)}%`
+  )
+  holo.dispose()
+})
+
+test('S18 kamera moneygun memakai sudut unik (berbeda dari orbit 360 drone) dan properti 3D Galaxy-Grade terpasang', () => {
+  const camDrone = new T.PerspectiveCamera(DEFAULT_CAMERA_FOV, 9 / 16, 0.1, 120)
+  const rigDrone = createCameraRig(camDrone)
+  const camMoney = new T.PerspectiveCamera(DEFAULT_CAMERA_FOV, 9 / 16, 0.1, 120)
+  const rigMoney = createCameraRig(camMoney)
+
+  for (let i = 0; i < 40; i++) {
+    rigDrone.step(0.1, {eventId: 'd1', key: 'drone', kind: 'rain'}, false, 0, true)
+    rigMoney.step(0.1, {eventId: 'm1', key: 'moneygun', kind: 'party'}, false, 0, true)
+  }
+  assert.ok(
+    camDrone.position.distanceTo(camMoney.position) > 4,
+    'Kamera moneygun harus punya identitas unik dan tidak identik dengan orbit drone'
+  )
+
+  const scene = new T.Scene()
+  const weather = createGiftWeather(scene)
+  const comedy = createGiftComedy(scene)
+  const premium = createGiftPremium(scene)
+  const fakeStage = {append() {}} as unknown as HTMLElement
+  const baseFx = giftEffects3d(scene, fakeStage)
+
+  const names = new Set<string>()
+  scene.traverse(obj => { if (obj.name) names.add(obj.name) })
+
+  for (const expected of [
+    'gift-weather-storm-clouds',
+    'gift-weather-ice-frost',
+    'gift-weather-tornado-dust',
+    'gift-comedy-giantbakso-target',
+    'gift-comedy-giantbakso-shockwave',
+    'gift-comedy-corgi-dust',
+    'gift-comedy-chili-ring',
+    'gift-coffee-speedlines',
+    'gift-premium-cannons',
+    'gift-premium-galaxy-aurora'
+  ]) {
+    assert.ok(names.has(expected), `Properti 3D Galaxy-Grade hilang: ${expected}`)
+  }
+
+  weather.dispose()
+  comedy.dispose()
+  premium.dispose()
+  baseFx.dispose()
+})

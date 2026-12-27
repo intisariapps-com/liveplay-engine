@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { actorRig } from './art.ts';
+import { projectSafeLabel } from './safe-zone.ts';
 
 export type LampMilestone = {
   litCount: number;
@@ -207,7 +208,7 @@ export function createStageLife(scene: T.Scene, stage?: Pick<HTMLElement, 'appen
   function step(
     _advance: number,
     time: number,
-    opts?: { windy?: boolean; cheering?: boolean; view?: T.Camera }
+    opts?: { windy?: boolean; cheering?: boolean; view?: T.Camera; hologramActive?: boolean }
   ): void {
     const t = Math.max(0, time);
 
@@ -242,14 +243,13 @@ export function createStageLife(scene: T.Scene, stage?: Pick<HTMLElement, 'appen
           helperGroup.position.y + 2.35,
           helperGroup.position.z
         );
-        projVec.project(opts.view);
-        const inFront = projVec.z >= -1 && projVec.z <= 1;
-        helperLabel.hidden = !inFront;
-        if (inFront) {
-          const xPct = (projVec.x * 0.5 + 0.5) * 100;
-          const yPct = (-projVec.y * 0.5 + 0.5) * 100;
-          helperLabel.style.left = `${xPct.toFixed(2)}%`;
-          helperLabel.style.top = `${yPct.toFixed(2)}%`;
+        const safe = projectSafeLabel(projVec, opts.view, {
+          hologramActive: Boolean(opts.hologramActive)
+        });
+        helperLabel.hidden = !safe.visible;
+        if (safe.visible) {
+          helperLabel.style.left = `${safe.leftPct.toFixed(2)}%`;
+          helperLabel.style.top = `${safe.topPct.toFixed(2)}%`;
         }
       }
     }

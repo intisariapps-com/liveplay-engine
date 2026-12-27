@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {SAFE_ZONES, projectHologramAnchor} from './safe-zone.ts'
 
 export type HologramInput = {
   eventId: string
@@ -7,14 +8,31 @@ export type HologramInput = {
   username?: string
 }
 
-const ACCENT: Record<string, {bg: string; border: string; glow: string; title: string}> = {
-  rose: {bg: 'rgba(136,19,55,0.88)', border: '#fb7185', glow: '#fda4af', title: '🌹 TERIMA KASIH'},
-  coffee: {bg: 'rgba(69,26,3,0.9)', border: '#fbbf24', glow: '#fde68a', title: '☕ TURBO KOPI 2×'},
-  drone: {bg: 'rgba(12,74,110,0.9)', border: '#38bdf8', glow: '#7dd3fc', title: '🎥 SUTRADARA 360°'},
-  moneygun: {bg: 'rgba(6,78,59,0.9)', border: '#facc15', glow: '#fef08a', title: '💵 SULTAN MONEY GUN'},
-  galaxy: {bg: 'rgba(49,16,105,0.92)', border: '#e879f9', glow: '#fef08a', title: '🌌 SULTAN GALAXY'},
-  corgi: {bg: 'rgba(124,45,18,0.9)', border: '#fb923c', glow: '#fed7aa', title: '🐶 MALING BAKSO!'},
-  chili: {bg: 'rgba(127,29,29,0.9)', border: '#f87171', glow: '#fde047', title: '🌶️ BAKSO MERCON!'}
+export type HologramAccent = {bg: string; border: string; glow: string; title: string}
+
+const ACCENT: Record<string, HologramAccent> = {
+  lightning: {bg: 'rgba(30,27,75,0.92)', border: '#facc15', glow: '#fef08a', title: '⚡ BADAI PETIR!'},
+  snow: {bg: 'rgba(12,74,110,0.92)', border: '#7dd3fc', glow: '#ffffff', title: '❄️ BADAI SALJU!'},
+  nightparty: {bg: 'rgba(88,28,135,0.92)', border: '#f472b6', glow: '#fde047', title: '🌙 MALAM LAMPION'},
+  tornado: {bg: 'rgba(120,53,15,0.92)', border: '#fbbf24', glow: '#fef08a', title: '🌪️ TOPAN BAKSO!'},
+  chili: {bg: 'rgba(127,29,29,0.92)', border: '#f87171', glow: '#fde047', title: '🌶️ BAKSO MERCON!'},
+  giantbakso: {bg: 'rgba(113,63,18,0.92)', border: '#fb923c', glow: '#fef08a', title: '🏀 BAKSO RAKSASA!'},
+  antigrav: {bg: 'rgba(15,23,42,0.92)', border: '#38bdf8', glow: '#a5f3fc', title: '🛸 ANTI-GRAVITASI!'},
+  corgi: {bg: 'rgba(124,45,18,0.92)', border: '#fb923c', glow: '#fed7aa', title: '🐶 MALING BAKSO!'},
+  rose: {bg: 'rgba(136,19,55,0.92)', border: '#fb7185', glow: '#fda4af', title: '🌹 HUJAN MAWAR'},
+  coffee: {bg: 'rgba(69,26,3,0.92)', border: '#fbbf24', glow: '#fde68a', title: '☕ TURBO KOPI 2×'},
+  drone: {bg: 'rgba(12,74,110,0.92)', border: '#38bdf8', glow: '#7dd3fc', title: '🎥 SUTRADARA 360°'},
+  moneygun: {bg: 'rgba(6,78,59,0.92)', border: '#facc15', glow: '#fef08a', title: '💵 SULTAN MONEY GUN'},
+  galaxy: {bg: 'rgba(49,16,105,0.94)', border: '#e879f9', glow: '#fef08a', title: '🌌 SULTAN GALAXY'}
+}
+
+export function getHologramAccent(key: string): HologramAccent {
+  return ACCENT[key] ?? {
+    bg: 'rgba(13,61,54,0.9)',
+    border: '#2dd4bf',
+    glow: '#fde047',
+    title: '🎁 TERIMA KASIH'
+  }
 }
 
 function makeTextTexture(
@@ -104,22 +122,18 @@ export function createHologramSky(scene: T.Scene) {
     activeKey = input.key
     clearTextures()
 
-    const theme = ACCENT[input.key] ?? {
-      bg: 'rgba(13,61,54,0.88)',
-      border: '#2dd4bf',
-      glow: '#fde047',
-      title: '🎁 TERIMA KASIH'
-    }
+    const theme = getHologramAccent(input.key)
     const cleanUser = (input.username ?? 'PENONTON').replace(/\s+/g, ' ').trim().slice(0, 16)
     const label = `@${cleanUser}`
     texNormal = makeTextTexture(theme.title, label, theme.bg, theme.border, false)
     texFlash = makeTextTexture(theme.title, label, theme.bg, theme.glow, true)
     material.map = texNormal
     material.needsUpdate = true
+    sprite.renderOrder = 25
     sprite.scale.set(isGalaxy ? 5.6 : 4.5, isGalaxy ? 1.45 : 1.2, 1)
   }
 
-  function step(time: number) {
+  function step(time: number, camera?: T.PerspectiveCamera) {
     if (!sprite.visible) return
     const flashOn = Math.floor(time / 0.28) % 2 === 1
     const desired = flashOn ? texFlash : texNormal
@@ -127,9 +141,21 @@ export function createHologramSky(scene: T.Scene) {
       material.map = desired
       material.needsUpdate = true
     }
-    const pulse = 1 + (isGalaxy ? 0.06 : 0.035) * Math.sin(time * 5.2)
-    sprite.scale.set((isGalaxy ? 5.6 : 4.5) * pulse, (isGalaxy ? 1.45 : 1.2) * pulse, 1)
-    sprite.position.y = (isGalaxy ? 7.05 : 6.75) + Math.sin(time * 2.8) * 0.12
+    const pulse = 1 + (isGalaxy ? 0.05 : 0.032) * Math.sin(time * 5.2)
+    if (camera) {
+      // Camera-Locked Unproject (S18): Hologram SELALU mendarat di Zona Emas 34.5% di SEMUA 13 kamera gift!
+      const anchor = projectHologramAnchor(camera, {
+        targetTopPct: SAFE_ZONES.hologramCenterPct,
+        distance: 14,
+        bobPct: Math.sin(time * 2.8) * 0.65,
+        scaleMultiplier: (isGalaxy ? 1.08 : 0.96) * pulse
+      })
+      sprite.position.copy(anchor.position)
+      sprite.scale.set(anchor.worldWidth, anchor.worldHeight, 1)
+    } else {
+      sprite.scale.set((isGalaxy ? 5.6 : 4.5) * pulse, (isGalaxy ? 1.45 : 1.2) * pulse, 1)
+      sprite.position.y = (isGalaxy ? 7.05 : 6.75) + Math.sin(time * 2.8) * 0.12
+    }
   }
 
   function dispose() {

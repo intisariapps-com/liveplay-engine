@@ -74,8 +74,7 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
 
     if (giftScene) {
       switch (giftScene.key) {
-        case 'drone':
-        case 'moneygun': {
+        case 'drone': {
           // Orbit Drone 360° penuh mengelilingi warung selama 8 detik (Blueprint V3)
           const angle = eventClock * ((Math.PI * 2) / 8) * scale
           const radius = Math.hypot(basePos.x, basePos.z - baseLook.z)
@@ -84,22 +83,34 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
             basePos.y + Math.sin(eventClock * 1.6) * 1.15 * scale,
             baseLook.z + Math.cos(angle) * radius
           )
+          targetLook.set(0, baseLook.y + 0.35 * scale, baseLook.z - 0.3)
           targetFov = DEFAULT_CAMERA_FOV - 1.5 * scale
           break
         }
+        case 'moneygun': {
+          // Low-Angle Sultan Hero Sway (identitas unik, tidak sama dengan Orbit Drone 360°)
+          targetPos.set(
+            basePos.x * 0.4 + Math.sin(eventClock * 1.15) * 4.4 * scale,
+            basePos.y - 2.6 * scale,
+            basePos.z - 2.4 * scale
+          )
+          targetLook.set(0, baseLook.y + 1.05 * scale, baseLook.z - 1.1 * scale)
+          targetFov = DEFAULT_CAMERA_FOV + 1.4 * scale
+          break
+        }
         case 'corgi': {
-          const trackX = T.MathUtils.clamp((corgiX ?? 0) * 0.95, -3.6, 3.6) * scale
+          const trackX = T.MathUtils.clamp((corgiX ?? 0) * 0.85, -3.4, 3.4) * scale
           targetPos.set(
             basePos.x + trackX,
-            basePos.y - 3.2 * scale,
-            basePos.z - 4.2 * scale
+            basePos.y - 2.2 * scale,
+            basePos.z - 3.4 * scale
           )
-          targetLook.set(trackX * 0.72, baseLook.y - 0.55 * scale, baseLook.z + 0.85 * scale)
-          targetFov = DEFAULT_CAMERA_FOV - 1.2 * scale
+          targetLook.set(trackX * 0.65, baseLook.y - 0.15 * scale, baseLook.z + 0.55 * scale)
+          targetFov = DEFAULT_CAMERA_FOV - 0.8 * scale
           break
         }
         case 'galaxy': {
-          // Nebula Cam: turun lebih rendah lalu mendongak ke langit bintang & nebula
+          // Nebula Cam (Benchmark S18): turun lebih rendah lalu mendongak ke langit bintang & nebula
           targetPos.set(
             basePos.x * 0.35 + Math.sin(eventClock * 0.7) * 1.4 * scale,
             basePos.y - 3.8 * scale,
@@ -109,51 +120,85 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
           targetFov = DEFAULT_CAMERA_FOV + 3.0 * scale
           break
         }
-        case 'lightning':
-        case 'giantbakso':
-        case 'tornado': {
-          const damp = Math.exp(-eventClock * 1.6)
+        case 'lightning': {
+          const damp = Math.exp(-eventClock * 1.5)
           const amp = 0.34 * scale * (0.35 + 0.65 * damp)
           targetPos.set(
             basePos.x + Math.sin(eventClock * 38) * amp,
             basePos.y + Math.cos(eventClock * 44) * amp * 0.7,
             basePos.z
           )
+          targetLook.set(baseLook.x, baseLook.y + 0.85 * scale, baseLook.z - 0.6 * scale)
+          break
+        }
+        case 'giantbakso': {
+          // Impact shake tepat pada fase pendaratan bakso raksasa (siklus 0.45)
+          const cycle = (eventClock * 0.9) % 1
+          const impact = cycle >= 0.43 && cycle <= 0.66 ? Math.exp(-(cycle - 0.43) * 14) : 0.18
+          const amp = 0.42 * scale * impact
+          targetPos.set(
+            basePos.x + Math.sin(eventClock * 42) * amp,
+            basePos.y - 0.6 * scale + Math.cos(eventClock * 48) * amp * 0.8,
+            basePos.z - 0.8 * scale
+          )
+          targetLook.set(0, baseLook.y + 0.25 * scale, baseLook.z - 0.2)
+          break
+        }
+        case 'tornado': {
+          const damp = Math.exp(-eventClock * 1.4)
+          const amp = 0.32 * scale * (0.4 + 0.6 * damp)
+          targetPos.set(
+            basePos.x + Math.sin(eventClock * 32) * amp,
+            basePos.y - 0.4 * scale + Math.cos(eventClock * 36) * amp * 0.7,
+            basePos.z + 0.8 * scale
+          )
+          targetLook.set(0, baseLook.y + 0.55 * scale, baseLook.z - 0.4)
           break
         }
         case 'snow':
         case 'antigrav': {
-          // Soft Isometric untuk badai salju & anti-gravitasi (Blueprint V3)
+          // Soft Isometric sedikit mendongak agar langit salju / UFO & panggung tampil utuh
           targetPos.set(
             basePos.x + 4.4 * scale,
-            basePos.y + 0.3 * scale,
-            basePos.z - 1.8 * scale
+            basePos.y - 0.2 * scale,
+            basePos.z - 1.6 * scale
           )
-          targetLook.set(0, baseLook.y - 0.08, baseLook.z - 0.2)
+          targetLook.set(0, baseLook.y + 0.55 * scale, baseLook.z - 0.45)
           break
         }
         case 'nightparty': {
-          // Dolly Sway sinematik lembut untuk Jari Hati / Malam Syahdu (Blueprint V3)
+          // Dolly Sway sinematik lembut untuk Jari Hati / Malam Lampion
           targetPos.set(
-            basePos.x + Math.sin(eventClock * 1.05) * 2.4 * scale,
-            basePos.y + Math.sin(eventClock * 0.75) * 0.26 * scale,
-            basePos.z - 0.9 * scale
+            basePos.x + Math.sin(eventClock * 1.05) * 2.6 * scale,
+            basePos.y - 0.7 * scale + Math.sin(eventClock * 0.75) * 0.28 * scale,
+            basePos.z - 1.1 * scale
           )
+          targetLook.set(0, baseLook.y + 0.65 * scale, baseLook.z - 0.5)
           break
         }
-        case 'chili':
+        case 'chili': {
+          // Hero Medium Close-Up ke wajah koki & semburan api (lega, tidak memotong hologram)
+          targetPos.set(0.45, basePos.y - 3.3 * scale, basePos.z - 8.4 * scale)
+          targetLook.set(-0.18, baseLook.y + 0.55 * scale, baseLook.z - 2.3 * scale)
+          targetFov = DEFAULT_CAMERA_FOV - 1.5 * scale
+          break
+        }
         case 'rose': {
-          // Close-Up ke wajah koki untuk Cabai Mercon & Rose (Blueprint V3)
-          targetPos.set(0.35, basePos.y - 4.4 * scale, basePos.z - 12.2 * scale)
-          targetLook.set(-0.22, baseLook.y + 0.55 * scale, baseLook.z - 3.0 * scale)
-          targetFov = DEFAULT_CAMERA_FOV - 2.4 * scale
+          // Medium Romantic Sway — ramah hologram & memperlihatkan hujan kelopak mawar penuh
+          targetPos.set(
+            basePos.x * 0.45 + Math.sin(eventClock * 1.1) * 1.85 * scale,
+            basePos.y - 1.8 * scale,
+            basePos.z - 4.8 * scale
+          )
+          targetLook.set(0, baseLook.y + 0.55 * scale, baseLook.z - 1.2 * scale)
+          targetFov = DEFAULT_CAMERA_FOV - 1.2 * scale
           break
         }
         case 'coffee': {
-          // Front Hero mantap untuk Coffee Turbo 2×
-          targetPos.set(basePos.x * 0.85, basePos.y - 0.6 * scale, basePos.z - 1.9 * scale)
-          targetLook.set(baseLook.x, baseLook.y + 0.2 * scale, baseLook.z - 0.4 * scale)
-          targetFov = DEFAULT_CAMERA_FOV - 1.2 * scale
+          // Front Hero energik dengan push-in mantap untuk Coffee Turbo 2×
+          targetPos.set(basePos.x * 0.75, basePos.y - 0.9 * scale, basePos.z - 2.4 * scale)
+          targetLook.set(baseLook.x, baseLook.y + 0.45 * scale, baseLook.z - 0.5 * scale)
+          targetFov = DEFAULT_CAMERA_FOV - 1.4 * scale
           break
         }
         default: {

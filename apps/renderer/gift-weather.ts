@@ -11,20 +11,78 @@ export function weatherOverrideForGift(giftKey: string | null | undefined, baseS
   return baseScene
 }
 
+function buildStormClouds(): T.Group {
+  const g = new T.Group()
+  g.name = 'gift-weather-storm-clouds'
+  const darkMat = new T.MeshLambertMaterial({color: 0x1e293b})
+  const rimMat = new T.MeshLambertMaterial({color: 0x334155})
+  const puffs: [number, number, number, number, boolean][] = [
+    [-2.4, 5.1, -2.0, 0.92, false],
+    [-1.1, 5.35, -1.9, 1.05, true],
+    [0.2, 5.25, -1.8, 1.12, false],
+    [1.6, 5.3, -1.95, 0.98, true],
+    [2.7, 5.05, -2.1, 0.85, false]
+  ]
+  for (const [x, y, z, r, rim] of puffs) {
+    const m = new T.Mesh(new T.DodecahedronGeometry(r, 1), rim ? rimMat : darkMat)
+    m.scale.set(1.25, 0.62, 0.9)
+    m.position.set(x, y, z)
+    g.add(m)
+  }
+  g.visible = false
+  return g
+}
+
 function buildLightningBolt(): T.Group {
   const g = new T.Group()
   g.name = 'gift-weather-lightning'
-  const mat = new T.MeshBasicMaterial({color: 0xfef08a})
-  const seg1 = new T.Mesh(new T.BoxGeometry(.18, 2.2, .12), mat)
-  seg1.position.set(-.15, 7.2, -1.6)
-  seg1.rotation.z = -.25
-  const seg2 = new T.Mesh(new T.BoxGeometry(.16, 2.0, .12), mat)
-  seg2.position.set(.18, 5.4, -1.6)
-  seg2.rotation.z = .28
-  const seg3 = new T.Mesh(new T.BoxGeometry(.12, 1.8, .12), mat)
-  seg3.position.set(-.05, 3.8, -1.6)
-  seg3.rotation.z = -.18
-  g.add(seg1, seg2, seg3)
+  const coreMat = new T.MeshBasicMaterial({color: 0xffffff})
+  const glowMat = new T.MeshBasicMaterial({color: 0xfacc15, transparent: true, opacity: 0.78})
+
+  const segments: [number, number, number, number, number, number][] = [
+    [-0.25, 4.9, -1.1, 0.24, 1.55, -0.32],
+    [0.22, 3.6, -1.0, 0.21, 1.6, 0.34],
+    [-0.14, 2.2, -0.9, 0.17, 1.55, -0.24],
+    // Cabang kiri
+    [-0.82, 3.5, -1.15, 0.12, 1.05, -0.62],
+    // Cabang kanan
+    [0.78, 2.75, -0.95, 0.11, 0.95, 0.58]
+  ]
+  for (const [x, y, z, w, h, rz] of segments) {
+    const core = new T.Mesh(new T.BoxGeometry(w * 0.6, h, 0.12), coreMat)
+    core.position.set(x, y, z)
+    core.rotation.z = rz
+    const glow = new T.Mesh(new T.BoxGeometry(w * 1.45, h * 1.04, 0.16), glowMat)
+    glow.position.set(x, y, z - 0.04)
+    glow.rotation.z = rz
+    g.add(core, glow)
+  }
+  // Cincin kilat sambaran di lantai teras
+  const impact = new T.Mesh(
+    new T.RingGeometry(0.4, 1.25, 20),
+    new T.MeshBasicMaterial({color: 0xfef08a, transparent: true, opacity: 0.65, side: T.DoubleSide})
+  )
+  impact.rotation.x = -Math.PI / 2
+  impact.position.set(0, 0.09, -0.4)
+  g.add(impact)
+  g.visible = false
+  return g
+}
+
+function buildIceFrost(): T.Group {
+  const g = new T.Group()
+  g.name = 'gift-weather-ice-frost'
+  const frostMat = new T.MeshBasicMaterial({color: 0xe0f2fe, transparent: true, opacity: 0.34, side: T.DoubleSide})
+  const floorPatch = new T.Mesh(new T.CircleGeometry(4.6, 24), frostMat)
+  floorPatch.rotation.x = -Math.PI / 2
+  floorPatch.position.set(0, 0.06, 0.8)
+  g.add(floorPatch)
+  const crystalMat = new T.MeshLambertMaterial({color: 0x7dd3fc, emissive: 0x0284c7, emissiveIntensity: 0.28})
+  for (const [x, z, h] of [[-3.5, 2.2, 0.65], [3.6, 2.0, 0.72], [-3.8, -0.5, 0.55], [3.7, -0.4, 0.6]]) {
+    const crystal = new T.Mesh(new T.ConeGeometry(0.24, h, 5), crystalMat)
+    crystal.position.set(x, h * 0.5, z)
+    g.add(crystal)
+  }
   g.visible = false
   return g
 }
@@ -35,19 +93,37 @@ function buildLanterns(): {group: T.Group; mats: T.MeshBasicMaterial[]} {
   const g = new T.Group()
   g.name = 'gift-weather-lanterns'
   const mats: T.MeshBasicMaterial[] = []
-  const glowMat = new T.MeshBasicMaterial({color: 0xfef08a, transparent: true, opacity: .65})
-  for (let i = 0; i < 6; i++) {
-    const x = -3.4 + i * 1.36
+  const glowMat = new T.MeshBasicMaterial({color: 0xfef08a, transparent: true, opacity: 0.62, side: T.DoubleSide})
+  const cordMat = new T.MeshBasicMaterial({color: 0xfde047})
+  // 8 lampion gantung rapi di bawah kanopi (y=3.85-4.15, bebas dari Hologram di Zona 3!)
+  for (let i = 0; i < 8; i++) {
+    const x = -3.5 + i * 1.0
+    const y = 3.92 + (i % 2) * 0.2
     const bodyMat = new T.MeshBasicMaterial({color: LANTERN_COLORS[i % LANTERN_COLORS.length]})
     mats.push(bodyMat)
-    const lantern = new T.Mesh(new T.SphereGeometry(.2, 8, 8), bodyMat)
-    lantern.position.set(x, 4.9 + (i % 2) * .25, -1.2)
-    const halo = new T.Mesh(new T.RingGeometry(.22, .34, 12), glowMat)
-    halo.position.copy(lantern.position)
-    g.add(lantern, halo)
+    const cord = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 0.35, 5), cordMat)
+    cord.position.set(x, y + 0.32, -1.1)
+    const lantern = new T.Mesh(new T.SphereGeometry(0.23, 10, 10), bodyMat)
+    lantern.scale.set(1, 1.2, 1)
+    lantern.position.set(x, y, -1.1)
+    const halo = new T.Mesh(new T.RingGeometry(0.26, 0.42, 14), glowMat)
+    halo.position.set(x, y, -1.08)
+    g.add(cord, lantern, halo)
   }
   g.visible = false
   return {group: g, mats}
+}
+
+function createHeartGeometry(): T.ExtrudeGeometry {
+  const shape = new T.Shape()
+  shape.moveTo(0, -0.14)
+  shape.bezierCurveTo(0.18, 0.02, 0.22, 0.2, 0.08, 0.22)
+  shape.bezierCurveTo(0.02, 0.23, 0, 0.16, 0, 0.13)
+  shape.bezierCurveTo(0, 0.16, -0.02, 0.23, -0.08, 0.22)
+  shape.bezierCurveTo(-0.22, 0.2, -0.18, 0.02, 0, -0.14)
+  const geo = new T.ExtrudeGeometry(shape, {depth: 0.07, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2})
+  geo.center()
+  return geo
 }
 
 function buildBuntingFlags(): {group: T.Group; flags: T.Mesh[]} {
@@ -57,11 +133,11 @@ function buildBuntingFlags(): {group: T.Group; flags: T.Mesh[]} {
   const colors = [0xef4444, 0xfacc15, 0x22c55e, 0x38bdf8, 0xf472b6]
   for (let i = 0; i < 9; i++) {
     const f = new T.Mesh(
-      new T.ConeGeometry(.18, .36, 3),
+      new T.ConeGeometry(0.2, 0.4, 3),
       new T.MeshBasicMaterial({color: colors[i % colors.length]})
     )
     f.rotation.z = Math.PI
-    f.position.set(-3.2 + i * .8, 3.65, -1.15)
+    f.position.set(-3.2 + i * 0.8, 3.65, -1.15)
     flags.push(f)
     g.add(f)
   }
@@ -72,15 +148,19 @@ function buildBuntingFlags(): {group: T.Group; flags: T.Mesh[]} {
 function buildTornadoFunnel(): T.Group {
   const g = new T.Group()
   g.name = 'gift-weather-funnel'
-  const ringMat = new T.MeshBasicMaterial({color: 0xe2e8f0, transparent: true, opacity: .45})
-  for (let i = 0; i < 6; i++) {
-    const frac = i / 5
-    const ring = new T.Mesh(new T.TorusGeometry(.55 + frac * 1.9, .06, 6, 16), ringMat)
+  const ringMat = new T.MeshBasicMaterial({color: 0xf8fafc, transparent: true, opacity: 0.68})
+  const coreMat = new T.MeshBasicMaterial({color: 0xcbd5e1, transparent: true, opacity: 0.24, side: T.DoubleSide})
+  const core = new T.Mesh(new T.CylinderGeometry(2.15, 0.42, 4.9, 16, 1, true), coreMat)
+  core.position.y = 2.95
+  g.add(core)
+  for (let i = 0; i < 9; i++) {
+    const frac = i / 8
+    const ring = new T.Mesh(new T.TorusGeometry(0.48 + frac * 1.95, 0.085, 6, 18), ringMat)
     ring.rotation.x = Math.PI / 2
-    ring.position.y = .8 + frac * 5.2
+    ring.position.y = 0.55 + frac * 4.5
     g.add(ring)
   }
-  g.position.set(0, 0, .4)
+  g.position.set(0, 0, 0.55)
   g.visible = false
   return g
 }
@@ -102,64 +182,87 @@ function disposeGroup(scene: T.Scene, group: T.Group) {
 }
 
 export function createGiftWeather(scene: T.Scene, stage?: HTMLElement) {
+  const stormClouds = buildStormClouds()
   const bolt = buildLightningBolt()
+  const iceFrost = buildIceFrost()
   const lanternRig = buildLanterns()
   const lanterns = lanternRig.group
   const funnel = buildTornadoFunnel()
   const buntingRig = buildBuntingFlags()
   const bunting = buntingRig.group
 
-  // 85 garis hujan badai deras 3D saat gift Petir (Blueprint V3)
+  // 95 garis hujan badai deras 3D saat gift Petir (S18 Galaxy-Grade)
   const stormRain = new T.InstancedMesh(
-    new T.BoxGeometry(.035, .68, .035),
-    new T.MeshBasicMaterial({color: 0xbae6fd, transparent: true, opacity: .78}),
-    85
+    new T.BoxGeometry(0.042, 0.78, 0.042),
+    new T.MeshBasicMaterial({color: 0xbae6fd, transparent: true, opacity: 0.85}),
+    95
   )
   stormRain.name = 'gift-weather-storm-rain'
 
-  // 80 kristal salju 3D (Blueprint V3)
+  // 90 kristal salju 2-ukuran (S18)
   const snowMesh = new T.InstancedMesh(
-    new T.OctahedronGeometry(.11, 0),
-    new T.MeshBasicMaterial({color: 0xf0f9ff, transparent: true, opacity: .9}),
-    80
+    new T.OctahedronGeometry(0.14, 0),
+    new T.MeshBasicMaterial({color: 0xf8fafc, transparent: true, opacity: 0.94}),
+    90
   )
   snowMesh.name = 'gift-weather-snow'
 
+  // 36 partikel Hati 3D sejati untuk Jari Hati / Malam Lampion (S18)
   const heartsMesh = new T.InstancedMesh(
-    new T.DodecahedronGeometry(.16, 0),
-    new T.MeshBasicMaterial({color: 0xf472b6, transparent: true, opacity: .92}),
-    28
+    createHeartGeometry(),
+    new T.MeshBasicMaterial({color: 0xffffff}),
+    36
   )
   heartsMesh.name = 'gift-weather-hearts'
+  const heartPalette = [0xf472b6, 0xfb7185, 0xfde047, 0xe879f9]
+  const tmpColor = new T.Color()
+  for (let i = 0; i < heartsMesh.count; i++) {
+    tmpColor.setHex(heartPalette[i % heartPalette.length])
+    heartsMesh.setColorAt(i, tmpColor)
+  }
+  if (heartsMesh.instanceColor) heartsMesh.instanceColor.needsUpdate = true
 
-  // 42 objek 3D berputar dalam angin topan (20 donat + 12 bakso + 10 mangkok ayam jago)
+  // 48 objek 3D berputar dalam angin topan (24 donat warna glasir + 14 bakso + 10 mangkok) + 18 debu lantai
   const tornadoMesh = new T.InstancedMesh(
-    new T.TorusGeometry(.24, .09, 6, 12),
-    new T.MeshLambertMaterial({color: 0xf59e0b}),
-    20
+    new T.TorusGeometry(0.28, 0.11, 8, 14),
+    new T.MeshLambertMaterial({color: 0xffffff}),
+    24
   )
   tornadoMesh.name = 'gift-weather-tornado'
+  const donutPalette = [0xf472b6, 0xf59e0b, 0x92400e, 0xfacc15, 0x38bdf8]
+  for (let i = 0; i < tornadoMesh.count; i++) {
+    tmpColor.setHex(donutPalette[i % donutPalette.length])
+    tornadoMesh.setColorAt(i, tmpColor)
+  }
+  if (tornadoMesh.instanceColor) tornadoMesh.instanceColor.needsUpdate = true
 
   const tornadoMeatballs = new T.InstancedMesh(
-    new T.IcosahedronGeometry(.18, 0),
+    new T.IcosahedronGeometry(0.2, 0),
     new T.MeshLambertMaterial({color: 0x8d6e63}),
-    12
+    14
   )
   tornadoMeatballs.name = 'gift-weather-tornado-meatballs'
 
   const tornadoBowls = new T.InstancedMesh(
-    new T.CylinderGeometry(.24, .14, .18, 10),
+    new T.CylinderGeometry(0.26, 0.15, 0.2, 10),
     new T.MeshLambertMaterial({color: 0xfff4cf}),
     10
   )
   tornadoBowls.name = 'gift-weather-tornado-bowls'
 
-  for (const m of [stormRain, snowMesh, heartsMesh, tornadoMesh, tornadoMeatballs, tornadoBowls]) {
+  const tornadoDust = new T.InstancedMesh(
+    new T.DodecahedronGeometry(0.24, 0),
+    new T.MeshBasicMaterial({color: 0xe2e8f0, transparent: true, opacity: 0.55}),
+    18
+  )
+  tornadoDust.name = 'gift-weather-tornado-dust'
+
+  for (const m of [stormRain, snowMesh, heartsMesh, tornadoMesh, tornadoMeatballs, tornadoBowls, tornadoDust]) {
     m.frustumCulled = false
     m.visible = false
     scene.add(m)
   }
-  scene.add(bolt, lanterns, funnel, bunting)
+  scene.add(stormClouds, bolt, iceFrost, lanterns, funnel, bunting)
 
   let flashEl: HTMLDivElement | null = null
   if (stage && typeof document !== 'undefined') {
@@ -177,14 +280,17 @@ export function createGiftWeather(scene: T.Scene, stage?: HTMLElement) {
       giftKey === 'lightning' || giftKey === 'snow' || giftKey === 'nightparty' || giftKey === 'tornado'
         ? giftKey
         : null
+    stormClouds.visible = active === 'lightning'
     bolt.visible = active === 'lightning'
     stormRain.visible = active === 'lightning'
     snowMesh.visible = active === 'snow'
+    iceFrost.visible = active === 'snow'
     heartsMesh.visible = active === 'nightparty'
     lanterns.visible = active === 'nightparty'
     tornadoMesh.visible = active === 'tornado'
     tornadoMeatballs.visible = active === 'tornado'
     tornadoBowls.visible = active === 'tornado'
+    tornadoDust.visible = active === 'tornado'
     funnel.visible = active === 'tornado'
     bunting.visible = active === 'tornado'
     if (flashEl && active !== 'lightning') flashEl.style.opacity = '0'
@@ -194,12 +300,12 @@ export function createGiftWeather(scene: T.Scene, stage?: HTMLElement) {
     for (let i = 0; i < mesh.count; i++) {
       const idx = i + offset
       const frac = idx / total
-      const angle = time * 5.8 + idx * 1.15
-      const radius = .72 + frac * 2.75
-      const y = .85 + frac * 6.0
-      dummy.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius + .4)
-      dummy.rotation.set(time * 3.2 + idx, angle, time * 2.2)
-      dummy.scale.setScalar(.8 + frac * .42)
+      const angle = time * 6.2 + idx * 1.12
+      const radius = 0.65 + frac * 2.55
+      const y = 0.65 + frac * 4.4
+      dummy.position.set(Math.cos(angle) * radius + funnel.position.x, y, Math.sin(angle) * radius + 0.55)
+      dummy.rotation.set(time * 3.6 + idx, angle, time * 2.4)
+      dummy.scale.setScalar(0.85 + frac * 0.45)
       dummy.updateMatrix()
       mesh.setMatrixAt(i, dummy.matrix)
     }
@@ -209,14 +315,16 @@ export function createGiftWeather(scene: T.Scene, stage?: HTMLElement) {
   function step(time: number) {
     if (active === 'lightning') {
       const pulse = Math.abs(Math.sin(time * 14))
-      bolt.scale.setScalar(.85 + pulse * .28)
-      bolt.position.x = Math.sin(time * 9) * .6
+      stormClouds.position.x = Math.sin(time * 1.4) * 0.45
+      bolt.scale.setScalar(0.85 + pulse * 0.32)
+      bolt.position.x = Math.sin(time * 9) * 0.9
+      bolt.visible = pulse > 0.25
       for (let i = 0; i < stormRain.count; i++) {
-        const y = 13 - ((time * 9.5 + i * 1.17) % 13)
-        const x = ((i * 3.73) % 10.6) - 5.3
-        const z = ((i * 2.41) % 9.2) - 3.4
+        const y = 11 - ((time * 10.5 + i * 1.13) % 11)
+        const x = ((i * 3.73) % 10.4) - 5.2
+        const z = ((i * 2.41) % 8.8) - 3.2
         dummy.position.set(x, y, z)
-        dummy.rotation.set(0, 0, 0.16)
+        dummy.rotation.set(0, 0, 0.2)
         dummy.scale.setScalar(1)
         dummy.updateMatrix()
         stormRain.setMatrixAt(i, dummy.matrix)
@@ -227,50 +335,62 @@ export function createGiftWeather(scene: T.Scene, stage?: HTMLElement) {
         flashEl.style.opacity = String(Math.min(0.32, Number(flash.toFixed(3))))
       }
     } else if (active === 'snow') {
+      iceFrost.rotation.y = time * 0.12
       for (let i = 0; i < snowMesh.count; i++) {
-        const y = 13 - ((time * 1.9 + i * 1.27) % 13)
-        const x = ((i * 4.37) % 9.6) - 4.8 + Math.sin(time * 1.5 + i) * .5
+        const big = i % 4 === 0
+        const y = 11 - ((time * (big ? 1.55 : 2.25) + i * 1.23) % 11)
+        const x = ((i * 4.37) % 9.6) - 4.8 + Math.sin(time * 1.8 + i) * 0.65
         const z = ((i * 2.81) % 8.4) - 3.2
         dummy.position.set(x, y, z)
-        dummy.rotation.set(time + i, time * .8, 0)
-        dummy.scale.setScalar(.7 + .45 * Math.sin(i + time))
+        dummy.rotation.set(time * 1.4 + i, time * 1.1, i)
+        dummy.scale.setScalar((big ? 1.35 : 0.72) + 0.25 * Math.sin(i + time))
         dummy.updateMatrix()
         snowMesh.setMatrixAt(i, dummy.matrix)
       }
       snowMesh.instanceMatrix.needsUpdate = true
     } else if (active === 'nightparty') {
-      lanterns.position.y = Math.sin(time * 2.2) * .12
-      const colorShift = Math.floor(time * 1.8)
+      lanterns.position.y = Math.sin(time * 2.4) * 0.1
+      const colorShift = Math.floor(time * 1.9)
       lanternRig.mats.forEach((m, idx) => {
         m.color.setHex(LANTERN_COLORS[(idx + colorShift) % LANTERN_COLORS.length])
       })
       for (let i = 0; i < heartsMesh.count; i++) {
-        const h = (time * .65 + i * .19) % 1
-        const angle = i * 2.1 + time * .9
-        const r = 1.6 + (i % 4) * .72
-        dummy.position.set(Math.cos(angle) * r, .9 + h * 6.6, Math.sin(angle) * r - .5)
-        dummy.rotation.set(0, time * 1.8 + i, 0)
-        dummy.scale.setScalar(.78 + .38 * Math.sin(h * Math.PI))
+        const h = (time * 0.62 + i * 0.17) % 1
+        const angle = i * 2.15 + time * 1.05
+        const r = 1.45 + (i % 4) * 0.78
+        dummy.position.set(Math.cos(angle) * r, 0.8 + h * 5.2, Math.sin(angle) * r - 0.4)
+        dummy.rotation.set(0, time * 2.2 + i, Math.sin(time * 3 + i) * 0.25)
+        dummy.scale.setScalar(0.9 + 0.45 * Math.sin(h * Math.PI))
         dummy.updateMatrix()
         heartsMesh.setMatrixAt(i, dummy.matrix)
       }
       heartsMesh.instanceMatrix.needsUpdate = true
     } else if (active === 'tornado') {
-      funnel.rotation.y = time * 4.6
-      funnel.position.x = Math.sin(time * 1.8) * 1.2
-      stepSwirl(tornadoMesh, time, 0, 42)
-      stepSwirl(tornadoMeatballs, time, 20, 42)
-      stepSwirl(tornadoBowls, time, 32, 42)
+      funnel.rotation.y = time * 5.2
+      funnel.position.x = Math.sin(time * 1.9) * 1.35
+      stepSwirl(tornadoMesh, time, 0, 48)
+      stepSwirl(tornadoMeatballs, time, 24, 48)
+      stepSwirl(tornadoBowls, time, 38, 48)
+      for (let i = 0; i < tornadoDust.count; i++) {
+        const angle = time * 7 + (i / tornadoDust.count) * Math.PI * 2
+        const r = 0.75 + (i % 3) * 0.55
+        dummy.position.set(funnel.position.x + Math.cos(angle) * r, 0.28 + (i % 3) * 0.22, 0.55 + Math.sin(angle) * r)
+        dummy.rotation.set(time * 3, angle, 0)
+        dummy.scale.setScalar(0.8 + 0.45 * Math.abs(Math.sin(time * 5 + i)))
+        dummy.updateMatrix()
+        tornadoDust.setMatrixAt(i, dummy.matrix)
+      }
+      tornadoDust.instanceMatrix.needsUpdate = true
       buntingRig.flags.forEach((flag, idx) => {
-        flag.rotation.x = Math.sin(time * 18 + idx * .9) * .75
-        flag.rotation.z = Math.PI + Math.cos(time * 15 + idx) * .55
+        flag.rotation.x = Math.sin(time * 18 + idx * 0.9) * 0.82
+        flag.rotation.z = Math.PI + Math.cos(time * 15 + idx) * 0.6
       })
     }
   }
 
   function dispose() {
-    for (const g of [bolt, lanterns, funnel, bunting]) disposeGroup(scene, g)
-    for (const m of [stormRain, snowMesh, heartsMesh, tornadoMesh, tornadoMeatballs, tornadoBowls]) {
+    for (const g of [stormClouds, bolt, iceFrost, lanterns, funnel, bunting]) disposeGroup(scene, g)
+    for (const m of [stormRain, snowMesh, heartsMesh, tornadoMesh, tornadoMeatballs, tornadoBowls, tornadoDust]) {
       scene.remove(m)
       m.geometry.dispose()
       ;(m.material as T.Material).dispose()

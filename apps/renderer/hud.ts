@@ -338,7 +338,8 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
     const spot:SpotlightCard|null = spoken
       ? {tone:'tip',icon:'',title:'',sub:(spoken.role==='chef'?'Koki: ':'Pelanggan: ')+spoken.text}
       : live?resolveSpotlight(snapshot, inspecting, timeSec):null
-    const sKey = spot ? `${spot.tone}|${spot.icon}|${spot.title}|${spot.sub}` : ''
+    const giftCompact = live && !spoken && Boolean(snapshot.state?.giftScene) && snapshot.state?.thanks?.kind === 'GIFT'
+    const sKey = spot ? `${spot.tone}|${spot.icon}|${spot.title}|${spot.sub}|${giftCompact ? 'c' : 'f'}` : ''
     if (!spot) {
       if (spotlightEl) {
         spotlightEl.remove()
@@ -351,7 +352,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
         spotlightEl = document.createElement('div')
         stage.append(spotlightEl)
       }
-      spotlightEl.className = `spotlight ${spot.tone}${spoken?' caption':''}`
+      spotlightEl.className = `spotlight ${spot.tone}${spoken ? ' caption' : ''}${giftCompact ? ' is-gift-compact' : ''}`
       const icon = document.createElement('span')
       icon.className = 'sp-icon'
       icon.textContent = spot.icon
