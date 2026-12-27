@@ -38,18 +38,20 @@ export const PANJAT_GIFTS = [
 
 export type PanjatGiftKey = typeof PANJAT_GIFTS[number]['key']
 
-/** 4 Tier Dampak Koin Panjat Pinang V2 (seragam dengan Warung Bakso V4.1). */
+/** 4 Tier Dampak Koin Universal Panjat Pinang V3 (selaras Warung Bakso V4.1). */
 export const PANJAT_V2_TIERS = [
-  {key: 'receh', icon: '🌹', label: 'Receh / Antre', range: '1–9 koin', sampleCoins: 1, sampleGiftKey: 'rose' as PanjatGiftKey, fxShort: 'Antre +15⚡'},
-  {key: 'lompat', icon: '🍩', label: 'Lompat / Oli', range: '10–49 koin', sampleCoins: 30, sampleGiftKey: 'donat' as PanjatGiftKey, fxShort: 'Bypass Oli +450⚡'},
-  {key: 'chain', icon: '🎥', label: 'Chain 360°', range: '50–299 koin', sampleCoins: 199, sampleGiftKey: 'kacamata' as PanjatGiftKey, fxShort: 'Orbit +2.985⚡'},
-  {key: 'overdrive', icon: '💵', label: 'Sultan Roket', range: '300–1000+ koin', sampleCoins: 500, sampleGiftKey: 'moneygun' as PanjatGiftKey, fxShort: 'Finale +7.500⚡'}
+  {key: 'receh', icon: '🌹', label: 'Receh / Antre', range: '1–9 koin', sampleCoins: 1, sampleGiftKey: 'rose' as PanjatGiftKey, fxShort: 'Reguler +15⚡'},
+  {key: 'lompat', icon: '🧴', label: 'VIP Salip', range: '10–49 koin', sampleCoins: 20, sampleGiftKey: 'parfum' as PanjatGiftKey, fxShort: 'VIP #1 +300⚡'},
+  {key: 'chain', icon: '🐶', label: 'Chain 360°', range: '50–299 koin', sampleCoins: 299, sampleGiftKey: 'corgi' as PanjatGiftKey, fxShort: 'Corgi +4.485⚡'},
+  {key: 'overdrive', icon: '💵', label: 'Sultan Finale', range: '300–1000+ koin', sampleCoins: 500, sampleGiftKey: 'moneygun' as PanjatGiftKey, fxShort: 'Finale +7.500⚡'}
 ] as const
 
-/** 3 Signature Bypass Panjat Pinang V2: efek instan 3D + tetap setor energi penuh ke Tangki. */
+export const PANJAT_V3_TIERS = PANJAT_V2_TIERS
+
+/** 3 Signature Bypass resmi Panjat Pinang V3: aksi Troll komedi instan + tetap setor N×15⚡ & tiket antrian. */
 export const PANJAT_SIGNATURE_BYPASS = [
+  {key: 'cabai' as PanjatGiftKey, icon: '🌶️', label: 'Cabai', coins: 1, fxShort: 'Pedas -1.0m +15⚡'},
   {key: 'donat' as PanjatGiftKey, icon: '🍩', label: 'Donat', coins: 30, fxShort: 'Oli +30% +450⚡'},
-  {key: 'kacamata' as PanjatGiftKey, icon: '🎥', label: 'Kacamata', coins: 199, fxShort: 'Kamera 360° +2.985⚡'},
   {key: 'corgi' as PanjatGiftKey, icon: '🐶', label: 'Corgi', coins: 299, fxShort: 'Corgi BONK! +4.485⚡'}
 ] as const
 

@@ -34,6 +34,16 @@ export type PanjatState = {
   cliffhanger: {active: boolean; remainingSec: number; rescuesNeeded: number}
   climber: PanjatClimber | null
   queue: PanjatClimber[]
+  queueMeta?: {
+    activeCount: number
+    maxSlots: number
+    vipCount: number
+    regularCount: number
+    poolCount: number
+    maxPool: number
+    estWaitMin: number
+  }
+  turnElapsedSec?: number
   giftBufferCount: number
   phase: {
     id: PanjatMacroPhaseId
@@ -44,9 +54,18 @@ export type PanjatState = {
     elapsedSec: number
     totalSec: number
   }
-  activeGift?: {eventId: string; key: string; side: 'helper' | 'troll'; username: string; giftName: string; count: number}
+  activeGift?: {
+    eventId: string
+    key: string
+    side: 'helper' | 'troll'
+    username: string
+    giftName: string
+    count: number
+    cameraMode?: 'climberFollow' | 'widePole' | 'closeupHero' | 'orbit360' | 'summitHero'
+  }
   lastOutcome?: {kind: 'fail' | 'win'; climber: string; by?: string; prize?: string}
   hallOfFame: {username: string; wins: number; bestPrize: string}[]
+  sultanBoard?: {username: string; score: number}[]
   totalWins: number
   giftMode?: 'v2-hype' | 'v1-legacy'
   hype?: PanjatHypeSnapshot & {crownCoup?: {username: string; prevLeader?: string; eventId: string}}

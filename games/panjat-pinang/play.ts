@@ -1,10 +1,11 @@
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 import type {PanjatClimber, PanjatRunState, PanjatState} from '../../packages/client/panjat-pinang.ts'
+import {PANJAT_PINANG_V3_CONFIG} from './config.ts'
 import {isPanjatSignatureBypass, panjatGiftMenu, resolvePanjatGift, type PanjatGiftEntry} from './gifts.ts'
 import {buildSessionConfig, isPanjatLiveRules, panjatDefaults, type PanjatPreset} from './preset.ts'
 import {resolvePacingPhase} from './pacing.ts'
 import {createClimberQueue, createGiftBuffer} from './queue.ts'
-import {createPanjatHypeTank, type PanjatHypeBurst} from './hype-tank.ts'
+import {createPanjatHypeTank, type PanjatCameraCue, type PanjatHypeBurst} from './hype-tank.ts'
 import {
   CLIFFHANGER_NAIK_NEEDED,
   CLIFFHANGER_RESCUE_JUMP_M,
@@ -13,6 +14,7 @@ import {
   clampHeight,
   clampOil,
   computeGiftPhysics,
+  fatigueExtraSlipPerSec,
   oilSlipRatePerSec,
   pickPrize17an
 } from './physics.ts'
@@ -24,6 +26,8 @@ type BufferedGift = {
   senderName: string
   giftName: string
   count: number
+  cameraMode?: PanjatCameraCue
+  forceCliffhangerSec?: number
 }
 
 /**
@@ -43,16 +47,37 @@ export function panjatPinang(
   const queue = createClimberQueue()
   const giftBuffer = createGiftBuffer<BufferedGift>()
   const hofMap = new Map<string, {username: string; wins: number; bestPrize: string}>()
+  const sultanMap = new Map<string, {username: string; score: number}>()
   const hype = createPanjatHypeTank()
 
+  const C = PANJAT_PINANG_V3_CONFIG
   const CLOSING_WINDOW_MS = 30000
   let sessionDurationMs = Math.max(0, (activePreset.sessionDurationSec ?? 0) * 1000)
   let elapsedMs = 0
+  let turnElapsedMs = 0
   let currentChampId = ''
   let currentChampName = ''
+  let currentSultanId = ''
+  let currentSultanName = ''
   let crownCoup: {username: string; prevLeader?: string; eventId: string} | undefined
   let crownCoupMs = 0
   let hypeSeq = 0
+
+  function addSultanScore(userId: string, username: string, basePts: number) {
+    if (basePts <= 0) return
+    const mult = goldenRoundMs > 0 ? 2 : 1
+    const prev = sultanMap.get(userId)
+    sultanMap.set(userId, {username, score: (prev?.score ?? 0) + basePts * mult})
+    const top = [...sultanMap.entries()].sort((a, b) => b[1].score - a[1].score)[0]
+    if (top && top[0] !== currentSultanId) {
+      if (currentSultanId) {
+        crownCoup = {username: top[1].username, prevLeader: currentSultanName, eventId: `pp-sultan-${++hypeSeq}`}
+        crownCoupMs = 4500
+      }
+      currentSultanId = top[0]
+      currentSultanName = top[1].username
+    }
+  }
 
   function liveSessionState(): PanjatState['liveSession'] {
     const durationSec = Math.round(sessionDurationMs / 1000)
@@ -110,6 +135,7 @@ export function panjatPinang(
       heightM = START_HEIGHT_M
     }
     boostMs = 0
+    turnElapsedMs = 0
     cliffhangerActive = false
     cliffhangerMs = 0
     cliffhangerNaikCount = 0
@@ -171,7 +197,8 @@ export function panjatPinang(
       side: item.mapped.side,
       username: item.senderName,
       giftName: item.giftName,
-      count: item.count
+      count: item.count,
+      ...(item.cameraMode ? {cameraMode: item.cameraMode} : {})
     }
     activeGiftMs = 3500
 
@@ -182,6 +209,14 @@ export function panjatPinang(
       shieldMs = Math.max(shieldMs, 6000)
       heightM = MAX_HEIGHT_M
       enterWinSummit()
+      return
+    }
+
+    if (item.forceCliffhangerSec && item.forceCliffhangerSec > 0 && shieldMs <= 0 && !cliffhangerActive) {
+      cliffhangerActive = true
+      cliffhangerMs = Math.round(item.forceCliffhangerSec * 1000)
+      cliffhangerNaikCount = 0
+      oilLevel = clampOil(oilLevel + 15)
       return
     }
 
@@ -230,8 +265,8 @@ export function panjatPinang(
 
   function applyHypeBursts(bursts: PanjatHypeBurst[], deferNonFinale = false) {
     if (bursts.length === 0) return
-    if (bursts.some(b => b.isFinale)) goldenRoundMs = Math.max(goldenRoundMs, 15000)
-    // Eksekusi puncak tertinggi dari lonjakan ini agar Lv.2/Lv.3 Troll tidak membatalkan Lv.5 Roket Puncak
+    if (bursts.some(b => b.isFinale)) goldenRoundMs = Math.max(goldenRoundMs, C.feverDurationSec * 1000)
+    // Eksekusi puncak tertinggi dari lonjakan ini agar Lv.2/Lv.3 Troll tidak membatalkan Lv.5 Finale
     const top = bursts[bursts.length - 1]
     const mapped = resolvePanjatGift(top.giftKey)
     const item: BufferedGift = {
@@ -240,11 +275,13 @@ export function panjatPinang(
       senderId: top.finisher.toLowerCase(),
       senderName: top.finisher,
       giftName: `Lv.${top.level} · ${top.label}`,
-      count: 1
+      count: 1,
+      cameraMode: top.cameraMode,
+      ...(top.level === 3 ? {forceCliffhangerSec: 2} : {})
     }
     if (runState === 'CLIMBING' && (!deferNonFinale || top.isFinale)) {
       if (!climber) assignNextClimber(true)
-      executeCombatGift(item, top.isFinale)
+      executeCombatGift(item, false)
     } else {
       giftBuffer.push(item)
     }
@@ -267,44 +304,86 @@ export function panjatPinang(
       }
       if (e.type === 'LIKE') {
         if (activePreset.giftMode === 'v1-legacy') return 'ignored'
-        applyHypeBursts(hype.addLikes(e.user.username, e.data.count, runState === 'CLIMBING'))
+        const bursts = hype.addLikes(e.user.username, e.data.count, runState === 'CLIMBING')
+        const rewards = hype.consumeLikeRewards()
+        // Lap Kapur Bersama: target adaptif tercapai -> oli -8% & dorong +0.5m (BUKAN untuk daftar antrian!)
+        if (rewards > 0 && runState === 'CLIMBING' && climber) {
+          const lm = C.freeInteractions.likeMilestone
+          oilLevel = clampOil(oilLevel - lm.oilReducePct * rewards)
+          heightM = clampHeight(heightM + lm.pushHeightM * rewards)
+          if (heightM >= MAX_HEIGHT_M) enterWinSummit()
+        }
+        applyHypeBursts(bursts)
         return 'accepted'
       }
       if (e.type === 'FOLLOW') {
         if (activePreset.giftMode === 'v1-legacy') return 'ignored'
-        queue.registerFreeFallback({id: e.user.id, username: e.user.username})
-        if (!climber && runState === 'CLIMBING') assignNextClimber(true)
+        const fCfg = C.freeInteractions.follow
+        addSultanScore(e.user.id, e.user.username, fCfg.score)
+        if (climber && climber.id === e.user.id) {
+          climber.chalkBonusPct = Math.min(50, climber.chalkBonusPct + fCfg.staminaBonusPct)
+        } else {
+          queue.enqueue({id: e.user.id, username: e.user.username}, {source: 'fast-track', staminaBonusPct: fCfg.staminaBonusPct})
+          if (!climber && runState === 'CLIMBING') assignNextClimber(true)
+        }
         applyHypeBursts(hype.addFollow(e.user.username, runState === 'CLIMBING'))
+        return 'accepted'
+      }
+      if (e.type === 'SHARE') {
+        if (activePreset.giftMode === 'v1-legacy') return 'ignored'
+        const sCfg = C.freeInteractions.share
+        addSultanScore(e.user.id, e.user.username, sCfg.score)
+        if (climber && climber.id === e.user.id) {
+          shieldMs = Math.max(shieldMs, sCfg.shieldSec * 1000)
+        } else {
+          queue.enqueue({id: e.user.id, username: e.user.username}, {source: 'fast-track', shieldSec: sCfg.shieldSec})
+          if (!climber && runState === 'CLIMBING') assignNextClimber(true)
+        }
+        applyHypeBursts(hype.addShare(e.user.username, runState === 'CLIMBING'))
         return 'accepted'
       }
       if (e.type === 'COMMENT') {
         const msg = e.data.message.trim().toLowerCase()
+        const isV3 = activePreset.giftMode !== 'v1-legacy'
+        // V3: Kata kunci PINANG mendaftar Antrian Reguler (+6⚡, +1🏆)
+        if (isV3 && (msg === 'pinang' || /\bpinang\b/.test(msg))) {
+          addSultanScore(e.user.id, e.user.username, C.freeInteractions.chatRegisterKeyword.score)
+          if (!climber || climber.id !== e.user.id) {
+            queue.enqueue({id: e.user.id, username: e.user.username}, {source: 'pinang'})
+            if (!climber && runState === 'CLIMBING') assignNextClimber(true)
+          }
+          applyHypeBursts(hype.addPinang(e.user.username, runState === 'CLIMBING'))
+          return 'accepted'
+        }
         if (msg === 'naik' || /\bnaik\b/.test(msg)) {
-          queue.registerFreeFallback({id: e.user.id, username: e.user.username})
-          if (!climber && runState === 'CLIMBING') assignNextClimber(true)
-          if (runState === 'CLIMBING') {
+          if (!isV3) {
+            queue.registerFreeFallback({id: e.user.id, username: e.user.username})
+            if (!climber && runState === 'CLIMBING') assignNextClimber(true)
+          }
+          if (runState === 'CLIMBING' && climber) {
             if (cliffhangerActive) {
               cliffhangerNaikCount += 1
               if (cliffhangerNaikCount >= CLIFFHANGER_NAIK_NEEDED) rescueCliffhanger()
             } else {
               const boost = boostMs > 0 ? 1.5 : 1
-              heightM = clampHeight(heightM + 0.25 * boost)
+              const stepM = isV3 ? C.freeInteractions.chatDuelKeywords.upHeightM : 0.25
+              heightM = clampHeight(heightM + stepM * boost)
               if (heightM >= MAX_HEIGHT_M) enterWinSummit()
             }
           }
-          if (activePreset.giftMode !== 'v1-legacy') {
+          if (isV3) {
             applyHypeBursts(hype.addNaik(e.user.username, runState === 'CLIMBING'))
           }
           return 'accepted'
         }
         if (msg === 'licin' || /\blicin\b/.test(msg)) {
-          if (runState === 'CLIMBING' && shieldMs <= 0) {
+          if (runState === 'CLIMBING' && climber && shieldMs <= 0) {
             lastTrollBy = e.user.username
-            oilLevel = clampOil(oilLevel + 3)
-            heightM = clampHeight(heightM - 0.22)
+            oilLevel = clampOil(oilLevel + (isV3 ? C.freeInteractions.chatDuelKeywords.downOilPct : 3))
+            heightM = clampHeight(heightM - (isV3 ? C.freeInteractions.chatDuelKeywords.downHeightM : 0.22))
             if (heightM <= 0) enterFailSplash(e.user.username)
           }
-          if (activePreset.giftMode !== 'v1-legacy') {
+          if (isV3) {
             applyHypeBursts(hype.addLicin(e.user.username, runState === 'CLIMBING'))
           }
           return 'accepted'
@@ -323,26 +402,22 @@ export function panjatPinang(
         giftEvents += 1
         const giftName = e.data.giftName?.trim() || mapped.label
         if (!topGift || eventCoins > topGift.coins) topGift = {name: giftName, coins: eventCoins}
-        const isV2 = activePreset.giftMode !== 'v1-legacy'
-
-        // Tiket Antrian (Rose 1k / Parfum VIP 20k)
-        if (mapped.queueTicket) {
-          const isVip = mapped.queueTicket === 'vip'
-          if (climber && climber.id === e.user.id) {
-            const item: BufferedGift = {eventId: e.id, mapped, senderId: e.user.id, senderName: e.user.username, giftName, count: e.data.count}
-            if (runState === 'CLIMBING') executeCombatGift(item)
-            else giftBuffer.push(item)
-          } else {
-            queue.enqueue({id: e.user.id, username: e.user.username}, {vip: isVip})
-            if (!climber && runState === 'CLIMBING') assignNextClimber(true)
-          }
-          if (isV2) applyHypeBursts(hype.addGift(e.user.username, eventCoins, runState === 'CLIMBING'))
-          return 'accepted'
-        }
-
-        // Mode V1 Klasik atau 3 Signature Bypass (Donat / Kacamata / Corgi) -> eksekusi instan + tetap setor energi di V2
+        const isV3 = activePreset.giftMode !== 'v1-legacy'
         const item: BufferedGift = {eventId: e.id, mapped, senderId: e.user.id, senderName: e.user.username, giftName, count: e.data.count}
-        if (!isV2) {
+
+        // Mode V1 Klasik (14 Gift & tiket Rose/Parfum lama)
+        if (!isV3) {
+          if (mapped.queueTicket) {
+            const isVip = mapped.queueTicket === 'vip'
+            if (climber && climber.id === e.user.id) {
+              if (runState === 'CLIMBING') executeCombatGift(item)
+              else giftBuffer.push(item)
+            } else {
+              queue.enqueue({id: e.user.id, username: e.user.username}, {vip: isVip})
+              if (!climber && runState === 'CLIMBING') assignNextClimber(true)
+            }
+            return 'accepted'
+          }
           if (runState === 'CLIMBING') {
             if (!climber) assignNextClimber(true)
             executeCombatGift(item)
@@ -350,19 +425,55 @@ export function panjatPinang(
             giftBuffer.push(item)
           }
           return 'accepted'
+        }
+
+        // Mode V3 Universal Akumulatif: Poin Sultan + Tiket Antrian Universal sesuai Tier Koin
+        addSultanScore(e.user.id, e.user.username, eventCoins * C.universalCoinToScore)
+        const isVipTier = eventCoins >= C.queue.vipMinCoins
+        if (climber && climber.id === e.user.id) {
+          if (isVipTier) shieldMs = Math.max(shieldMs, C.queue.vipShieldSec * 1000)
+          else climber.chalkBonusPct = Math.min(50, climber.chalkBonusPct + 10)
+        } else {
+          queue.enqueue(
+            {id: e.user.id, username: e.user.username},
+            isVipTier
+              ? {source: 'vip', coins: eventCoins, shieldSec: C.queue.vipShieldSec}
+              : {source: 'gift', coins: eventCoins}
+          )
+          if (!climber && runState === 'CLIMBING') assignNextClimber(true)
         }
 
         const bursts = hype.addGift(e.user.username, eventCoins, runState === 'CLIMBING')
         const isSig = isPanjatSignatureBypass(mapped.key)
-        if (isSig || bursts.length === 0) {
+        if (isSig) {
           if (runState === 'CLIMBING') {
             if (!climber) assignNextClimber(true)
             executeCombatGift(item)
           } else {
             giftBuffer.push(item)
           }
+          if (bursts.length > 0) applyHypeBursts(bursts, true)
+          return 'accepted'
         }
-        if (bursts.length > 0) applyHypeBursts(bursts, isSig)
+
+        // Tier 1 non-bypass: bantu dorong pemanjat +(koin * 0.25m) saat tidak memicu burst lebih besar
+        if (!isVipTier && runState === 'CLIMBING' && climber && bursts.length === 0) {
+          const nudge = Math.min(C.queue.tier1MaxPushM, eventCoins * C.queue.tier1PushPerCoinM)
+          heightM = clampHeight(heightM + nudge)
+          activeGift = {eventId: e.id, key: mapped.key, side: mapped.side, username: e.user.username, giftName, count: e.data.count}
+          activeGiftMs = 2800
+          if (heightM >= MAX_HEIGHT_M) enterWinSummit()
+          return 'accepted'
+        }
+
+        if (bursts.length > 0) {
+          applyHypeBursts(bursts)
+        } else if (runState === 'CLIMBING') {
+          if (!climber) assignNextClimber(true)
+          executeCombatGift(item)
+        } else {
+          giftBuffer.push(item)
+        }
         return 'accepted'
       }
       return 'ignored'
@@ -463,9 +574,23 @@ export function panjatPinang(
         return changed
       }
 
-      // Melorot alami sesuai Kadar Oli (berhenti jika shield aktif atau belum ada pemanjat)
+      // Anti-Macet Fatigue Timer V3 (60 dtk mulai melorot ekstra, 120 dtk hard cap)
+      const isV3 = activePreset.giftMode !== 'v1-legacy'
+      if (climber && isV3) {
+        turnElapsedMs += ms
+        if (turnElapsedMs >= C.queue.turnHardCapSec * 1000) {
+          enterFailSplash('Kelelahan')
+          return true
+        }
+      }
+
+      // Melorot alami sesuai Kadar Oli + stamina awal + Fatigue Timer V3
       if (climber && shieldMs <= 0) {
-        const slip = oilSlipRatePerSec(oilLevel) * (ms / 1000)
+        const staminaFactor = isV3 ? Math.max(0.5, 1 - climber.chalkBonusPct / 100) : 1
+        const fatigueSlip = isV3
+          ? fatigueExtraSlipPerSec(turnElapsedMs / 1000, C.queue.turnFatigueStartSec, C.queue.turnHardCapSec)
+          : 0
+        const slip = (oilSlipRatePerSec(oilLevel) * staminaFactor + fatigueSlip) * (ms / 1000)
         const nextH = clampHeight(heightM - slip)
         if (nextH !== heightM) {
           heightM = nextH
@@ -481,7 +606,7 @@ export function panjatPinang(
       const liveSession = liveSessionState()
       const timeOfDay = liveSession.phase === 'closing' || liveSession.phase === 'closed' ? 'night' : phase.timeOfDay
       return {
-        versionTag: 'v2.0.0',
+        versionTag: 'v3.0.0',
         quality: activePreset.quality,
         runState,
         stateRemainingSec: Number((stateRemainingMs / 1000).toFixed(1)),
@@ -495,6 +620,8 @@ export function panjatPinang(
         },
         climber: climber ? {...climber, shieldSec: Math.ceil(shieldMs / 1000)} : null,
         queue: queue.list(),
+        queueMeta: queue.meta(),
+        turnElapsedSec: Math.floor(turnElapsedMs / 1000),
         giftBufferCount: giftBuffer.size(),
         phase: {
           id: phase.id,
@@ -508,6 +635,7 @@ export function panjatPinang(
         ...(activeGift ? {activeGift} : {}),
         ...(lastOutcome ? {lastOutcome} : {}),
         hallOfFame: [...hofMap.values()].sort((a, b) => b.wins - a.wins).slice(0, 10),
+        sultanBoard: [...sultanMap.values()].sort((a, b) => b.score - a.score).slice(0, 3),
         totalWins: winCounter,
         giftMode: activePreset.giftMode ?? 'v2-hype',
         hype: {...hype.snapshot(), ...(crownCoup ? {crownCoup} : {})},

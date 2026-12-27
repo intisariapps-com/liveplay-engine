@@ -1,6 +1,8 @@
 import type {PanjatGiftKey} from './gifts.ts'
+import {PANJAT_PINANG_V3_CONFIG} from './config.ts'
 
 export type PanjatHypeLevel = 1 | 2 | 3 | 4 | 5
+export type PanjatCameraCue = 'climberFollow' | 'widePole' | 'closeupHero' | 'orbit360' | 'summitHero'
 
 export type PanjatHypeBurst = {
   level: PanjatHypeLevel
@@ -9,6 +11,7 @@ export type PanjatHypeBurst = {
   finisher: string
   wave: number
   giftKey: PanjatGiftKey
+  cameraMode: PanjatCameraCue
   isFinale: boolean
 }
 
@@ -30,31 +33,39 @@ export type PanjatHypeSnapshot = {
   lastFinisher?: {level: PanjatHypeLevel; label: string; username: string; wave: number}
 }
 
+const C = PANJAT_PINANG_V3_CONFIG
+
 export const PANJAT_HYPE_RULES_V2 = {
-  coinToEnergy: 15,
-  followEnergy: 40,
-  naikEnergy: 6,
-  licinEnergy: 4,
-  likeBaseTarget: 50,
-  likeWaveGrowth: 1.45,
-  likeMaxTarget: 1000,
-  likeRewardEnergy: 25,
-  idleDecayIntervalMs: 60000,
-  idleDecayFactor: 0.8,
-  levelWaveGrowthPct: 0.12,
-  levelMaxScale: 2,
-  finaleLockMs: 6000,
-  overflowDrainPerSec: 160,
-  snipingRatio: 0.85,
-  baseThresholds: [100, 300, 700, 1500, 3000] as const
+  coinToEnergy: C.universalCoinToEnergy,
+  followEnergy: C.freeInteractions.follow.energy,
+  shareEnergy: C.freeInteractions.share.energy,
+  pinangEnergy: C.freeInteractions.chatRegisterKeyword.energy,
+  naikEnergy: C.freeInteractions.chatDuelKeywords.energy,
+  licinEnergy: C.freeInteractions.chatDuelKeywords.energy,
+  likeBaseTarget: C.freeInteractions.likeMilestone.baseTarget,
+  likeWaveGrowth: C.freeInteractions.likeMilestone.waveGrowthFactor,
+  likeMaxTarget: C.freeInteractions.likeMilestone.maxTarget,
+  likeRewardEnergy: C.freeInteractions.likeMilestone.energyReward,
+  idleDecayIntervalMs: C.freeInteractions.likeMilestone.idleDecaySec * 1000,
+  idleDecayFactor: 1 - C.freeInteractions.likeMilestone.idleDecayPct,
+  levelWaveGrowthPct: C.levelWaveGrowthPct,
+  levelMaxScale: C.levelMaxScale,
+  finaleLockMs: C.finaleLockMs,
+  overflowDrainPerSec: C.overflowDrainPerSec,
+  snipingRatio: C.snipingRatio,
+  baseThresholds: C.baseThresholds
 } as const
 
-const LEVEL_META: Record<PanjatHypeLevel, {label: string; icon: string; keys: readonly PanjatGiftKey[]}> = {
-  1: {label: 'Dorongan Kapur', icon: '🫰', keys: ['jarihati', 'coffee']},
-  2: {label: 'Guncangan Tiang', icon: '⚡', keys: ['petir', 'topi', 'cabai']},
-  3: {label: 'Serbuan Corgi 360°', icon: '🐶', keys: ['corgi', 'kacamata']},
-  4: {label: 'Tangga Sultan', icon: '💵', keys: ['moneygun']},
-  5: {label: 'Roket Puncak 2×', icon: '🌌', keys: ['galaxy']}
+/** Tangga Eskalasi 5 Level Native Panjat Pinang V3 (Blueprint §5). */
+const LEVEL_META: Record<
+  PanjatHypeLevel,
+  {label: string; icon: string; keys: readonly PanjatGiftKey[]; camera: PanjatCameraCue}
+> = {
+  1: {label: 'Kapur vs Keringat', icon: '🫰', keys: ['jarihati', 'petir'], camera: 'climberFollow'},
+  2: {label: 'Hujan Sabun 17-an', icon: '🫧', keys: ['topi', 'eskrim'], camera: 'widePole'},
+  3: {label: 'Ember Oli vs Pegas', icon: '🛢️', keys: ['donat'], camera: 'closeupHero'},
+  4: {label: 'Corgi Tabrak 360°', icon: '🐶', keys: ['corgi'], camera: 'orbit360'},
+  5: {label: 'Grand Finale 17-an 2×', icon: '🌌', keys: ['galaxy'], camera: 'summitHero'}
 }
 
 export function panjatLikeTargetForWave(wave: number): number {
@@ -76,6 +87,7 @@ export function createPanjatHypeTank() {
   let finaleLockMs = 0
   let likeCount = 0
   let likeTarget = panjatLikeTargetForWave(1)
+  let lastLikeMilestones = 0
   let idleMs = 0
   let overflowCarry = 0
   let burstCounter = 0
@@ -121,6 +133,7 @@ export function createPanjatHypeTank() {
           finisher: who,
           wave,
           giftKey: pickGiftKey(level),
+          cameraMode: meta.camera,
           isFinale: level === 5
         })
       }
@@ -146,6 +159,7 @@ export function createPanjatHypeTank() {
   return {
     addLikes(username: string, count: number, allowTrigger = true): PanjatHypeBurst[] {
       const safe = Math.max(0, Math.floor(count))
+      lastLikeMilestones = 0
       if (!safe) return []
       likeCount += safe
       let rewards = 0
@@ -153,11 +167,23 @@ export function createPanjatHypeTank() {
         likeCount -= likeTarget
         rewards += 1
       }
+      lastLikeMilestones = rewards
       if (rewards === 0) return []
       return applyEnergy(rewards * PANJAT_HYPE_RULES_V2.likeRewardEnergy, username, allowTrigger)
     },
+    consumeLikeRewards(): number {
+      const n = lastLikeMilestones
+      lastLikeMilestones = 0
+      return n
+    },
     addFollow(username: string, allowTrigger = true): PanjatHypeBurst[] {
       return applyEnergy(PANJAT_HYPE_RULES_V2.followEnergy, username, allowTrigger)
+    },
+    addShare(username: string, allowTrigger = true): PanjatHypeBurst[] {
+      return applyEnergy(PANJAT_HYPE_RULES_V2.shareEnergy, username, allowTrigger)
+    },
+    addPinang(username: string, allowTrigger = true): PanjatHypeBurst[] {
+      return applyEnergy(PANJAT_HYPE_RULES_V2.pinangEnergy, username, allowTrigger)
     },
     addNaik(username: string, allowTrigger = true): PanjatHypeBurst[] {
       return applyEnergy(PANJAT_HYPE_RULES_V2.naikEnergy, username, allowTrigger)

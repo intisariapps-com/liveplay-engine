@@ -31,6 +31,18 @@ export function oilSlipRatePerSec(oilLevel: number): number {
   return 0.45
 }
 
+/**
+ * Tambahan laju melorot (meter/detik) oleh Fatigue Timer V3:
+ * - 0..60 dtk: 0 m/dtk (stamina penuh).
+ * - 60..120 dtk: naik bertahap 0.08 -> 0.55 m/dtk agar 1 giliran tuntas ±1-1,5 menit.
+ */
+export function fatigueExtraSlipPerSec(turnElapsedSec: number, startSec = 60, hardCapSec = 120): number {
+  if (turnElapsedSec <= startSec) return 0
+  const span = Math.max(1, hardCapSec - startSec)
+  const t = Math.max(0, Math.min(1, (turnElapsedSec - startSec) / span))
+  return Number((0.08 + t * 0.47).toFixed(3))
+}
+
 export type GiftPhysicsDelta = {
   heightDelta: number
   oilDelta: number
@@ -92,7 +104,7 @@ export function computeGiftPhysics(
 
   switch (giftKey) {
     case 'cabai':
-      return {...zero, heightDelta: -0.9 * qty, oilDelta: 8 * qty}
+      return {...zero, heightDelta: -1.0 * qty, oilDelta: 8 * qty}
     case 'petir':
       return {...zero, heightDelta: -1.2 * qty}
     case 'eskrim':
