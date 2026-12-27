@@ -1,9 +1,9 @@
-import {useEffect, useMemo, useRef, useState} from 'react'
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {subscribe, type Snapshot} from '../../packages/client/index.ts'
 import {pickRandomOrder, pickRandomViewer, type simulate, type simulateCustomGift} from './simulator.ts'
 import {startPreviewRecording, type RecordingHandle} from './recorder.ts'
-import {operatorToken} from './access.ts'
+import {operatorToken, syncOperatorToken} from './access.ts'
 import {AccessPanel, CoreSettingsPanel, TunnelPanel, useOperator} from './settings.tsx'
 import {
   buildGameMenuEntries,
@@ -57,9 +57,19 @@ function request(path: string, body: unknown) {
   })
 }
 
+async function refreshToken(): Promise<boolean> {
+  const next = await syncOperatorToken(window)
+  if (!next) return false
+  token = next
+  return true
+}
+
 async function post(path: string, body: unknown) {
   try {
-    const response = await request(path, body)
+    let response = await request(path, body)
+    if (response.status === 401 && await refreshToken()) {
+      response = await request(path, body)
+    }
     if (response.status === 429) return 'rate'
     if ([401, 403].includes(response.status)) return 'denied'
     const {result} = await response.json()
@@ -70,6 +80,8 @@ async function post(path: string, body: unknown) {
 }
 
 function Dashboard() {
+  const [hasToken, setHasToken] = useState(() => Boolean(token))
+  const [syncingToken, setSyncingToken] = useState(() => !token)
   const [connected, connect] = useState(false)
   const [session, update] = useState<Snapshot>()
   const [name, rename] = useState('Budi')
@@ -113,8 +125,24 @@ function Dashboard() {
   useEffect(() => {
     try { localStorage.setItem('liveplay:preview-visible', previewVisible ? '1' : '0') } catch {}
   }, [previewVisible])
+  useEffect(() => {
+    if (token) { setSyncingToken(false); return }
+    let active = true
+    void refreshToken().then(ok => {
+      if (!active) return
+      if (ok) setHasToken(true)
+      setSyncingToken(false)
+    })
+    return () => { active = false }
+  }, [])
 
-  const {operator, issue, saving, apply, applyLive, controlTunnel, switchGame} = useOperator(request, Boolean(token))
+  const onAuthExpired = useCallback(async () => {
+    const ok = await refreshToken()
+    if (ok) setHasToken(true)
+    return ok
+  }, [])
+
+  const {operator, issue, saving, apply, applyLive, controlTunnel, switchGame} = useOperator(request, hasToken, onAuthExpired)
   const activeServerGameId = operator?.gameId ?? session?.gameId ?? 'warung-bakso'
   const gameMenu = useMemo(() => buildGameMenuEntries(operator?.games), [operator?.games])
   const currentMenuGameId = selectedGameId || activeServerGameId
@@ -491,7 +519,7 @@ function Dashboard() {
             </div>
 
             {confirming && <p role="alert" className="compact-alert">Reset menghapus antrean dan skor sesi ini.</p>}
-            {(!operator || issue) && <AccessPanel state={!token ? 'missing' : issue ? issue : 'checking'}/>}
+            {(!operator || issue) && <AccessPanel state={!hasToken ? (syncingToken ? 'checking' : 'missing') : issue ? issue : 'checking'}/>}
 
             {workspaceKind === 'panjat-pinang' ? (
               <PanjatPinangWorkspace

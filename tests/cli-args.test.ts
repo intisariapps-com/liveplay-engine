@@ -12,6 +12,8 @@ test('parseCliArgs mengembalikan bawaan aman (simulator, ready, tanpa tunnel) sa
     openDashboard: false,
     copyTunnel: false,
     evalChat: true,
+    strictToken: false,
+    rotateToken: false,
     mode: 'simulator',
     errors: []
   })
@@ -25,6 +27,8 @@ test('parseCliArgs mendukung kata kunci praktis npm run (startGame, open, copy, 
     openDashboard: true,
     copyTunnel: true,
     evalChat: true,
+    strictToken: false,
+    rotateToken: false,
     mode: 'simulator',
     errors: []
   })
@@ -36,6 +40,8 @@ test('parseCliArgs mendukung kata kunci praktis npm run (startGame, open, copy, 
     openDashboard: false,
     copyTunnel: false,
     evalChat: true,
+    strictToken: false,
+    rotateToken: false,
     mode: 'tikfinity',
     errors: []
   })
@@ -51,6 +57,8 @@ test('parseCliArgs mendukung flag eksplisit (--game=, --autostart, --open, --cop
       openDashboard: true,
       copyTunnel: true,
       evalChat: true,
+      strictToken: false,
+      rotateToken: false,
       mode: 'tikfinity',
       errors: []
     }
@@ -84,6 +92,11 @@ test('parseCliArgs mendukung --no-open dan openDashboardApp menolak URL non-loop
 
   const noEvalFlag = parseCliArgs(['--no-eval-chat'], KNOWN)
   assert.equal(noEvalFlag.evalChat, false)
+
+  const tokFlags = parseCliArgs(['--strict-token', '--rotate-token'], KNOWN)
+  assert.equal(tokFlags.strictToken, true)
+  assert.equal(tokFlags.rotateToken, true)
+  assert.equal(tokFlags.errors.length, 0)
 })
 
 test('resolveServerPort membaca PORT dinamis, mendukung 0, dan fallback ke 3210 jika tidak valid', async () => {

@@ -10,6 +10,8 @@ export type CliOptions = {
   openDashboard: boolean
   copyTunnel: boolean
   evalChat: boolean
+  strictToken: boolean
+  rotateToken: boolean
   mode: 'simulator' | 'tikfinity'
   errors: string[]
 }
@@ -34,6 +36,8 @@ export function parseCliArgs(
     openDashboard: false,
     copyTunnel: false,
     evalChat: true,
+    strictToken: false,
+    rotateToken: false,
     mode: 'simulator',
     errors: []
   }
@@ -69,6 +73,14 @@ export function parseCliArgs(
     }
     if (lower === '--no-eval-chat' || lower === 'no-eval-chat') {
       opts.evalChat = false
+      continue
+    }
+    if (lower === '--strict-token' || lower === 'strict-token') {
+      opts.strictToken = true
+      continue
+    }
+    if (lower === '--rotate-token' || lower === 'rotate-token') {
+      opts.rotateToken = true
       continue
     }
     if (lower === 'tikfinity' || lower === '--tikfinity' || lower === '--mode=tikfinity') {

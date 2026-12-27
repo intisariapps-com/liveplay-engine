@@ -2,10 +2,10 @@ import {createInterface,clearLine,cursorTo} from 'node:readline'
 import {mkdirSync,readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {homedir} from 'node:os'
-import {randomBytes} from 'node:crypto'
 import {buildServer, type TunnelState} from './index.ts'
 import type {createChatEvaluator} from './chat-eval.ts'
 import {copyToClipboard, openDashboardApp, parseCliArgs, resolveServerPort} from './cli-args.ts'
+import {loadOrCreateOperatorToken} from './operator-token.ts'
 import {terminal} from './terminal.ts'
 import {startTunnel, type TunnelHandle} from './tunnel.ts'
 import {listGames} from '../../games/registry.ts'
@@ -16,10 +16,11 @@ if (cli.errors.length > 0) {
   process.exit(1)
 }
 
-// 240 random bits, with the full URL fitting in 78 columns.
-const token = randomBytes(30).toString('base64url')
 const dir=join(process.env.LOCALAPPDATA || homedir(),'.liveplay')
 mkdirSync(dir,{recursive:true})
+// Token persisten 240-bit di %LOCALAPPDATA%\.liveplay\operator.token (rotasi lewat --rotate-token / rotasi-token).
+let token = loadOrCreateOperatorToken(dir, {rotate: cli.rotateToken})
+const autoLocalAuth = !cli.strictToken
 const {version}=JSON.parse(readFileSync(new URL('../../package.json',import.meta.url),'utf8'))
 const interactive=!!(process.stdin.isTTY && process.stdout.isTTY)
 const pending:string[]=[]
@@ -82,6 +83,7 @@ function toggleTunnel(forceStart=false){
 const app=buildServer({
   report,
   token,
+  autoLocalAuth,
   database:join(dir,'settings.db'),
   gameId:cli.gameId,
   initialMode:cli.mode,
@@ -91,17 +93,19 @@ const app=buildServer({
 })
 const control=app.getDecorator<(action:'start'|'pause'|'resume'|'reset')=>boolean>('controlSession')
 const chatEval=app.getDecorator<ReturnType<typeof createChatEvaluator>>('chatEval')
+const rotateServerToken=app.getDecorator<(next:string)=>void>('rotateToken')
 const serverPort=resolveServerPort()
 const origin=await app.listen({host:'127.0.0.1',port:serverPort})
 const port=Number(new URL(origin).port)
-const ui=terminal(origin,token,interactive)
+const dashboardUrl=()=>autoLocalAuth?origin+'/dashboard':origin+'/dashboard#token='+token
+const ui=terminal(origin,()=>token,interactive,autoLocalAuth)
 console.log(ui.start(version))
 for(const row of pending) console.log(row)
 if(cli.autoStart) report('[Sesi] Otomatis dimulai ('+cli.gameId+')')
 if(cli.tunnel) toggleTunnel(true)
 if(cli.openDashboard && interactive){
-  if(openDashboardApp(origin+'/dashboard#token='+token)){
-    report('[Operator] Membuka dashboard pribadi dalam mode aplikasi')
+  if(openDashboardApp(dashboardUrl())){
+    report('[Operator] Membuka dashboard dalam mode aplikasi')
   }
 }
 input=createInterface({input:process.stdin,output:process.stdout,terminal:interactive,prompt:'LivePlay > '})
@@ -140,9 +144,17 @@ input.on('line',line=>{
     case 'link': console.log(ui.link()); break
     case 'buka':
     case 'open':
-      report(openDashboardApp(origin+'/dashboard#token='+token)
-        ? '[Operator] Membuka dashboard pribadi dalam mode aplikasi'
+      report(openDashboardApp(dashboardUrl())
+        ? '[Operator] Membuka dashboard dalam mode aplikasi'
         : '[Operator] Gagal membuka browser otomatis; ketik link untuk URL')
+      break
+    case 'rotasi-token':
+    case 'rotate-token':
+      token = loadOrCreateOperatorToken(dir, {rotate: true})
+      rotateServerToken(token)
+      report(autoLocalAuth
+        ? '[Operator] Token dirotasi. Tab dashboard lokal akan sinkron otomatis.'
+        : '[Operator] Token dirotasi. Ketik link untuk tautan pribadi baru.')
       break
     case 'tunnel': toggleTunnel(); break
     case 'bersih':

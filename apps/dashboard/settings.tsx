@@ -20,7 +20,11 @@ export function AccessPanel({state}:{state:AccessIssue|'missing'|'checking'}) {
 }
 
 type Request = (path:string,body:unknown)=>Promise<Response>
-export function useOperator(request:Request, enabled:boolean){
+export function useOperator(
+  request:Request,
+  enabled:boolean,
+  onAuthExpired?:()=>Promise<boolean>
+){
   const [operator,set] = useState<Operator>()
   const [issue,error] = useState<AccessIssue|''>('')
   const [saving,save] = useState(false)
@@ -29,7 +33,13 @@ export function useOperator(request:Request, enabled:boolean){
     let active = true
     async function poll() {
       try {
-        const response = await request('operator',{})
+        let response = await request('operator',{})
+        if (response.status === 401 && onAuthExpired) {
+          const synced = await onAuthExpired()
+          if (synced && active) {
+            response = await request('operator',{})
+          }
+        }
         if (!response.ok) {
           if (active) {
             const reason = resolveIssue(response.status)
@@ -50,7 +60,7 @@ export function useOperator(request:Request, enabled:boolean){
     void poll()
     const timer = setInterval(poll,3000)
     return ()=>{active=false;clearInterval(timer)}
-  },[request,enabled,saving])
+  },[request,enabled,saving,onAuthExpired])
   async function apply(config:Configuration) {
     save(true)
     try {

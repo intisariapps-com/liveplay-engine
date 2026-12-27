@@ -32,6 +32,7 @@ interface ServerOptions {
   database?:string
   tikPort?:number
   token: string
+  autoLocalAuth?: boolean
   clock?: boolean
   requestsPerSecond?: number
   gameId?: string
@@ -52,6 +53,7 @@ export function buildServer({
   database=':memory:',
   tikPort,
   token,
+  autoLocalAuth = false,
   clock = true,
   requestsPerSecond = 100,
   gameId = DEFAULT_GAME_ID,
@@ -67,6 +69,7 @@ export function buildServer({
   liveStudioGraceMs = 5000
 }: ServerOptions) {
   if (!token.trim()) throw new Error('Operator token required')
+  let currentToken = token
   const initialEntry = registry.getGame(gameId)
   if (!initialEntry) throw new Error('Unknown gameId: ' + gameId)
   const bundleNameFor = (id: string) => id === DEFAULT_GAME_ID ? 'game' : `game-${id}`
@@ -76,6 +79,10 @@ export function buildServer({
   db.exec('CREATE TABLE IF NOT EXISTS presets(game TEXT PRIMARY KEY, config TEXT NOT NULL)')
   const log=report ? monitor(report) : undefined
   app.decorate('printStatus',()=>log?.status())
+  app.decorate('rotateToken',(next:string)=>{
+    if (!next.trim()) throw new Error('Operator token required')
+    currentToken = next
+  })
   let reason:string|undefined
   let mode:'simulator'|'tikfinity'=initialMode
   let evalChatEnabled = evalChat
@@ -180,7 +187,26 @@ export function buildServer({
       }
       return
     }
-    if (authorization !== 'Bearer '+token) {
+    if(req.routeOptions.url==='/api/auth/sync'){
+      const secFetchSite = req.headers['sec-fetch-site']
+      if (
+        !autoLocalAuth ||
+        !localHost ||
+        req.headers['x-forwarded-proto'] ||
+        !origin ||
+        origin !== 'http://' + host ||
+        secFetchSite !== 'same-origin'
+      ) {
+        return reply.code(403).send({result:'forbidden'})
+      }
+      if (now >= expires) {
+        expires = now + 1000
+        requests = 0
+      }
+      if (++requests > requestsPerSecond) return reply.code(429).send({result:'limited'})
+      return
+    }
+    if (authorization !== 'Bearer '+currentToken) {
       if(req.url==='/api/operator' && now>=nextAccessHint){
         report?.('[Operator] Tautan ditolak. Ketik link lalu tekan Enter.')
         nextAccessHint=now+60000
@@ -236,6 +262,7 @@ export function buildServer({
     broadcast()
     return {result:'accepted'}
   })
+  app.post('/api/auth/sync',async ()=>({result:'accepted',token:currentToken}))
   app.get('/health',async ()=>({result:'ok'}))
   app.get('/',async (req,reply)=>reply.redirect('/dashboard'))
   app.get('/dashboard',async (_req,reply)=>reply.sendFile('dashboard.html'))
