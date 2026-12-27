@@ -44,6 +44,23 @@ Dokumen spesifikasi teknis resmi untuk game kedua di **LivePlay Engine** (`gameI
   - **Konversi Energi Universal (`games/panjat-pinang/hype-tank.ts`)**: `❤️ Tap Like` (`+25⚡`/target adaptif `50 → 1.000`, turun `-20%`/60 dtk sepi), `➕ Follow` (`+40⚡`), `💬 NAIK` (`+6⚡`), `💬 LICIN` (`+4⚡`), dan **`🎁 Gift Apa Saja` (`1 koin = +15⚡`)** mengisi **Tangki 5 Level (`100 / 300 / 700 / 1.500 / 3.000 ⚡`, scaling `+12%`/Wave maks `2×`)**.
   - **Tiket Antrian & 3 Signature Bypass Tetap Berlaku**: `🌹 Rose (1k)` antre + `+15⚡`, `🧴 Parfum (20k)` salip VIP #1 + shield 3 dtk + `+300⚡`; 3 Signature Bypass (`🍩 Donat`, `🎥 Kacamata 360°`, `🐶 Corgi`) memicu efek 3D instan **sekaligus** mengisi tangki penuh.
   - **Wave Rollover, `FINALE_LOCK` (6 dtk) & `overflowBank` (`160⚡/dtk`)**: tembus Lv.5 meluncurkan Roket Puncak `15.0m` (`WIN_SUMMIT`) + poin Hall of Fame `2×` selama 15 dtk, menyimpan kelebihan energi ke `overflowBank` (*Zero Lost Coins*) tanpa pernah mereset **Hall of Fame**; sakelar live `giftMode: 'v2-hype' | 'v1-legacy'` (bawaan `'v2-hype'`) dan HUD 9:16 2-baris ramping (`apps/renderer-panjat/hype-hud.ts`).
+- `v3.0.0` (**TLG-002 · Mesin Poin Universal Akumulatif & Batasan Antrian Total — Arsitektur Dual-Layer**):
+  - **Konfigurasi Terpusat (`games/panjat-pinang/config.ts` · `PANJAT_PINANG_V3_CONFIG`)**: menyatukan seluruh konstanta energi, batas antrian, *fatigue timer*, dan *Signature Bypass* dalam satu modul tervalidasi yang ikut dipaketkan di `packaging/stage.ts`.
+  - **Lapisan 1 — Tangki Akumulasi Poin Universal (`⚡`) & Poin Sultan (`🏆`)**:
+    - `❤️ Tap-Tap Like` (target adaptif `50 → 1.000`, *Idle Decay* `-20%`/60 dtk): `+25⚡` + **Lap Kapur Bersama** (oli `-8%`, dorong pemanjat `+0,5m`), **BUKAN** untuk daftar antrian.
+    - `💬 PINANG`: `+6⚡`, `+1🏆` Poin Sultan, mendaftar **Antrian Reguler** (slot kosong / *Waiting Pool*).
+    - `💬 NAIK` / `LICIN`: `+4⚡` (duel real-time saja: `NAIK +0,22m`, `LICIN +3% oli / -0,20m`; **tidak** masuk antrian).
+    - `➕ Follow`: `+40⚡`, `+2🏆`, **Fast-Track Reguler** + **Ikat Kepala Merah-Putih** (stamina/kapur awal `+15%`).
+    - `↗️ Share` (didukung penuh oleh `packages/connectors/tikfinity/index.ts` & simulator): `+30⚡`, `+2🏆`, **Fast-Track Reguler** + **"Bawa Rombongan"** (*Shield* Anti-Oli `2 dtk` saat gilirannya tiba).
+    - `🎁 Gift Apa Saja (N koin)`: `N × 15⚡` + `N × 2🏆` (`×2` saat FEVER/Golden Round); **Tier 1 (`1–9 koin`)** → Tiket Reguler Pasti + dorong `+(koin × 0,25m)`; **Tier 2–4 (`≥ 10 koin`)** → **VIP Salip `#1`** (Aura Emas + *Shield* `4 dtk`).
+    - **3 Signature Bypass Resmi V3**: `🌶️ Cabai (1k)` (muka merah berasap, `-1,0m`, oli `+8%`), `🍩 Donat (30k)` (oli `+30%`, `-2,8m`, *Cliffhanger*), `🐶 Corgi (299k)` (`-4,8m`, *Cliffhanger* + Orbit 360°) — masing-masing tetap setor `N × 15⚡` & hak antrian penuh.
+    - **Tangga Eskalasi 5 Level Native V3**: **Lv.1 (`100⚡`)** *Kapur vs Keringat* (`-15% oli, +1,2m`, `climberFollow`), **Lv.2 (`300⚡`)** *Hujan Sabun / Angin 17-an* (`widePole`), **Lv.3 (`700⚡`)** *Ember Oli vs Pegas Bambu* (*Cliffhanger* wajib `2 dtk`, `closeupHero`), **Lv.4 (`1.500⚡`)** *Corgi Tabrak Tiang + Orbit 360°* (`orbit360`), **Lv.5 (`3.000⚡`)** *GRAND FINALE 17-AN GALAXY + FEVER 2×* (`summitHero`, `FINALE_LOCK 6 dtk`).
+    - **Pemisahan Reset Wave +1**: Hanya Tangki Wave & Lv.1–5 yang mulai ulang; **Antrian `#1–#8`, Posisi Pemanjat Aktif, Hall of Fame, dan Papan Top 3 Sultan Pinang (`sultanBoard`) TIDAK PERNAH di-reset**.
+  - **Lapisan 2 — *Bounded Queue* (`MAX 8 Slot` = `2 VIP #1–#2` + `6 Reguler #3–#8`) + *Waiting Pool* (`maks 25`) + *Fatigue Timer***:
+    - Prioritas Reguler: **Gift Tier 1 (`1–9k`) > Follow/Share (Fast-Track) > Komentar `PINANG`**.
+    - Aturan Penuh `8/8`: peserta dobel → konversi stamina/shield; gratis masuk `WAITING_POOL` (Follow/Share di puncak); Tier 1 masuk prioritas `#1` `WAITING_POOL`; **VIP (`≥ 10k`) Salip ke Slot `#1`** dan hanya menggeser peserta **jalur gratis** terbawah ke puncak `WAITING_POOL` (*peserta berbayar koin tidak pernah tergusur keluar dari antrian aktif*).
+    - **Anti-Macet (*Fatigue Timer*)**: setelah `60 dtk` di tiang laju melorot naik bertahap, di `120 dtk` (*hard cap*) giliran tuntas otomatis agar 1 giliran ±1–1,5 menit (estimasi tunggu penuh `8/8` ≈ `8–10 mnt`, tampil di HUD: `📋 Antrian X/8 · ⏳ ~X mnt`).
+    - Kompatibilitas mundur penuh: sakelar live `giftMode: 'v2-hype' | 'v1-legacy'` tetap tersedia di tab *Aturan Live* (mode aktif bawaan menjalankan standar V3 Universal Akumulatif).
 
 ---
 
