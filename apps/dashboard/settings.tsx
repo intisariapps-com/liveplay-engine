@@ -254,7 +254,7 @@ export function CoreSettingsPanel({operator,disabled,apply}:{
 
 export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
   operator:Operator, liveDisabled:boolean,
-  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge',queueS08:boolean,autoCam:boolean,giftPoints:boolean})=>Promise<string>
+  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge',queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy'})=>Promise<string>
 }) {
   const [liveInfo,notifyLive] = useState('')
   const {preset} = operator
@@ -298,6 +298,12 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
           <select key={'autocam-'+String(preset.autoCam??true)} name="autoCam" defaultValue={(preset.autoCam??true)?'on':'off'}>
             <option value="on">Aktif (otomatis)</option>
             <option value="off">Mati (kunci Front Hero)</option>
+          </select>
+        </label>
+        <label>⚡ Mode Logika Gift &amp; HUD
+          <select key={'giftmode-'+(preset.giftMode??'v4-hype')} name="giftMode" defaultValue={preset.giftMode??'v4-hype'}>
+            <option value="v4-hype">V4.1 Akumulasi Energi (Tangki 5 Lv + Wave)</option>
+            <option value="v3-legacy">V3 Klasik (Papan 13 Gift Langsung)</option>
           </select>
         </label>
         <label>👑 Poin Gift (Sultan Bakso)

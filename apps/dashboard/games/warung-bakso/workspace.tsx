@@ -1,6 +1,6 @@
 import {useEffect, useMemo, useState} from 'react'
 import type {Snapshot} from '../../../../packages/client/index.ts'
-import {V3_GIFTS} from '../../../../games/warung-bakso/gifts.ts'
+import {V3_GIFTS, V4_COIN_TIERS} from '../../../../games/warung-bakso/gifts.ts'
 import type {Operator} from '../../config.ts'
 import {burst, simulate, simulateGift, voteBurst, type GiftPreset} from '../../simulator.ts'
 import {LiveRulesPanel} from '../../settings.tsx'
@@ -70,7 +70,8 @@ export function WarungBaksoWorkspace({
   applyLive: (rules: {
     cooldown: number; npc?: boolean; npcCount?: number; maxBowls?: number; autoCleanSec?: number;
     tts?: boolean; ttsEngine?: 'browser' | 'neural-edge'; queueS08?: boolean;
-    sessionDurationSec?: number; autoKillLiveStudio?: boolean
+    sessionDurationSec?: number; autoKillLiveStudio?: boolean; autoCam?: boolean; giftPoints?: boolean;
+    giftMode?: 'v4-hype' | 'v3-legacy'
   }) => Promise<string>
 }) {
   const [nextGiftIdx, setNextGiftIdx] = useState(0)
@@ -212,6 +213,18 @@ export function WarungBaksoWorkspace({
                 <button type="button" className="mini-chip" onClick={() => void send(voteBurst('hujan'))}>Hujan 3×</button>
                 <button type="button" className="mini-chip" onClick={() => void send(voteBurst('malam'))}>Malam 3×</button>
                 <button type="button" className="mini-chip" onClick={() => void send(voteBurst('pagi'))}>Pagi 3×</button>
+                {V4_COIN_TIERS.map(tier => (
+                  <button
+                    key={tier.key}
+                    type="button"
+                    className="mini-chip"
+                    disabled={empty}
+                    title={`${tier.label} (${tier.range}) → ${tier.fxShort}`}
+                    onClick={() => void send([simulateGift(name, tier.sampleGiftKey, 1)])}
+                  >
+                    {tier.icon} {tier.label.split(' ')[0]}
+                  </button>
+                ))}
               </div>
             </fieldset>
           </form>
@@ -228,6 +241,18 @@ export function WarungBaksoWorkspace({
           />
 
           <div className="live-footer-bar">
+            {session?.state?.hype && session?.state?.giftMode !== 'v3-legacy' && (
+              <div className="lf-group">
+                <strong>⚡ W{session.state.hype.wave}:</strong>
+                <div className="lf-chips">
+                  <span className="lf-score">{session.state.hype.energy}/{session.state.hype.nextThreshold}⚡</span>
+                  {session.state.hype.overflowBank > 0 && (
+                    <span className="lf-score">+{session.state.hype.overflowBank}⚡</span>
+                  )}
+                  <span className="lf-score">❤️ {session.state.hype.likeCount}/{session.state.hype.likeTarget}</span>
+                </div>
+              </div>
+            )}
             <div className="lf-group">
               <strong>Pelanggan ({customers.length}):</strong>
               {customers.length ? (
