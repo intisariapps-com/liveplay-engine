@@ -38,6 +38,27 @@ export const PANJAT_GIFTS = [
 
 export type PanjatGiftKey = typeof PANJAT_GIFTS[number]['key']
 
+/** 4 Tier Dampak Koin Panjat Pinang V2 (seragam dengan Warung Bakso V4.1). */
+export const PANJAT_V2_TIERS = [
+  {key: 'receh', icon: '🌹', label: 'Receh / Antre', range: '1–9 koin', sampleCoins: 1, sampleGiftKey: 'rose' as PanjatGiftKey, fxShort: 'Antre +15⚡'},
+  {key: 'lompat', icon: '🍩', label: 'Lompat / Oli', range: '10–49 koin', sampleCoins: 30, sampleGiftKey: 'donat' as PanjatGiftKey, fxShort: 'Bypass Oli +450⚡'},
+  {key: 'chain', icon: '🎥', label: 'Chain 360°', range: '50–299 koin', sampleCoins: 199, sampleGiftKey: 'kacamata' as PanjatGiftKey, fxShort: 'Orbit +2.985⚡'},
+  {key: 'overdrive', icon: '💵', label: 'Sultan Roket', range: '300–1000+ koin', sampleCoins: 500, sampleGiftKey: 'moneygun' as PanjatGiftKey, fxShort: 'Finale +7.500⚡'}
+] as const
+
+/** 3 Signature Bypass Panjat Pinang V2: efek instan 3D + tetap setor energi penuh ke Tangki. */
+export const PANJAT_SIGNATURE_BYPASS = [
+  {key: 'donat' as PanjatGiftKey, icon: '🍩', label: 'Donat', coins: 30, fxShort: 'Oli +30% +450⚡'},
+  {key: 'kacamata' as PanjatGiftKey, icon: '🎥', label: 'Kacamata', coins: 199, fxShort: 'Kamera 360° +2.985⚡'},
+  {key: 'corgi' as PanjatGiftKey, icon: '🐶', label: 'Corgi', coins: 299, fxShort: 'Corgi BONK! +4.485⚡'}
+] as const
+
+const SIGNATURE_SET = new Set<string>(PANJAT_SIGNATURE_BYPASS.map(s => s.key))
+
+export function isPanjatSignatureBypass(key: string): boolean {
+  return SIGNATURE_SET.has(key)
+}
+
 const norm = (value: string) => value.trim().toLowerCase().replace(/\s+/g, ' ')
 
 function findById(id: string): PanjatGiftEntry | undefined {

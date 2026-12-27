@@ -19,6 +19,8 @@ export type LiveSessionConfig = {
   phases: readonly PanjatPhaseSpec[]
 }
 
+export type PanjatGiftMode = 'v2-hype' | 'v1-legacy'
+
 export type PanjatPreset = {
   quality: 'low' | 'medium' | 'high'
   blocked: string
@@ -28,6 +30,7 @@ export type PanjatPreset = {
   cooldown: number
   sessionDurationSec?: number
   autoKillLiveStudio?: boolean
+  giftMode?: PanjatGiftMode
 }
 
 export type PanjatLiveRules = {
@@ -36,6 +39,7 @@ export type PanjatLiveRules = {
   cooldown?: number
   sessionDurationSec?: number
   autoKillLiveStudio?: boolean
+  giftMode?: PanjatGiftMode
 }
 
 const VALID_DURATIONS = new Set([4, 30, 60, 120])
@@ -48,7 +52,8 @@ export const panjatDefaults: PanjatPreset = {
   autoDemo: false,
   cooldown: 0,
   sessionDurationSec: 0,
-  autoKillLiveStudio: false
+  autoKillLiveStudio: false,
+  giftMode: 'v2-hype'
 }
 
 export function buildSessionConfig(totalMinutes: number): LiveSessionConfig {
@@ -68,8 +73,8 @@ export function buildSessionConfig(totalMinutes: number): LiveSessionConfig {
   }
 }
 
-const presetKeys = new Set(['quality', 'blocked', 'giftId', 'durationMinutes', 'autoDemo', 'cooldown', 'sessionDurationSec', 'autoKillLiveStudio'])
-const liveKeys = new Set(['durationMinutes', 'autoDemo', 'cooldown', 'sessionDurationSec', 'autoKillLiveStudio'])
+const presetKeys = new Set(['quality', 'blocked', 'giftId', 'durationMinutes', 'autoDemo', 'cooldown', 'sessionDurationSec', 'autoKillLiveStudio', 'giftMode'])
+const liveKeys = new Set(['durationMinutes', 'autoDemo', 'cooldown', 'sessionDurationSec', 'autoKillLiveStudio', 'giftMode'])
 
 export function isPanjatPreset(input: unknown): input is PanjatPreset {
   const p = input as PanjatPreset
@@ -83,7 +88,8 @@ export function isPanjatPreset(input: unknown): input is PanjatPreset {
     typeof p.autoDemo === 'boolean' &&
     Number.isInteger(p.cooldown) && p.cooldown >= 0 && p.cooldown <= 120 &&
     (p.sessionDurationSec === undefined || (Number.isInteger(p.sessionDurationSec) && p.sessionDurationSec >= 0 && p.sessionDurationSec <= 43200)) &&
-    (p.autoKillLiveStudio === undefined || typeof p.autoKillLiveStudio === 'boolean')
+    (p.autoKillLiveStudio === undefined || typeof p.autoKillLiveStudio === 'boolean') &&
+    (p.giftMode === undefined || p.giftMode === 'v2-hype' || p.giftMode === 'v1-legacy')
 }
 
 export function isPanjatLiveRules(input: unknown): input is PanjatLiveRules {
@@ -95,5 +101,6 @@ export function isPanjatLiveRules(input: unknown): input is PanjatLiveRules {
     (r.autoDemo === undefined || typeof r.autoDemo === 'boolean') &&
     (r.cooldown === undefined || (Number.isInteger(r.cooldown) && r.cooldown >= 0 && r.cooldown <= 120)) &&
     (r.sessionDurationSec === undefined || (Number.isInteger(r.sessionDurationSec) && r.sessionDurationSec >= 0 && r.sessionDurationSec <= 43200)) &&
-    (r.autoKillLiveStudio === undefined || typeof r.autoKillLiveStudio === 'boolean')
+    (r.autoKillLiveStudio === undefined || typeof r.autoKillLiveStudio === 'boolean') &&
+    (r.giftMode === undefined || r.giftMode === 'v2-hype' || r.giftMode === 'v1-legacy')
 }

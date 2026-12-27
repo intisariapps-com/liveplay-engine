@@ -1,4 +1,5 @@
 import type {SessionSnapshot} from '../game-sdk/index.ts'
+import type {PanjatHypeSnapshot} from '../../games/panjat-pinang/hype-tank.ts'
 
 export type PanjatRunState = 'CLIMBING' | 'FAIL_SPLASH' | 'WIN_SUMMIT' | 'HANDOVER'
 export type PanjatTimeOfDay = 'day' | 'sunset' | 'night'
@@ -47,6 +48,8 @@ export type PanjatState = {
   lastOutcome?: {kind: 'fail' | 'win'; climber: string; by?: string; prize?: string}
   hallOfFame: {username: string; wins: number; bestPrize: string}[]
   totalWins: number
+  giftMode?: 'v2-hype' | 'v1-legacy'
+  hype?: PanjatHypeSnapshot & {crownCoup?: {username: string; prevLeader?: string; eventId: string}}
   giftMenu: PanjatGiftMenuItem[]
   liveSession: {durationSec: number; elapsedSec: number; remainingSec: number; phase: 'open' | 'closing' | 'closed'}
   coinStats: {totalCoins: number; verifiedCoins: number; giftCount: number; giftEvents: number; topGift?: {name: string; coins: number}}

@@ -3,6 +3,7 @@ import test from 'node:test'
 import {createSession} from '../packages/core/index.ts'
 import {oilSlipRatePerSec, PRIZES_17AN, pickPrize17an, computeGiftPhysics} from '../games/panjat-pinang/physics.ts'
 import {panjatPinang} from '../games/panjat-pinang/play.ts'
+import {panjatDefaults} from '../games/panjat-pinang/preset.ts'
 import {simulatorPanjatGift} from '../games/panjat-pinang/gifts.ts'
 
 test('v0.2.0-beta physics: 3 zona kadar oli 0-100%, 5 hadiah 17-an, dan efek 14 gift Helper vs Troll', () => {
@@ -28,7 +29,7 @@ test('v0.2.0-beta physics: 3 zona kadar oli 0-100%, 5 hadiah 17-an, dan efek 14 
 })
 
 test('v0.2.0-beta 4-State Machine: WIN_SUMMIT (5s) -> HANDOVER (2s, oli turun 40%) -> pemanjat berikutnya + GiftBuffer', () => {
-  const s = createSession({gameId: 'panjat-pinang', create: () => panjatPinang()})
+  const s = createSession({gameId: 'panjat-pinang', create: () => panjatPinang({...panjatDefaults, giftMode: 'v1-legacy'})})
   s.start()
   const sid = s.snapshot().sessionId
 
@@ -82,7 +83,7 @@ test('v0.2.0-beta 4-State Machine: WIN_SUMMIT (5s) -> HANDOVER (2s, oli turun 40
 })
 
 test('v0.2.0-beta Cliffhanger & FAIL_SPLASH (4s): selamat lewat 3x NAIK, atau nyebur jika waktu habis / diserang Troll', () => {
-  const s = createSession({gameId: 'panjat-pinang', create: () => panjatPinang()})
+  const s = createSession({gameId: 'panjat-pinang', create: () => panjatPinang({...panjatDefaults, giftMode: 'v1-legacy'})})
   s.start()
   const sid = s.snapshot().sessionId
 

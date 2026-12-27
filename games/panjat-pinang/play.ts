@@ -1,9 +1,10 @@
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 import type {PanjatClimber, PanjatRunState, PanjatState} from '../../packages/client/panjat-pinang.ts'
-import {panjatGiftMenu, resolvePanjatGift, type PanjatGiftEntry} from './gifts.ts'
+import {isPanjatSignatureBypass, panjatGiftMenu, resolvePanjatGift, type PanjatGiftEntry} from './gifts.ts'
 import {buildSessionConfig, isPanjatLiveRules, panjatDefaults, type PanjatPreset} from './preset.ts'
 import {resolvePacingPhase} from './pacing.ts'
 import {createClimberQueue, createGiftBuffer} from './queue.ts'
+import {createPanjatHypeTank, type PanjatHypeBurst} from './hype-tank.ts'
 import {
   CLIFFHANGER_NAIK_NEEDED,
   CLIFFHANGER_RESCUE_JUMP_M,
@@ -42,10 +43,16 @@ export function panjatPinang(
   const queue = createClimberQueue()
   const giftBuffer = createGiftBuffer<BufferedGift>()
   const hofMap = new Map<string, {username: string; wins: number; bestPrize: string}>()
+  const hype = createPanjatHypeTank()
 
   const CLOSING_WINDOW_MS = 30000
   let sessionDurationMs = Math.max(0, (activePreset.sessionDurationSec ?? 0) * 1000)
   let elapsedMs = 0
+  let currentChampId = ''
+  let currentChampName = ''
+  let crownCoup: {username: string; prevLeader?: string; eventId: string} | undefined
+  let crownCoupMs = 0
+  let hypeSeq = 0
 
   function liveSessionState(): PanjatState['liveSession'] {
     const durationSec = Math.round(sessionDurationMs / 1000)
@@ -131,6 +138,15 @@ export function panjatPinang(
     const prev = hofMap.get(key)
     const mult = currentPhaseSpec().scoreMultiplier * (goldenRoundMs > 0 ? 2 : 1)
     hofMap.set(key, {username: winnerName, wins: (prev?.wins ?? 0) + mult, bestPrize: prize.label})
+    const top = [...hofMap.entries()].sort((a, b) => b[1].wins - a[1].wins)[0]
+    if (top && top[0] !== currentChampId) {
+      if (currentChampId) {
+        crownCoup = {username: top[1].username, prevLeader: currentChampName, eventId: `pp-coup-${++hypeSeq}`}
+        crownCoupMs = 4500
+      }
+      currentChampId = top[0]
+      currentChampName = top[1].username
+    }
   }
 
   function enterHandover() {
@@ -148,7 +164,7 @@ export function panjatPinang(
     if (heightM >= MAX_HEIGHT_M) enterWinSummit()
   }
 
-  function executeCombatGift(item: BufferedGift) {
+  function executeCombatGift(item: BufferedGift, forceSummit = false) {
     activeGift = {
       eventId: item.eventId,
       key: item.mapped.key,
@@ -158,6 +174,16 @@ export function panjatPinang(
       count: item.count
     }
     activeGiftMs = 3500
+
+    if (forceSummit) {
+      cliffhangerActive = false
+      cliffhangerMs = 0
+      cliffhangerNaikCount = 0
+      shieldMs = Math.max(shieldMs, 6000)
+      heightM = MAX_HEIGHT_M
+      enterWinSummit()
+      return
+    }
 
     // Saat sedang cliffhanger: Helper menyelamatkan, Troll menjatuhkan langsung!
     if (cliffhangerActive) {
@@ -202,6 +228,28 @@ export function panjatPinang(
     }
   }
 
+  function applyHypeBursts(bursts: PanjatHypeBurst[], deferNonFinale = false) {
+    if (bursts.length === 0) return
+    if (bursts.some(b => b.isFinale)) goldenRoundMs = Math.max(goldenRoundMs, 15000)
+    // Eksekusi puncak tertinggi dari lonjakan ini agar Lv.2/Lv.3 Troll tidak membatalkan Lv.5 Roket Puncak
+    const top = bursts[bursts.length - 1]
+    const mapped = resolvePanjatGift(top.giftKey)
+    const item: BufferedGift = {
+      eventId: `pp-hype-${top.wave}-${top.level}-${++hypeSeq}`,
+      mapped,
+      senderId: top.finisher.toLowerCase(),
+      senderName: top.finisher,
+      giftName: `Lv.${top.level} · ${top.label}`,
+      count: 1
+    }
+    if (runState === 'CLIMBING' && (!deferNonFinale || top.isFinale)) {
+      if (!climber) assignNextClimber(true)
+      executeCombatGift(item, top.isFinale)
+    } else {
+      giftBuffer.push(item)
+    }
+  }
+
   return {
     hostAction(action) {
       if (action !== 'close-soon') return false
@@ -216,6 +264,18 @@ export function panjatPinang(
       if (blocked.some(w => text.includes(w))) {
         explain?.('blocked')
         return 'ignored'
+      }
+      if (e.type === 'LIKE') {
+        if (activePreset.giftMode === 'v1-legacy') return 'ignored'
+        applyHypeBursts(hype.addLikes(e.user.username, e.data.count, runState === 'CLIMBING'))
+        return 'accepted'
+      }
+      if (e.type === 'FOLLOW') {
+        if (activePreset.giftMode === 'v1-legacy') return 'ignored'
+        queue.registerFreeFallback({id: e.user.id, username: e.user.username})
+        if (!climber && runState === 'CLIMBING') assignNextClimber(true)
+        applyHypeBursts(hype.addFollow(e.user.username, runState === 'CLIMBING'))
+        return 'accepted'
       }
       if (e.type === 'COMMENT') {
         const msg = e.data.message.trim().toLowerCase()
@@ -232,6 +292,9 @@ export function panjatPinang(
               if (heightM >= MAX_HEIGHT_M) enterWinSummit()
             }
           }
+          if (activePreset.giftMode !== 'v1-legacy') {
+            applyHypeBursts(hype.addNaik(e.user.username, runState === 'CLIMBING'))
+          }
           return 'accepted'
         }
         if (msg === 'licin' || /\blicin\b/.test(msg)) {
@@ -240,6 +303,9 @@ export function panjatPinang(
             oilLevel = clampOil(oilLevel + 3)
             heightM = clampHeight(heightM - 0.22)
             if (heightM <= 0) enterFailSplash(e.user.username)
+          }
+          if (activePreset.giftMode !== 'v1-legacy') {
+            applyHypeBursts(hype.addLicin(e.user.username, runState === 'CLIMBING'))
           }
           return 'accepted'
         }
@@ -257,12 +323,12 @@ export function panjatPinang(
         giftEvents += 1
         const giftName = e.data.giftName?.trim() || mapped.label
         if (!topGift || eventCoins > topGift.coins) topGift = {name: giftName, coins: eventCoins}
+        const isV2 = activePreset.giftMode !== 'v1-legacy'
 
         // Tiket Antrian (Rose 1k / Parfum VIP 20k)
         if (mapped.queueTicket) {
           const isVip = mapped.queueTicket === 'vip'
           if (climber && climber.id === e.user.id) {
-            // Pengirim adalah pemanjat aktif -> jadi dorongan langsung!
             const item: BufferedGift = {eventId: e.id, mapped, senderId: e.user.id, senderName: e.user.username, giftName, count: e.data.count}
             if (runState === 'CLIMBING') executeCombatGift(item)
             else giftBuffer.push(item)
@@ -270,17 +336,33 @@ export function panjatPinang(
             queue.enqueue({id: e.user.id, username: e.user.username}, {vip: isVip})
             if (!climber && runState === 'CLIMBING') assignNextClimber(true)
           }
+          if (isV2) applyHypeBursts(hype.addGift(e.user.username, eventCoins, runState === 'CLIMBING'))
           return 'accepted'
         }
 
-        // Gift Helper/Troll lainnya -> langsung eksekusi di CLIMBING atau masuk GiftBuffer saat penutup
+        // Mode V1 Klasik atau 3 Signature Bypass (Donat / Kacamata / Corgi) -> eksekusi instan + tetap setor energi di V2
         const item: BufferedGift = {eventId: e.id, mapped, senderId: e.user.id, senderName: e.user.username, giftName, count: e.data.count}
-        if (runState === 'CLIMBING') {
-          if (!climber) assignNextClimber(true)
-          executeCombatGift(item)
-        } else {
-          giftBuffer.push(item)
+        if (!isV2) {
+          if (runState === 'CLIMBING') {
+            if (!climber) assignNextClimber(true)
+            executeCombatGift(item)
+          } else {
+            giftBuffer.push(item)
+          }
+          return 'accepted'
         }
+
+        const bursts = hype.addGift(e.user.username, eventCoins, runState === 'CLIMBING')
+        const isSig = isPanjatSignatureBypass(mapped.key)
+        if (isSig || bursts.length === 0) {
+          if (runState === 'CLIMBING') {
+            if (!climber) assignNextClimber(true)
+            executeCombatGift(item)
+          } else {
+            giftBuffer.push(item)
+          }
+        }
+        if (bursts.length > 0) applyHypeBursts(bursts, isSig)
         return 'accepted'
       }
       return 'ignored'
@@ -293,7 +375,8 @@ export function panjatPinang(
         ...(value.autoDemo !== undefined ? {autoDemo: value.autoDemo} : {}),
         ...(value.cooldown !== undefined ? {cooldown: value.cooldown} : {}),
         ...(value.sessionDurationSec !== undefined ? {sessionDurationSec: value.sessionDurationSec} : {}),
-        ...(value.autoKillLiveStudio !== undefined ? {autoKillLiveStudio: value.autoKillLiveStudio} : {})
+        ...(value.autoKillLiveStudio !== undefined ? {autoKillLiveStudio: value.autoKillLiveStudio} : {}),
+        ...(value.giftMode !== undefined ? {giftMode: value.giftMode} : {})
       }
       if (value.sessionDurationSec !== undefined) {
         sessionDurationMs = Math.max(0, value.sessionDurationSec * 1000)
@@ -320,6 +403,21 @@ export function panjatPinang(
       }
       if (goldenRoundMs > 0) {
         goldenRoundMs = Math.max(0, goldenRoundMs - ms)
+      }
+      if (crownCoupMs > 0) {
+        crownCoupMs = Math.max(0, crownCoupMs - ms)
+        if (crownCoupMs === 0) { crownCoup = undefined; changed = true }
+      }
+      if (activePreset.giftMode !== 'v1-legacy') {
+        const prevH = hype.snapshot()
+        const hBursts = hype.tick(ms, runState === 'CLIMBING')
+        if (hBursts.length) { applyHypeBursts(hBursts); changed = true }
+        const nextH = hype.snapshot()
+        if (nextH.wave !== prevH.wave || nextH.energy !== prevH.energy ||
+            nextH.overflowBank !== prevH.overflowBank || nextH.finaleLockSec !== prevH.finaleLockSec ||
+            nextH.likeTarget !== prevH.likeTarget) {
+          changed = true
+        }
       }
 
       if (runState === 'FAIL_SPLASH' || runState === 'WIN_SUMMIT') {
@@ -383,7 +481,7 @@ export function panjatPinang(
       const liveSession = liveSessionState()
       const timeOfDay = liveSession.phase === 'closing' || liveSession.phase === 'closed' ? 'night' : phase.timeOfDay
       return {
-        versionTag: 'v1.0.0',
+        versionTag: 'v2.0.0',
         quality: activePreset.quality,
         runState,
         stateRemainingSec: Number((stateRemainingMs / 1000).toFixed(1)),
@@ -411,6 +509,8 @@ export function panjatPinang(
         ...(lastOutcome ? {lastOutcome} : {}),
         hallOfFame: [...hofMap.values()].sort((a, b) => b.wins - a.wins).slice(0, 10),
         totalWins: winCounter,
+        giftMode: activePreset.giftMode ?? 'v2-hype',
+        hype: {...hype.snapshot(), ...(crownCoup ? {crownCoup} : {})},
         giftMenu: panjatGiftMenu(activePreset.giftId),
         liveSession,
         coinStats: {totalCoins, verifiedCoins, giftCount, giftEvents, ...(topGift ? {topGift} : {})}

@@ -74,3 +74,59 @@ test('Panjat V2 Bagian 1: Overflow Bank (Zero Lost Coins), FINALE_LOCK 6 dtk, Wa
   t2.tick(60000, true) // floor 50
   assert.equal(t2.snapshot().likeTarget, 50)
 })
+
+test('Panjat V2 Bagian 2: integrasi play.ts (Like/Follow/NAIK/LICIN, Rose/VIP + 3 Bypass, Lv.5 Roket Puncak & Hall of Fame permanen)', async () => {
+  const {createSession} = await import('../packages/core/index.ts')
+  const {panjatPinang} = await import('../games/panjat-pinang/play.ts')
+  const {PANJAT_V2_TIERS, PANJAT_SIGNATURE_BYPASS, simulatorPanjatGift} = await import('../games/panjat-pinang/gifts.ts')
+
+  assert.equal(PANJAT_V2_TIERS.length, 4)
+  assert.equal(PANJAT_SIGNATURE_BYPASS.length, 3)
+
+  const s = createSession({gameId: 'panjat-pinang', create: () => panjatPinang()})
+  s.start()
+  const sid = s.snapshot().sessionId
+  assert.equal(s.snapshot().state?.giftMode, 'v2-hype')
+
+  // Follow (+40⚡) + Like 50 (+25⚡) + 4x NAIK (+24⚡) -> total 89⚡ (Zona Sniping 89%), Dimas di 2.0m
+  assert.equal(s.dispatch({id: 'f1', source: 'simulator', timestamp: 1, user: {id: 'u1', username: 'Dimas'}, type: 'FOLLOW', data: {}}, sid), 'accepted')
+  assert.equal(s.dispatch({id: 'l1', source: 'simulator', timestamp: 2, user: {id: 'u2', username: 'Sari'}, type: 'LIKE', data: {count: 50}}, sid), 'accepted')
+  for (let i = 0; i < 4; i++) {
+    s.dispatch({id: `n${i}`, source: 'simulator', timestamp: 3 + i, user: {id: 'u1', username: 'Dimas'}, type: 'COMMENT', data: {message: 'NAIK'}}, sid)
+  }
+  assert.equal(s.snapshot().state?.hype?.energy, 89)
+  assert.equal(s.snapshot().state?.hype?.sniping, true)
+  assert.equal(s.snapshot().state?.climber?.username, 'Dimas')
+
+  // Rose 1k (Sari) masuk antrian + setor +15⚡ -> 104⚡ (tembus Lv.1 Dorongan Kapur +1.5m -> 3.5m!)
+  const rose = simulatorPanjatGift('rose')
+  s.dispatch({id: 'r1', source: 'simulator', timestamp: 10, user: {id: 'u2', username: 'Sari'}, type: 'GIFT', data: {...rose, count: 1, streakId: 'r1', final: true}}, sid)
+  assert.equal(s.snapshot().state?.queue[0]?.username, 'Sari')
+  assert.equal(s.snapshot().state?.hype?.energy, 104)
+  assert.ok((s.snapshot().state?.heightM ?? 0) >= 3)
+
+  // Signature Bypass Donat (30k = +450⚡) -> oli langsung naik (+30%) & tembus Lv.2 (masuk buffer 0.65d)
+  const oilBefore = s.snapshot().state?.oilLevel ?? 0
+  const donat = simulatorPanjatGift('donat')
+  s.dispatch({id: 'd1', source: 'simulator', timestamp: 11, user: {id: 'u3', username: 'Troll'}, type: 'GIFT', data: {...donat, count: 1, streakId: 'd1', final: true}}, sid)
+  assert.ok((s.snapshot().state?.oilLevel ?? 0) > oilBefore)
+  assert.ok((s.snapshot().state?.hype?.energy ?? 0) >= 500)
+
+  // Sultan kirim Money Gun 500k (+7.500⚡) -> Lv.5 Roket Puncak -> WIN_SUMMIT + Hall of Fame + overflowBank!
+  const mg = simulatorPanjatGift('moneygun')
+  s.dispatch({id: 'mg1', source: 'simulator', timestamp: 12, user: {id: 'u4', username: 'SultanRaka'}, type: 'GIFT', data: {...mg, count: 1, streakId: 'mg1', final: true}}, sid)
+  const winSt = s.snapshot().state!
+  assert.equal(winSt.runState, 'WIN_SUMMIT')
+  assert.ok((winSt.hype?.overflowBank ?? 0) > 4000)
+  assert.equal(winSt.hallOfFame[0]?.username, 'Dimas')
+
+  // Lewati 7 detik (WIN_SUMMIT 5s + HANDOVER 2s & FINALE_LOCK 6s) -> masuk Wave 2, Hall of Fame TETAP terjaga!
+  for (let i = 0; i < 7; i++) s.tick(1000)
+  const w2 = s.snapshot().state!
+  assert.equal(w2.hype?.wave, 2)
+  assert.equal(w2.hallOfFame[0]?.username, 'Dimas')
+
+  // Sakelar live ke v1-legacy tanpa reset sesi
+  assert.equal(s.configure({giftMode: 'v1-legacy'}), true)
+  assert.equal(s.snapshot().state?.giftMode, 'v1-legacy')
+})
