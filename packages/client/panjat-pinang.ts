@@ -3,6 +3,9 @@ import type {PanjatHypeSnapshot} from '../../games/panjat-pinang/hype-tank.ts'
 
 export type PanjatRunState = 'CLIMBING' | 'FAIL_SPLASH' | 'WIN_SUMMIT' | 'HANDOVER'
 export type PanjatTimeOfDay = 'day' | 'sunset' | 'night'
+export type PanjatWeatherKind = PanjatTimeOfDay | 'storm'
+export type PanjatCrowdEmoteKind = 'dance' | 'jump' | 'cheer' | 'laugh'
+export type PanjatChatCueKind = 'pinang' | 'naik' | 'licin' | 'kapur' | 'keluar' | 'weather' | 'emote'
 export type PanjatMacroPhaseId = 'warmup' | 'rivalry' | 'chaos' | 'final_push'
 
 export type PanjatClimber = {
@@ -65,9 +68,23 @@ export type PanjatState = {
   }
   lastChatCue?: {
     id: string
-    kind: 'pinang' | 'naik' | 'licin'
+    kind: PanjatChatCueKind
     username: string
     detail: string
+  }
+  weatherVote?: {
+    kind: PanjatWeatherKind
+    count: number
+    target: number
+  }
+  weatherOverride?: {
+    kind: PanjatWeatherKind
+    remainingSec: number
+  }
+  crowdEmote?: {
+    id: string
+    kind: PanjatCrowdEmoteKind
+    username: string
   }
   lastOutcome?: {kind: 'fail' | 'win'; climber: string; by?: string; prize?: string}
   hallOfFame: {username: string; wins: number; bestPrize: string}[]

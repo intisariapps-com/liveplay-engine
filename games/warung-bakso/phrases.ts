@@ -160,11 +160,18 @@ export function formatCustomerPraise(variantIndex = 0): string {
 
 export type EmoteKind = 'dance' | 'jump' | 'thumb' | 'spicy'
 export type OrderVariant = 'spicy' | 'jumbo'
-export type WeatherVote = 'hujan' | 'malam' | 'pagi'
+export type WeatherVote = 'pagi' | 'warung' | 'angin' | 'malam' | 'hujan' | 'petir'
 
 /** Menormalkan font bergaya Unicode (mis. `𝙗𝙖𝙠𝙨𝙤`, `𝐁𝐀𝐊𝐒𝐎 𝟏𝟎`) ke ASCII biasa melalui helper global SDK. */
 export function normalizeChatText(message: string): string {
   return normalizeViewerText(message)
+}
+
+/** v4.2.0: menerima perintah keluar (termasuk font Unicode & frasa singkat alami) tanpa menangkap kalimat acak. */
+export function parseLeaveCommand(message: string): boolean {
+  const text = normalizeChatText(message).toLowerCase()
+  if (!text || text.length > 40) return false
+  return /^(?:(?:udah|sudah|mau|izin|aku|saya|kenyang)\s+)*(?:keluar+|cabut|selesai\s+makan)(?:\s+(?:bang|pak|mang|kak|min|ya|dong|dulu|nih))*$/.test(text)
 }
 
 export function parseEmote(message: string): EmoteKind | null {
@@ -174,6 +181,13 @@ export function parseEmote(message: string): EmoteKind | null {
   if (/\b(?:mantap|enak|jos+|bintang\s*5)\b/.test(text)) return 'thumb'
   if (/\b(?:pedas|pedes|huhah)\b/.test(text)) return 'spicy'
   return null
+}
+
+/** v4.2.0: sorak ringan untuk penonton yang belum aktif di warung (ber-cooldown, tidak spawn pelanggan). */
+export function parseCrowdCheer(message: string): boolean {
+  const text = normalizeChatText(message).toLowerCase()
+  if (!text) return false
+  return /\b(?:semangat+|hore+|keren|mantap|enak|joget|goyang|nari|lompat|loncat|jos+)\b/.test(text)
 }
 
 export function parseVariant(message: string): OrderVariant | undefined {
@@ -188,11 +202,18 @@ export function parseCleanCommand(message: string): boolean {
   return /\b(?:bersih|berish)\b/.test(text)
 }
 
+const WEATHER_PREFIX = '(?:(?:bikin|ubah|ganti|vote|kasih|mau)\\s+)?'
+const WEATHER_SUFFIX = '(?:\\s+(?:bang|pak|mang|kak|min|dong|ya|yuk|pls))*'
+
 export function parseWeatherVote(message: string): WeatherVote | null {
   const text = normalizeChatText(message).toLowerCase()
-  if (/^(?:(?:huja+n|hujab)(?:\s+|$))+$/.test(text)) return 'hujan'
-  if (/^(?:mala+m(?:\s+|$))+$/.test(text)) return 'malam'
-  if (/^(?:pagi+(?:\s+|$))+$/.test(text)) return 'pagi'
+  if (!text) return null
+  if (new RegExp(`^${WEATHER_PREFIX}(?:huja+n|hujab)(?:\\s+(?:huja+n|hujab))*${WEATHER_SUFFIX}$`).test(text)) return 'hujan'
+  if (new RegExp(`^${WEATHER_PREFIX}mala+m(?:\\s+mala+m)*${WEATHER_SUFFIX}$`).test(text)) return 'malam'
+  if (new RegExp(`^${WEATHER_PREFIX}pagi+(?:\\s+pagi+)*${WEATHER_SUFFIX}$`).test(text)) return 'pagi'
+  if (new RegExp(`^${WEATHER_PREFIX}siang+(?:\\s+siang+)*${WEATHER_SUFFIX}$`).test(text)) return 'warung'
+  if (new RegExp(`^${WEATHER_PREFIX}(?:sore+|senja|angi+n)(?:\\s+(?:sore+|senja|angi+n))*${WEATHER_SUFFIX}$`).test(text)) return 'angin'
+  if (new RegExp(`^${WEATHER_PREFIX}(?:peti+r|badai|guntur)(?:\\s+(?:peti+r|badai|guntur))*${WEATHER_SUFFIX}$`).test(text)) return 'petir'
   return null
 }
 

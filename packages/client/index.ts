@@ -21,6 +21,7 @@ export type State = {
   giftQueue?: {pending:number,compact:number}
   giftScene?: {eventId:string,key:string,kind:'flower'|'coffee'|'party'|'rain'}
   reminder?: {id:string,username:string,text:string}
+  weatherVote?: {scene:Scene,count:number,target:number}
   likeGoal?: {count:number,target:number}
   likeParty?: boolean
   fever?: {pct:number,active:boolean,remainingSec:number}

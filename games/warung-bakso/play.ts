@@ -3,7 +3,7 @@ import {defaultMix, sceneAt, validMix, type Mix, type Scene} from './ambience.ts
 import {npcSpawner} from './npc.ts'
 import {resolveGift,giftMenu,estimateGiftCoins,giftPointsFor,giftDurationMs,giftFeverGain,isSignatureBypassKey,type GiftKind} from './gifts.ts'
 import {createHypeTank,HYPE_RULES_V41,type HypeBurst,type HypeSnapshot} from './hype-tank.ts'
-import {isBaksoOrder, parseCleanCommand, parseEmote, parseVariant, parseWeatherVote, type EmoteKind, type OrderVariant, type WeatherVote} from './phrases.ts'
+import {isBaksoOrder, parseCleanCommand, parseCrowdCheer, parseEmote, parseLeaveCommand, parseVariant, parseWeatherVote, type EmoteKind, type OrderVariant, type WeatherVote} from './phrases.ts'
 import {defaults, isLiveRules} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 
@@ -29,6 +29,7 @@ type Restaurant = {
   giftQueue?: {pending:number,compact:number}
   giftScene?: {eventId:string,key:string,kind:GiftKind,username?:string}
   reminder?: {id:string,username:string,text:string}
+  weatherVote?: {scene:Scene,count:number,target:number}
   likeGoal?: {count:number,target:number}
   likeParty?: boolean
   fever?: {pct:number,active:boolean,remainingSec:number}
@@ -143,7 +144,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   }
   const weatherVotes = new Map<string,WeatherVote>()
   let weatherOverride: {scene:WeatherVote, remainingMs:number} | null = null
+  let weatherVoteBanner: {scene:WeatherVote, count:number, target:number} | undefined
+  let weatherVoteBannerMs = 0
   let weatherCooldownMs = 0
+  let crowdCheerCooldownMs = 0
   let thanks: Restaurant['thanks']
   let thanksMs=0
   type GiftScene = {thanks:NonNullable<Restaurant['thanks']>,key:string,kind:GiftKind,durationMs:number,remainingMs:number}
@@ -235,6 +239,11 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       }
     }
     if(likeCooldown>0) likeCooldown=Math.max(0,likeCooldown-ms)
+    if(crowdCheerCooldownMs>0) crowdCheerCooldownMs=Math.max(0,crowdCheerCooldownMs-ms)
+    if(weatherVoteBannerMs>0){
+      weatherVoteBannerMs=Math.max(0,weatherVoteBannerMs-ms)
+      if(weatherVoteBannerMs===0){weatherVoteBanner=undefined;changed=true}
+    }
     if(thanksMs>0){
       thanksMs=Math.max(0,thanksMs-ms)
       if(thanksMs===0){thanks=undefined;changed=true}
@@ -417,7 +426,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       if(blocked.some(w=>text.includes(w))) { explain?.('blocked'); return 'ignored' }
       switch(e.type){
         case 'COMMENT':
-          if(/^keluar$/i.test(e.data.message.trim())){
+          if(parseLeaveCommand(e.data.message)){
             const eating=customers.find(p=>p.id===e.user.id && !p.npc && p.phase==='EATING')
             return eating && finishEating(eating) ? 'accepted' : 'ignored'
           }
@@ -447,10 +456,25 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
               weatherOverride={scene:wVote,remainingMs:30000}
               weatherCooldownMs=45000
               weatherVotes.clear()
+              weatherVoteBanner=undefined
+              weatherVoteBannerMs=0
+            } else {
+              weatherVoteBanner={scene:wVote,count:tally,target:3}
+              weatherVoteBannerMs=6000
             }
             return 'accepted'
           }
-          if(!isBaksoOrder(e.data.message)) { explain?.('other'); return 'ignored' }
+          if(!isBaksoOrder(e.data.message)) {
+            if(parseCrowdCheer(e.data.message)){
+              if(crowdCheerCooldownMs>0) return 'ignored'
+              crowdCheerCooldownMs=5000
+              effects.cheer=Math.max(effects.cheer,2200)
+              addFever(1)
+              return 'accepted'
+            }
+            explain?.('other')
+            return 'ignored'
+          }
           const existing=customers.find(p=>p.id===e.user.id)
           if(existing){
             if(!existing.npc && !existing.emote){
@@ -616,6 +640,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       giftQueue:{pending:giftPending.length,compact:giftCompact},
       ...(giftActive?{giftScene:{eventId:giftActive.thanks.eventId??'',key:giftActive.key,kind:giftActive.kind}}:{}),
       ...(reminder?{reminder}:{}),
+      ...(weatherVoteBanner?{weatherVote:weatherVoteBanner}:{}),
       ...(helper?{helper}:{}),
       servedTotal,
       liveSession,

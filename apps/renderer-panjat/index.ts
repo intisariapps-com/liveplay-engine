@@ -146,8 +146,8 @@ function onSnapshot(s: PanjatSnapshot) {
   const audioCfg = st.audio
   if (audioCfg) {
     sfx.setVolume(audioCfg.sfxVolume)
-    const stormy = st.activeGift?.key === 'topi' || st.phase.timeOfDay === 'night' || st.phase.id === 'chaos'
-    const rainy = st.phase.id === 'chaos' || st.activeGift?.key === 'eskrim'
+    const stormy = st.activeGift?.key === 'topi' || st.weatherOverride?.kind === 'storm' || st.phase.timeOfDay === 'night' || st.phase.id === 'chaos'
+    const rainy = st.weatherOverride?.kind === 'storm' || st.phase.id === 'chaos' || st.activeGift?.key === 'eskrim'
     ambience.update({active: running, mode: audioCfg.ambienceMode, volume: audioCfg.ambienceVolume, stormy, rainy})
     if (s.ttsClip && audioCfg.ttsEngine !== 'browser') {
       clientTts.playClip(s.ttsClip, display.displayId, audioCfg.tts, running)
@@ -228,12 +228,18 @@ function onSnapshot(s: PanjatSnapshot) {
     if (st.lastChatCue.kind === 'naik') {
       pool.spawnBurst(cueOrigin, 10, 0xfef08a, 3.6, 5, 0.75, 0.1)
       sfx.play('climb', running)
-    } else if (st.lastChatCue.kind === 'pinang') {
-      pool.spawnBurst(cueOrigin, 10, 0xffffff, 3.2, 5, 0.75, 0.1)
+    } else if (st.lastChatCue.kind === 'pinang' || st.lastChatCue.kind === 'kapur') {
+      pool.spawnBurst(cueOrigin, 12, 0xffffff, 3.4, 5, 0.8, 0.1)
       sfx.play('chalk', running)
     } else if (st.lastChatCue.kind === 'licin') {
       pool.spawnBurst(cueOrigin, 10, 0x3f2305, 3.6, 8, 0.8, 0.1)
       sfx.play('oil', running)
+    } else if (st.lastChatCue.kind === 'weather') {
+      pool.spawnBurst(new T.Vector3(0, Math.max(4, st.heightM + 1.2), 0.4), 14, st.weatherOverride?.kind === 'storm' ? 0xbae6fd : 0xfde68a, 4.2, 6, 0.9, 0.1)
+      if (st.weatherOverride?.kind === 'storm') sfx.play('wind_gust', running)
+    } else if (st.lastChatCue.kind === 'emote') {
+      pool.spawnBurst(new T.Vector3(0, 1.5, 1.2), 14, 0xfacc15, 4.8, 6, 0.9, 0.11)
+      sfx.play(st.crowdEmote?.kind === 'laugh' ? 'crowd_laugh' : 'crowd_cheer', running)
     }
   } else if (st.runState === 'CLIMBING' && st.heightM > prevHeight + 0.08) {
     sfx.play('climb', running)
@@ -283,11 +289,13 @@ function frame(now: number) {
   const lowQ = quality < 1
 
   cameraRig.step(adv || 0.016, heightM, runState, giftKey, lowQ, st?.activeGift?.cameraMode)
-  arena.step(time, adv, runState === 'WIN_SUMMIT', giftKey === 'topi' || st?.phase.id === 'chaos', runState === 'FAIL_SPLASH')
+  const emoteKind = st?.crowdEmote?.kind ?? null
+  const arenaStorm = giftKey === 'topi' || st?.weatherOverride?.kind === 'storm' || st?.phase.id === 'chaos'
+  arena.step(time, adv, runState === 'WIN_SUMMIT' || emoteKind === 'cheer' || emoteKind === 'dance' || emoteKind === 'jump', arenaStorm, runState === 'FAIL_SPLASH' || emoteKind === 'laugh', emoteKind)
   pole.step(time, adv, runState === 'WIN_SUMMIT' ? st?.lastOutcome?.prize : undefined)
   comedy.step(time, adv || 0.016)
   climber.setComedyTint(comedy.currentTint())
-  climber.step(time, adv || 0.016, heightM, runState, st?.stateRemainingSec ?? 0, Boolean(st?.cliffhanger.active), st?.climber ?? null)
+  climber.step(time, adv || 0.016, heightM, runState, st?.stateRemainingSec ?? 0, Boolean(st?.cliffhanger.active), st?.climber ?? null, emoteKind)
   pool.step(adv)
   corgi.step(adv)
   nameplate.step(time, climber.root.position)

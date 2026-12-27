@@ -1,8 +1,15 @@
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
-import type {PanjatClimber, PanjatRunState, PanjatState} from '../../packages/client/panjat-pinang.ts'
+import type {
+  PanjatChatCueKind,
+  PanjatClimber,
+  PanjatCrowdEmoteKind,
+  PanjatRunState,
+  PanjatState,
+  PanjatWeatherKind
+} from '../../packages/client/panjat-pinang.ts'
 import {PANJAT_PINANG_V3_CONFIG} from './config.ts'
 import {isPanjatSignatureBypass, panjatGiftMenu, resolvePanjatGift, type PanjatGiftEntry} from './gifts.ts'
-import {parsePanjatChatCommand} from './phrases.ts'
+import {parsePanjatChatCommand, parsePanjatCrowdEmote, parsePanjatWeatherVote} from './phrases.ts'
 import {buildSessionConfig, isPanjatLiveRules, panjatDefaults, type PanjatPreset} from './preset.ts'
 import {resolvePacingPhase} from './pacing.ts'
 import {createClimberQueue, createGiftBuffer} from './queue.ts'
@@ -116,6 +123,15 @@ export function panjatPinang(
   let lastChatCueMs = 0
   let chatCueSeq = 0
   let lastOutcome: PanjatState['lastOutcome']
+  let kapurCooldownMs = 0
+  const weatherVotes = new Map<string, PanjatWeatherKind>()
+  let weatherVoteBanner: PanjatState['weatherVote']
+  let weatherVoteBannerMs = 0
+  let weatherOverride: {kind: PanjatWeatherKind; remainingMs: number} | undefined
+  let weatherCooldownMs = 0
+  let crowdEmote: PanjatState['crowdEmote']
+  let crowdEmoteMs = 0
+  let crowdEmoteCooldownMs = 0
 
   function isDemoClimber(c: PanjatClimber | null): boolean {
     return Boolean(c && c.id.startsWith('demo-'))
@@ -125,7 +141,7 @@ export function panjatPinang(
     return runState === 'CLIMBING' && (!climber || isDemoClimber(climber))
   }
 
-  function emitChatCue(kind: 'pinang' | 'naik' | 'licin', username: string, detail: string) {
+  function emitChatCue(kind: PanjatChatCueKind, username: string, detail: string) {
     lastChatCue = {id: `pp-chat-${++chatCueSeq}`, kind, username, detail}
     lastChatCueMs = 2200
   }
@@ -417,6 +433,61 @@ export function panjatPinang(
           }
           return 'accepted'
         }
+        if (cmd === 'kapur') {
+          if (kapurCooldownMs > 0) return 'ignored'
+          kapurCooldownMs = 2000
+          oilLevel = clampOil(oilLevel - 4)
+          emitChatCue('kapur', e.user.username, 'gosok KAPUR (-4% oli)!')
+          return 'accepted'
+        }
+        if (cmd === 'keluar') {
+          if (runState === 'CLIMBING' && climber && climber.id === e.user.id) {
+            assignNextClimber(false)
+            emitChatCue('keluar', e.user.username, 'turun dari tiang, giliran berikutnya!')
+            return 'accepted'
+          }
+          if (queue.removeUser(e.user.id)) {
+            emitChatCue('keluar', e.user.username, 'keluar dari antrean')
+            return 'accepted'
+          }
+          return 'ignored'
+        }
+        const wVote = parsePanjatWeatherVote(e.data.message)
+        if (wVote) {
+          if (weatherCooldownMs > 0) return 'ignored'
+          weatherVotes.set(e.user.id, wVote)
+          let tally = 0
+          for (const v of weatherVotes.values()) if (v === wVote) tally++
+          const wLabels: Record<PanjatWeatherKind, string> = {day: 'PAGI', sunset: 'SORE', night: 'MALAM', storm: 'HUJAN BADAI'}
+          if (tally >= 3) {
+            weatherOverride = {kind: wVote, remainingMs: 30000}
+            weatherCooldownMs = 45000
+            weatherVotes.clear()
+            weatherVoteBanner = undefined
+            weatherVoteBannerMs = 0
+            emitChatCue('weather', e.user.username, `ubah suasana jadi ${wLabels[wVote]}!`)
+          } else {
+            weatherVoteBanner = {kind: wVote, count: tally, target: 3}
+            weatherVoteBannerMs = 6000
+            emitChatCue('weather', e.user.username, `vote ${wLabels[wVote]} (${tally}/3)!`)
+          }
+          return 'accepted'
+        }
+        const cEmote = parsePanjatCrowdEmote(e.data.message)
+        if (cEmote) {
+          if (crowdEmoteCooldownMs > 0) return 'ignored'
+          crowdEmoteCooldownMs = 2000
+          crowdEmote = {id: `pp-emote-${++chatCueSeq}`, kind: cEmote, username: e.user.username}
+          crowdEmoteMs = 2500
+          const eText: Record<PanjatCrowdEmoteKind, string> = {
+            dance: 'bikin warga desa JOGET!',
+            jump: 'bikin arena LOMPAT heboh!',
+            cheer: 'teriak SEMANGAT!',
+            laugh: 'ketawa bareng warga!'
+          }
+          emitChatCue('emote', e.user.username, eText[cEmote])
+          return 'accepted'
+        }
         explain?.('other')
         return 'ignored'
       }
@@ -553,6 +624,23 @@ export function panjatPinang(
           changed = true
         }
       }
+      if (kapurCooldownMs > 0) kapurCooldownMs = Math.max(0, kapurCooldownMs - ms)
+      if (weatherCooldownMs > 0) weatherCooldownMs = Math.max(0, weatherCooldownMs - ms)
+      if (crowdEmoteCooldownMs > 0) crowdEmoteCooldownMs = Math.max(0, crowdEmoteCooldownMs - ms)
+      if (weatherVoteBannerMs > 0) {
+        weatherVoteBannerMs = Math.max(0, weatherVoteBannerMs - ms)
+        if (weatherVoteBannerMs === 0) { weatherVoteBanner = undefined; changed = true }
+      }
+      if (weatherOverride) {
+        const prevSec = Math.ceil(weatherOverride.remainingMs / 1000)
+        weatherOverride.remainingMs = Math.max(0, weatherOverride.remainingMs - ms)
+        if (weatherOverride.remainingMs === 0) { weatherOverride = undefined; changed = true }
+        else if (Math.ceil(weatherOverride.remainingMs / 1000) !== prevSec) changed = true
+      }
+      if (crowdEmoteMs > 0) {
+        crowdEmoteMs = Math.max(0, crowdEmoteMs - ms)
+        if (crowdEmoteMs === 0) { crowdEmote = undefined; changed = true }
+      }
       if (goldenRoundMs > 0) {
         goldenRoundMs = Math.max(0, goldenRoundMs - ms)
       }
@@ -645,7 +733,8 @@ export function panjatPinang(
       const pacing = currentPacing()
       const phase = pacing.spec
       const liveSession = liveSessionState()
-      const timeOfDay = liveSession.phase === 'closing' || liveSession.phase === 'closed' ? 'night' : phase.timeOfDay
+      const overrideTod = weatherOverride && weatherOverride.kind !== 'storm' ? weatherOverride.kind : undefined
+      const timeOfDay = liveSession.phase === 'closing' || liveSession.phase === 'closed' ? 'night' : (overrideTod ?? phase.timeOfDay)
       return {
         versionTag: 'v3.0.0',
         quality: activePreset.quality,
@@ -675,6 +764,9 @@ export function panjatPinang(
         },
         ...(activeGift ? {activeGift} : {}),
         ...(lastChatCue ? {lastChatCue} : {}),
+        ...(weatherVoteBanner ? {weatherVote: weatherVoteBanner} : {}),
+        ...(weatherOverride ? {weatherOverride: {kind: weatherOverride.kind, remainingSec: Math.ceil(weatherOverride.remainingMs / 1000)}} : {}),
+        ...(crowdEmote ? {crowdEmote} : {}),
         ...(lastOutcome ? {lastOutcome} : {}),
         hallOfFame: [...hofMap.values()].sort((a, b) => b.wins - a.wins).slice(0, 10),
         sultanBoard: [...sultanMap.values()].sort((a, b) => b.score - a.score).slice(0, 3),

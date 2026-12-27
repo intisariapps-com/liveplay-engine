@@ -271,6 +271,26 @@ export function createClimberQueue() {
     }
   }
 
+  function removeUser(userId: string): boolean {
+    const aIdx = active.findIndex(s => s.climber.id === userId)
+    if (aIdx >= 0) {
+      active.splice(aIdx, 1)
+      promoteFromPool()
+      return true
+    }
+    const pIdx = pool.findIndex(s => s.climber.id === userId)
+    if (pIdx >= 0) {
+      pool.splice(pIdx, 1)
+      return true
+    }
+    const fIdx = fallback.findIndex(c => c.id === userId)
+    if (fIdx >= 0) {
+      fallback.splice(fIdx, 1)
+      return true
+    }
+    return false
+  }
+
   function clear() {
     active.length = 0
     pool.length = 0
@@ -283,6 +303,7 @@ export function createClimberQueue() {
     enqueue,
     registerFreeFallback,
     popNext,
+    removeUser,
     clear,
     meta,
     list: () => active.map(s => ({...s.climber})),

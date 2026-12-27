@@ -279,7 +279,7 @@ export function createPanjatArena(
     splashClock = 0
   }
 
-  function step(time: number, dt: number, cheering: boolean, windy: boolean, laughing = false) {
+  function step(time: number, dt: number, cheering: boolean, windy: boolean, laughing = false, emoteKind: 'dance' | 'jump' | 'cheer' | 'laugh' | null = null) {
     const waveSpeed = windy ? 14 : 4.2
     const waveAmp = windy ? 0.65 : 0.22
     flagMeshes.forEach((f, i) => {
@@ -308,13 +308,15 @@ export function createPanjatArena(
       }
     }
 
-    // 6 Penonton Chibi bereaksi hidup (sorak / ketawa goyang saat nyebur / melambai)
-    const hopAmp = cheering ? 0.42 : laughing ? 0.18 : 0.10
-    const hopFreq = cheering ? 10.5 : laughing ? 13 : 3.8
+    // 6 Penonton Chibi bereaksi hidup (sorak / joget / lompat / ketawa goyang / melambai)
+    const hopAmp = emoteKind === 'jump' ? 0.58 : cheering ? 0.42 : laughing ? 0.18 : 0.10
+    const hopFreq = emoteKind === 'jump' ? 12 : cheering ? 10.5 : laughing ? 13 : 3.8
     for (const sp of spectators) {
       const hop = Math.abs(Math.sin(time * hopFreq + sp.seed)) * hopAmp
       sp.root.position.y = hop
-      sp.root.rotation.z = laughing ? Math.sin(time * 13 + sp.seed) * 0.22 : Math.sin(time * 3 + sp.seed) * 0.06
+      sp.root.rotation.z = emoteKind === 'dance'
+        ? Math.sin(time * 12 + sp.seed) * 0.34
+        : laughing ? Math.sin(time * 13 + sp.seed) * 0.22 : Math.sin(time * 3 + sp.seed) * 0.06
       sp.head.rotation.x = laughing ? -0.25 + Math.sin(time * 16 + sp.seed) * 0.16 : Math.sin(time * 4 + sp.seed) * 0.08
       const wave = Math.sin(time * (cheering ? 14 : 6) + sp.seed)
       sp.armL.rotation.z = 0.4 + wave * (cheering ? 0.65 : 0.3)

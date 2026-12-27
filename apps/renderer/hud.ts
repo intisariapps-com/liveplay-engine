@@ -194,6 +194,18 @@ export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec
     if (t.kind === 'SHARE') return {tone: 'thanks', icon: '📢', title: `Makasih ${who}!`, sub: 'Sudah bagikan siaran ini!'}
     return {tone: 'thanks', icon: '❤️', title: `Makasih ${who}!`, sub: `${t.count ?? 1} tap-tap layar!`}
   }
+  if (state?.weatherVote) {
+    const wv = state.weatherVote
+    const icons: Record<string, string> = {malam: '🌙', hujan: '🌧️', pagi: '🌅', warung: '☀️', angin: '🍃', petir: '⛈️'}
+    const labels: Record<string, string> = {malam: 'MALAM', hujan: 'HUJAN', pagi: 'PAGI', warung: 'SIANG', angin: 'SORE', petir: 'PETIR'}
+    const lbl = labels[wv.scene] ?? wv.scene.toUpperCase()
+    return {
+      tone: 'tip',
+      icon: icons[wv.scene] ?? '🌦️',
+      title: `VOTE ${lbl} (${wv.count}/${wv.target})`,
+      sub: `Ketik ${lbl} bareng untuk ubah suasana warung!`
+    }
+  }
   return null
 }
 

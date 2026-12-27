@@ -1,4 +1,5 @@
 import {normalizeViewerText} from '../../packages/game-sdk/index.ts'
+import type {PanjatCrowdEmoteKind, PanjatWeatherKind} from '../../packages/client/panjat-pinang.ts'
 
 /**
  * Bank Kalimat Komentator MC 17-an (Ardi) & Sahutan Warga Desa (Gadis) untuk Panjat Pinang 3D (v3.1.1).
@@ -108,14 +109,40 @@ export function formatPanjatCrowdReaction(kind: 'fail' | 'win', idx: number): st
   return normalizePanjatSpeech(list[Math.abs(idx) % list.length])
 }
 
-export type PanjatChatCommand = 'pinang' | 'naik' | 'licin'
+export type PanjatChatCommand = 'pinang' | 'naik' | 'licin' | 'kapur' | 'keluar'
 
-/** Menormalkan font bergaya Unicode (mis. `𝙣𝙖𝙞𝙠`, `𝙥𝙞𝙣𝙖𝙣𝙜`) dan memetakan perintah chat alami + typo cepat Panjat Pinang (v3.1.2). */
+/** Menormalkan font bergaya Unicode (mis. `𝙣𝙖𝙞𝙠`, `𝙥𝙞𝙣𝙖𝙣𝙜`) dan memetakan perintah chat alami + typo cepat Panjat Pinang (v3.2.0). */
 export function parsePanjatChatCommand(message: string): PanjatChatCommand | null {
   const text = normalizeViewerText(message).toLowerCase()
   if (!text) return null
   if (/\b(?:pina+ng+|pina+g+|pinnag+|pijang+|panjat+|antre|antri|daftar|ikut\s+panjat)\b/.test(text)) return 'pinang'
   if (/\b(?:nai+k+|naek+|nayk+|dorong+|gas+)\b/.test(text)) return 'naik'
+  if (/\b(?:kapur+|bersih|berish|lap)\b/.test(text)) return 'kapur'
   if (/\b(?:lici+n+|licn+|oli+|siram|pleset+)\b/.test(text)) return 'licin'
+  if (/\b(?:keluar+|turun+|mundur|nyerah)\b/.test(text)) return 'keluar'
+  return null
+}
+
+/** v3.2.0: vote waktu hari & cuaca badai arena Panjat Pinang 3D (3 penonton unik -> override 30 dtk). */
+export function parsePanjatWeatherVote(message: string): PanjatWeatherKind | null {
+  const text = normalizeViewerText(message).toLowerCase()
+  if (!text || text.length > 40) return null
+  const prefix = '(?:(?:bikin|ubah|ganti|vote|kasih|mau)\\s+)?'
+  const suffix = '(?:\\s+(?:bang|pak|mang|kak|min|dong|ya|yuk|pls))*'
+  if (new RegExp(`^${prefix}mala+m(?:\\s+mala+m)*${suffix}$`).test(text)) return 'night'
+  if (new RegExp(`^${prefix}(?:sore+|senja)(?:\\s+(?:sore+|senja))*${suffix}$`).test(text)) return 'sunset'
+  if (new RegExp(`^${prefix}(?:pagi+|siang+)(?:\\s+(?:pagi+|siang+))*${suffix}$`).test(text)) return 'day'
+  if (new RegExp(`^${prefix}(?:huja+n|hujab|badai|angi+n|peti+r)(?:\\s+(?:huja+n|hujab|badai|angi+n|peti+r))*${suffix}$`).test(text)) return 'storm'
+  return null
+}
+
+/** v3.2.0: emote & sorak warga desa Chibi 3D pada Panjat Pinang. */
+export function parsePanjatCrowdEmote(message: string): PanjatCrowdEmoteKind | null {
+  const text = normalizeViewerText(message).toLowerCase()
+  if (!text) return null
+  if (/\b(?:joget|goyang|nari)\b/.test(text)) return 'dance'
+  if (/\b(?:lompat|loncat)\b/.test(text)) return 'jump'
+  if (/\b(?:haha+|wkwk+|ngakak|kocak|lucu)\b/.test(text)) return 'laugh'
+  if (/\b(?:semangat+|mantap|hore+|keren|jos+|gaspol)\b/.test(text)) return 'cheer'
   return null
 }

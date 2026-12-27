@@ -324,7 +324,8 @@ export function createClimberActor(scene: T.Scene) {
     runState: PanjatRunState,
     stateRemainingSec: number,
     cliffhanger: boolean,
-    profile: PanjatClimber | null
+    profile: PanjatClimber | null,
+    crowdEmote: 'dance' | 'jump' | 'cheer' | 'laugh' | null = null
   ) {
     applyProfile(profile)
     const alpha = Math.min(1, Math.max(0.1, dt * 8))
@@ -371,12 +372,13 @@ export function createClimberActor(scene: T.Scene) {
         rightLeg.rotation.x = -Math.sin(time * 17) * 0.78
         dangerRing.scale.setScalar(1 + 0.18 * Math.sin(time * 18))
       } else {
-        applyExpression(dy > 0.2 || comedyTint === 'spicy' ? 'excited' : 'normal', time)
+        applyExpression(crowdEmote ? 'happy' : (dy > 0.2 || comedyTint === 'spicy' ? 'excited' : 'normal'), time)
         const climbFreq = comedyTint === 'spicy' ? 16 : comedyTint === 'frozen' ? 2.5 : 7.5
         const climbPhase = time * climbFreq
         // Goyangan badan gemoy naik tiang + anticipation ringan
-        body.rotation.z = Math.sin(climbPhase) * 0.11
-        headGroup.rotation.z = Math.cos(climbPhase) * 0.08
+        body.rotation.z = Math.sin(climbPhase) * (crowdEmote === 'dance' ? 0.28 : 0.11)
+        headGroup.rotation.z = Math.cos(climbPhase) * (crowdEmote === 'dance' ? 0.22 : 0.08)
+        if (crowdEmote === 'jump') root.position.y += Math.abs(Math.sin(time * 12)) * 0.22
         leftArm.rotation.set(-1.35 + Math.sin(climbPhase) * 0.6, 0, -0.25)
         rightArm.rotation.set(-1.35 - Math.sin(climbPhase) * 0.6, 0, 0.25)
         leftLeg.rotation.x = Math.sin(climbPhase) * 0.55

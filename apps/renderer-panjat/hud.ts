@@ -196,9 +196,24 @@ export function createPanjatHud(stage: HTMLElement) {
     } else if (st.lastChatCue) {
       banner.hidden = false
       const cue = st.lastChatCue
-      const icon = cue.kind === 'pinang' ? '🎋' : cue.kind === 'naik' ? '⬆️' : '🛢️'
-      banner.className = cue.kind === 'naik' ? 'pp-banner helper' : cue.kind === 'licin' ? 'pp-banner troll' : 'pp-banner info'
+      const iconMap: Record<string, string> = {
+        pinang: '🎋',
+        naik: '⬆️',
+        licin: '🛢️',
+        kapur: '🤍',
+        keluar: '🏳️',
+        weather: '🌦️',
+        emote: st.crowdEmote?.kind === 'dance' ? '💃' : st.crowdEmote?.kind === 'jump' ? '🦘' : st.crowdEmote?.kind === 'laugh' ? '😂' : '📣'
+      }
+      const icon = iconMap[cue.kind] ?? '💬'
+      banner.className = cue.kind === 'naik' || cue.kind === 'kapur' ? 'pp-banner helper' : cue.kind === 'licin' ? 'pp-banner troll' : 'pp-banner info'
       banner.textContent = `${icon} @${cue.username} ${cue.detail}`
+    } else if (st.weatherVote) {
+      banner.hidden = false
+      const wv = st.weatherVote
+      const labels: Record<string, string> = {day: 'PAGI', sunset: 'SORE', night: 'MALAM', storm: 'HUJAN BADAI'}
+      banner.className = 'pp-banner info'
+      banner.textContent = `🌦️ VOTE ${labels[wv.kind] ?? wv.kind}: ${wv.count}/${wv.target} — ketik ${labels[wv.kind] ?? wv.kind}!`
     } else {
       banner.hidden = true
     }
