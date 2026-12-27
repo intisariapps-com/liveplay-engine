@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto'
 import {existsSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import type {TtsProvider, TtsRole} from './tts.ts'
+import type {TtsProvider, TtsRole, TtsSynthesizeContext} from './tts.ts'
 
 const VOICE_FOR_ROLE: Record<TtsRole, string> = {
   chef: 'id-ID-ArdiNeural',
@@ -94,9 +94,12 @@ function runEdgeTtsCli(
   pythonBin: string,
   text: string,
   role: TtsRole,
-  signal: AbortSignal
+  signal: AbortSignal,
+  context?: TtsSynthesizeContext
 ): Promise<Buffer> {
-  const voice = VOICE_FOR_ROLE[role]
+  const voice = context?.voice && /^[a-z]{2,3}-[A-Z]{2}-[A-Za-z0-9:._-]{2,64}$/.test(context.voice)
+    ? context.voice
+    : VOICE_FOR_ROLE[role]
   const outFile = join(tmpdir(), `liveplay-tts-${randomUUID()}.mp3`)
   const args = [
     '-m',
@@ -106,6 +109,19 @@ function runEdgeTtsCli(
     '--no-progress',
     `--write-media=${outFile}`
   ]
+  const ratePct = typeof context?.ratePct === 'number' && Number.isFinite(context.ratePct)
+    ? Math.max(-25, Math.min(25, Math.round(context.ratePct)))
+    : 0
+  if (ratePct !== 0) {
+    args.push(`--rate=${ratePct > 0 ? '+' : ''}${ratePct}%`)
+  }
+  const pitchPct = typeof context?.pitchPct === 'number' && Number.isFinite(context.pitchPct)
+    ? Math.max(-20, Math.min(20, Math.round(context.pitchPct)))
+    : 0
+  if (pitchPct !== 0) {
+    const hz = Math.max(-30, Math.min(30, pitchPct * 2))
+    args.push(`--pitch=${hz > 0 ? '+' : ''}${hz}Hz`)
+  }
   return new Promise((resolve, reject) => {
     execFile(pythonBin, args, {signal, windowsHide: true}, async err => {
       let rawData: Buffer | undefined
@@ -135,8 +151,8 @@ function runEdgeTtsCli(
 export function createEdgeTtsProvider(pythonBin = process.env.LIVEPLAY_PYTHON_BIN || 'python'): TtsProvider {
   return {
     id: 'neural-edge',
-    synthesize(text, role, signal) {
-      return runEdgeTtsCli(pythonBin, text, role, signal)
+    synthesize(text, role, signal, context) {
+      return runEdgeTtsCli(pythonBin, text, role, signal, context)
     }
   }
 }

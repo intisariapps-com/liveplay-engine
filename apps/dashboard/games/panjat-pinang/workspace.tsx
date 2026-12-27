@@ -2,8 +2,10 @@ import {useEffect, useMemo, useRef, useState} from 'react'
 import type {PanjatSnapshot} from '../../../../packages/client/panjat-pinang.ts'
 import {PANJAT_GIFTS, PANJAT_V2_TIERS, simulatorPanjatGift} from '../../../../games/panjat-pinang/gifts.ts'
 import {createPanjatSfx, type PanjatSfxKind} from '../../../renderer-panjat/sfx.ts'
-import type {Operator} from '../../config.ts'
+import type {Operator, TtsAudioStatusDto, TtsEngineChoice} from '../../config.ts'
 import {simulate, simulateCustomGift} from '../../simulator.ts'
+import {TtsVoicePicker} from '../../tts-voice-picker.tsx'
+import type {AudioApiCall} from '../../tts-setup-modal.tsx'
 import {GiftSequencePanel} from '../../components/gift-sequence-panel.tsx'
 import {
   advanceGiftCursor,
@@ -38,7 +40,11 @@ export function PanjatPinangWorkspace({
   name,
   rename,
   send,
-  applyLive
+  applyLive,
+  ttsAudio,
+  onOpenAzureModal,
+  onAudioApi,
+  onChangeTtsEngine
 }: {
   tab: PanjatWorkspaceTab
   operator?: Operator
@@ -57,6 +63,10 @@ export function PanjatPinangWorkspace({
   rename: (v: string) => void
   send: (events: (ReturnType<typeof simulate> | ReturnType<typeof simulateCustomGift>)[], rotateViewer?: boolean) => Promise<void>
   applyLive: (rules: Record<string, unknown>) => Promise<string>
+  ttsAudio?: TtsAudioStatusDto
+  onOpenAzureModal: () => void
+  onAudioApi: AudioApiCall
+  onChangeTtsEngine: (next: TtsEngineChoice) => Promise<void>
 }) {
   const [command, setCommand] = useState('PINANG')
   const [nextGiftIdx, setNextGiftIdx] = useState(0)
@@ -131,7 +141,7 @@ export function PanjatPinangWorkspace({
     autoDemo?: boolean
     giftMode?: string
     tts?: boolean
-    ttsEngine?: 'neural-edge' | 'browser'
+    ttsEngine?: TtsEngineChoice
     sfxVolume?: number
     ambienceMode?: 'auto' | 'calm' | 'storm' | 'off'
     ambienceVolume?: number
@@ -302,7 +312,8 @@ export function PanjatPinangWorkspace({
           e.preventDefault()
           const fd = new FormData(e.currentTarget)
           const tts = fd.get('tts') === 'on'
-          const ttsEngine = fd.get('ttsEngine') === 'browser' ? 'browser' : 'neural-edge'
+          const rawEngine = String(fd.get('ttsEngine') ?? 'neural-edge')
+          const ttsEngine: TtsEngineChoice = rawEngine === 'browser' ? 'browser' : rawEngine === 'azure-tts' ? 'azure-tts' : 'neural-edge'
           const sfxVolume = Math.max(0, Math.min(100, Math.round(Number(fd.get('sfxVolume') ?? 80))))
           const ambienceMode = String(fd.get('ambienceMode') ?? 'auto')
           const ambienceVolume = Math.max(0, Math.min(100, Math.round(Number(fd.get('ambienceVolume') ?? 45))))
@@ -317,6 +328,9 @@ export function PanjatPinangWorkspace({
             </label>
             <label>Mesin Suara TTS
               <select key={'pp-ttse-' + presetTtsEngine} name="ttsEngine" defaultValue={presetTtsEngine}>
+                <option value="azure-tts" disabled={!ttsAudio?.azure.configured}>
+                  {ttsAudio?.azure.configured ? `Azure AI Speech (${ttsAudio.azure.region})` : 'Azure AI Speech (Pasang API Key dulu)'}
+                </option>
                 <option value="neural-edge">Neural Edge 48kHz (Natural · Ardi/Gadis)</option>
                 <option value="browser">Browser Speech (Offline fallback)</option>
               </select>
@@ -348,6 +362,16 @@ export function PanjatPinangWorkspace({
           <button type="button" className="mini-chip" onClick={() => playTestCue(['corgi_bonk'])}>🐶 Corgi</button>
         </div>
       </section>
+      <TtsVoicePicker
+        gameId="panjat-pinang"
+        ttsAudio={ttsAudio}
+        ttsEnabled={presetTts}
+        ttsEngine={presetTtsEngine}
+        disabled={unavailable || isMismatch}
+        onChangeEngine={onChangeTtsEngine}
+        onOpenAzureModal={onOpenAzureModal}
+        onApi={onAudioApi}
+      />
     </div>
   </>
 }

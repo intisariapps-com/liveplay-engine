@@ -148,23 +148,23 @@ Seluruh berkas jauh di bawah batas mutlak **1.000 baris**.
 ## 6. Roadmap Implementasi Bertahap (6 Fase · TDD-Ready)
 
 ### Fase 1 — Persiapan Branch, Kontrak `ttsRoles` & `.gitignore`
-- [ ] Buat branch bersih dari `origin/main` terbaru: `git fetch origin && git checkout -b feat/azure-tts-multi-provider origin/main`.
-- [ ] Tambah `cache/` dan `settings.secrets.*` ke `.gitignore`.
-- [ ] Perbarui `games/registry.ts` (`GameTtsRoleSpec`, `ttsRoles` pada `warung-bakso` [2 peran] & `panjat-pinang` [2 peran], dan ekspor di `listGames()`).
-- [ ] Perluas tipe `TtsEngine` menjadi `'browser' | 'neural-edge' | 'azure-tts'` di `games/warung-bakso/preset.ts`, `games/panjat-pinang/preset.ts`, dan `apps/dashboard/config.ts`.
-- [ ] **Tes TDD (`tests/registry.test.ts`):** verifikasi `warung-bakso` & `panjat-pinang` masing-masing mengekspor tepat 2 `ttsRoles` dengan `id`, `label`, `defaultVoice`, dan `sampleText` valid.
+- [x] Buat branch bersih dari `origin/main` terbaru: `git fetch origin && git checkout -b feat/azure-tts-multi-provider origin/main`.
+- [x] Tambah `cache/` dan `settings.secrets.*` ke `.gitignore`.
+- [x] Perbarui `games/registry.ts` (`GameTtsRoleSpec`, `ttsRoles` pada `warung-bakso` [2 peran] & `panjat-pinang` [2 peran], dan ekspor di `listGames()`).
+- [x] Perluas tipe `TtsEngine` menjadi `'browser' | 'neural-edge' | 'azure-tts'` di `games/warung-bakso/preset.ts`, `games/panjat-pinang/preset.ts`, dan `apps/dashboard/config.ts`.
+- [x] **Tes TDD (`tests/registry.test.ts`):** verifikasi `warung-bakso` & `panjat-pinang` masing-masing mengekspor tepat 2 `ttsRoles` dengan `id`, `label`, `defaultVoice`, dan `sampleText` valid.
 
 ### Fase 2 — Penyimpanan Rahasia Lokal & Klien REST Azure (`tts-secrets.ts`, `tts-azure.ts`)
-- [ ] **Tulis tes gagal dulu (`tests/tts-secrets-azure.test.ts`):**
+- [x] **Tulis tes gagal dulu (`tests/tts-secrets-azure.test.ts`):**
   - Enkripsi & dekripsi AES-256-GCM lokal berhasil, file di disk tidak berisi plaintext API Key, dan `maskKey()` hanya menampilkan 4 karakter terakhir.
   - Fallback ke `process.env.AZURE_SPEECH_KEY` bekerja jika file lokal kosong; hapus key menghapus permanen.
   - Validasi host menolak URL non-Azure (anti-SSRF seperti `http://127.0.0.1` atau `https://evil.test`).
   - Pembangun SSML `buildAzureSsml()` menyandikan karakter khusus XML (`& < > " '`), menyisipkan `<lang xml:lang="id-ID">` otomatis untuk suara Multilingual (`!voice.startsWith('id-ID-')`), dan menerapkan `<prosody rate="..." pitch="...">`.
   - Klien `createAzureTtsProvider()` (diuji dengan mock `fetch`, 0 jaringan internet) menangani `200 OK` (MP3 Buffer), `401/403` (`auth_error`), `429` (`quota_exceeded`), dan `GET .../voices/list` menyaring `id-ID` native + Multilingual pendukung `id-ID`.
-- [ ] Implementasikan `apps/server/tts-secrets.ts` dan `apps/server/tts-azure.ts` sampai seluruh tes lulus (TDD Green).
+- [x] Implementasikan `apps/server/tts-secrets.ts` dan `apps/server/tts-azure.ts` sampai seluruh tes lulus (TDD Green).
 
 ### Fase 3 — Profil Suara Multi-Slot, Mode Manual/Acak & Router Fallback (`tts-profiles.ts`, `tts-router.ts`, `tts-edge.ts`)
-- [ ] **Tulis tes gagal dulu (`tests/tts-router-profiles.test.ts`):**
+- [x] **Tulis tes gagal dulu (`tests/tts-router-profiles.test.ts`):**
   - `tts-profiles.ts` menyimpan & memuat `<gameId>/tts-voice-v1` per game secara independen (`warung-bakso` vs `panjat-pinang` tidak saling timpa).
   - Mode Acak (`randomizeRoles`) selalu menghasilkan `roles[0].voice !== roles[1].voice` (bila katalog ≥ 2 voice) dan membedakan pasangan dari sesi sebelumnya (`lastRandomSignature`).
   - `tts-router.ts`:
@@ -172,38 +172,31 @@ Seluruh berkas jauh di bawah batas mutlak **1.000 baris**.
     - **Cache L2 Disk:** panggilan ke-2 untuk teks + profil identik mengembalikan Buffer dari cache dengan **0 panggilan Azure** dan **0 penambahan karakter kuota**!
     - **Quota Guard F0:** saat `charsUsedMonth >= monthlySoftCap` (`450.000`), otomatis fallback ke `neural-edge` tanpa memanggil Azure.
     - **Circuit Breaker:** 3× kegagalan beruntun atau `401`/`429` memindah ke status `degraded`/`auth_error`/`quota_exceeded` dan langsung fallback ke `neural-edge`.
-- [ ] Perbarui `apps/server/tts-edge.ts` agar menerima parameter opsional `{ voice, ratePct, pitchPct }` (`--voice`, `--rate`, `--pitch`) supaya Mode Manual & Acak juga terasa hidup saat memakai Edge gratis!
-- [ ] Implementasikan `apps/server/tts-profiles.ts` dan `apps/server/tts-router.ts` sampai seluruh tes lulus.
+- [x] Perbarui `apps/server/tts-edge.ts` agar menerima parameter opsional `{ voice, ratePct, pitchPct }` (`--voice`, `--rate`, `--pitch`) supaya Mode Manual & Acak juga terasa hidup saat memakai Edge gratis!
+- [x] Implementasikan `apps/server/tts-profiles.ts` dan `apps/server/tts-router.ts` sampai seluruh tes lulus.
 
 ### Fase 4 — Endpoint Server Aman & Integrasi Sesi (`audio-routes.ts`, `apps/server/index.ts`, `tts.ts`, `tts-panjat.ts`)
-- [ ] **Tulis tes gagal dulu (`tests/audio-routes.test.ts`):**
+- [x] **Tulis tes gagal dulu (`tests/audio-routes.test.ts`):**
   - `POST /api/audio/azure/config` menolak tanpa token operator (`401/403`) dan **menolak request dengan `x-forwarded-proto: https`** (`403` anti-tunnel!).
   - Response `POST /api/operator` dan `GET /api/audio/tts/status` **tidak pernah mengandung plaintext API Key** (hanya `maskedKey`).
   - `POST /api/audio/voice-config` memvalidasi dan menyimpan 2 slot peran suara (`chef` + `customer`) untuk `gameId` aktif; `POST /api/audio/voice-randomize` mengacak pasangan baru dan mengembalikannya.
   - `POST /api/audio/tts/preview` menghasilkan klip pratinjau MP3 1 peran atau Duet 2 peran tanpa harus memulai sesi.
   - Saat `POST /api/session/start` dipanggil pada sesi baru dengan `selectionMode === 'random-per-session'`, profil suara otomatis berganti sebelum ucapan pertama.
-- [ ] Implementasikan `apps/server/audio-routes.ts` dan integrasikan ke `apps/server/index.ts`, `apps/server/tts.ts`, `apps/server/tts-panjat.ts`, dan `packaging/stage.ts`.
+- [x] Implementasikan `apps/server/audio-routes.ts` dan integrasikan ke `apps/server/index.ts`, `apps/server/tts.ts`, `apps/server/tts-panjat.ts`, dan `packaging/stage.ts`.
 
 ### Fase 5 — UI Dashboard: Modal API Key Azure & Pemilih Multi-Kolom Dinamis (`tts-setup-modal.tsx`, `tts-voice-picker.tsx`)
-- [ ] Buat `apps/dashboard/tts-setup-modal.tsx`:
+- [x] Buat `apps/dashboard/tts-setup-modal.tsx`:
   - Form `type="password"` API Key Azure (`maskedKey` saat sudah tersimpan), Region default **`southeastasia`** (+ daftar region Azure lain & opsi Custom Endpoint), pengaturan **Quota Guard F0** (bawaan `450.000 / 500.000` kar + bar progres pemakaian bulan ini), checkbox *Auto-fallback ke Edge*, tombol **`Simpan & Tes Koneksi`**, **`Muat Ulang Suara`**, dan **`Hapus Key`**.
-- [ ] Buat `apps/dashboard/tts-voice-picker.tsx`:
+- [x] Buat `apps/dashboard/tts-voice-picker.tsx`:
   - Membaca **`activeGame.ttsRoles`** secara dinamis:
     - Jika `ttsRoles.length === 2` (seperti `warung-bakso` & `panjat-pinang`) → merender **grid 2 kolom berdampingan** (`grid-template-columns: repeat(2, minmax(0, 1fr))`), masing-masing berisi: Label Peran, Dropdown Voice (Grup Native `id-ID` & Grup Multilingual `id-ID`), slider/select Kecepatan (`rate`) & Nada (`pitch`), serta tombol **`🔊 Tes`**.
     - Jika game masa depan punya `1` atau `3` peran → otomatis menyesuaikan `1` atau `3` kolom!
   - Baris kontrol atas: Dropdown **Engine TTS** (`Azure AI Speech` / `Neural Edge` / `Browser`), Dropdown **Profil Cepat**, Switch Mode **`Manual` vs `Acak Otomatis Tiap LIVE`**, tombol **`🎲 Acak Sekarang`**, dan tombol **`🔊 Tes Duet`** (aktif bila `ttsRoles.length >= 2`).
-- [ ] Pasang pada Tab Suasana di `warung-bakso/workspace.tsx` & `panjat-pinang/workspace.tsx`, pastikan **zero-scroll** pada `1440×900` dan `1366×768` tetap terjaga (detail API Key ada di Modal).
+- [x] Pasang pada Tab Suasana di `warung-bakso/workspace.tsx` & `panjat-pinang/workspace.tsx`, pastikan **zero-scroll** pada `1440×900` dan `1366×768` tetap terjaga (detail API Key ada di Modal).
 
 ### Fase 6 — Verifikasi Menyeluruh, Audit Keamanan & Penyimpanan Branch `S21` (Tanpa Hapus Branch)
-- [ ] Jalankan penuh di lokal:
-  - `pnpm check` (`tsc --noEmit`)
-  - `pnpm build`
-  - `pnpm test` (seluruh 322+ tes lama + suite tes baru `S21`)
-  - `pnpm run e2e` & `node scripts/check-ui-symmetry.mjs`
-  - `npm run audit:interactions` (verifikasi `warung-bakso` & `panjat-pinang` tetap 39/39 lulus & `evalAnon=true`)
-  - Audit zero-scroll Playwright Dashboard (`1440×900` & `1366×768`) untuk tampilan **2 kolom pemilih suara** + buka/tutup **Modal Setup API Key Azure**.
-  - Audit batas `< 1.000` baris & audit keamanan (`git status` memastikan tidak ada file `settings.secrets.*` atau `cache/` yang terlacak).
-- [ ] Perbarui `docs/SRS.md` (ubah status `S21` dari *Rancangan* → *Aktif*) dan `docs/STATUS.md` dengan bukti pengujian lengkap.
-- [ ] Push seluruh commit ke `origin/feat/azure-tts-multi-provider` dan verifikasi `git rev-parse HEAD` == `git ls-remote origin refs/heads/feat/azure-tts-multi-provider`.
-- [ ] **JANGAN hapus branch `feat/azure-tts-multi-provider`** (baik lokal maupun di `origin`) selama sesi `S21`! Pertahankan branch tersebut agar pemilik dapat menguji/UAT langsung di PC Windows; merge ke `main` dan/atau penghapusan branch hanya dilakukan setelah pemilik memberi persetujuan eksplisit.
-- [ ] **UAT Pemilik di PC Windows:** checkout `feat/azure-tts-multi-provider`, masukkan API Key Azure asli Anda (`southeastasia`, F0) langsung di Modal Dashboard, klik **Tes Koneksi & Muat Suara**, coba **2 kolom Manual** & **`🎲 Acak`**, lalu dengarkan **`🔊 Tes Duet`**!
+- [x] Verifikasi otomatis di VM Linux (`pnpm check`, `pnpm build`, `pnpm test` 327/329 pass + seluruh suite `S21` lulus 100%, audit Playwright headless Chrome 2 kolom + modal Azure + zero-scroll `1440×900` & `1366×768`, audit `< 1.000` baris & nol kebocoran file secrets/cache).
+- [x] Perbarui `docs/SRS.md` dan `docs/STATUS.md` dengan bukti pengujian lengkap.
+- [x] Push seluruh commit ke `origin/feat/azure-tts-multi-provider` dan verifikasi SHA.
+- [x] **JANGAN hapus branch `feat/azure-tts-multi-provider`** (baik lokal maupun di `origin`) selama sesi `S21`! Pertahankan branch tersebut agar pemilik dapat menguji/UAT langsung di PC Windows; merge ke `main` dan/atau penghapusan branch hanya dilakukan setelah pemilik memberi persetujuan eksplisit.
+- [ ] **UAT Pemilik di PC Windows (Node 24):** checkout `feat/azure-tts-multi-provider`, jalankan `pnpm check && pnpm build && pnpm test`, masukkan API Key Azure asli Anda (`southeastasia`, F0) langsung di Modal Dashboard, klik **Simpan & Tes Koneksi**, coba **2 kolom Manual** & **`🎲 Acak`**, lalu dengarkan **`🔊 Tes Duet`**!

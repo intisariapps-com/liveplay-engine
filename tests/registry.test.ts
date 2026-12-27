@@ -41,11 +41,38 @@ test('createGameRegistry mendukung pendaftaran lebih dari satu game dengan ID te
     }
   ])
 
-  assert.deepEqual(reg.listGames(), [
-    {gameId: 'warung-bakso', title: 'Warung Bakso Nusantara', version: '4.2.1'},
-    {gameId: 'kafe-kopi', title: 'Kafe Kopi Nusantara'}
-  ])
+  assert.deepEqual(
+    reg.listGames().map(({gameId, title, version}) => ({gameId, title, ...(version ? {version} : {})})),
+    [
+      {gameId: 'warung-bakso', title: 'Warung Bakso Nusantara', version: '4.2.1'},
+      {gameId: 'kafe-kopi', title: 'Kafe Kopi Nusantara'}
+    ]
+  )
   const second = reg.getGame('kafe-kopi')
   assert.ok(second)
   assert.deepEqual(second.create({limit: 12}).snapshot(), {cupLimit: 12})
+})
+
+test('S21 kontrak multi-game ttsRoles: warung-bakso & panjat-pinang mendeklarasikan 2 peran audio saling berinteraksi dan mendukung azure-tts', () => {
+  const wb = getGame('warung-bakso')!
+  const pp = getGame('panjat-pinang')!
+  assert.equal(wb.ttsRoles?.length, 2)
+  assert.equal(pp.ttsRoles?.length, 2)
+  assert.deepEqual(wb.ttsRoles?.map(r => r.id), ['chef', 'customer'])
+  assert.deepEqual(pp.ttsRoles?.map(r => r.id), ['chef', 'customer'])
+  for (const role of [...(wb.ttsRoles ?? []), ...(pp.ttsRoles ?? [])]) {
+    assert.ok(role.label.length > 0)
+    assert.ok(role.description.length > 0)
+    assert.ok(role.defaultVoice.startsWith('id-ID-'))
+    assert.ok(role.sampleText.length > 5 && role.sampleText.length <= 80)
+  }
+
+  const summaries = listGames()
+  assert.equal(summaries.find(g => g.gameId === 'warung-bakso')?.ttsRoles?.length, 2)
+  assert.equal(summaries.find(g => g.gameId === 'panjat-pinang')?.ttsRoles?.length, 2)
+
+  assert.equal(wb.isPreset({...wb.defaultPreset as Record<string, unknown>, ttsEngine: 'azure-tts'}), true)
+  assert.equal(wb.isLiveRules({cooldown: 0, tts: true, ttsEngine: 'azure-tts'}), true)
+  assert.equal(pp.isPreset({...pp.defaultPreset as Record<string, unknown>, ttsEngine: 'azure-tts'}), true)
+  assert.equal(pp.isLiveRules({tts: true, ttsEngine: 'azure-tts'}), true)
 })

@@ -2,9 +2,14 @@ import {displayRegistry} from './displays.ts'
 import {createChatEvaluator} from './chat-eval.ts'
 import {createLiveStudioController, type LiveStudioController, type LiveStudioStopResult} from './live-studio.ts'
 import {MAX_RECORDING_BYTES, isWebmBuffer, saveEvaluationRecording} from './recording.ts'
-import {createServerTts, type TtsClip, type TtsProvider} from './tts.ts'
+import {createServerTts, type ServerTtsEngine, type TtsClip, type TtsProvider} from './tts.ts'
 import {createEdgeTtsProvider} from './tts-edge.ts'
 import {createPanjatServerTts} from './tts-panjat.ts'
+import {createAzureSecretStore} from './tts-secrets.ts'
+import {createVoiceProfileStore} from './tts-profiles.ts'
+import {createTtsRouter} from './tts-router.ts'
+import {createPreviewClipStore, registerAudioRoutes} from './audio-routes.ts'
+import type {AzureTtsClient} from './tts-azure.ts'
 import {isDisplayReport} from '../../packages/game-sdk/index.ts'
 import {validMix,defaultMix,scenes,type Mix,type Scene} from '../../games/warung-bakso/ambience.ts'
 import {monitor} from './monitor.ts'
@@ -16,6 +21,7 @@ import Fastify from 'fastify'
 import websocket from '@fastify/websocket'
 import staticFiles from '@fastify/static'
 import {readFileSync} from 'node:fs'
+import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {createSession} from '../../packages/core/index.ts'
 
@@ -42,6 +48,8 @@ export type TunnelController = {
 interface ServerOptions {
   report?:(line:string)=>void
   database?:string
+  secretsDir?:string
+  cacheDir?:string
   tikPort?:number
   token: string
   autoLocalAuth?: boolean
@@ -55,6 +63,7 @@ interface ServerOptions {
   logsDir?: string
   evalChat?: boolean
   ttsProvider?: TtsProvider
+  azureClient?: AzureTtsClient
   tunnel?: TunnelController
   liveStudio?: LiveStudioController
   liveStudioGraceMs?: number
@@ -63,6 +72,8 @@ interface ServerOptions {
 export function buildServer({
   report,
   database=':memory:',
+  secretsDir,
+  cacheDir,
   tikPort,
   token,
   autoLocalAuth = false,
@@ -76,6 +87,7 @@ export function buildServer({
   logsDir = fileURLToPath(new URL('../../logs/', import.meta.url)),
   evalChat = process.env.LIVEPLAY_EVAL_CHAT === '1',
   ttsProvider = createEdgeTtsProvider(),
+  azureClient,
   tunnel = {status: () => ({status: 'off'}), control: () => false},
   liveStudio = createLiveStudioController(),
   liveStudioGraceMs = 5000
@@ -89,6 +101,20 @@ export function buildServer({
   // Store only operator configuration. Viewer identifiers stay in memory.
   const db=new DatabaseSync(database)
   db.exec('CREATE TABLE IF NOT EXISTS presets(game TEXT PRIMARY KEY, config TEXT NOT NULL)')
+  const runtimeDir = secretsDir ?? (database === ':memory:' ? fileURLToPath(new URL('../../', import.meta.url)) : dirname(database))
+  const resolvedCacheDir = cacheDir ?? join(runtimeDir, 'cache', 'tts')
+  const secretStore = createAzureSecretStore(runtimeDir)
+  const voiceProfiles = createVoiceProfileStore(db, registry)
+  const previewClips = createPreviewClipStore()
+  const ttsRouter = createTtsRouter({
+    db,
+    cacheDir: resolvedCacheDir,
+    secrets: secretStore,
+    profiles: voiceProfiles,
+    azureClient,
+    edgeProvider: ttsProvider,
+    report
+  })
   const log=report ? monitor(report) : undefined
   app.decorate('printStatus',()=>log?.status())
   app.decorate('rotateToken',(next:string)=>{
@@ -216,7 +242,7 @@ export function buildServer({
     const {origin, host, authorization} = req.headers
     const port = req.raw.socket.localPort
     const path = req.url.split('?')[0]
-    if((path==='/api/recording' || path==='/api/live-studio/stop' || path==='/api/live-studio/status' || path==='/api/game/switch') && req.headers['x-forwarded-proto']){
+    if((path==='/api/recording' || path==='/api/live-studio/stop' || path==='/api/live-studio/status' || path==='/api/game/switch' || path.startsWith('/api/audio/')) && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
       return reply.code(403).send({result:'forbidden'})
     }
     const localHost = host === '127.0.0.1:'+port || host === 'localhost:'+port
@@ -293,7 +319,7 @@ export function buildServer({
   app.get<{Params:{file:string}}>('/tts/:file',async(req,reply)=>{
     const m=/^([a-f0-9-]{36})\.mp3$/i.exec(req.params.file)
     if(!m) return reply.code(404).send({result:'not_found'})
-    const clip=serverTts.getClip(m[1]) ?? panjatTts.getClip(m[1])
+    const clip=serverTts.getClip(m[1]) ?? panjatTts.getClip(m[1]) ?? previewClips.get(m[1])
     if(!clip) return reply.code(404).send({result:'not_found'})
     reply.header('Content-Type','audio/mpeg')
     return reply.send(clip)
@@ -373,8 +399,36 @@ export function buildServer({
     report?.('[TTS] Klip neural siap ('+ttsClip.role+', 48kHz)')
     sendWs({...current,ttsClip:ownerDisplayId?{...ttsClip,ownerDisplayId}:ttsClip})
   }
-  const serverTts=createServerTts(ttsProvider,{onClip:emitTtsClip})
-  const panjatTts=createPanjatServerTts(ttsProvider,{onClip:emitTtsClip})
+  const serverTts=createServerTts(ttsRouter,{onClip:emitTtsClip})
+  const panjatTts=createPanjatServerTts(ttsRouter,{onClip:emitTtsClip})
+  function activeServerTtsEngine(): ServerTtsEngine {
+    const raw = (preset as {ttsEngine?: unknown})?.ttsEngine
+    return raw === 'azure-tts' ? 'azure-tts' : 'neural-edge'
+  }
+  registerAudioRoutes({
+    app,
+    secrets: secretStore,
+    profiles: voiceProfiles,
+    ttsRouter,
+    previewClips,
+    getActiveGameId: () => entry.gameId,
+    getActiveTtsEngine: activeServerTtsEngine,
+    onAzureKeyDeleted: () => {
+      if ((preset as {ttsEngine?: unknown})?.ttsEngine === 'azure-tts') {
+        const nextPreset = {...(preset as Record<string, unknown>), ttsEngine: 'neural-edge'}
+        if (entry.isPreset(nextPreset)) {
+          preset = nextPreset
+          db.prepare('INSERT OR REPLACE INTO presets VALUES(?,?)').run(presetKey, JSON.stringify(preset))
+        }
+        const livePatch = entry.gameId === 'warung-bakso'
+          ? {cooldown: (preset as {cooldown?: number}).cooldown ?? 0, ttsEngine: 'neural-edge'}
+          : {ttsEngine: 'neural-edge'}
+        if (entry.isLiveRules(livePatch)) game.configure(livePatch)
+        broadcast()
+      }
+    },
+    report
+  })
   function broadcast() {
     const snapshot = game.snapshot()
     const state = snapshot.state as {
@@ -450,6 +504,7 @@ export function buildServer({
       sessionId:game.snapshot().sessionId,
       displays:displays.read(performance.now()),
       tunnel:tunnel.status(),
+      ttsAudio:ttsRouter.getStatus(entry.gameId),
       ...(lastLiveStudioResult ? {liveStudio: lastLiveStudioResult} : {})
     }
   })
@@ -534,6 +589,10 @@ export function buildServer({
 
   function controlSession(action:'start'|'pause'|'resume'|'reset'):boolean {
     if (!game[action]()) return false
+    if(action==='start') {
+      const rotated = voiceProfiles.onNewSessionStart(entry.gameId, ttsRouter.getCachedVoices(), activeServerTtsEngine())
+      if (rotated) report?.(`[Audio] Profil suara sesi baru diacak otomatis (${entry.gameId})`)
+    }
     if(action==='reset') { cancelAutoKill(); autoKillSessionId=''; displays.clear(); serverTts.reset(); panjatTts.reset() }
     log?.session(game.snapshot().status)
     if (action==='reset' && mode==='tikfinity') { bridge.stop(); bridge.start() }
@@ -588,6 +647,6 @@ export function buildServer({
     log.session(game.snapshot().status)
     summary=setInterval(log.summary,15000).unref()
   })
-  app.addHook('onClose',async ()=>{ cancelAutoKill(); clearInterval(summary); clearInterval(timer); bridge.stop(); displays.clear(); serverTts.dispose(); panjatTts.dispose(); game.destroy(); db.close() })
+  app.addHook('onClose',async ()=>{ cancelAutoKill(); clearInterval(summary); clearInterval(timer); bridge.stop(); displays.clear(); previewClips.clear(); serverTts.dispose(); panjatTts.dispose(); game.destroy(); db.close() })
   return app
 }

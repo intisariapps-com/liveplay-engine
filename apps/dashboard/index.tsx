@@ -13,6 +13,8 @@ import {
   WarungBaksoWorkspace
 } from './games/registry.tsx'
 import type {PanjatSnapshot} from '../../packages/client/panjat-pinang.ts'
+import type {TtsAudioStatusDto, TtsEngineChoice} from './config.ts'
+import {TtsSetupModal, type AudioApiCall} from './tts-setup-modal.tsx'
 import './theme.css'
 
 let token = operatorToken(window)
@@ -104,6 +106,8 @@ function Dashboard() {
   const [recRemaining, setRecRemaining] = useState<number | null>(null)
   const [recPreparing, setRecPreparing] = useState(false)
   const [recInfo, setRecInfo] = useState<{text: string; downloadUrl?: string} | null>(null)
+  const [azureModalOpen, setAzureModalOpen] = useState(false)
+  const [liveTtsAudio, setLiveTtsAudio] = useState<TtsAudioStatusDto | undefined>(undefined)
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const recRef = useRef<RecordingHandle | null>(null)
   const recAllowed = useRef(false)
@@ -332,6 +336,61 @@ function Dashboard() {
     tell(note)
   }
 
+  const resolvedTtsAudio = liveTtsAudio ?? operator?.ttsAudio
+  useEffect(() => {
+    if (operator?.ttsAudio) setLiveTtsAudio(operator.ttsAudio)
+  }, [operator?.ttsAudio])
+
+  const callAudioApi: AudioApiCall = useCallback(async (path, body) => {
+    const exec = () => fetch('/api/' + path, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + token},
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(15000)
+    })
+    try {
+      let response = await exec()
+      if (response.status === 401 && await refreshToken()) {
+        response = await exec()
+      }
+      const data = await response.json().catch(() => ({})) as {
+        result?: string
+        message?: string
+        ttsAudio?: TtsAudioStatusDto
+        test?: {ok: boolean; voicesCount: number; sampleBytes: number; latencyMs: number; error?: string}
+        clips?: {id: string; url: string; role: string; label: string; text: string}[]
+      }
+      if (data.ttsAudio) setLiveTtsAudio(data.ttsAudio)
+      return {
+        ok: response.ok && data.result === 'accepted',
+        message: data.message,
+        ttsAudio: data.ttsAudio,
+        test: data.test,
+        clips: data.clips
+      }
+    } catch {
+      return {ok: false, message: 'Gagal menghubungi server lokal (timeout/jaringan).'}
+    }
+  }, [])
+
+  async function switchTtsEngine(nextEngine: TtsEngineChoice) {
+    if (!operator) return
+    const p = operator.preset
+    const note = workspaceKind === 'panjat-pinang'
+      ? await applyLive({tts: p.tts ?? true, ttsEngine: nextEngine})
+      : await applyLive({
+          cooldown: p.cooldown,
+          npc: Boolean(p.npc),
+          npcCount: p.npcCount ?? (p.npc ? 1 : 0),
+          maxBowls: p.maxBowls ?? 3,
+          autoCleanSec: p.autoCleanSec ?? 5,
+          tts: Boolean(p.tts),
+          ttsEngine: nextEngine,
+          queueS08: Boolean(p.queueS08)
+        })
+    tell(note)
+  }
+
   async function stopLiveStudioNow() {
     lock(true)
     try {
@@ -542,6 +601,10 @@ function Dashboard() {
                 rename={rename}
                 send={send}
                 applyLive={applyLive}
+                ttsAudio={resolvedTtsAudio}
+                onOpenAzureModal={() => setAzureModalOpen(true)}
+                onAudioApi={callAudioApi}
+                onChangeTtsEngine={switchTtsEngine}
               />
             ) : (
               <WarungBaksoWorkspace
@@ -566,6 +629,10 @@ function Dashboard() {
                 send={send}
                 post={post}
                 applyLive={applyLive}
+                ttsAudio={resolvedTtsAudio}
+                onOpenAzureModal={() => setAzureModalOpen(true)}
+                onAudioApi={callAudioApi}
+                onChangeTtsEngine={switchTtsEngine}
               />
             )}
 
@@ -653,6 +720,12 @@ function Dashboard() {
         )}
       </aside>
     </main>
+    <TtsSetupModal
+      open={azureModalOpen}
+      ttsAudio={resolvedTtsAudio}
+      onClose={() => setAzureModalOpen(false)}
+      onApi={callAudioApi}
+    />
   </div>
 }
 

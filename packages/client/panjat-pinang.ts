@@ -97,7 +97,7 @@ export type PanjatState = {
   coinStats: {totalCoins: number; verifiedCoins: number; giftCount: number; giftEvents: number; topGift?: {name: string; coins: number}}
   audio?: {
     tts: boolean
-    ttsEngine: 'neural-edge' | 'browser'
+    ttsEngine: 'neural-edge' | 'azure-tts' | 'browser'
     sfxVolume: number
     ambienceMode: 'auto' | 'calm' | 'storm' | 'off'
     ambienceVolume: number

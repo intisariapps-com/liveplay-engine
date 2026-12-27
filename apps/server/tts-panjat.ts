@@ -44,6 +44,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
   let lastCrowdAt = -Infinity
   let lastIdleAt = -Infinity
   let variant = 0
+  let activeEngine: 'neural-edge' | 'azure-tts' = 'neural-edge'
 
   function setCache(cacheKey: string, audio: Buffer) {
     if (textCache.has(cacheKey)) textCache.delete(cacheKey)
@@ -76,11 +77,12 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
     lastIdleAt = nowMs
   }
 
-  async function emit(rawText: string, role: TtsRole) {
+  async function emit(rawText: string, role: TtsRole, cacheable = false) {
     if (disposed) return
     const text = normalizePanjatSpeech(rawText).trim()
     if (!text) return
-    const cacheKey = `pp:${role}:${text}`
+    const salt = provider.cacheSalt?.('panjat-pinang', role, activeEngine) ?? activeEngine
+    const cacheKey = `pp:${salt}:${role}:${text}`
     const cached = textCache.get(cacheKey)
     if (cached) {
       setCache(cacheKey, cached)
@@ -94,7 +96,11 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
     const timer = setTimeout(() => ac.abort(), timeoutMs)
     if (typeof timer === 'object' && 'unref' in timer) timer.unref()
     try {
-      const audio = await provider.synthesize(text, role, ac.signal)
+      const audio = await provider.synthesize(text, role, ac.signal, {
+        engine: activeEngine,
+        gameId: 'panjat-pinang',
+        cacheable
+      })
       if (!disposed && Buffer.isBuffer(audio) && audio.length > 0) {
         setCache(cacheKey, audio)
         options.onClip(storeClip(audio, role, text))
@@ -116,9 +122,11 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
     }
     const st = snapshot.state
     const audio = st?.audio
-    if (snapshot.status !== 'running' || !st || !audio?.tts || (audio.ttsEngine ?? 'neural-edge') !== 'neural-edge') {
+    const engine = audio?.ttsEngine ?? 'neural-edge'
+    if (snapshot.status !== 'running' || !st || !audio?.tts || engine === 'browser') {
       return
     }
+    activeEngine = engine
 
     const jobs: Promise<void>[] = []
 

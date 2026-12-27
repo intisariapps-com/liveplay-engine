@@ -20,7 +20,7 @@ export type LiveSessionConfig = {
 }
 
 export type PanjatGiftMode = 'v2-hype' | 'v1-legacy'
-export type PanjatTtsEngine = 'neural-edge' | 'browser'
+export type PanjatTtsEngine = 'neural-edge' | 'azure-tts' | 'browser'
 export type PanjatAmbienceMode = 'auto' | 'calm' | 'storm' | 'off'
 
 export type PanjatPreset = {
@@ -103,7 +103,7 @@ const liveKeys = new Set([
 
 const validAudioFields = (o: PanjatLiveRules) =>
   (o.tts === undefined || typeof o.tts === 'boolean') &&
-  (o.ttsEngine === undefined || o.ttsEngine === 'neural-edge' || o.ttsEngine === 'browser') &&
+  (o.ttsEngine === undefined || o.ttsEngine === 'neural-edge' || o.ttsEngine === 'azure-tts' || o.ttsEngine === 'browser') &&
   (o.sfxVolume === undefined || (Number.isInteger(o.sfxVolume) && o.sfxVolume >= 0 && o.sfxVolume <= 100)) &&
   (o.ambienceMode === undefined || VALID_AMBIENCE.has(o.ambienceMode)) &&
   (o.ambienceVolume === undefined || (Number.isInteger(o.ambienceVolume) && o.ambienceVolume >= 0 && o.ambienceVolume <= 100))

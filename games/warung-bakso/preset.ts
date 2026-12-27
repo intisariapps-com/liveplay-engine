@@ -1,4 +1,4 @@
-export type TtsEngine = 'browser' | 'neural-edge'
+export type TtsEngine = 'browser' | 'neural-edge' | 'azure-tts'
 export type GiftMode = 'v4-hype' | 'v3-legacy'
 export type Preset={
   limit:number,cooldown:number,blocked:string,giftId:string,quality:string,
@@ -9,6 +9,8 @@ export type LiveRules={cooldown:number,npc?:boolean,npcCount?:number,maxBowls?:n
 export const defaults:Preset={limit:30,cooldown:0,blocked:'',giftId:'',quality:'medium',npc:false,npcCount:0,maxBowls:3,autoCleanSec:5,tts:false,ttsEngine:'neural-edge',queueS08:false,sessionDurationSec:0,autoKillLiveStudio:false,autoCam:true,giftPoints:true,giftMode:'v4-hype'}
 const presetKeys=new Set(['limit','cooldown','blocked','giftId','quality','npc','npcCount','maxBowls','autoCleanSec','tts','ttsEngine','queueS08','sessionDurationSec','autoKillLiveStudio','autoCam','giftPoints','giftMode'])
 const liveKeys=new Set(['cooldown','npc','npcCount','maxBowls','autoCleanSec','tts','ttsEngine','queueS08','sessionDurationSec','autoKillLiveStudio','autoCam','giftPoints','giftMode'])
+
+const isValidTtsEngine = (v: unknown): boolean => v===undefined || v==='browser' || v==='neural-edge' || v==='azure-tts'
 
 export function isPreset(input:unknown):input is Preset {
   const p=input as Preset
@@ -25,7 +27,7 @@ export function isPreset(input:unknown):input is Preset {
     (p.maxBowls===undefined || (Number.isInteger(p.maxBowls) && p.maxBowls>=0 && p.maxBowls<=15)) &&
     (p.autoCleanSec===undefined || (Number.isInteger(p.autoCleanSec) && p.autoCleanSec>=0 && p.autoCleanSec<=60)) &&
     (p.tts===undefined || typeof p.tts==='boolean') &&
-    (p.ttsEngine===undefined || p.ttsEngine==='browser' || p.ttsEngine==='neural-edge') &&
+    isValidTtsEngine(p.ttsEngine) &&
     (p.queueS08===undefined || typeof p.queueS08==='boolean') &&
     (p.sessionDurationSec===undefined || (Number.isInteger(p.sessionDurationSec) && p.sessionDurationSec>=0 && p.sessionDurationSec<=43200)) &&
     (p.autoKillLiveStudio===undefined || typeof p.autoKillLiveStudio==='boolean') &&
@@ -45,7 +47,7 @@ export function isLiveRules(input:unknown):input is LiveRules {
     (r.maxBowls===undefined || (Number.isInteger(r.maxBowls) && r.maxBowls>=0 && r.maxBowls<=15)) &&
     (r.autoCleanSec===undefined || (Number.isInteger(r.autoCleanSec) && r.autoCleanSec>=0 && r.autoCleanSec<=60)) &&
     (r.tts===undefined || typeof r.tts==='boolean') &&
-    (r.ttsEngine===undefined || r.ttsEngine==='browser' || r.ttsEngine==='neural-edge') &&
+    isValidTtsEngine(r.ttsEngine) &&
     (r.queueS08===undefined || typeof r.queueS08==='boolean') &&
     (r.sessionDurationSec===undefined || (Number.isInteger(r.sessionDurationSec) && r.sessionDurationSec>=0 && r.sessionDurationSec<=43200)) &&
     (r.autoKillLiveStudio===undefined || typeof r.autoKillLiveStudio==='boolean') &&
