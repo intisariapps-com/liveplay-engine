@@ -134,12 +134,14 @@ export function createPanjatClosingOverlay(stage: HTMLElement) {
 
     const live = snapshot.state?.liveSession
     const totalWins = snapshot.state?.totalWins ?? 0
+    const wave = snapshot.state?.hype?.wave ?? 0
     const giftCount = snapshot.state?.coinStats?.giftCount ?? 0
     const top3 = (snapshot.state?.hallOfFame ?? []).slice(0, 3)
     const key = JSON.stringify({
       status: snapshot.status,
       live,
       totalWins,
+      wave,
       giftCount,
       top3: top3.map(h => `${h.username}:${h.wins}`)
     })
@@ -181,7 +183,8 @@ export function createPanjatClosingOverlay(stage: HTMLElement) {
 
     plaque.hidden = !isClosed
     if (isClosed) {
-      stats.textContent = `Juara Puncak: ${totalWins}× · Total Gift: ${giftCount} item`
+      const waveTag = wave > 0 ? ` · Wave ${wave}` : ''
+      stats.textContent = `Juara Puncak: ${totalWins}×${waveTag} · Total Gift: ${giftCount} item`
       if (top3.length) {
         topList.replaceChildren(
           ...top3.map((h, i) => {

@@ -27,7 +27,34 @@ body{margin:0;background:#0d2922;height:100dvh;display:grid;place-items:center;f
 .pp-banner.cliff{background:linear-gradient(135deg,#dc2626,#991b1b);color:#fff;animation:ppPulse .65s ease-in-out infinite}
 .pp-banner.fail{background:linear-gradient(135deg,#7c2d12,#451a03);color:#fef08a;border-color:#fb923c}
 .pp-banner.win{background:linear-gradient(135deg,#a16207,#15803d);color:#fffbe8;border-color:#fef08a;animation:ppPulse .9s ease-in-out infinite}
+.pp-banner.hype{background:linear-gradient(135deg,#6d28d9,#0f766e);color:#fffbe8;border-color:#f0abfc;animation:ppPulse .8s ease-in-out infinite}
+.pp-banner.coup{background:linear-gradient(135deg,#a16207,#dc2626);color:#fef08a;border-color:#fef08a;animation:ppPulse .7s ease-in-out infinite}
 .pp-banner.info,.pp-banner.warn{background:rgba(15,23,42,.9);color:#fde047}
+/* === HUD V2 Akumulasi Energi 2-Baris Ramping (Zona Aman 13.2%-21.4%) === */
+@keyframes ppHypeSnipe{0%,100%{border-color:#facc15;box-shadow:0 0 1.2cqw rgba(250,204,21,.75)}50%{border-color:#fb7185;box-shadow:0 0 2.4cqw rgba(244,63,94,.95)}}
+.pp-hype-hud{box-sizing:border-box;position:absolute;top:13.2%;left:50%;transform:translateX(-50%);width:96%;display:flex;flex-direction:column;gap:.5cqw;z-index:4;pointer-events:none;transition:opacity .25s ease}
+.pp-hype-hud.is-paused{opacity:.72}
+.pp-hype-tank{box-sizing:border-box;display:flex;flex-direction:column;gap:.45cqw;padding:.8cqw 1.3cqw;border-radius:1.7cqw;background:rgba(12,36,32,.92);border:.28cqw solid rgba(250,204,21,.84);box-shadow:0 .4cqw rgba(0,0,0,.32)}
+.pp-hype-tank.is-sniping{animation:ppHypeSnipe .65s ease-in-out infinite}
+.pp-hype-tank.is-finale{border-color:#f0abfc;box-shadow:0 0 2.2cqw rgba(217,70,239,.92);background:linear-gradient(135deg,rgba(88,28,135,.94),rgba(15,23,42,.94))}
+.pp-hype-head{display:flex;align-items:center;justify-content:space-between;gap:.9cqw;min-width:0}
+.pp-hype-left{display:flex;align-items:center;gap:.75cqw;min-width:0;overflow:hidden}
+.pp-hype-wave{flex:none;padding:.2cqw 1cqw;border-radius:999px;background:rgba(250,204,21,.22);border:.2cqw solid #facc15;color:#fef08a;font-size:1.95cqw;font-weight:950;letter-spacing:.04cqw}
+.pp-hype-target{font-size:2.3cqw;font-weight:900;color:#fffbe8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-hype-right{display:flex;align-items:center;gap:.6cqw;flex:none}
+.pp-hype-overflow{padding:.18cqw .9cqw;border-radius:.8cqw;background:rgba(14,165,233,.28);border:.2cqw solid #38bdf8;color:#bae6fd;font-size:1.9cqw;font-weight:900;white-space:nowrap}
+.pp-hype-energy{font-size:2.25cqw;font-weight:950;color:#fde047;white-space:nowrap}
+.pp-hype-track{height:1.9cqw;border-radius:999px;background:rgba(255,255,255,.14);border:.18cqw solid rgba(255,255,255,.18);overflow:hidden}
+.pp-hype-fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#10b981,#facc15,#f43f5e);transition:width .3s ease}
+.pp-hype-milestones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.4cqw;text-align:center}
+.pp-hype-ms{padding:.2cqw .25cqw;border-radius:.75cqw;background:rgba(255,255,255,.08);border:.16cqw solid rgba(255,255,255,.16);color:#cbd5e1;font-size:1.78cqw;font-weight:850;white-space:nowrap}
+.pp-hype-ms.is-next{background:rgba(250,204,21,.22);border-color:#facc15;color:#fef08a}
+.pp-hype-ms.is-done{background:rgba(16,185,129,.28);border-color:#4ade80;color:#bbf7d0}
+.pp-hype-strip{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:.7cqw;padding:.48cqw 1.3cqw;border-radius:1.1cqw;background:rgba(12,36,32,.88);border:.22cqw solid rgba(255,232,153,.45);color:#fffbe8;font-size:2cqw;font-weight:850;white-space:nowrap}
+.pphs-like{color:#fecdd3}
+.pphs-queue{color:#a7f3d0}
+.pphs-gift{color:#fde047}
+.pphs-golden{padding:.12cqw .85cqw;border-radius:999px;background:#c026d3;color:#fff;font-weight:950}
 .pp-meter{position:absolute;right:2.4%;top:31%;height:34%;display:flex;flex-direction:column;align-items:center;gap:.8cqw;z-index:4;pointer-events:none}
 .pp-meter-val{padding:.35cqw 1cqw;border-radius:1cqw;background:rgba(12,36,32,.9);border:.22cqw solid #facc15;color:#fde047;font-size:2.3cqw;font-weight:900}
 .pp-meter-track{position:relative;flex:1;width:1.8cqw;border-radius:100px;background:rgba(12,36,32,.8);border:.22cqw solid rgba(250,204,21,.75)}

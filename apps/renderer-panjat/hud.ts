@@ -1,4 +1,5 @@
 import type {PanjatGiftMenuItem, PanjatSnapshot} from '../../packages/client/panjat-pinang.ts'
+import {createPanjatHypeHud} from './hype-hud.ts'
 
 function formatClock(sec: number): string {
   const s = Math.max(0, Math.floor(sec))
@@ -7,13 +8,19 @@ function formatClock(sec: number): string {
   return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`
 }
 
-export function pickPanjatCallHint(timeSec: number, cliffhanger: boolean): string {
+export function pickPanjatCallHint(timeSec: number, cliffhanger: boolean, isV2 = false): string {
   if (cliffhanger) return '⚠️ SELAMATKAN! Ketik <b>NAIK</b> (3×) atau kirim Helper!'
-  const hints = [
-    'Ketik <b>NAIK</b> bantu dorong · <b>LICIN</b> bikin licin!',
-    'Kirim <b>🌹 Rose</b> (1 koin) untuk antre manjat!',
-    'Kirim <b>🧴 Parfum</b> (20 koin) salip VIP #1!'
-  ]
+  const hints = isV2
+    ? [
+        'Tap <b>❤️ Like</b> (+25⚡) · <b>➕ Follow</b> (+40⚡) isi Tangki!',
+        'Ketik <b>NAIK</b> (+6⚡) bantu dorong · <b>LICIN</b> (+4⚡)!',
+        'Kirim <b>🎁 Gift apa saja</b> (1k=+15⚡) · 🌹 Antre · 🧴 VIP!'
+      ]
+    : [
+        'Ketik <b>NAIK</b> bantu dorong · <b>LICIN</b> bikin licin!',
+        'Kirim <b>🌹 Rose</b> (1 koin) untuk antre manjat!',
+        'Kirim <b>🧴 Parfum</b> (20 koin) salip VIP #1!'
+      ]
   return hints[Math.floor(Math.max(0, timeSec) / 6) % hints.length]
 }
 
@@ -69,6 +76,7 @@ export function createPanjatHud(stage: HTMLElement) {
   queueCard.append(queueTitle, queueList, hofLine)
 
   stage.append(phaseBar, giftBoard, oilBar, banner, meter, callEl, queueCard)
+  const hypeHud = createPanjatHypeHud(stage)
 
   let menuSource = ''
   let lastActiveKey = ''
@@ -134,7 +142,12 @@ export function createPanjatHud(stage: HTMLElement) {
     const multTag = st.phase.scoreMultiplier > 1 ? ` · ${st.phase.scoreMultiplier}×` : ''
     phaseBar.textContent = `${st.phase.label}${multTag} · ⏱ ${formatClock(rem)}`
 
-    syncMenu(st.giftMenu, live ? (st.activeGift?.key ?? '') : '', !live)
+    const isV2 = st.giftMode === 'v2-hype' && Boolean(st.hype)
+    hypeHud.update(snapshot, online)
+    giftBoard.hidden = isV2
+    if (!isV2) {
+      syncMenu(st.giftMenu, live ? (st.activeGift?.key ?? '') : '', !live)
+    }
 
     // Meteran Kadar Oli 0-100%
     const oilZone = st.oilLevel > 70 ? 'high' : st.oilLevel > 30 ? 'mid' : 'low'
@@ -169,10 +182,17 @@ export function createPanjatHud(stage: HTMLElement) {
       banner.hidden = false
       banner.className = 'pp-banner cliff'
       banner.textContent = `⚠️ PEGANGAN 1 TANGAN! ${st.cliffhanger.remainingSec.toFixed(1)}d · Ketik NAIK (${st.cliffhanger.rescuesNeeded}×)!`
+    } else if (st.hype?.crownCoup) {
+      banner.hidden = false
+      banner.className = 'pp-banner coup'
+      banner.textContent = `👑 TAKHTA BARU: @${st.hype.crownCoup.username}! Menggeser @${st.hype.crownCoup.prevLeader}!`
     } else if (st.activeGift) {
       banner.hidden = false
-      banner.className = `pp-banner ${st.activeGift.side}`
-      banner.textContent = `${st.activeGift.side === 'helper' ? '💚' : '🔥'} @${st.activeGift.username} kirim ${st.activeGift.count}× ${st.activeGift.giftName}!`
+      const isHypeBurst = st.activeGift.eventId.startsWith('pp-hype-')
+      banner.className = isHypeBurst ? 'pp-banner hype' : `pp-banner ${st.activeGift.side}`
+      banner.textContent = isHypeBurst
+        ? `⚡ PENENTU LEDAKAN: @${st.activeGift.username} · ${st.activeGift.giftName}!`
+        : `${st.activeGift.side === 'helper' ? '💚' : '🔥'} @${st.activeGift.username} kirim ${st.activeGift.count}× ${st.activeGift.giftName}!`
     } else {
       banner.hidden = true
     }
@@ -180,7 +200,7 @@ export function createPanjatHud(stage: HTMLElement) {
     // CTA Rotasi
     const nextCall = !live
       ? (!online ? 'Menyambung ulang…' : 'Siap dimulai')
-      : pickPanjatCallHint(timeSec, st.cliffhanger.active)
+      : pickPanjatCallHint(timeSec, st.cliffhanger.active, isV2)
     if (nextCall !== lastCall) {
       lastCall = nextCall
       callEl.className = live ? (st.cliffhanger.active ? 'pp-call danger' : 'pp-call') : 'pp-call warn'
@@ -208,6 +228,7 @@ export function createPanjatHud(stage: HTMLElement) {
   }
 
   function dispose() {
+    hypeHud.dispose()
     phaseBar.remove()
     giftBoard.remove()
     oilBar.remove()

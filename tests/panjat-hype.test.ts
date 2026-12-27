@@ -130,3 +130,105 @@ test('Panjat V2 Bagian 2: integrasi play.ts (Like/Follow/NAIK/LICIN, Rose/VIP + 
   assert.equal(s.configure({giftMode: 'v1-legacy'}), true)
   assert.equal(s.snapshot().state?.giftMode, 'v1-legacy')
 })
+
+test('Panjat V2 Bagian 3: HUD 9:16 2-Baris V2 menggantikan papan 14-chip, toggle v1-legacy, Wave di plakat & dispose 0 leak', async () => {
+  const {createSession} = await import('../packages/core/index.ts')
+  const {panjatPinang} = await import('../games/panjat-pinang/play.ts')
+  const {panjatDefaults} = await import('../games/panjat-pinang/preset.ts')
+  const {createPanjatHud} = await import('../apps/renderer-panjat/hud.ts')
+  const {createPanjatClosingOverlay} = await import('../apps/renderer-panjat/closing.ts')
+  const {simulatorPanjatGift} = await import('../games/panjat-pinang/gifts.ts')
+
+  class FakeEl {
+    tagName: string
+    className = ''
+    textContent = ''
+    innerHTML = ''
+    hidden = false
+    style: Record<string, unknown> = {
+      setProperty(this: Record<string, unknown>, k: string, v: string) { this[k] = v }
+    }
+    children: FakeEl[] = []
+    parent: FakeEl | null = null
+    classList = {
+      toggle: (cls: string, force?: boolean) => {
+        const set = new Set(this.className.split(/\s+/).filter(Boolean))
+        if (force === undefined ? !set.has(cls) : force) set.add(cls)
+        else set.delete(cls)
+        this.className = [...set].join(' ')
+      }
+    }
+    constructor(tag: string) { this.tagName = tag.toUpperCase() }
+    append(...nodes: FakeEl[]) {
+      for (const n of nodes) { n.parent = this; this.children.push(n) }
+    }
+    replaceChildren(...nodes: FakeEl[]) {
+      this.children = []
+      this.append(...nodes)
+    }
+    remove() {
+      if (!this.parent) return
+      const i = this.parent.children.indexOf(this)
+      if (i >= 0) this.parent.children.splice(i, 1)
+      this.parent = null
+    }
+    find(cls: string): FakeEl | undefined {
+      if (this.className.split(/\s+/).includes(cls)) return this
+      for (const c of this.children) {
+        const hit = c.find(cls)
+        if (hit) return hit
+      }
+      return undefined
+    }
+  }
+
+  const prevDoc = (globalThis as {document?: unknown}).document
+  ;(globalThis as {document?: unknown}).document = {createElement: (tag: string) => new FakeEl(tag)}
+  try {
+    const stage = new FakeEl('div')
+    const hud = createPanjatHud(stage as unknown as HTMLElement)
+    const closing = createPanjatClosingOverlay(stage as unknown as HTMLElement)
+    const s = createSession({gameId: 'panjat-pinang', create: () => panjatPinang({...panjatDefaults, sessionDurationSec: 60})})
+    s.start()
+    const sid = s.snapshot().sessionId
+
+    s.dispatch({id: 'f1', source: 'simulator', timestamp: 1, user: {id: 'u1', username: 'Dimas'}, type: 'FOLLOW', data: {}}, sid)
+    s.dispatch({id: 'l1', source: 'simulator', timestamp: 2, user: {id: 'u2', username: 'Sari'}, type: 'LIKE', data: {count: 50}}, sid)
+    for (let i = 0; i < 4; i++) {
+      s.dispatch({id: `n${i}`, source: 'simulator', timestamp: 3 + i, user: {id: 'u1', username: 'Dimas'}, type: 'COMMENT', data: {message: 'NAIK'}}, sid)
+    }
+
+    // Mode V2: .pp-hype-hud aktif, .pp-gifts tersembunyi, Zona Sniping aktif
+    hud.update(s.snapshot() as never, true, 1)
+    const hypeRoot = stage.find('pp-hype-hud')!
+    const giftBoard = stage.find('pp-gifts')!
+    const tank = stage.find('pp-hype-tank')!
+    assert.equal(hypeRoot.hidden, false)
+    assert.equal(giftBoard.hidden, true)
+    assert.ok(tank.className.includes('is-sniping'))
+
+    // Rose memicu Lv.1 -> banner menampilkan PENENTU LEDAKAN
+    const rose = simulatorPanjatGift('rose')
+    s.dispatch({id: 'r1', source: 'simulator', timestamp: 10, user: {id: 'u2', username: 'Sari'}, type: 'GIFT', data: {...rose, count: 1, streakId: 'r1', final: true}}, sid)
+    hud.update(s.snapshot() as never, true, 2)
+    assert.match(stage.find('pp-banner')!.textContent, /PENENTU LEDAKAN: @Sari/)
+
+    // Toggle live ke v1-legacy -> .pp-hype-hud sembunyi, .pp-gifts kembali muncul
+    s.configure({giftMode: 'v1-legacy'})
+    hud.update(s.snapshot() as never, true, 3)
+    assert.equal(hypeRoot.hidden, true)
+    assert.equal(giftBoard.hidden, false)
+
+    // Plakat tutup menyertakan Wave
+    s.configure({giftMode: 'v2-hype', sessionDurationSec: 5})
+    for (let i = 0; i < 5; i++) s.tick(1000)
+    closing.update(s.snapshot() as never)
+    assert.match(stage.find('pp-closed-stats')!.textContent, /Wave 1/)
+
+    hud.dispose()
+    closing.dispose()
+    assert.equal(stage.children.length, 0)
+  } finally {
+    ;(globalThis as {document?: unknown}).document = prevDoc
+  }
+})
