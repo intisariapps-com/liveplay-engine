@@ -116,6 +116,35 @@ test('v1.1.0 Fase A spring.ts menjaga volume Squash & Stretch dan meredam oversh
   assert.equal(typeof secondaryWave(1, 5, 0.2), 'number')
 })
 
+test('v1.1.0 Fase B comedy-props.ts mengaktifkan Balok Es, Cabai, Donat, Petir, Topi & Bebek Karet terpental lalu dispose bersih', async () => {
+  const {createPanjatComedyProps} = await import('../apps/renderer-panjat/comedy-props.ts')
+  const scene = new T.Scene()
+  const climber = createClimberActor(scene)
+  const comedy = createPanjatComedyProps(scene, climber.root)
+
+  comedy.triggerGift('eskrim')
+  comedy.step(0.5, 0.1)
+  assert.equal(comedy.currentTint(), 'frozen')
+  assert.equal(climber.root.getObjectByName('comedy-ice-block')?.visible, true)
+
+  comedy.triggerGift('cabai')
+  comedy.step(1.0, 0.1)
+  assert.equal(comedy.currentTint(), 'spicy')
+  assert.equal(climber.root.getObjectByName('comedy-spicy-steam')?.visible, true)
+
+  comedy.triggerGift('donat')
+  comedy.step(1.5, 0.1)
+  assert.equal(climber.root.getObjectByName('comedy-giant-donut')?.visible, true)
+
+  comedy.triggerMudSplash()
+  comedy.step(2.0, 0.65)
+  assert.ok(comedy.duck.position.y > 1.2, 'bebek karet kolam lumpur wajib terpental ke udara saat FAIL_SPLASH')
+
+  comedy.dispose()
+  climber.dispose()
+  assert.equal(scene.children.length, 0)
+})
+
 test('v0.5.0-beta camera: mengikuti ketinggian 0-15m & auto-cut (WIN_SUMMIT, FAIL_SPLASH, kacamata, corgi, galaxy)', () => {
   const cam = new T.PerspectiveCamera(PANJAT_CAM_FOV, 9 / 16, 0.1, 120)
   const rig = createPanjatCameraRig(cam)
