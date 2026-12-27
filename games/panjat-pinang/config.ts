@@ -62,9 +62,9 @@ export const PANJAT_PINANG_V3_CONFIG = {
       up: 'NAIK',
       down: 'LICIN',
       energy: 4,
-      upHeightM: 0.22,
-      downOilPct: 3,
-      downHeightM: 0.2
+      upHeightM: 0.65,
+      downOilPct: 5,
+      downHeightM: 0.45
     }
   },
   signatureBypass: [

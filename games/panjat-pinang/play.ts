@@ -2,6 +2,7 @@ import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 import type {PanjatClimber, PanjatRunState, PanjatState} from '../../packages/client/panjat-pinang.ts'
 import {PANJAT_PINANG_V3_CONFIG} from './config.ts'
 import {isPanjatSignatureBypass, panjatGiftMenu, resolvePanjatGift, type PanjatGiftEntry} from './gifts.ts'
+import {parsePanjatChatCommand} from './phrases.ts'
 import {buildSessionConfig, isPanjatLiveRules, panjatDefaults, type PanjatPreset} from './preset.ts'
 import {resolvePacingPhase} from './pacing.ts'
 import {createClimberQueue, createGiftBuffer} from './queue.ts'
@@ -111,7 +112,23 @@ export function panjatPinang(
   let topGift: {name: string; coins: number} | undefined
   let activeGift: PanjatState['activeGift']
   let activeGiftMs = 0
+  let lastChatCue: PanjatState['lastChatCue']
+  let lastChatCueMs = 0
+  let chatCueSeq = 0
   let lastOutcome: PanjatState['lastOutcome']
+
+  function isDemoClimber(c: PanjatClimber | null): boolean {
+    return Boolean(c && c.id.startsWith('demo-'))
+  }
+
+  function canTakePoleNow(): boolean {
+    return runState === 'CLIMBING' && (!climber || isDemoClimber(climber))
+  }
+
+  function emitChatCue(kind: 'pinang' | 'naik' | 'licin', username: string, detail: string) {
+    lastChatCue = {id: `pp-chat-${++chatCueSeq}`, kind, username, detail}
+    lastChatCueMs = 2200
+  }
 
   function currentPacing() {
     return resolvePacingPhase(sessionCfg, Math.floor(elapsedMs / 1000))
@@ -324,7 +341,7 @@ export function panjatPinang(
           climber.chalkBonusPct = Math.min(50, climber.chalkBonusPct + fCfg.staminaBonusPct)
         } else {
           queue.enqueue({id: e.user.id, username: e.user.username}, {source: 'fast-track', staminaBonusPct: fCfg.staminaBonusPct})
-          if (!climber && runState === 'CLIMBING') assignNextClimber(true)
+          if (canTakePoleNow()) assignNextClimber(true)
         }
         applyHypeBursts(hype.addFollow(e.user.username, runState === 'CLIMBING'))
         return 'accepted'
@@ -337,52 +354,64 @@ export function panjatPinang(
           shieldMs = Math.max(shieldMs, sCfg.shieldSec * 1000)
         } else {
           queue.enqueue({id: e.user.id, username: e.user.username}, {source: 'fast-track', shieldSec: sCfg.shieldSec})
-          if (!climber && runState === 'CLIMBING') assignNextClimber(true)
+          if (canTakePoleNow()) assignNextClimber(true)
         }
         applyHypeBursts(hype.addShare(e.user.username, runState === 'CLIMBING'))
         return 'accepted'
       }
       if (e.type === 'COMMENT') {
-        const msg = e.data.message.trim().toLowerCase()
+        const cmd = parsePanjatChatCommand(e.data.message)
         const isV3 = activePreset.giftMode !== 'v1-legacy'
-        // V3: Kata kunci PINANG mendaftar Antrian Reguler (+6⚡, +1🏆)
-        if (isV3 && (msg === 'pinang' || /\bpinang\b/.test(msg))) {
-          addSultanScore(e.user.id, e.user.username, C.freeInteractions.chatRegisterKeyword.score)
+        // v3.1.1: PINANG bekerja di V3 & V1, dan penonton nyata langsung menggantikan bot demo di tiang!
+        if (cmd === 'pinang') {
+          if (isV3) addSultanScore(e.user.id, e.user.username, C.freeInteractions.chatRegisterKeyword.score)
+          let tookPole = false
           if (!climber || climber.id !== e.user.id) {
             queue.enqueue({id: e.user.id, username: e.user.username}, {source: 'pinang'})
-            if (!climber && runState === 'CLIMBING') assignNextClimber(true)
+            if (canTakePoleNow()) {
+              assignNextClimber(true)
+              tookPole = climber?.id === e.user.id
+            }
           }
-          applyHypeBursts(hype.addPinang(e.user.username, runState === 'CLIMBING'))
+          emitChatCue('pinang', e.user.username, tookPole ? 'langsung naik tiang!' : 'masuk antrean manjat!')
+          if (isV3) applyHypeBursts(hype.addPinang(e.user.username, runState === 'CLIMBING'))
           return 'accepted'
         }
-        if (msg === 'naik' || /\bnaik\b/.test(msg)) {
+        if (cmd === 'naik') {
           if (!isV3) {
             queue.registerFreeFallback({id: e.user.id, username: e.user.username})
-            if (!climber && runState === 'CLIMBING') assignNextClimber(true)
+            if (canTakePoleNow()) assignNextClimber(true)
+          } else if (!climber && runState === 'CLIMBING') {
+            // Jika tiang benar-benar kosong (autoDemo=false), pengetik NAIK langsung naik agar tidak sia-sia
+            queue.enqueue({id: e.user.id, username: e.user.username}, {source: 'pinang'})
+            assignNextClimber(true)
           }
+          const boost = boostMs > 0 ? 1.5 : 1
+          const stepM = isV3 ? C.freeInteractions.chatDuelKeywords.upHeightM : 0.55
           if (runState === 'CLIMBING' && climber) {
             if (cliffhangerActive) {
               cliffhangerNaikCount += 1
               if (cliffhangerNaikCount >= CLIFFHANGER_NAIK_NEEDED) rescueCliffhanger()
             } else {
-              const boost = boostMs > 0 ? 1.5 : 1
-              const stepM = isV3 ? C.freeInteractions.chatDuelKeywords.upHeightM : 0.25
               heightM = clampHeight(heightM + stepM * boost)
               if (heightM >= MAX_HEIGHT_M) enterWinSummit()
             }
           }
+          emitChatCue('naik', e.user.username, `dorong NAIK +${(stepM * boost).toFixed(2)}m!`)
           if (isV3) {
             applyHypeBursts(hype.addNaik(e.user.username, runState === 'CLIMBING'))
           }
           return 'accepted'
         }
-        if (msg === 'licin' || /\blicin\b/.test(msg)) {
+        if (cmd === 'licin') {
+          const oilAdd = isV3 ? C.freeInteractions.chatDuelKeywords.downOilPct : 5
           if (runState === 'CLIMBING' && climber && shieldMs <= 0) {
             lastTrollBy = e.user.username
-            oilLevel = clampOil(oilLevel + (isV3 ? C.freeInteractions.chatDuelKeywords.downOilPct : 3))
-            heightM = clampHeight(heightM - (isV3 ? C.freeInteractions.chatDuelKeywords.downHeightM : 0.22))
+            oilLevel = clampOil(oilLevel + oilAdd)
+            heightM = clampHeight(heightM - (isV3 ? C.freeInteractions.chatDuelKeywords.downHeightM : 0.4))
             if (heightM <= 0) enterFailSplash(e.user.username)
           }
+          emitChatCue('licin', e.user.username, `siram oli LICIN (+${oilAdd}%)!`)
           if (isV3) {
             applyHypeBursts(hype.addLicin(e.user.username, runState === 'CLIMBING'))
           }
@@ -414,7 +443,7 @@ export function panjatPinang(
               else giftBuffer.push(item)
             } else {
               queue.enqueue({id: e.user.id, username: e.user.username}, {vip: isVip})
-              if (!climber && runState === 'CLIMBING') assignNextClimber(true)
+              if (canTakePoleNow()) assignNextClimber(true)
             }
             return 'accepted'
           }
@@ -440,7 +469,7 @@ export function panjatPinang(
               ? {source: 'vip', coins: eventCoins, shieldSec: C.queue.vipShieldSec}
               : {source: 'gift', coins: eventCoins}
           )
-          if (!climber && runState === 'CLIMBING') assignNextClimber(true)
+          if (canTakePoleNow()) assignNextClimber(true)
         }
 
         const bursts = hype.addGift(e.user.username, eventCoins, runState === 'CLIMBING')
@@ -514,6 +543,13 @@ export function panjatPinang(
         activeGiftMs = Math.max(0, activeGiftMs - ms)
         if (activeGiftMs === 0) {
           activeGift = undefined
+          changed = true
+        }
+      }
+      if (lastChatCueMs > 0) {
+        lastChatCueMs = Math.max(0, lastChatCueMs - ms)
+        if (lastChatCueMs === 0) {
+          lastChatCue = undefined
           changed = true
         }
       }
@@ -638,6 +674,7 @@ export function panjatPinang(
           totalSec: pacing.totalSec
         },
         ...(activeGift ? {activeGift} : {}),
+        ...(lastChatCue ? {lastChatCue} : {}),
         ...(lastOutcome ? {lastOutcome} : {}),
         hallOfFame: [...hofMap.values()].sort((a, b) => b.wins - a.wins).slice(0, 10),
         sultanBoard: [...sultanMap.values()].sort((a, b) => b.score - a.score).slice(0, 3),

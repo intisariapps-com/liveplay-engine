@@ -193,6 +193,12 @@ export function createPanjatHud(stage: HTMLElement) {
       banner.textContent = isHypeBurst
         ? `⚡ PENENTU LEDAKAN: @${st.activeGift.username} · ${st.activeGift.giftName}!`
         : `${st.activeGift.side === 'helper' ? '💚' : '🔥'} @${st.activeGift.username} kirim ${st.activeGift.count}× ${st.activeGift.giftName}!`
+    } else if (st.lastChatCue) {
+      banner.hidden = false
+      const cue = st.lastChatCue
+      const icon = cue.kind === 'pinang' ? '🎋' : cue.kind === 'naik' ? '⬆️' : '🛢️'
+      banner.className = cue.kind === 'naik' ? 'pp-banner helper' : cue.kind === 'licin' ? 'pp-banner troll' : 'pp-banner info'
+      banner.textContent = `${icon} @${cue.username} ${cue.detail}`
     } else {
       banner.hidden = true
     }

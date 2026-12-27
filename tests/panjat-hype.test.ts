@@ -150,9 +150,11 @@ test('Panjat V3 Fase 3: Dual-Layer play.ts (PINANG/Follow/Share/Like Lap Kapur, 
   sFat.start()
   const fid = sFat.snapshot().sessionId
   sFat.dispatch({id: 'fp1', source: 'simulator', timestamp: 1, user: {id: 'f1', username: 'Lama'}, type: 'COMMENT', data: {message: 'PINANG'}}, fid)
-  // Beri dorongan NAIK tiap detik agar tidak jatuh karena oli, lalu buktikan hard cap di 120 dtk!
+  // Jaga pemanjat tetap di tengah tiang (< 6m) agar tidak jatuh maupun menang puncak, lalu buktikan hard cap di 120 dtk!
   for (let sec = 1; sec <= 120; sec++) {
-    sFat.dispatch({id: `keep-${sec}`, source: 'simulator', timestamp: sec + 10, user: {id: 'h', username: 'Help'}, type: 'COMMENT', data: {message: 'NAIK'}}, fid)
+    if ((sFat.snapshot().state?.heightM ?? 0) < 6) {
+      sFat.dispatch({id: `keep-${sec}`, source: 'simulator', timestamp: sec + 10, user: {id: 'h', username: 'Help'}, type: 'COMMENT', data: {message: 'NAIK'}}, fid)
+    }
     sFat.tick(1000)
     if (sFat.snapshot().state?.runState === 'FAIL_SPLASH') break
   }

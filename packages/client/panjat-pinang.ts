@@ -63,6 +63,12 @@ export type PanjatState = {
     count: number
     cameraMode?: 'climberFollow' | 'widePole' | 'closeupHero' | 'orbit360' | 'summitHero'
   }
+  lastChatCue?: {
+    id: string
+    kind: 'pinang' | 'naik' | 'licin'
+    username: string
+    detail: string
+  }
   lastOutcome?: {kind: 'fail' | 'win'; climber: string; by?: string; prize?: string}
   hallOfFame: {username: string; wins: number; bestPrize: string}[]
   sultanBoard?: {username: string; score: number}[]

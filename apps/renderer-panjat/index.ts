@@ -103,6 +103,7 @@ let sessionId = ''
 let online = false
 let prevRunState = ''
 let prevGiftEventId = ''
+let prevChatCueId = ''
 let prevCoupEventId = ''
 let prevHeight = 1.5
 let lastHeartbeatAt = 0
@@ -126,6 +127,7 @@ function onSnapshot(s: PanjatSnapshot) {
     clientTts.reset()
     prevRunState = ''
     prevGiftEventId = ''
+    prevChatCueId = ''
     prevCoupEventId = ''
     prevHeight = st?.heightM ?? 1.5
   }
@@ -220,7 +222,20 @@ function onSnapshot(s: PanjatSnapshot) {
       sfx.play('fireworks', running)
       sfx.play('crowd_cheer', running)
     }
-  } else if (st.runState === 'CLIMBING' && st.heightM > prevHeight + 0.2) {
+  } else if (st.lastChatCue && st.lastChatCue.id !== prevChatCueId) {
+    prevChatCueId = st.lastChatCue.id
+    const cueOrigin = new T.Vector3(0, Math.max(1.2, st.heightM + 0.35), 0.5)
+    if (st.lastChatCue.kind === 'naik') {
+      pool.spawnBurst(cueOrigin, 10, 0xfef08a, 3.6, 5, 0.75, 0.1)
+      sfx.play('climb', running)
+    } else if (st.lastChatCue.kind === 'pinang') {
+      pool.spawnBurst(cueOrigin, 10, 0xffffff, 3.2, 5, 0.75, 0.1)
+      sfx.play('chalk', running)
+    } else if (st.lastChatCue.kind === 'licin') {
+      pool.spawnBurst(cueOrigin, 10, 0x3f2305, 3.6, 8, 0.8, 0.1)
+      sfx.play('oil', running)
+    }
+  } else if (st.runState === 'CLIMBING' && st.heightM > prevHeight + 0.08) {
     sfx.play('climb', running)
   }
 
