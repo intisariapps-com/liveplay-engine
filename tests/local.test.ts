@@ -33,4 +33,5 @@ test('pemeriksaan dapat dipanggil dari folder lain tanpa membocorkan nilai priva
   assert.match(result.stdout,/LivePlay/)
   assert.match(result.stdout,/SKILL/)
   assert.doesNotMatch(result.stdout+result.stderr,/FAKE_SECRET_LOCAL|#token=|Bearer /)
+  assert.doesNotMatch(result.stdout,/GitHub CLI|melihat CI/)
 })

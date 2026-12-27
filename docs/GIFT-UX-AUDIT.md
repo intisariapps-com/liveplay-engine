@@ -184,13 +184,13 @@ Alur rancangan: event valid → deduplikasi yang sudah ada → pengakuan penerim
 | 1 | Beta 8 | Katalog game tunggal untuk ID persis, alias, label dan aksi; verifikasi daftar aktif | Data katalog akun tersedia untuk mode LIVE; semua token lama dipetakan/migrasikan; unknown punya fallback |
 | 2 | Beta 8 | Antrean pengakuan/adegan, identitas event, aturan burst | Setelah 1; uji dua gift identik, dua pengguna, follow/like bersamaan, streak, reset, reconnect; tidak ada kredit hilang dalam kapasitas |
 | 3 | Beta 8 | Menu reaksi dan menu main gratis, prioritas HUD yang benar | Setelah 1–2; menu = resolver; keterbacaan 270 × 480 dan tes pemahaman |
-| 4 | Beta 8 | Panel Coba semua gift aktif + smoke test integrasi empat efek lama | Setelah 1–3; seluruh entri dapat diuji, fallback jelas, screenshot, CI dan paket Beta 8 baru |
+| 4 | Beta 8 | Panel Coba semua gift aktif + smoke test integrasi empat efek lama | Setelah 1–3; seluruh entri dapat diuji, fallback jelas, screenshot, tes Windows lokal dan folder rilis Beta 8 baru |
 | 5 | Beta 9 | A1, A2, A3, A8: prop dan reaksi koki yang konkret | Setelah 4; berfungsi saat warung kosong maupun ramai, tanpa mengubah alur makan |
 | 6 | Beta 9 | A4, A5, A6, A7: adegan pesta, galaksi, maskot, kendaraan | Setelah 5; aset sesuai nama, cleanup, cuaca pulih, batas kualitas |
 | 7 | Beta 9 | Penyesuaian combo/count, koordinasi ucapan dan konflik aktivitas | Setelah 5–6; no double-play; visual tetap jelas saat suara mati; TTS tidak menumpuk |
-| 8 | Beta 9 | Uji pengenalan delapan aksi dan penyederhanaan HUD | Setelah 7; target 4/5 peserta dan ≥6/8 aksi; CI, beban, paket Beta 9 baru |
+| 8 | Beta 9 | Uji pengenalan delapan aksi dan penyederhanaan HUD | Setelah 7; target 4/5 peserta dan ≥6/8 aksi; tes Windows lokal, beban, folder rilis Beta 9 baru |
 | 9 | RC1 | Integrasi Windows/LIVE Studio, kinerja dan katalog akun final | Setelah 8; U01–U14 yang relevan, U09 60 menit, gift nyata representatif atas pilihan pengguna, tanpa duplikasi/crash |
-| 10 | RC1 | Validasi pengalaman, data agregat dan dokumen rilis | Setelah 9; kebijakan akun ditinjau, batas diketahui, build/hash/CI/paket cocok; hasil bisnis dilaporkan tanpa klaim sebab-akibat |
+| 10 | RC1 | Validasi pengalaman, data agregat dan dokumen rilis | Setelah 9; kebijakan akun ditinjau, batas diketahui, build/hash/hasil tes lokal/folder rilis cocok; hasil bisnis dilaporkan tanpa klaim sebab-akibat |
 
 Dengan ini **Beta 8 adalah perbaikan produk minimum**, bukan menunggu RC1 baru memiliki menu. **Beta 9 adalah kelengkapan animasi yang diminta.** RC1 hanya diberi label siap diuji siaran terintegrasi setelah bukti; bukan otomatis rilis publik stabil 1.0. Paket dapat memerlukan beberapa commit kecil dengan tes TDD, review dan push tiap perubahan sesuai aturan repo.
 

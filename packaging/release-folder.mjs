@@ -58,13 +58,12 @@ function readGitInfo() {
   }
 }
 
-// 1. Fail-Fast TDD Gatekeeper: jalankan typecheck + unit test sebelum build rilis
+// 1. Periksa tipe sebelum membuat bundle lokal.
 if (!skipTests) {
-  console.log('\n[Release 1/6] Menjalankan Gatekeeper TDD (npm run check & npm test)...')
+  console.log('\n[Release 1/6] Memeriksa TypeScript (npm run check)...')
   runCommand('npm', ['run', 'check'])
-  runCommand('npm', ['test'])
 } else {
-  console.log('\n[Release 1/6] Melewati uji TDD (--skip-tests aktif).')
+  console.log('\n[Release 1/6] Melewati pemeriksaan dan tes (--skip-tests aktif).')
 }
 
 // 2. Bersihkan artefak ZIP/folder nyasar di dist/ bila diminta, lalu build bundle terbaru
@@ -74,6 +73,11 @@ if (cleanDist) {
 }
 console.log('\n[Release 2/6] Membangun bundle web terbaru (npm run build)...')
 runCommand('npm', ['run', 'build'])
+// Tes rute /game membaca dist; checkout baru harus dibangun sebelum suite dijalankan.
+if (!skipTests) {
+  console.log('\n[Release 2/6] Menjalankan suite lokal (npm test)...')
+  runCommand('npm', ['test'])
+}
 
 // 3. Baca versi sinkron dari package.json (Dasbor/Engine) + games/registry.ts (per-game)
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))

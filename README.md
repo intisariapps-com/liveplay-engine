@@ -17,9 +17,11 @@ Gunakan Node.js 24 dan pnpm 11 di direktori yang berisi package.json.
 
     pnpm install --frozen-lockfile
     pnpm check
-    pnpm test
     pnpm build
+    pnpm test
     pnpm start
+
+Semua build dan tes dijalankan pada Windows lokal. Untuk kandidat rilis berbentuk folder, jalankan `pnpm run e2e` lalu `npm run build:release`; hasilnya berada di `releases/` dengan manifest versi dan hash commit. GitHub digunakan untuk sinkronisasi sumber, tanpa workflow build.
 
 Untuk langsung menyalakan tunnel LIVE Studio, memulai sesi otomatis, membuka dashboard, dan menyalin URL `/game`:
 

@@ -18,7 +18,7 @@ import {panjatDefaults} from '../games/panjat-pinang/preset.ts'
  *   npm run audit:interactions                  # Audit semua game (warung-bakso + panjat-pinang)
  *   npm run audit:interactions -- warung-bakso  # Audit Warung Bakso saja
  *   npm run audit:interactions -- panjat-pinang # Audit Panjat Pinang saja
- *   npm run audit:interactions -- --json        # Output JSON terstruktur untuk AI/CI
+ *   npm run audit:interactions -- --json        # Output JSON terstruktur untuk evaluasi lokal
  */
 
 const args = process.argv.slice(2)

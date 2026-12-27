@@ -10,4 +10,4 @@ Baca status tugas dan dependensi di docs/PHASE-10.md bila relevan. Gunakan paral
 - Koordinator menyepakati tipe, contoh data dan penerimaan lebih dulu. Tetapkan satu pemilik per berkas dan direktori kerja yang berbeda. Jangan memakai cabang orang lain.
 - Bagikan ID, SHA dasar, berkas, kontrak dan tes. Gunakan worktree sementara bila perlu. Hindari mengirim seluruh konteks ke setiap agen.
 - Tiap agen mengikuti AGENTS.md, menyerahkan SHA remote, tes dan hambatan. Koordinator meninjau diff, mengintegrasikan menurut urutan dependensi dan menguji konflik.
-- Bersihkan hanya branch tugas milik tim setelah cakupan commit, status bersih dan CI terverifikasi. Catat hasil di STATUS.
+- Bersihkan hanya branch tugas milik tim setelah cakupan commit, status bersih dan verifikasi Windows lokal lulus. Catat hasil di STATUS.

@@ -57,12 +57,12 @@ Gunakan satu koordinator dan maksimal tiga pekerja sekaligus pada konfigurasi sa
 | ID | Pemilik dan berkas | Setelah | Tugas dan bukti lulus |
 |---|---|---|---|
 | E1 | QA · scripts/load.mjs dan docs/PERFORMANCE.md | D6 | Ulangi beban 100, 500, 1000 pemain dan reset berulang. Laporkan p95, penolakan, FPS, RAM dan perbandingan beta. Pisahkan hasil cloud dari PC target. |
-| E2 | Koordinator · packaging, package.json, docs/STATUS.md | E1 | Verifikasi CI Windows dan Linux, isi ZIP, versi, hash, tes paket dan prosedur kembali ke Beta 4. |
+| E2 | Koordinator · packaging, package.json, docs/STATUS.md | E1 | Verifikasi Windows lokal, isi folder rilis, versi, hash, tes paket dan prosedur kembali ke Beta 4. |
 | E3 | Pemilik dan QA · docs/MANUAL_TESTING.md | E2 | UAT kandidat terpadu U01–U12. Catat lulus, gagal atau belum diuji per skenario. Kegagalan kritis kembali ke pemilik tugas sebelum rilis. |
 
 ## Pelaksanaan setelah disetujui
 
 1. Ambil satu ID yang dependensinya lulus. Catat agen, branch, commit dasar dan berkas yang akan disentuh. Gunakan worktree terpisah untuk pekerjaan paralel dan branch sementara seperti feature/10a-a2.
 2. Tulis tes perilaku, rekam kegagalan awal, implementasikan dan uji ulang. Pakai data sintetis. Ikuti [AGENTS.md](../AGENTS.md) untuk review, commit, push dan pencocokan hash setiap perubahan.
-3. Serahkan ID, berkas, tes beserta hasil, batasan dan SHA remote. Koordinator menguji integrasi dengan pnpm check, pnpm build, pnpm test, pnpm run e2e dan node scripts/check-sound.mjs sesuai cakupan. Periksa CI pada PR dan main. Bersihkan hanya branch tugas yang sudah tergabung setelah CI lulus.
+3. Serahkan ID, berkas, tes beserta hasil, batasan dan SHA remote. Koordinator menguji integrasi di Windows lokal dengan pnpm check, pnpm build, pnpm test, pnpm run e2e dan node scripts/check-sound.mjs sesuai cakupan. Bersihkan hanya branch tugas yang sudah tergabung setelah verifikasi lokal lulus.
 4. Perbarui STATUS dan dokumen kontrak saat perilaku berubah. Jangan menganggap simulasi sebagai bukti LIVE. UAT pengguna dilakukan pada paket terpadu. Uji stabilitas beta sebelum S08 tetap berlaku.

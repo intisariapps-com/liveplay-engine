@@ -20,8 +20,8 @@ Pemilik mengizinkan commit dan push rutin ke repo privat intisariapps-com/livepl
 
 Setelah setiap push, cocokkan git rev-parse HEAD dengan git ls-remote origin pada branch tersebut. Periksa git status termasuk berkas baru sebelum serah terima. Laporkan branch dan hash terverifikasi. Jika gagal, perbaiki dan coba lagi tanpa force push. Jika tetap terblokir, jelaskan penyebab, hash dan perubahan yang masih lokal. Jangan menyatakan sinkron sebelum terverifikasi.
 
-## Multi-agent, TDD, CI dan UAT
-Koordinator menetapkan kontrak dan area berkas tiap agen. Gunakan main sebagai satu-satunya branch permanen. Untuk tugas paralel, gunakan worktree dan branch sementara jika perlu. Tulis tes perilaku dahulu, amati kegagalan, implementasikan lalu uji ulang. Koordinator menguji integrasi sebelum push ke main. Bersihkan branch sementara milik agen setelah seluruh commit tercakup di main, CI lulus dan worktree bersih. Periksa hasil CI di GitHub dan bedakan hasil lokal dari CI. Jika CI terblokir, tetap jalankan pemeriksaan lokal dan laporkan kendala.
+## Multi-agent, TDD, build Windows lokal dan UAT
+Koordinator menetapkan kontrak dan area berkas tiap agen. Gunakan main sebagai satu-satunya branch permanen. Untuk tugas paralel, gunakan worktree dan branch sementara jika perlu. Tulis tes perilaku dahulu, amati kegagalan, implementasikan lalu uji ulang. Koordinator menguji integrasi di Windows lokal sebelum push ke main: `pnpm check`, `pnpm test`, `pnpm build`, tes browser yang relevan, dan `npm run build:release` bila membuat kandidat rilis. Jangan memanggil perintah pemantauan workflow GitHub atau mengandalkan GitHub Actions; GitHub dipakai untuk menyimpan kode, commit, branch dan PR. Bersihkan branch sementara milik agen setelah seluruh commit tercakup di main, verifikasi lokal lulus dan worktree bersih. Bedakan hasil simulator lokal dari UAT perangkat pemilik.
 
 Lanjutkan fase yang dependensinya siap tanpa meminta izin rutin. Koordinator memperbarui STATUS saat serah terima. Sisakan UAT pengguna untuk kandidat rilis terintegrasi dengan daftar uji manual. Jangan menyatakan koneksi LIVE atau kompatibilitas Windows lulus tanpa bukti.
 

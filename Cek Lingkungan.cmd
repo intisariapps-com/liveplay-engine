@@ -12,5 +12,5 @@ if errorlevel 1 (
   if errorlevel 1 set "result=1"
 )
 popd
-if /i not "%~1"=="--ci" pause
+if /i not "%~1"=="--no-pause" pause
 exit /b %result%

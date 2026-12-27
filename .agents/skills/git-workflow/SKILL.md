@@ -16,4 +16,4 @@ Periksa git status -sb dan branch aktif. Jalankan git fetch origin untuk memasti
 1. Tinjau git diff dan berkas baru, uji sesuai cakupan. Stage hanya path tugas dengan git add -- diikuti daftar path. Tinjau git diff --cached --check dan isi yang akan dikirim.
 2. Commit dengan pesan spesifik dan segera push branch kerja ke origin. Jangan menumpuk pekerjaan di lokal. Hindari force push, reset destruktif dan pembersihan branch asing.
 3. Ambil nama branch lewat git branch --show-current. Bandingkan git rev-parse HEAD dengan kolom SHA git ls-remote origin refs/heads/NAMA_BRANCH. Periksa git status -sb termasuk berkas baru.
-4. Jika remote berubah, tinjau selisih dan integrasikan secara aman, uji dan coba lagi. Periksa CI untuk SHA yang sama. Laporkan hambatan secara eksplisit bila sinkronisasi gagal.
+4. Jika remote berubah, tinjau selisih dan integrasikan secara aman, uji Windows lokal dan coba lagi. Cocokkan SHA remote dengan commit yang diuji lokal. Laporkan hambatan secara eksplisit bila sinkronisasi gagal.

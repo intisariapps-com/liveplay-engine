@@ -1,5 +1,7 @@
 # LivePlay v0.9.0-beta.7.4 • Serah terima
 
+**Kebijakan build terbaru (P14, 27 Desember 2026):** Semua build dan verifikasi kandidat dijalankan pada Windows lokal. Catatan CI di bawah adalah riwayat lama dan tidak lagi menjadi langkah kerja atau syarat rilis. Lihat entri P14 di akhir dokumen.
+
 Kandidat integrasi Beta 6 menggabungkan antigravity sampai f8a4bec ke main. Mulai dari bagian integrasi terbaru di akhir dokumen, README.md dan MANUAL_TESTING.md. Catatan Beta 3–5 di bawah adalah riwayat, bukan kelulusan ulang Beta 6. Versi ini belum divalidasi untuk siaran publik.
 
 | Tahap | Bukti dan batasan |
@@ -1140,3 +1142,13 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
 - Keputusan & dampak: `PRD.md` menambah target `P13`; [rencana rinci](plans/warung-bakso-teks-selebar-toko.md) menetapkan maksimum **lebar proyeksi kanopi toko dari kamera default + tepat `16px` CSS total (`8px` tiap sisi)**, dibatasi lagi oleh margin viewport `12px` per sisi. Semua teks game termasuk poin, banner, ucapan koki, label, peringkat, gift 3D dan penutup masuk matriks audit; UI bawaan TikTok tidak dapat diubah dari renderer. Naskah TTS aktif harus cocok dengan subtitle yang tampil. Belum ada CSS, frasa, kontrak runtime atau versi game yang berubah.
 - Berkas utama: `docs/PRD.md`, `docs/plans/warung-bakso-teks-selebar-toko.md`, `docs/STATUS.md`. Pemeriksaan lokal: `node --test tests/hud.test.ts tests/warung-v41-hud.test.ts tests/gift-safe-zone.test.ts` **16/16 lulus** untuk baseline yang ada; pemeriksaan diff dokumentasi dijalankan sebelum commit. Hasil ini belum membuktikan ukuran banner pada foto LIVE.
 - Keterbatasan: belum ada ukuran DOM/proyeksi kanopi terukur untuk setiap kamera, rekaman pembanding setelah perbaikan, atau UAT keterbacaan LIVE. **Satu langkah berikutnya:** mulai Fase A pada `feat/bakso-teks-selebar-toko`; lulus bila seluruh keadaan V4.1/V3 pada 270/591/1080 mempunyai angka lebar dan overlap, lalu implementasikan batas 16px pada Fase B dengan tes perilaku dahulu bila kontrak teks berubah.
+
+## 27 Desember 2026 · P14 — Build dan verifikasi hanya di Windows lokal
+
+- Branch kerja: `chore/windows-local-build` dari `origin/main` `5eae549`; perubahan dibuat terpisah dari pekerjaan dan berkas pengguna pada worktree lain.
+- Selesai: workflow `.github/workflows/ci.yml` dihapus, pemeriksa lokal tidak lagi memanggil GitHub CLI, dan opsi launcher tanpa jeda menjadi `--no-pause`. Instruksi aktif di `AGENTS.md`, skill proyek, panduan Windows, fase 10/11, rencana yang masih berlaku, README dan PRD kini mengarah ke verifikasi Windows lokal. GitHub tetap menyimpan sumber dan riwayat commit. `packaging/release-folder.mjs` membangun `dist/` sebelum menjalankan suite yang menguji rute `/game`, sehingga checkout baru dapat membuat folder rilis.
+- Alasan dan dampak: pemilik meminta seluruh build lokal. Urutan lama `test → build` gagal pada worktree baru karena aset `/game` belum ada (404); urutan baru `check → build → test → staging → portable smoke` lulus. Tidak ada perubahan pada runtime game, protokol, database atau versi aplikasi.
+- Berkas utama: `.github/workflows/ci.yml` (dihapus), `packaging/release-folder.mjs`, `scripts/local-check.ts`, `Cek Lingkungan.cmd`, `tests/local.test.ts`, `AGENTS.md`, `docs/LOCAL.md`, `docs/WINDOWS.md` dan `docs/PRD.md`.
+- Bukti Windows x64 lokal: tes terfokus `tests/local.test.ts` gagal sebelum perubahan dan lulus 3/3 sesudahnya; `pnpm check`, `pnpm build`, `pnpm test` 318/318, `pnpm run e2e`, dan `npm run build:release` termasuk portable smoke test lulus. Folder rilis dibuat di `releases/` tanpa ZIP. Kegagalan awal suite penuh pada checkout tanpa `dist/` hilang setelah build.
+- Keterbatasan: build lokal dan smoke test belum membuktikan audio OBS, TikFinity LIVE atau UAT perangkat pemilik. Artefak build sebelum commit memuat SHA basis; buat ulang dari commit final agar manifest mengacu pada sumber yang diserahkan.
+- Satu langkah berikutnya: jalankan `npm run build:release` dari commit final di Windows, periksa hash di `RELEASE-MANIFEST.json`, lalu jalankan `Start LivePlay.cmd` dan UAT audio/gambar pada PC target. Lulus bila manifest cocok dengan commit yang diuji, smoke test berhasil, dan UAT perangkat dicatat tanpa mengklaim LIVE dari simulator.

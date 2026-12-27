@@ -38,7 +38,7 @@ Penonton cukup mengetik `bakso`. Koki melayani, membersihkan meja yang perlu, da
 1. **A · Keselamatan alur bersih:** tes simulator untuk satu meja kotor saat tiga meja tersedia, semua meja penuh, pelanggan nyata datang saat koki bekerja, komentar/tombol saat kosong, spam, jeda, reset dan preset lama. Implementasi lulus bila tidak ada kursi/score ganda, tidak ada penghentian seluruh antrean karena satu meja, dan host tidak perlu menekan bersih agar sesi terus berjalan.
 2. **B · Audio tenang:** uji klip yang ada, level relatif, transisi, mode Mati dan TTS. Lulus bila puncak guntur tidak mengejutkan pada level bawaan dan percakapan/ucapan tetap jelas pada rekaman lokal OBS atau LIVE Studio. Angka target level ditetapkan setelah sampel perangkat, bukan dari `volumedetect` saja.
 3. **C · Variasi hujan/malam:** buat prototipe visual dengan render rendah/sedang/tinggi. Lulus bila ada perubahan bermakna saat sepi tanpa menutupi HUD S13, tanpa skor buatan, dan FPS/memori tidak memburuk di PC target. U12 dan U14 diulang.
-4. Setelah tiap tahap, perbarui SRS aktif, UI/UX, tes, versi dan STATUS. Jalankan CI serta paket Windows baru bila membagikan kandidat. U09 60 menit dan uji audio LIVE tetap syarat penerimaan, bukan dianggap lulus dari tes lokal.
+4. Setelah tiap tahap, perbarui SRS aktif, UI/UX, tes, versi dan STATUS. Jalankan tes dan build folder rilis pada Windows lokal bila membagikan kandidat. U09 60 menit dan uji audio LIVE tetap syarat penerimaan, bukan dianggap lulus dari tes lokal.
 
 ## Batas keputusan
 

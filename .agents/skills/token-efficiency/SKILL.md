@@ -8,6 +8,6 @@ Mulai dari permintaan terbaru, git status -sb dan bagian terbaru STATUS. Cari ID
 
 ## Batasi keluaran
 - Lihat git diff --stat lalu periksa diff berkas terkait. Untuk tes panjang simpan keluaran aman sementara di luar repo. Pertahankan kode keluar. Ambil ringkasan dan kegagalan pertama, perluas bila diagnosis memerlukan.
-- Jangan memotong pemeriksaan keamanan, kebenaran atau bukti CI demi hemat token. Jangan menyalin token operator atau log mentah.
+- Jangan memotong pemeriksaan keamanan, kebenaran atau bukti tes Windows lokal demi hemat token. Jangan menyalin token operator atau log mentah.
 - Kirim ke agen hanya kontrak, ID tugas, area kerja dan bukti yang diminta. Hindari investigasi ganda.
 - Laporkan hasil, tes, branch dan SHA, batasan dan langkah berikutnya. Uraikan detail hanya bila diperlukan atau diminta. Tidak ada jaminan persentase penghematan.

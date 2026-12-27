@@ -45,7 +45,6 @@ function main(){
   check('Clone LivePlay',git('rev-parse','--is-inside-work-tree')==='true','Buka clone Git, bukan ZIP game')
   check('Origin GitHub LivePlay',expectedOrigin(git('remote','get-url','origin')),'Periksa remote secara privat')
   check('Branch main',git('branch','--show-current')==='main','Pastikan branch kerja sesuai. Jangan ganti otomatis.',false)
-  check('GitHub CLI',!!read('gh',['--version']),'Opsional untuk melihat CI dari terminal',false)
   check('Codex CLI',!!read(windows?'where.exe':'which',['codex']),'Aplikasi desktop dapat digunakan tanpa CLI',false)
   for(const name of skills){
     const file=join(root,'.agents','skills',name,'SKILL.md')

@@ -17,7 +17,7 @@ Hindari memasukkan token ke perintah, URL atau percakapan. Kredensial Git cloud 
 
 ## 2. Periksa sebelum memasang
 
-Klik dua kali **Cek Lingkungan.cmd** di direktori utama. Jendela tetap terbuka agar hasil terbaca. Untuk terminal atau CI gunakan `.\Cek Lingkungan.cmd --ci`. Jika Node 24 tersedia, `node scripts/local-check.ts` juga dapat dipakai dari root di Windows atau Linux. Setelah pnpm tersedia, gunakan `pnpm run doctor`.
+Klik dua kali **Cek Lingkungan.cmd** di direktori utama. Jendela tetap terbuka agar hasil terbaca. Untuk terminal tanpa jeda gunakan `.\Cek Lingkungan.cmd --no-pause`. Jika Node 24 tersedia, `node scripts/local-check.ts` juga dapat dipakai dari root. Setelah pnpm tersedia, gunakan `pnpm run doctor`.
 
 | Hasil | Makna |
 |---|---|
@@ -43,6 +43,8 @@ pnpm test
 pnpm run e2e
 node scripts/check-sound.mjs
 ```
+
+Semua pemeriksaan dan build dijalankan pada Windows lokal. Untuk membuat kandidat rilis berbentuk folder, jalankan `npm run build:release` setelah tes di atas; skrip ini mengulang check, build, test dan smoke test paket. Lihat [panduan Windows](WINDOWS.md). GitHub dipakai untuk menyimpan perubahan sumber, tanpa build otomatis.
 
 Untuk simulator, hentikan aplikasi lain yang memakai port 3210 setelah sesi selesai, kemudian jalankan `pnpm start` (atau `npm run start:tunnel startGame open copy` untuk langsung memulai sesi dengan tunnel dan membuka dashboard). Di terminal interaktif tersedia perintah `mulai`, `jeda`, `lanjut`, `reset`, `status`, `link`, `tunnel`, dan `bersih`. Untuk merekam evaluasi visual 9:16 per-`gameId`, jalankan `npm run record:eval warung-bakso`. Gunakan URL dashboard pribadi dari terminal. Hanya `/game` (atau `/game/<gameId>`) untuk OBS/LIVE Studio. Preset lokal dipakai bersama dengan versi portabel pada akun Windows yang sama. Ikuti [U01–U13](MANUAL_TESTING.md) untuk validasi perangkat.
 
