@@ -5,7 +5,7 @@ type TikEvent = {
   timestamp:number
 } & (
   | {type:'COMMENT',data:{message:string}}
-  | {type:'FOLLOW',data:Record<string,never>}
+  | {type:'FOLLOW'|'SHARE',data:Record<string,never>}
   | {type:'LIKE',data:{count:number}}
   | {type:'GIFT',data:{giftId:string,giftName?:string,count:number,streakId:string,final:true,coins?:number}}
 )
@@ -36,6 +36,8 @@ export function mapTikFinity(frame: unknown, timestamp=Date.now()):TikEvent|null
       return {...base,type:'COMMENT',data:{message:d.comment}}
     case 'follow':
       return {...base,type:'FOLLOW',data:{}}
+    case 'share':
+      return {...base,type:'SHARE',data:{}}
     case 'like':
       if (!positive(d.likeCount)) return null
       return {...base,type:'LIKE',data:{count:d.likeCount}}

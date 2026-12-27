@@ -1,15 +1,53 @@
 import type {PanjatClimber} from '../../packages/client/panjat-pinang.ts'
+import {PANJAT_PINANG_V3_CONFIG} from './config.ts'
 
 export type QueueUser = {id: string; username: string}
+export type QueueSource = 'vip' | 'gift' | 'fast-track' | 'pinang'
+
+export type EnqueueOptions = {
+  vip?: boolean
+  source?: QueueSource
+  coins?: number
+  staminaBonusPct?: number
+  shieldSec?: number
+}
+
 export type EnqueueOutcome = {
-  status: 'queued' | 'vip-queued' | 'vip-promoted' | 'chalk-boost' | 'full'
+  status: 'queued' | 'vip-queued' | 'vip-promoted' | 'chalk-boost' | 'pooled' | 'full'
   climber?: PanjatClimber
 }
 
-const MAX_PAID_QUEUE = 30
+export type QueueMeta = {
+  activeCount: number
+  maxSlots: number
+  vipCount: number
+  regularCount: number
+  poolCount: number
+  maxPool: number
+  estWaitMin: number
+}
+
+type InternalSlot = {
+  climber: PanjatClimber
+  source: QueueSource
+  paid: boolean
+  coins: number
+  legacyVipOrder: boolean
+  seq: number
+}
+
+const MAX_ACTIVE = PANJAT_PINANG_V3_CONFIG.queue.maxActiveSlots
+const MAX_POOL = PANJAT_PINANG_V3_CONFIG.queue.maxWaitingPool
 const MAX_FALLBACK_QUEUE = 10
 const MAX_BUFFER = 24
 const BUFFER_INTERVAL_MS = 650
+
+const SOURCE_RANK: Record<QueueSource, number> = {
+  vip: 4,
+  gift: 3,
+  'fast-track': 2,
+  pinang: 1
+}
 
 function colorFromUser(id: string, username: string): number {
   const seed = (id + ':' + username)
@@ -18,71 +56,198 @@ function colorFromUser(id: string, username: string): number {
   return h % 8
 }
 
-function makeClimber(user: QueueUser, vip: boolean): PanjatClimber {
+function makeClimber(user: QueueUser, vip: boolean, staminaBonusPct = 0, shieldSec = 0): PanjatClimber {
   return {
     id: user.id,
     username: user.username,
     vip,
-    chalkBonusPct: 0,
-    shieldSec: vip ? 3 : 0,
+    chalkBonusPct: Math.min(50, Math.max(0, Math.round(staminaBonusPct))),
+    shieldSec: Math.max(0, shieldSec),
     colorIdx: colorFromUser(user.id, user.username)
   }
 }
 
 /**
- * Antrian Pemanjat Panjat Pinang V2 (GDD §2):
- * - Rose 1 koin: reguler (anti-dobel -> +10% kapur awal, maks 50%).
- * - Parfum 20 koin: VIP Salip ke Antrian #1 (atau di belakang VIP terdahulu) + shield 3 dtk.
- * - Fallback gratis komentar NAIK + opsional peserta demo lokal agar tiang tidak kosong.
+ * Antrian Pemanjat Terbatas Panjat Pinang 3D V3 (Bounded Queue Maks 8 Slot + Waiting Pool 25):
+ * - Slot #1-#2: Jalur VIP (Gift Tier 2-4 >= 10 koin, shield 4 dtk, urutan koin tertinggi/terbaru).
+ * - Slot #3-#8: Jalur Reguler (Prioritas: Gift Tier 1 > Follow/Share Fast-Track > Komentar PINANG).
+ * - Saat Penuh (8/8):
+ *   - Dobel -> bonus stamina/kapur + shield (tidak menggandakan slot).
+ *   - Gratis (PINANG/Follow/Share) -> Waiting Pool (Follow/Share di puncak Pool gratis).
+ *   - Gift Tier 1 -> Prioritas #1 Waiting Pool.
+ *   - VIP -> Salip Slot #1, hanya menggeser peserta gratis terbawah ke puncak Pool (peserta berbayar tidak pernah tergusur).
+ * - Kompatibel penuh dengan panggilan legacy V1 (`enqueue(u, {vip})` & `registerFreeFallback`).
  */
 export function createClimberQueue() {
-  const paid: PanjatClimber[] = []
+  const active: InternalSlot[] = []
+  const pool: InternalSlot[] = []
   const fallback: QueueUser[] = []
+  let seqCounter = 0
   let demoCounter = 0
 
-  function insertVip(climber: PanjatClimber) {
-    const firstRegular = paid.findIndex(c => !c.vip)
-    if (firstRegular < 0) paid.push(climber)
-    else paid.splice(firstRegular, 0, climber)
+  function insertOrdered(list: InternalSlot[], slot: InternalSlot) {
+    const rank = SOURCE_RANK[slot.source]
+    let idx = list.length
+    for (let i = 0; i < list.length; i++) {
+      const cur = list[i]
+      const curRank = SOURCE_RANK[cur.source]
+      if (rank > curRank) {
+        idx = i
+        break
+      }
+      if (rank === curRank && slot.source === 'vip' && !slot.legacyVipOrder) {
+        // V3 VIP: koin tertinggi / terbaru langsung salip di atas VIP lama
+        if (slot.coins >= cur.coins) {
+          idx = i
+          break
+        }
+      }
+    }
+    list.splice(idx, 0, slot)
   }
 
-  function enqueue(user: QueueUser, opts: {vip?: boolean} = {}): EnqueueOutcome {
-    const isVip = Boolean(opts.vip)
-    const idx = paid.findIndex(c => c.id === user.id)
-    if (idx >= 0) {
-      const existing = paid[idx]
-      existing.username = user.username
-      if (isVip && !existing.vip) {
-        existing.vip = true
-        existing.shieldSec = Math.max(existing.shieldSec, 3)
-        paid.splice(idx, 1)
-        insertVip(existing)
-        return {status: 'vip-promoted', climber: existing}
+  function insertIntoPool(slot: InternalSlot): boolean {
+    if (pool.length >= MAX_POOL) {
+      // Jika slot baru lebih tinggi prioritasnya dari elemen terbawah Pool, gantikan yang paling bawah
+      const last = pool[pool.length - 1]
+      if (!last || SOURCE_RANK[slot.source] <= SOURCE_RANK[last.source]) return false
+      pool.pop()
+    }
+    insertOrdered(pool, slot)
+    return true
+  }
+
+  function insertDisplacedFreeToPool(displaced: InternalSlot) {
+    const firstFree = pool.findIndex(s => !s.paid)
+    if (firstFree < 0) pool.push(displaced)
+    else pool.splice(firstFree, 0, displaced)
+    if (pool.length > MAX_POOL) pool.pop()
+  }
+
+  function promoteFromPool() {
+    while (active.length < MAX_ACTIVE && pool.length > 0) {
+      const next = pool.shift()!
+      insertOrdered(active, next)
+    }
+  }
+
+  function enqueue(user: QueueUser, opts: EnqueueOptions = {}): EnqueueOutcome {
+    const legacyCall = opts.source === undefined
+    const source: QueueSource = opts.source ?? (opts.vip ? 'vip' : 'gift')
+    const isVip = source === 'vip' || Boolean(opts.vip)
+    const paid = source === 'vip' || source === 'gift'
+    const coins = Math.max(0, Math.round(opts.coins ?? (source === 'vip' ? 20 : source === 'gift' ? 1 : 0)))
+    const defaultShield = isVip ? (legacyCall ? 3 : PANJAT_PINANG_V3_CONFIG.queue.vipShieldSec) : 0
+    const shieldSec = Math.max(defaultShield, opts.shieldSec ?? 0)
+    const staminaBonus = opts.staminaBonusPct ?? 0
+
+    // 1. Cek apakah user sudah berada di Antrian Aktif (#1-#8) -> anti-dobel!
+    const actIdx = active.findIndex(s => s.climber.id === user.id)
+    if (actIdx >= 0) {
+      const existing = active[actIdx]
+      existing.climber.username = user.username
+      existing.paid = existing.paid || paid
+      existing.coins = Math.max(existing.coins, coins)
+      existing.climber.shieldSec = Math.max(existing.climber.shieldSec, shieldSec)
+      if (isVip && !existing.climber.vip) {
+        existing.climber.vip = true
+        existing.source = 'vip'
+        existing.legacyVipOrder = legacyCall
+        active.splice(actIdx, 1)
+        insertOrdered(active, existing)
+        return {status: 'vip-promoted', climber: {...existing.climber}}
       }
-      existing.chalkBonusPct = Math.min(50, existing.chalkBonusPct + 10)
-      if (isVip) existing.shieldSec = Math.max(existing.shieldSec, 3)
-      return {status: 'chalk-boost', climber: existing}
+      const boost = staminaBonus > 0 ? staminaBonus : 10
+      existing.climber.chalkBonusPct = Math.min(50, existing.climber.chalkBonusPct + boost)
+      return {status: 'chalk-boost', climber: {...existing.climber}}
     }
-    if (paid.length >= MAX_PAID_QUEUE) return {status: 'full'}
-    const climber = makeClimber(user, isVip)
+
+    // 2. Cek apakah user sudah ada di Waiting Pool -> upgrade prioritas bila naik kelas
+    const poolIdx = pool.findIndex(s => s.climber.id === user.id)
+    if (poolIdx >= 0) {
+      const existing = pool[poolIdx]
+      existing.climber.username = user.username
+      existing.paid = existing.paid || paid
+      existing.coins = Math.max(existing.coins, coins)
+      existing.climber.shieldSec = Math.max(existing.climber.shieldSec, shieldSec)
+      existing.climber.chalkBonusPct = Math.min(50, existing.climber.chalkBonusPct + (staminaBonus > 0 ? staminaBonus : 10))
+      if (SOURCE_RANK[source] > SOURCE_RANK[existing.source]) {
+        pool.splice(poolIdx, 1)
+        existing.source = source
+        existing.climber.vip = existing.climber.vip || isVip
+        existing.legacyVipOrder = legacyCall
+        // Jika baru naik ke VIP dan ada slot gratis di active, langsung salip masuk!
+        if (isVip) {
+          const freeIdx = findLastFreeIndex()
+          if (freeIdx >= 0) {
+            const [displaced] = active.splice(freeIdx, 1)
+            insertDisplacedFreeToPool(displaced)
+            insertOrdered(active, existing)
+            return {status: 'vip-promoted', climber: {...existing.climber}}
+          }
+        }
+        insertIntoPool(existing)
+      }
+      return {status: 'pooled', climber: {...existing.climber}}
+    }
+
+    const slot: InternalSlot = {
+      climber: makeClimber(user, isVip, staminaBonus, shieldSec),
+      source,
+      paid,
+      coins,
+      legacyVipOrder: legacyCall,
+      seq: ++seqCounter
+    }
+
+    // 3. Masih ada slot kosong di Antrian Aktif (< 8)
+    if (active.length < MAX_ACTIVE) {
+      insertOrdered(active, slot)
+      return {status: isVip ? 'vip-queued' : 'queued', climber: {...slot.climber}}
+    }
+
+    // 4. Antrian Aktif PENUH (8/8)
     if (isVip) {
-      insertVip(climber)
-      return {status: 'vip-queued', climber}
+      const freeIdx = findLastFreeIndex()
+      if (freeIdx >= 0) {
+        // Geser peserta jalur gratis paling belakang ke puncak Waiting Pool
+        const [displaced] = active.splice(freeIdx, 1)
+        insertDisplacedFreeToPool(displaced)
+        insertOrdered(active, slot)
+        return {status: 'vip-queued', climber: {...slot.climber}}
+      }
+      // Semua 8 slot berbayar koin -> anti-gusur peserta berbayar; VIP masuk puncak Waiting Pool
+      return insertIntoPool(slot)
+        ? {status: 'pooled', climber: {...slot.climber}}
+        : {status: 'full'}
     }
-    paid.push(climber)
-    return {status: 'queued', climber}
+
+    return insertIntoPool(slot)
+      ? {status: 'pooled', climber: {...slot.climber}}
+      : {status: 'full'}
+  }
+
+  function findLastFreeIndex(): number {
+    for (let i = active.length - 1; i >= 0; i--) {
+      if (!active[i].paid) return i
+    }
+    return -1
   }
 
   function registerFreeFallback(user: QueueUser) {
-    if (paid.some(c => c.id === user.id)) return
+    if (active.some(s => s.climber.id === user.id)) return
+    if (pool.some(s => s.climber.id === user.id)) return
     if (fallback.some(c => c.id === user.id)) return
     fallback.push({id: user.id, username: user.username})
     if (fallback.length > MAX_FALLBACK_QUEUE) fallback.shift()
   }
 
   function popNext(autoDemo: boolean): PanjatClimber | null {
-    const nextPaid = paid.shift()
-    if (nextPaid) return nextPaid
+    const nextSlot = active.shift()
+    if (nextSlot) {
+      promoteFromPool()
+      return {...nextSlot.climber}
+    }
     const nextFree = fallback.shift()
     if (nextFree) return makeClimber(nextFree, false)
     if (autoDemo) {
@@ -92,9 +257,25 @@ export function createClimberQueue() {
     return null
   }
 
+  function meta(): QueueMeta {
+    const vipCount = active.filter(s => s.climber.vip).length
+    const activeCount = active.length
+    return {
+      activeCount,
+      maxSlots: MAX_ACTIVE,
+      vipCount,
+      regularCount: activeCount - vipCount,
+      poolCount: pool.length,
+      maxPool: MAX_POOL,
+      estWaitMin: activeCount === 0 ? 0 : Math.max(1, Math.round(activeCount * PANJAT_PINANG_V3_CONFIG.queue.estMinutesPerSlot))
+    }
+  }
+
   function clear() {
-    paid.length = 0
+    active.length = 0
+    pool.length = 0
     fallback.length = 0
+    seqCounter = 0
     demoCounter = 0
   }
 
@@ -103,8 +284,10 @@ export function createClimberQueue() {
     registerFreeFallback,
     popNext,
     clear,
-    list: () => paid.map(c => ({...c})),
-    size: () => paid.length
+    meta,
+    list: () => active.map(s => ({...s.climber})),
+    poolList: () => pool.map(s => ({...s.climber})),
+    size: () => active.length
   }
 }
 

@@ -13,6 +13,10 @@ test('TikFinity flat payload preserves IDs and rejects malformed frames',()=>{
     type:'COMMENT',data:{message:'bakso'}
   })
   assert.equal(mapTikFinity({event:'follow',data:base})?.type,'FOLLOW')
+  assert.deepEqual(mapTikFinity({event:'share',data:base},456),{
+    source:'tikfinity',id:'42',timestamp:456,user:{id:base.userId,username:'Adi'},
+    type:'SHARE',data:{}
+  })
   assert.deepEqual(mapTikFinity({event:'like',data:{...base,likeCount:3,totalLikeCount:100}})?.data,{count:3})
   for (const frame of [null,{}, {event:'chat',data:{}}, {event:'like',data:{...base,likeCount:-1}},
     {event:'chat',data:{...chat.data,msgId:1e19}},{event:'subscribe',data:base}]) {
