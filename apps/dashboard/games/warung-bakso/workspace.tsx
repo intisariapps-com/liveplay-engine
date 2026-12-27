@@ -1,10 +1,12 @@
 import {useEffect, useMemo, useState} from 'react'
 import type {Snapshot} from '../../../../packages/client/index.ts'
 import {V3_GIFTS, V4_COIN_TIERS} from '../../../../games/warung-bakso/gifts.ts'
-import type {Operator} from '../../config.ts'
+import type {Operator, TtsAudioStatusDto, TtsEngineChoice} from '../../config.ts'
 import {burst, simulate, simulateGift, voteBurst, type GiftPreset} from '../../simulator.ts'
 import {LiveRulesPanel} from '../../settings.tsx'
 import {Ambience} from '../../ambience.tsx'
+import {TtsVoicePicker} from '../../tts-voice-picker.tsx'
+import type {AudioApiCall} from '../../tts-setup-modal.tsx'
 import {GiftSequencePanel} from '../../components/gift-sequence-panel.tsx'
 import {
   advanceGiftCursor,
@@ -45,7 +47,11 @@ export function WarungBaksoWorkspace({
   write,
   send,
   post,
-  applyLive
+  applyLive,
+  ttsAudio,
+  onOpenAzureModal,
+  onAudioApi,
+  onChangeTtsEngine
 }: {
   tab: WarungWorkspaceTab
   operator?: Operator
@@ -69,10 +75,14 @@ export function WarungBaksoWorkspace({
   post: (path: string, body: unknown) => Promise<string>
   applyLive: (rules: {
     cooldown: number; npc?: boolean; npcCount?: number; maxBowls?: number; autoCleanSec?: number;
-    tts?: boolean; ttsEngine?: 'browser' | 'neural-edge'; queueS08?: boolean;
+    tts?: boolean; ttsEngine?: TtsEngineChoice; queueS08?: boolean;
     sessionDurationSec?: number; autoKillLiveStudio?: boolean; autoCam?: boolean; giftPoints?: boolean;
     giftMode?: 'v4-hype' | 'v3-legacy'
   }) => Promise<string>
+  ttsAudio?: TtsAudioStatusDto
+  onOpenAzureModal: () => void
+  onAudioApi: AudioApiCall
+  onChangeTtsEngine: (next: TtsEngineChoice) => Promise<void>
 }) {
   const [nextGiftIdx, setNextGiftIdx] = useState(0)
   const [testedGifts, setTestedGifts] = useState<Set<string>>(() => new Set())
@@ -288,8 +298,18 @@ export function WarungBaksoWorkspace({
         {operator && !issue && <LiveRulesPanel operator={operator} liveDisabled={unavailable} applyLive={applyLive}/>}
       </div>
 
-      <div hidden={tab !== 'sound'}>
+      <div className="tab-scroll-pane" hidden={tab !== 'sound'}>
         <Ambience key={session?.sessionId} sound={session?.state?.ambience} disabled={unavailable} post={post}/>
+        <TtsVoicePicker
+          gameId="warung-bakso"
+          ttsAudio={ttsAudio}
+          ttsEnabled={Boolean(operator?.preset?.tts)}
+          ttsEngine={operator?.preset?.ttsEngine ?? 'neural-edge'}
+          disabled={unavailable}
+          onChangeEngine={onChangeTtsEngine}
+          onOpenAzureModal={onOpenAzureModal}
+          onApi={onAudioApi}
+        />
       </div>
     </>
   )

@@ -1,9 +1,74 @@
 import type {DisplayState} from './health.ts'
+export type TtsEngineChoice = 'browser' | 'neural-edge' | 'azure-tts'
+
+export type GameTtsRoleSpec = {
+  id: string
+  label: string
+  description: string
+  defaultVoice: string
+  preferredGender?: 'Male' | 'Female' | 'Any'
+  sampleText: string
+}
+
+export type RoleVoiceSettingDto = {
+  voice: string
+  ratePct: number
+  pitchPct: number
+  style?: string
+}
+
+export type AzureVoiceInfoDto = {
+  shortName: string
+  displayName: string
+  localName: string
+  gender: 'Male' | 'Female' | 'Neutral'
+  locale: string
+  group: 'native-id' | 'multilingual-id'
+  styles: string[]
+}
+
+export type TtsAudioStatusDto = {
+  azure: {
+    configured: boolean
+    source: 'dashboard' | 'env' | 'none'
+    maskedKey: string
+    region: string
+    endpointMode: 'regional' | 'custom'
+    customEndpoint?: string
+  }
+  azureHealth: {
+    state: 'ready' | 'unconfigured' | 'auth_error' | 'quota_exceeded' | 'quota_cap_reached' | 'degraded'
+    message: string
+    cooldownRemainingSec: number
+    consecutiveFailures: number
+    lastTestedAt?: number
+  }
+  usage: {
+    monthKey: string
+    dayKey: string
+    charsUsedMonth: number
+    charsUsedToday: number
+    monthlySoftCap: number
+    hardTierLimit: number
+    autoFallback: boolean
+  }
+  voices: AzureVoiceInfoDto[]
+  presets: {id: string; label: string; description: string}[]
+  regions: string[]
+  voiceConfig: {
+    selectionMode: 'manual' | 'random-per-session'
+    presetId: string
+    roles: Record<string, RoleVoiceSettingDto>
+    lastRandomSignature?: string
+  }
+  roles: GameTtsRoleSpec[]
+}
+
 export type Configuration = {
   mode:'simulator'|'tikfinity'
   preset:{
     limit:number,cooldown:number,quality:'low'|'medium'|'high',blocked:string,giftId:string,
-    npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:'browser'|'neural-edge',queueS08?:boolean,
+    npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngineChoice,queueS08?:boolean,
     sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:'v4-hype'|'v3-legacy'
   }
 }
@@ -20,8 +85,9 @@ export type Operator = Configuration & DisplayState & {
   gameId?:string
   gameTitle?:string
   gameVersion?:string
-  games?:{gameId:string; title:string; version?:string}[]
+  games?:{gameId:string; title:string; version?:string; ttsRoles?:GameTtsRoleSpec[]}[]
   tunnel?:TunnelState
+  ttsAudio?:TtsAudioStatusDto
   liveStudio?:{ok:boolean; status:string; detail:string}
 }
 
@@ -42,7 +108,8 @@ export function readConfig(data:FormData): Configuration|null {
   const npc = field('npc')==='on'
   const tts = field('tts')==='on'
   const ttsEngineRaw = field('ttsEngine')
-  const ttsEngine = ttsEngineRaw==='browser' || ttsEngineRaw==='neural-edge' ? ttsEngineRaw : undefined
+  const ttsEngine: TtsEngineChoice | undefined =
+    ttsEngineRaw==='browser' || ttsEngineRaw==='neural-edge' || ttsEngineRaw==='azure-tts' ? ttsEngineRaw : undefined
   const queueS08 = field('queueS08')==='on'
   if (mode!=='simulator' && mode!=='tikfinity') return null
   if (quality!=='low' && quality!=='medium' && quality!=='high') return null
@@ -100,7 +167,7 @@ export function readCoreConfig(
   }
 }
 
-export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge',queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy'}|null {
+export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:TtsEngineChoice,queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy'}|null {
   const num=(key:string)=>{
     const raw=String(data.get(key)??'').trim()
     const val=Number(raw)
@@ -112,7 +179,8 @@ export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:n
   const autoCleanSec = num('autoCleanSec')
   const tts = String(data.get('tts')??'').trim()==='on'
   const ttsEngineRaw = String(data.get('ttsEngine')??'').trim()
-  const ttsEngine = ttsEngineRaw==='browser' ? 'browser' : 'neural-edge'
+  const ttsEngine: TtsEngineChoice =
+    ttsEngineRaw==='browser' ? 'browser' : ttsEngineRaw==='azure-tts' ? 'azure-tts' : 'neural-edge'
   const queueS08 = String(data.get('queueS08')??'').trim()==='on'
   const autoCamRaw = String(data.get('autoCam')??'on').trim()
   const autoCam = autoCamRaw!=='off'

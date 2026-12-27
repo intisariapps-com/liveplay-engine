@@ -312,10 +312,11 @@ export function CoreSettingsPanel({operator,disabled,apply}:{
 
 export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
   operator:Operator, liveDisabled:boolean,
-  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge',queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy'})=>Promise<string>
+  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge'|'azure-tts',queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy'})=>Promise<string>
 }) {
   const [liveInfo,notifyLive] = useState('')
   const {preset} = operator
+  const azureReady = Boolean(operator.ttsAudio?.azure.configured)
   return <section className="settings panel">
     <div className="row"><h2>Aturan langsung (tanpa reset)</h2></div>
     <p>Pengaturan di bawah ini dapat diubah kapan saja saat sesi sedang berjalan atau dijeda.</p>
@@ -348,7 +349,8 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
         </label>
         <label>Mesin suara TTS
           <select key={'engine-'+(preset.ttsEngine??'neural-edge')} name="ttsEngine" defaultValue={preset.ttsEngine??'neural-edge'}>
-            <option value="neural-edge">Neural Backend (Ardi &amp; Gadis · 48kHz)</option>
+            <option value="azure-tts" disabled={!azureReady}>{azureReady ? 'Azure AI Speech (API Key · Multi-Suara)' : 'Azure AI Speech (Pasang Key di tab Suasana)'}</option>
+            <option value="neural-edge">Neural Edge (Gratis · Ardi &amp; Gadis · 48kHz)</option>
             <option value="browser">Browser bawaan (SAPI5)</option>
           </select>
         </label>
