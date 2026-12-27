@@ -8,10 +8,20 @@ import type {GamePlugin} from '../packages/game-sdk/index.ts'
 export type ExplainReason = 'blocked' | 'other' | 'cooldown'
 export type ExplainFn = (reason: ExplainReason) => void
 
+export type GameTtsRoleSpec = {
+  id: string
+  label: string
+  description: string
+  defaultVoice: string
+  preferredGender?: 'Male' | 'Female' | 'Any'
+  sampleText: string
+}
+
 export type RegisteredGame<TPreset = unknown, TState = unknown> = {
   gameId: string
   title: string
   version?: string
+  ttsRoles?: readonly GameTtsRoleSpec[]
   defaultPreset: TPreset
   isPreset(value: unknown): value is TPreset
   isLiveRules(value: unknown): boolean
@@ -19,7 +29,12 @@ export type RegisteredGame<TPreset = unknown, TState = unknown> = {
   create(preset: TPreset, explain?: ExplainFn, mix?: Mix, mode?: 'simulator'|'tikfinity'): GamePlugin<TState>
 }
 
-export type GameSummary = {gameId: string; title: string; version?: string}
+export type GameSummary = {
+  gameId: string
+  title: string
+  version?: string
+  ttsRoles?: readonly GameTtsRoleSpec[]
+}
 
 export type GameRegistry = {
   getGame(gameId: string): RegisteredGame | undefined
@@ -49,10 +64,11 @@ export function createGameRegistry(entries: readonly RegisteredGame<any, any>[])
       return map.get(gameId)
     },
     listGames() {
-      return Array.from(map.values(), ({gameId, title, version}) => ({
+      return Array.from(map.values(), ({gameId, title, version, ttsRoles}) => ({
         gameId,
         title,
-        ...(version ? {version} : {})
+        ...(version ? {version} : {}),
+        ...(ttsRoles && ttsRoles.length > 0 ? {ttsRoles} : {})
       }))
     },
     has(gameId: string) {
@@ -61,10 +77,49 @@ export function createGameRegistry(entries: readonly RegisteredGame<any, any>[])
   }
 }
 
+const WARUNG_TTS_ROLES: readonly GameTtsRoleSpec[] = [
+  {
+    id: 'chef',
+    label: 'Suara 1 · Koki Warung',
+    description: 'Ucapan sambutan, sajian bakso, gift & ajakan utama',
+    defaultVoice: 'id-ID-ArdiNeural',
+    preferredGender: 'Male',
+    sampleText: 'Siap Kak Sultan, bakso hangat spesial baru matang nih!'
+  },
+  {
+    id: 'customer',
+    label: 'Suara 2 · Pelanggan / Warga',
+    description: 'Sahutan pujian, sorakan & duet interaksi warung',
+    defaultVoice: 'id-ID-GadisNeural',
+    preferredGender: 'Female',
+    sampleText: 'Wah keren banget Kak, kuahnya mantap bikin ketagihan!'
+  }
+]
+
+const PANJAT_TTS_ROLES: readonly GameTtsRoleSpec[] = [
+  {
+    id: 'chef',
+    label: 'Suara 1 · MC Panjat Pinang',
+    description: 'Komentator lomba, kudeta sultan & pengumuman juara',
+    defaultVoice: 'id-ID-ArdiNeural',
+    preferredGender: 'Male',
+    sampleText: 'Awas licin, sebentar lagi tembus puncak panjat pinang!'
+  },
+  {
+    id: 'customer',
+    label: 'Suara 2 · Warga Desa',
+    description: 'Sorakan penonton & reaksi lucu warga 17-an',
+    defaultVoice: 'id-ID-GadisNeural',
+    preferredGender: 'Female',
+    sampleText: 'Waduh licin banget tiangnya, semangat terus ya Kak!'
+  }
+]
+
 const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof restaurant>['snapshot']>> = {
   gameId: 'warung-bakso',
   title: 'Warung Bakso Nusantara',
   version: '4.2.1',
+  ttsRoles: WARUNG_TTS_ROLES,
   defaultPreset: defaults,
   isPreset,
   isLiveRules,
@@ -96,6 +151,7 @@ const panjatPinangGame: RegisteredGame<PanjatPreset, ReturnType<ReturnType<typeo
   gameId: 'panjat-pinang',
   title: 'Panjat Pinang 3D',
   version: '3.2.0',
+  ttsRoles: PANJAT_TTS_ROLES,
   defaultPreset: panjatDefaults,
   isPreset: isPanjatPreset,
   isLiveRules: isPanjatLiveRules,

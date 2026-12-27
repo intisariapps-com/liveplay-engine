@@ -30,7 +30,7 @@ export type State = {
   autoCam?: boolean
   giftPoints?: boolean
   tts?: boolean
-  ttsEngine?: 'browser'|'neural-edge'
+  ttsEngine?: 'browser'|'neural-edge'|'azure-tts'
   queueS08?: boolean
   helper?: {id:string,username:string}
   servedTotal?: number

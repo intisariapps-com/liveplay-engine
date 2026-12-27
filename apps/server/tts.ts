@@ -11,6 +11,7 @@ import {
 } from '../../games/warung-bakso/phrases.ts'
 import type {SessionSnapshot} from '../../packages/game-sdk/index.ts'
 
+export type ServerTtsEngine = 'neural-edge' | 'azure-tts'
 export type ServerTtsState = {
   chef?: {phase?: string}
   tables?: {bowls: number; spilled: boolean}[]
@@ -19,11 +20,21 @@ export type ServerTtsState = {
   thanks?: ThanksBanner
   reminder?: {id: string; username: string; text: string}
   tts?: boolean
-  ttsEngine?: 'browser' | 'neural-edge'
+  ttsEngine?: 'browser' | ServerTtsEngine
   servedTotal?: number
 }
 
 export type TtsRole = 'chef' | 'customer'
+
+export type TtsSynthesizeContext = {
+  engine?: ServerTtsEngine
+  gameId?: string
+  voice?: string
+  ratePct?: number
+  pitchPct?: number
+  style?: string
+  cacheable?: boolean
+}
 
 export type TtsClip = {
   id: string
@@ -35,7 +46,8 @@ export type TtsClip = {
 
 export interface TtsProvider {
   readonly id: string
-  synthesize(text: string, role: TtsRole, signal: AbortSignal): Promise<Buffer>
+  synthesize(text: string, role: TtsRole, signal: AbortSignal, context?: TtsSynthesizeContext): Promise<Buffer>
+  cacheSalt?(gameId: string, role: TtsRole, engine: ServerTtsEngine): string
 }
 
 export type ServerTtsOptions = {
@@ -80,6 +92,8 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
   let inspectVariant = 0
   let idleVariant = 0
   let praiseVariant = 0
+  let activeEngine: ServerTtsEngine = 'neural-edge'
+  let activeGameId = 'warung-bakso'
 
   function setCache(cacheKey: string, audio: Buffer) {
     if (textCache.has(cacheKey)) textCache.delete(cacheKey)
@@ -112,11 +126,12 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     lastPraiseAt = -Infinity
   }
 
-  async function emit(rawText: string, role: TtsRole) {
+  async function emit(rawText: string, role: TtsRole, cacheable = false) {
     if (disposed) return
     const text = normalizeSpeechText(rawText).trim()
     if (!text) return
-    const cacheKey = `${role}:${text}`
+    const salt = provider.cacheSalt?.(activeGameId, role, activeEngine) ?? activeEngine
+    const cacheKey = `${salt}:${role}:${text}`
     const cached = textCache.get(cacheKey)
     if (cached) {
       setCache(cacheKey, cached)
@@ -130,7 +145,11 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     const timer = setTimeout(() => ac.abort(), timeoutMs)
     if (typeof timer === 'object' && 'unref' in timer) timer.unref()
     try {
-      const audio = await provider.synthesize(text, role, ac.signal)
+      const audio = await provider.synthesize(text, role, ac.signal, {
+        engine: activeEngine,
+        gameId: activeGameId,
+        cacheable
+      })
       if (!disposed && Buffer.isBuffer(audio) && audio.length > 0) {
         setCache(cacheKey, audio)
         options.onClip(storeClip(audio, role, text))
@@ -151,9 +170,12 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
       resetTracking(nowMs)
     }
     const state = snapshot.state
-    if (snapshot.status !== 'running' || !state || !state.tts || (state.ttsEngine ?? 'neural-edge') !== 'neural-edge') {
+    const engine = state?.ttsEngine ?? 'neural-edge'
+    if (snapshot.status !== 'running' || !state || !state.tts || engine === 'browser') {
       return
     }
+    activeEngine = engine
+    activeGameId = snapshot.gameId || 'warung-bakso'
 
     const jobs: Promise<void>[] = []
 

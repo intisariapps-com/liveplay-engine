@@ -425,7 +425,8 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
       onChefSpeech?.(activeSpeech)
     }
 
-    const bubble = spot || (snapshot.state?.tts && snapshot.state?.ttsEngine==='neural-edge') ? null : rawSpeech?.kind === 'serve'
+    const serverNeural = snapshot.state?.ttsEngine === 'neural-edge' || snapshot.state?.ttsEngine === 'azure-tts'
+    const bubble = spot || (snapshot.state?.tts && serverNeural) ? null : rawSpeech?.kind === 'serve'
       ? rawSpeech.text
       : heldServe
         ? heldServe.text

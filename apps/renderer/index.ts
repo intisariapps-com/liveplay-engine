@@ -220,7 +220,7 @@ function refresh(s:Snapshot){
   running=s.status==='running'
   const state=s.state
   ttsEnabled=!!state?.tts
-  ttsNeural=(state?.ttsEngine??'neural-edge')==='neural-edge'
+  ttsNeural=(state?.ttsEngine??'neural-edge')!=='browser'
   const nextServed=state?.servedTotal??0
   const nextScoreTotal=(state?.scores??[]).reduce((a,x)=>a+x.points,0)
   if(session!==s.sessionId){
