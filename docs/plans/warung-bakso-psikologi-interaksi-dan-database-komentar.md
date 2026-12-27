@@ -379,7 +379,7 @@ Agar peningkatan interaksi ini **aman untuk akun LIVE jangka panjang** dan **ber
 
 ## 8. Rencana Implementasi Bertahap (6 Fase · TDD-Ready)
 
-Setiap fase wajib dijalankan pada branch sementara baru dari `origin/main` terbaru (`feat/warung-bakso-psikologi-v5-*`), diawali **tes gagal (TDD Red)**, diuji penuh di Windows lokal (`pnpm check`, `pnpm build`, `pnpm test`, `pnpm run e2e`, `node scripts/check-ui-symmetry.mjs`, `npm run audit:interactions warung-bakso`), dan tidak merusak perilaku lama saat opsi baru dimatikan.
+Setiap fase wajib dijalankan pada branch terpisah dari `origin/main` terbaru (`feat/warung-bakso-psikologi-v5-*`), diawali **tes gagal (TDD Red)**, diuji penuh di Windows lokal (`pnpm check`, `pnpm build`, `pnpm test`, `pnpm run e2e`, `node scripts/check-ui-symmetry.mjs`, `npm run audit:interactions warung-bakso`), dan tidak merusak perilaku lama saat opsi baru dimatikan. **Kebijakan branch (arahan pemilik):** pertahankan seluruh branch kerja (jangan dihapus lokal maupun di `origin`) sampai pemilik selesai melakukan UAT dan memberikan persetujuan eksplisit untuk merge/penghapusan.
 
 ### Fase 0 — Penyelarasan Persona & Baseline Metrik (Keputusan Terkunci · 27 Desember 2026)
 - **Keputusan pemilik yang sudah dikunci:**
@@ -413,7 +413,7 @@ Setiap fase wajib dijalankan pada branch sementara baru dari `origin/main` terba
 
 ### Fase 5 — Panel Editor Database Komentar & Preset Gaya di Dashboard (`apps/dashboard/`)
 - Tambahkan kontrol live (tanpa reset sesi) di Dashboard:
-  - **Gaya Interaksi:** `Tenang` | `Hangat (Bawaan)` | `Heboh` | `Komedi`.
+  - **Gaya Interaksi:** `Heboh-Sultan (Bawaan)` | `Hangat-Ramah` | `Lucu-Tongkrongan` | `Tenang`.
   - **Sakelar:** `Drama Acak ON/OFF`, `Sambut Penonton Masuk (JOIN) ON/OFF`, `Duet Gadis ON/OFF`.
 - Tambahkan tab/modal ringkas **Bank Komentar**: operator bisa melihat statistik variasi, menambah kalimat sanjungan/pantun baru, mematikan kalimat tertentu, serta impor/ekspor pack JSON lokal.
 - **Syarat Lulus Fase 5:** Zero-scroll dashboard tetap terjaga di `1440×900` & `1366×768`; perubahan kalimat langsung terpakai pada ucapan berikutnya tanpa restart server.
