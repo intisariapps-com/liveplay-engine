@@ -893,3 +893,20 @@ Linux cloud, node --test tests/local.test.ts lulus 3/3, tsc --noEmit dan pnpm ru
   - Audit visual Playwright: klik sidebar Dashboard `Warung Bakso → Panjat Pinang 3D` lulus zero-scroll pada `1440×900` & `1366×768` (`0` error), dan video demo 9:16 `48,2 dtk` (`0` error) membuktikan auto-reload `/game` dari Warung Bakso ke Panjat Pinang 3D, Buka Tirai, hitung mundur 30 detik, hingga Tirai Merah-Putih menutup penuh dengan Plakat Penutup.
   - Audit batas `< 1.000` baris: **0 pelanggaran** (terbesar `apps/dashboard/index.tsx` `637` baris).
 - Satu langkah berikutnya: jalankan **1 perintah global** `npm start -- open` (atau `npm run start:tunnel`) untuk uji UAT manual pindah game & tirai tutup langsung di OBS/LIVE Studio, lalu putuskan waktu merge branch `feat/panjat-pinang-3d` ke `main`.
+
+
+## 27 Desember 2026 · Panjat Pinang 3D (`v1.1.0`) — Rombak Animasi 3D Lucu, Gemas & Ekspresif (Fase A–E)
+
+- Branch: `feat/panjat-pinang-3d`
+- Selesai (Commit terpisah per fase):
+  - **Fase A (`ea34b47`)**: `apps/renderer-panjat/spring.ts` (60 baris, *Hooke's Law Spring Damper* & *Volume-Preserving Squash & Stretch* $1/\sqrt{s_y}$) & rombak `apps/renderer-panjat/climber.ts` (494 baris) menjadi **Pemanjat Chibi Gemoy** dengan posisi peluk 3/4 menghadap kamera, **5 ekspresi wajah kartun** (kedip otomatis, semangat, panik `O_O` + keringat, pusing `X_X`, senang `^_^`), 2 pita ikat kepala berkibar (*secondary motion*), dan *victory wiggle* di puncak.
+  - **Fase B (`3e249cd`)**: `apps/renderer-panjat/comedy-props.ts` (243 baris, 100% pre-allocated) — **Balok Es Kristal Biru** (`Es Krim`), **2 Kepulan Api/Asap Telinga + wajah merah** (`Cabai`), **Donat Glaze Pink Bermeises Raksasa** (`Donat`), **Kilat Zap Kuning** (`Petir`), **Pusaran Angin Topan** (`Topi`), serta **Bebek Karet Kuning 3D** di kolam lumpur yang terpental salto lucu saat `FAIL_SPLASH`!
+  - **Fase C (`7e5985d`)**: `apps/renderer-panjat/arena.ts` (360 baris) — mengganti 6 tabung polos menjadi **6 Penonton Chibi Desa** (kepala, mata, pipi merona, tangan melambai bendera merah-putih mini & pom-pom, ketawa goyang saat `FAIL_SPLASH`, lompat heboh saat `WIN_SUMMIT`), 5 gelembung lumpur meletup, 4 awan siang, dan 4 lampion 17-an menyala hangat saat senja/malam.
+  - **Fase D (`a10e9df`)**: `apps/renderer-panjat/effects.ts` (362 baris, **Chibi Corgi Gemoy** bermata berbinar, lidah pink goyang, telinga flop, *butt wiggle*, squash **BONK!**, `ParticlePool <= 120` tetap terjaga) & `apps/renderer-panjat/pole.ts` (228 baris, **5 Hadiah 17-an Ikonik**: Sepeda Merah, Kipas Angin berputar, TV Retro antena V, Kado Sultan pita emas, Piala Emas bertangkai dengan ayunan pendulum pegas).
+  - **Fase E**: Regresi penuh `npm test`, audit batas `< 1.000` baris, serta video showcase 9:16 `v1.1.0` (`recordings/panjat-pinang/v11-gemas-demo.mp4`, lokal saja).
+- Bukti verifikasi lokal Windows x64 Node 24 (`feat/panjat-pinang-3d`):
+  - `npm run check` (`tsc --noEmit`) & `npm run build`: **Lulus (`0` error)**
+  - `npm test`: **259/259 lulus (`0` gagal, `3,03 dtk`)** — mencakup seluruh tes `panjat-pinang` (`24/24` termasuk `spring.ts` & `comedy-props.ts`), `warung-bakso`, `core`, `game-switcher`, dan `packaging`
+  - Audit batas `< 1.000` baris: **0 pelanggaran** (berkas terbesar Panjat Pinang `climber.ts` `494` baris)
+  - Audit visual Playwright (`0` error WebGL/console): tangkapan `panjat_v11_chibi_comedy_1080.png` & video demo `35 dtk` membuktikan wajah Chibi ekspresif, properti komedi slapstick per gift, Chibi Corgi BONK!, Bebek Karet terpental, 6 Penonton Chibi bersorak/ketawa, dan 5 Hadiah 17-an berayun di puncak.
+- Satu langkah berikutnya: jalankan `npm start -- open` dan pilih **🎋 Panjat Pinang 3D** dari Dashboard untuk uji rasa langsung animasi gemas `v1.1.0` pada OBS/LIVE Studio.

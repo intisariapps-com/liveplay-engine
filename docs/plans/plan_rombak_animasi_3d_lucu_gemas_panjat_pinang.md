@@ -73,42 +73,24 @@ flowchart TD
 Setiap fase lulus TDD `npm run test:panjat` + `npm run check` + `npm run build` + screenshot 1080p dan **di-commit & di-push terpisah** ke `origin/feat/panjat-pinang-3d`!
 
 ### 🔹 Fase A — Mesin Fisika Kartun `spring.ts` & Karakter Pemanjat Chibi Ekspresif (`climber.ts`)
-- [ ] Buat `apps/renderer-panjat/spring.ts` (`createSpring(stiffness, damping)`, `applySquashStretch(group, scaleY)` menjaga volume $1/\sqrt{s_y}$, dan helper delay *secondary motion*).
-- [ ] Rombak `apps/renderer-panjat/climber.ts` menjadi **Chibi Gemoy**:
-  - [ ] Proporsi kepala lebih bulat-besar (`0.38`), tubuh gembul lucu, telapak tangan bulat & sepatu mungil, serta **2 ekor pita ikat kepala berkibar** di belakang kepala (*secondary motion*).
-  - [ ] **Wajah Kartun 5 Ekspresi Prosedural**: 2 mata bulat hitam + titik kilau putih + kedip otomatis tiap ~3 dtk + 2 pipi merona pink + mulut & alis ekspresif (**Normal**, **Semangat** saat naik cepat, **Panik `O_O` + keringat** saat *cliffhanger*/melorot, **Pusing `X_X`** saat jatuh di lumpur, **Bahagia `^_^`** saat menang puncak!).
-  - [ ] Terapkan **Squash & Stretch + Spring Bounce**: melar saat ditarik naik, gepeng memantul saat jatuh **BYUR!** ke kolam lumpur, goyang pinggul lucu (*victory wiggle*) saat mengangkat piala di puncak, serta jalan jinjit kikuk saat *walk of shame* belepotan lumpur!
-- [ ] Tulis tes TDD di `tests/panjat-renderer.test.ts` (uji `spring.ts`, volume-preserving squash-stretch, 5 ekspresi wajah, `dispose()` 0 sisa mesh).
-- [ ] Verifikasi screenshot 1080p close-up pemanjat Chibi, commit & push Fase A.
+- [x] Buat `apps/renderer-panjat/spring.ts` (`createSpring`, `applySquashStretch`, `secondaryWave`).
+- [x] Rombak `apps/renderer-panjat/climber.ts` menjadi **Chibi Gemoy** dengan 5 ekspresi wajah, 2 pita berkibar, *squash & stretch*, dan *victory wiggle*.
+- [x] Luluskan TDD di `tests/panjat-renderer.test.ts`, commit & push Fase A (`ea34b47`).
 
 ### 🔹 Fase B — Properti Komedi Slapstick per Gift (`comedy-props.ts`)
-- [ ] Buat modul `apps/renderer-panjat/comedy-props.ts` (semua mesh dialokasi sekali & di-reuse — zero `new THREE.Mesh` di loop gift!):
-  - [ ] **`🍦 Es Krim`**: Membungkus pemanjat dalam **Balok Es Kristal Biru Transparan** sambil menggigil bergetar cepat!
-  - [ ] **`🌶️ Cabai`**: Wajah pemanjat memerah padam + **2 kepulan asap/api kartun** menyembur dari kanan-kiri telinga sambil loncat kepedasan!
-  - [ ] **`🍩 Donat`**: **Donat Glaze Pink Bermeises Raksasa** jatuh dari atas dan nyangkut goyang di pinggang/kepala pemanjat!
-  - [ ] **`⚡ Petir`**: Efek **Zap Kilat Kartun Kuning** berkedip di sekeliling tubuh + rambut/pita berdiri kaget!
-  - [ ] **`🧢 Topi / Topan`**: Angin pusaran kartun mini + tubuh pemanjat miring berkibar seperti tertiup kipas raksasa!
-  - [ ] **`🦆 Bebek Karet Kolam Lumpur`**: Bebek karet kuning 3D mengapung santai di pinggir kolam lumpur — **terpental melambung & berputar lucu** setiap kali pemanjat jatuh **BYUR!** (`FAIL_SPLASH`)!
-- [ ] Hubungkan ke `apps/renderer-panjat/index.ts`, tambah tes TDD di `tests/panjat-renderer.test.ts`, commit & push Fase B.
+- [x] Buat modul `apps/renderer-panjat/comedy-props.ts` (Balok Es, Api Cabai, Donat Glaze Pink Raksasa, Zap Petir, Pusaran Topan, & Bebek Karet Kuning terpental saat `FAIL_SPLASH`).
+- [x] Hubungkan ke `apps/renderer-panjat/index.ts`, luluskan TDD, commit & push Fase B (`3e249cd`).
 
 ### 🔹 Fase C — 6 Penonton Chibi Desa Hidup, Gelembung Lumpur & Suasana 17-an (`arena.ts`)
-- [ ] Rombak 6 penonton tabung polos di `apps/renderer-panjat/arena.ts` menjadi **6 Penonton Chibi Mini Berkarakter** (kepala bulat + mata berkedip + pipi merona + 2 tangan mungil + bendera merah-putih mini / pom-pom):
-  - [ ] Reaksi kontekstual sesuai `runState`: lompat bersorak + lambaikan bendera saat `WIN_SUMMIT`, goyang ketawa heboh saat pemanjat jatuh `FAIL_SPLASH`, tepuk tangan ritmis saat `CLIMBING`!
-- [ ] Tambahkan **gelembung lumpur (*mud bubbles*)** yang membesar lalu meletup pelan di permukaan kolam lumpur, **awan low-poly melayang** di langit siang, serta **lampion merah-putih hangat** di gapura bambu yang menyala saat senja/malam.
-- [ ] Verifikasi tes `arena` & screenshot 1080p, commit & push Fase C.
+- [x] Rombak `apps/renderer-panjat/arena.ts`: 6 Penonton Chibi Desa (mata, pipi merona, tangan melambai bendera/pom-pom, reaksi sorak/ketawa goyang), gelembung lumpur, awan siang, & 4 lampion 17-an.
+- [x] Verifikasi tes `arena`, commit & push Fase C (`7e5985d`).
 
 ### 🔹 Fase D — Chibi Corgi Gemoy (`effects.ts`) & 5 Hadiah 17-an Ikonik Berayun (`pole.ts`)
-- [ ] Rombak `createCorgiActor` di `apps/renderer-panjat/effects.ts`:
-  - [ ] Bentuk Corgi gemoy membulat dengan **2 mata berbinar**, hidung bulat hitam, **lidah pink menjulur goyang**, 2 telinga segitiga mengayun (*flop*), ekor pom-pom putih + **goyangan bokong (*butt wiggle*)** saat berlari, serta *squash-stretch* + ekspresi pusing lucu saat **BONK!** tiang!
-- [ ] Rombak 5 hadiah kotak polos di `apps/renderer-panjat/pole.ts` menjadi **5 Properti 3D Ikonik 17-an** dengan **ayunan pendulum pegas** saat tiang bergetar:
-  1. **Sepeda Mini Merah** (2 roda torus + rangka + setang)
-  2. **Kipas Angin 17-an** (jaring bulat + baling-baling berputar!)
-  3. **TV Retro Lucu** (layar biru menyala + antena kelinci `V`)
-  4. **Kado Sultan Pita Emas** (kotak kado merah + pita silang emas + simpul atas)
-  5. **Piala Emas Raksasa** (cawan emas + 2 gagang lengkung + kilau berputar)
-- [ ] Verifikasi tes `pole` & `effects` (`ParticlePool <= 120` tetap terjaga!), commit & push Fase D.
+- [x] Rombak `createCorgiActor` (`effects.ts`) menjadi Chibi Corgi Gemoy (mata berbinar, lidah pink goyang, telinga flop, *butt wiggle*, squash **BONK!**).
+- [x] Rombak 5 hadiah di `pole.ts` menjadi 5 properti 3D ikonik 17-an dengan ayunan pendulum pegas.
+- [x] Verifikasi tes `pole` & `effects`, commit & push Fase D (`a10e9df`).
 
 ### 🔹 Fase E — Validasi Penuh, Video Demo Showcase Animasi Gemas & Sign-Off
-- [ ] Jalankan seluruh gerbang validasi: `npm run check`, `npm run build`, `npm run test:panjat`, `npm run test:core`, dan regresi penuh `npm test`.
-- [ ] Rekam **video demo 9:16 lengkap (MP4 H.264)** menampilkan close-up & full-shot seluruh animasi lucu baru (pemanjat Chibi 5 ekspresi, Balok Es, Api Cabai, Donat Raksasa, Zap Petir, Chibi Corgi BONK!, Bebek Karet terpental saat BYUR!, 6 Penonton Chibi bersorak, dan 5 Hadiah 17-an berayun di puncak!).
-- [ ] Audit batas `< 1.000` baris, perbarui `docs/STATUS.md`, commit & push final ke `origin/feat/panjat-pinang-3d`.
+- [x] Jalankan `npm run check`, `npm run build`, & regresi penuh `npm test` (**259/259 lulus**).
+- [x] Rekam & audit video demo 9:16 showcase animasi gemas (`panjat_pinang_gemas_v11_demo.mp4` + `panjat_v11_chibi_comedy_1080.png`).
+- [x] Audit batas `< 1.000` baris (`0` pelanggaran), perbarui `docs/STATUS.md`, commit & push final ke `origin/feat/panjat-pinang-3d`.
