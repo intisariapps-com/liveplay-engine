@@ -5,6 +5,7 @@ import {
   formatInspect,
   formatReminder,
   formatSpilled,
+  formatServeSpeech,
   formatThanks,
   type ThanksBanner
 } from '../../games/warung-bakso/phrases.ts'
@@ -200,9 +201,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
       if (serveKey !== lastServeKey && nowMs - lastServeAt >= SERVE_COOLDOWN_MS) {
         lastServeKey = serveKey
         lastServeAt = nowMs
-        const who = rec.username.trim().slice(0, 14)
-        const menuLabel = rec.variant === 'spicy' ? 'Bakso pedas' : rec.variant === 'jumbo' ? 'Bakso jumbo' : 'Bakso hangat'
-        const msg = points >= 3 ? `Siap ${who}, langganan balik lagi!` : `${menuLabel} buat ${who}, monggo!`
+        const msg = formatServeSpeech(rec.username, rec.variant, points)
         jobs.push(emit(msg, 'chef'))
       }
     }

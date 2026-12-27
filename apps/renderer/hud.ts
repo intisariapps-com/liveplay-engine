@@ -1,5 +1,5 @@
 import type {Snapshot} from '../../packages/client/index.ts'
-import {CHEF_CALLS, callToAction} from '../../games/warung-bakso/phrases.ts'
+import {CHEF_CALLS, callToAction, formatServeSpeech} from '../../games/warung-bakso/phrases.ts'
 import type {SpeechCaption} from './tts.ts'
 import {createHypeHud} from './hype-hud.ts'
 
@@ -62,7 +62,7 @@ export type SpotlightCard = {
 
 const IDLE_TIPS: SpotlightCard[] = [
   {tone: 'tip', icon: '💃', title: 'Lagi Antre?', sub: 'Ketik JOGET / LOMPAT / MANTAP di chat!'},
-  {tone: 'tip', icon: '🎉', title: 'Pesta 500 Like!', sub: 'Tap-tap layar bareng untuk Mode Pesta!'},
+  {tone: 'tip', icon: '🎉', title: 'Pesta Like!', sub: 'Tap layar menuju 500 suka'},
   {tone: 'tip', icon: '🌦️', title: 'Atur Cuaca Warung', sub: '3 orang ketik HUJAN / MALAM / PAGI!'},
   {tone: 'tip', icon: '👑', title: 'Kejar Mahkota Emas', sub: 'Peringkat #1 dapat mahkota di atas kepala!'}
 ]
@@ -101,12 +101,10 @@ export function resolveChefSpeech(snapshot: Snapshot, online: boolean, timeSec =
   const list = snapshot.state?.customers ?? []
   const rec = list.find(c => c.phase === 'RECEIVING' && !isNpcEntry(c as {npc?: boolean; source?: string}))
   if (rec) {
-    const who = clipName(rec.username, 14)
     const points = (snapshot.state?.scores ?? []).find(s => s.id === rec.id)?.points ?? 0
     const served = snapshot.state?.servedTotal ?? 0
     const variant = (rec as {variant?: string}).variant
-    const menuLabel = variant === 'spicy' ? 'Bakso pedas' : variant === 'jumbo' ? 'Bakso jumbo' : 'Bakso hangat'
-    const text = points >= 3 ? `Siap ${who}, langganan balik lagi!` : `${menuLabel} buat ${who}, monggo!`
+    const text = formatServeSpeech(rec.username, variant, points)
     return {
       key: `${snapshot.sessionId}:serve:${rec.id}:${served}:${points}`,
       text,
@@ -136,7 +134,7 @@ export function pickCallHint(timeSec: number, queueS08: boolean, spilled = false
   if (spilled) return 'Meja penuh! Ketik <b>BERSIH</b> bantu koki!'
   const hints = [
     'Main gratis: ketik <b>BAKSO</b>!',
-    'Coba: <b>BAKSO PEDAS</b> 🌶️ / <b>JUMBO</b>!',
+    'Ketik <b>BAKSO PEDAS</b> / <b>JUMBO</b>!',
     'Ketik <b>JOGET</b> / <b>LOMPAT</b> / <b>MANTAP</b>!',
     '3× <b>HUJAN</b> / <b>MALAM</b> / <b>PAGI</b>!',
     ...(queueS08 ? ['Sudah selesai? Ketik <b>KELUAR</b>!'] : [])
@@ -156,7 +154,7 @@ export function pickIdleTip(timeSec: number): SpotlightCard | null {
 export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec = -1): SpotlightCard | null {
   const state = snapshot.state
   if (state?.likeParty && (!state.thanks || state.thanks.eventId?.startsWith('hype-'))) {
-    return {tone: 'thanks', icon: '🎉', title: 'PESTA LIKE TERCAPAI!', sub: 'Target 500 Like tembus! Warung berpesta!'}
+    return {tone: 'thanks', icon: '🎉', title: 'Pesta Like!', sub: '500 suka terkumpul'}
   }
   if (state?.thanks?.kind === 'GIFT') {
     const t=state.thanks
@@ -175,7 +173,7 @@ export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec
     return {tone:'thanks',icon:'👑',title:`TAKHTA BARU: ${clipName(c.username,13)}!`,sub:c.prevLeader?`Menggeser ${clipName(c.prevLeader,14)} dari #1!`:'Pemegang #1 Sultan Bakso!'}
   }
   if (state?.likeParty) {
-    return {tone: 'thanks', icon: '🎉', title: 'PESTA LIKE TERCAPAI!', sub: 'Target 500 Like tembus! Warung berpesta!'}
+    return {tone: 'thanks', icon: '🎉', title: 'Pesta Like!', sub: '500 suka terkumpul'}
   }
   if (state?.tables?.some(t => t.spilled)) {
     return {tone: 'spilled', icon: '🍽️', title: 'MEJA PENUH MANGKUK!', sub: 'Ketik BERSIH untuk bantu koki!'}

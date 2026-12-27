@@ -15,8 +15,8 @@ let browser
 try {
   browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
   const images=[]
-  for(const width of [270,1080]) {
-    const page=await browser.newPage({viewport:{width,height:width*16/9}})
+  for(const width of [270,591,1080]) {
+    const page=await browser.newPage({viewport:{width,height:Math.round(width*16/9)}})
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
     let socket
@@ -39,14 +39,21 @@ try {
       socket.send(JSON.stringify({...base,status:name==='paused'?'paused':'running',state:{...base.state,...extra}}))
       await page.waitForTimeout(450)
       const metric=await page.evaluate(()=>{
-        const rect=el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,bottom:r.bottom}}
+        const rect=el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom}}
         const cards=[...document.querySelectorAll('.card')]
         const board=document.querySelector('.gift-board')
         const rows=[...document.querySelectorAll('.gift-row')]
         const chips=[...document.querySelectorAll('.gift-chip')]
         const fever=document.querySelector('.fever-bar')
         const slots=[...document.querySelectorAll('.spotlight,.chef-bubble,.cook-pill')]
+        const root=document.querySelector('#root')
+        const center=parseFloat(root.style.getPropertyValue('--shop-text-center'))
+        const maxWidth=parseFloat(root.style.getPropertyValue('--shop-text-width'))
+        const textBoxes=[...document.querySelectorAll('.gift-board,.hype-hud,.spotlight,.chef-bubble,.cook-pill,#call,.boards,.closing-banner,.closed-plaque,.shutter-rail')]
+          .filter(el=>getComputedStyle(el).display!=='none' && !el.closest('[hidden]'))
+          .map(el=>({className:el.className||el.id,...rect(el)}))
         return {cards:cards.map(rect),board:board?rect(board):null,boardRows:rows.length,chipCount:chips.length,
+          center,maxWidth,textBoxes,
           fever:fever?rect(fever):null,
           boardPaused:board?.classList.contains('is-paused')??false,
           slots:slots.map(rect),cta:rect(document.querySelector('#call')),
@@ -56,11 +63,15 @@ try {
       })
       assert.equal(metric.cards.length,1,'Blueprint V3 hanya menampilkan 1 kartu peringkat kanan bawah')
       assert.ok(metric.board && metric.boardRows===3 && metric.chipCount===13,'Blueprint V3 wajib menampilkan daftar 13 gift statis dalam 3 baris rapi')
+      for(const box of metric.textBoxes){
+        assert.ok(box.x>=metric.center-metric.maxWidth/2-1 && box.bottom>box.y && box.right<=metric.center+metric.maxWidth/2+1,`${box.className} melewati batas proyeksi toko: ${JSON.stringify(box)}`)
+      }
       assert.ok(metric.board.y>=width*16/9*0.13,'daftar gift harus di bawah zona aman UI atas TikTok')
       assert.ok(metric.fever && metric.fever.y>=metric.board.bottom-1,'bar fever harus di bawah daftar gift 3 baris tanpa tumpang tindih')
+      for(const slot of metric.slots) assert.ok(slot.y>=metric.fever.bottom-1,'slot pesan harus di bawah bar fever tanpa tumpang tindih')
       assert.ok(metric.cta.bottom<metric.cards[0].y,'CTA #call harus berada di atas kartu peringkat: '+JSON.stringify(metric))
       assert.ok(metric.cards[0].bottom<=width*16/9*0.90,'kartu peringkat harus di atas zona aman tombol bawah TikTok (10%): '+JSON.stringify(metric))
-      assert.ok(metric.font>=11*width/270)
+      assert.ok(metric.font>=Math.max(10,width*.027)-.5,'font peringkat harus tetap terbaca pada lebar toko')
       assert.equal(metric.overflow,false,'card text overflows')
       assert.ok(metric.slots.length<=1,'multiple competing messages')
       assert.match(metric.menu,/Rose.*Hujan Mawar/)
@@ -72,6 +83,50 @@ try {
       images.push(file)
       console.log(`OK ${width}px ${name}`)
     }
+    base.seq++
+    socket.send(JSON.stringify({...base,state:{...base.state,giftMode:'v4-hype',likeParty:true,
+      hype:{wave:2,energy:300,maxEnergy:3360,nextLevel:2,nextLevelLabel:'Suasana & Komedi',nextLevelIcon:'❄️',nextThreshold:336,
+        levelThresholds:[112,336,784,1680,3360],unlockedLevels:[1],overflowBank:450,finaleLockSec:0,sniping:true,likeCount:500,likeTarget:500}}}))
+    await page.waitForTimeout(450)
+    const v4=await page.evaluate(()=>{
+      const root=document.querySelector('#root')
+      const center=parseFloat(root.style.getPropertyValue('--shop-text-center'))
+      const maxWidth=parseFloat(root.style.getPropertyValue('--shop-text-width'))
+      const boxes=[...document.querySelectorAll('.hype-hud,.spotlight,#call,.boards')]
+        .filter(el=>!el.hidden && getComputedStyle(el).display!=='none')
+        .map(el=>{const r=el.getBoundingClientRect();return {name:el.className||el.id,left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width}})
+      return {center,maxWidth,boxes,title:document.querySelector('.spotlight .sp-text b')?.textContent}
+    })
+    assert.equal(v4.title,'Pesta Like!')
+    for(const box of v4.boxes) assert.ok(box.left>=v4.center-v4.maxWidth/2-1 && box.right<=v4.center+v4.maxWidth/2+1,
+      `V4 ${width}px ${box.name} melewati batas toko: ${JSON.stringify(box)}`)
+    const hypeBox=v4.boxes.find(box=>box.name==='hype-hud')
+    const bannerBox=v4.boxes.find(box=>box.name.startsWith('spotlight'))
+    assert.ok(hypeBox && bannerBox && hypeBox.bottom<=bannerBox.top+1,
+      `V4 ${width}px banner menumpuk header: ${JSON.stringify({hypeBox,bannerBox})}`)
+    const v4File=`v4-like-${width}.png`
+    await page.screenshot({path:`${out}/${v4File}`})
+    images.push(v4File)
+    console.log(`OK ${width}px V4 Like`)
+    base.seq++
+    socket.send(JSON.stringify({...base,state:{...base.state,liveSession:{durationSec:60,elapsedSec:60,remainingSec:0,phase:'closed'},servedTotal:12}}))
+    await page.waitForTimeout(550)
+    const closing=await page.evaluate(()=>{
+      const root=document.querySelector('#root')
+      const center=parseFloat(root.style.getPropertyValue('--shop-text-center'))
+      const maxWidth=parseFloat(root.style.getPropertyValue('--shop-text-width'))
+      const boxes=[...document.querySelectorAll('.closed-plaque,.shutter-rail')].map(el=>{
+        const r=el.getBoundingClientRect();return {name:el.className,left:r.left,right:r.right}
+      })
+      return {center,maxWidth,visible:!document.querySelector('.closing-shutter').hidden,boxes}
+    })
+    assert.equal(closing.visible,true,'plakat tutup harus tampil')
+    for(const box of closing.boxes) assert.ok(box.left>=closing.center-closing.maxWidth/2-1 && box.right<=closing.center+closing.maxWidth/2+1,
+      `Penutup ${width}px ${box.name} melewati batas toko: ${JSON.stringify(box)}`)
+    const closedFile=`closed-${width}.png`
+    await page.screenshot({path:`${out}/${closedFile}`})
+    images.push(closedFile)
+    console.log(`OK ${width}px closed`)
     if(width===270){
       assert.equal(await page.locator('.gift-row').count(),3,'wajib 3 baris statis (Cuaca 4, Lucu 4, Sultan 5)')
       assert.equal(await page.locator('.gift-chip').count(),13,'seluruh 13 gift wajib tampil utuh sekaligus')

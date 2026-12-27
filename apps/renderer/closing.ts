@@ -81,7 +81,7 @@ export function createClosingOverlay(stage: HTMLElement) {
 
   const shutterHandle = document.createElement('div')
   shutterHandle.className = 'shutter-rail'
-  shutterHandle.textContent = '★ WARUNG BAKSO NUSANTARA · SAMPAI JUMPA ★'
+  shutterHandle.textContent = 'WARUNG BAKSO · SAMPAI JUMPA'
 
   shutter.append(slats, plaque, shutterHandle)
   stage.append(timerPill, closingBanner, shutter)

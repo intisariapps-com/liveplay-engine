@@ -94,7 +94,9 @@ export function createHypeHud(stage: HTMLElement) {
     const h = snapshot.state.hype
     const fv = snapshot.state.fever
     const paused = !online || snapshot.status !== 'running'
+    const compact = stage.clientWidth > 0 && stage.clientWidth <= 320
     const key = JSON.stringify({
+      compact,
       paused,
       w: h.wave,
       e: h.energy,
@@ -121,21 +123,21 @@ export function createHypeHud(stage: HTMLElement) {
         ? 'hype-tank is-sniping'
         : 'hype-tank'
 
-    waveBadge.textContent = `WAVE ${h.wave}`
+    waveBadge.textContent = compact ? `W${h.wave}` : `WAVE ${h.wave}`
     targetLabel.textContent = isFinale
-      ? `🌌 GRAND FINALE! Wave ${h.wave + 1} dalam ${h.finaleLockSec}d`
+      ? compact ? `🌌 Finale · W${h.wave + 1} ${h.finaleLockSec}d` : `🌌 GRAND FINALE! Wave ${h.wave + 1} dalam ${h.finaleLockSec}d`
       : h.sniping
-        ? `🔥 TINGGAL DIKIT! Lv.${h.nextLevel} ${h.nextLevelLabel}`
-        : `${h.nextLevelIcon} Menuju Lv.${h.nextLevel} · ${h.nextLevelLabel}`
+        ? compact ? `🔥 Lv.${h.nextLevel} dekat!` : `🔥 TINGGAL DIKIT! Lv.${h.nextLevel} ${h.nextLevelLabel}`
+        : compact ? `${h.nextLevelIcon} Lv.${h.nextLevel}` : `${h.nextLevelIcon} Menuju Lv.${h.nextLevel} · ${h.nextLevelLabel}`
 
     if (h.overflowBank > 0) {
       overflowPill.hidden = false
-      overflowPill.textContent = `+${h.overflowBank.toLocaleString('id-ID')}⚡ Cadangan`
+      overflowPill.textContent = `+${h.overflowBank.toLocaleString('id-ID')}⚡${compact ? '' : ' Cadangan'}`
     } else {
       overflowPill.hidden = true
     }
 
-    energyText.textContent = `${h.energy.toLocaleString('id-ID')} / ${h.nextThreshold.toLocaleString('id-ID')} ⚡`
+    energyText.textContent = `${h.energy.toLocaleString('id-ID')}${compact ? '/' : ' / '}${h.nextThreshold.toLocaleString('id-ID')}⚡`
 
     const prevThresh = h.nextLevel > 1 ? h.levelThresholds[h.nextLevel - 2] : 0
     const span = Math.max(1, h.nextThreshold - prevThresh)
@@ -152,7 +154,9 @@ export function createHypeHud(stage: HTMLElement) {
           : 'hype-ms'
     }
 
-    likeSpan.textContent = `❤️ Like ${h.likeCount}/${h.likeTarget} (+25⚡)`
+    likeSpan.textContent = compact ? `❤️ ${h.likeCount}/${h.likeTarget}` : `❤️ Like ${h.likeCount}/${h.likeTarget} (+25⚡)`
+    followSpan.textContent = compact ? '➕40⚡' : '➕ Follow +40⚡'
+    giftSpan.textContent = compact ? '🎁1k=15⚡' : '🎁 Gift 1k=+15⚡'
     if (fv?.active) {
       feverSpan.hidden = false
       feverSpan.textContent = `🔥 2× ${fv.remainingSec}d`

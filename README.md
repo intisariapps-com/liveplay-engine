@@ -1,5 +1,7 @@
-# LivePlay Engine v0.9.0-beta.7.4
+# LivePlay Engine v0.9.0-beta.7.10
 Fondasi game interaktif TikTok LIVE lokal. Game pertama Warung Bakso Nusantara. Dashboard React mengendalikan simulator, warung Three.js dan adaptor TikFinity Desktop eksperimental.
+
+Beta 7.10 membatasi teks overlay Warung Bakso selebar proyeksi toko + 16 px, merapikan banner dan menyediakan rekaman 30 detik dari Mock TikFinity lokal. Jalankan `pnpm record:eval warung-bakso --mock-tikfinity --duration=30` dengan `ffmpeg` dan `ffprobe` pada `PATH`; hasilnya ada di `recordings/warung-bakso/latest-mock-tikfinity.webm` (lokal, tidak disimpan ke Git).
 
 Beta 7.4 menaruh 13 tombol konsep gift di Dashboard simulator, menjaga menu teks tiga baris per halaman hanya berganti saat tidak ada gift/ucapan aktif, dan menampilkan jumlah gift yang antre di ucapan gift. Beta 7.3 mengantrekan adegan gift satu per satu (maksimal 20 menunggu), menyediakan status penerimaan/kelebihan ringkas di snapshot, dan membedakan gift identik untuk TTS. Beta 7.2 memetakan 13 konsep gift V3 di simulator dengan ID/alias persis, mempertahankan gift lama, dan menyembunyikan nama konsep simulator pada menu mode LIVE sampai katalog akun terverifikasi. Aksi visual V3 belum tersedia; menu overlay masih menunjukkan tiga efek aktual.
 
