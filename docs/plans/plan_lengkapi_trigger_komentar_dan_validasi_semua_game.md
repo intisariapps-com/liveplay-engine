@@ -69,18 +69,18 @@ flowchart LR
 ## 4. TODO / Checklist Detail Bertingkat
 
 ### Fase 0: Persiapan Branch Bersih dari `origin/main`
-- [ ] Jalankan `git fetch origin` lalu buat branch baru langsung dari `origin/main` terbaru:
+- [x] Jalankan `git fetch origin` lalu buat branch baru langsung dari `origin/main` terbaru:
   - `git checkout -b feat/complete-chat-triggers-all-games origin/main`
   - Verifikasi `git rev-parse HEAD === git rev-parse origin/main`.
 
 ### Fase 1: Auto-SRS (Pembaruan Kontrak Trigger Lengkap)
-- [ ] Perbarui `docs/SRS.md` dan `docs/SRS-PANJAT-PINANG.md` untuk menetapkan kontrak seluruh trigger baru:
+- [x] Perbarui `docs/SRS.md` dan `docs/SRS-PANJAT-PINANG.md` untuk menetapkan kontrak seluruh trigger baru:
   - Warung Bakso (`v4.2.0`): `parseLeaveCommand` (Unicode + frasa alami), `parseWeatherVote` 6 suasana (`pagi`/`siang`/`sore`/`angin`/`malam`/`hujan`/`petir`) + `state.weatherVote` progres `1/3..2/3` di HUD, dan sorak penonton non-aktif (`semangat`/`mantap`/`joget`/`lompat`, cooldown 5 dtk).
   - Panjat Pinang (`v3.2.0`): `keluar`/`turun` (khusus diri sendiri di tiang/antrean), `kapur`/`bersih`/`lap` (`-4%` oli, cooldown 2 dtk), vote waktu & badai (`pagi`/`sore`/`malam`/`hujan`/`badai`, 3 voter unik + indikator `1/3`, override `30 dtk`), dan emote warga desa (`joget`/`lompat`/`semangat`/`mantap`/`hore`, animasi 6 Chibi + climber bounce + `.pp-banner`).
-- [ ] Auto-commit & push SRS (`docs(srs): tambah spesifikasi trigger komentar lengkap warung bakso & panjat pinang`).
+- [x] Auto-commit & push SRS (`docs(srs): tambah spesifikasi trigger komentar lengkap warung bakso & panjat pinang`).
 
 ### Fase 2: TDD Pre-Flight (Tulis Tes Gagal / RED Dulu)
-- [ ] Tambahkan unit test di `tests/chat-triggers-complete.test.ts`:
+- [x] Tambahkan unit test di `tests/chat-triggers-complete.test.ts`:
   - **Warung Bakso**:
     1. `parseLeaveCommand()` menerima `keluar`, `𝙠𝙚𝙡𝙪𝙖𝙧`, `keluar bang`, `selesai makan`, `cabut` dan menolak kalimat acak; memicu `LEAVING` + skor `+1` saat `EATING`.
     2. `parseWeatherVote()` menerima `malam`, `malam bang`, `pagi`, `siang`, `sore`, `angin`, `petir`, `hujan` (tetap menghormati `tests/engagement.test.ts`).
@@ -91,44 +91,44 @@ flowchart LR
     2. `kapur` / `bersih` / `lap` mengurangi `oilLevel` `-4%`, memicu `lastChatCue.kind === 'kapur'`, dan menghormati cooldown 2 dtk.
     3. Vote cuaca `malam` / `sore` / `pagi` / `hujan` / `badai`: 1 voter menerbitkan `state.weatherVote` (`1/3`) + `.pp-banner` progres; 3 voter unik meng-override `state.phase.timeOfDay` (`night`/`sunset`/`day`) atau `state.weatherOverride = 'storm'` selama 30 dtk.
     4. `joget`, `lompat`, `semangat`, `mantap`, `hore` menerbitkan `state.crowdEmote` (`dance`/`jump`/`cheer`) + `lastChatCue` (ber-cooldown 2 dtk agar bebas spam).
-- [ ] Jalankan tes baru untuk mengamati kegagalan **RED**.
+- [x] Jalankan tes baru untuk mengamati kegagalan **RED**.
 
 ### Fase 3: Implementasi Trigger Baru — Warung Bakso (`v4.2.0`)
-- [ ] **`games/warung-bakso/phrases.ts`**:
+- [x] **`games/warung-bakso/phrases.ts`**:
   - Tambahkan `parseLeaveCommand(message)` berbasis `normalizeViewerText()`.
   - Perluas `WeatherVote` menjadi `'pagi' | 'warung' | 'angin' | 'malam' | 'hujan' | 'petir'` dan perluas `parseWeatherVote()` mendukung `malam bang`, `bikin malam`, `sore`, `siang`, `angin`, `petir` (jaga kompatibilitas penuh `tests/engagement.test.ts`).
   - Tambahkan `parseCrowdCheer(message)` untuk sorak penonton non-aktif (`semangat`, `mantap`, `joget`, `lompat`, `hore`).
-- [ ] **`games/warung-bakso/play.ts` & `packages/client/index.ts`**:
+- [x] **`games/warung-bakso/play.ts` & `packages/client/index.ts`**:
   - Ganti `/^keluar$/i` dengan `parseLeaveCommand(e.data.message)`.
   - Tambahkan state `weatherVote` (`{ scene, count, target }`, durasi 6 dtk) ke `snapshot()` setiap kali voter ke-1 atau ke-2 memilih cuaca.
   - Tangani sorak non-aktif dengan cooldown 5 dtk (`effects.cheer = Math.max(effects.cheer, 2200)`, `addFever(1)`).
-- [ ] **`apps/renderer/hud.ts`**:
+- [x] **`apps/renderer/hud.ts`**:
   - Tampilkan progres `weatherVote` (mis. `🌙 Vote MALAM 1/3 — ketik MALAM!`) pada slot aman `.spotlight` saat tidak ada gift hologram aktif (0 tabrakan DOM).
 
 ### Fase 4: Implementasi Trigger Baru — Panjat Pinang 3D (`v3.2.0`)
-- [ ] **`games/panjat-pinang/phrases.ts`**:
+- [x] **`games/panjat-pinang/phrases.ts`**:
   - Perluas `parsePanjatChatCommand()` atau tambahkan parser spesifik:
     - `pinang`, `naik`, `licin` (eksisting)
     - `kapur` (`kapur`, `bersih`, `berish`, `lap`)
     - `keluar` (`keluar`, `turun`, `mundur`, `nyerah`)
     - `parsePanjatWeatherVote()` (`pagi`/`siang` → `'day'`, `sore`/`senja` → `'sunset'`, `malam` → `'night'`, `hujan`/`badai`/`angin` → `'storm'`)
     - `parsePanjatCrowdEmote()` (`joget`/`goyang`/`nari` → `'dance'`, `lompat`/`loncat` → `'jump'`, `semangat`/`mantap`/`hore`/`keren`/`gaspol` → `'cheer'`, `haha`/`wkwk`/`ngakak` → `'laugh'`)
-- [ ] **`games/panjat-pinang/play.ts`, `queue.ts`, & `packages/client/panjat-pinang.ts`**:
+- [x] **`games/panjat-pinang/play.ts`, `queue.ts`, & `packages/client/panjat-pinang.ts`**:
   - Perluas `lastChatCue.kind` mendukung `'pinang' | 'naik' | 'licin' | 'kapur' | 'keluar' | 'weather' | 'emote'`.
   - Tambahkan `weatherVote`, `weatherOverride`, dan `crowdEmote` ke `PanjatState`.
   - Terapkan logika `keluar` (khusus climber/anggota antrean sendiri + `queue.removeUser()`), `kapur` (`-4%` oli, cooldown 2 dtk), vote cuaca (3 voter unik → override 30 dtk, cooldown 45 dtk), dan emote warga (cooldown 2 dtk).
-- [ ] **`apps/renderer-panjat/index.ts`, `hud.ts`, `arena.ts`, `climber.ts`**:
+- [x] **`apps/renderer-panjat/index.ts`, `hud.ts`, `arena.ts`, `climber.ts`**:
   - Hubungkan `weatherOverride` ke `arena.setTimeOfDay(...)`, mode `stormy` di `arena.step(...)`, partikel tetes hujan saat `'storm'`, dan `ambience.update({ stormy, rainy })`.
   - Hubungkan `crowdEmote` ke gerakan heboh 6 Chibi warga desa di `arena.step(...)`, *bounce* / ekspresi senang `climber`, partikel konfeti mini, serta SFX ringan.
   - Hubungkan `kapur`, `keluar`, `weather`, dan `emote` ke `.pp-banner` di `hud.ts`.
 
 ### Fase 5: Validasi Ulang End-to-End Terukur & Gerbang Kualitas Penuh
-- [ ] Jalankan unit test baru → **100% HIJAU**.
-- [ ] Jalankan gerbang penuh: `npm run check`, `npm run build`, `npm test`, `npm run e2e`, `node scripts/check-ui-symmetry.mjs`.
-- [ ] Jalankan ulang audit end-to-end **Mock TikFinity WS → Server → Playwright Chromium (`9:16`)** memverifikasi seluruh trigger baru pada **Warung Bakso** dan **Panjat Pinang** (`backendOk: true`, `animDomOk: true`, `0` page error).
+- [x] Jalankan unit test baru → **100% HIJAU**.
+- [x] Jalankan gerbang penuh: `npm run check`, `npm run build`, `npm test`, `npm run e2e`, `node scripts/check-ui-symmetry.mjs`.
+- [x] Jalankan ulang audit end-to-end **Mock TikFinity WS → Server → Playwright Chromium (`9:16`)** memverifikasi seluruh trigger baru pada **Warung Bakso** dan **Panjat Pinang** (`backendOk: true`, `animDomOk: true`, `0` page error).
 
 ### Fase 6: Dokumentasi, Commit, Push, Merge `main` & Build Rilis
-- [ ] Sinkronkan versi: `package.json` → `0.9.0-beta.7.9`, `games/registry.ts` → `warung-bakso: '4.2.0'`, `panjat-pinang: '3.2.0'`, perbarui `tests/registry.test.ts`, `docs/SRS.md`, `docs/SRS-PANJAT-PINANG.md`, dan `docs/STATUS.md`.
-- [ ] Commit & push ke branch `feat/complete-chat-triggers-all-games`, verifikasi SHA.
-- [ ] Merge *fast-forward* aman ke `main`, push `origin/main` + verifikasi SHA, bersihkan branch sementara.
-- [ ] Jalankan `/build-release-folder` (`LivePlay-v0.9.0-beta.7.9__wb-v4.2.0_pp-v3.2.0__...`).
+- [x] Sinkronkan versi: `package.json` → `0.9.0-beta.7.9`, `games/registry.ts` → `warung-bakso: '4.2.0'`, `panjat-pinang: '3.2.0'`, perbarui `tests/registry.test.ts`, `docs/SRS.md`, `docs/SRS-PANJAT-PINANG.md`, dan `docs/STATUS.md`.
+- [x] Commit & push ke branch `feat/complete-chat-triggers-all-games`, verifikasi SHA.
+- [x] Merge *fast-forward* aman ke `main`, push `origin/main` + verifikasi SHA, bersihkan branch sementara.
+- [x] Jalankan `/build-release-folder` (`LivePlay-v0.9.0-beta.7.9__wb-v4.2.0_pp-v3.2.0__...`).

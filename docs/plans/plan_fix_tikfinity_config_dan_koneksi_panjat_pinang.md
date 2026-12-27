@@ -86,61 +86,61 @@ sequenceDiagram
 ## 4. TODO / Checklist Detail Bertingkat
 
 ### Fase 0: Isolasi Branch & Keamanan LIVE Berjalan
-- [ ] Verifikasi proses LIVE Warung Bakso (`127.0.0.1:3210`) tetap berjalan dan tidak disentuh sama sekali.
-- [ ] Jalankan `git fetch origin` dan buat branch baru langsung dari `origin/main` terbaru:
+- [x] Verifikasi proses LIVE Warung Bakso (`127.0.0.1:3210`) tetap berjalan dan tidak disentuh sama sekali.
+- [x] Jalankan `git fetch origin` dan buat branch baru langsung dari `origin/main` terbaru:
   - `git checkout -b fix/panjat-tikfinity-config-connect origin/main`
   - Verifikasi `git rev-parse HEAD === git rev-parse origin/main`.
 
 ### Fase 1: Auto-SRS & Spesifikasi Kontrak Multi-Game Config
-- [ ] Perbarui `docs/SRS.md` & `docs/SRS-PANJAT-PINANG.md` untuk menetapkan kontrak global `CoreSettingsPanel` / `POST /api/config` lintas game (`mode`, `quality`, `blocked`, `giftId` selalu didukung tanpa menyuntikkan field spesifik Warung Bakso ke game lain) dan auto-reload overlay `/game` saat `snapshot.gameId` berubah.
-- [ ] Auto-commit pembaruan SRS ke branch kerja (`docs(srs): perbarui kontrak config tikfinity multi-game & typo panjat pinang`).
+- [x] Perbarui `docs/SRS.md` & `docs/SRS-PANJAT-PINANG.md` untuk menetapkan kontrak global `CoreSettingsPanel` / `POST /api/config` lintas game (`mode`, `quality`, `blocked`, `giftId` selalu didukung tanpa menyuntikkan field spesifik Warung Bakso ke game lain) dan auto-reload overlay `/game` saat `snapshot.gameId` berubah.
+- [x] Auto-commit pembaruan SRS ke branch kerja (`docs(srs): perbarui kontrak config tikfinity multi-game & typo panjat pinang`).
 
 ### Fase 2: TDD Pre-Flight (Tulis Tes Gagal / RED Dulu — Port 0 Terisolasi)
-- [ ] Tambahkan tes di `tests/tikfinity.test.ts`:
+- [x] Tambahkan tes di `tests/tikfinity.test.ts`:
   - Uji `readCoreConfig(formData, 'panjat-pinang', panjatDefaults)` menghasilkan payload `{ mode: 'tikfinity', preset }` **tanpa** key `limit`, `npc`, `queueS08` dan lulus `isPanjatPreset()`.
   - Uji integrasi end-to-end **Mock TikFinity WS (`port: 0`) → `buildServer({ gameId: 'panjat-pinang', clock: false })` (`port: 0`)**:
     1. Panggil `POST /api/config` untuk mengubah `mode: 'simulator'` → `mode: 'tikfinity'` menggunakan payload hasil `readCoreConfig(...)` → wajib `200 accepted` dan `operator.mode === 'tikfinity'`, `operator.connection === 'connected'`.
     2. Panggil `POST /api/session/start` → kirim frame TikFinity nyata (`event: 'chat'`, `comment: 'pinag'`, `'pinang'`, `'naik'`, `'licin'`, ditambah `event: 'like'`, `event: 'follow'`, `event: 'gift'`) lewat Mock WebSocket TikFinity.
     3. Verifikasi `panjat-pinang` memproses semuanya (`climber` berubah ke user nyata, `heightM` bertambah, `lastChatCue` muncul, dan `logs/chat-eval-panjat-pinang.jsonl` mencatat seluruh event secara anonim!).
   - Uji `POST /api/game/switch` dari `warung-bakso` (`mode: 'tikfinity'`) ke `panjat-pinang` → pastikan koneksi TikFinity tetap aktif/tersambung ulang dan setelah `POST /api/session/start` event chat TikFinity langsung masuk ke Panjat Pinang.
-- [ ] Tambahkan tes typo `pinag`, `pinnag`, `pijang`, `nayk`, `licn` di `tests/panjat-chat-bot.test.ts`.
-- [ ] Jalankan `node --test tests/tikfinity.test.ts tests/panjat-chat-bot.test.ts` untuk mengamati kegagalan **RED** sebelum mengubah kode produksi.
+- [x] Tambahkan tes typo `pinag`, `pinnag`, `pijang`, `nayk`, `licn` di `tests/panjat-chat-bot.test.ts`.
+- [x] Jalankan `node --test tests/tikfinity.test.ts tests/panjat-chat-bot.test.ts` untuk mengamati kegagalan **RED** sebelum mengubah kode produksi.
 
 ### Fase 3: Implementasi Perbaikan (Dashboard, Backend, Panjat Pinang & Overlay)
-- [ ] **`apps/dashboard/config.ts`**:
+- [x] **`apps/dashboard/config.ts`**:
   - Ubah tipe `Configuration` agar mendukung preset generik multi-game (`Record<string, unknown>`) sambil mempertahankan kompatibilitas mundur `readConfig()` untuk Warung Bakso.
   - Tambahkan `readCoreConfig(data: FormData, gameId: string, currentPreset: Record<string, unknown>)`:
     - Jika `gameId === 'warung-bakso'`: perilaku identik penuh dengan `readConfig()`.
     - Jika `gameId !== 'warung-bakso'` (termasuk `panjat-pinang` dan game baru lainnya): ambil hanya field umum (`mode`, `quality`, `blocked`, `giftId`) dan gabungkan ke `currentPreset` asli **tanpa pernah menyuntikkan** `limit`, `npc`, atau `queueS08`!
-- [ ] **`apps/dashboard/settings.tsx`**:
+- [x] **`apps/dashboard/settings.tsx`**:
   - Perbaiki `useOperator.apply()` agar tidak lagi memaksa menyuntikkan `npc: Boolean(...)`, `queueS08: Boolean(...)`, `tts: Boolean(...)` ke game selain `warung-bakso`.
   - Perbaiki `CoreSettingsPanel`:
     - Sinkronkan `draft` dengan `operator.mode` lewat `useEffect`.
     - Hanya render field `Batas pelanggan (limit)` dan hidden input `cooldown/npc/tts/queueS08` saat `operator.gameId === 'warung-bakso'`.
     - Gunakan `readCoreConfig(new FormData(e.currentTarget), operator.gameId ?? 'warung-bakso', operator.preset)`.
     - Tambahkan indikator status koneksi TikFinity langsung di panel (`Terhubung` / `Menyambungkan` / `Mencoba ulang` / `Berhenti`).
-- [ ] **`apps/dashboard/index.tsx`**:
+- [x] **`apps/dashboard/index.tsx`**:
   - Tambahkan `key={activeServerGameId}` pada `<CoreSettingsPanel>` agar form 100% segar tiap kali pindah game.
-- [ ] **`apps/server/index.ts`**:
+- [x] **`apps/server/index.ts`**:
   - Pada `POST /api/config`: tetap validasi ketat `entry.isPreset(next.preset)`, dan tambahkan `report?.('[Config] Pengaturan ditolak untuk ' + entry.gameId)` jika ditolak.
   - Pada `POST /api/game/switch`: pertahankan log informatif status koneksi TikFinity (`[Game] Beralih ke ... — klik Mulai untuk menerima interaksi`).
-- [ ] **`games/panjat-pinang/phrases.ts`**:
+- [x] **`games/panjat-pinang/phrases.ts`**:
   - Perluas `parsePanjatChatCommand()` agar menangkap typo cepat penonton: `pinag`, `pinnag`, `pijang`, `naek`, `nayk`, `licn`.
-- [ ] **`packages/client/index.ts` & `packages/client/panjat-pinang.ts`**:
+- [x] **`packages/client/index.ts` & `packages/client/panjat-pinang.ts`**:
   - Jika overlay `/game` menerima snapshot dengan `next.gameId` yang berbeda dari bundle halaman yang sedang terbuka (khusus jalur `/game`, bukan `/dashboard`), panggil `location.reload()` agar OBS/LIVE Studio langsung memuat tampilan game baru tanpa refresh manual.
 
 ### Fase 4: Validasi & Pengujian Menyeluruh (Tanpa Menyentuh Port 3210)
-- [ ] Jalankan tes target `node --test tests/tikfinity.test.ts tests/panjat-chat-bot.test.ts` → wajib **100% HIJAU**.
-- [ ] Jalankan gerbang kualitas penuh (semua berjalan di `port: 0`, nol dampak ke LIVE Warung Bakso):
+- [x] Jalankan tes target `node --test tests/tikfinity.test.ts tests/panjat-chat-bot.test.ts` → wajib **100% HIJAU**.
+- [x] Jalankan gerbang kualitas penuh (semua berjalan di `port: 0`, nol dampak ke LIVE Warung Bakso):
   - `npm run check` (`tsc --noEmit`)
   - `npm run build`
   - `npm test` (seluruh 310+ unit test)
   - `npm run e2e` (`scripts/browser.mjs` di `port: 0`)
   - `node scripts/check-ui-symmetry.mjs` (di `port: 0`)
-- [ ] Verifikasi ulang proses LIVE Warung Bakso (PID `14344`, port `3210`) masih hidup & tidak terganggu.
+- [x] Verifikasi ulang proses LIVE Warung Bakso (PID `14344`, port `3210`) masih hidup & tidak terganggu.
 
 ### Fase 5: Dokumentasi, Commit, Push & Sinkronisasi `main`
-- [ ] Perbarui `package.json` (`0.9.0-beta.7.7`), `games/registry.ts` (`panjat-pinang: '3.1.2'`), `tests/registry.test.ts` (jika perlu), dan `docs/STATUS.md`.
-- [ ] Commit & push ke branch `fix/panjat-tikfinity-config-connect` + verifikasi `HEAD === origin/fix/panjat-tikfinity-config-connect`.
-- [ ] Gabungkan *fast-forward* ke `main`, push `origin/main` + verifikasi SHA, dan bersihkan branch sementara.
-- [ ] *(Opsional setelah konfirmasi)* Bangun folder rilis baru (`LivePlay-v0.9.0-beta.7.7__wb-v4.1.1_pp-v3.1.2__...`) di `releases/` — folder baru terpisah dari folder `1530` yang sedang dipakai LIVE sekarang.
+- [x] Perbarui `package.json` (`0.9.0-beta.7.7`), `games/registry.ts` (`panjat-pinang: '3.1.2'`), `tests/registry.test.ts` (jika perlu), dan `docs/STATUS.md`.
+- [x] Commit & push ke branch `fix/panjat-tikfinity-config-connect` + verifikasi `HEAD === origin/fix/panjat-tikfinity-config-connect`.
+- [x] Gabungkan *fast-forward* ke `main`, push `origin/main` + verifikasi SHA, dan bersihkan branch sementara.
+- [x] *(Opsional setelah konfirmasi)* Bangun folder rilis baru (`LivePlay-v0.9.0-beta.7.7__wb-v4.1.1_pp-v3.1.2__...`) di `releases/` — folder baru terpisah dari folder `1530` yang sedang dipakai LIVE sekarang.

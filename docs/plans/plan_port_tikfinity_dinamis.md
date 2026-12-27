@@ -84,22 +84,22 @@ flowchart LR
 ## 4. TODO / Checklist Detail Bertingkat
 
 ### Fase 0: Persiapan Branch Bersih dari `origin/main`
-- [ ] Jalankan `git fetch origin` lalu buat branch baru langsung dari `origin/main` terbaru:
+- [x] Jalankan `git fetch origin` lalu buat branch baru langsung dari `origin/main` terbaru:
   - `git checkout -b feat/tikfinity-dynamic-port origin/main`
   - Verifikasi `git rev-parse HEAD === git rev-parse origin/main`.
 
 ### Fase 1: Auto-SRS & Spesifikasi Kontrak Port TikFinity Dinamis
-- [ ] Perbarui `docs/SRS.md` untuk mendokumentasikan:
+- [x] Perbarui `docs/SRS.md` untuk mendokumentasikan:
   - Flag CLI `--tik-port=<port>` & env `TIKFINITY_PORT` (valid `1024–65535`, default `21213`).
   - Field opsional `tikPort` pada `POST /api/config` & respons `POST /api/operator`, tersimpan di SQLite pada kunci `<gameId>/tikfinity-v1`.
   - Jaminan keamanan *loopback-only* (`127.0.0.1`).
-- [ ] Auto-commit pembaruan SRS (`docs(srs): tambah spesifikasi port tikfinity dinamis`).
+- [x] Auto-commit pembaruan SRS (`docs(srs): tambah spesifikasi port tikfinity dinamis`).
 
 ### Fase 2: TDD Pre-Flight (Tulis Tes Gagal / RED Dulu — 100% Port 0 Terisolasi)
-- [ ] Tambahkan tes di `tests/cli-args.test.ts`:
+- [x] Tambahkan tes di `tests/cli-args.test.ts`:
   - `parseCliArgs` menerima `--tik-port=21214` dan menolak port tidak valid (`--tik-port=80`, `--tik-port=99999`, `--tik-port=abc`).
   - `resolveTikFinityPort()` mengikuti prioritas CLI > env `TIKFINITY_PORT` > fallback `21213`.
-- [ ] Tambahkan tes di `tests/tikfinity.test.ts`:
+- [x] Tambahkan tes di `tests/tikfinity.test.ts`:
   - `createTikFinity` mendukung `setPort(nextPort)` dan `getPort()` — memutus koneksi port lama lalu otomatis menyambung ke mock WebSocket port baru!
   - `buildServer` + `POST /api/config` dengan `{ mode: 'tikfinity', tikPort: portB, preset }`:
     1. Menolak `tikPort` tidak valid (`80`, `-1`, `70000`, `'21214'`) dengan `HTTP 400`.
@@ -107,27 +107,27 @@ flowchart LR
     3. Menyimpan `tikPort` ke SQLite `<gameId>/tikfinity-v1` sehingga tetap persisten saat `loadActiveGame` / ganti game.
     4. Tetap kompatibel mundur bila `tikPort` tidak dikirim di `POST /api/config`.
   - `readCoreConfig()` di `apps/dashboard/config.ts` mem-parse `tikPort` untuk `warung-bakso` maupun `panjat-pinang` tanpa mengotori `preset`.
-- [ ] Jalankan `node --test tests/cli-args.test.ts tests/tikfinity.test.ts` untuk mengamati kegagalan **RED**.
+- [x] Jalankan `node --test tests/cli-args.test.ts tests/tikfinity.test.ts` untuk mengamati kegagalan **RED**.
 
 ### Fase 3: Implementasi (Connector, Server, CLI, Monitor & Dashboard)
-- [ ] **`packages/connectors/tikfinity/index.ts`**:
+- [x] **`packages/connectors/tikfinity/index.ts`**:
   - Ubah `port` internal menjadi `let currentPort = port`.
   - Tambah `getPort(): number` dan `setPort(nextPort: number): void` (validasi integer `1..65535`; jika berbeda dan sedang `active`, lakukan `stop()` lalu `start()`).
-- [ ] **`apps/server/cli-args.ts`**:
+- [x] **`apps/server/cli-args.ts`**:
   - Tambah `tikPort?: number` ke `CliOptions` + parser `--tik-port=<1024..65535>` (dan `--tikfinity-port=<port>` sebagai alias ramah).
   - Tambah helper `isValidTikFinityPort(n: unknown): n is number` (`Number.isInteger(n) && n >= 1024 && n <= 65535`) dan `resolveTikFinityPort(cliPort?, envRaw?, fallback = 21213)`.
-- [ ] **`apps/server/cli.ts`**:
+- [x] **`apps/server/cli.ts`**:
   - Teruskan `tikPort` dari CLI/env (jika diset eksplisit) ke `buildServer({ ..., tikPort })`.
   - Cetak info port TikFinity di startup jika menggunakan port non-default (`[TikFinity] Port kustom aktif: 21214`).
-- [ ] **`apps/server/monitor.ts`**:
+- [x] **`apps/server/monitor.ts`**:
   - Terima info port opsional saat melaporkan status koneksi (`[TikFinity :21214] terhubung`) agar operator langsung melihat port aktif di terminal.
-- [ ] **`apps/server/index.ts`**:
+- [x] **`apps/server/index.ts`**:
   - Simpan & muat `tikPort` per game di SQLite pada kunci `${entry.gameId}/tikfinity-v1` (jika `tikPort` tidak dipaksa eksplisit lewat opsi `ServerOptions.tikPort`).
   - Ekspos `tikPort: currentTikPort` di respons `POST /api/operator`.
   - Terima `tikPort?: unknown` opsional di `POST /api/config`:
     - Jika `next.tikPort !== undefined`: validasi integer `1024..65535` (jika tidak valid → `400 invalid`), simpan ke `${entry.gameId}/tikfinity-v1`, update `currentTikPort`, dan panggil `bridge.setPort(currentTikPort)`.
   - Saat `loadActiveGame()` (pindah game), muat `tikPort` milik game tujuan (kecuali jika `tikPort` eksplisit diset via CLI/env) dan sinkronkan `bridge.setPort(...)`.
-- [ ] **`apps/dashboard/config.ts` & `apps/dashboard/settings.tsx`**:
+- [x] **`apps/dashboard/config.ts` & `apps/dashboard/settings.tsx`**:
   - Tambahkan `tikPort?: number` ke `CoreConfiguration` & `Operator`.
   - Di `readCoreConfig()`: baca input `tikPort` (`1024–65535`, fallback `21213`) dan kembalikan di level teratas `{ mode, tikPort, preset }` (bukan di dalam `preset`!).
   - Di `CoreSettingsPanel`:
@@ -136,17 +136,17 @@ flowchart LR
     - Di `useOperator.apply()`: kirim `tikPort` ke `POST /api/config` dan update state `operator.tikPort`.
 
 ### Fase 4: Validasi & Pengujian Menyeluruh (Port Terisolasi — Zero-Downtime LIVE)
-- [ ] Jalankan tes target `node --test tests/cli-args.test.ts tests/tikfinity.test.ts` → wajib **100% HIJAU**.
-- [ ] Jalankan validasi penuh:
+- [x] Jalankan tes target `node --test tests/cli-args.test.ts tests/tikfinity.test.ts` → wajib **100% HIJAU**.
+- [x] Jalankan validasi penuh:
   - `npm run check` (`tsc --noEmit`)
   - `npm run build`
   - `npm test` (seluruh 315+ unit test)
   - `npm run e2e` (`scripts/browser.mjs`)
   - `node scripts/check-ui-symmetry.mjs`
-- [ ] Pastikan server LIVE yang berjalan di `3210` tidak terganggu sedikit pun.
+- [x] Pastikan server LIVE yang berjalan di `3210` tidak terganggu sedikit pun.
 
 ### Fase 5: Dokumentasi, Commit, Push, Merge `main` & Build Rilis
-- [ ] Naikkan versi `package.json` → `0.9.0-beta.7.8` dan perbarui `docs/STATUS.md`.
-- [ ] Commit & push ke `feat/tikfinity-dynamic-port`, verifikasi SHA.
-- [ ] Merge *fast-forward* aman ke `main`, push `origin/main` + verifikasi SHA, bersihkan branch sementara.
-- [ ] *(Opsional setelah konfirmasi)* Jalankan `/build-release-folder` untuk membuat folder rilis baru `v0.9.0-beta.7.8`.
+- [x] Naikkan versi `package.json` → `0.9.0-beta.7.8` dan perbarui `docs/STATUS.md`.
+- [x] Commit & push ke `feat/tikfinity-dynamic-port`, verifikasi SHA.
+- [x] Merge *fast-forward* aman ke `main`, push `origin/main` + verifikasi SHA, bersihkan branch sementara.
+- [x] *(Opsional setelah konfirmasi)* Jalankan `/build-release-folder` untuk membuat folder rilis baru `v0.9.0-beta.7.8`.
