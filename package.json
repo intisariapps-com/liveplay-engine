@@ -20,6 +20,7 @@
     "start:tunnel": "node apps/server/cli.ts --tunnel",
     "start:live": "node apps/server/cli.ts --tunnel startGame open copy",
     "record:eval": "node scripts/record-eval.mjs",
+    "audit:interactions": "node scripts/audit-interactions.mjs",
     "e2e": "node scripts/browser.mjs"
   },
   "devDependencies": {
