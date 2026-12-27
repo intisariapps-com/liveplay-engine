@@ -109,57 +109,57 @@ flowchart TD
 ## 4. Rencana Pengerjaan Bertahap & Checklist Detail (5 Fase)
 
 ### Fase 1 — Pembaruan Spesifikasi SRS & Konfigurasi Terpusat (`PANJAT_PINANG_V3_CONFIG`)
-- [ ] Perbarui `docs/SRS-PANJAT-PINANG.md` ke **v3.0.0** (Auto-SRS + Auto-Commit sebelum menyentuh kode aplikasi):
-  - [ ] Dokumentasikan **Arsitektur Dual-Layer V3** (Tangki Universal + *Bounded Queue* `8` slot & *Waiting Pool* `25`).
-  - [ ] Dokumentasikan tabel konversi energi & Poin Sultan (`LIKE`, `PINANG`, `NAIK`/`LICIN`, `FOLLOW`, `SHARE`, `GIFT N koin`).
-  - [ ] Dokumentasikan aturan *Fatigue Timer* (`60 dtk` / `120 dtk`), aturan kondisi penuh `8/8` anti-gusur berbayar, 4 Tier Koin, 3 Signature Bypass (`cabai`, `donat`, `corgi`), serta Tangga 5 Level V3.
-- [ ] Commit & push otomatis perubahan `docs/SRS-PANJAT-PINANG.md` (`docs(srs): perbarui spesifikasi panjat pinang v3 universal akumulatif dan antrian terbatas`).
-- [ ] Buat berkas terpusat `games/panjat-pinang/config.ts` berisi `PANJAT_PINANG_V3_CONFIG` (seluruh angka konfigurasi §6 Blueprint V3) dan daftarkan di `packaging/stage.ts`.
+- [x] Perbarui `docs/SRS-PANJAT-PINANG.md` ke **v3.0.0** (Auto-SRS + Auto-Commit sebelum menyentuh kode aplikasi):
+  - [x] Dokumentasikan **Arsitektur Dual-Layer V3** (Tangki Universal + *Bounded Queue* `8` slot & *Waiting Pool* `25`).
+  - [x] Dokumentasikan tabel konversi energi & Poin Sultan (`LIKE`, `PINANG`, `NAIK`/`LICIN`, `FOLLOW`, `SHARE`, `GIFT N koin`).
+  - [x] Dokumentasikan aturan *Fatigue Timer* (`60 dtk` / `120 dtk`), aturan kondisi penuh `8/8` anti-gusur berbayar, 4 Tier Koin, 3 Signature Bypass (`cabai`, `donat`, `corgi`), serta Tangga 5 Level V3.
+- [x] Commit & push otomatis perubahan `docs/SRS-PANJAT-PINANG.md` (`37e25b3`).
+- [x] Buat berkas terpusat `games/panjat-pinang/config.ts` berisi `PANJAT_PINANG_V3_CONFIG` dan daftarkan di `packaging/stage.ts` (`274d1f6`).
 
 ### Fase 2 — TDD Pre-Flight, Dukungan `SHARE` TikFinity & *Bounded Queue* (`8 Slot + 25 Pool`)
-- [ ] Tulis unit test gagal terlebih dahulu (TDD Red → Green) pada `tests/panjat-v3-queue.test.ts` & `tests/tikfinity.test.ts`:
-  - [ ] Verifikasi `mapTikFinity` memetakan event `share` menjadi `{type: 'SHARE', data: {}}` dan menolak payload tidak valid.
-  - [ ] Verifikasi **Bounded Queue `8` Slot** (`2 VIP #1–#2` + `6 Reguler #3–#8`) + **`Waiting Pool` maks `25`**.
-  - [ ] Verifikasi urutan prioritas Reguler: `Gift Tier 1 (1–9k) > Follow / Share (Fast-Track) > PINANG`.
-  - [ ] Verifikasi aturan penuh `8/8`:
-    - [ ] Peserta dobel tidak digandakan melainkan mendapat bonus Stamina/Shield.
-    - [ ] `PINANG` / `Follow` / `Share` masuk `Waiting Pool` (Follow/Share di puncak Pool).
-    - [ ] Gift Tier 1 (`1–9k`) masuk prioritas `#1` `Waiting Pool`.
-    - [ ] Gift Tier 2–4 (`≥ 10k`) **Salip ke Slot `#1`** dan hanya menggeser peserta **jalur gratis** terbawah ke puncak `Waiting Pool`; peserta berbayar koin tidak pernah tergusur keluar dari 8 slot aktif.
-  - [ ] Verifikasi auto-promosi puncak `Waiting Pool` mengisi Slot `#8` saat `popNext()`.
-- [ ] Implementasikan `case 'share':` pada `packages/connectors/tikfinity/index.ts`.
-- [ ] Rombak `games/panjat-pinang/queue.ts` dengan struktur Bounded Queue + Waiting Pool sambil mempertahankan kompatibilitas penuh tes legacy `tests/panjat-queue.test.ts`.
-- [ ] Jalankan `npm run check && npm run test:panjat && npm run test:core`, lalu commit & push Fase 2.
+- [x] Tulis unit test gagal terlebih dahulu (TDD Red → Green) pada `tests/panjat-v3-queue.test.ts` & `tests/tikfinity.test.ts`:
+  - [x] Verifikasi `mapTikFinity` memetakan event `share` menjadi `{type: 'SHARE', data: {}}` dan menolak payload tidak valid.
+  - [x] Verifikasi **Bounded Queue `8` Slot** (`2 VIP #1–#2` + `6 Reguler #3–#8`) + **`Waiting Pool` maks `25`**.
+  - [x] Verifikasi urutan prioritas Reguler: `Gift Tier 1 (1–9k) > Follow / Share (Fast-Track) > PINANG`.
+  - [x] Verifikasi aturan penuh `8/8`:
+    - [x] Peserta dobel tidak digandakan melainkan mendapat bonus Stamina/Shield.
+    - [x] `PINANG` / `Follow` / `Share` masuk `Waiting Pool` (Follow/Share di puncak Pool).
+    - [x] Gift Tier 1 (`1–9k`) masuk prioritas `#1` `Waiting Pool`.
+    - [x] Gift Tier 2–4 (`≥ 10k`) **Salip ke Slot `#1`** dan hanya menggeser peserta **jalur gratis** terbawah ke puncak `Waiting Pool`; peserta berbayar koin tidak pernah tergusur keluar dari 8 slot aktif.
+  - [x] Verifikasi auto-promosi puncak `Waiting Pool` mengisi Slot `#8` saat `popNext()`.
+- [x] Implementasikan `case 'share':` pada `packages/connectors/tikfinity/index.ts`.
+- [x] Rombak `games/panjat-pinang/queue.ts` dengan struktur Bounded Queue + Waiting Pool sambil mempertahankan kompatibilitas penuh tes legacy `tests/panjat-queue.test.ts`.
+- [x] Jalankan `npm run check && npm run test:panjat && npm run test:core`, lalu commit & push Fase 2 (`b60d2c4`).
 
 ### Fase 3 — Engine `play.ts` V3, Tangga 5 Level, 3 Bypass, *Fatigue Timer* & Poin Sultan
-- [ ] Tulis tes integrasi TDD di `tests/panjat-hype.test.ts` untuk perilaku V3:
-  - [ ] `LIKE` target adaptif → `+25⚡` + **Lap Kapur Bersama** (oli `-8%`, naik `+0,5m`) dan **TIDAK** masuk antrian.
-  - [ ] `COMMENT PINANG` → `+6⚡`, `+1 🏆` Sultan, masuk Antrian Reguler/Pool; `NAIK`/`LICIN` → `+4⚡`, duel real-time saja (**tidak** masuk antrian).
-  - [ ] `FOLLOW` → `+40⚡`, `+2 🏆`, Fast-Track Reguler + **Ikat Kepala Merah-Putih** (`staminaBonusPct: 15` / `+15%` kapur awal).
-  - [ ] `SHARE` → `+30⚡`, `+2 🏆`, Fast-Track Reguler + **Bawa Rombongan** (`shieldSec: 2` saat gilirannya naik).
-  - [ ] Gift Apa Saja: Tier 1 (`1–9k`) → Reguler + dorong `+(koin × 0,25m)`; Tier 2–4 (`≥ 10k`) → VIP `#1` (`shieldSec: 4`); 3 Bypass (`cabai`, `donat`, `corgi`) langsung eksekusi komedi + tetap setor `N×15⚡`.
-  - [ ] Tangga 5 Level V3 (`Lv.1 Kapur vs Keringat`, `Lv.2 Hujan Sabun/Angin 17-an`, `Lv.3 Ember Oli vs Pegas Bambu [Cliffhanger 2d]`, `Lv.4 Corgi 360°`, `Lv.5 Grand Finale Galaxy + FEVER 2×`) + `Wave +1` **tidak mereset** Antrian `#1–#8`, posisi pemanjat aktif, Hall of Fame, dan `sultanBoard`.
-  - [ ] *Fatigue Timer*: setelah `60 dtk` laju melorot meningkat bertahap, pada `120 dtk` otomatis menyelesaikan giliran (`FAIL_SPLASH`) agar antrian tidak macet.
-- [ ] Perbarui `games/panjat-pinang/gifts.ts` (4 Tier Koin V3 + 3 Signature Bypass: `cabai`, `donat`, `corgi`).
-- [ ] Perbarui `games/panjat-pinang/hype-tank.ts` (5 Level V3, `addPinang`, `addShare`, `addDuel`, `NAIK`/`LICIN = +4⚡`).
-- [ ] Perbarui `games/panjat-pinang/physics.ts` (dukungan `fatigueExtraSlipPerSec`, `likeChalkBoost`, dan efek khusus `Lv.1..Lv.5`).
-- [ ] Perbarui `packages/client/panjat-pinang.ts` & `games/panjat-pinang/play.ts` (`queueMeta: {activeCount, maxSlots: 8, poolCount, maxPool: 25, estWaitMin}`, `sultanBoard`, `turnElapsedSec`, `versionTag: 'v3.0.0'`).
-- [ ] Jalankan `npm run check && npm run test:panjat && npm run test:core`, lalu commit & push Fase 3.
+- [x] Tulis tes integrasi TDD di `tests/panjat-hype.test.ts` untuk perilaku V3:
+  - [x] `LIKE` target adaptif → `+25⚡` + **Lap Kapur Bersama** (oli `-8%`, naik `+0,5m`) dan **TIDAK** masuk antrian.
+  - [x] `COMMENT PINANG` → `+6⚡`, `+1 🏆` Sultan, masuk Antrian Reguler/Pool; `NAIK`/`LICIN` → `+4⚡`, duel real-time saja (**tidak** masuk antrian).
+  - [x] `FOLLOW` → `+40⚡`, `+2 🏆`, Fast-Track Reguler + **Ikat Kepala Merah-Putih** (`staminaBonusPct: 15` / `+15%` kapur awal).
+  - [x] `SHARE` → `+30⚡`, `+2 🏆`, Fast-Track Reguler + **Bawa Rombongan** (`shieldSec: 2` saat gilirannya naik).
+  - [x] Gift Apa Saja: Tier 1 (`1–9k`) → Reguler + dorong `+(koin × 0,25m)`; Tier 2–4 (`≥ 10k`) → VIP `#1` (`shieldSec: 4`); 3 Bypass (`cabai`, `donat`, `corgi`) langsung eksekusi komedi + tetap setor `N×15⚡`.
+  - [x] Tangga 5 Level V3 (`Lv.1 Kapur vs Keringat`, `Lv.2 Hujan Sabun/Angin 17-an`, `Lv.3 Ember Oli vs Pegas Bambu [Cliffhanger 2d]`, `Lv.4 Corgi 360°`, `Lv.5 Grand Finale Galaxy + FEVER 2×`) + `Wave +1` **tidak mereset** Antrian `#1–#8`, posisi pemanjat aktif, Hall of Fame, dan `sultanBoard`.
+  - [x] *Fatigue Timer*: setelah `60 dtk` laju melorot meningkat bertahap, pada `120 dtk` otomatis menyelesaikan giliran (`FAIL_SPLASH`) agar antrian tidak macet.
+- [x] Perbarui `games/panjat-pinang/gifts.ts` (4 Tier Koin V3 + 3 Signature Bypass: `cabai`, `donat`, `corgi`).
+- [x] Perbarui `games/panjat-pinang/hype-tank.ts` (5 Level V3, `addPinang`, `addShare`, `addDuel`, `NAIK`/`LICIN = +4⚡`).
+- [x] Perbarui `games/panjat-pinang/physics.ts` (dukungan `fatigueExtraSlipPerSec`, `likeChalkBoost`, dan efek khusus `Lv.1..Lv.5`).
+- [x] Perbarui `packages/client/panjat-pinang.ts` & `games/panjat-pinang/play.ts` (`queueMeta: {activeCount, maxSlots: 8, poolCount, maxPool: 25, estWaitMin}`, `sultanBoard`, `turnElapsedSec`, `versionTag: 'v3.0.0'`).
+- [x] Jalankan `npm run check && npm run test:panjat && npm run test:core`, lalu commit & push Fase 3 (`0d475ef`).
 
 ### Fase 4 — HUD 9:16 V3, Kamera Auto-Director & Dasbor Zero-Scroll
-- [ ] Perbarui `apps/renderer-panjat/hype-hud.ts` & `apps/renderer-panjat/hud.ts`:
-  - [ ] Baris 2 Strip V3: `❤️ Like X/Y (+25⚡) · 💬 PINANG / ➕ Follow / ↗️ Share · 🎁 Gift 1k=+15⚡` (atau `🔥 2× FEVER!`).
-  - [ ] Kartu Antrian kanan bawah menampilkan **`📋 Antrian X/8 · ⏳ ~X mnt (+N Pool)`**, lencana **`👑 Sultan #1`**, serta banner **`⚡ PENENTU LEDAKAN`** & **`👑 TAKHTA SULTAN BARU!`**.
-  - [ ] Rotasi CTA `#call` V3 mengajak ketik **`PINANG`** (daftar antre), **`NAIK`/`LICIN`** (duel), **`❤️ Like`** (Lap Kapur), **`➕ Follow` / `↗️ Share`** (Fast-Track).
-- [ ] Perbarui `apps/renderer-panjat/camera.ts` agar preset kamera `widePole` (Lv.2) & `closeupHero` (Lv.3 Cliffhanger) tampil sinematik halus bersama `orbit360` (Lv.4) & `summitHero` (Lv.5).
-- [ ] Perbarui `apps/dashboard/games/panjat-pinang/workspace.tsx`:
-  - [ ] Tambahkan tombol cepat **`💬 PINANG`** dan **`↗️ Share`**, serta pastikan 4 Tier Koin & 3 Bypass V3 (`🌶️ Cabai`, `🍩 Donat`, `🐶 Corgi`) mudah diklik 1 kali.
-  - [ ] Perbarui label footer live menampilkan **`Antre X/8 (+Pool) · 👑 Sultan #1`** serta opsi sakelar live **`V3 Universal Akumulatif (Bawaan)` ↔ `V1 Klasik (14 Gift)`** — tetap **100% zero-scroll** di `1440×900` & `1366×768`.
-- [ ] Tambahkan unit test HUD & Dasbor V3, jalankan `npm run check && npm run build && npm run test:panjat`, lalu commit & push Fase 4.
+- [x] Perbarui `apps/renderer-panjat/hype-hud.ts` & `apps/renderer-panjat/hud.ts`:
+  - [x] Baris 2 Strip V3: `❤️ Like X/Y (+25⚡) · 💬 PINANG · ➕/↗️ Fast · 🎁 Gift 1k=+15⚡` (atau `🔥 2× FEVER!`).
+  - [x] Kartu Antrian kanan bawah menampilkan **`📋 Antrian X/8 · ⏳ ~X mnt (+N Pool)`**, lencana **`👑 Sultan #1`**, serta banner **`⚡ PENENTU LEDAKAN`** & **`👑 TAKHTA BARU!`**.
+  - [x] Rotasi CTA `#call` V3 mengajak ketik **`PINANG`** (daftar antre), **`NAIK`/`LICIN`** (duel), **`❤️ Like`** (Lap Kapur), **`➕ Follow` / `↗️ Share`** (Fast-Track).
+- [x] Perbarui `apps/renderer-panjat/camera.ts` agar preset kamera `widePole` (Lv.2) & `closeupHero` (Lv.3 Cliffhanger) tampil sinematik halus bersama `orbit360` (Lv.4) & `summitHero` (Lv.5).
+- [x] Perbarui `apps/dashboard/games/panjat-pinang/workspace.tsx`:
+  - [x] Tambahkan tombol cepat **`💬 PINANG`** dan **`↗️ Share`**, serta pastikan 4 Tier Koin & 3 Bypass V3 (`🌶️ Cabai`, `🍩 Donat`, `🐶 Corgi`) mudah diklik 1 kali.
+  - [x] Perbarui label footer live menampilkan **`Antre X/8 (+Pool) · 👑 Sultan #1`** serta opsi sakelar live **`V3 Universal Akumulatif (Bawaan)` ↔ `V1 Klasik (14 Gift)`** — tetap **100% zero-scroll** di `1440×900` & `1366×768`.
+- [x] Tambahkan unit test HUD & Dasbor V3, jalankan `npm run check && npm run build && npm run test:panjat`, lalu commit & push Fase 4 (`72917fe`).
 
 ### Fase 5 — Validasi Penuh, Audit Zero-Scroll, Video Demo 9:16 & Final Sign-Off
-- [ ] Jalankan regresi menyeluruh: `npm run check`, `npm run build`, `npm test` (seluruh game `warung-bakso` + `panjat-pinang` + `core` + `packaging`), `npm run e2e`, dan `node scripts/check-ui-symmetry.mjs`.
-- [ ] Audit zero-scroll Dasbor Panjat Pinang V3 pada `1440×900` & `1366×768` (`0` overflow, `0` console error) + tangkapan layar.
-- [ ] Rekam video demo 9:16 Panjat Pinang V3 membuktikan: `PINANG` + `Follow` + `Share` (Fast-Track) + `Like` (Lap Kapur) → Antrian penuh `8/8` + Pool → VIP Salip `#1` menggeser gratis ke Pool → 3 Bypass (`Cabai`, `Donat`, `Corgi`) → Tangga Lv.1–Lv.5 Galaxy + FEVER 2× → `Wave 2` tanpa mereset Antrian `#1–#8`, posisi pemanjat, maupun `👑 Sultan Pinang #1`.
-- [ ] Audit batas `< 1.000` baris pada seluruh berkas tersentuh (`0` pelanggaran).
-- [ ] Perbarui `docs/STATUS.md`, centang checklist plan ini, commit & push final ke `origin/feat/warung-bakso-v41-poin-akumulasi`, lalu verifikasi `git rev-parse HEAD === git ls-remote origin`.
+- [x] Jalankan regresi menyeluruh: `npm run check`, `npm run build`, `npm test` (271/271 seluruh game `warung-bakso` + `panjat-pinang` + `core` + `packaging`), `npm run e2e`, dan `node scripts/check-ui-symmetry.mjs`.
+- [x] Audit zero-scroll Dasbor Panjat Pinang V3 pada `1440×900` & `1366×768` (`0` overflow, `0` console error) + tangkapan layar.
+- [x] Rekam video demo 9:16 Panjat Pinang V3 membuktikan: `PINANG` + `Follow` + `Share` (Fast-Track) + `Like` (Lap Kapur) → Antrian penuh `8/8` + Pool → VIP Salip `#1` menggeser gratis ke Pool → 3 Bypass (`Cabai`, `Donat`, `Corgi`) → Tangga Lv.1–Lv.5 Galaxy + FEVER 2× → `Wave 2` tanpa mereset Antrian `#1–#8`, posisi pemanjat, maupun `👑 Sultan Pinang #1`.
+- [x] Audit batas `< 1.000` baris pada seluruh berkas tersentuh (`0` pelanggaran).
+- [x] Perbarui `docs/STATUS.md`, centang checklist plan ini, commit & push final ke `origin/feat/warung-bakso-v41-poin-akumulasi`, lalu verifikasi `git rev-parse HEAD === git ls-remote origin`.
