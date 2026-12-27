@@ -10,6 +10,7 @@ import {createParticlePool, createCorgiActor, createNameplateSprite} from './eff
 import {createPanjatSfx} from './sfx.ts'
 import {createPanjatHud} from './hud.ts'
 import {createPanjatClosingOverlay} from './closing.ts'
+import {createPanjatComedyProps} from './comedy-props.ts'
 import './style.css'
 
 const stage = document.getElementById('root')!
@@ -30,6 +31,7 @@ scene.add(sun, hemi)
 const arena = createPanjatArena(scene, stage, sun, hemi)
 const pole = createPinangPole(scene)
 const climber = createClimberActor(scene)
+const comedy = createPanjatComedyProps(scene, climber.root)
 const pool = createParticlePool(scene)
 const corgi = createCorgiActor(scene)
 const nameplate = createNameplateSprite(scene)
@@ -99,6 +101,7 @@ function onSnapshot(s: PanjatSnapshot) {
   // Transisi state penutup sesi -> SFX & burst partikel pooled!
   if (st.runState === 'FAIL_SPLASH' && prevRunState !== 'FAIL_SPLASH') {
     arena.triggerSplash()
+    comedy.triggerMudSplash()
     cameraRig.triggerShake(0.65)
     pool.spawnBurst(new T.Vector3(0, 0.3, 0.9), 30, 0x5c361c, 6.5, 11, 1.3, 0.16)
     sfx.play('fall_whistle', running)
@@ -113,6 +116,7 @@ function onSnapshot(s: PanjatSnapshot) {
   if (st.activeGift && st.activeGift.eventId !== prevGiftEventId) {
     prevGiftEventId = st.activeGift.eventId
     const key = st.activeGift.key
+    comedy.triggerGift(key)
     const origin = new T.Vector3(0, Math.max(1.5, st.heightM + 0.6), 0.5)
     if (key === 'corgi') {
       corgi.trigger()
@@ -177,8 +181,10 @@ function frame(now: number) {
   const lowQ = quality < 1
 
   cameraRig.step(adv || 0.016, heightM, runState, giftKey, lowQ)
-  arena.step(time, adv, runState === 'WIN_SUMMIT', giftKey === 'topi' || st?.phase.id === 'chaos')
+  arena.step(time, adv, runState === 'WIN_SUMMIT', giftKey === 'topi' || st?.phase.id === 'chaos', runState === 'FAIL_SPLASH')
   pole.step(time, adv, runState === 'WIN_SUMMIT' ? st?.lastOutcome?.prize : undefined)
+  comedy.step(time, adv || 0.016)
+  climber.setComedyTint(comedy.currentTint())
   climber.step(time, adv || 0.016, heightM, runState, st?.stateRemainingSec ?? 0, Boolean(st?.cliffhanger.active), st?.climber ?? null)
   pool.step(adv)
   corgi.step(adv)
@@ -197,6 +203,7 @@ window.addEventListener('pagehide', e => {
   observer.disconnect()
   arena.dispose()
   pole.dispose()
+  comedy.dispose()
   climber.dispose()
   pool.dispose()
   corgi.dispose()
