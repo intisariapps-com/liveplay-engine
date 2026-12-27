@@ -4,7 +4,13 @@ description: Gunakan untuk perubahan apa pun pada repo LivePlay, mulai pemeriksa
 ---
 
 ## Sebelum menulis
-Periksa git status -sb dan branch aktif. Pastikan origin mengarah ke repo privat yang benar tanpa menyalin URL berkredensial. Lindungi perubahan pengguna. Jika ragu tentang kepemilikan, pisahkan pekerjaan.
+Periksa git status -sb dan branch aktif. Jalankan git fetch origin untuk memastikan basis kerja selalu mutakhir terhadap origin/main. Pastikan origin mengarah ke repo privat yang benar tanpa menyalin URL berkredensial. Lindungi perubahan pengguna. Jika ragu tentang kepemilikan, pisahkan pekerjaan.
+
+## Pembuatan branch baru (wajib dari origin/main terbaru)
+- Gunakan `main` sebagai satu-satunya branch permanen.
+- Setiap kali membuat branch sementara untuk fitur baru atau refactor berisiko (`feat/<topik>`, `fix/<topik>`, `refactor/<topik>`), WAJIB mulai langsung dari `origin/main` terbaru: `git fetch origin` lalu `git checkout -b <nama-branch> origin/main`.
+- DILARANG membuat branch baru dari branch fitur lain atau `HEAD` yang tertinggal dari `origin/main`. Pastikan `git rev-parse HEAD` sama dengan `git rev-parse origin/main` sebelum mulai mengedit.
+- Setelah branch sementara digabung *fast-forward* ke `main` dan terverifikasi di `origin/main`, bersihkan branch sementara tersebut (lokal & remote).
 
 ## Setiap perubahan
 1. Tinjau git diff dan berkas baru, uji sesuai cakupan. Stage hanya path tugas dengan git add -- diikuti daftar path. Tinjau git diff --cached --check dan isi yang akan dikirim.
