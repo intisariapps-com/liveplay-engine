@@ -225,11 +225,12 @@ Agar sinkron dengan rencana **Warung Bakso V5 (Psikologi `S.A.N.J.U.N.G.` & Data
 
 ---
 
-## 8. Poin Diskusi Sebelum Mulai Implementasi
+## 8. Keputusan Pemilik Terkunci & Plan Eksekusi (`S21`)
 
-Mohon konfirmasi 4 hal singkat berikut agar implementasi langsung pas dengan akun Azure & kebiasaan LIVE Anda:
+Keputusan final pemilik (27 Desember 2026):
+1. **Region bawaan Azure:** **`southeastasia`** (tetap mendukung pilihan region Azure lain & Custom Endpoint Microsoft Foundry).
+2. **Tier Kuota Azure:** **Free Tier F0 (`500.000` karakter/bulan)** dengan *Quota Guard Soft Cap* bawaan **`450.000` karakter/bulan** (auto-fallback ke `neural-edge`).
+3. **Mode Pemilihan Suara & Kolom Dinamis Multi-Game:** **Manual dan Acak tersedia bersamaan**, dengan **jumlah kolom pemilih otomatis mengikuti kontrak `ttsRoles` per `gameId`** di `games/registry.ts` & `docs/SRS.md` §`S21` (**2 kolom berdampingan** untuk game dengan 2 audio saling berinteraksi seperti `warung-bakso` dan `panjat-pinang`, serta `1–3` kolom dinamis untuk game masa depan).
+4. **Prioritas Pengerjaan:** Fokus penuh membangun **`S21` Setup Azure Multi-Provider TTS** terlebih dahulu; pengembangan *Database Komentar & Setup `Heboh-Sultan` V5* dilanjutkan pada milestone berikutnya.
 
-1. **Jenis Resource Azure Anda:** Apakah Anda punya **API Key + Region standar** (contoh: `southeastasia`, `eastus`, dll.) atau **Custom Endpoint dari Microsoft AI Foundry**? *(Rancangan di atas mendukung keduanya, kita bisa jadikan Region Standar sebagai tab default agar paling simpel).*
-2. **Paket Kuota Azure:** Apakah akun Anda memakai **Free Tier F0 (500.000 karakter/bulan)** atau **Standard S0 (Pay-as-you-go)**? Ini menentukan angka default *Soft Cap* pengaman kuota (mis. `450.000` kar/bulan agar otomatis pindah ke Edge sebelum kena limit/tagihan).
-3. **Perilaku Variasi Suara Tiap LIVE:** Apakah Anda ingin **otomatis ganti profil suara setiap sesi baru** aktif secara default, atau **pilih manual + tombol `🎲 Acak`** di Dashboard?
-4. **Urutan Pengerjaan:** Ingin kita bangun **Tahap A–C (Setup API Key Azure + Multi-Provider Audio)** lebih dulu supaya suara sudah siap & bisa langsung Anda tes, lalu lanjut ke **Fase 1 Warung Bakso V5 (Database Komentar Heboh-Sultan + Drama 2 Menit)** — atau kerjakan **Database Komentar V5 dulu** baru Azure TTS?
+Lihat daftar tugas TDD bertingkat dan peta berkas di [plan_setup_azure_tts_multi_provider.md](plan_setup_azure_tts_multi_provider.md).
