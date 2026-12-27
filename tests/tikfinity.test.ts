@@ -64,6 +64,11 @@ test('opt-in loopback socket reconnects and stop cancels any retry',{timeout:500
 
 import {buildServer} from '../apps/server/index.ts'
 import {defaults} from '../games/warung-bakso/preset.ts'
+import {isPanjatPreset, panjatDefaults} from '../games/panjat-pinang/preset.ts'
+import {readCoreConfig} from '../apps/dashboard/config.ts'
+import {existsSync, mkdtempSync, readFileSync, rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 
 test('bridge → server → overlay discards pre-reset connections and duplicate orders',{timeout:10000},async t=>{
   const upstream=Fastify()
@@ -140,4 +145,158 @@ test('D6 TikFinity chat keluar memetakan COMMENT dan memicu keluar pada queueS08
   assert.equal(session.dispatch(evLeave, sid), 'accepted')
   assert.equal(session.snapshot().state!.customers[0]?.phase, 'LEAVING')
   assert.equal(session.snapshot().state!.scores[0]?.points, 1)
+})
+
+test('readCoreConfig multi-game menjaga skema PanjatPreset bersih tanpa field Warung Bakso (limit/npc/queueS08)', () => {
+  const fd = new FormData()
+  fd.set('mode', 'tikfinity')
+  fd.set('quality', 'high')
+  fd.set('blocked', 'spam,kasar')
+  fd.set('giftId', '')
+  const cfg = readCoreConfig(fd, 'panjat-pinang', panjatDefaults)
+  assert.ok(cfg, 'readCoreConfig wajib valid untuk panjat-pinang tanpa field limit')
+  assert.equal(cfg.mode, 'tikfinity')
+  assert.equal(cfg.preset.quality, 'high')
+  assert.equal(cfg.preset.blocked, 'spam,kasar')
+  assert.equal('limit' in cfg.preset, false)
+  assert.equal('npc' in cfg.preset, false)
+  assert.equal('queueS08' in cfg.preset, false)
+  assert.equal(isPanjatPreset(cfg.preset), true, 'Preset hasil readCoreConfig wajib lulus isPanjatPreset()')
+})
+
+test('TikFinity -> Panjat Pinang end-to-end: simpan mode tikfinity via POST /api/config lalu chat pinag/naik/like/gift langsung memicu game & eval JSONL', {timeout: 10000}, async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'liveplay-tik-pp-'))
+  const upstream = Fastify()
+  upstream.register(websocket)
+  let connections = 0
+  upstream.register(async routes => {
+    routes.get('/', {websocket: true}, () => { connections++ })
+  })
+  const upUrl = await upstream.listen({host: '127.0.0.1', port: 0})
+  const logsDir = join(dir, 'logs')
+  const server = buildServer({
+    token: 'test-pp',
+    database: join(dir, 'settings.db'),
+    logsDir,
+    gameId: 'panjat-pinang',
+    evalChat: true,
+    clock: false,
+    tikPort: Number(new URL(upUrl).port)
+  })
+  const origin = await server.listen({host: '127.0.0.1', port: 0})
+  const overlay = new WebSocket(origin.replace('http', 'ws') + '/ws')
+  const snaps: Array<{gameId: string; status: string; state: Record<string, unknown> | null}> = []
+  overlay.onmessage = e => snaps.push(JSON.parse(String(e.data)))
+  t.after(async () => {
+    overlay.close()
+    await server.close()
+    await upstream.close()
+    rmSync(dir, {recursive: true, force: true})
+  })
+  async function post(route: string, body: unknown = {}) {
+    const res = await fetch(origin + '/api/' + route, {
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers: {authorization: 'Bearer test-pp', 'content-type': 'application/json'}
+    })
+    return {status: res.status, json: (await res.json()) as Record<string, unknown>}
+  }
+  async function until(check: () => boolean) {
+    for (let i = 0; i < 300; i++) {
+      if (check()) return
+      await wait(10)
+    }
+    assert.fail('Timed out waiting for Panjat Pinang TikFinity snapshot')
+  }
+
+  await until(() => snaps.length > 0)
+  const fd = new FormData()
+  fd.set('mode', 'tikfinity')
+  fd.set('quality', 'medium')
+  fd.set('blocked', '')
+  fd.set('giftId', '')
+  const cfg = readCoreConfig(fd, 'panjat-pinang', panjatDefaults)!
+  const saveRes = await post('config', cfg)
+  assert.equal(saveRes.status, 200, 'POST /api/config TikFinity pada panjat-pinang wajib lulus 200')
+  assert.equal(saveRes.json.result, 'accepted')
+  await until(() => connections === 1)
+
+  const opRes = await post('operator')
+  assert.equal(opRes.json.mode, 'tikfinity')
+  assert.equal(opRes.json.connection, 'connected')
+
+  assert.equal((await post('session/start')).status, 200)
+  for (const client of upstream.websocketServer.clients) {
+    client.send(JSON.stringify({event: 'chat', data: {userId: 'u101', msgId: 'm1', uniqueId: 'RizalLive', comment: 'pinag'}}))
+    client.send(JSON.stringify({event: 'chat', data: {userId: 'u102', msgId: 'm2', uniqueId: 'DinaLive', comment: 'naik'}}))
+    client.send(JSON.stringify({event: 'like', data: {userId: 'u103', msgId: 'm3', uniqueId: 'TonoLive', likeCount: 15}}))
+    client.send(JSON.stringify({event: 'gift', data: {userId: 'u104', msgId: 'm4', uniqueId: 'SultanLive', giftId: 5655, giftName: 'Rose', giftType: 1, repeatCount: 1, repeatEnd: true, groupId: 'g1', diamondCount: 1}}))
+  }
+
+  await until(() => {
+    const last = snaps.at(-1)?.state as {climber?: {username?: string}; heightM?: number; coinStats?: {giftCount?: number}} | null
+    return last?.climber?.username === 'RizalLive' && (last?.heightM ?? 0) > 1.5 && (last?.coinStats?.giftCount ?? 0) >= 1
+  })
+
+  const evalFile = join(logsDir, 'chat-eval-panjat-pinang.jsonl')
+  assert.equal(existsSync(evalFile), true, 'Log evaluasi panjat-pinang wajib tertulis otomatis dari TikFinity')
+  const raw = readFileSync(evalFile, 'utf8')
+  assert.equal(raw.includes('RizalLive'), false, 'Username tidak boleh bocor ke eval JSONL')
+  assert.match(raw, /"text":"pinag"/)
+  assert.match(raw, /"text":"naik"/)
+  assert.match(raw, /"type":"LIKE"/)
+  assert.match(raw, /"giftName":"Rose"/)
+})
+
+test('Switch game dari warung-bakso (mode tikfinity) ke panjat-pinang tetap menyambungkan TikFinity dan memproses chat pinang setelah Mulai', {timeout: 10000}, async t => {
+  const upstream = Fastify()
+  upstream.register(websocket)
+  let connections = 0
+  upstream.register(async routes => {
+    routes.get('/', {websocket: true}, () => { connections++ })
+  })
+  const upUrl = await upstream.listen({host: '127.0.0.1', port: 0})
+  const server = buildServer({
+    token: 'test-sw',
+    gameId: 'warung-bakso',
+    initialMode: 'tikfinity',
+    clock: false,
+    tikPort: Number(new URL(upUrl).port)
+  })
+  const origin = await server.listen({host: '127.0.0.1', port: 0})
+  const overlay = new WebSocket(origin.replace('http', 'ws') + '/ws')
+  const snaps: Array<{gameId: string; status: string; state: Record<string, unknown> | null}> = []
+  overlay.onmessage = e => snaps.push(JSON.parse(String(e.data)))
+  t.after(async () => {
+    overlay.close()
+    await server.close()
+    await upstream.close()
+  })
+  async function post(route: string, body: unknown = {}) {
+    const res = await fetch(origin + '/api/' + route, {
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers: {authorization: 'Bearer test-sw', 'content-type': 'application/json'}
+    })
+    assert.equal(res.status, 200)
+  }
+  async function until(check: () => boolean) {
+    for (let i = 0; i < 300; i++) {
+      if (check()) return
+      await wait(10)
+    }
+    assert.fail('Timed out waiting for switch game TikFinity snapshot')
+  }
+
+  await until(() => connections >= 1 && snaps.length > 0)
+  await post('game/switch', {gameId: 'panjat-pinang', force: true})
+  await until(() => connections >= 2 && snaps.at(-1)?.gameId === 'panjat-pinang')
+  await post('session/start')
+  for (const client of upstream.websocketServer.clients) {
+    client.send(JSON.stringify({event: 'chat', data: {userId: 'u201', msgId: 'msw1', uniqueId: 'LinaSwitch', comment: 'pinang'}}))
+  }
+  await until(() => {
+    const st = snaps.at(-1)?.state as {climber?: {username?: string}} | null
+    return snaps.at(-1)?.gameId === 'panjat-pinang' && st?.climber?.username === 'LinaSwitch'
+  })
 })

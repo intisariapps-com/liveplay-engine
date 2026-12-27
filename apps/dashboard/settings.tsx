@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { readConfig, readLive, type Configuration, type Operator } from './config.ts'
+import { readCoreConfig, readLive, type CoreConfiguration, type Operator } from './config.ts'
 
 import { resolveIssue } from './access.ts'
 
@@ -61,25 +61,34 @@ export function useOperator(
     const timer = setInterval(poll,3000)
     return ()=>{active=false;clearInterval(timer)}
   },[request,enabled,saving,onAuthExpired])
-  async function apply(config:Configuration) {
+  async function apply(config:CoreConfiguration) {
     save(true)
     try {
-      const merged:Configuration = operator
-        ? {
-            mode: config.mode,
-            preset: {
-              ...operator.preset,
-              ...config.preset,
-              npc: Boolean(config.preset.npc),
-              tts: Boolean(config.preset.tts),
-              queueS08: Boolean(config.preset.queueS08)
+      const activeGameId = operator?.gameId ?? 'warung-bakso'
+      const merged:CoreConfiguration = operator
+        ? activeGameId === 'warung-bakso'
+          ? {
+              mode: config.mode,
+              preset: {
+                ...operator.preset,
+                ...config.preset,
+                npc: Boolean(config.preset.npc),
+                tts: Boolean(config.preset.tts),
+                queueS08: Boolean(config.preset.queueS08)
+              }
             }
-          }
+          : {
+              mode: config.mode,
+              preset: {
+                ...operator.preset,
+                ...config.preset
+              }
+            }
         : config
       const response = await request('config',merged)
       if (response.status === 409) return 'Reset sesi dahulu.'
       if (!response.ok || (await response.json()).result !== 'accepted') return 'Pengaturan ditolak.'
-      set({...(operator ?? {} as Operator),...merged,connection:merged.mode==='tikfinity'?'connecting':'stopped'})
+      set({...(operator ?? {} as Operator),mode:merged.mode,preset:merged.preset as Operator['preset'],connection:merged.mode==='tikfinity'?'connecting':'stopped'})
       return 'Tersimpan'
     } catch {
       return 'Pengaturan gagal disimpan.'
@@ -212,26 +221,44 @@ export function TunnelPanel({
 
 export function CoreSettingsPanel({operator,disabled,apply}:{
   operator:Operator, disabled:boolean,
-  apply:(data:Configuration)=>Promise<string>
+  apply:(data:CoreConfiguration)=>Promise<string>
 }) {
   const [info,notify] = useState('')
   const [draft,select] = useState(operator.mode)
+  const activeGameId = operator.gameId ?? 'warung-bakso'
+  const isWarung = activeGameId === 'warung-bakso'
   const {preset} = operator
+  useEffect(() => {
+    select(operator.mode)
+  }, [operator.mode, activeGameId])
+  const connLabel = {
+    connected: 'TikFinity Terhubung',
+    connecting: 'Menyambungkan TikFinity…',
+    retrying: 'Mencoba ulang TikFinity…',
+    stopped: 'Simulator Lokal'
+  }[operator.connection]
   return <section className="settings panel">
-    <div className="row"><h2>Sumber &amp; pengaturan dasar</h2></div>
+    <div className="row">
+      <h2>Sumber &amp; pengaturan dasar</h2>
+      <span className={'tunnel-badge ' + (operator.connection === 'connected' ? 'ready' : operator.mode === 'tikfinity' ? 'connecting' : 'off')}>
+        {connLabel}
+      </span>
+    </div>
     {disabled && <p>Pengaturan utama dapat diubah saat sesi siap (tekan Reset dahulu).</p>}
     <form onChange={()=>notify('')} onSubmit={async e=>{
       e.preventDefault()
       if (disabled) return
-      const data = readConfig(new FormData(e.currentTarget))
+      const data = readCoreConfig(new FormData(e.currentTarget), activeGameId, preset as Record<string, unknown>)
       notify(data ? await apply(data) : 'Periksa data pengaturan.')
     }}>
       <fieldset disabled={disabled}>
-        <input type="hidden" name="cooldown" value={preset.cooldown}/>
-        <input type="hidden" name="npc" value={preset.npc?'on':'off'}/>
-        <input type="hidden" name="tts" value={preset.tts?'on':'off'}/>
-        <input type="hidden" name="ttsEngine" value={preset.ttsEngine??'neural-edge'}/>
-        <input type="hidden" name="queueS08" value={preset.queueS08?'on':'off'}/>
+        {isWarung && <>
+          <input type="hidden" name="cooldown" value={preset.cooldown ?? 0}/>
+          <input type="hidden" name="npc" value={preset.npc?'on':'off'}/>
+          <input type="hidden" name="tts" value={preset.tts?'on':'off'}/>
+          <input type="hidden" name="ttsEngine" value={preset.ttsEngine??'neural-edge'}/>
+          <input type="hidden" name="queueS08" value={preset.queueS08?'on':'off'}/>
+        </>}
         <label>Sumber interaksi
           <select name="mode" value={draft} onChange={e=>select(e.target.value as Operator['mode'])}>
             <option value="simulator">Simulator lokal</option>
@@ -239,22 +266,24 @@ export function CoreSettingsPanel({operator,disabled,apply}:{
           </select>
         </label>
         <label>Kualitas tampilan
-          <select name="quality" defaultValue={preset.quality}>
+          <select name="quality" defaultValue={preset.quality ?? 'medium'}>
             <option value="low">Rendah</option>
             <option value="medium">Sedang</option>
             <option value="high">Tinggi</option>
           </select>
         </label>
-        <label>Batas pelanggan
-          <input name="limit" type="number" required min="1" max="30" defaultValue={preset.limit}/>
-        </label>
+        {isWarung && (
+          <label>Batas pelanggan
+            <input name="limit" type="number" required min="1" max="30" defaultValue={preset.limit ?? 30}/>
+          </label>
+        )}
         <label>Kata diblokir
-          <input name="blocked" placeholder="Pisahkan dengan koma" maxLength={500} defaultValue={preset.blocked}/>
+          <input name="blocked" placeholder="Pisahkan dengan koma" maxLength={500} defaultValue={preset.blocked ?? ''}/>
         </label>
         <label>ID hadiah
-          <input name="giftId" placeholder="Kosong untuk semua" maxLength={64} defaultValue={preset.giftId}/>
+          <input name="giftId" placeholder="Kosong untuk semua" maxLength={64} defaultValue={preset.giftId ?? ''}/>
         </label>
-        {draft==='tikfinity' && <p>TikFinity eksperimental. Menyimpan pilihan ini akan menggunakan sumber lokal TikFinity dan menonaktifkan simulasi.</p>}
+        {draft==='tikfinity' && <p>TikFinity aktif untuk {operator.gameTitle ?? activeGameId}. Menyimpan pilihan ini akan menyambungkan WebSocket lokal TikFinity (port 21213) dan menonaktifkan simulasi.</p>}
         <button className="send">Simpan pengaturan</button>
       </fieldset>
       <span role="status">{info}</span>

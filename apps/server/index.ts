@@ -475,15 +475,17 @@ export function buildServer({
     game.destroy()
     loadActiveGame(nextEntry)
     log?.session('ready')
-    report?.(`[Game] Beralih ke ${entry.title} (${entry.gameId})`)
+    report?.(`[Game] Beralih ke ${entry.title} (${entry.gameId}) | Sumber: ${mode} — klik Mulai untuk menerima interaksi`)
     if (mode === 'tikfinity') bridge.start()
     broadcast()
     return {result:'accepted', gameId:entry.gameId, gameTitle:entry.title, switched:true}
   })
   app.post<{Body:{mode?:string,preset?:unknown}}>('/api/config',async(req,reply)=>{
     const next=req.body
-    if(!next || !entry.isPreset(next.preset) || (next.mode!=='simulator' && next.mode!=='tikfinity'))
+    if(!next || !entry.isPreset(next.preset) || (next.mode!=='simulator' && next.mode!=='tikfinity')){
+      report?.(`[Config] Pengaturan ditolak untuk ${entry.gameId} (skema preset/mode tidak valid)`)
       return reply.code(400).send({result:'invalid'})
+    }
     if(game.snapshot().status!=='ready') return reply.code(409).send({result:'busy'})
     db.prepare('INSERT OR REPLACE INTO presets VALUES(?,?)').run(presetKey,JSON.stringify(next.preset))
     bridge.stop()

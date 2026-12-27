@@ -107,6 +107,12 @@ export function subscribePanjat(
       if (stopped) return
       const next: PanjatSnapshot = JSON.parse(data)
       if (next.version !== 1) return
+      if (typeof location !== 'undefined' && location.pathname === '/game' && next.gameId && next.gameId !== 'panjat-pinang') {
+        stopped = true
+        socket.close()
+        location.reload()
+        return
+      }
       if (lastSession === next.sessionId && (next.seq < lastSeq || (next.seq === lastSeq && !next.ttsClip))) return
       if (!lastSession) onConnected(true)
       lastSession = next.sessionId

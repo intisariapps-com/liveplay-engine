@@ -9,20 +9,26 @@ test('Panjat v3.1.1 parsePanjatChatCommand menerima variasi alami & font Unicode
   assert.equal(parsePanjatChatCommand('PINANG'), 'pinang')
   assert.equal(parsePanjatChatCommand('𝙥𝙞𝙣𝙖𝙣𝙜'), 'pinang')
   assert.equal(parsePanjatChatCommand('pinanggg bang'), 'pinang')
+  assert.equal(parsePanjatChatCommand('pinag'), 'pinang')
+  assert.equal(parsePanjatChatCommand('pinnag bang'), 'pinang')
+  assert.equal(parsePanjatChatCommand('pijang'), 'pinang')
   assert.equal(parsePanjatChatCommand('mau ikut panjat'), 'pinang')
 
   assert.equal(parsePanjatChatCommand('NAIK'), 'naik')
   assert.equal(parsePanjatChatCommand('𝙣𝙖𝙞𝙠'), 'naik')
   assert.equal(parsePanjatChatCommand('naikkk terus'), 'naik')
+  assert.equal(parsePanjatChatCommand('nayk bang'), 'naik')
   assert.equal(parsePanjatChatCommand('dorong bang'), 'naik')
   assert.equal(parsePanjatChatCommand('gasss'), 'naik')
 
   assert.equal(parsePanjatChatCommand('LICIN'), 'licin')
   assert.equal(parsePanjatChatCommand('licinnn'), 'licin')
+  assert.equal(parsePanjatChatCommand('licn bang'), 'licin')
   assert.equal(parsePanjatChatCommand('siram oli'), 'licin')
 
   assert.equal(parsePanjatChatCommand('halo kak apa kabar'), null)
   assert.equal(parsePanjatChatCommand('baik kak'), null)
+  assert.equal(parsePanjatChatCommand('pinjam dulu'), null)
 })
 
 test('Panjat v3.1.1 penonton nyata ketik PINANG langsung menggantikan bot demo (Warga17an) di tiang + emit lastChatCue', () => {

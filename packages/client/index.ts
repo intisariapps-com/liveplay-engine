@@ -57,7 +57,14 @@ export function subscribe(onSnapshot:(s:Snapshot)=>void, onConnected:(online:boo
     socket.onmessage = ({data}) => {
       if (stopped) return
       const next:Snapshot = JSON.parse(data)
-      if (next.version !== 1 || !acceptSnapshot(previous,next)) return
+      if (next.version !== 1) return
+      if (typeof location !== 'undefined' && location.pathname === '/game' && next.gameId && next.gameId !== 'warung-bakso') {
+        stopped = true
+        socket.close()
+        location.reload()
+        return
+      }
+      if (!acceptSnapshot(previous,next)) return
       if (!previous) onConnected(true)
       previous = next
       delay = 300

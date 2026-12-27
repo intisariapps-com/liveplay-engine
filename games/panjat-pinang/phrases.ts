@@ -110,12 +110,12 @@ export function formatPanjatCrowdReaction(kind: 'fail' | 'win', idx: number): st
 
 export type PanjatChatCommand = 'pinang' | 'naik' | 'licin'
 
-/** Menormalkan font bergaya Unicode (mis. `𝙣𝙖𝙞𝙠`, `𝙥𝙞𝙣𝙖𝙣𝙜`) dan memetakan perintah chat alami Panjat Pinang (v3.1.1). */
+/** Menormalkan font bergaya Unicode (mis. `𝙣𝙖𝙞𝙠`, `𝙥𝙞𝙣𝙖𝙣𝙜`) dan memetakan perintah chat alami + typo cepat Panjat Pinang (v3.1.2). */
 export function parsePanjatChatCommand(message: string): PanjatChatCommand | null {
   const text = normalizeViewerText(message).toLowerCase()
   if (!text) return null
-  if (/\b(?:pina+ng+|panjat+|antre|antri|daftar|ikut\s+panjat)\b/.test(text)) return 'pinang'
-  if (/\b(?:nai+k+|naek+|dorong+|gas+)\b/.test(text)) return 'naik'
-  if (/\b(?:lici+n+|oli+|siram|pleset+)\b/.test(text)) return 'licin'
+  if (/\b(?:pina+ng+|pina+g+|pinnag+|pijang+|panjat+|antre|antri|daftar|ikut\s+panjat)\b/.test(text)) return 'pinang'
+  if (/\b(?:nai+k+|naek+|nayk+|dorong+|gas+)\b/.test(text)) return 'naik'
+  if (/\b(?:lici+n+|licn+|oli+|siram|pleset+)\b/.test(text)) return 'licin'
   return null
 }

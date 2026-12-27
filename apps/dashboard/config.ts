@@ -24,6 +24,11 @@ export type Operator = Configuration & DisplayState & {
   liveStudio?:{ok:boolean; status:string; detail:string}
 }
 
+export type CoreConfiguration = {
+  mode:'simulator'|'tikfinity'
+  preset:Record<string,unknown>
+}
+
 export function readConfig(data:FormData): Configuration|null {
   const field = (key:string)=>String(data.get(key) ?? '').trim()
   const mode = field('mode')
@@ -43,6 +48,45 @@ export function readConfig(data:FormData): Configuration|null {
   if (!field('cooldown') || !Number.isInteger(cooldown) || cooldown<0 || cooldown>120) return null
   if (blocked.length>500 || giftId.length>64) return null
   return {mode,preset:{limit,cooldown,quality,blocked,giftId,...(npc?{npc:true}:{}),...(tts?{tts:true}:{}),...(ttsEngine?{ttsEngine}:{}),...(queueS08?{queueS08:true}:{})}}
+}
+
+/** Membaca form Sumber & Pengaturan Dasar secara multi-game aware tanpa menyuntikkan field Warung Bakso ke game lain. */
+export function readCoreConfig(
+  data:FormData,
+  gameId:string,
+  currentPreset?:Record<string,unknown>
+): CoreConfiguration|null {
+  if (gameId === 'warung-bakso') {
+    const base = readConfig(data)
+    if (!base) return null
+    return {
+      mode: base.mode,
+      preset: {
+        ...(currentPreset ?? {}),
+        ...base.preset,
+        npc: Boolean(base.preset.npc),
+        tts: Boolean(base.preset.tts),
+        queueS08: Boolean(base.preset.queueS08)
+      }
+    }
+  }
+  const field = (key:string)=>String(data.get(key) ?? '').trim()
+  const mode = field('mode')
+  const quality = field('quality')
+  const blocked = field('blocked')
+  const giftId = field('giftId')
+  if (mode!=='simulator' && mode!=='tikfinity') return null
+  if (quality!=='low' && quality!=='medium' && quality!=='high') return null
+  if (blocked.length>500 || giftId.length>64) return null
+  return {
+    mode,
+    preset: {
+      ...(currentPreset ?? {}),
+      quality,
+      blocked,
+      giftId
+    }
+  }
 }
 
 export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge',queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy'}|null {
