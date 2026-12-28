@@ -38,6 +38,25 @@ const LIVE_DURATIONS = [
   [10800, '3 jam']
 ] as const
 
+type CycleRoundDraft = {startAt:string;liveMinutes:number;minimumRestMinutes:number}
+type CycleStatus = {phase:string;round:number;total:number;startAt?:string;liveMinutes?:number;minimumRestMinutes?:number;remainingMs?:number;stopAfterRound:boolean;detail:string}
+
+function localDateTimeInput(date:Date) {
+  const pad=(n:number)=>String(n).padStart(2,'0')
+  return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+function defaultCyclePlan():CycleRoundDraft[] {
+  const first=new Date()
+  first.setSeconds(0,0)
+  first.setHours(first.getHours()+1)
+  const second=new Date(first.getTime()+90*60_000)
+  return [
+    {startAt:localDateTimeInput(first),liveMinutes:60,minimumRestMinutes:30},
+    {startAt:localDateTimeInput(second),liveMinutes:60,minimumRestMinutes:60}
+  ]
+}
+
 function formatDuration(sec: number) {
   const s = Math.max(0, Math.floor(sec))
   const h = Math.floor(s / 3600)
@@ -55,7 +74,7 @@ function Icon({path}: {path: string}) {
 function request(path: string, body: unknown) {
   return fetch('/api/' + path, {
     method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + token},
-    body: JSON.stringify(body), signal: AbortSignal.timeout(path === 'operator' ? 2800 : path === 'live-studio/status' ? 25000 : path.startsWith('live-studio/') ? 30000 : 5000)
+    body: JSON.stringify(body), signal: AbortSignal.timeout(path === 'operator' ? 2800 : path === 'live-studio/status' ? 25000 : path.startsWith('live-studio/') || path === 'live-cycle/arm' || path === 'live-cycle/stop' ? 30000 : 5000)
   })
 }
 
@@ -95,6 +114,11 @@ function Dashboard() {
   const [studioStatus, setStudioStatus] = useState<{available: boolean; label: 'offline' | 'paused' | 'live' | 'unknown'; detail?: string}>()
   const [studioConfirm, setStudioConfirm] = useState<'start' | 'end' | null>(null)
   const [studioBusy, setStudioBusy] = useState(false)
+  const [cycleStatus, setCycleStatus] = useState<CycleStatus>()
+  const [cycleDraft, setCycleDraft] = useState<CycleRoundDraft[]>([])
+  const [cycleModalOpen, setCycleModalOpen] = useState(false)
+  const [cycleBusy, setCycleBusy] = useState(false)
+  const [cycleStopConfirm, setCycleStopConfirm] = useState(false)
   const [feedback, tell] = useState('')
   const [copiedFlash, setCopiedFlash] = useState(false)
   const [selectedGameId, setSelectedGameId] = useState<string>('')
@@ -163,18 +187,29 @@ function Dashboard() {
       setStudioStatus({available: false, label: 'unknown', detail: 'Status LIVE Studio belum bisa dibaca.'})
     }
   }, [onAuthExpired])
+  const refreshCycleStatus = useCallback(async () => {
+    try {
+      let response=await request('live-cycle/status',{})
+      if(response.status===401&&await onAuthExpired()) response=await request('live-cycle/status',{})
+      const body=await response.json() as {result?:string;liveCycle?:CycleStatus}
+      if(!response.ok||body.result!=='accepted'||!body.liveCycle) throw new Error('cycle status unavailable')
+      setCycleStatus(body.liveCycle)
+    } catch { setCycleStatus({phase:'fault',round:0,total:0,stopAfterRound:false,detail:'Status loop belum bisa dibaca.'}) }
+  },[onAuthExpired])
   const activeServerGameId = operator?.gameId ?? session?.gameId ?? 'warung-bakso'
   const gameMenu = useMemo(() => buildGameMenuEntries(operator?.games), [operator?.games])
   const currentMenuGameId = selectedGameId || activeServerGameId
   const currentMenuEntry = gameMenu.find(g => g.gameId === currentMenuGameId) ?? gameMenu[0]
   const workspaceKind = resolveGameWorkspaceKind(currentMenuEntry.gameId)
   const isEmptySlot = workspaceKind === 'empty'
+  const cycleActive=['scheduled','preparing_game','live','closing','ending'].includes(cycleStatus?.phase ?? '')
   useEffect(() => {
     if (!operator || workspaceKind !== 'warung-bakso') return
     void refreshStudioStatus()
-    const timer = setInterval(() => void refreshStudioStatus(), 8000)
+    void refreshCycleStatus()
+    const timer = setInterval(() => {void refreshStudioStatus();void refreshCycleStatus()}, 3000)
     return () => clearInterval(timer)
-  }, [operator?.gameId, workspaceKind, refreshStudioStatus])
+  }, [operator?.gameId, workspaceKind, refreshStudioStatus, refreshCycleStatus])
 
   async function selectGameFromSidebar(entry: (typeof gameMenu)[number]) {
     setPendingSwitchGame(null)
@@ -430,6 +465,56 @@ function Dashboard() {
     }
   }
 
+  function openCyclePlanner() {
+    setCycleDraft(defaultCyclePlan())
+    setCycleModalOpen(true)
+  }
+
+  function resizeCyclePlan(count:number) {
+    setCycleDraft(current=>{
+      const next=current.slice(0,count)
+      while(next.length<count){
+        const previous=next.at(-1)!
+        const previousAt=new Date(previous.startAt).getTime()
+        const nextAt=new Date(previousAt+(previous.liveMinutes+previous.minimumRestMinutes)*60_000)
+        next.push({startAt:localDateTimeInput(nextAt),liveMinutes:60,minimumRestMinutes:60})
+      }
+      return next
+    })
+  }
+
+  async function armLiveCycle() {
+    if(cycleBusy) return
+    setCycleBusy(true)
+    try {
+      let response=await request('live-cycle/arm',{confirm:true,plan:cycleDraft})
+      if(response.status===401&&await onAuthExpired()) response=await request('live-cycle/arm',{confirm:true,plan:cycleDraft})
+      const body=await response.json() as {liveCycle?:CycleStatus;message?:string}
+      if(body.liveCycle) setCycleStatus(body.liveCycle)
+      if(!response.ok){
+        setKillStatus(body.liveCycle?.detail??body.message??'Jadwal loop ditolak.')
+        return
+      }
+      setCycleModalOpen(false)
+      setKillStatus('Jadwal disimpan; loop menunggu slot jam lokal yang dipilih.')
+    } catch {setKillStatus('Gagal menghubungi server lokal; jadwal tidak dipastikan aktif.')}
+    finally {setCycleBusy(false)}
+  }
+
+  async function stopLiveCycle() {
+    if(cycleBusy) return
+    setCycleBusy(true)
+    try {
+      let response=await request('live-cycle/stop',{confirm:true})
+      if(response.status===401&&await onAuthExpired()) response=await request('live-cycle/stop',{confirm:true})
+      const body=await response.json() as {liveCycle?:CycleStatus}
+      if(body.liveCycle) setCycleStatus(body.liveCycle)
+      setKillStatus(body.liveCycle?.detail??(response.ok?'Perintah hentikan loop dikirim.':'Gagal menghentikan loop.'))
+      setCycleStopConfirm(false)
+    } catch {setKillStatus('Gagal menghubungi server lokal; periksa status loop.')}
+    finally {setCycleBusy(false)}
+  }
+
   async function stopLiveStudioNow() {
     lock(true)
     try {
@@ -610,12 +695,12 @@ function Dashboard() {
                   <p>{studioStatus?.detail ?? 'Membaca status Stream Deck lokal…'}</p>
                   <div className="live-cycle-actions">
                     {studioStatus?.label === 'offline' && (
-                      <button type="button" className="live-start-btn" disabled={unavailable || studioBusy || status !== 'running' || session?.state?.liveSession?.phase === 'closing' || session?.state?.liveSession?.phase === 'closed'} onClick={() => setStudioConfirm('start')}>
+                      <button type="button" className="live-start-btn" disabled={unavailable || studioBusy || cycleActive || status !== 'running' || session?.state?.liveSession?.phase === 'closing' || session?.state?.liveSession?.phase === 'closed'} onClick={() => setStudioConfirm('start')}>
                         Mulai LIVE
                       </button>
                     )}
                     {studioStatus?.label === 'live' && (
-                      <button type="button" className="live-end-btn" disabled={unavailable || studioBusy} onClick={() => setStudioConfirm('end')}>
+                      <button type="button" className="live-end-btn" disabled={unavailable || studioBusy || cycleActive} onClick={() => setStudioConfirm('end')}>
                         Akhiri LIVE saja
                       </button>
                     )}
@@ -639,7 +724,50 @@ function Dashboard() {
                       </div>
                     </div>
                   )}
-                  <div className="live-loop-note"><strong>Siklus otomatis: OFF</strong><span>Loop LIVE → jeda → LIVE belum aktif. Tidak ada siaran ulang otomatis.</span></div>
+                  <div className="cycle-control">
+                    <div className="cycle-summary">
+                      <strong>Siklus LIVE: {!cycleStatus || cycleStatus.phase === 'idle' ? 'OFF' : cycleStatus.phase === 'scheduled' ? 'TERJADWAL' : cycleStatus.phase === 'live' || cycleStatus.phase === 'closing' || cycleStatus.phase === 'ending' ? 'AKTIF' : cycleStatus.phase === 'preparing_game' ? 'MENYIAPKAN' : cycleStatus.phase === 'completed' ? 'SELESAI' : cycleStatus.phase === 'stopped' ? 'DIHENTIKAN' : 'PERLU CEK'}</strong>
+                      {cycleActive && <span>Sesi {cycleStatus?.round}/{cycleStatus?.total}{cycleStatus?.startAt ? ` · slot ${cycleStatus.startAt}` : ''}{cycleStatus?.remainingMs!==undefined ? ` · ${formatDuration(Math.ceil(cycleStatus.remainingMs/1000))} menuju slot` : ''}</span>}
+                    </div>
+                    <p>{cycleStatus?.detail ?? 'Loop tidak aktif. Atur jadwal sesi terbatas dengan jam mulai lokal.'}</p>
+                    {cycleActive
+                      ? <button type="button" className="cycle-stop-btn" disabled={cycleBusy} onClick={() => setCycleStopConfirm(true)}>Hentikan loop</button>
+                      : <button type="button" className="cycle-plan-btn" disabled={cycleBusy || studioStatus?.label==='live' || studioStatus?.label==='paused' || studioStatus?.label==='unknown'} onClick={openCyclePlanner}>Atur jadwal loop…</button>}
+                  </div>
+                  {cycleStopConfirm && (
+                    <div className="cycle-modal-backdrop">
+                      <section className="cycle-modal cycle-stop-modal" role="alertdialog" aria-modal="true" aria-label="Konfirmasi hentikan loop">
+                        <h3>Hentikan siklus LIVE?</h3>
+                        <p>Jika sedang menunggu slot, jadwal dibatalkan dan LIVE tetap offline. Jika LIVE sedang berjalan, game menyelesaikan closing lalu LIVE diakhiri; sesi berikutnya tidak dimulai.</p>
+                        <div className="cycle-modal-actions"><button type="button" disabled={cycleBusy} onClick={() => setCycleStopConfirm(false)}>Kembali</button><button type="button" className="cycle-stop-btn" disabled={cycleBusy} onClick={() => void stopLiveCycle()}>{cycleBusy?'Memproses…':'Konfirmasi hentikan'}</button></div>
+                      </section>
+                    </div>
+                  )}
+                  {cycleModalOpen && (
+                    <div className="cycle-modal-backdrop">
+                      <section className="cycle-modal" role="dialog" aria-modal="true" aria-labelledby="cycle-modal-title">
+                        <div className="cycle-modal-heading"><div><h3 id="cycle-modal-title">Jadwalkan sesi LIVE</h3><p>Jam komputer lokal: {Intl.DateTimeFormat().resolvedOptions().timeZone}</p></div><button type="button" aria-label="Tutup jadwal loop" onClick={() => setCycleModalOpen(false)}>×</button></div>
+                        <label className="cycle-count-label">Jumlah sesi LIVE
+                          <select aria-label="Jumlah sesi LIVE" value={cycleDraft.length} onChange={event => resizeCyclePlan(Number(event.target.value))}>
+                            {Array.from({length:11},(_,index)=>index+2).map(count=><option key={count} value={count}>{count} sesi</option>)}
+                          </select>
+                        </label>
+                        <div className="cycle-round-list">
+                          {cycleDraft.map((round,index)=>(
+                            <fieldset className="cycle-round" key={index}>
+                              <legend>LIVE sesi {index+1}</legend>
+                              <label>Jam mulai<input aria-label={`Jam mulai sesi ${index+1}`} type="datetime-local" value={round.startAt} onChange={event=>setCycleDraft(current=>current.map((item,i)=>i===index?{...item,startAt:event.target.value}:item))}/></label>
+                              <label>Durasi LIVE (menit)<input aria-label={`Durasi LIVE sesi ${index+1}`} type="number" min="1" max="720" step="1" value={round.liveMinutes} onChange={event=>setCycleDraft(current=>current.map((item,i)=>i===index?{...item,liveMinutes:Number(event.target.value)}:item))}/></label>
+                              <label>Jeda minimum setelah sesi (menit)<input aria-label={`Jeda minimum sesi ${index+1}`} type="number" min="1" max="720" step="1" value={round.minimumRestMinutes} disabled={index===cycleDraft.length-1} onChange={event=>setCycleDraft(current=>current.map((item,i)=>i===index?{...item,minimumRestMinutes:Number(event.target.value)}:item))}/></label>
+                              {index===cycleDraft.length-1&&<small>Sesi terakhir mengakhiri loop; jeda setelahnya tidak dipakai.</small>}
+                            </fieldset>
+                          ))}
+                        </div>
+                        <p className="cycle-safety-copy">Loop mulai hanya pada slot waktu yang dipilih. Game menjalankan closing sebelum LIVE diakhiri. Kalau slot terlewat, status LIVE tidak pasti, atau tunnel berubah, loop berhenti dan tidak start ulang.</p>
+                        <div className="cycle-modal-actions"><button type="button" disabled={cycleBusy} onClick={() => setCycleModalOpen(false)}>Batal</button><button type="button" className="cycle-plan-btn" disabled={cycleBusy} onClick={() => void armLiveCycle()}>{cycleBusy?'Memeriksa…':'Arm jadwal terbatas'}</button></div>
+                      </section>
+                    </div>
+                  )}
                   {(killStatus || operator?.liveStudio?.detail) && <div className="kill-note">{killStatus || operator?.liveStudio?.detail}</div>}
                 </section>
               )}

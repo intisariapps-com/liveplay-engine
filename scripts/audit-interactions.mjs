@@ -157,9 +157,10 @@ try {
     ]) {
       mockTik.send('chat', {userId: uid, uniqueId: uname, comment: msg})
       const ok = await until(() => sub.last()?.state?.customers?.find(c => c.id === uid)?.emote === kind, 3000)
-      await wait(120)
-      const txt = await page.locator('.label', {hasText: uname}).first().innerText({timeout: 1200}).catch(() => '')
-      record(report.warungBakso, `Emote aktif "${msg}"`, ok, txt.includes(icon), `label="${txt}"`)
+      const label = page.locator('.label', {hasText: uname}).first()
+      const rendered = await until(async () => (await label.innerText({timeout: 1200}).catch(() => '')).includes(icon), 3000)
+      const txt = await label.innerText({timeout: 1200}).catch(() => '')
+      record(report.warungBakso, `Emote aktif "${msg}"`, ok && rendered, txt.includes(icon), `label="${txt}"`)
     }
 
     // Keluar Unicode & Frasa saat EATING + Bersih meja kotor

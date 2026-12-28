@@ -1,4 +1,15 @@
-# LivePlay v0.9.0-beta.7.14 • Serah terima
+# LivePlay v0.9.0-beta.7.15 • Serah terima
+
+## 28 Desember 2026 · `S19.7` / `P18` Fase 2–3 — Siklus LIVE terjadwal
+
+- **Branch:** `feat/warung-bakso-psikologi-v5-dialogue`; cakupan Warung Bakso saja. Loop finite, belum UAT perangkat dan tetap disarmed sampai operator meng-arm.
+- **Perilaku:** popup Dashboard mengatur 2–12 slot jam mulai komputer lokal, durasi tiap sesi (1–720 menit), dan jeda offline minimum (1–720 menit). Total LIVE dibatasi 24 jam, slot paling jauh 7 hari, jumlah sesi terbatas. Contoh awal UI bukan klaim jam ramai: pemilik harus memasukkan slot dari analitik akun.
+- **State/runtime:** `idle → scheduled → preparing_game → live → closing → ending → scheduled/completed`, terminal `stopped/fault`. State mengikuti jam sesi game agar closing/salam selesai. Setelah status LIVE offline terverifikasi, tunggu sampai slot dan jeda minimum, reset/start game, cek tunnel/URL `/game` yang sama, cek status offline, lalu start LIVE dan verifikasi. Slot terlambat/terlewat, gap minimum, status unknown, game/tunnel berubah, atau aksi gagal tidak retry/start ulang. Restart server tidak memulihkan jadwal.
+- **Keselamatan:** API `status/arm/stop` hanya operator loopback. Kontrol sesi dan start/legacy stop ditolak saat loop aktif. Stop ketika menunggu membatalkan jadwal; stop ketika LIVE menunggu akhir sesi aman lalu tidak membuat sesi berikutnya. End-only tetap tidak menjalankan taskkill.
+- **Berkas:** `apps/server/live-cycle.ts`, `apps/server/index.ts`, `apps/dashboard/{index.tsx,theme.css}`, `tests/{live-cycle,live-cycle-server}.test.ts`, `scripts/browser.mjs`, `scripts/audit-interactions.mjs`, `packaging/stage.ts`, `docs/{PRD,SRS,STATUS}.md`, plan P18, `README.md`, `package.json`.
+- **Tes:** `node --test tests/live-cycle.test.ts tests/live-cycle-server.test.ts tests/live-studio-coins.test.ts tests/live-studio-streamdeck.test.ts` **25/25**; suite penuh `node --test tests/*.test.ts` **388/388**; `node_modules\\.bin\\tsc.cmd --noEmit` lulus; `node scripts/build.mjs` dan `node scripts/browser.mjs` lulus (popup 2–12 slot, arm menunggu slot dan stop membatalkan); `node scripts/audit-interactions.mjs warung-bakso --json` **24/24**, 0 page error; manifest runtime packaging terverifikasi dalam suite. `pnpm` wrapper tidak menjalankan gate karena meminta sinkronisasi/pembersihan `node_modules` tanpa TTY; skrip lokal langsung di atas lulus.
+- **Keputusan/dampak:** preferensi pemilik mengubah jadwal dari jeda tetap menjadi slot jam ramai + jeda minimum. `S19.7` mendokumentasikan kontrak; versi engine naik ke `0.9.0-beta.7.15`. Perilaku LIVE Studio/TikTok nyata dan ketepatan jam ramai belum dibuktikan. Jika slot terlewat atau status tidak pasti, operator harus membaca status dan arm ulang; tidak ada retry otomatis.
+- **Satu langkah berikutnya:** Practice Mode UAT dengan LIVE Studio terbuka, durasi pendek yang tersedia di batas scheduler, dan slot masa depan yang ditentukan pemilik; verifikasi closing game, stream offline, Studio/tunnel tetap hidup dan URL sama, lalu slot kedua memulai LIVE lagi. Lulus bila dua sesi terjadwal berurutan tepat pada slot/jeda dan stop/fault tidak menyalakan sesi tambahan. Jangan UAT LIVE publik sebelum Practice Mode lulus.
 
 ## 28 Desember 2026 · `S19.5` / `P18` — CLI Start LIVE dengan verifikasi status
 

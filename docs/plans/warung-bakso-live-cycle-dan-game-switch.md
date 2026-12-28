@@ -1,6 +1,6 @@
 # Rencana Backend Siklus TikTok LIVE dan Pergantian Game — Warung Bakso
 
-Status: **Fase 1 end-stream-only tersedia di branch, menunggu UAT perangkat; loop tetap OFF dan belum siap diaktifkan**. Cakupan hanya Warung Bakso pada branch `feat/warung-bakso-psikologi-v5-dialogue`; Panjat Pinang tidak berubah dan gift mapping tidak diaktifkan. Start tunggal sebelumnya tercatat sebagai S19.5.
+Status: **implementasi Fase 2–3 tersedia, jadwal tetap disarmed sampai operator meng-arm; UAT perangkat belum lulus**. Cakupan hanya Warung Bakso pada branch `feat/warung-bakso-psikologi-v5-dialogue`; Panjat Pinang tidak berubah dan gift mapping tidak diaktifkan. Jadwal mengutamakan slot jam mulai lokal, lalu memenuhi jeda offline minimum.
 
 ## Kesiapan saat ini dan bukti
 
@@ -10,17 +10,17 @@ Status: **Fase 1 end-stream-only tersedia di branch, menunggu UAT perangkat; loo
 | Game dan tunnel untuk satu start | **Endpoint terjangkau; source Studio belum terbukti independen** | `/game` lokal dan tunnel merespons HTTP 200. Operator tetap harus memastikan Browser Source Studio menunjuk URL `/game` yang sama dan preview menampilkan game benar. HTTP 200 bukan bukti preview/stream yang benar. |
 | Fase 0: penyebab tutup di sekitar 30 menit | **Parsial; mekanisme teramati di instance lokal** | Log run ini menunjukkan sesi Warung masuk closing `21:09:42`, auto-end dipanggil `21:10:14`, lalu Studio ditutup `21:10:22`. Itu mengonfirmasi jalur `autoKillLiveStudio=true → stop()` pada instance run ini, bukan membuktikan nilai/durasi atau penyebab sesi lama pemilik. Durasi LIVE/jeda/retry/batas siklus belum disepakati. |
 | Fase 1: End LIVE saja, Studio tetap terbuka | **Implementasi + tes lokal lulus; menunggu UAT perangkat** | Ada `endStream()` langsung ke Stream Deck tanpa runner proses, `/api/live-studio/end`, CLI `end`, dan panel manual status/start/end Warung. Status paused gagal-aman. Auto-end Warung setelah game closed diarahkan ke end-only. Perintah legacy `stop` masih terpisah untuk close-app dan bisa memakai `taskkill`; jangan pakai untuk auto-cycle. |
-| Fase 2–3: state machine dan loop | **Belum dimulai** | Belum ada scheduler, arm/disarm, cycle state, fake-clock test, atau auto-restart game/stream. UI menampilkan `Siklus otomatis: OFF`; tidak ada loop yang boleh diaktifkan. |
+| Fase 2–3: state machine, slot waktu dan loop terbatas | **Implementasi + tes simulator lulus; UAT perangkat belum lulus** | State machine `scheduled → preparing_game → live → closing → ending → scheduled/completed`, popup 2–12 sesi, jam mulai lokal per sesi, durasi LIVE/jeda minimum, arm/stop operator, verifikasi Stream Deck dan URL tunnel yang sama. Plan default disarmed. Bila slot lewat, jeda kurang, status unknown, atau dependensi gagal, tidak ada auto-start ulang. |
 | Fase 4–5: gift dan game switch | **Rancangan saja** | Allowlist gift harus tetap kosong; belum ada trigger stop atau pemetaan gift-ke-game. Registry target bukan izin untuk switch saat stream live/unknown. |
 | Fase 6: simulator/UAT | **Belum lulus** | Belum ada audit siklus 3 putaran, Practice Mode, atau UAT pemilik. Koneksi LIVE nyata dan penerimaan stream penonton tidak disimpulkan dari tes simulator/status lokal. |
 
-**Gate urutan:** jangan mulai scheduler Fase 2/3 sebelum Fase 0 selesai dan Fase 1 menyediakan primitive `end-stream-only` tanpa jalur kill. Jangan aktifkan loop publik sebelum simulator tiga siklus dan UAT Practice Mode lulus. Gift/game-switch tetap nonaktif sampai allowlist/katalog dan gate keselamatan masing-masing disetujui.
+**Gate operasional:** primitive end-only tersedia, tetapi Fase 0 masih butuh jam ramai pilihan pemilik dan Fase 1 belum UAT perangkat. Kode scheduler dapat diuji via simulator/mock; jangan arm untuk LIVE publik sebelum Fase 1 UAT end-only serta simulator multi-siklus dan Practice Mode lulus. Gift/game-switch tetap nonaktif sampai allowlist/katalog dan gate keselamatan masing-masing disetujui.
 
 ## Tujuan
 
-1. Menjelang akhir durasi siaran yang dikonfigurasi (kebutuhan awal: 30 menit atau 1 jam), game tetap berjalan dan menampilkan fase closing, animasi, serta salam perpisahan. Setelah closing game selesai, akhiri **siaran TikTok LIVE saja**; jangan keluar atau meluncurkan ulang aplikasi TikTok LIVE Studio.
-2. Tunggu interval offline yang dapat diatur (usulan awal: 5 menit). Siapkan game dengan urutan reset → ready → start → verifikasi running, pastikan tunnel lama masih hidup dengan URL `/game` yang persis sama, baru mulai LIVE lagi.
-3. Ulangi siklus saat operator secara eksplisit mengaktifkan loop; operator selalu dapat menghentikan loop. Default loop mati.
+1. Operator memilih 2–12 jam mulai lokal prioritas, durasi LIVE tiap sesi dan jeda offline minimum. Contoh pemilik: sesi pertama LIVE 1 jam, jeda minimum 30 menit; sesi kedua LIVE 1 jam, jeda minimum 1 jam sebelum sesi selanjutnya. Jam populer akun diisi pemilik dari analitik; aplikasi tidak menebak.
+2. Menjelang akhir durasi slot, game menampilkan closing, animasi, dan salam; setelah game closed, akhiri **siaran TikTok LIVE saja**. Jeda minimum dihitung setelah offline terverifikasi. Sebelum slot berikutnya reset → ready → start → verifikasi game running serta tunnel/URL `/game` yang sama, baru mulai LIVE lagi.
+3. Loop hanya berjalan setelah operator meng-arm jadwal finite; stop tersedia dan default disarmed. Slot yang terlewat tidak memulai LIVE terlambat.
 4. Siapkan backend untuk menghentikan LIVE karena gift terpilih dan, kelak, mengganti game dengan aman. Sampai peta gift tersedia, allowlist gift kosong dan tidak ada gift yang dapat memicu tindakan.
 
 Durasi LIVE 30 menit atau 1 jam dan jeda 5 menit adalah nilai awal untuk didiskusikan/diatur, bukan asumsi permanen atau jaminan TikTok menerima sesi berulang. Timer stream dihitung dari status LIVE terverifikasi. Timer game dipakai untuk memulai closing sekitar 30 detik sebelum batas LIVE; durasi game tidak boleh menjadi sumber kebenaran durasi siaran.
@@ -71,29 +71,29 @@ Durasi LIVE 30 menit atau 1 jam dan jeda 5 menit adalah nilai awal untuk didisku
 
 **Lulus:** tes membuktikan proses Studio tidak pernah ditarget oleh operasi end-only di seluruh jalur sukses/gagal; siaran hanya dinyatakan berhenti setelah status offline terverifikasi. Jalankan unit, check, build Windows lokal dan inspeksi diff. Perangkat nyata/UAT end-only masih perlu dilakukan setelah Studio dibuka kembali. Sampai itu selesai, **jangan** menganggap legacy `stop --no-close` sebagai stop-only yang fail-safe jika kanal lokal gagal.
 
-### Fase 2 — Kontrak dan state machine siklus (belum ada loop tanpa pengawasan)
+### Fase 2 — Kontrak dan state machine siklus
 
-**Prasyarat:** Fase 0 kebijakan siklus sudah disepakati dan Fase 1 end-only lulus. API state/arm tidak boleh membuka loop bila salah satunya belum terpenuhi.
+**Status kini:** backend dan tes state machine tersedia; operasional tetap disarmed secara default dan perlu UAT Practice Mode.
 
-**State usulan:** `disarmed → ready → game_closing → ending → cooldown → preparing_game → starting → live`, dengan terminal `stopped` dan `fault`. `unknown`/timeout masuk `fault` dan tidak auto-toggle. Pisahkan `gameSession`, `streamSession`, dan `tunnelSession`/URL; closing game adalah tahap nyata dalam siklus, bukan sinonim End LIVE.
+**State aktual:** `idle → scheduled → preparing_game → live → closing → ending → scheduled/completed`, dengan terminal `stopped` dan `fault`. `unknown`/timeout masuk `fault` dan tidak auto-toggle/start ulang. Game, status stream, dan URL tunnel diperiksa terpisah; closing game adalah tahap nyata sebelum End LIVE.
 
-**API backend usulan:** status baca-only; `arm` dengan config tervalidasi; `stop-loop`; `end-now`; `start-now`. Semua command mengembalikan `operationId`, state, waktu tersisa, status kontrol, dan alasan penolakan. Endpoint privat lokal saja. Bentuk route dan kompatibilitas kontrak dikunci di SRS sebelum coding.
+**API:** `POST /api/live-cycle/status`, `/arm`, `/stop`; semua privat lokal. Arm/stop memerlukan `confirm:true`. API memvalidasi plan, status stream offline, tunnel ready, dan slot waktu sebelum mengubah state.
 
 **Uji:** transisi legal/ilegal, operasi bersamaan, permintaan ganda, sesi stale, restart server, reset game, TTY disconnect, cancellation, timeout, dan jam simulasi. Status LIVE dari kanal kontrol lebih tinggi prioritasnya daripada timer game.
 
-**Lulus:** state machine deterministik dengan fake clock dan fake Stream Deck; start tidak dilakukan saat state bukan `offline`, end tidak mengulang toggle saat state sudah `offline`, dan request operator stop membatalkan semua pekerjaan tertunda.
+**Lulus lokal:** tes deterministik membuktikan start hanya sesudah slot dan game running, closing mendahului End LIVE, status offline diverifikasi, invalid/unknown/tunnel berubah fail-closed, request stop membatalkan slot, dan tidak ada start ganda. Bukti perangkat masih menunggu.
 
-### Fase 3 — Siklus berulang LIVE → jeda → LIVE
+### Fase 3 — Siklus berulang LIVE → jeda minimum → slot jam ramai
 
-**Prasyarat:** Fase 2 lulus dengan state machine fake-clock dan Fase 1 end-only lulus. Satu keberhasilan start manual S19.5 bukan bukti bahwa siklus otomatis aman.
+**Status kini:** jadwal finite dapat di-arm operator; bukan scheduler harian tak terbatas. Fase 1 end-only belum mendapat UAT perangkat, sehingga jangan gunakan LIVE publik sebelum Practice Mode.
 
-**Cakupan:** backend-only. Konfigurasi loop memuat `liveDurationSec`, `offlineDurationSec`, `maxCycles` atau `maxTotalRuntimeSec`, dan policy retry. Durasi/jeda memakai nilai Fase 0; batas finite diperlukan untuk kandidat awal. UI Dashboard tidak termasuk fase ini; endpoint aman dan log status backend cukup untuk simulator.
+**Cakupan aktual:** Dashboard menyediakan jumlah 2–12 sesi. Tiap sesi mempunyai `startAt` jam lokal, durasi LIVE 1–720 menit, dan jeda minimum 1–720 menit sebelum slot berikut. Total durasi LIVE dibatasi 24 jam; jadwal perlu memberi jarak slot minimal durasi + jeda minimum. Contoh yang dimasukkan pemilik: LIVE 60 menit, jeda minimum 30 menit; sesi berikut LIVE 60 menit, jeda minimum 60 menit sebelum sesi sesudahnya. Sesi terakhir tidak punya start lanjutan.
 
 **Alur:** operator arm → validasi Studio sudah terbuka, stream offline, tunnel ready, URL `/game` yang sama sudah terpasang di sumber browser Studio → reset/siapkan game → start game → verifikasi game running + URL yang sama menyajikan overlay → mulai stream LIVE lewat kontrol yang terverifikasi (bukan meluncurkan ulang Studio) → verifikasi live dan mulai jam LIVE. Sekitar 30 detik sebelum batas durasi LIVE, minta game menjalankan close-soon agar salam/animasi tampil ketika siaran masih tersambung. Setelah fase closing selesai, End LIVE sekali → verifikasi offline → cooldown tanpa mematikan Studio/tunnel → reset/start game lagi → verifikasi game running + tunnel/URL tetap sama → mulai stream LIVE di aplikasi Studio yang masih terbuka → verifikasi live → ulangi. Jika Studio/tunnel/Stream Deck hilang, URL berubah, status tidak diketahui, closing game tak selesai, atau start gagal: berhenti pada `fault`; jangan meluncurkan Studio, membuat tunnel baru, atau toggle berulang.
 
-**Retry:** retry terbatas dengan backoff dan circuit breaker; setiap retry harus membaca status baru. Tidak ada retry start setelah akhir manual atau ketika loop di-disarm.
+**Retry:** implementasi awal tidak retry start/end secara otomatis. Tiap gagal atau status tidak pasti masuk `fault`; operator memeriksa status sebelum arm ulang. Ini mencegah toggle ganda dan sesi LIVE yang dimulai di luar slot.
 
-**Lulus:** simulasi fake-clock berulang minimal 3 siklus membuktikan urutan game-close/farewell → End LIVE → cooldown → game reset/start → tunnel URL sama → LIVE start; batas jumlah/waktu, cancel di setiap state, crash/restart server fail-closed, dan tidak ada perintah ganda pada boundary timer. UAT Practice Mode/akun pemilik dibutuhkan sebelum LIVE publik.
+**Lulus lokal:** 2-slot state-machine fake-clock dan API/UI arm/stop lulus; full 3-slot fake-clock proof dan failure matrix lanjutan masih perlu diperdalam sebelum status fase ditandai selesai penuh. UAT Practice Mode/akun pemilik dibutuhkan sebelum LIVE publik; restart server tidak memulihkan jadwal.
 
 ### Fase 4 — Pemicu gift untuk menghentikan LIVE (allowlist belum diisi)
 
@@ -116,7 +116,7 @@ Durasi LIVE 30 menit atau 1 jam dan jeda 5 menit adalah nilai awal untuk didisku
 - Tambah audit interaksi mock untuk state scheduler, event gift sintetik, dedupe, reconnect, countdown, log dan status. Jangan menyambungkan audit ke sesi LIVE nyata.
 - Uji Windows lokal dengan LIVE Studio tetap terbuka: game closing + salam terlihat, End LIVE only, verifikasi offline, jeda, reset/start game, tunnel yang sama masih membuka `/game`, lalu mulai LIVE kembali; ulangi tiga siklus, operator stop, serta app/network/Stream Deck/tunnel gagal. Awali Practice Mode; lakukan UAT LIVE nyata hanya oleh pemilik.
 - Kumpulkan log lokal sintetis/teredaksi: transisi, operationId, status sebelum/sesudah, durasi dan error code. Tidak mencatat cookie, token, payload pribadi, atau chat penonton.
-- UI kontrol loop, indikator cooldown, pengaturan gift dan game mapping adalah pekerjaan sesudah backend aman; jangan menampilkan kontrol yang belum didukung backend.
+- UI loop kini menyediakan popup jam mulai/durasi/jeda minimum. Pengaturan gift dan game mapping tetap pekerjaan terpisah; jangan aktifkan kontrol yang belum didukung backend.
 
 **Lulus keseluruhan:** tidak ada penghentian proses Studio oleh end-only; game menyelesaikan closing/farewell sebelum stream dihentikan; setiap status LIVE yang dilaporkan terverifikasi atau eksplisit `unknown`; minimal 3 siklus Practice Mode sukses dengan app tetap terbuka, game running sebelum tiap LIVE start, dan URL tunnel `/game` tetap persis sama; gift tak terpetakan tidak melakukan aksi; pergantian game hanya berlangsung setelah offline; manual stop selalu menang atas loop. UAT LIVE pemilik dan persetujuan eksplisit dibutuhkan sebelum merge/aktivasi.
 
@@ -124,7 +124,7 @@ Durasi LIVE 30 menit atau 1 jam dan jeda 5 menit adalah nilai awal untuk didisku
 
 `Fase 0 → Fase 1 → Fase 2 → Fase 3 → Fase 4 → Fase 5 → Fase 6`.
 
-Fase 4 dan 5 dapat menyiapkan kontrak/mock setelah Fase 2, tetapi aktivasi tetap menunggu Fase 3 dan UAT terkait. Pekerjaan pertama setelah plan disetujui adalah Fase 0 audit bukti/config, lalu Fase 1 pemisahan end-stream vs close-app. Tidak ada implementasi loop, auto-start, gift mapping, atau game switch pada perubahan dokumentasi ini.
+Fase 4 dan 5 tetap terpisah. Implementasi Fase 2–3 hanya Warung Bakso dan hanya dimulai dengan explicit operator arm; aktivasi LIVE publik tetap menunggu Practice Mode/UAT perangkat. Tidak ada gift mapping atau game switch pada perubahan ini.
 
 ## Kriteria review sebelum implementasi
 

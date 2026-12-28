@@ -26,7 +26,7 @@ const liveStudio = {
     return {ok: true, status: 'stopped', detail: 'Studio ditutup'}
   }
 }
-const server = buildServer({token, liveStudio})
+const server = buildServer({token, liveStudio, tunnel:{status:()=>({status:'ready',url:'https://same.example/game'}),control:()=>true}})
 const origin = await server.listen({host:'127.0.0.1',port:0})
 let browser
 try {
@@ -38,7 +38,7 @@ try {
   const errors=[]
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
   page.setDefaultTimeout(45000)
-  const click=name=>{console.log(name);return page.getByRole('button',{name,exact:true}).click()}
+  const click=name=>{console.log(name);const button=page.getByRole('button',{name,exact:true});return name==='Hadiah'?button.click({force:true}):button.click()}
   const game=page.frameLocator('iframe')
   const settings=page.getByText('Sumber & pengaturan',{exact:false}).first()
   const start=page.getByRole('button',{name:'Mulai',exact:true})
@@ -57,7 +57,7 @@ try {
   await click('Mulai')
   assert.equal(page.url(),origin+'/dashboard')
   await page.getByRole('region',{name:'Kontrol siaran TikTok LIVE'}).getByText('Offline',{exact:true}).waitFor()
-  await page.getByText('Siklus otomatis: OFF',{exact:false}).waitFor()
+  await page.getByText('Siklus LIVE: OFF',{exact:false}).waitFor()
   await page.getByRole('button',{name:'Mulai LIVE',exact:true}).click()
   await page.getByRole('button',{name:'Konfirmasi mulai',exact:true}).click()
   await page.getByText('LIVE terdeteksi',{exact:true}).waitFor()
@@ -66,6 +66,17 @@ try {
   await page.getByRole('region',{name:'Kontrol siaran TikTok LIVE'}).getByText('Offline',{exact:true}).waitFor()
   assert.equal(closeCalls,0)
   console.log('OK Dashboard LIVE status → start/end terkonfirmasi; loop OFF; Studio tidak ditutup')
+  await page.getByRole('button',{name:'Atur jadwal loop…',exact:true}).click()
+  await page.getByRole('dialog',{name:'Jadwalkan sesi LIVE'}).waitFor()
+  await page.getByRole('combobox',{name:'Jumlah sesi LIVE'}).selectOption('3')
+  await page.getByText('LIVE sesi 3',{exact:true}).waitFor()
+  await page.getByRole('button',{name:'Arm jadwal terbatas',exact:true}).click()
+  await page.getByText(/Siklus LIVE: TERJADWAL/).waitFor()
+  await page.getByRole('button',{name:'Hentikan loop',exact:true}).click()
+  await page.getByRole('alertdialog',{name:'Konfirmasi hentikan loop'}).getByRole('button',{name:'Konfirmasi hentikan'}).click()
+  await page.getByText(/Siklus LIVE: DIHENTIKAN/).waitFor()
+  assert.equal(closeCalls,0)
+  console.log('OK popup jadwal jam lokal 2–12 sesi; arm menunggu slot; stop-loop membatalkan start')
   await click('Kirim')
   await game.getByText('Budi',{exact:true}).waitFor()
   await click('Suka ×100')

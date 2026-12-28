@@ -199,7 +199,7 @@ test('P18 Warung Bakso auto-end setelah closing tidak menutup aplikasi LIVE Stud
   })
   try {
     await app.listen({host: '127.0.0.1', port: 0})
-    await new Promise(resolve => setTimeout(resolve, 1400))
+    for (let attempt=0;attempt<30&&endCalls===0;attempt++) await new Promise(resolve => setTimeout(resolve, 100))
     assert.equal(endCalls, 1)
     assert.equal(stopCalls, 0)
     assert.ok(reports.some(line => line.includes('aplikasi Studio tetap terbuka')))

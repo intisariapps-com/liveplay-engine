@@ -1,6 +1,7 @@
 import {displayRegistry} from './displays.ts'
 import {createChatEvaluator} from './chat-eval.ts'
 import {createLiveStudioController, type LiveStudioController, type LiveStudioStopResult} from './live-studio.ts'
+import {createLiveCycle, type LiveCycleState} from './live-cycle.ts'
 import {MAX_RECORDING_BYTES, isWebmBuffer, saveEvaluationRecording} from './recording.ts'
 import {createServerTts, type ServerTtsEngine, type TtsClip, type TtsProvider} from './tts.ts'
 import {createEdgeTtsProvider} from './tts-edge.ts'
@@ -267,7 +268,7 @@ export function buildServer({
     const {origin, host, authorization} = req.headers
     const port = req.raw.socket.localPort
     const path = req.url.split('?')[0]
-    if((path==='/api/recording' || path.startsWith('/api/live-studio/') || path==='/api/game/switch' || path.startsWith('/api/audio/')) && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
+    if((path==='/api/recording' || path.startsWith('/api/live-studio/') || path.startsWith('/api/live-cycle/') || path==='/api/game/switch' || path.startsWith('/api/audio/')) && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
       return reply.code(403).send({result:'forbidden'})
     }
     const localHost = host === '127.0.0.1:'+port || host === 'localhost:'+port
@@ -398,6 +399,8 @@ export function buildServer({
   let autoKillTimer: ReturnType<typeof setTimeout> | undefined
   let autoKillSessionId = ''
   let lastLiveStudioResult: LiveStudioStopResult | undefined
+  let liveCycle: ReturnType<typeof createLiveCycle> | undefined
+  let cycleInternalControl = false
   function cancelAutoKill() {
     if (autoKillTimer) {
       clearTimeout(autoKillTimer)
@@ -507,6 +510,7 @@ export function buildServer({
     if (
       state?.liveSession?.phase === 'closed' &&
       (preset as {autoKillLiveStudio?:boolean}).autoKillLiveStudio === true &&
+      !liveCycle?.ownsSession(snapshot.sessionId) &&
       autoKillSessionId !== snapshot.sessionId
     ) {
       autoKillSessionId = snapshot.sessionId
@@ -542,6 +546,11 @@ export function buildServer({
         }
       }, liveStudioGraceMs).unref()
     }
+    if(state?.liveSession) liveCycle?.observe({
+      status:snapshot.status,
+      sessionId:snapshot.sessionId,
+      livePhase:state.liveSession.phase
+    })
     log?.activity(state?.customers??[])
     sendWs(snapshot)
     if (snapshot.gameId === 'panjat-pinang') {
@@ -667,6 +676,7 @@ export function buildServer({
   })
   app.post<{Body:{confirm?:unknown}}>('/api/live-studio/stop',async(req,reply)=>{
     if(req.body?.confirm !== true) return reply.code(400).send({result:'invalid'})
+    if(liveCycle?.isActive()) return reply.code(409).send({result:'cycle_active',message:'Hentikan siklus LIVE terlebih dahulu sebelum memakai close-app legacy.'})
     cancelAutoKill()
     const outcome = await liveStudio.stop()
     lastLiveStudioResult = outcome
@@ -676,6 +686,7 @@ export function buildServer({
   app.post<{Body:{confirm?:unknown}}>('/api/live-studio/end',async(req,reply)=>{
     if(req.body?.confirm !== true) return reply.code(400).send({result:'invalid'})
     if (entry.gameId !== 'warung-bakso') return reply.code(409).send({result:'unsupported', message:'Kontrol end-only P18 saat ini hanya untuk Warung Bakso.'})
+    if(liveCycle?.isActive()) return reply.code(409).send({result:'cycle_active',message:'Hentikan siklus dan tunggu sesi aktif berakhir sebelum End LIVE manual.'})
     cancelAutoKill()
     const outcome = await liveStudio.endStream?.()
     if (!outcome) return reply.code(503).send({result:'unavailable', message:'End LIVE saja tidak tersedia; aplikasi Studio tidak disentuh.'})
@@ -692,6 +703,7 @@ export function buildServer({
   app.post<{Body:{confirm?:unknown}}>('/api/live-studio/start',async(req,reply)=>{
     if(req.body?.confirm !== true) return reply.code(400).send({result:'invalid'})
     if (entry.gameId !== 'warung-bakso') return reply.code(409).send({result:'unsupported', message:'Kontrol LIVE P18 saat ini hanya untuk Warung Bakso.'})
+    if(liveCycle?.isActive()) return reply.code(409).send({result:'cycle_active',message:'Kontrol LIVE manual dikunci selama siklus berjalan.'})
     const snapshot = game.snapshot()
     const gameState = snapshot.state as {liveSession?: {phase?: string}} | undefined
     if (snapshot.status !== 'running' || gameState?.liveSession?.phase === 'closing' || gameState?.liveSession?.phase === 'closed') {
@@ -702,6 +714,22 @@ export function buildServer({
     if (outcome.ok) cancelAutoKill()
     report?.('[LIVE Studio] ' + outcome.detail)
     return {result:'accepted', liveStudio: outcome}
+  })
+  app.post('/api/live-cycle/status',async(req,reply)=>{
+    if(entry.gameId!=='warung-bakso'||!liveCycle) return reply.code(409).send({result:'unsupported'})
+    return {result:'accepted',liveCycle:liveCycle.status()}
+  })
+  app.post<{Body:{confirm?:unknown;plan?:unknown}}>('/api/live-cycle/arm',async(req,reply)=>{
+    if(req.body?.confirm!==true) return reply.code(400).send({result:'invalid'})
+    if(entry.gameId!=='warung-bakso'||!liveCycle) return reply.code(409).send({result:'unsupported'})
+    const state=await liveCycle.arm(req.body.plan as Parameters<typeof liveCycle.arm>[0])
+    if(state.phase==='fault') return reply.code(409).send({result:'rejected',liveCycle:state})
+    return {result:'accepted',liveCycle:state}
+  })
+  app.post<{Body:{confirm?:unknown}}>('/api/live-cycle/stop',async(req,reply)=>{
+    if(req.body?.confirm!==true) return reply.code(400).send({result:'invalid'})
+    if(entry.gameId!=='warung-bakso'||!liveCycle) return reply.code(409).send({result:'unsupported'})
+    return {result:'accepted',liveCycle:liveCycle.stop()}
   })
   app.post<{Body:{action?:unknown}}>('/api/tunnel',async(req,reply)=>{
     const action=req.body?.action
@@ -769,6 +797,7 @@ export function buildServer({
   })
 
   function controlSession(action:'start'|'pause'|'resume'|'reset'):boolean {
+    if(liveCycle?.isActive() && !cycleInternalControl) return false
     if (!game[action]()) return false
     if(action==='start') {
       const rotated = voiceProfiles.onNewSessionStart(entry.gameId, ttsRouter.getCachedVoices(), activeServerTtsEngine())
@@ -781,6 +810,34 @@ export function buildServer({
     return true
   }
   app.decorate('controlSession',controlSession)
+
+  if(entry.gameId==='warung-bakso') liveCycle=createLiveCycle({
+    getGame:()=>{
+      const snapshot=game.snapshot()
+      const state=snapshot.state as {liveSession?:{phase?:'open'|'closing'|'closed'}}|null
+      return {status:snapshot.status,sessionId:snapshot.sessionId,livePhase:state?.liveSession?.phase}
+    },
+    resetGame:()=>{
+      cycleInternalControl=true
+      try{return controlSession('reset')}finally{cycleInternalControl=false}
+    },
+    configureGame:liveMinutes=>{
+      const current=preset&&typeof preset==='object'&&!Array.isArray(preset)?preset as Record<string,unknown>:{}
+      return game.configure({...current,sessionDurationSec:liveMinutes*60,autoKillLiveStudio:false})
+    },
+    startGame:()=>{
+      cycleInternalControl=true
+      try{return controlSession('start')}finally{cycleInternalControl=false}
+    },
+    getTunnel:()=>tunnel.status(),
+    getStreamStatus:async()=>{
+      const current=await liveStudio.status?.()
+      return {label:current?.available?current.label:'unknown'}
+    },
+    startLive:async()=>liveStudio.start?await liveStudio.start():{ok:false,detail:'Start LIVE tidak tersedia.'},
+    endLive:async()=>liveStudio.endStream?await liveStudio.endStream():{ok:false,detail:'End LIVE saja tidak tersedia.'},
+    onChange:state=>report?.(`[Siklus LIVE] ${state.phase} — ${state.detail}`)
+  })
 
   for (const action of ['start','pause','resume','reset'] as const) {
     app.post('/api/session/'+action,async (req,reply)=>{
@@ -839,6 +896,6 @@ export function buildServer({
     log.session(game.snapshot().status)
     summary=setInterval(log.summary,15000).unref()
   })
-  app.addHook('onClose',async ()=>{ cancelAutoKill(); clearInterval(summary); clearInterval(timer); bridge.stop(); displays.clear(); previewClips.clear(); serverTts.dispose(); panjatTts.dispose(); game.destroy(); db.close() })
+  app.addHook('onClose',async ()=>{ liveCycle?.stop(); cancelAutoKill(); clearInterval(summary); clearInterval(timer); bridge.stop(); displays.clear(); previewClips.clear(); serverTts.dispose(); panjatTts.dispose(); game.destroy(); db.close() })
   return app
 }
