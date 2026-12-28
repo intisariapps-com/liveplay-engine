@@ -20,13 +20,13 @@ test('V5 Fase 1: setiap kategori memiliki empat slot fragmen yang dapat dikombin
   } finally { db.close() }
 })
 
-test('V5: 268 kombinasi seed termasuk sapaan ulang tersimpan sekali dan edit lokal bertahan saat store dibuka ulang', () => {
+test('V5: 269 kombinasi seed termasuk sapaan ulang tersimpan sekali dan edit lokal bertahan saat store dibuka ulang', () => {
   const dir = mkdtempSync(join(tmpdir(), 'liveplay-dialogue-'))
   const file = join(dir, 'settings.db')
   let db = new DatabaseSync(file)
   try {
     const store = createDialogueStore(db)
-    assert.equal(store.count(), 268)
+    assert.equal(store.count(), 269)
     assert.equal(store.list('LIKE').length, 15)
     const first = store.list('LIKE')[0]
     store.setEnabled(first.id, false)

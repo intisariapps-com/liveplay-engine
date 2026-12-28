@@ -414,6 +414,8 @@ export function buildServer({
   const emitTtsClip = (ttsClip:TtsClip)=>{
     const current=game.snapshot()
     if(current.status!=='running') return
+    const reminder=(current.state as {reminder?:{id:string;text:string}}|null)?.reminder
+    if(ttsClip.reminderKey && (!reminder || ttsClip.reminderKey!==reminder.id+'|'+reminder.text)) return
     if(ttsClip.utteranceId && !ttsClip.utteranceId.startsWith(current.sessionId+'-')) return
     if(ttsClip.text && ttsClip.role==='chef'){
       const evidence=ttsClip.utteranceId?recentSpeech.get(ttsClip.utteranceId):undefined
@@ -544,17 +546,16 @@ export function buildServer({
 
   app.post('/api/display',{bodyLimit:1024},async (req,reply)=>{
     if(!isDisplayReport(req.body)) return reply.code(400).send({result:'invalid'})
-    const {sessionId,status,state}=game.snapshot()
+    const {sessionId,status}=game.snapshot()
     const body=req.body
     const now=performance.now()
     if(body.sessionId!==sessionId) return reply.code(409).send({result:'stale'})
     if(!displays.record(body,now)) return reply.code(429).send({result:'limited'})
     if(entry.gameId===dialogueStore.gameId && status==='running' && body.kind==='game' && body.connected){
-      const current=(state as {dialogue?:{id:number}}|null)?.dialogue
-      if(!body.hidden && body.frames>0 && current && current.id===body.shownDialogueId){
-        const utteranceId=sessionId+'-'+current.id
+      if(!body.hidden && body.frames>0 && body.shownDialogueId!==undefined){
+        const utteranceId=sessionId+'-'+body.shownDialogueId
         const evidence=recentSpeech.get(utteranceId)
-        if(evidence && !evidence.shown){
+        if(evidence && !evidence.shown && now-evidence.selectedAt<=25000){
           evidence.shown=true
           recordDelivery(utteranceId,evidence,'shown')
         }

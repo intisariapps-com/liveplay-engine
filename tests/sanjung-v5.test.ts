@@ -197,3 +197,47 @@ test('S23 aksen drama 3D hanya muncul sesuai jenis dan dilepas bersih',()=>{
   visual.update();assert.equal(props.filter(prop=>prop.visible).length,0)
   visual.dispose();assert.equal(scene.children.some(child=>child.name.startsWith('sanjung-drama-')),false)
 })
+
+test('V5 merangkum like dan sajian dalam satu ucapan rutin per 12 detik',()=>{
+  const db=new DatabaseSync(':memory:')
+  try {
+    const game=restaurant({...defaults,v5Dialogue:true,dramaEnabled:false},undefined,undefined,'simulator',createDialogueStore(db))
+    const send=(id:string,type:'LIKE'|'COMMENT')=>{
+      const base={id,source:'simulator' as const,timestamp:0,user:{id,username:'Pemain'}}
+      return game.onEvent(type==='LIKE'?{...base,type,data:{count:2}}:{...base,type,data:{message:'bakso'}})
+    }
+    send('like-1','LIKE')
+    assert.equal(game.snapshot().dialogue?.category,'LIKE')
+    for(let i=2;i<=5;i++) send('like-'+i,'LIKE')
+    send('pelanggan','COMMENT')
+    for(let i=0;i<11;i++) game.tick!(1000)
+    assert.equal(game.snapshot().dialogue,undefined)
+    game.tick!(1000)
+    assert.equal(game.snapshot().dialogue?.category,'ROUTINE_SUMMARY')
+    assert.match(game.snapshot().dialogue?.text??'',/8 like.+1 sajian/i)
+  } finally {db.close()}
+})
+
+test('V5 tanpa bukti hiburan tetap menampilkan ajakan follow dan gratis bergantian',()=>{
+  const db=new DatabaseSync(':memory:')
+  try {
+    const game=restaurant({...defaults,v5Dialogue:true,dramaEnabled:false},undefined,undefined,'simulator',createDialogueStore(db))
+    const seen:string[]=[]
+    for(let sec=1;sec<=600;sec++){
+      game.tick!(1000)
+      if(sec%180===0){
+        const notice=game.snapshot().dialogue
+        assert.equal(notice?.category,'SOFT_CTA')
+        seen.push(notice!.ctaIntent!)
+        const id=notice!.id
+        for(let i=0;i<6;i++){
+          game.tick!(1000)
+          assert.equal(game.snapshot().dialogue?.id,id)
+        }
+        sec+=6
+      }
+    }
+    assert.deepEqual(seen,['follow','free','follow'])
+    assert.equal(game.snapshot().director?.giftCtaCount,0)
+  } finally {db.close()}
+})

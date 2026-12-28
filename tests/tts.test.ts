@@ -489,3 +489,19 @@ test('TTS browser melaporkan mulai dan selesai dengan ID ucapan yang sama',()=>{
   assert.deepEqual(stages,['session-1:playback_started','session-1:playback_finished','session-2:playback_started'])
   tts.dispose()
 })
+
+test('S08 memotong dialog rutin dan membacakan teguran sekali ketika pacing V5 aktif',()=>{
+  const spoken:SpeechUtteranceLike[]=[]
+  let cancellations=0
+  const synth:SpeechSynthLike={getVoices:()=>[],speak:u=>spoken.push(u),cancel:()=>{cancellations++}}
+  const tts=createTts(false,synth)
+  tts.setPaced(true)
+  const dialogue={id:1,text:'Terima kasih untuk semua like!'}
+  tts.update(true,true,undefined,undefined,false,false,dialogue)
+  const reminder={id:'u1',username:'Rani',text:'Rani, yuk selesaikan baksonya.'}
+  tts.update(true,true,undefined,reminder,false,false,dialogue)
+  tts.update(true,true,undefined,reminder,false,false,dialogue)
+  assert.equal(cancellations,1)
+  assert.deepEqual(spoken.map(u=>u.text),[dialogue.text,reminder.text])
+  tts.dispose()
+})

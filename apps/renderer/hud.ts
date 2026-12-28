@@ -154,8 +154,9 @@ export function pickIdleTip(timeSec: number): SpotlightCard | null {
 
 export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec = -1): SpotlightCard | null {
   const state = snapshot.state
-  if (state?.likeParty && (!state.thanks || state.thanks.eventId?.startsWith('hype-'))) {
-    return {tone: 'thanks', icon: '🎉', title: 'Pesta Like!', sub: '500 suka terkumpul'}
+  if(state?.likeParty && !state.reminder && state.dialogue?.category!=='SOFT_CTA' &&
+    (!state.thanks || state.thanks.eventId?.startsWith('hype-'))){
+    return {tone:'thanks',icon:'🎉',title:'Pesta Like!',sub:'500 suka terkumpul'}
   }
   if (state?.thanks?.kind === 'GIFT') {
     const t=state.thanks
@@ -169,6 +170,13 @@ export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec
     }
     return {tone:'thanks',icon:'🎁',title:'Makasih '+who+'!',sub}
   }
+  if (state?.reminder) {
+    const who = clipName(state.reminder.username, 16)
+    return {tone: 'warn', icon: '⏳', title: 'YUK SELESAIKAN BAKSONYA!', sub: `${who}, teman-teman sudah antre!`}
+  }
+  if(state?.dialogue?.category==='SOFT_CTA'){
+    return {tone:'tip',icon:'💬',title:'Ajakan Warung',sub:clipName(state.dialogue.text,78),dialogueId:state.dialogue.id}
+  }
   if (state?.hype?.crownCoup) {
     const c = state.hype.crownCoup
     return {tone:'thanks',icon:'👑',title:`TAKHTA BARU: ${clipName(c.username,13)}!`,sub:c.prevLeader?`Menggeser ${clipName(c.prevLeader,14)} dari #1!`:'Pemegang #1 Sultan Bakso!'}
@@ -181,10 +189,6 @@ export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec
   }
   if (inspecting) {
     return {tone: 'warn', icon: '✨', title: 'MEJA SUDAH BERSIH', sub: 'Jangan iseng ketik BERSIH ya!'}
-  }
-  if (state?.reminder) {
-    const who = clipName(state.reminder.username, 16)
-    return {tone: 'warn', icon: '⏳', title: 'YUK SELESAIKAN BAKSONYA!', sub: `${who}, teman-teman sudah antre!`}
   }
   if (state?.drama) return {
     tone:'tip',icon:'🎭',title:state.drama.title,sub:clipName(state.drama.text,72),
@@ -352,7 +356,8 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
       lastMenu = nextMenu
     }
     const live=online && snapshot.status==='running'
-    const spoken=live?caption:null
+    const priority=Boolean(snapshot.state?.reminder || snapshot.state?.dialogue?.category==='SOFT_CTA')
+    const spoken=live && !priority?caption:null
     const spot:SpotlightCard|null = spoken
       ? {tone:'tip',icon:'',title:'',sub:(spoken.role==='chef'?'Koki: ':'Pelanggan: ')+spoken.text}
       : live?resolveSpotlight(snapshot, inspecting, timeSec):null

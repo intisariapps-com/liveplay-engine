@@ -60,3 +60,17 @@ test('A5 penggantian token memakai kembali identitas pratinjau dashboard',async(
   assert.equal(ids[0],ids[1])
   assert.notEqual(ids[0],ids[2])
 })
+
+test('laporan mempertahankan dialog yang sempat dirender sampai server menerima bukti',async()=>{
+  const ids:(number|undefined)[]=[]
+  const game=createDisplayReporter(false,async(_,options)=>{
+    ids.push(JSON.parse(String(options?.body)).shownDialogueId)
+    return new Response(null,{status:ids.length===1?429:204})
+  })
+  game.rendered('one',9)
+  game.rendered('one')
+  await game.report('one',true,false)
+  await game.report('one',true,false)
+  await game.report('one',true,false)
+  assert.deepEqual(ids,[9,9,undefined])
+})

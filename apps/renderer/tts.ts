@@ -32,7 +32,7 @@ export type SpeechSynthLike = {
 
 export type ReminderLike = {id: string; username: string; text: string}
 export type ChefSpeechInput = {key: string; text: string; kind: 'serve' | 'idle'}
-export type TtsClipInput = {id: string; url: string; role: 'chef' | 'customer'; text?: string; utteranceId?:string; ownerDisplayId?: string}
+export type TtsClipInput = {id: string; url: string; role: 'chef' | 'customer'; text?: string; utteranceId?:string; reminderKey?:string; ownerDisplayId?: string}
 export type AudioClipLike = {
   src: string
   volume: number
@@ -84,6 +84,24 @@ export function createTts(
     typeof Audio === 'function' ? (src => new Audio(src) as unknown as AudioClipLike) : undefined
   )
   let previewMuted = isPreview
+  let paced=false
+  let gapTimer:ReturnType<typeof setTimeout>|undefined
+
+  function clearGap(){
+    clearTimeout(gapTimer)
+    gapTimer=undefined
+  }
+
+  function afterSpeech(){
+    if(!paced){flush();flushClip();return}
+    clearGap()
+    gapTimer=setTimeout(()=>{
+      gapTimer=undefined
+      flush()
+      flushClip()
+    },1200)
+    if(typeof gapTimer==='object' && 'unref' in gapTimer) gapTimer.unref()
+  }
   let lastThanksKey = ''
   let lastReminderKey = ''
   let lastPraiseKey = ''
@@ -125,7 +143,7 @@ export function createTts(
   }
 
   function flush() {
-    if (!synth || current || queue.length === 0) return
+    if (!synth || current || gapTimer!==undefined || queue.length === 0) return
     const next = queue.shift()!
     try {
       const utter = makeUtterance(normalizeSpeechText(next.text))
@@ -148,7 +166,7 @@ export function createTts(
         clearFallback()
         current = null
         onCaption?.(null)
-        flush()
+        afterSpeech()
         if (!current) setSpeaking(false)
       }
       let started=false
@@ -194,7 +212,7 @@ export function createTts(
   }
 
   function flushClip() {
-    if (!makeAudio || currentAudio || clipQueue.length === 0) return
+    if (!makeAudio || currentAudio || gapTimer!==undefined || clipQueue.length === 0) return
     const next = clipQueue.shift()!
     try {
       const audio = makeAudio(next.url)
@@ -205,7 +223,7 @@ export function createTts(
         clearClipTimer()
         currentAudio = null
         onCaption?.(null)
-        flushClip()
+        afterSpeech()
         if (!currentAudio && !current) setSpeaking(false)
       }
       let started=false
@@ -232,7 +250,8 @@ export function createTts(
     }
   }
 
-  function stopSpeech() {
+  function stopSpeech(resetTracking=true) {
+    clearGap()
     onCaption?.(null)
     const shouldCancel = !previewMuted || wasEnabled || current !== null || currentAudio !== null
     queue.length = 0
@@ -256,6 +275,7 @@ export function createTts(
         // Abaikan error speechSynthesis di browser yang membatasi cancel
       }
     }
+    if(!resetTracking) return
     lastThanksKey = ''
     lastReminderKey = ''
     lastPraiseKey = ''
@@ -297,30 +317,32 @@ export function createTts(
     const reminderKey = reminder ? `${reminder.id}|${reminder.text}` : ''
 
     const dialogueReplacesThanks=Boolean(thanks && dialogue?.eventId && dialogue.eventId===thanks.eventId)
+    if(reminder){
+      if(reminderKey!==lastReminderKey){
+        stopSpeech(false)
+        lastReminderKey=reminderKey
+        enqueue(paced?reminder.text:formatReminder(reminder.username,variant++))
+      }
+      return
+    }
+    lastReminderKey=''
     if (thanks && thanksKey !== lastThanksKey) {
       lastThanksKey = thanksKey
-      if(!dialogueReplacesThanks) enqueue(formatThanks(thanks, variant++))
+      if(!dialogueReplacesThanks && (!paced || thanks.kind==='GIFT')) enqueue(formatThanks(thanks, variant++))
     } else if (!thanks) {
       lastThanksKey = ''
     }
 
-    if (reminder && reminderKey !== lastReminderKey) {
-      lastReminderKey = reminderKey
-      enqueue(formatReminder(reminder.username, variant++))
-    } else if (!reminder) {
-      lastReminderKey = ''
-    }
-
-    if (spilled && !wasSpilled) {
+    if (!paced && spilled && !wasSpilled) {
       enqueue(formatSpilled(variant++))
     }
     wasSpilled = spilled
 
-    if (inspecting && !wasInspecting) {
+    if (!paced && inspecting && !wasInspecting) {
       enqueue(formatInspect(inspectVariant++))
     }
     wasInspecting = inspecting
-    if(dialogue && dialogue.id!==lastDialogueId && (!thanks || dialogueReplacesThanks)){
+    if(dialogue && dialogue.id!==lastDialogueId && (!thanks || dialogueReplacesThanks || (paced && thanks.kind!=='GIFT'))){
       lastDialogueId=dialogue.id
       enqueue(dialogue.text,'chef',sessionId?sessionId+'-'+dialogue.id:undefined)
       if(dialogue.reply) enqueue(dialogue.reply,'customer')
@@ -372,7 +394,7 @@ export function createTts(
     return true
   }
 
-  function playClip(active: boolean, enabled: boolean, clip?: TtsClipInput, localDisplayId?: string) {
+  function playClip(active: boolean, enabled: boolean, clip?: TtsClipInput, localDisplayId?: string, activeReminderKey?:string) {
     if (previewMuted || !makeAudio) return
     if (!active || !enabled) {
       if (wasEnabled || currentAudio || clipQueue.length > 0) stopSpeech()
@@ -396,6 +418,9 @@ export function createTts(
     if (!isPreview && clip.ownerDisplayId && localDisplayId && clip.ownerDisplayId !== localDisplayId) {
       return
     }
+    if(clip.reminderKey && clip.reminderKey!==activeReminderKey) return
+    if(activeReminderKey && !clip.reminderKey) return
+    if(clip.reminderKey) stopSpeech(false)
     lastClipId = clip.id
     clipQueue.push(clip)
     if (clipQueue.length > MAX_QUEUE) clipQueue.splice(0, clipQueue.length - MAX_QUEUE)
@@ -406,5 +431,5 @@ export function createTts(
     stopSpeech()
   }
 
-  return {update, chefSay, dispose, praise, setPreviewMuted, playClip}
+  return {update, chefSay, dispose, praise, setPreviewMuted, playClip,setPaced(enabled:boolean){paced=enabled}}
 }

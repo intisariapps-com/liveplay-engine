@@ -1,5 +1,12 @@
 # LivePlay v0.9.0-beta.7.12 • Serah terima
 
+## 28 Desember 2026 · P16/S24/S08 — Jeda ucapan, teguran, dan prioritas ajakan
+
+- Mitigasi dari log LIVE: V5 membatasi ucapan like/sajian ke satu jatah per 12 detik, merangkum aktivitas yang menunggu, menghilangkan ucapan rutin lama yang mendobel V5, dan memberi jeda 1,2 detik setelah audio biasa. Browser dan MP3 mendahulukan teguran aktif S08; klip teguran lama ditolak jika pengantre atau teguran sudah berubah.
+- CTA mendapat kartu HUD selama 8 detik, di atas pesta like/drama/keterangan audio biasa. Countdown dapat tertahan saat gift atau teguran lebih penting, dengan batas total 20 detik. Follow dan gratis bergantian saat gift belum layak. Laporan layar mempertahankan ID yang sudah dirender sampai server menerima bukti, dengan validasi sesi dan umur bukti maksimum 25 detik.
+- Pemeriksaan akhir Linux: `pnpm check`, `pnpm build`, dan `pnpm test` (367/367) lulus. Bukti Linux Chromium, 4 bangku terisi dan 1 penonton mengantre: teguran tampil pada 8,15 detik waktu dinding sejak fase makan teramati, audio sintetis selesai, dan pelanggan keluar otomatis pada 15,35 detik. `recordings/warung-bakso/s08-reminder-proof.webm` berdurasi 73,36 detik. Video ajakan `cta-playback-proof.webm` berdurasi 82,64 detik, dengan satu ajakan gift setelah tiga hiburan serta empat baris ber-ID sama. Kedua durasi, bingkai, dan trek audio diperiksa dengan FFmpeg/ffprobe. Rekaman memakai fixture sintetis.
+- Windows, OBS/LIVE Studio, dan TikFinity LIVE masih menunggu UAT pemilik. Ulangi pemeriksaan dengan build terbaru dan browser source yang dimuat ulang. Bila `shown`/playback masih kosong, catat status request `POST /api/display`, URL layar, dan SHA build untuk membedakan halaman/cache lama dari laporan yang ditolak.
+
 ## 28 Desember 2026 · P16/S24 — Playback ber-ID dan rasio CTA berdasarkan bukti
 
 - Ucapan Koki V5 membawa ID sesi/urutan yang sama dari pilihan dialog ke renderer. Web Speech dan audio Neural melaporkan awal dan akhir normal. Server mencocokkan sesi serta layar yang memulai audio. Duplikasi, pembatalan, kesalahan audio, dan preview tidak menghasilkan bukti selesai. JSONL ekspor CTA memuat hingga empat tahap: selected, shown, playback_started, playback_finished.

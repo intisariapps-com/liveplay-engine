@@ -462,3 +462,15 @@ test('UI/UX 9:16: daftar gift, fever, banner dan peringkat mengikuti batas toko'
   const p1 = position('WAITING', null, 1)
   assert.notEqual(p0[1], p1[1], 'slot antrean bersebelahan harus memiliki stagger z agar label nama tidak bertumpuk')
 })
+
+test('ajakan mendapat kartu meski pesta like aktif, dan teguran S08 tetap lebih tinggi',()=>{
+  const dialogue={id:7,category:'SOFT_CTA',text:'Ikuti warung ya!'}
+  const state={dialogue,likeParty:true}
+  assert.equal(resolveSpotlight(snap('running',[],state))?.dialogueId,7)
+  assert.equal(resolveSpotlight(snap('running',[],{
+    ...state,reminder:{id:'u1',username:'Kak',text:'Teman sudah antre'}
+  }))?.tone,'warn')
+  assert.equal(resolveSpotlight(snap('running',[],{
+    ...state,thanks:{kind:'GIFT',username:'Kak',giftName:'Mawar'}
+  }))?.dialogueId,undefined)
+})

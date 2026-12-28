@@ -43,7 +43,7 @@ export type State = {
   dramaStats?: {ended:number;responded:number}
 }
 export type Snapshot = SessionSnapshot<State> & {
-  ttsClip?: {id:string,url:string,role:'chef'|'customer',text?:string,utteranceId?:string,ownerDisplayId?:string}
+  ttsClip?: {id:string,url:string,role:'chef'|'customer',text?:string,utteranceId?:string,reminderKey?:string,ownerDisplayId?:string}
 }
 type Cursor = Pick<Snapshot,'sessionId'|'seq'|'ttsClip'>
 export function acceptSnapshot(last:Cursor|undefined, next:Cursor) {

@@ -92,7 +92,7 @@ if(isPreview){
   window.setTimeout(applyOwners,200)
 }
 hud=createHud(stage,speech=>{
-  if(!ttsNeural && !latestSnapshot?.state?.dialogue) tts.chefSay(running && online, ttsEnabled, speech)
+  if(!ttsNeural && !latestSnapshot?.state?.director && !latestSnapshot?.state?.dialogue) tts.chefSay(running && online, ttsEnabled, speech)
 })
 const scene=new T.Scene()
 const view=new T.PerspectiveCamera(DEFAULT_CAMERA_FOV,9/16,.1,120)
@@ -222,6 +222,7 @@ function refresh(s:Snapshot){
   running=s.status==='running'
   const state=s.state
   ttsEnabled=!!state?.tts
+  tts.setPaced(Boolean(state?.director))
   ttsNeural=(state?.ttsEngine??'neural-edge')!=='browser'
   const nextServed=state?.servedTotal??0
   const nextScoreTotal=(state?.scores??[]).reduce((a,x)=>a+x.points,0)
@@ -234,7 +235,7 @@ function refresh(s:Snapshot){
     lastScoreTotal=nextScoreTotal
   }else{
     if(nextServed>lastServed && running && online) sound.ding()
-    if(!ttsNeural && nextScoreTotal>lastScoreTotal) tts.praise(running && online, !!state?.tts, `${s.sessionId}:${nextScoreTotal}`)
+    if(!ttsNeural && !state?.director && nextScoreTotal>lastScoreTotal) tts.praise(running && online, !!state?.tts, `${s.sessionId}:${nextScoreTotal}`)
     lastServed=nextServed
     lastScoreTotal=nextScoreTotal
   }
@@ -333,7 +334,7 @@ function refresh(s:Snapshot){
   const inspecting=action?.phase==='inspect'
   sign.update(s, inspecting)
   if(ttsNeural){
-    tts.playClip(running && online, ttsEnabled, s.ttsClip, display.displayId)
+    tts.playClip(running && online, ttsEnabled, s.ttsClip, display.displayId, state?.reminder?state.reminder.id+'|'+state.reminder.text:undefined)
   }else{
     tts.update(running && online, ttsEnabled, state?.thanks, state?.reminder, !!state?.tables?.some(t=>t.spilled), inspecting, state?.dialogue,s.sessionId)
   }
@@ -356,7 +357,7 @@ const stop=subscribe(refresh,active=>{
 })
 // Sampling outside the render loop lets a live page report a stalled canvas.
 const reportTimer=window.setInterval(()=>{
-  void display.report(session,online,document.hidden,hud?.shownDialogueId())
+  void display.report(session,online,document.hidden)
 },reportIntervalMs)
 let previous=0,time=0,lastHudSec=-1
 function frame(now:number){
@@ -484,7 +485,7 @@ function frame(now:number){
     }
   }
   screen.render(scene,view)
-  if(!screen.getContext().isContextLost()) display.rendered()
+  if(!screen.getContext().isContextLost()) display.rendered(session,online && !document.hidden?hud?.shownDialogueId():undefined)
 }
 screen.setAnimationLoop(frame)
 window.addEventListener('pagehide',e=>{

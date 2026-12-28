@@ -87,18 +87,26 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       : e.follow || e.orders>=2 ? 1 : 0
     e.tier=Math.max(e.tier,next)
   }
-  function say(category:DialogueCategory, vars:{name?:string;gift?:string;menu?:string;count?:number},eventId?:string, ctaIntent?:'gift'|'follow'|'free', ctaContext?:NonNullable<Restaurant['dialogue']>['ctaContext']){
-    if(!activePreset.v5Dialogue || !dialogueEngine) return
+  const ROUTINE_MS=12000
+  let routineAfter=0
+  let batchLikes=0,batchOrders=0
+  let ctaExpires=0
+  let nextNonGiftCta:'follow'|'free'='follow'
+  function say(category:DialogueCategory, vars:{name?:string;gift?:string;menu?:string;count?:number;orders?:number},eventId?:string, ctaIntent?:'gift'|'follow'|'free', ctaContext?:NonNullable<Restaurant['dialogue']>['ctaContext']){
+    if(!activePreset.v5Dialogue || !dialogueEngine) return false
+    if(category!=='SOFT_CTA' && dialogueNotice?.category==='SOFT_CTA') return false
     const tone = activePreset.dialogueStyle==='tenang' ? 'warm'
       : activePreset.dialogueStyle==='hangat-ramah' ? 'flattery'
       : activePreset.dialogueStyle==='lucu-tongkrongan' ? 'comedy' : 'hype'
     const band=director.metrics(clock).roomBand
     const selected:DialogueResult|null=dialogueEngine.next(category,vars,band,tone,band==='hype'?55:78,ctaIntent)
-    if(!selected || !director.speech(category,category==='SOFT_CTA',clock,selected.ctaIntent,dialogueSeq+1)) return
+    if(!selected || !director.speech(category,category==='SOFT_CTA',clock,selected.ctaIntent,dialogueSeq+1)) return false
     dialogueNotice={id:++dialogueSeq,text:selected.text,category,
       ...(selected.ctaIntent && ctaContext?{ctaIntent:selected.ctaIntent,ctaContext}:{}),
       ...(activePreset.duetEnabled && selected.reply ? {reply:selected.reply}: {}),...(eventId?{eventId}:{})}
-    dialogueMs=4200
+    dialogueMs=category==='SOFT_CTA'?8000:4200
+    if(category==='SOFT_CTA') ctaExpires=clock+20000
+    return true
   }
   let clock=0
   const CLOSING_WINDOW_MS = 30000
@@ -256,7 +264,11 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     clock+=ms
     let dramaChanged=false,noticeChanged=false
     if(activePreset.v5Dialogue){
-      if(dialogueMs>0){dialogueMs=Math.max(0,dialogueMs-ms);if(dialogueMs===0){dialogueNotice=undefined;noticeChanged=true}}
+      const ctaCovered=dialogueNotice?.category==='SOFT_CTA' && Boolean(giftActive || reminder)
+      if(dialogueMs>0){
+        if(!ctaCovered || clock>=ctaExpires) dialogueMs=Math.max(0,dialogueMs-ms)
+        if(dialogueMs===0 || (ctaCovered && clock>=ctaExpires)){dialogueNotice=undefined;dialogueMs=0;noticeChanged=true}
+      }
       if(activePreset.dramaEnabled){
         dramaChanged=dramas.tick(ms,Boolean(giftActive),director.metrics(clock).overload)
         const drama=dramas.snapshot()
@@ -264,18 +276,32 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           lastDramaId=drama.id
           if(drama.kind==='flash-mission') effects.lamp=Math.max(effects.lamp,3000)
           else effects.cheer=Math.max(effects.cheer,1800)
-          if(director.speech('RANDOM_EVENT',false,clock,undefined,dialogueSeq+1)){
+          if(dialogueNotice?.category!=='SOFT_CTA' && director.speech('RANDOM_EVENT',false,clock,undefined,dialogueSeq+1)){
             dialogueNotice={id:++dialogueSeq,text:drama.text,category:'RANDOM_EVENT'}
             dialogueMs=4200
           }
         }
       }
-      if(clock-lastCtaAt>=180000 && !giftActive && !dramas.snapshot()){
-        lastCtaAt=clock
+      if(clock-lastCtaAt>=180000 && !giftActive && !reminder){
         const metrics=director.metrics(clock)
-        const intent=director.canGiftCta(clock) && (metrics.roomBand==='hype' || metrics.ego>=0.5) ? 'gift' : metrics.entertainmentCount%2===0 ? 'follow' : 'free'
+        const intent=director.canGiftCta(clock) && (metrics.roomBand==='hype' || metrics.ego>=0.5) ? 'gift' : nextNonGiftCta
         const context=intent==='gift' ? (metrics.roomBand==='hype'?'hype':'interaction') : 'periodic'
-        say('SOFT_CTA',{name:'Kak'},undefined,intent,context)
+        if(say('SOFT_CTA',{name:'Kak'},undefined,intent,context) ||
+          (intent!=='follow' && say('SOFT_CTA',{name:'Kak'},undefined,'follow','periodic')) ||
+          (intent!=='free' && say('SOFT_CTA',{name:'Kak'},undefined,'free','periodic'))){
+          lastCtaAt=clock
+          if(dialogueNotice?.ctaIntent==='follow') nextNonGiftCta='free'
+          if(dialogueNotice?.ctaIntent==='free') nextNonGiftCta='follow'
+          noticeChanged=true
+        }
+      }
+      if(clock>=routineAfter && (batchLikes || batchOrders) && !dialogueNotice && !giftActive && !reminder && !dramas.snapshot()){
+        if(say('ROUTINE_SUMMARY',{count:batchLikes,orders:batchOrders})){
+          batchLikes=0
+          batchOrders=0
+          routineAfter=clock+ROUTINE_MS
+          noticeChanged=true
+        }
       }
       if(director.metrics(clock).roomBand==='quiet' && clock-lastIdleDialogueAt>=32000 && !giftActive && !dramas.snapshot()){
         lastIdleDialogueAt=clock
@@ -392,7 +418,16 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           c.seat=seat
           nextSeat=(seat+1)%4
           if(!c.npc) servedTotal+=1
-          if(!c.npc){egoFor(c.id).orders++;updateEgo(c.id);say(egoFor(c.id).orders>=2?'SERVE_LOYAL':'SERVE',{name:c.username,menu:c.variant||'Bakso'})}
+          if(!c.npc){
+            egoFor(c.id).orders++
+            updateEgo(c.id)
+            if(activePreset.v5Dialogue){
+              if(clock>=routineAfter && !dialogueNotice && !giftActive && !reminder && !batchLikes && !batchOrders &&
+                say(egoFor(c.id).orders>=2?'SERVE_LOYAL':'SERVE',{name:c.username,menu:c.variant||'Bakso'})){
+                routineAfter=clock+ROUTINE_MS
+              } else batchOrders=Math.min(999,batchOrders+1)
+            }
+          }
           advance(c,'WALK_TO_SEAT',2000)
           break
         }
@@ -649,8 +684,13 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             likePartyMs=4000
           }
           if(activePreset.giftMode!=='v3-legacy') queueHypeBursts(hype.addLikes(e.user.username,e.data.count))
+          if(activePreset.v5Dialogue){
+            if(clock>=routineAfter && !dialogueNotice && !giftActive && !reminder && !batchLikes && !batchOrders &&
+              say(egoFor(e.user.id).likes>=30?'LIKE_STREAK':'LIKE',{name:e.user.username,count:e.data.count},e.id)){
+              routineAfter=clock+ROUTINE_MS
+            } else batchLikes=Math.min(999999,batchLikes+e.data.count)
+          }
           if(likeCooldown<=0){
-            if(activePreset.v5Dialogue) say(egoFor(e.user.id).likes>=30?'LIKE_STREAK':'LIKE',{name:e.user.username,count:e.data.count},e.id)
             showSocial({kind:'LIKE',username:e.user.username,count:e.data.count,...(activePreset.v5Dialogue?{eventId:e.id}:{})})
             likeCooldown=6000
           }
@@ -677,7 +717,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           const unitCoins = typeof e.data.coins === 'number' ? e.data.coins : estimateGiftCoins(mapped.key)
           const eventCoins = unitCoins * e.data.count
           if(activePreset.v5Dialogue){egoFor(e.user.id).coins+=eventCoins;updateEgo(e.user.id);say(eventCoins>=100?'GIFT_SULTAN':eventCoins>=10?'GIFT_MID':'GIFT_SMALL',{name:e.user.username,gift:e.data.giftName??mapped.label},e.id)}
-          if(activePreset.v5Dialogue && activePreset.duetEnabled && Math.random()<0.30 && dialogueNotice && dialogueEngine){
+          if(activePreset.v5Dialogue && activePreset.duetEnabled && Math.random()<0.30 && dialogueNotice?.eventId===e.id && dialogueEngine){
             const bonus=dialogueEngine.next('PANTUN',{name:e.user.username},director.metrics(clock).roomBand,undefined,68)
             if(bonus) dialogueNotice.reply=bonus.text
           }
@@ -755,7 +795,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         if(value.sessionDurationSec!==undefined) sessionDurationMs=Math.max(0,value.sessionDurationSec*1000)
         if(value.dramaIntervalSec!==undefined) dramas.setIntervalMs(value.dramaIntervalSec*1000)
         if(value.dramaEnabled===false){dramas.reset();lastDramaId=0}
-        if(value.v5Dialogue===false){dialogueNotice=undefined;dialogueMs=0;dramas.reset();director.reset();dialogueEngine?.reset();lastDramaId=0;lastCtaAt=clock;lastIdleDialogueAt=clock}
+        if(value.v5Dialogue===false){nextNonGiftCta='follow';batchLikes=0;batchOrders=0;routineAfter=clock;dialogueNotice=undefined;dialogueMs=0;dramas.reset();director.reset();dialogueEngine?.reset();lastDramaId=0;lastCtaAt=clock;lastIdleDialogueAt=clock}
         if(!activePreset.cooldown) nextOrder.clear()
         if(!activePreset.maxBowls) for(const t of tables){t.bowls=0;t.spilled=false}
         if(!activePreset.autoCleanSec || !activePreset.maxBowls) autoCleanMs=0

@@ -129,7 +129,7 @@ try {
   assert.ok(selected,JSON.stringify(latest?.state?.director))
   assert.equal(selected.context,'hype')
   await card('Ajakan gift dipilih',selected.text,'Cocokkan tampilan, awal, dan akhir playback.')
-  const playbackDeadline=Date.now()+10000
+  const playbackDeadline=Date.now()+20000
   while(Date.now()<playbackDeadline && !readRows().some(row=>row.utterance_id===selected.utterance_id && row.stage==='playback_finished')) await wait(100)
   const output=spawnSync(process.execPath,['scripts/viewer-data.mjs','export','simulator'],{
     env:{...process.env,LIVEPLAY_DB:database},encoding:'utf8'

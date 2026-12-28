@@ -1,6 +1,6 @@
 /** Bank V5 Fase 1. Data ini hanya dipakai oleh Warung Bakso; belum mengubah ucapan LIVE. */
 export const dialogueCategories = [
-  'JOIN', 'JOIN_RETURN', 'ORDER_ACTIVE', 'ORDER_ONE', 'LIKE', 'LIKE_STREAK', 'SERVE', 'SERVE_LOYAL',
+  'JOIN', 'JOIN_RETURN', 'ROUTINE_SUMMARY', 'ORDER_ACTIVE', 'ORDER_ONE', 'LIKE', 'LIKE_STREAK', 'SERVE', 'SERVE_LOYAL',
   'FOLLOW', 'SHARE', 'GIFT_SMALL', 'GIFT_MID', 'GIFT_SULTAN',
   'EGO_SPARK','CROWN_COUP','SNIPING','RANDOM_EVENT','IDLE_FUN','SOFT_CTA','PANTUN'
 ] as const
@@ -62,6 +62,9 @@ const specs: readonly Spec[] = [
     closings:['satu mangkuk dulu ya!','koki siapkan satu porsi!'],
     praise:['Untuk Kak {name},'],
     scene:['satu mangkuk dulu ya.']},
+  {category:'ROUTINE_SUMMARY',tone:'warm',tag:'warm',
+    openings:['{count} like, {orders} sajian.'],closings:['Makasih semua!'],
+    praise:['{count} like,'],scene:['{orders} sajian.']},
   {category:'LIKE',tone:'flattery',tag:'warm',
     openings:['Mantap Kak {name},','Wih {name},','Terima kasih {name},','Hebat {name},','Salut Kak {name},'],
     closings:['jempolmu bikin ramai!','uap bakso ikut naik!','warung makin ceria!'],
