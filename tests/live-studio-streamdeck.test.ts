@@ -129,6 +129,29 @@ test('S19.5 endLive anti-toggle: saat stream_status === 0 TIDAK pernah mengirim 
   assert.equal(sentAll.some(m => m.includes('livestartend')), false)
 })
 
+test('P18 endLive gagal-aman saat paused dan tidak mengirim toggle', async () => {
+  let actionCount = 0
+  const client = createStreamDeckClient({
+    ports: [28189], connectTimeoutMs: 200, verifyTimeoutMs: 100,
+    wsFactory: () => {
+      const sock = new MockSocket((raw, s) => {
+        if (raw === '40') s.emitServer('40{"sid":"1"}')
+        if (raw.includes('stream_deck/sync_settings')) {
+          s.emitServer('42["stream_deck/sync_settings",{"stream_status":1}]')
+        }
+        if (raw.includes('com.tiktok.livestudio.livestartend')) actionCount++
+      })
+      setTimeout(() => sock.emitServer('0{"sid":"eio"}'), 4)
+      return sock
+    }
+  })
+
+  const result = await client.endLive()
+  assert.equal(result.ok, false)
+  assert.equal(result.streamStatus, 1)
+  assert.equal(actionCount, 0)
+})
+
 test('S19.5 endLive saat live mengirim livestartend tepat 1 kali dan memverifikasi offline (stream_status === 0)', async () => {
   let currentStatus = 2
   let actionCount = 0

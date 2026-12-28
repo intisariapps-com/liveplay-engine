@@ -267,7 +267,7 @@ export function buildServer({
     const {origin, host, authorization} = req.headers
     const port = req.raw.socket.localPort
     const path = req.url.split('?')[0]
-    if((path==='/api/recording' || path==='/api/live-studio/stop' || path==='/api/live-studio/status' || path==='/api/game/switch' || path.startsWith('/api/audio/')) && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
+    if((path==='/api/recording' || path.startsWith('/api/live-studio/') || path==='/api/game/switch' || path.startsWith('/api/audio/')) && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
       return reply.code(403).send({result:'forbidden'})
     }
     const localHost = host === '127.0.0.1:'+port || host === 'localhost:'+port
@@ -512,14 +512,34 @@ export function buildServer({
       autoKillSessionId = snapshot.sessionId
       cancelAutoKill()
       const sid = snapshot.sessionId
-      report?.(`[LIVE Studio] Sesi selesai — menutup TikTok LIVE Studio dalam ${Math.round(liveStudioGraceMs / 1000)} detik…`)
+      const warungEndOnly = entry.gameId === 'warung-bakso'
+      report?.(warungEndOnly
+        ? `[LIVE Studio] Sesi Warung selesai — mengakhiri siaran saja dalam ${Math.round(liveStudioGraceMs / 1000)} detik; aplikasi Studio tetap terbuka…`
+        : `[LIVE Studio] Sesi selesai — menutup TikTok LIVE Studio dalam ${Math.round(liveStudioGraceMs / 1000)} detik…`)
       autoKillTimer = setTimeout(() => {
         autoKillTimer = undefined
         if (game.snapshot().sessionId !== sid) return
-        void liveStudio.stop().then(res => {
-          lastLiveStudioResult = res
-          report?.('[LIVE Studio] ' + res.detail)
-        })
+        if (warungEndOnly) {
+          void Promise.resolve().then(() => liveStudio.endStream?.()).then(res => {
+            if (!res) {
+              report?.('[LIVE Studio] End LIVE saja tidak tersedia; Studio tidak disentuh.')
+              return
+            }
+            lastLiveStudioResult = {
+              ok: res.ok,
+              status: res.ok ? 'stopped' : 'error',
+              method: 'streamdeck-only',
+              streamStatus: res.streamStatus,
+              detail: res.detail
+            }
+            report?.('[LIVE Studio] ' + res.detail)
+          }).catch(() => report?.('[LIVE Studio] End LIVE saja gagal; Studio tidak disentuh. Periksa status sebelum mencoba lagi.'))
+        } else {
+          void liveStudio.stop().then(res => {
+            lastLiveStudioResult = res
+            report?.('[LIVE Studio] ' + res.detail)
+          })
+        }
       }, liveStudioGraceMs).unref()
     }
     log?.activity(state?.customers??[])
@@ -650,6 +670,36 @@ export function buildServer({
     cancelAutoKill()
     const outcome = await liveStudio.stop()
     lastLiveStudioResult = outcome
+    report?.('[LIVE Studio] ' + outcome.detail)
+    return {result:'accepted', liveStudio: outcome}
+  })
+  app.post<{Body:{confirm?:unknown}}>('/api/live-studio/end',async(req,reply)=>{
+    if(req.body?.confirm !== true) return reply.code(400).send({result:'invalid'})
+    if (entry.gameId !== 'warung-bakso') return reply.code(409).send({result:'unsupported', message:'Kontrol end-only P18 saat ini hanya untuk Warung Bakso.'})
+    cancelAutoKill()
+    const outcome = await liveStudio.endStream?.()
+    if (!outcome) return reply.code(503).send({result:'unavailable', message:'End LIVE saja tidak tersedia; aplikasi Studio tidak disentuh.'})
+    lastLiveStudioResult = {
+      ok: outcome.ok,
+      status: outcome.ok ? 'stopped' : 'error',
+      method: 'streamdeck-only',
+      streamStatus: outcome.streamStatus,
+      detail: outcome.detail
+    }
+    report?.('[LIVE Studio] ' + outcome.detail)
+    return {result:'accepted', liveStudio: outcome}
+  })
+  app.post<{Body:{confirm?:unknown}}>('/api/live-studio/start',async(req,reply)=>{
+    if(req.body?.confirm !== true) return reply.code(400).send({result:'invalid'})
+    if (entry.gameId !== 'warung-bakso') return reply.code(409).send({result:'unsupported', message:'Kontrol LIVE P18 saat ini hanya untuk Warung Bakso.'})
+    const snapshot = game.snapshot()
+    const gameState = snapshot.state as {liveSession?: {phase?: string}} | undefined
+    if (snapshot.status !== 'running' || gameState?.liveSession?.phase === 'closing' || gameState?.liveSession?.phase === 'closed') {
+      return reply.code(409).send({result:'not_ready', message:'Jalankan game dan pastikan belum dalam fase penutupan sebelum memulai LIVE.'})
+    }
+    const outcome = await liveStudio.start?.()
+    if (!outcome) return reply.code(503).send({result:'unavailable', message:'Start LIVE tidak tersedia; Studio tidak diluncurkan.'})
+    if (outcome.ok) cancelAutoKill()
     report?.('[LIVE Studio] ' + outcome.detail)
     return {result:'accepted', liveStudio: outcome}
   })

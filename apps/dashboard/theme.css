@@ -58,6 +58,21 @@ svg{height:15px;width:15px;flex:none}
 .kill-confirm{display:flex;gap:5px}
 .kill-confirm button{height:28px;padding:0 9px;font-size:11.5px}
 .kill-note{font-size:11.5px;font-weight:650;color:#8b381b;background:#fff4ec;border-radius:7px;padding:4px 8px}
+.live-cycle-card{display:flex;flex-direction:column;gap:7px;padding:10px 12px;border:1px solid #c9dcd3;border-radius:12px;background:linear-gradient(135deg,#f5fbf7,#fffdf6)}
+.live-cycle-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.live-cycle-heading>div{display:flex;flex-direction:column;gap:2px;color:var(--teal)}
+.live-cycle-heading small,.live-loop-note span{font-size:11px;color:#58746e}
+.live-status-pill{border-radius:999px;padding:4px 9px;font-size:11px;font-weight:800;white-space:nowrap}
+.live-status-pill.live{background:#dcfce7;color:#166534}.live-status-pill.offline{background:#e7ecea;color:#475569}.live-status-pill.paused{background:#fef3c7;color:#92400e}.live-status-pill.unknown{background:#fee2e2;color:#991b1b}
+.live-cycle-card>p{margin:0;color:#526b65;font-size:11px;overflow-wrap:anywhere}
+.live-cycle-actions,.live-action-confirm>div{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.live-cycle-actions>span{font-size:11px;color:#8b381b}
+.live-start-btn,.live-end-btn,.live-refresh-btn{min-height:30px;padding:0 10px;border-radius:8px;font-size:11.5px;font-weight:750}
+.live-start-btn{border:1px solid #86c9aa;background:#e8f8ee;color:#166534}.live-start-btn:enabled:hover{background:#d2f1de}
+.live-end-btn{border:1px solid #f1aaaa;background:#fff0ee;color:#a12828}.live-end-btn:enabled:hover{background:#ffe0dc}
+.live-refresh-btn{border:1px solid #cbd8d3;background:#fff;color:var(--teal)}
+.live-action-confirm{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:8px 9px;border-radius:9px;background:#fff6e8;border:1px solid #f0d3a5;color:#755222;font-size:11.5px}
+.live-loop-note{display:flex;flex-direction:column;gap:2px;padding-top:5px;border-top:1px solid #dce8e1}.live-loop-note strong{font-size:11px;color:#536b65}
 .coin-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .coin-pill{padding:5px 9px;border-radius:9px;background:linear-gradient(135deg,#0d3935,#144e48);color:#fffbe8;border:1px solid #facc1555;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11.5px;min-width:0}
 .coin-pill span{color:#cde4dc;font-weight:600;white-space:nowrap}

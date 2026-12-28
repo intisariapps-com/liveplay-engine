@@ -3,6 +3,7 @@ import {
   createStreamDeckClient,
   discoverStreamDeckPorts,
   type StreamDeckClient,
+  type StreamDeckEndResult,
   type StreamDeckStatusResult,
   type StreamDeckStartResult,
   type StreamStatusCode
@@ -20,6 +21,7 @@ export type LiveStudioStopResult = {
 
 export type LiveStudioController = {
   status?(): Promise<StreamDeckStatusResult>
+  endStream?(): Promise<StreamDeckEndResult>
   stop(): Promise<LiveStudioStopResult>
   start?(): Promise<StreamDeckStartResult>
 }
@@ -115,6 +117,19 @@ export function createLiveStudioController(opts?: {
       } catch {
         return {ok:false,available:false,alreadyLive:false,
           detail:'Terjadi kesalahan saat memulai atau memverifikasi TikTok LIVE.'}
+      }
+    },
+
+    async endStream(): Promise<StreamDeckEndResult> {
+      const unavailable = (detail: string): StreamDeckEndResult => ({
+        ok: false, available: false, alreadyOffline: false, detail
+      })
+      if (platform !== 'win32') return unavailable('End LIVE saja hanya tersedia di Windows.')
+      if (!streamDeck) return unavailable('Kanal Stream Deck tidak tersedia; End LIVE tidak dikirim.')
+      try {
+        return await streamDeck.endLive()
+      } catch {
+        return unavailable('Gagal mengirim atau memverifikasi End LIVE; aplikasi Studio tidak disentuh.')
       }
     },
 

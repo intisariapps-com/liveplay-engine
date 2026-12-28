@@ -55,7 +55,7 @@ function Icon({path}: {path: string}) {
 function request(path: string, body: unknown) {
   return fetch('/api/' + path, {
     method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + token},
-    body: JSON.stringify(body), signal: AbortSignal.timeout(path === 'operator' ? 2800 : 5000)
+    body: JSON.stringify(body), signal: AbortSignal.timeout(path === 'operator' ? 2800 : path === 'live-studio/status' ? 25000 : path.startsWith('live-studio/') ? 30000 : 5000)
   })
 }
 
@@ -92,6 +92,9 @@ function Dashboard() {
   const [confirming, confirm] = useState(false)
   const [confirmKill, setConfirmKill] = useState(false)
   const [killStatus, setKillStatus] = useState('')
+  const [studioStatus, setStudioStatus] = useState<{available: boolean; label: 'offline' | 'paused' | 'live' | 'unknown'; detail?: string}>()
+  const [studioConfirm, setStudioConfirm] = useState<'start' | 'end' | null>(null)
+  const [studioBusy, setStudioBusy] = useState(false)
   const [feedback, tell] = useState('')
   const [copiedFlash, setCopiedFlash] = useState(false)
   const [selectedGameId, setSelectedGameId] = useState<string>('')
@@ -147,12 +150,31 @@ function Dashboard() {
   }, [])
 
   const {operator, issue, saving, apply, applyLive, controlTunnel, switchGame} = useOperator(request, hasToken, onAuthExpired)
+  const refreshStudioStatus = useCallback(async () => {
+    try {
+      let response = await request('live-studio/status', {})
+      if (response.status === 401 && await onAuthExpired()) response = await request('live-studio/status', {})
+      const body = await response.json() as {result?: string; liveStudioStatus?: {available?: boolean; label?: string; detail?: string}}
+      if (!response.ok || body.result !== 'accepted' || !body.liveStudioStatus) throw new Error('status unavailable')
+      const value = body.liveStudioStatus
+      const label = value.label === 'offline' || value.label === 'paused' || value.label === 'live' ? value.label : 'unknown'
+      setStudioStatus({available: value.available === true, label, detail: value.detail})
+    } catch {
+      setStudioStatus({available: false, label: 'unknown', detail: 'Status LIVE Studio belum bisa dibaca.'})
+    }
+  }, [onAuthExpired])
   const activeServerGameId = operator?.gameId ?? session?.gameId ?? 'warung-bakso'
   const gameMenu = useMemo(() => buildGameMenuEntries(operator?.games), [operator?.games])
   const currentMenuGameId = selectedGameId || activeServerGameId
   const currentMenuEntry = gameMenu.find(g => g.gameId === currentMenuGameId) ?? gameMenu[0]
   const workspaceKind = resolveGameWorkspaceKind(currentMenuEntry.gameId)
   const isEmptySlot = workspaceKind === 'empty'
+  useEffect(() => {
+    if (!operator || workspaceKind !== 'warung-bakso') return
+    void refreshStudioStatus()
+    const timer = setInterval(() => void refreshStudioStatus(), 8000)
+    return () => clearInterval(timer)
+  }, [operator?.gameId, workspaceKind, refreshStudioStatus])
 
   async function selectGameFromSidebar(entry: (typeof gameMenu)[number]) {
     setPendingSwitchGame(null)
@@ -391,13 +413,30 @@ function Dashboard() {
     tell(note)
   }
 
+  async function controlLiveStudio(action: 'start' | 'end') {
+    setStudioBusy(true)
+    try {
+      const route = action === 'end' ? 'live-studio/end' : 'live-studio/start'
+      let response = await request(route, {confirm: true})
+      if (response.status === 401 && await onAuthExpired()) response = await request(route, {confirm: true})
+      const body = await response.json() as {result?: string; message?: string; liveStudio?: {detail?: string}}
+      setStudioConfirm(null)
+      setKillStatus(body.liveStudio?.detail ?? body.message ?? (response.ok ? 'Permintaan selesai.' : 'Permintaan LIVE Studio gagal.'))
+      await refreshStudioStatus()
+    } catch {
+      setKillStatus('Gagal menghubungi server lokal; periksa status sebelum mencoba lagi.')
+    } finally {
+      setStudioBusy(false)
+    }
+  }
+
   async function stopLiveStudioNow() {
     lock(true)
     try {
       const response = await request('live-studio/stop', {confirm: true})
-      const body = await response.json() as {result?: string; liveStudio?: {detail?: string}}
+      const body = await response.json() as {liveStudio?: {detail?: string}}
       setConfirmKill(false)
-      setKillStatus(body.liveStudio?.detail ?? (response.ok ? 'Perintah dikirim.' : 'Gagal mematikan LIVE Studio.'))
+      setKillStatus(body.liveStudio?.detail ?? (response.ok ? 'Perintah penutupan aplikasi dikirim.' : 'Gagal menutup LIVE Studio.'))
     } catch {
       setKillStatus('Gagal menghubungi server lokal.')
     } finally {
@@ -546,19 +585,64 @@ function Dashboard() {
                 </label>
                 <label className="sim-toggle">
                   <input type="checkbox" disabled={unavailable || !operator} checked={autoKillLiveStudio} onChange={e => void updateSessionControl({autoKillLiveStudio: e.target.checked})}/>
-                  <span>🛑 Auto-tutup LIVE Studio (+5d)</span>
+                  <span>{workspaceKind === 'warung-bakso' ? 'Akhiri LIVE saat sesi tutup (Studio tetap terbuka)' : 'Auto-tutup LIVE Studio (+5d)'}</span>
                 </label>
-                {confirmKill ? (
+                {workspaceKind === 'panjat-pinang' && confirmKill ? (
                   <div className="kill-confirm">
                     <button type="button" className="close-live-btn" disabled={unavailable} onClick={() => void stopLiveStudioNow()}>Ya, matikan</button>
                     <button type="button" onClick={() => setConfirmKill(false)}>Batal</button>
                   </div>
-                ) : (
+                ) : workspaceKind === 'panjat-pinang' ? (
                   <button type="button" className="kill-manual-btn" disabled={unavailable} onClick={() => setConfirmKill(true)}>
                     Matikan LIVE Studio
                   </button>
-                )}
+                ) : null}
               </div>
+
+              {workspaceKind === 'warung-bakso' && (
+                <section className="live-cycle-card" aria-label="Kontrol siaran TikTok LIVE">
+                  <div className="live-cycle-heading">
+                    <div><strong>Kontrol TikTok LIVE</strong><small>LIVE Studio tetap terbuka saat siaran diakhiri</small></div>
+                    <span className={`live-status-pill ${studioStatus?.label ?? 'unknown'}`} role="status">
+                      {studioStatus?.label === 'live' ? 'LIVE terdeteksi' : studioStatus?.label === 'offline' ? 'Offline' : studioStatus?.label === 'paused' ? 'Paused' : 'Status tidak diketahui'}
+                    </span>
+                  </div>
+                  <p>{studioStatus?.detail ?? 'Membaca status Stream Deck lokal…'}</p>
+                  <div className="live-cycle-actions">
+                    {studioStatus?.label === 'offline' && (
+                      <button type="button" className="live-start-btn" disabled={unavailable || studioBusy || status !== 'running' || session?.state?.liveSession?.phase === 'closing' || session?.state?.liveSession?.phase === 'closed'} onClick={() => setStudioConfirm('start')}>
+                        Mulai LIVE
+                      </button>
+                    )}
+                    {studioStatus?.label === 'live' && (
+                      <button type="button" className="live-end-btn" disabled={unavailable || studioBusy} onClick={() => setStudioConfirm('end')}>
+                        Akhiri LIVE saja
+                      </button>
+                    )}
+                    <button type="button" className="live-refresh-btn" disabled={studioBusy} onClick={() => void refreshStudioStatus()}>
+                      Perbarui status
+                    </button>
+                    {studioStatus?.label === 'offline' && status !== 'running' && <span role="note">Mulai sesi game terlebih dahulu.</span>}
+                    {studioStatus?.label === 'offline' && (session?.state?.liveSession?.phase === 'closing' || session?.state?.liveSession?.phase === 'closed') && <span role="note">Tunggu sesi game yang menutup selesai sebelum memulai LIVE.</span>}
+                    {studioStatus?.label === 'paused' && <span role="note">Pulihkan status dari LIVE Studio; tombol toggle otomatis dinonaktifkan.</span>}
+                  </div>
+                  {studioConfirm && (
+                    <div className="live-action-confirm" role="alertdialog" aria-modal="false" aria-label="Konfirmasi tindakan LIVE">
+                      <span>{studioConfirm === 'start'
+                        ? 'Pastikan Browser Source aktif menampilkan game /game dan audio sudah benar sebelum siaran dimulai.'
+                        : 'Siaran akan diakhiri setelah status LIVE terverifikasi. Aplikasi Studio dan tunnel dibiarkan terbuka.'}</span>
+                      <div>
+                        <button type="button" className={studioConfirm === 'end' ? 'live-end-btn' : 'live-start-btn'} disabled={unavailable || studioBusy} onClick={() => void controlLiveStudio(studioConfirm)}>
+                          {studioBusy ? 'Memeriksa…' : studioConfirm === 'start' ? 'Konfirmasi mulai' : 'Konfirmasi akhiri'}
+                        </button>
+                        <button type="button" disabled={studioBusy} onClick={() => setStudioConfirm(null)}>Batal</button>
+                      </div>
+                    </div>
+                  )}
+                  <div className="live-loop-note"><strong>Siklus otomatis: OFF</strong><span>Loop LIVE → jeda → LIVE belum aktif. Tidak ada siaran ulang otomatis.</span></div>
+                  {(killStatus || operator?.liveStudio?.detail) && <div className="kill-note">{killStatus || operator?.liveStudio?.detail}</div>}
+                </section>
+              )}
 
               <div className="coin-strip" aria-label="Ringkasan koin sesi live">
                 <div className="coin-pill">
@@ -574,7 +658,7 @@ function Dashboard() {
                   <strong>{coinStats?.topGift ? `${coinStats.topGift.name} (${coinStats.topGift.coins.toLocaleString('id-ID')})` : '—'}</strong>
                 </div>
               </div>
-              {(killStatus || operator?.liveStudio?.detail) && (
+              {workspaceKind !== 'warung-bakso' && (killStatus || operator?.liveStudio?.detail) && (
                 <div className="kill-note">{killStatus || operator?.liveStudio?.detail}</div>
               )}
             </div>

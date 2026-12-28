@@ -5,7 +5,28 @@ import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 
 const token = randomUUID()
-const server = buildServer({token})
+let streamStatus = 0
+let closeCalls = 0
+const liveStudio = {
+  async status() {
+    return {available: true, streamStatus, label: streamStatus === 2 ? 'live' : streamStatus === 1 ? 'paused' : 'offline'}
+  },
+  async start() {
+    if (streamStatus !== 0) return {ok: false, available: true, alreadyLive: streamStatus === 2, streamStatus, detail: 'status tidak offline'}
+    streamStatus = 2
+    return {ok: true, available: true, alreadyLive: false, streamStatus: 2, detail: 'LIVE terverifikasi'}
+  },
+  async endStream() {
+    if (streamStatus !== 2) return {ok: false, available: true, alreadyOffline: streamStatus === 0, streamStatus, detail: 'status bukan live'}
+    streamStatus = 0
+    return {ok: true, available: true, alreadyOffline: false, streamStatus: 0, detail: 'LIVE berakhir; Studio tetap terbuka'}
+  },
+  async stop() {
+    closeCalls++
+    return {ok: true, status: 'stopped', detail: 'Studio ditutup'}
+  }
+}
+const server = buildServer({token, liveStudio})
 const origin = await server.listen({host:'127.0.0.1',port:0})
 let browser
 try {
@@ -35,6 +56,16 @@ try {
   console.log('OK pengaturan terkunci → tautan baru di tab yang sama')
   await click('Mulai')
   assert.equal(page.url(),origin+'/dashboard')
+  await page.getByRole('region',{name:'Kontrol siaran TikTok LIVE'}).getByText('Offline',{exact:true}).waitFor()
+  await page.getByText('Siklus otomatis: OFF',{exact:false}).waitFor()
+  await page.getByRole('button',{name:'Mulai LIVE',exact:true}).click()
+  await page.getByRole('button',{name:'Konfirmasi mulai',exact:true}).click()
+  await page.getByText('LIVE terdeteksi',{exact:true}).waitFor()
+  await page.getByRole('button',{name:'Akhiri LIVE saja',exact:true}).click()
+  await page.getByRole('button',{name:'Konfirmasi akhiri',exact:true}).click()
+  await page.getByRole('region',{name:'Kontrol siaran TikTok LIVE'}).getByText('Offline',{exact:true}).waitFor()
+  assert.equal(closeCalls,0)
+  console.log('OK Dashboard LIVE status → start/end terkonfirmasi; loop OFF; Studio tidak ditutup')
   await click('Kirim')
   await game.getByText('Budi',{exact:true}).waitFor()
   await click('Suka ×100')

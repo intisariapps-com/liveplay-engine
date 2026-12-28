@@ -297,7 +297,19 @@ export function createStreamDeckClient(opts?: {
             return
           }
 
-          // Strict Anti-Toggle: kirim livestartend MAKSIMAL 1 kali hanya saat status live (2) atau paused (1).
+          if (rawCode === 1 && !actionSent) {
+            finish({
+              ok: false,
+              available: true,
+              port,
+              alreadyOffline: false,
+              streamStatus: 1,
+              detail: `LIVE Studio berstatus paused pada port ${port}; End LIVE tidak dikirim agar toggle tidak mengubah status secara tak terduga.`
+            })
+            return
+          }
+
+          // Strict Anti-Toggle: kirim livestartend maksimal sekali, hanya dari status live.
           if (!actionSent) {
             actionSent = true
             sock.send(
