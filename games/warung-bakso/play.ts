@@ -356,7 +356,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       }
       if(!isClosingOrClosed && director.metrics(clock).roomBand==='quiet' && clock-lastIdleDialogueAt>=18000 && !dialogueNotice && !giftActive && !reminder && !dramas.snapshot()){
         lastIdleDialogueAt=clock
-        if(idleTurn++%2===0) say('SOFT_CTA',{name:'Kak'},'free',undefined,'periodic')
+        if(idleTurn++%2===0) say('SOFT_CTA',{name:'Kak'},undefined,'free','periodic')
         else say('IDLE_FUN',{name:'Kak'})
       }
     }
