@@ -1,4 +1,4 @@
-# LivePlay • SRS dan blueprint v0.9.0-beta.7.15
+# LivePlay • SRS dan blueprint v0.9.0-beta.7.16
 Bagian I mendeskripsikan kontrak implementasi terintegrasi; Bagian II menyimpan target mendatang. Status aktif tidak berarti UAT lulus. Lihat [STATUS.md](STATUS.md) untuk bukti pengujian aktual.
 
 ### Revisi UI Beta 7.4 (P09–P10)
@@ -251,11 +251,16 @@ Berangkat dari analisis `1.064` komentar LIVE nyata (`logs/chat-eval-*.jsonl`) d
 - **Konfigurasi Sumber Multi-Game (`CoreSettingsPanel` / `POST /api/config`) & Auto-Reload Overlay `/game` (`v0.9.0-beta.7.7`)**:
   - `apps/dashboard/config.ts` (`readCoreConfig`) dan `apps/dashboard/settings.tsx` (`CoreSettingsPanel`, `useOperator.apply`) wajib bersifat *multi-game aware*: seluruh game mendukung field umum (`mode`, `quality`, `blocked`, `giftId`) dan hanya `warung-bakso` yang mengirimkan field spesifik Warung (`limit`, `npc`, `queueS08`), sehingga pergantian `simulator ↔ tikfinity` pada `panjat-pinang` maupun game masa depan selalu lulus validasi `entry.isPreset(preset)` di `POST /api/config` dan langsung menyalakan koneksi TikFinity (`ws://127.0.0.1:21213/`).
   - `CoreSettingsPanel` wajib di-reset per `gameId`, sinkron terhadap perubahan `operator.mode`, dan menampilkan status koneksi TikFinity secara langsung.
+  - Saat `POST /api/config` ditolak karena sesi bukan `ready`, respons `409 busy` menyertakan alasan/status sesi dan instruksi agar operator menunggu/reset sebelum menyimpan ulang; perubahan sumber tidak boleh diterapkan setengah jalan.
   - Overlay browser source pada rute `/game` (`packages/client/index.ts`, `packages/client/panjat-pinang.ts`) wajib memuat ulang otomatis (`location.reload()`) saat menerima snapshot WebSocket dengan `gameId` yang berbeda dari bundle halaman yang sedang terbuka (kecuali pada `/dashboard`).
 - **Port TikFinity Dinamis (`v0.9.0-beta.7.8` — Multi-Instance & Multi-Game Ready)**:
   - Host koneksi WebSocket TikFinity tetap terkunci pada loopback `127.0.0.1` (anti-SSRF); hanya port integer `1024–65535` (bawaan `21213`) yang dapat dikonfigurasi.
   - Prioritas startup: `--tik-port=<port>` (alias `--tikfinity-port=<port>`) > variabel lingkungan `TIKFINITY_PORT` > nilai tersimpan di SQLite `<gameId>/tikfinity-v1` > default `21213`.
   - `POST /api/config` menerima field opsional `tikPort` (`1024–65535`, kompatibel mundur penuh bila dihilangkan), menyimpannya ke `<gameId>/tikfinity-v1`, dan melakukan *rebind* dinamis melalui `createTikFinity().setPort()` tanpa perlu restart server. `POST /api/operator` mengembalikan `tikPort` aktif dan `CoreSettingsPanel` menampilkan input serta badge port aktif (`TikFinity :<port>`).
+- **Diagnostik aliran TikFinity (`v0.9.0-beta.7.16`)**:
+  - `/api/operator` menyertakan `tikfinityDiagnostics` agregat anonim (`framesReceived`, `eventsMapped`, timestamp frame/event terakhir, dan detail aman untuk frame malformed terakhir). Tidak memuat username, userId, komentar, atau raw payload.
+  - Panel Sumber & Pengaturan menampilkan port/status socket terpisah dari bukti frame/event. `connected` dengan nol frame berarti WebSocket Desktop tersambung tetapi belum ada data; frame tanpa event valid mengarahkan operator memeriksa format/versi payload.
+  - Penghitung direset ketika konfigurasi sumber disimpan. Pengiriman event uji ke TikFinity nyata tetap tindakan manual operator dan hanya dilakukan saat aman.
 
 ## Matriks Pemetaan Komentar, Interaksi & Celah Kosong (`warung-bakso v4.1.1` — Terverifikasi Mock TikFinity + Playwright)
 Pemetaan aktual seluruh event pada `games/warung-bakso/play.ts` & `apps/renderer/index.ts` (diverifikasi end-to-end 27 Desember 2026 via Mock TikFinity WS → Server → Chromium `9:16`, `0` page error):

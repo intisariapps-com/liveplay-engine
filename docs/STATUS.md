@@ -1,4 +1,12 @@
-# LivePlay v0.9.0-beta.7.15 • Serah terima
+# LivePlay v0.9.0-beta.7.16 • Serah terima
+
+## 28 Desember 2026 · `S19.8` / `P17` — Diagnostik sumber TikFinity
+
+- **Masalah yang ditangani:** badge `terhubung ke Desktop` hanya membuktikan handshake lokal, bukan frame/event penonton. Perpindahan sumber yang ditolak saat sesi berjalan juga sebelumnya hanya memberi “Reset sesi dahulu.”
+- **Perubahan:** `/api/operator` memberi penghitung anonim `framesReceived`/`eventsMapped`, timestamp terakhir, dan alasan aman frame malformed (tanpa raw payload/identitas). Panel Sumber menampilkan status socket + port secara terpisah dari bukti data; membedakan no-frame, frame-invalid, dan event-valid. Penghitung mulai ulang saat konfigurasi disimpan. Config `409 busy` kini menyebut status sesi serta langkah untuk menunggu/reset.
+- **Tes:** `node --test tests/tikfinity.test.ts` **11/11**; `node --test tests/*.test.ts` **388/388**; `node_modules\\.bin\\tsc.cmd --noEmit` lulus; `node scripts/build.mjs` dan `node scripts/browser.mjs` lulus. Browser memakai port loopback tanpa listener untuk membuktikan status retrying/0 frame; API integration memakai WebSocket mock dan memastikan metrik naik tanpa mengandung nama/komentar.
+- **Keputusan/dampak:** kontrak respons operator bertambah secara backward-compatible; engine naik ke `0.9.0-beta.7.16`. Tidak ada event uji yang dikirim ke TikFinity/LIVE nyata. Status test mock bukan bukti UAT perangkat.
+- **Satu langkah berikutnya:** saat aman dan tanpa LIVE publik, sambungkan TikFinity Desktop pada port yang tampil lalu kirim event uji non-LIVE yang didukung. Lulus jika status socket `connected`, `framesReceived` naik, `eventsMapped` naik untuk payload valid, dan tidak ada data identitas pada diagnostik.
 
 ## 28 Desember 2026 · `S19.7` / `P18` Fase 2–3 — Siklus LIVE terjadwal
 

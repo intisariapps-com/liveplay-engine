@@ -106,6 +106,18 @@ try {
   await click('Tampilkan')
   await standalone.close()
   console.log('OK standalone LIVE Studio status & preview toggle')
+  await settings.click()
+  const configResult=await page.evaluate(async ({token})=>{
+    const headers={authorization:'Bearer '+token,'content-type':'application/json'}
+    const current=await fetch('/api/operator',{method:'POST',headers,body:'{}'}).then(response=>response.json())
+    const response=await fetch('/api/config',{method:'POST',headers,body:JSON.stringify({mode:'tikfinity',tikPort:65000,preset:current.preset})})
+    return response.status
+  },{token})
+  assert.equal(configResult,200)
+  await page.getByText('Mencoba ulang :65000…',{exact:true}).waitFor()
+  await page.getByText('Frame masuk: 0 · event valid: 0',{exact:true}).waitFor()
+  await page.getByText(/WebSocket belum tersambung.*port 65000/).waitFor()
+  console.log('OK diagnostik TikFinity membedakan socket retrying dari frame/event masuk')
   assert.deepEqual(errors,[])
   console.log('OK dashboard → WS → WebGL → order → pause → score → reset')
 } catch(err) { console.error(err); throw err } finally {

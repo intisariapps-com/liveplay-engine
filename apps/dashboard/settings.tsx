@@ -88,8 +88,8 @@ export function useOperator(
             }
         : config
       const response = await request('config',merged)
-      if (response.status === 409) return 'Reset sesi dahulu.'
-      const body = await response.json() as {result?:string; tikPort?:number}
+      const body = await response.json() as {result?:string; tikPort?:number;message?:string}
+      if (response.status === 409) return body.message ?? 'Simpan sumber ditolak. Pastikan sesi sudah Siap lalu coba lagi.'
       if (!response.ok || body.result !== 'accepted') return 'Pengaturan ditolak.'
       set({
         ...(operator ?? {} as Operator),
@@ -239,6 +239,7 @@ export function CoreSettingsPanel({operator,disabled,apply}:{
   const activeGameId = operator.gameId ?? 'warung-bakso'
   const isWarung = activeGameId === 'warung-bakso'
   const {preset} = operator
+  const diagnostics=operator.tikfinityDiagnostics
   useEffect(() => {
     select(operator.mode)
     setPortDraft(String(operator.tikPort ?? 21213))
@@ -303,6 +304,18 @@ export function CoreSettingsPanel({operator,disabled,apply}:{
           <input name="giftId" placeholder="Kosong untuk semua" maxLength={64} defaultValue={preset.giftId ?? ''}/>
         </label>
         {draft==='tikfinity' && <p>TikFinity aktif untuk {operator.gameTitle ?? activeGameId}. Menyimpan pilihan ini akan menyambungkan WebSocket lokal <code>ws://127.0.0.1:{portDraft || 21213}/</code> dan menonaktifkan simulasi.</p>}
+        {operator.mode==='tikfinity' && <div className="tikfinity-health" aria-live="polite">
+          <strong>Diagnostik TikFinity · port {activePort}</strong>
+          {!diagnostics ? <p>Diagnostik frame belum tersedia. Pastikan LivePlay sudah memakai build terbaru.</p> : <>
+            <p>Frame masuk: {diagnostics.framesReceived} · event valid: {diagnostics.eventsMapped}</p>
+            {operator.connection==='retrying' && <p role="alert">WebSocket belum tersambung. Pastikan TikFinity Desktop membuka WebSocket pada port {activePort}; LivePlay mencoba ulang otomatis.</p>}
+            {operator.connection==='connecting' && <p>Handshake ke TikFinity Desktop sedang dicoba pada port {activePort}.</p>}
+            {operator.connection==='connected' && diagnostics.framesReceived===0 && <p>Socket tersambung, tetapi belum ada frame masuk. Pastikan TikFinity sedang meneruskan event; kirim event uji hanya saat aman.</p>}
+            {operator.connection==='connected' && diagnostics.framesReceived>0 && diagnostics.eventsMapped===0 && <p>Frame diterima tetapi belum ada event valid. Periksa format/versi payload TikFinity.</p>}
+            {diagnostics.eventsMapped>0 && <p>Event valid terakhir: {diagnostics.lastEventAt ? new Date(diagnostics.lastEventAt).toLocaleTimeString() : '—'}.</p>}
+            {diagnostics.lastInvalidFrame && <small>Frame terakhir yang ditolak ({new Date(diagnostics.lastInvalidFrame.at).toLocaleTimeString()}): {diagnostics.lastInvalidFrame.detail}</small>}
+          </>}
+        </div>}
         <button className="send">Simpan pengaturan</button>
       </fieldset>
       <span role="status">{info}</span>

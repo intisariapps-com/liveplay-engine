@@ -82,6 +82,13 @@ export type TunnelState = {
 export type Operator = Configuration & DisplayState & {
   connection:'connected'|'connecting'|'retrying'|'stopped'
   tikPort?:number
+  tikfinityDiagnostics?:{
+    framesReceived:number
+    eventsMapped:number
+    lastFrameAt:number|null
+    lastEventAt:number|null
+    lastInvalidFrame:{at:number;detail:string}|null
+  }
   engineVersion?:string
   gameId?:string
   gameTitle?:string

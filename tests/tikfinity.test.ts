@@ -115,7 +115,16 @@ test('bridge → server → overlay discards pre-reset connections and duplicate
   await until(()=>received.length>0)
   await post('config',{mode:'tikfinity',preset:defaults})
   await until(()=>count===1)
+  const initialDiagnostics=(await (await fetch(origin+'/api/operator',{method:'POST',headers:{authorization:'Bearer test','content-type':'application/json'},body:'{}'})).json()).tikfinityDiagnostics as {
+    framesReceived:number;eventsMapped:number;lastFrameAt:number|null;lastEventAt:number|null;lastInvalidFrame:{at:number;detail:string}|null
+  }
+  assert.deepEqual(initialDiagnostics,{framesReceived:0,eventsMapped:0,lastFrameAt:null,lastEventAt:null,lastInvalidFrame:null})
   await post('session/start')
+  const busyResponse=await fetch(origin+'/api/config',{method:'POST',body:JSON.stringify({mode:'simulator',preset:defaults}),
+    headers:{authorization:'Bearer test','content-type':'application/json'}})
+  const busyBody=await busyResponse.json() as {message?:string}
+  assert.equal(busyResponse.status,409)
+  assert.match(busyBody.message??'',/sesi masih running.*Reset/i)
   for(const client of upstream.websocketServer.clients){
     client.send(JSON.stringify({event:'chat',data:{uniqueId:'PrivateName',comment:'PrivateComment'}}))
     client.send(JSON.stringify(chat))
@@ -123,6 +132,19 @@ test('bridge → server → overlay discards pre-reset connections and duplicate
     client.send(JSON.stringify({event:'follow',data:{...base,msgId:'43'}}))
   }
   await until(()=>received.some(s=>s.includes('"lamp":10000')))
+  let diagnostics=initialDiagnostics
+  for(let attempt=0;attempt<100;attempt++){
+    const response=await fetch(origin+'/api/operator',{method:'POST',headers:{authorization:'Bearer test','content-type':'application/json'},body:'{}'})
+    diagnostics=(await response.json()).tikfinityDiagnostics as typeof initialDiagnostics
+    if(diagnostics?.framesReceived===4&&diagnostics?.eventsMapped===3) break
+    await wait(10)
+  }
+  assert.equal(diagnostics.framesReceived,4)
+  assert.equal(diagnostics.eventsMapped,3)
+  assert.equal(typeof diagnostics.lastFrameAt,'number')
+  assert.equal(typeof diagnostics.lastEventAt,'number')
+  assert.match((diagnostics as {lastInvalidFrame:{detail:string}|null}).lastInvalidFrame?.detail??'',/msgId.*userId/)
+  assert.doesNotMatch(JSON.stringify(diagnostics),/PrivateName|PrivateComment|Adi|99999999999999999999/)
   const last=JSON.parse(received.at(-1)!)
   const output=logs.join('\n')
   assert.match(output,/TikFinity.*terhubung/)
