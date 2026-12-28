@@ -136,7 +136,7 @@ export function createMicroChallenges(intervalMs = DEFAULT_INTERVAL_MS) {
   function react(ev: ChallengeEvent): {changed: boolean; speech?: string; wonKind?: ChallengeKind} {
     if (!active || active.status !== 'active') return {changed: false}
     let gain = 0
-    if (active.kind === 'challenge-joget' && ev.kind === 'EMOTE' && (ev.emote === 'joget' || ev.emote === 'lompat')) gain = 1
+    if (active.kind === 'challenge-joget' && ev.kind === 'EMOTE' && (ev.emote === 'dance' || ev.emote === 'jump' || ev.emote === 'joget' || ev.emote === 'lompat')) gain = 1
     else if (active.kind === 'challenge-pedas' && ev.kind === 'ORDER' && (ev.variant === 'spicy' || ev.variant === 'jumbo')) gain = 1
     else if (active.kind === 'challenge-clean' && ev.kind === 'CLEAN') gain = 1
     else if (active.kind === 'challenge-weather' && ev.kind === 'WEATHER') gain = 1

@@ -97,7 +97,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     const dirtyBowls=tables.reduce((s,t)=>s+t.bowls,0)
     const freeSeats=[0,1,2,3].filter(i=>!tables[i].spilled && !customers.some(p=>p.seat===i)).length
     const nextMilestone=Math.max(10,(Math.floor(servedTotal/10)+1)*10)
-    const weatherNow=weatherOverride && mix.mode==='auto' ? weatherOverride.scene : sceneAt(clock,mix.mode)
+    const rawScene=weatherOverride && mix.mode==='auto' ? weatherOverride.scene : sceneAt(clock,mix.mode)
+    const weatherNow=rawScene==='hujan'?'hujan':rawScene==='malam'?'malam':rawScene==='angin'?'berangin':'cerah'
     return {freeSeats,dirtyBowls,servedTotal,nextMilestone,toMilestone:nextMilestone-servedTotal,lastGuest:lastServedName,weatherNow}
   }
   function egoFor(id:string){
@@ -383,11 +384,14 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           noticeChanged=true
         }
       }
-      if(!isClosingOrClosed && !giftActive && !reminder){
+      if(isClosingOrClosed){
+        if(challenges.snapshot()){challenges.reset();noticeChanged=true}
+      } else if(!giftActive && !reminder){
         const band=director.metrics(clock).roomBand
         if(band==='quiet'){if(!quietSinceAt) quietSinceAt=clock} else quietSinceAt=0
         const sv=stateVars()
-        const ch=challenges.tick(ms,{roomBand:band,dirtyBowls:sv.dirtyBowls,freeSeats:sv.freeSeats,realCount:customers.filter(c=>!c.npc).length,weatherAgeMs:clock-lastWeatherChangeAt,quietDurationMs:quietSinceAt?clock-quietSinceAt:0},Boolean(giftActive))
+        const blockNewChallenge=!challenges.snapshot() && (dialogueNotice?.category==='SOFT_CTA' || Boolean(dramas.snapshot()))
+        const ch=challenges.tick(ms,{roomBand:band,dirtyBowls:sv.dirtyBowls,freeSeats:sv.freeSeats,realCount:customers.filter(c=>!c.npc).length,weatherAgeMs:clock-lastWeatherChangeAt,quietDurationMs:quietSinceAt?clock-quietSinceAt:0},Boolean(giftActive || blockNewChallenge))
         if(ch.changed){speakChallenge(ch.speech);noticeChanged=true}
       }
       if(!isClosingOrClosed && director.metrics(clock).roomBand==='quiet' && clock-lastIdleDialogueAt>=nextIdleDelayMs && !dialogueNotice && !giftActive && !reminder && !dramas.snapshot() && !challenges.snapshot()){
@@ -716,16 +720,22 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
               activeCustomer.emoteMs=3000
               return 'accepted'
             }
+            if((emote==='dance' || emote==='jump') && challenges.snapshot()?.kind==='challenge-joget'){
+              onChallenge({kind:'EMOTE',emote,username:e.user.username})
+              effects.cheer=Math.max(effects.cheer,2200)
+              return 'accepted'
+            }
           }
           const wVote=parseWeatherVote(e.data.message)
           if(wVote && mix.mode==='auto'){
             if(weatherCooldownMs>0) return 'ignored'
+            const isWeatherChallenge=challenges.snapshot()?.kind==='challenge-weather' && challenges.snapshot()?.status==='active'
             weatherVotes.set(e.user.id,wVote)
             onChallenge({kind:'WEATHER',username:e.user.username})
             lastWeatherChangeAt=clock
             let tally=0
             for(const v of weatherVotes.values()) if(v===wVote) tally++
-            if(tally>=3){
+            if(tally>=3 || isWeatherChallenge){
               weatherOverride={scene:wVote,remainingMs:30000}
               weatherCooldownMs=45000
               weatherVotes.clear()
@@ -738,6 +748,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             return 'accepted'
           }
           if(!isBaksoOrder(e.data.message)) {
+            if(challenges.snapshot()?.kind==='challenge-tap-wake' && challenges.snapshot()?.status==='active'){
+              onChallenge({kind:'COMMENT',username:e.user.username})
+            }
             if(parseCrowdCheer(e.data.message)){
               if(crowdCheerCooldownMs>0) return 'ignored'
               crowdCheerCooldownMs=5000
