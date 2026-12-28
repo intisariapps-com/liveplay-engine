@@ -60,8 +60,16 @@ export function createDialogueStore(db: DatabaseSync) {
     (game_id,id,category,slot,text,compat_tag,enabled) VALUES (?,?,?,?,?,?,?)`)
   for (const e of seedDialogueEntries) addSeed.run(GAME_ID,e.id,e.category,e.subIntent,e.ctaIntent ?? null,e.speaker,e.tone,e.roomBand,e.template,e.replyTemplate ?? null,e.weight,e.cooldownSec,1,'seed')
   // Repair seed metadata only; preserve operator text, custom rows and enabled flags.
+  const readSeedTemplate=db.prepare("SELECT template FROM dialogue_entries WHERE game_id=? AND id=? AND source='seed'")
   const repairIntent=db.prepare("UPDATE dialogue_entries SET cta_intent=? WHERE game_id=? AND id=? AND source='seed'")
-  for(const e of seedDialogueEntries) if(e.category==='SOFT_CTA') repairIntent.run(e.ctaIntent!,GAME_ID,e.id)
+  for(const e of seedDialogueEntries) if(e.category==='SOFT_CTA') {
+    const row = readSeedTemplate.get(GAME_ID,e.id) as {template?:string}|undefined
+    const text = String(row?.template ?? e.template)
+    const inferred: DialogueEntry['ctaIntent'] = /\b(?:gift|mawar|sawer|hadiah|koin)\b/i.test(text) ? 'gift'
+      : /\b(?:ikut|ikuti|follow|langganan)\b/i.test(text) ? 'follow'
+      : e.ctaIntent!
+    repairIntent.run(inferred,GAME_ID,e.id)
+  }
   for (const f of seedDialogueFragments) addFragment.run(GAME_ID,f.id,f.category,f.slot,f.text,f.compatTag,1)
 
   function list(category: DialogueCategory): DialogueEntry[] {

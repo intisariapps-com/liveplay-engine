@@ -26,7 +26,7 @@ test('V5: 269 kombinasi seed termasuk sapaan ulang tersimpan sekali dan edit lok
   let db = new DatabaseSync(file)
   try {
     const store = createDialogueStore(db)
-    assert.equal(store.count(), 269)
+    assert.equal(store.count(), 283)
     assert.equal(store.list('LIKE').length, 15)
     const first = store.list('LIKE')[0]
     store.setEnabled(first.id, false)
@@ -57,6 +57,31 @@ test('R1: intent CTA gift/follow/free tersimpan dan terbaca ulang dari SQLite', 
     assert.equal(engine.next('SOFT_CTA', {name:'Rani'}, 'normal', undefined, 78, 'gift')?.ctaIntent, 'gift')
     engine.reset()
     assert.equal(engine.next('SOFT_CTA', {name:'Rani'}, 'normal', undefined, 78, 'follow')?.ctaIntent, 'follow')
+  } finally { db.close() }
+})
+
+test('R1: repairIntent membaca isi template seed SOFT_CTA lama tanpa menimpa teks operator', () => {
+  const db = new DatabaseSync(':memory:')
+  try {
+    createDialogueStore(db)
+    const legacyText = 'Bila suka warung, kalau berkenan, kirim gift ya!'
+    db.prepare("UPDATE dialogue_entries SET template=?, cta_intent='follow' WHERE game_id='warung-bakso' AND id='soft_cta_004' AND source='seed'").run(legacyText)
+    const reopened = createDialogueStore(db)
+    const entry = reopened.list('SOFT_CTA').find(item => item.id === 'soft_cta_004')
+    assert.equal(entry?.template, legacyText)
+    assert.equal(entry?.ctaIntent, 'gift')
+  } finally { db.close() }
+})
+
+test('V5: ORDER_ACTIVE dan ORDER_ONE memiliki minimal 9 variasi template unik', () => {
+  const db = new DatabaseSync(':memory:')
+  try {
+    const store = createDialogueStore(db)
+    for (const category of ['ORDER_ACTIVE', 'ORDER_ONE'] as const) {
+      const entries = store.list(category)
+      assert.ok(entries.length >= 9, `${category}: hanya ${entries.length} template`)
+      assert.equal(new Set(entries.map(item => item.template)).size, entries.length)
+    }
   } finally { db.close() }
 })
 
