@@ -133,7 +133,10 @@ const commandPromptEntries: readonly DialogueEntry[] = [
   {id:'soft_cta_cmd_003',category:'SOFT_CTA',subIntent:'cmd_jumbo',ctaIntent:'free',template:'Mau porsi besar? Ketik bakso jumbo di chat!',speaker:'chef',tone:'warm',roomBand:'any',weight:12,cooldownSec:180,enabled:true,source:'seed'},
   {id:'soft_cta_cmd_004',category:'SOFT_CTA',subIntent:'cmd_emote',ctaIntent:'free',template:'Biar warung makin ramai, ketik joget atau lompat!',speaker:'chef',tone:'comedy',roomBand:'any',weight:12,cooldownSec:180,enabled:true,source:'seed'},
   {id:'idle_fun_cmd_001',category:'IDLE_FUN',subIntent:'cmd_bakso',template:'Ayo coba ketik bakso di chat, gratis buat semua!',speaker:'chef',tone:'warm',roomBand:'any',weight:14,cooldownSec:150,enabled:true,source:'seed'},
-  {id:'idle_fun_cmd_002',category:'IDLE_FUN',subIntent:'cmd_weather',template:'Pengen suasana beda? Ketik hujan atau malam!',speaker:'chef',tone:'comedy',roomBand:'any',weight:12,cooldownSec:180,enabled:true,source:'seed'}
+  {id:'idle_fun_cmd_002',category:'IDLE_FUN',subIntent:'cmd_weather',template:'Pengen suasana beda? Ketik hujan atau malam!',speaker:'chef',tone:'comedy',roomBand:'any',weight:12,cooldownSec:180,enabled:true,source:'seed'},
+  {id:'idle_fun_cmd_003',category:'IDLE_FUN',subIntent:'cmd_mantap',template:'Kuahnya enak kan? Ketik mantap di komentar ya!',speaker:'chef',tone:'warm',roomBand:'any',weight:12,cooldownSec:180,enabled:true,source:'seed'},
+  {id:'idle_fun_cmd_004',category:'IDLE_FUN',subIntent:'cmd_clean',template:'Kalau meja penuh mangkuk kotor, ketik bersih ya!',speaker:'chef',tone:'warm',roomBand:'any',weight:10,cooldownSec:210,enabled:true,source:'seed'},
+  {id:'idle_fun_cmd_005',category:'IDLE_FUN',subIntent:'cmd_leave',template:'Sudah kenyang makan? Boleh ketik keluar ya!',speaker:'chef',tone:'warm',roomBand:'any',weight:10,cooldownSec:210,enabled:true,source:'seed'}
 ]
 export const seedDialogueEntries: readonly DialogueEntry[] = [
   ...specs.flatMap(spec =>
