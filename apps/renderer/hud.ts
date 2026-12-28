@@ -360,7 +360,14 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
     const priority=Boolean(snapshot.state?.reminder || snapshot.state?.dialogue?.category==='SOFT_CTA')
     const spoken=live && !closing && !priority?caption:null
     const spot:SpotlightCard|null = spoken
-      ? {tone:'tip',icon:'',title:'',sub:(spoken.role==='chef'?'Koki: ':'Pelanggan: ')+spoken.text}
+      ? {
+          tone:'thanks',
+          icon:'💬',
+          title:spoken.role==='chef'?'Koki Warung':'Pelanggan',
+          sub:clipName(spoken.text,78),
+          ...(snapshot.state?.dialogue && clipName(snapshot.state.dialogue.text,78)===clipName(spoken.text,78)
+            ? {dialogueId:snapshot.state.dialogue.id} : {})
+        }
       : live && !closing?resolveSpotlight(snapshot, inspecting, timeSec):null
     shownDialogueId=spot?.dialogueId
     const giftCompact = live && !spoken && Boolean(snapshot.state?.giftScene) && snapshot.state?.thanks?.kind === 'GIFT'
