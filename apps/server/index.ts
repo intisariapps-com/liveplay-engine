@@ -239,6 +239,7 @@ export function buildServer({
   let connection:TikStatus='stopped'
   let tikfinityDiagnostics={framesReceived:0,eventsMapped:0,lastFrameAt:null as number|null,lastEventAt:null as number|null,
     viewerCount:null as number|null,lastViewerAt:null as number|null,
+    totalLikeCount:null as number|null,lastLikeAt:null as number|null,
     lastInvalidFrame:null as {at:number;detail:string}|null}
   bridge=createTikFinity({
     port:currentTikPort,
@@ -250,6 +251,9 @@ export function buildServer({
     },
     onViewerCount:count=>{
       tikfinityDiagnostics={...tikfinityDiagnostics,viewerCount:count,lastViewerAt:Date.now()}
+    },
+    onTotalLikeCount:count=>{
+      tikfinityDiagnostics={...tikfinityDiagnostics,totalLikeCount:count,lastLikeAt:Date.now()}
     },
     onStatus:status=>{connection=status;log?.connection(status)},
     onEvent:event=>{
@@ -793,7 +797,7 @@ export function buildServer({
     if(sessionStatus!=='ready') return reply.code(409).send({result:'busy',message:`Sumber belum diubah: sesi masih ${sessionStatus}. Jeda atau reset sesi hingga Siap, lalu simpan sumber lagi.`})
     db.prepare('INSERT OR REPLACE INTO presets VALUES(?,?)').run(presetKey,JSON.stringify(next.preset))
     bridge.stop()
-    tikfinityDiagnostics={framesReceived:0,eventsMapped:0,lastFrameAt:null,lastEventAt:null,viewerCount:null,lastViewerAt:null,lastInvalidFrame:null}
+    tikfinityDiagnostics={framesReceived:0,eventsMapped:0,lastFrameAt:null,lastEventAt:null,viewerCount:null,lastViewerAt:null,totalLikeCount:null,lastLikeAt:null,lastInvalidFrame:null}
     if(next.tikPort!==undefined){
       currentTikPort=next.tikPort
       db.prepare('INSERT OR REPLACE INTO presets VALUES(?,?)').run(tikKey,JSON.stringify({port:currentTikPort}))
