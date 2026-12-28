@@ -66,3 +66,12 @@ Jumlah pesanan bersama bisa mengembangkan gerobak menjadi tenda, warung permanen
 2. Pilih paling banyak satu percobaan sederhana atau arsipkan seluruh ide. Urutan lama Beta 2–9 tidak menjadi jadwal rilis.
 3. Jika ada ide terpilih, buat tugas terpisah dengan ukuran keberhasilan dan uji penerimaan. Pertimbangkan pemakaian ulang profil, level, koleksi, emote, peringkat, voting dan acara di game balapan atau arena hanya bila ada kebutuhan konkret.
 4. Catat keputusan dan alasannya di STATUS. Tugas peninjauan selesai meskipun tidak ada fitur yang dipilih.
+
+## TODO Evaluasi Chat Alami (28 Des 2026)
+
+Temuan anonim dari log LIVE `mode=tikfinity` (150 chat berstatus `outcome: other`, tanpa identitas penonton):
+
+- [ ] **Evaluasi & tambah trigger menu minuman/sampingan**: banyak penonton mengetik `es teh` (termasuk `mw es teh`, `es teh hangat 1`), `es krim` / `eskrim` (termasuk `mau eskrim`), dan `coffee 1` namun belum dikenali sebagai pesanan.
+- [ ] **Evaluasi chat ajakan pendek**: kata `aku`, `aku mau`, `mau`, `beli` sering muncul tanpa nama menu—pertimbangkan respons ramah/petunjuk singkat (bukan otomatis membuat pesanan) jika tidak memicu spam.
+- [ ] **Evaluasi kata pemicu hiburan**: `cabai` dan `kucing` muncul berulang dan selaras dengan ide tantangan pedas / acara saat sepi di atas.
+- **Syarat sebelum dikerjakan**: pastikan tidak mengganggu alur utama `bakso`/`bakso 1`, jaga kesederhanaan, dan tetap lolos audit interaksi mock TikFinity (`24/24`).
