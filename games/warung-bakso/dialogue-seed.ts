@@ -126,25 +126,36 @@ const specs: readonly Spec[] = [
     closings:['senyummu bikin cerah!','hari jadi riang!','koki ikut bahagia!'],praise:['{name} bawa senyum,','{name} teman hangat,','{name} bikin ceria,','{name} datang santai,','{name} tamu baik,'],scene:['uap ikut menari.','warung makin akrab.','koki tertawa.','kuah masih hangat.','semua tersenyum.']}
 ]
 
-/** 10 kategori × (5 pembuka × 3 penutup) = 150 kalimat terkurasi. */
-export const seedDialogueEntries: readonly DialogueEntry[] = specs.flatMap(spec =>
-  spec.openings.flatMap((opening, i) => spec.closings.map((closing, j) => ({
-    id: `${spec.category.toLowerCase()}_${String(i * 3 + j + 1).padStart(3, '0')}`,
-    category: spec.category,
-    subIntent: `p${i}_c${j}`,
-    template: `${opening} ${closing}`,
-    ...(spec.category==='GIFT_MID' || spec.category==='GIFT_SULTAN' || spec.category==='FOLLOW'
-      ? {replyTemplate:spec.category==='FOLLOW'?'Iya Kak, senang kamu jadi teman warung!':'Wah Kak, seluruh warung ikut bersorak!'} : {}),
-    speaker: 'chef' as const,
-    tone: i===0?'warm' as const:i===1?'flattery' as const:i===2?'comedy' as const:i===3?'hype' as const:spec.tone,
-    roomBand: 'any' as const,
-    weight: 10,
-    cooldownSec: 180,
-    enabled: true,
-    source: 'seed' as const,
-    ...(spec.category==='SOFT_CTA' ? {ctaIntent: j===0?'follow' as const:j===1?'free' as const:'gift' as const} : {})
-  })))
-)
+/** Bank utama + ajakan perintah game yang diucapkan koki. */
+const commandPromptEntries: readonly DialogueEntry[] = [
+  {id:'soft_cta_cmd_001',category:'SOFT_CTA',subIntent:'cmd_bakso',ctaIntent:'free',template:'Mau main gratis? Ketik bakso di komentar ya!',speaker:'chef',tone:'warm',roomBand:'any',weight:14,cooldownSec:150,enabled:true,source:'seed'},
+  {id:'soft_cta_cmd_002',category:'SOFT_CTA',subIntent:'cmd_pedas',ctaIntent:'free',template:'Suka pedas? Ketik bakso pedas biar koki buatkan!',speaker:'chef',tone:'hype',roomBand:'any',weight:12,cooldownSec:180,enabled:true,source:'seed'},
+  {id:'soft_cta_cmd_003',category:'SOFT_CTA',subIntent:'cmd_jumbo',ctaIntent:'free',template:'Mau porsi besar? Ketik bakso jumbo di chat!',speaker:'chef',tone:'warm',roomBand:'any',weight:12,cooldownSec:180,enabled:true,source:'seed'},
+  {id:'soft_cta_cmd_004',category:'SOFT_CTA',subIntent:'cmd_emote',ctaIntent:'free',template:'Biar warung makin ramai, ketik joget atau lompat!',speaker:'chef',tone:'comedy',roomBand:'any',weight:12,cooldownSec:180,enabled:true,source:'seed'},
+  {id:'idle_fun_cmd_001',category:'IDLE_FUN',subIntent:'cmd_bakso',template:'Ayo coba ketik bakso di chat, gratis buat semua!',speaker:'chef',tone:'warm',roomBand:'any',weight:14,cooldownSec:150,enabled:true,source:'seed'},
+  {id:'idle_fun_cmd_002',category:'IDLE_FUN',subIntent:'cmd_weather',template:'Pengen suasana beda? Ketik hujan atau malam!',speaker:'chef',tone:'comedy',roomBand:'any',weight:12,cooldownSec:180,enabled:true,source:'seed'}
+]
+export const seedDialogueEntries: readonly DialogueEntry[] = [
+  ...specs.flatMap(spec =>
+    spec.openings.flatMap((opening, i) => spec.closings.map((closing, j) => ({
+      id: `${spec.category.toLowerCase()}_${String(i * 3 + j + 1).padStart(3, '0')}`,
+      category: spec.category,
+      subIntent: `p${i}_c${j}`,
+      template: `${opening} ${closing}`,
+      ...(spec.category==='GIFT_MID' || spec.category==='GIFT_SULTAN' || spec.category==='FOLLOW'
+        ? {replyTemplate:spec.category==='FOLLOW'?'Iya Kak, senang kamu jadi teman warung!':'Wah Kak, seluruh warung ikut bersorak!'} : {}),
+      speaker: 'chef' as const,
+      tone: i===0?'warm' as const:i===1?'flattery' as const:i===2?'comedy' as const:i===3?'hype' as const:spec.tone,
+      roomBand: 'any' as const,
+      weight: 10,
+      cooldownSec: 180,
+      enabled: true,
+      source: 'seed' as const,
+      ...(spec.category==='SOFT_CTA' ? {ctaIntent: j===0?'follow' as const:j===1?'free' as const:'gift' as const} : {})
+    })))
+  ),
+  ...commandPromptEntries
+]
 
 /** Empat slot pada setiap kategori; setiap frasa punya tag keserasian. */
 export const seedDialogueFragments: readonly DialogueFragment[] = specs.flatMap(spec => {
