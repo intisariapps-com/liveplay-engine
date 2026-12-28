@@ -57,8 +57,10 @@ export function createDialogueEngine(store: DialogueStore, options: {
   function next(category: DialogueCategory, vars: DialogueVars = {}, roomBand: DialogueEntry['roomBand'] = 'normal', tone?: DialogueEntry['tone'], maxLength=78, ctaIntent?: 'gift'|'follow'|'free'): DialogueResult | null {
     const blocked = (options.blocked ?? []).map(word => normalizeViewerText(word).toLowerCase()).filter(Boolean)
     const entries = store.list(category).filter(e => e.enabled && (e.roomBand === 'any' || e.roomBand === roomBand) && (!ctaIntent || e.ctaIntent===ctaIntent))
-    const candidates = [...entries.map(e => candidateFromEntry(e,vars)).filter((e):e is Candidate => Boolean(e)),
-      ...(ctaIntent ? [] : combinations(store.fragments(category),vars))]
+    const templateCandidates = entries.map(e => candidateFromEntry(e,vars)).filter((e):e is Candidate => Boolean(e))
+    const useFragments = !ctaIntent && !(category==='IDLE_FUN' && templateCandidates.length>0)
+    const candidates = [...templateCandidates,
+      ...(useFragments ? combinations(store.fragments(category),vars) : [])]
       .filter(c => c.text.length<=maxLength && !blocked.some(word => c.text.toLowerCase().includes(word) || c.reply?.toLowerCase().includes(word)))
     if (!candidates.length) return null
     const now = nowMs()
