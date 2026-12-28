@@ -190,18 +190,27 @@ function isSafeLoopbackUrl(url: string): boolean {
 }
 
 /** Membuka Dashboard sebagai jendela aplikasi (--app) agar token tidak tampil di address bar, dengan fallback ke browser default. */
-export function openDashboardApp(url: string): boolean {
-  if (!isSafeLoopbackUrl(url)) return false
+/** Membuka dashboard dalam mode --app dan mengembalikan handle proses agar dapat ditutup saat terminal berhenti. */
+export function openDashboardAppHandle(url: string): ReturnType<typeof spawn> | null {
+  if (!isSafeLoopbackUrl(url)) return null
   const browser = findAppBrowserExecutable()
-  if (!browser) return openInBrowser(url)
+  if (!browser) {
+    openInBrowser(url)
+    return null
+  }
   try {
     const child = spawn(browser, [`--app=${url}`], {detached: true, stdio: 'ignore'})
     child.on('error', () => {})
     child.unref()
-    return true
+    return child
   } catch {
-    return openInBrowser(url)
+    openInBrowser(url)
+    return null
   }
+}
+
+export function openDashboardApp(url: string): boolean {
+  return Boolean(openDashboardAppHandle(url))
 }
 
 /** Membuka URL loopback lokal di browser default OS tanpa parsing shell berbahaya. */

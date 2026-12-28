@@ -455,7 +455,11 @@ export function buildServer({
       activeGames.sort((a,b)=>(a.status==='healthy'?0:1)-(b.status==='healthy'?0:1) || a.ageMs-b.ageMs)
       ownerDisplayId=activeGames[0].displayId
     }
-    report?.('[TTS] Klip neural siap ('+ttsClip.role+', 48kHz)')
+    const meta = ttsClip.utteranceId ? recentSpeech.get(ttsClip.utteranceId) : undefined
+    const dbTag = meta
+      ? ` | ${meta.category}${meta.intent ? ':' + meta.intent : ''} | ${ttsClip.utteranceId}`
+      : ttsClip.utteranceId ? ` | ${ttsClip.utteranceId}` : ''
+    report?.('[TTS] Klip neural siap ('+ttsClip.role+', 48kHz)'+dbTag)
     sendWs({...current,ttsClip:ownerDisplayId?{...ttsClip,ownerDisplayId}:ttsClip})
   }
   const serverTts=createServerTts(ttsRouter,{onClip:emitTtsClip})

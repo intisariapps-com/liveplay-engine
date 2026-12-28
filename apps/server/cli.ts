@@ -4,7 +4,7 @@ import {join} from 'node:path'
 import {homedir} from 'node:os'
 import {buildServer, type TunnelState} from './index.ts'
 import {formatEvalSummary, type createChatEvaluator} from './chat-eval.ts'
-import {copyToClipboard, listenWithFallback, openDashboardApp, parseCliArgs, resolveServerPort, resolveTikFinityPort} from './cli-args.ts'
+import {copyToClipboard, listenWithFallback, openDashboardAppHandle, parseCliArgs, resolveServerPort, resolveTikFinityPort} from './cli-args.ts'
 import {loadOrCreateOperatorToken} from './operator-token.ts'
 import {terminal} from './terminal.ts'
 import {startTunnel, type TunnelHandle} from './tunnel.ts'
@@ -123,8 +123,14 @@ if(explicitTikPort!==undefined){
 for(const row of pending) console.log(row)
 if(cli.autoStart) report('[Sesi] Otomatis dimulai ('+cli.gameId+')')
 if(cli.tunnel) toggleTunnel(true)
+const dashboardHandles: {kill:()=>boolean}[] = []
+function launchDashboard(){
+  const handle = openDashboardAppHandle(dashboardUrl())
+  if(handle) dashboardHandles.push(handle)
+  return Boolean(handle)
+}
 if(cli.openDashboard && interactive){
-  if(openDashboardApp(dashboardUrl())){
+  if(launchDashboard()){
     report('[Operator] Membuka dashboard dalam mode aplikasi')
   }
 }
@@ -160,7 +166,7 @@ input.on('line',line=>{
     case 'link': console.log(ui.link()); break
     case 'buka':
     case 'open':
-      report(openDashboardApp(dashboardUrl())
+      report(launchDashboard()
         ? '[Operator] Membuka dashboard dalam mode aplikasi'
         : '[Operator] Gagal membuka browser otomatis; ketik link untuk URL')
       break
@@ -188,6 +194,9 @@ function stop(){
   if(closing) return
   closing=true
   activeTunnel?.stop()
+  for(const handle of dashboardHandles){
+    try { handle.kill() } catch {}
+  }
   input?.close()
   void app.close()
 }
