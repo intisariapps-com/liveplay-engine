@@ -58,11 +58,18 @@ export function mapTikFinity(frame: unknown, timestamp=Date.now(), source:'tikfi
   }
 }
 
+export function mapTikFinityViewerCount(frame: unknown): number | null {
+  if (!record(frame) || frame.event !== 'roomUser' || !record(frame.data)) return null
+  const v = frame.data.viewerCount
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : null
+}
+
 export type TikStatus = 'connecting'|'connected'|'retrying'|'stopped'
-export function createTikFinity({onEvent,onStatus,onFrame,port=21213,retryMs=1000}:{
+export function createTikFinity({onEvent,onStatus,onFrame,onViewerCount,port=21213,retryMs=1000}:{
   onEvent:(event:TikEvent)=>void
   onStatus:(status:TikStatus)=>void
   onFrame?:(chat:boolean,error?:string)=>void
+  onViewerCount?:(count:number)=>void
   port?:number
   retryMs?:number
 }) {
@@ -84,6 +91,8 @@ export function createTikFinity({onEvent,onStatus,onFrame,port=21213,retryMs=100
       }
       let raw:unknown
       try { raw = JSON.parse(data) } catch { onFrame?.(false,'JSON tidak valid'); return }
+      const viewers = mapTikFinityViewerCount(raw)
+      if (viewers !== null) onViewerCount?.(viewers)
       const event = mapTikFinity(raw)
       const chat=record(raw) && raw.event==='chat'
       if(chat && !event){
