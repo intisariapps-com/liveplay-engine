@@ -195,6 +195,18 @@ export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec
     ...(state.dialogue?.category==='RANDOM_EVENT' && state.dialogue.text===state.drama.text
       ? {dialogueId:state.dialogue.id} : {})
   }
+  if (state?.challenge) {
+    const c = state.challenge
+    const secs = Math.max(0, Math.ceil(c.remainingMs / 1000))
+    const dialogueId = state.dialogue?.category === 'RANDOM_EVENT' && state.dialogue.text === c.text ? state.dialogue.id : undefined
+    if (c.status === 'won') {
+      return {tone: 'thanks', icon: '🎉', title: `TANTANGAN BERHASIL! (${c.progress}/${c.goal})`, sub: clipName(c.text, 78), ...(dialogueId ? {dialogueId} : {})}
+    }
+    if (c.status === 'expired') {
+      return {tone: 'warn', icon: '⏰', title: 'TANTANGAN SELESAI', sub: clipName(c.text, 78), ...(dialogueId ? {dialogueId} : {})}
+    }
+    return {tone: 'tip', icon: '🎯', title: `TANTANGAN: ${c.progress}/${c.goal} ${c.label} · ${secs}d`, sub: clipName(c.text, 78), ...(dialogueId ? {dialogueId} : {})}
+  }
   if (state?.dialogue) return {tone:'thanks',icon:'💬',title:'Koki Warung',sub:clipName(state.dialogue.text,78),dialogueId:state.dialogue.id}
   if (state?.thanks) {
     const t = state.thanks

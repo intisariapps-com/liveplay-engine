@@ -518,3 +518,18 @@ test('ajakan mendapat kartu meski pesta like aktif, dan teguran S08 tetap lebih 
     ...state,thanks:{kind:'GIFT',username:'Kak',giftName:'Mawar'}
   }))?.dialogueId,undefined)
 })
+
+test('WB-HUD-CHALLENGE: resolveSpotlight merender kartu progres tantangan aktif dan perayaan won', () => {
+  const active = resolveSpotlight(snap('running', [], {
+    challenge: {id: 1, kind: 'challenge-joget', label: 'KETIK JOGET', progress: 1, goal: 2, remainingMs: 17400, status: 'active', text: 'Satu lagi!'}
+  }))
+  assert.equal(active?.tone, 'tip')
+  assert.equal(active?.title, 'TANTANGAN: 1/2 KETIK JOGET · 18d')
+  assert.equal(active?.sub, 'Satu lagi!')
+
+  const won = resolveSpotlight(snap('running', [], {
+    challenge: {id: 1, kind: 'challenge-joget', label: 'KETIK JOGET', progress: 2, goal: 2, remainingMs: 3000, status: 'won', text: 'Asyik menang!'}
+  }))
+  assert.equal(won?.tone, 'thanks')
+  assert.match(won?.title ?? '', /TANTANGAN BERHASIL/i)
+})
