@@ -105,15 +105,16 @@ export function createMicroChallenges(intervalMs = DEFAULT_INTERVAL_MS) {
   let winners: string[] = []
   let lastKind: ChallengeKind | undefined
 
-  function tick(ms: number, ctx: ChallengeContext, giftBusy: boolean): {changed: boolean; speech?: string} {
+  function tick(ms: number, ctx: ChallengeContext, giftBusy: boolean): {changed: boolean; speech?: string; expiredKind?: ChallengeKind} {
     if (giftBusy) return {changed: false}
     if (active) {
       active.remainingMs = Math.max(0, active.remainingMs - ms)
       if (active.remainingMs > 0) return {changed: false}
       if (active.status === 'active') {
-        const spec = specs[active.kind]
+        const expiredKind = active.kind
+        const spec = specs[expiredKind]
         active = {...active, status: 'expired', remainingMs: CHALLENGE_RESULT_MS, text: spec.expire}
-        return {changed: true, speech: spec.expire}
+        return {changed: true, speech: spec.expire, expiredKind}
       }
       active = undefined
       winners = []

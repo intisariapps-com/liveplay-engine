@@ -57,3 +57,13 @@ test('WB-V6-FIX: challenge-joget menerima output parseEmote (dance/jump) secara 
   assert.equal(r2.wonKind, 'challenge-joget')
   assert.equal(ch.snapshot()?.status, 'won')
 })
+
+test('WB-CLEAN-TTS: challenge-clean mengembalikan expiredKind saat timeout agar koki turun membersihkan meja', () => {
+  const ch = createMicroChallenges(65_000)
+  const ctx = {roomBand: 'normal' as const, dirtyBowls: 2, freeSeats: 2, realCount: 1, weatherAgeMs: 0, quietDurationMs: 0}
+  ch.tick(20_000, ctx, false)
+  assert.equal(ch.snapshot()?.kind, 'challenge-clean')
+  const exp = ch.tick(30_000, ctx, false)
+  assert.equal(exp.expiredKind, 'challenge-clean')
+  assert.match(exp.speech ?? '', /turun tangan/i)
+})

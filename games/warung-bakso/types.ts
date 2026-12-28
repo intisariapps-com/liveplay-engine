@@ -1,0 +1,53 @@
+import type {ChefSnapshot} from './activity.ts'
+import type {Mix, Scene} from './ambience.ts'
+import type {ChallengeSnapshot} from './challenges.ts'
+import type {DialogueCategory} from './dialogue-seed.ts'
+import type {DirectorMetrics} from './director.ts'
+import type {GiftKind} from './gifts.ts'
+import type {HypeSnapshot} from './hype-tank.ts'
+import type {EmoteKind, OrderVariant} from './phrases.ts'
+
+export type Phase = 'SPAWN'|'WALK_TO_QUEUE'|'WAITING'|'ORDERING'|'RECEIVING'|'WALK_TO_SEAT'|'EATING'|'LEAVING'
+export type Customer = {
+  id:string, source:string, username:string, seat:number|null, phase:Phase, remaining:number,
+  orderReplyAt?:number, npc?:boolean, eatMs?:number, warned?:boolean, emote?:EmoteKind, emoteMs?:number, variant?:OrderVariant
+}
+export type Score = {id:string, username:string, points:number}
+export type TableState = {bowls:number, spilled:boolean}
+export type Restaurant = {
+  chef:ChefSnapshot
+  activity:{kind:'idle'|'serving',startedAtMs:number,durationMs:null}
+  ambience:Mix & {scene:Scene}
+  giftMenu?: {key?:string;icon?:string;gift:string;action:string;row?:1|2}[]
+  quality:string
+  tables: TableState[]
+  customers: Omit<Customer,'remaining'|'eatMs'|'warned'|'emoteMs'|'orderReplyAt'>[]
+  scores: Score[]
+  effects: {lamp:number,steam:number,rain:number,flower?:number,coffee?:number,party?:number,cheer?:number,turbo?:number}
+  thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number,eventId?:string}
+  giftReceipt?: {eventId:string,username:string,giftName:string,count:number,status:'playing'|'queued'|'compact'|'completed'}
+  giftQueue?: {pending:number,compact:number}
+  giftScene?: {eventId:string,key:string,kind:GiftKind,username?:string}
+  reminder?: {id:string,username:string,text:string}
+  weatherVote?: {scene:Scene,count:number,target:number}
+  likeGoal?: {count:number,target:number}
+  likeParty?: boolean
+  fever?: {pct:number,active:boolean,remainingSec:number}
+  giftMode?: 'v4-hype' | 'v3-legacy'
+  hype?: HypeSnapshot & {crownCoup?: {username:string;prevLeader?:string;eventId:string}}
+  autoCam?: boolean
+  giftPoints?: boolean
+  tts?: boolean
+  queueS08?: boolean
+  helper?: {id:string,username:string}
+  servedTotal?: number
+  liveSession?: {durationSec:number,elapsedSec:number,remainingSec:number,phase:'open'|'closing'|'closed',ordersClosed?:boolean,farewell?:boolean}
+  closingSpeech?: {stage:'last-call'|'farewell',text:string}
+  coinStats?: {totalCoins:number,verifiedCoins:number,giftCount:number,giftEvents:number,topGift?:{name:string,coins:number}}
+  dialogue?: {id:number;text:string;reply?:string;category:DialogueCategory;eventId?:string;ctaIntent?:'gift'|'follow'|'free';ctaContext?:'hype'|'interaction'|'periodic'}
+  drama?: {id:number;kind:string;title:string;text:string;remainingMs:number;responded:boolean}
+  challenge?: ChallengeSnapshot
+  egoTitles?: {id:string;title:string}[]
+  director?: DirectorMetrics
+  dramaStats?: {ended:number;responded:number}
+}

@@ -13,52 +13,9 @@ import {createDialogueEngine, type DialogueResult} from './dialogue-engine.ts'
 import type {DialogueCategory} from './dialogue-seed.ts'
 import type {DialogueStore} from './dialogue-store.ts'
 import type {ViewerStore} from './viewer-store.ts'
+import type {Customer, Phase, Restaurant, Score, TableState} from './types.ts'
 
-type Phase = 'SPAWN'|'WALK_TO_QUEUE'|'WAITING'|'ORDERING'|'RECEIVING'|'WALK_TO_SEAT'|'EATING'|'LEAVING'
-type Customer = {
-  id:string, source:string, username:string, seat:number|null, phase:Phase, remaining:number,
-  orderReplyAt?:number, npc?:boolean, eatMs?:number, warned?:boolean, emote?:EmoteKind, emoteMs?:number, variant?:OrderVariant
-}
-type Score = {id:string, username:string, points:number}
 const EGO_TITLES = ['Tamu Baru','Warga Warung','Jempol Sakti','Juragan Kuah','Bos Muda','Sultan Warung'] as const
-type TableState = {bowls:number, spilled:boolean}
-type Restaurant = {
-  chef:ChefSnapshot
-  activity:{kind:'idle'|'serving',startedAtMs:number,durationMs:null}
-  ambience:Mix & {scene:Scene}
-  giftMenu?: {key?:string;icon?:string;gift:string;action:string;row?:1|2}[]
-  quality:string
-  tables: TableState[]
-  customers: Omit<Customer,'remaining'|'eatMs'|'warned'|'emoteMs'|'orderReplyAt'>[]
-  scores: Score[]
-  effects: {lamp:number,steam:number,rain:number,flower?:number,coffee?:number,party?:number,cheer?:number,turbo?:number}
-  thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number,eventId?:string}
-  giftReceipt?: {eventId:string,username:string,giftName:string,count:number,status:'playing'|'queued'|'compact'|'completed'}
-  giftQueue?: {pending:number,compact:number}
-  giftScene?: {eventId:string,key:string,kind:GiftKind,username?:string}
-  reminder?: {id:string,username:string,text:string}
-  weatherVote?: {scene:Scene,count:number,target:number}
-  likeGoal?: {count:number,target:number}
-  likeParty?: boolean
-  fever?: {pct:number,active:boolean,remainingSec:number}
-  giftMode?: 'v4-hype' | 'v3-legacy'
-  hype?: HypeSnapshot & {crownCoup?: {username:string;prevLeader?:string;eventId:string}}
-  autoCam?: boolean
-  giftPoints?: boolean
-  tts?: boolean
-  queueS08?: boolean
-  helper?: {id:string,username:string}
-  servedTotal?: number
-  liveSession?: {durationSec:number,elapsedSec:number,remainingSec:number,phase:'open'|'closing'|'closed',ordersClosed?:boolean,farewell?:boolean}
-  closingSpeech?: {stage:'last-call'|'farewell',text:string}
-  coinStats?: {totalCoins:number,verifiedCoins:number,giftCount:number,giftEvents:number,topGift?:{name:string,coins:number}}
-  dialogue?: {id:number;text:string;reply?:string;category:DialogueCategory;eventId?:string;ctaIntent?:'gift'|'follow'|'free';ctaContext?:'hype'|'interaction'|'periodic'}
-  drama?: {id:number;kind:string;title:string;text:string;remainingMs:number;responded:boolean}
-  challenge?: ChallengeSnapshot
-  egoTitles?: {id:string;title:string}[]
-  director?: DirectorMetrics
-  dramaStats?: {ended:number;responded:number}
-}
 
 export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void, mix:Mix=defaultMix, sourceMode:'simulator'|'tikfinity'='simulator', dialogueStore?:DialogueStore, viewerStore?:ViewerStore):GamePlugin<Restaurant> & {
   hostAction(action:'cook'|'clean'|'close-soon'|'clear-gifts'):boolean
@@ -70,9 +27,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const director=createInteractionDirector(true)
   const dramas=createRandomEvents(Math.max(60,activePreset.dramaIntervalSec??70)*1000)
   const challenges=createMicroChallenges()
-  let lastWeatherChangeAt=0,quietSinceAt=0
-  const speakChallenge=(text?:string,wonKind?:string)=>{
-    if(!text || dialogueNotice?.category==='SOFT_CTA') return
+  let lastWeatherChangeAt=0,quietSinceAt=0,pendingCleanChallenge=false,spilledSpeechAt=-Infinity
+  const speakChallenge=(text?:string,wonKind?:string,force=false)=>{
+    if(!text || (!force && dialogueNotice?.category==='SOFT_CTA')) return
     dialogueNotice={id:++dialogueSeq,text,category:'RANDOM_EVENT'}
     dialogueMs=5000
     lastSpeechAt=clock
@@ -83,7 +40,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const onChallenge=(ev:ChallengeEvent)=>{
     if(!activePreset.v5Dialogue) return
     const r=challenges.react(ev)
-    if(r.changed) speakChallenge(r.speech,r.wonKind)
+    if(r.changed) speakChallenge(r.speech,r.wonKind,Boolean(r.wonKind))
   }
   const dialogueEngine=dialogueStore?createDialogueEngine(dialogueStore,{blocked}):undefined
   const ego=new Map<string,{likes:number;orders:number;coins:number;follow:boolean;tier:number}>()
@@ -320,8 +277,15 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     const maxBowls=activePreset.maxBowls??0
     if(maxBowls>0 && c.seat!==null){
       const t=tables[c.seat]
+      const wasSpilled=t.spilled
       t.bowls+=1
-      if(t.bowls>=maxBowls){t.spilled=true}
+      if(t.bowls>=maxBowls){
+        t.spilled=true
+        if(!wasSpilled && activePreset.v5Dialogue && !giftActive && !reminder && clock-spilledSpeechAt>=15000){
+          spilledSpeechAt=clock
+          speakChallenge('Meja penuh mangkuk kotor! Siapa cepat ketik bersih bantu koki?',undefined,true)
+        }
+      }
     }
     c.seat=null
     if(reminder?.id===c.id){reminder=undefined;reminderMs=0}
@@ -392,7 +356,17 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         const sv=stateVars()
         const blockNewChallenge=!challenges.snapshot() && (dialogueNotice?.category==='SOFT_CTA' || Boolean(dramas.snapshot()))
         const ch=challenges.tick(ms,{roomBand:band,dirtyBowls:sv.dirtyBowls,freeSeats:sv.freeSeats,realCount:customers.filter(c=>!c.npc).length,weatherAgeMs:clock-lastWeatherChangeAt,quietDurationMs:quietSinceAt?clock-quietSinceAt:0},Boolean(giftActive || blockNewChallenge))
-        if(ch.changed){speakChallenge(ch.speech);noticeChanged=true}
+        if(ch.changed){
+          speakChallenge(ch.speech,undefined,Boolean(ch.expiredKind))
+          if(ch.expiredKind==='challenge-clean'){
+            const dirty=dirtyTable()
+            if(dirty>=0){
+              if(chef.start('clean',dirty)) autoCleanMs=0
+              else pendingCleanChallenge=true
+            }
+          }
+          noticeChanged=true
+        }
       }
       if(!isClosingOrClosed && director.metrics(clock).roomBand==='quiet' && clock-lastIdleDialogueAt>=nextIdleDelayMs && !dialogueNotice && !giftActive && !reminder && !dramas.snapshot() && !challenges.snapshot()){
         lastIdleDialogueAt=clock
@@ -593,8 +567,19 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       const guest=npc.tick(ms,busyWithReal,npcCount,maxNpc)
       if(guest){customers.push(guest);changed=true}
     }
+    if(pendingCleanChallenge && chef.snapshot().phase==='idle'){
+      const dirty=dirtyTable()
+      if(dirty>=0 && chef.start('clean',dirty)){
+        pendingCleanChallenge=false
+        autoCleanMs=0
+        changed=true
+      } else if(dirty<0){
+        pendingCleanChallenge=false
+      }
+    }
+    const holdAutoClean=challenges.snapshot()?.kind==='challenge-clean' && challenges.snapshot()?.status==='active'
     const autoSec=activePreset.autoCleanSec??0
-    if(autoSec>0 && chef.snapshot().phase==='idle'){
+    if(autoSec>0 && !holdAutoClean && chef.snapshot().phase==='idle'){
       const dirty=dirtyTable()
       if(dirty>=0){
         autoCleanMs+=ms
@@ -707,9 +692,17 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             const dirty=dirtyTable()
             if(dirty<0) return 'ignored'
             const started=chef.start('clean',dirty)
-            if(started) onChallenge({kind:'CLEAN',username:e.user.username})
-            if(started) autoCleanMs=0
-            return started?'accepted':'ignored'
+            if(started){
+              onChallenge({kind:'CLEAN',username:e.user.username})
+              autoCleanMs=0
+              return 'accepted'
+            }
+            if(challenges.snapshot()?.kind==='challenge-clean' && challenges.snapshot()?.status==='active'){
+              pendingCleanChallenge=true
+              onChallenge({kind:'CLEAN',username:e.user.username})
+              return 'accepted'
+            }
+            return 'ignored'
           }
           const emote=parseEmote(e.data.message)
           if(emote && !(activePreset.v5Dialogue && emote==='spicy' && mentionsBakso(e.data.message))){
