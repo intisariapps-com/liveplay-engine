@@ -419,6 +419,50 @@ test('S15.3 resolveChefSpeech & createHud menahan visual balon sajian 3 detik da
   }
 })
 
+test('S15 HUD Warung Bakso hanya menampilkan banner penutupan saat sesi closing', () => {
+  class FakeEl {
+    className = ''
+    textContent = ''
+    children: FakeEl[] = []
+    parent: FakeEl | null = null
+    classList = {toggle() {}}
+    append(...nodes: FakeEl[]) {
+      for (const node of nodes) {
+        node.remove()
+        node.parent = this
+        this.children.push(node)
+      }
+    }
+    replaceChildren(...nodes: FakeEl[]) {
+      for (const child of this.children) child.parent = null
+      this.children = []
+      this.append(...nodes)
+    }
+    remove() {
+      if (!this.parent) return
+      this.parent.children = this.parent.children.filter(child => child !== this)
+      this.parent = null
+    }
+    querySelector() { return null }
+  }
+  const previousDocument = (globalThis as {document?: unknown}).document
+  ;(globalThis as {document?: unknown}).document = {createElement: () => new FakeEl()}
+  try {
+    const stage = new FakeEl()
+    const hud = createHud(stage as unknown as HTMLElement)
+    hud.update(snap('running', [], {
+      liveSession: {durationSec: 60, elapsedSec: 35, remainingSec: 25, phase: 'closing'},
+      dialogue: {id: 1, category: 'PRAISE', text: 'Terima kasih sudah hadir!'}
+    }), true, false, 35)
+    assert.equal(stage.children.some(el => /^(spotlight|cook-pill|chef-bubble)/.test(el.className)), false,
+      'closing-overlay sendiri adalah satu-satunya banner teks pada slot penutupan')
+    hud.dispose()
+  } finally {
+    if (previousDocument === undefined) delete (globalThis as {document?: unknown}).document
+    else (globalThis as {document?: unknown}).document = previousDocument
+  }
+})
+
 test('UI/UX 9:16: daftar gift, fever, banner dan peringkat mengikuti batas toko', async () => {
   const {readFileSync} = await import('node:fs')
   const {position} = await import('../apps/renderer/layout.ts')

@@ -356,11 +356,12 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
       lastMenu = nextMenu
     }
     const live=online && snapshot.status==='running'
+    const closing=snapshot.state?.liveSession?.phase==='closing'
     const priority=Boolean(snapshot.state?.reminder || snapshot.state?.dialogue?.category==='SOFT_CTA')
-    const spoken=live && !priority?caption:null
+    const spoken=live && !closing && !priority?caption:null
     const spot:SpotlightCard|null = spoken
       ? {tone:'tip',icon:'',title:'',sub:(spoken.role==='chef'?'Koki: ':'Pelanggan: ')+spoken.text}
-      : live?resolveSpotlight(snapshot, inspecting, timeSec):null
+      : live && !closing?resolveSpotlight(snapshot, inspecting, timeSec):null
     shownDialogueId=spot?.dialogueId
     const giftCompact = live && !spoken && Boolean(snapshot.state?.giftScene) && snapshot.state?.thanks?.kind === 'GIFT'
     const sKey = spot ? `${spot.tone}|${spot.icon}|${spot.title}|${spot.sub}|${giftCompact ? 'c' : 'f'}` : ''
@@ -390,7 +391,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
       spotlightEl.replaceChildren(icon, textWrap)
     }
 
-    const pill = !spot && !resolveChefSpeech(snapshot,online,timeSec) && !heldServe ? resolveCookPill(snapshot, online) : null
+    const pill = !closing && !spot && !resolveChefSpeech(snapshot,online,timeSec) && !heldServe ? resolveCookPill(snapshot, online) : null
     const pKey = pill ? `${pill.stage}|${pill.badge}|${pill.detail}` : ''
     if (!pill) {
       if (cookPillEl) {
@@ -440,7 +441,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
     }
 
     const serverNeural = snapshot.state?.ttsEngine === 'neural-edge' || snapshot.state?.ttsEngine === 'azure-tts'
-    const bubble = spot || (snapshot.state?.tts && serverNeural) ? null : rawSpeech?.kind === 'serve'
+    const bubble = closing || spot || (snapshot.state?.tts && serverNeural) ? null : rawSpeech?.kind === 'serve'
       ? rawSpeech.text
       : heldServe
         ? heldServe.text
