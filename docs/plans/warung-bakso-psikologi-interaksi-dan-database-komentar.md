@@ -373,7 +373,7 @@ Agar peningkatan interaksi ini **aman untuk akun LIVE jangka panjang** dan **ber
    - `games/warung-bakso/director.ts` (~250 baris: rumus `S.A.N.J.U.N.G.`, *room pacing*, rasio 3:1, anti-overload $O_{\text{jenuh}}$).
    - `games/warung-bakso/random-events.ts` (~240 baris: 6 Drama Warung Acak + Gelar Ego sesi).
 3. **Kepatuhan Tata Teks `S20`:** Semua teks yang tampil di overlay global tetap tunduk pada batas lebar kanopi toko `+ 16px` (`apps/renderer/shop-text-bounds.ts`), maksimal 2 baris singkat (`<= 78` karakter), dan teks TTS aktif **100% cocok** dengan subtitle yang tampil.
-4. **Privasi & Anonimitas:** Tidak ada username penonton nyata yang disimpan permanen ke database komentar, `logs/chat-eval-*.jsonl`, atau Git. Data sesi gelar ego hanya hidup di RAM selama sesi berjalan dan bersih total saat `Reset`.
+4. **Privasi & Anonimitas (ketentuan V5 awal):** Log komentar umum tetap anonim dan data penonton tidak masuk Git. **Revisi P16 oleh pemilik, 28 Desember 2026:** username dan ID penonton kini disimpan secara lokal pada tabel profil/riwayat terpisah ketika evaluasi aktif untuk sapaan lintas sesi. Retensi 90 hari, backup lokal privat, dan penghapusan profil dijelaskan dalam S24. Gelar ego sesi tetap hidup di RAM dan bersih saat Reset.
 
 ---
 

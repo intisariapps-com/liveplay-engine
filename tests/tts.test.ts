@@ -250,6 +250,14 @@ test('S15.3/S15.7 normalizeSpeechText melunakkan kata kapital penuh, CHEF_CALLS 
     normalizeSpeechText('Meja penuh! Ketik BERSIH atau KELUAR ya Budi!'),
     'Meja penuh! Ketik bersih atau keluar ya Budi!'
   )
+  assert.equal(
+    normalizeSpeechText('Terima kasih Kak budi_sultan untuk 1x Mawar Lv.3!'),
+    'Terima kasih Kak budi sultan untuk Mawar!'
+  )
+  assert.equal(
+    normalizeSpeechText('Kak LV_MT_EC kirim 5x Mawar Lv.2!'),
+    'Kak lv mt ec kirim 5 Mawar!'
+  )
   assert.equal(CHEF_CALLS.length, 6)
   assert.equal(new Set(CHEF_CALLS).size, 6)
   assert.match(formatInspect(0), /bersih/i)
@@ -468,5 +476,40 @@ test('S06 playClip menghormati ownerDisplayId pada layar mandiri untuk mencegah 
   )
   assert.equal(played.length, 1)
   assert.equal(played[0], '/tts/mine.mp3')
+  tts.dispose()
+})
+
+test('TTS browser melaporkan mulai dan selesai dengan ID ucapan yang sama',()=>{
+  const utterances:SpeechUtteranceLike[]=[]
+  const synth:SpeechSynthLike={getVoices:()=>[],speak:u=>utterances.push(u),cancel(){}}
+  const stages:string[]=[]
+  const tts=createTts(false,synth,undefined,undefined,undefined,event=>stages.push(event.utteranceId+':'+event.stage))
+  const update=(id:number)=>tts.update(true,true,undefined,undefined,false,false,{id,text:'Bakso siap'},'session')
+  update(1)
+  const first=utterances[0]
+  first.onstart?.()
+  first.onstart?.()
+  first.onend?.()
+  update(2)
+  utterances[1].onstart?.()
+  tts.update(false,false)
+  utterances[1].onend?.()
+  assert.deepEqual(stages,['session-1:playback_started','session-1:playback_finished','session-2:playback_started'])
+  tts.dispose()
+})
+
+test('S08 memotong dialog rutin dan membacakan teguran sekali ketika pacing V5 aktif',()=>{
+  const spoken:SpeechUtteranceLike[]=[]
+  let cancellations=0
+  const synth:SpeechSynthLike={getVoices:()=>[],speak:u=>spoken.push(u),cancel:()=>{cancellations++}}
+  const tts=createTts(false,synth)
+  tts.setPaced(true)
+  const dialogue={id:1,text:'Terima kasih untuk semua like!'}
+  tts.update(true,true,undefined,undefined,false,false,dialogue)
+  const reminder={id:'u1',username:'Rani',text:'Rani, yuk selesaikan baksonya.'}
+  tts.update(true,true,undefined,reminder,false,false,dialogue)
+  tts.update(true,true,undefined,reminder,false,false,dialogue)
+  assert.equal(cancellations,1)
+  assert.deepEqual(spoken.map(u=>u.text),[dialogue.text,reminder.text])
   tts.dispose()
 })

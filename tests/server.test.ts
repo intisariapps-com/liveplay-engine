@@ -2,6 +2,7 @@ import test, {type TestContext} from 'node:test'
 import assert from 'node:assert/strict'
 import {buildServer} from '../apps/server/index.ts'
 import type {SessionSnapshot} from '../packages/game-sdk/index.ts'
+import {invalidTikfinityRawFixtures, tikfinityRawFixtures} from './fixtures/tikfinity-raw.ts'
 
 async function setup(t: TestContext, requestsPerSecond = 100) {
   const app = buildServer({clock:false,token:'test', requestsPerSecond})
@@ -87,6 +88,32 @@ test('S04 two viewers, simulation, reconnect, reset and stale input', {timeout:8
   assert.equal(await post('simulate',payload,409),'stale')
   a.close()
   c.close()
+})
+
+test('raw TikFinity-shaped fixture simulation maps through production adapter and stays simulator-only', {timeout:5000}, async t=>{
+  const {viewer,post}=await setup(t)
+  const screen=viewer()
+  t.after(screen.close)
+  const initial=await screen.next()
+  await post('session/start')
+  await screen.next()
+  const frame={event:'follow',data:{msgId:'raw-follow-1',userId:'viewer-synthetic-1',uniqueId:'PemirsaUji'}}
+  assert.equal(await post('simulate/tikfinity-frame',{sessionId:initial.sessionId,frame}),'accepted')
+  const accepted=await screen.next()
+  assert.equal((accepted.state as {effects:{lamp:number}}).effects.lamp,10000)
+  assert.equal(await post('simulate/tikfinity-frame',{sessionId:initial.sessionId,frame}),'duplicate')
+  for(const {name,frame:rawFrame} of tikfinityRawFixtures){
+    const result=await post('simulate/tikfinity-frame',{sessionId:initial.sessionId,frame:rawFrame})
+    assert.ok(['accepted','ignored','active','duplicate'].includes(result),`${name}: mapped frame reaches shared game dispatch (${result})`)
+  }
+  for(const {frame:rawFrame} of invalidTikfinityRawFixtures){
+    await post('simulate/tikfinity-frame',{sessionId:initial.sessionId,frame:rawFrame},400)
+  }
+  const liveApp=buildServer({clock:false,token:'live-test',initialMode:'tikfinity'})
+  const liveUrl=await liveApp.listen({host:'127.0.0.1',port:0})
+  t.after(()=>liveApp.close())
+  const liveResponse=await fetch(liveUrl+'/api/simulate/tikfinity-frame',{method:'POST',body:JSON.stringify({sessionId:initial.sessionId,frame}),headers:{authorization:'Bearer live-test',origin:liveUrl,'content-type':'application/json'}})
+  assert.equal(liveResponse.status,409)
 })
 
 test('S04 Host, Origin, token, payload and rate checks',async t=>{

@@ -229,6 +229,14 @@ export function parseWeatherVote(message: string): WeatherVote | null {
 const orderWord = /(?:bak+s+o+|bas+o+|\bbakdo\b)/i
 const shortVariantOrder = /^\s*(?:mau\s+|beli\s+|pesan\s+|bang\s+|pak\s+|mang\s+)*(?:jumbo+|mercon|pedas+|pedes+)(?:\s+(?:\d+|bang|pak|mang|porsi|bungkus|dong|ya))*\s*$/i
 
+export function mentionsBakso(message: string): boolean {
+  return orderWord.test(normalizeChatText(message))
+}
+
+export function hasOrderQuantity(message: string): boolean {
+  return /\b(?:bak+s+o+|bas+o+|bakdo)(?:\s+(?:jumbo|mercon|pedas|pedes|urat))?\s+\d+\b/i.test(normalizeChatText(message))
+}
+
 /** S19: menerima variasi bakso/baso/bakdo (termasuk angka berapa pun) & varian singkat sebagai 1 pesanan adil. */
 export function isBaksoOrder(message: string): boolean {
   const text = normalizeChatText(message)

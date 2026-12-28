@@ -1,6 +1,6 @@
 {
   "name": "liveplay",
-  "version": "0.9.0-beta.7.11",
+  "version": "0.9.0-beta.7.17",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,11 +15,14 @@
     "clean:dist": "node scripts/clean-dist.mjs",
     "build:release": "node packaging/release-folder.mjs",
     "live-studio:status": "node scripts/live-studio-ctl.mjs status",
+    "live-studio:start": "node scripts/live-studio-ctl.mjs start",
+    "live-studio:end": "node scripts/live-studio-ctl.mjs end",
     "live-studio:stop": "node scripts/live-studio-ctl.mjs stop",
     "start": "node apps/server/cli.ts",
     "start:tunnel": "node apps/server/cli.ts --tunnel",
     "start:live": "node apps/server/cli.ts --tunnel startGame open copy",
     "record:eval": "node scripts/record-eval.mjs",
+    "viewer:data": "node scripts/viewer-data.mjs",
     "audit:interactions": "node scripts/audit-interactions.mjs",
     "e2e": "node scripts/browser.mjs"
   },

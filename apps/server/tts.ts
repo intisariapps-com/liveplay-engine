@@ -22,7 +22,9 @@ export type ServerTtsState = {
   tts?: boolean
   ttsEngine?: 'browser' | ServerTtsEngine
   servedTotal?: number
+  director?:unknown
   dialogue?: {id:number;text:string;reply?:string;eventId?:string}
+  closingSpeech?: {stage:'last-call'|'farewell';text:string}
 }
 
 export type TtsRole = 'chef' | 'customer'
@@ -42,6 +44,8 @@ export type TtsClip = {
   url: string
   role: TtsRole
   text?: string
+  utteranceId?: string
+  reminderKey?: string
   ownerDisplayId?: string
 }
 
@@ -62,9 +66,17 @@ const SERVE_COOLDOWN_MS = 6000
 const IDLE_COOLDOWN_MS = 42000
 const PRAISE_COOLDOWN_MS = 20000
 
-/** Melunakkan kata huruf besar penuh (BAKSO -> bakso) agar tidak dieja per huruf oleh mesin suara. */
+/** Membersihkan token mentah (1x, Lv.3, underscore, kapital penuh) agar tidak dieja janggal oleh mesin suara. */
 export function normalizeSpeechText(text: string): string {
-  return text.replace(/\b[A-Z]{2,}\b/g, word => word.toLowerCase())
+  return text
+    .replace(/_/g, ' ')
+    .replace(/\blv\.?\s*\d+\b/gi, '')
+    .replace(/\b1x\b/gi, '')
+    .replace(/\b(\d+)x\b/gi, '$1')
+    .replace(/\b[A-Z]{2,}\b/g, word => word.toLowerCase())
+    .replace(/\s+([,.!?])/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
 }
 
 function isNpcEntry(c: {npc?: boolean; source?: string}): boolean {
@@ -82,6 +94,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
   let sessionId = ''
   let lastThanksKey = ''
   let lastReminderKey = ''
+  let lastClosingKey = ''
   let lastServeKey = ''
   let lastServedTotal = 0
   let wasSpilled = false
@@ -107,14 +120,14 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     }
   }
 
-  function storeClip(audio: Buffer, role: TtsRole, text: string): TtsClip {
+  function storeClip(audio: Buffer, role: TtsRole, text: string, utteranceId?:string, reminderKey?:string): TtsClip {
     const id = randomUUID()
     clipStore.set(id, audio)
     if (clipStore.size > MAX_CLIPS) {
       const oldest = clipStore.keys().next().value
       if (oldest !== undefined) clipStore.delete(oldest)
     }
-    return {id, url: `/tts/${id}.mp3`, role, text}
+    return {id, url: `/tts/${id}.mp3`, role, text, ...(utteranceId?{utteranceId}:{}),...(reminderKey?{reminderKey}:{})}
   }
 
   function resetTracking(nowMs = -Infinity) {
@@ -122,6 +135,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     lastDialogueId = -1
     lastThanksKey = ''
     lastReminderKey = ''
+    lastClosingKey = ''
     lastServeKey = ''
     lastServedTotal = 0
     wasSpilled = false
@@ -131,7 +145,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     lastPraiseAt = -Infinity
   }
 
-  async function emit(rawText: string, role: TtsRole, cacheable = false) {
+  async function emit(rawText: string, role: TtsRole, cacheable = false, utteranceId?:string, reminderKey?:string) {
     if (disposed) return
     const requestedEpoch = epoch
     const text = normalizeSpeechText(rawText).trim()
@@ -141,7 +155,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     const cached = textCache.get(cacheKey)
     if (cached) {
       setCache(cacheKey, cached)
-      if(requestedEpoch===epoch) options.onClip(storeClip(cached, role, text))
+      if(requestedEpoch===epoch) options.onClip(storeClip(cached, role, text, utteranceId, reminderKey))
       return
     }
     if (inFlightKeys.has(cacheKey)) return
@@ -158,7 +172,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
       })
       if (!disposed && requestedEpoch===epoch && Buffer.isBuffer(audio) && audio.length > 0) {
         setCache(cacheKey, audio)
-        options.onClip(storeClip(audio, role, text))
+        options.onClip(storeClip(audio, role, text, utteranceId, reminderKey))
       }
     } catch {
       // Fail-soft: kegagalan/timeout provider TTS tidak boleh mengganggu permainan
@@ -186,6 +200,33 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
 
     const jobs: Promise<void>[] = []
 
+    // Closing announcements (last-call & farewell) take priority over routine chatter.
+    const cs = state.closingSpeech
+    if (cs) {
+      const cKey = cs.stage + '|' + cs.text
+      if (cKey !== lastClosingKey) {
+        lastClosingKey = cKey
+        if (cs.stage === 'farewell') epoch++
+        await emit(cs.text, 'chef')
+        return
+      }
+    } else {
+      lastClosingKey = ''
+    }
+
+    // S08 is time sensitive. Cancel queued synthesis and speak the displayed wording.
+    const r=state.reminder
+    if(r){
+      const key=r.id+'|'+r.text
+      if(key!==lastReminderKey){
+        lastReminderKey=key
+        epoch++
+        await emit(state.director?r.text:formatReminder(r.username,variant++),'chef',false,undefined,key)
+      }
+      return
+    }
+    lastReminderKey=''
+
     // P1: Thanks (Gift / Follow / Like / Share)
     const t: ThanksBanner | undefined = state.thanks
     const thanksKey = t ? `${t.eventId ?? ''}|${t.kind}|${t.username}|${t.giftName ?? ''}|${t.count ?? 0}` : ''
@@ -194,31 +235,23 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     if(t?.kind==='GIFT' && thanksKey!==lastThanksKey) epoch++
     if (t && thanksKey !== lastThanksKey) {
       lastThanksKey = thanksKey
-      if(!dialogueReplacesThanks) jobs.push(emit(formatThanks(t, variant++), 'chef'))
+      if(!dialogueReplacesThanks && (!state.director || t.kind==='GIFT')) jobs.push(emit(formatThanks(t, variant++), 'chef'))
     } else if (!t) {
       lastThanksKey = ''
     }
 
-    // P1: Teguran makan 8 detik (S08)
-    const r = state.reminder
-    const reminderKey = r ? `${r.id}|${r.text}` : ''
-    if (r && reminderKey !== lastReminderKey) {
-      lastReminderKey = reminderKey
-      jobs.push(emit(formatReminder(r.username, variant++), 'chef'))
-    } else if (!r) {
-      lastReminderKey = ''
-    }
-
-    if(dialogue && dialogue.id!==lastDialogueId && jobs.length===0 && (!state.thanks || dialogueReplacesThanks)){
+    if(dialogue && dialogue.id!==lastDialogueId && jobs.length===0 && (!state.thanks || dialogueReplacesThanks || (state.director && state.thanks.kind!=='GIFT'))){
       lastDialogueId=dialogue.id
       const duetEpoch=epoch
       jobs.push((async()=>{
-        await emit(dialogue.text,'chef')
+        await emit(dialogue.text,'chef',false,snapshot.sessionId+'-'+dialogue.id)
         if(!dialogue.reply || duetEpoch!==epoch) return
         await new Promise<void>(resolve=>setTimeout(resolve,500))
         if(duetEpoch===epoch) await emit(dialogue.reply!,'customer')
       })())
     }
+
+    if(state.director){await Promise.all(jobs);return}
 
     // P1: Meja tumpah mangkuk
     const spilled = Boolean(state.tables?.some(tbl => tbl.spilled))

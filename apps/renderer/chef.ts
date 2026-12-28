@@ -11,6 +11,19 @@ const ease=(x:number)=>T.MathUtils.smoothstep(x,0,1)
 
 export type ChefCleanSample = {x: number; y: number; z: number; yaw: number; wipe: number; walking: boolean}
 
+export function sampleChefFarewell(time: number) {
+  return {
+    x: 0,
+    y: 0,
+    z: 0.45,
+    yaw: 0.14 * Math.sin(time * 2.5),
+    rise: 0.06 * Math.abs(Math.sin(time * 4)),
+    targetX: 0.55 + 0.25 * Math.sin(time * 8),
+    targetY: 1.95 + 0.12 * Math.cos(time * 8),
+    targetZ: 0.72
+  }
+}
+
 function lerpNum(a: number, b: number, t: number) {
   return a + (b - a) * Math.max(0, Math.min(1, t))
 }
@@ -83,7 +96,8 @@ export function chefStation(){
     service: CounterServicePhase = null,
     giftKind: ChefGiftKind = null,
     giftKey: string | null = null,
-    turbo = false
+    turbo = false,
+    closingFarewell = false
   ){
     const phase=action?.phase??'idle'
     const tAnim = turbo ? time * 2 : time
@@ -162,6 +176,16 @@ export function chefStation(){
       target.set(.08,2.23+.13*Math.sin(5*Math.PI*p),-2.28)
       glints.position.set(-.12,2.23+.5*p,-1.75)
       glints.scale.setScalar(wave)
+    }else if(phase==='idle' && closingFarewell){
+      const f=sampleChefFarewell(time)
+      x=f.x
+      y=f.y
+      z=f.z
+      rise+=f.rise
+      lean=0.05
+      yaw=f.yaw
+      reach=0.95
+      target.set(f.targetX,f.targetY,f.targetZ)
     }else if(phase==='idle' && service==='ORDERING'){
       x=-0.22
       lean=0.11+0.04*Math.sin(time*6)

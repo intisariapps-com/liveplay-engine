@@ -1,6 +1,7 @@
 import {displayRegistry} from './displays.ts'
 import {createChatEvaluator} from './chat-eval.ts'
 import {createLiveStudioController, type LiveStudioController, type LiveStudioStopResult} from './live-studio.ts'
+import {createLiveCycle, type LiveCycleState} from './live-cycle.ts'
 import {MAX_RECORDING_BYTES, isWebmBuffer, saveEvaluationRecording} from './recording.ts'
 import {createServerTts, type ServerTtsEngine, type TtsClip, type TtsProvider} from './tts.ts'
 import {createEdgeTtsProvider} from './tts-edge.ts'
@@ -14,10 +15,11 @@ import {isDisplayReport} from '../../packages/game-sdk/index.ts'
 import {validMix,defaultMix,scenes,type Mix,type Scene} from '../../games/warung-bakso/ambience.ts'
 import {monitor} from './monitor.ts'
 import {DEFAULT_TIKFINITY_PORT, isValidTikFinityPort} from './cli-args.ts'
-import {createTikFinity,type TikStatus} from '../../packages/connectors/tikfinity/index.ts'
+import {createTikFinity,mapTikFinity,type TikStatus} from '../../packages/connectors/tikfinity/index.ts'
 import {DEFAULT_GAME_ID, defaultRegistry, type GameRegistry} from '../../games/registry.ts'
 import {createDialogueStore, type CustomDialogue} from '../../games/warung-bakso/dialogue-store.ts'
 import {DatabaseSync} from 'node:sqlite'
+import {createViewerStore} from '../../games/warung-bakso/viewer-store.ts'
 import Fastify from 'fastify'
 import websocket from '@fastify/websocket'
 import staticFiles from '@fastify/static'
@@ -99,10 +101,11 @@ export function buildServer({
   if (!initialEntry) throw new Error('Unknown gameId: ' + gameId)
   const bundleNameFor = (id: string) => id === DEFAULT_GAME_ID ? 'game' : `game-${id}`
   const app = Fastify({bodyLimit:8192})
-  // Store only operator configuration. Viewer identifiers stay in memory.
+  // Local database also stores viewer history when evaluation is enabled.
   const db=new DatabaseSync(database)
   db.exec('CREATE TABLE IF NOT EXISTS presets(game TEXT PRIMARY KEY, config TEXT NOT NULL)')
   const dialogueStore=createDialogueStore(db)
+  const viewerStore=createViewerStore(db)
   const runtimeDir = secretsDir ?? (database === ':memory:' ? fileURLToPath(new URL('../../', import.meta.url)) : dirname(database))
   const resolvedCacheDir = cacheDir ?? join(runtimeDir, 'cache', 'tts')
   const secretStore = createAzureSecretStore(runtimeDir)
@@ -149,6 +152,9 @@ export function buildServer({
   let currentTikPort = loadStoredTikPort(initialEntry.gameId)
   let chatEval = createChatEvaluator({gameId:entry.gameId,logsDir,enabled:evalChatEnabled})
   let lastV5Session='',lastV5Dialogue=0,lastV5Drama=0,lastV5Responded=0,lastV5Sample=-1
+  type SpeechEvidence = {id:number;text:string;category:string;intent?:string;context?:string;
+    selectedAt:number;shown?:boolean;playbackDisplay?:string;finished?:boolean}
+  const recentSpeech=new Map<string,SpeechEvidence>()
   let game!: ReturnType<typeof createSession>
   let bridge!: ReturnType<typeof createTikFinity>
 
@@ -168,8 +174,9 @@ export function buildServer({
     if (bridge) bridge.setPort(currentTikPort)
     log?.tikfinityPort(currentTikPort)
     chatEval=createChatEvaluator({gameId:entry.gameId,logsDir,enabled:evalChatEnabled})
+    recentSpeech.clear()
     lastV5Session='';lastV5Dialogue=0;lastV5Drama=0;lastV5Responded=0;lastV5Sample=-1
-    game=createSession({gameId:entry.gameId,create:()=>entry.create(preset,value=>{reason=value},mix,mode,dialogueStore)})
+    game=createSession({gameId:entry.gameId,create:()=>entry.create(preset,value=>{reason=value},mix,mode,dialogueStore,viewerStore)})
   }
   loadActiveGame(initialEntry)
   app.decorate('chatEval',{
@@ -183,15 +190,21 @@ export function buildServer({
   function dispatch(event:unknown,id:string){
     reason=undefined
     const trackV5=entry.gameId===dialogueStore.gameId && Boolean((preset as {v5Dialogue?:boolean}).v5Dialogue)
-    const before=trackV5 ? game.snapshot().state as {customers?:{id:string}[];director?:unknown}|null : null
+    const before=entry.gameId===dialogueStore.gameId ? game.snapshot().state as {customers?:{id:string}[];director?:unknown}|null : null
     const result=game.dispatch(event,id)
     const outcome=reason??result
     const evType=(event as {type?:unknown})?.type
+    const userId=(event as {user?:{id?:unknown}})?.user?.id
+    const uid=typeof userId==='string'?userId:undefined
+    const after=evType==='COMMENT' && result==='accepted' && uid ? game.snapshot().state as {customers?:{id:string}[]}|null : null
+    const newOrder=Boolean(evType==='COMMENT' && uid && !before?.customers?.some(c=>c.id===uid) && after?.customers?.some(c=>c.id===uid))
+    if(evalChatEnabled && entry.gameId===dialogueStore.gameId && reason!=='blocked' &&
+      (result==='accepted' || (evType==='COMMENT' && (result==='ignored'||result==='active'))) &&
+      event && typeof event==='object'){
+      try {viewerStore.record(entry.gameId,event as Parameters<typeof viewerStore.record>[1],id,outcome,newOrder)}
+      catch {report?.('[Viewer] Penyimpanan riwayat gagal; periksa database lokal.')}
+    }
     if(result==='accepted' && trackV5 && before?.director){
-      const userId=(event as {user?:{id?:unknown}})?.user?.id
-      const uid=typeof userId==='string'?userId:undefined
-      const after=game.snapshot().state as {customers?:{id:string}[]}|null
-      const newOrder=evType==='COMMENT' && uid && !before.customers?.some(c=>c.id===uid) && after?.customers?.some(c=>c.id===uid)
       if(uid) chatEval.recordV5({kind:evType==='GIFT'?'gift':newOrder?'order':'active',userId:uid})
     }
     if(evType==='COMMENT'){
@@ -220,15 +233,31 @@ export function buildServer({
         })
       }
     }
-    if(result==='accepted') broadcast()
+    if(result==='accepted' || result==='active') broadcast()
     return result
   }
   let connection:TikStatus='stopped'
+  let tikfinityDiagnostics={framesReceived:0,eventsMapped:0,lastFrameAt:null as number|null,lastEventAt:null as number|null,
+    viewerCount:null as number|null,lastViewerAt:null as number|null,
+    totalLikeCount:null as number|null,lastLikeAt:null as number|null,
+    lastInvalidFrame:null as {at:number;detail:string}|null}
   bridge=createTikFinity({
     port:currentTikPort,
-    onFrame:log?.frame,
+    onFrame:(chat,error)=>{
+      const at=Date.now()
+      tikfinityDiagnostics={...tikfinityDiagnostics,framesReceived:tikfinityDiagnostics.framesReceived+1,lastFrameAt:at,
+        ...(error?{lastInvalidFrame:{at,detail:error}}:{})}
+      log?.frame(chat,error)
+    },
+    onViewerCount:count=>{
+      tikfinityDiagnostics={...tikfinityDiagnostics,viewerCount:count,lastViewerAt:Date.now()}
+    },
+    onTotalLikeCount:count=>{
+      tikfinityDiagnostics={...tikfinityDiagnostics,totalLikeCount:count,lastLikeAt:Date.now()}
+    },
     onStatus:status=>{connection=status;log?.connection(status)},
     onEvent:event=>{
+      tikfinityDiagnostics={...tikfinityDiagnostics,eventsMapped:tikfinityDiagnostics.eventsMapped+1,lastEventAt:Date.now()}
       if(mode==='tikfinity') dispatch(event,game.snapshot().sessionId)
     }
   })
@@ -255,7 +284,7 @@ export function buildServer({
     const {origin, host, authorization} = req.headers
     const port = req.raw.socket.localPort
     const path = req.url.split('?')[0]
-    if((path==='/api/recording' || path==='/api/live-studio/stop' || path==='/api/live-studio/status' || path==='/api/game/switch' || path.startsWith('/api/audio/')) && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
+    if((path==='/api/recording' || path.startsWith('/api/live-studio/') || path.startsWith('/api/live-cycle/') || path==='/api/game/switch' || path.startsWith('/api/audio/')) && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
       return reply.code(403).send({result:'forbidden'})
     }
     const localHost = host === '127.0.0.1:'+port || host === 'localhost:'+port
@@ -386,6 +415,8 @@ export function buildServer({
   let autoKillTimer: ReturnType<typeof setTimeout> | undefined
   let autoKillSessionId = ''
   let lastLiveStudioResult: LiveStudioStopResult | undefined
+  let liveCycle: ReturnType<typeof createLiveCycle> | undefined
+  let cycleInternalControl = false
   function cancelAutoKill() {
     if (autoKillTimer) {
       clearTimeout(autoKillTimer)
@@ -402,6 +433,14 @@ export function buildServer({
   const emitTtsClip = (ttsClip:TtsClip)=>{
     const current=game.snapshot()
     if(current.status!=='running') return
+    const reminder=(current.state as {reminder?:{id:string;text:string}}|null)?.reminder
+    if(ttsClip.reminderKey && (!reminder || ttsClip.reminderKey!==reminder.id+'|'+reminder.text)) return
+    if(ttsClip.utteranceId && !ttsClip.utteranceId.startsWith(current.sessionId+'-')) return
+    if(ttsClip.text && ttsClip.role==='chef'){
+      const evidence=ttsClip.utteranceId?recentSpeech.get(ttsClip.utteranceId):undefined
+      chatEval.recordSpeech({stage:'clip_ready',mode,role:'chef',text:ttsClip.text,utteranceId:ttsClip.utteranceId,
+        category:evidence?.category,intent:evidence?.intent,context:evidence?.context})
+    }
     const activeGames=displays.read(performance.now())
       .filter(d=>d.kind==='game' && (d.status==='healthy' || d.status==='waiting'))
     let ownerDisplayId:string|undefined
@@ -445,9 +484,25 @@ export function buildServer({
   function broadcast() {
     const snapshot = game.snapshot()
     if(snapshot.gameId===dialogueStore.gameId){
-      if(lastV5Session!==snapshot.sessionId){lastV5Session=snapshot.sessionId;lastV5Dialogue=0;lastV5Drama=0;lastV5Responded=0;lastV5Sample=-1}
-      const v5=snapshot.state as {dialogue?:{id:number;text:string};director?:{overload:number};dramaStats?:{ended:number;responded:number};liveSession?:{elapsedSec:number}}|null
-      if(v5?.dialogue && v5.dialogue.id>lastV5Dialogue){lastV5Dialogue=v5.dialogue.id;chatEval.recordV5({kind:'dialogue',text:v5.dialogue.text})}
+      if(lastV5Session!==snapshot.sessionId){recentSpeech.clear();lastV5Session=snapshot.sessionId;lastV5Dialogue=0;lastV5Drama=0;lastV5Responded=0;lastV5Sample=-1}
+      const v5=snapshot.state as {dialogue?:{id:number;text:string;category:string;eventId?:string;ctaIntent?:'gift'|'follow'|'free';ctaContext?:'hype'|'interaction'|'periodic'};director?:{overload:number};dramaStats?:{ended:number;responded:number};liveSession?:{elapsedSec:number}}|null
+      if(v5?.dialogue && v5.dialogue.id>lastV5Dialogue){
+        lastV5Dialogue=v5.dialogue.id
+        chatEval.recordV5({kind:'dialogue',text:v5.dialogue.text})
+        const {text,category,ctaIntent,ctaContext}=v5.dialogue
+        const utteranceId=snapshot.sessionId+'-'+v5.dialogue.id
+        recentSpeech.set(utteranceId,{id:v5.dialogue.id,text,category,intent:ctaIntent,context:ctaContext,selectedAt:performance.now()})
+        if(recentSpeech.size>128) recentSpeech.delete(recentSpeech.keys().next().value!)
+        chatEval.recordSpeech({stage:'selected',mode,role:'chef',text,category,utteranceId,intent:ctaIntent,context:ctaContext})
+        if(evalChatEnabled && category==='SOFT_CTA' && ctaIntent && ctaContext && !v5.dialogue.eventId){
+          try {viewerStore.recordAutomaticCta(entry.gameId,mode,utteranceId,ctaIntent,ctaContext,text)}
+          catch {report?.('[Viewer] Penyimpanan ajakan otomatis gagal.')}
+        }
+        if(evalChatEnabled && v5.dialogue.eventId){
+          try {viewerStore.recordSpeechForEvent(entry.gameId,mode,v5.dialogue.eventId,'selected',v5.dialogue.text,v5.dialogue.category)}
+          catch {report?.('[Viewer] Penyimpanan ucapan terkait penonton gagal.')}
+        }
+      }
       if(v5?.dramaStats && v5.dramaStats.ended>lastV5Drama){
         chatEval.recordV5({kind:'drama-end',responded:v5.dramaStats.responded>lastV5Responded})
         lastV5Drama=v5.dramaStats.ended
@@ -471,21 +526,47 @@ export function buildServer({
     if (
       state?.liveSession?.phase === 'closed' &&
       (preset as {autoKillLiveStudio?:boolean}).autoKillLiveStudio === true &&
+      !liveCycle?.ownsSession(snapshot.sessionId) &&
       autoKillSessionId !== snapshot.sessionId
     ) {
       autoKillSessionId = snapshot.sessionId
       cancelAutoKill()
       const sid = snapshot.sessionId
-      report?.(`[LIVE Studio] Sesi selesai — menutup TikTok LIVE Studio dalam ${Math.round(liveStudioGraceMs / 1000)} detik…`)
+      const warungEndOnly = entry.gameId === 'warung-bakso'
+      report?.(warungEndOnly
+        ? `[LIVE Studio] Sesi Warung selesai — mengakhiri siaran saja dalam ${Math.round(liveStudioGraceMs / 1000)} detik; aplikasi Studio tetap terbuka…`
+        : `[LIVE Studio] Sesi selesai — menutup TikTok LIVE Studio dalam ${Math.round(liveStudioGraceMs / 1000)} detik…`)
       autoKillTimer = setTimeout(() => {
         autoKillTimer = undefined
         if (game.snapshot().sessionId !== sid) return
-        void liveStudio.stop().then(res => {
-          lastLiveStudioResult = res
-          report?.('[LIVE Studio] ' + res.detail)
-        })
+        if (warungEndOnly) {
+          void Promise.resolve().then(() => liveStudio.endStream?.()).then(res => {
+            if (!res) {
+              report?.('[LIVE Studio] End LIVE saja tidak tersedia; Studio tidak disentuh.')
+              return
+            }
+            lastLiveStudioResult = {
+              ok: res.ok,
+              status: res.ok ? 'stopped' : 'error',
+              method: 'streamdeck-only',
+              streamStatus: res.streamStatus,
+              detail: res.detail
+            }
+            report?.('[LIVE Studio] ' + res.detail)
+          }).catch(() => report?.('[LIVE Studio] End LIVE saja gagal; Studio tidak disentuh. Periksa status sebelum mencoba lagi.'))
+        } else {
+          void liveStudio.stop().then(res => {
+            lastLiveStudioResult = res
+            report?.('[LIVE Studio] ' + res.detail)
+          })
+        }
       }, liveStudioGraceMs).unref()
     }
+    if(state?.liveSession) liveCycle?.observe({
+      status:snapshot.status,
+      sessionId:snapshot.sessionId,
+      livePhase:state.liveSession.phase
+    })
     log?.activity(state?.customers??[])
     sendWs(snapshot)
     if (snapshot.gameId === 'panjat-pinang') {
@@ -495,10 +576,48 @@ export function buildServer({
     }
   }
 
-  app.post('/api/display',{bodyLimit:512},async (req,reply)=>{
+  function recordDelivery(utteranceId:string,evidence:SpeechEvidence,stage:'shown'|'playback_started'|'playback_finished'){
+    if(stage!=='playback_finished') game.acknowledgeDialogue(evidence.id)
+    if(!evalChatEnabled) return
+    chatEval.recordSpeech({stage,mode,role:'chef',text:evidence.text,category:evidence.category,
+      utteranceId,intent:evidence.intent,context:evidence.context})
+    if(evidence.category==='SOFT_CTA'){
+      try {
+        if(stage==='shown') viewerStore.markAutomaticCtaShown(entry.gameId,mode,utteranceId)
+        else viewerStore.recordAutomaticCtaPlayback(entry.gameId,mode,utteranceId,stage)
+      } catch {report?.('[Viewer] Penyimpanan bukti ucapan gagal.')}
+    }
+  }
+
+  app.post('/api/display',{bodyLimit:1024},async (req,reply)=>{
     if(!isDisplayReport(req.body)) return reply.code(400).send({result:'invalid'})
-    if(req.body.sessionId!==game.snapshot().sessionId) return reply.code(409).send({result:'stale'})
-    if(!displays.record(req.body,performance.now())) return reply.code(429).send({result:'limited'})
+    const {sessionId,status}=game.snapshot()
+    const body=req.body
+    const now=performance.now()
+    if(body.sessionId!==sessionId) return reply.code(409).send({result:'stale'})
+    if(!displays.record(body,now)) return reply.code(429).send({result:'limited'})
+    if(entry.gameId===dialogueStore.gameId && status==='running' && body.kind==='game' && body.connected){
+      if(!body.hidden && body.frames>0 && body.shownDialogueId!==undefined){
+        const utteranceId=sessionId+'-'+body.shownDialogueId
+        const evidence=recentSpeech.get(utteranceId)
+        if(evidence && !evidence.shown && now-evidence.selectedAt<=25000){
+          evidence.shown=true
+          recordDelivery(utteranceId,evidence,'shown')
+        }
+      }
+      for(const {utteranceId,stage} of body.playback??[]){
+        if(!utteranceId.startsWith(sessionId+'-')) continue
+        const evidence=recentSpeech.get(utteranceId)
+        if(!evidence || now-evidence.selectedAt>60000) continue
+        if(stage==='playback_started' && !evidence.playbackDisplay){
+          evidence.playbackDisplay=body.displayId
+          recordDelivery(utteranceId,evidence,stage)
+        } else if(stage==='playback_finished' && evidence.playbackDisplay===body.displayId && !evidence.finished){
+          evidence.finished=true
+          recordDelivery(utteranceId,evidence,stage)
+        }
+      }
+    }
     return reply.code(204).send()
   })
   app.post<{Body:{sessionId?:unknown,requestId?:unknown,action?:unknown}}>('/api/host',async(req,reply)=>{
@@ -525,6 +644,7 @@ export function buildServer({
       mode,
       connection,
       tikPort:currentTikPort,
+      tikfinityDiagnostics,
       preset,
       sessionId:game.snapshot().sessionId,
       displays:displays.read(performance.now()),
@@ -573,11 +693,60 @@ export function buildServer({
   })
   app.post<{Body:{confirm?:unknown}}>('/api/live-studio/stop',async(req,reply)=>{
     if(req.body?.confirm !== true) return reply.code(400).send({result:'invalid'})
+    if(liveCycle?.isActive()) return reply.code(409).send({result:'cycle_active',message:'Hentikan siklus LIVE terlebih dahulu sebelum memakai close-app legacy.'})
     cancelAutoKill()
     const outcome = await liveStudio.stop()
     lastLiveStudioResult = outcome
     report?.('[LIVE Studio] ' + outcome.detail)
     return {result:'accepted', liveStudio: outcome}
+  })
+  app.post<{Body:{confirm?:unknown}}>('/api/live-studio/end',async(req,reply)=>{
+    if(req.body?.confirm !== true) return reply.code(400).send({result:'invalid'})
+    if (entry.gameId !== 'warung-bakso') return reply.code(409).send({result:'unsupported', message:'Kontrol end-only P18 saat ini hanya untuk Warung Bakso.'})
+    if(liveCycle?.isActive()) return reply.code(409).send({result:'cycle_active',message:'Hentikan siklus dan tunggu sesi aktif berakhir sebelum End LIVE manual.'})
+    cancelAutoKill()
+    const outcome = await liveStudio.endStream?.()
+    if (!outcome) return reply.code(503).send({result:'unavailable', message:'End LIVE saja tidak tersedia; aplikasi Studio tidak disentuh.'})
+    lastLiveStudioResult = {
+      ok: outcome.ok,
+      status: outcome.ok ? 'stopped' : 'error',
+      method: 'streamdeck-only',
+      streamStatus: outcome.streamStatus,
+      detail: outcome.detail
+    }
+    report?.('[LIVE Studio] ' + outcome.detail)
+    return {result:'accepted', liveStudio: outcome}
+  })
+  app.post<{Body:{confirm?:unknown}}>('/api/live-studio/start',async(req,reply)=>{
+    if(req.body?.confirm !== true) return reply.code(400).send({result:'invalid'})
+    if (entry.gameId !== 'warung-bakso') return reply.code(409).send({result:'unsupported', message:'Kontrol LIVE P18 saat ini hanya untuk Warung Bakso.'})
+    if(liveCycle?.isActive()) return reply.code(409).send({result:'cycle_active',message:'Kontrol LIVE manual dikunci selama siklus berjalan.'})
+    const snapshot = game.snapshot()
+    const gameState = snapshot.state as {liveSession?: {phase?: string}} | undefined
+    if (snapshot.status !== 'running' || gameState?.liveSession?.phase === 'closing' || gameState?.liveSession?.phase === 'closed') {
+      return reply.code(409).send({result:'not_ready', message:'Jalankan game dan pastikan belum dalam fase penutupan sebelum memulai LIVE.'})
+    }
+    const outcome = await liveStudio.start?.()
+    if (!outcome) return reply.code(503).send({result:'unavailable', message:'Start LIVE tidak tersedia; Studio tidak diluncurkan.'})
+    if (outcome.ok) cancelAutoKill()
+    report?.('[LIVE Studio] ' + outcome.detail)
+    return {result:'accepted', liveStudio: outcome}
+  })
+  app.post('/api/live-cycle/status',async(req,reply)=>{
+    if(entry.gameId!=='warung-bakso'||!liveCycle) return reply.code(409).send({result:'unsupported'})
+    return {result:'accepted',liveCycle:liveCycle.status()}
+  })
+  app.post<{Body:{confirm?:unknown;plan?:unknown}}>('/api/live-cycle/arm',async(req,reply)=>{
+    if(req.body?.confirm!==true) return reply.code(400).send({result:'invalid'})
+    if(entry.gameId!=='warung-bakso'||!liveCycle) return reply.code(409).send({result:'unsupported'})
+    const state=await liveCycle.arm(req.body.plan as Parameters<typeof liveCycle.arm>[0])
+    if(state.phase==='fault') return reply.code(409).send({result:'rejected',liveCycle:state})
+    return {result:'accepted',liveCycle:state}
+  })
+  app.post<{Body:{confirm?:unknown}}>('/api/live-cycle/stop',async(req,reply)=>{
+    if(req.body?.confirm!==true) return reply.code(400).send({result:'invalid'})
+    if(entry.gameId!=='warung-bakso'||!liveCycle) return reply.code(409).send({result:'unsupported'})
+    return {result:'accepted',liveCycle:liveCycle.stop()}
   })
   app.post<{Body:{action?:unknown}}>('/api/tunnel',async(req,reply)=>{
     const action=req.body?.action
@@ -624,9 +793,11 @@ export function buildServer({
       report?.(`[Config] Port TikFinity ditolak untuk ${entry.gameId} (gunakan angka 1024-65535)`)
       return reply.code(400).send({result:'invalid'})
     }
-    if(game.snapshot().status!=='ready') return reply.code(409).send({result:'busy'})
+    const sessionStatus=game.snapshot().status
+    if(sessionStatus!=='ready') return reply.code(409).send({result:'busy',message:`Sumber belum diubah: sesi masih ${sessionStatus}. Jeda atau reset sesi hingga Siap, lalu simpan sumber lagi.`})
     db.prepare('INSERT OR REPLACE INTO presets VALUES(?,?)').run(presetKey,JSON.stringify(next.preset))
     bridge.stop()
+    tikfinityDiagnostics={framesReceived:0,eventsMapped:0,lastFrameAt:null,lastEventAt:null,viewerCount:null,lastViewerAt:null,totalLikeCount:null,lastLikeAt:null,lastInvalidFrame:null}
     if(next.tikPort!==undefined){
       currentTikPort=next.tikPort
       db.prepare('INSERT OR REPLACE INTO presets VALUES(?,?)').run(tikKey,JSON.stringify({port:currentTikPort}))
@@ -645,6 +816,7 @@ export function buildServer({
   })
 
   function controlSession(action:'start'|'pause'|'resume'|'reset'):boolean {
+    if(liveCycle?.isActive() && !cycleInternalControl) return false
     if (!game[action]()) return false
     if(action==='start') {
       const rotated = voiceProfiles.onNewSessionStart(entry.gameId, ttsRouter.getCachedVoices(), activeServerTtsEngine())
@@ -657,6 +829,34 @@ export function buildServer({
     return true
   }
   app.decorate('controlSession',controlSession)
+
+  if(entry.gameId==='warung-bakso') liveCycle=createLiveCycle({
+    getGame:()=>{
+      const snapshot=game.snapshot()
+      const state=snapshot.state as {liveSession?:{phase?:'open'|'closing'|'closed'}}|null
+      return {status:snapshot.status,sessionId:snapshot.sessionId,livePhase:state?.liveSession?.phase}
+    },
+    resetGame:()=>{
+      cycleInternalControl=true
+      try{return controlSession('reset')}finally{cycleInternalControl=false}
+    },
+    configureGame:liveMinutes=>{
+      const current=preset&&typeof preset==='object'&&!Array.isArray(preset)?preset as Record<string,unknown>:{}
+      return game.configure({...current,sessionDurationSec:liveMinutes*60,autoKillLiveStudio:false})
+    },
+    startGame:()=>{
+      cycleInternalControl=true
+      try{return controlSession('start')}finally{cycleInternalControl=false}
+    },
+    getTunnel:()=>tunnel.status(),
+    getStreamStatus:async()=>{
+      const current=await liveStudio.status?.()
+      return {label:current?.available?current.label:'unknown'}
+    },
+    startLive:async()=>liveStudio.start?await liveStudio.start():{ok:false,detail:'Start LIVE tidak tersedia.'},
+    endLive:async()=>liveStudio.endStream?await liveStudio.endStream():{ok:false,detail:'End LIVE saja tidak tersedia.'},
+    onChange:state=>report?.(`[Siklus LIVE] ${state.phase} — ${state.detail}`)
+  })
 
   for (const action of ['start','pause','resume','reset'] as const) {
     app.post('/api/session/'+action,async (req,reply)=>{
@@ -688,6 +888,17 @@ export function buildServer({
     if (['stale','ready','paused','destroyed'].includes(result)) reply.code(409)
     return {result}
   })
+  app.post<{Body:{sessionId?:string,frame?:unknown}}>('/api/simulate/tikfinity-frame',async (req,reply)=>{
+    const {sessionId,frame}=req.body??{}
+    if(typeof sessionId!=='string' || frame===undefined) return reply.code(400).send({result:'invalid'})
+    if(mode!=='simulator') return reply.code(409).send({result:'disabled'})
+    const event=mapTikFinity(frame,Date.now(),'simulator')
+    if(!event) return reply.code(400).send({result:'invalid'})
+    const result=dispatch(event,sessionId)
+    if(result==='invalid') reply.code(400)
+    if(['stale','ready','paused','destroyed'].includes(result)) reply.code(409)
+    return {result}
+  })
   app.post('/api/recording',async (req,reply)=>{
     if(mode!=='simulator') return reply.code(409).send({result:'disabled'})
     if(!isWebmBuffer(req.body)) return reply.code(400).send({result:'invalid'})
@@ -704,6 +915,6 @@ export function buildServer({
     log.session(game.snapshot().status)
     summary=setInterval(log.summary,15000).unref()
   })
-  app.addHook('onClose',async ()=>{ cancelAutoKill(); clearInterval(summary); clearInterval(timer); bridge.stop(); displays.clear(); previewClips.clear(); serverTts.dispose(); panjatTts.dispose(); game.destroy(); db.close() })
+  app.addHook('onClose',async ()=>{ liveCycle?.stop(); cancelAutoKill(); clearInterval(summary); clearInterval(timer); bridge.stop(); displays.clear(); previewClips.clear(); serverTts.dispose(); panjatTts.dispose(); game.destroy(); db.close() })
   return app
 }

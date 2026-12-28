@@ -129,6 +129,29 @@ test('S19.5 endLive anti-toggle: saat stream_status === 0 TIDAK pernah mengirim 
   assert.equal(sentAll.some(m => m.includes('livestartend')), false)
 })
 
+test('P18 endLive gagal-aman saat paused dan tidak mengirim toggle', async () => {
+  let actionCount = 0
+  const client = createStreamDeckClient({
+    ports: [28189], connectTimeoutMs: 200, verifyTimeoutMs: 100,
+    wsFactory: () => {
+      const sock = new MockSocket((raw, s) => {
+        if (raw === '40') s.emitServer('40{"sid":"1"}')
+        if (raw.includes('stream_deck/sync_settings')) {
+          s.emitServer('42["stream_deck/sync_settings",{"stream_status":1}]')
+        }
+        if (raw.includes('com.tiktok.livestudio.livestartend')) actionCount++
+      })
+      setTimeout(() => sock.emitServer('0{"sid":"eio"}'), 4)
+      return sock
+    }
+  })
+
+  const result = await client.endLive()
+  assert.equal(result.ok, false)
+  assert.equal(result.streamStatus, 1)
+  assert.equal(actionCount, 0)
+})
+
 test('S19.5 endLive saat live mengirim livestartend tepat 1 kali dan memverifikasi offline (stream_status === 0)', async () => {
   let currentStatus = 2
   let actionCount = 0
@@ -163,6 +186,82 @@ test('S19.5 endLive saat live mengirim livestartend tepat 1 kali dan memverifika
   assert.equal(actionCount, 1)
 })
 
+test('S19.5 startLive hanya toggle dari offline dan menunggu verifikasi live', async () => {
+  let currentStatus = 0
+  let actionCount = 0
+  const client = createStreamDeckClient({
+    ports: [28189], connectTimeoutMs: 200, pollIntervalMs: 15, verifyTimeoutMs: 400,
+    wsFactory: () => {
+      const sock = new MockSocket((raw, s) => {
+        if (raw === '40') s.emitServer('40{"sid":"1"}')
+        if (raw.includes('stream_deck/sync_settings')) {
+          s.emitServer(`42["stream_deck/sync_settings",{"stream_status":${currentStatus}}]`)
+        }
+        if (raw.includes('com.tiktok.livestudio.livestartend')) {
+          actionCount++
+          const packet = parseSocketIoPacket(raw)
+          const body = packet.type === 'event' ? JSON.parse(String(packet.payload)) : {}
+          currentStatus = 2
+          s.emitServer(`42["stream_deck/${body.context}","{\\"code\\":0}"]`)
+        }
+      })
+      setTimeout(() => sock.emitServer('0{"sid":"eio"}'), 4)
+      return sock
+    }
+  })
+  const startLive = (client as unknown as {startLive(): Promise<{ok:boolean;alreadyLive:boolean;streamStatus?:number}>}).startLive
+  const result = await startLive.call(client)
+  assert.equal(result.ok, true)
+  assert.equal(result.alreadyLive, false)
+  assert.equal(result.streamStatus, 2)
+  assert.equal(actionCount, 1)
+})
+
+test('S19.5 startLive tidak toggle saat sudah live atau status paused', async () => {
+  for (const initialStatus of [1, 2]) {
+    let actionCount = 0
+    const client = createStreamDeckClient({
+      ports: [28189], connectTimeoutMs: 200, pollIntervalMs: 15, verifyTimeoutMs: 120,
+      wsFactory: () => {
+        const sock = new MockSocket((raw, s) => {
+          if (raw === '40') s.emitServer('40{"sid":"1"}')
+          if (raw.includes('stream_deck/sync_settings')) {
+            s.emitServer(`42["stream_deck/sync_settings",{"stream_status":${initialStatus}}]`)
+          }
+          if (raw.includes('com.tiktok.livestudio.livestartend')) actionCount++
+        })
+        setTimeout(() => sock.emitServer('0{"sid":"eio"}'), 4)
+        return sock
+      }
+    })
+    const startLive = (client as unknown as {startLive(): Promise<{ok:boolean;alreadyLive:boolean}>}).startLive
+    const result = await startLive.call(client)
+    assert.equal(actionCount, 0)
+    assert.equal(result.alreadyLive, initialStatus === 2)
+    assert.equal(result.ok, initialStatus === 2)
+  }
+})
+
+test('S19.5 createLiveStudioController start LIVE tidak menjalankan taskkill atau menutup Studio', async () => {
+  const commands: string[] = []
+  const ctrl = createLiveStudioController({
+    platform:'win32', closeApp:true,
+    streamDeck:{
+      async checkStatus() { return {available:true,port:28189,streamStatus:0,label:'offline'} },
+      async endLive() { throw new Error('start tidak boleh memanggil endLive') },
+      async startLive() {
+        return {ok:true,available:true,port:28189,alreadyLive:false,streamStatus:2,detail:'live verified'}
+      }
+    },
+    runner:async cmd => { commands.push(cmd); return {code:0,stdout:'',stderr:''} }
+  })
+  const result = await ctrl.start?.()
+  assert.ok(result)
+  assert.equal(result.ok,true)
+  assert.equal(result.streamStatus,2)
+  assert.deepEqual(commands,[])
+})
+
 test('S19.5 createLiveStudioController menjalankan 2-tahap (End LIVE resmi -> taskkill sopan tanpa /F)', async () => {
   const cmds: {cmd: string; args: string[]}[] = []
   const ctrl = createLiveStudioController({
@@ -173,7 +272,8 @@ test('S19.5 createLiveStudioController menjalankan 2-tahap (End LIVE resmi -> ta
       },
       async endLive() {
         return {ok: true, available: true, port: 28189, alreadyOffline: false, streamStatus: 0, detail: 'Siaran terverifikasi offline.'}
-      }
+      },
+      async startLive() { return {ok:false,available:true,alreadyLive:false,detail:'not used'} }
     },
     runner: async (cmd, args) => {
       cmds.push({cmd, args})

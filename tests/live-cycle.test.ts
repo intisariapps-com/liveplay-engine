@@ -1,0 +1,177 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createLiveCycle, isValidLiveCyclePlan, type LiveCyclePlan} from '../apps/server/live-cycle.ts'
+
+type Phase = 'open' | 'closing' | 'closed'
+
+function localMinute(ms:number):string {
+  const d=new Date(ms)
+  const pad=(n:number)=>String(n).padStart(2,'0')
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+function rig() {
+  let phase: Phase = 'open'
+  let gameStatus: 'ready' | 'running' | 'paused' = 'ready'
+  let sessionId = 'game-1'
+  let stream: 'offline' | 'live' | 'unknown' = 'offline'
+  let tunnelUrl = 'https://same.example/game'
+  let starts = 0
+  let ends = 0
+  let resets = 0
+  let durations: number[] = []
+  let now = 0
+  const timers = new Map<number, () => void>()
+  let timerId = 0
+  const controller = createLiveCycle({
+    getGame: () => ({status: gameStatus, sessionId, livePhase: phase}),
+    resetGame: () => { resets++; sessionId = `game-${resets + 1}`; gameStatus = 'ready'; phase = 'open'; return true },
+    configureGame: minutes => { durations.push(minutes); return true },
+    startGame: () => { gameStatus = 'running'; return true },
+    getTunnel: () => ({status: 'ready', url: tunnelUrl}),
+    getStreamStatus: async () => ({label: stream}),
+    startLive: async () => { starts++; stream = 'live'; return {ok: true, streamStatus: 2, detail: 'live'} },
+    endLive: async () => { ends++; stream = 'offline'; return {ok: true, streamStatus: 0, detail: 'offline'} },
+    now: () => now,
+    setTimer: callback => { const id = ++timerId; timers.set(id, callback); return id },
+    clearTimer: id => { timers.delete(id as number) }
+  })
+  return {
+    controller,
+    update: (next: {phase?: Phase; status?: 'ready' | 'running' | 'paused'; tunnel?: string}) => {
+      if (next.phase) phase = next.phase
+      if (next.status) gameStatus = next.status
+      if (next.tunnel) tunnelUrl = next.tunnel
+      controller.observe({status: gameStatus, sessionId, livePhase: phase})
+    },
+    advance: async (ms: number) => {
+      now += ms
+      const callbacks = [...timers.values()]
+      timers.clear()
+      for (const callback of callbacks) callback()
+      await new Promise(resolve => setImmediate(resolve))
+    },
+    counts: () => ({starts, ends, resets, durations, pending: timers.size}),
+    setStream: (value: 'offline' | 'live' | 'unknown') => { stream = value }
+  }
+}
+
+const twoRounds: LiveCyclePlan = [
+  {startAt: localMinute(60_000), liveMinutes: 60, minimumRestMinutes: 30},
+  {startAt: localMinute(91 * 60_000), liveMinutes: 60, minimumRestMinutes: 60}
+]
+
+test('P18 Fase 2 plan membatasi jumlah sesi dan nilai menit', () => {
+  assert.equal(isValidLiveCyclePlan(twoRounds), true)
+  assert.equal(isValidLiveCyclePlan([{startAt:twoRounds[0].startAt,liveMinutes:0,minimumRestMinutes:1},{...twoRounds[1]}]), false)
+  assert.equal(isValidLiveCyclePlan(Array.from({length:13},(_,i)=>({startAt:localMinute((i+1)*60_000),liveMinutes:60,minimumRestMinutes:30}))), false)
+  assert.equal(isValidLiveCyclePlan([{...twoRounds[0],minimumRestMinutes:30.5},{...twoRounds[1]}]), false)
+  assert.equal(isValidLiveCyclePlan([{...twoRounds[0]},{...twoRounds[1],startAt:localMinute(90*60_000)}]), false)
+})
+
+test('P18 Fase 3 menunggu jam slot, mengikuti closing, jeda minimum dan mulai sesi berikutnya di slotnya', async () => {
+  const r = rig()
+  const armed = await r.controller.arm(twoRounds)
+  assert.equal(armed.phase, 'scheduled')
+  assert.equal(armed.round, 1)
+  assert.deepEqual(r.counts(), {starts: 0, ends: 0, resets: 0, durations: [], pending: 1})
+  assert.equal((await r.controller.arm([{...twoRounds[0]}])).phase,'scheduled')
+  assert.equal(r.counts().pending,1)
+
+  await r.advance(60_000)
+  assert.equal(r.controller.status().phase, 'live')
+  assert.deepEqual(r.counts(), {starts: 1, ends: 0, resets: 1, durations: [60], pending: 0})
+
+  r.update({phase: 'closing'})
+  assert.equal(r.controller.status().phase, 'closing')
+  r.update({phase: 'closed'})
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(r.controller.status().phase, 'scheduled')
+  assert.equal(r.counts().ends, 1)
+
+  await r.advance(90 * 60_000)
+  assert.equal(r.controller.status().phase, 'live')
+  assert.equal(r.controller.status().round, 2)
+  assert.deepEqual(r.counts(), {starts: 2, ends: 1, resets: 2, durations: [60, 60], pending: 0})
+
+  r.update({phase: 'closing'})
+  r.update({phase: 'closed'})
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(r.controller.status().phase, 'completed')
+  assert.equal(r.counts().ends, 2)
+})
+
+test('P18 tidak start saat status LIVE unknown dan tunnel berubah', async () => {
+  const unknown = rig()
+  unknown.setStream('unknown')
+  assert.equal((await unknown.controller.arm(twoRounds)).phase, 'fault')
+  assert.equal(unknown.counts().starts, 0)
+
+  const changed = rig()
+  await changed.controller.arm(twoRounds)
+  await changed.advance(60_000)
+  assert.equal(changed.controller.status().phase, 'live')
+  changed.update({phase: 'closing'})
+  changed.update({phase: 'closed'})
+  await new Promise(resolve => setImmediate(resolve))
+  changed.update({tunnel: 'https://different.example/game'})
+  await changed.advance(90 * 60_000)
+  assert.equal(changed.controller.status().phase, 'fault')
+  assert.equal(changed.counts().starts, 1)
+})
+
+test('P18 melewati slot berikut yang terlewat saat sesi LIVE sebelumnya berjalan terlalu lama',async()=>{
+  const r=rig()
+  await r.controller.arm(twoRounds)
+  await r.advance(60_000)
+  r.update({phase:'closing'})
+  await r.advance(92*60_000)
+  r.update({phase:'closed'})
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(r.controller.status().phase,'fault')
+  assert.equal(r.counts().starts,1)
+  assert.equal(r.counts().ends,1)
+})
+
+test('P18 menghormati jeda minimum bila LIVE berakhir beberapa detik setelah slot rencana',async()=>{
+  const r=rig()
+  await r.controller.arm(twoRounds)
+  await r.advance(60_000)
+  await r.advance(60*60_000+10_000)
+  r.update({phase:'closing'})
+  r.update({phase:'closed'})
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(r.controller.status().phase,'scheduled')
+  assert.equal(r.controller.status().remainingMs,30*60_000)
+  assert.equal(r.counts().ends,1)
+  assert.equal(r.counts().starts,1)
+})
+
+test('P18 stop-loop pada jadwal membatalkan start berikutnya; stop saat LIVE menunggu closing aman', async () => {
+  const r = rig()
+  await r.controller.arm(twoRounds)
+  assert.equal(r.controller.stop().phase, 'stopped')
+  await r.advance(60_000)
+  assert.equal(r.counts().starts, 0)
+
+  const scheduled = rig()
+  await scheduled.controller.arm(twoRounds)
+  await scheduled.advance(60_000)
+  scheduled.update({phase: 'closing'})
+  scheduled.update({phase: 'closed'})
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(scheduled.controller.status().phase, 'scheduled')
+  assert.equal(scheduled.controller.stop().phase, 'stopped')
+  await scheduled.advance(90 * 60_000)
+  assert.equal(scheduled.counts().starts, 1)
+
+  const live = rig()
+  await live.controller.arm(twoRounds)
+  await live.advance(60_000)
+  assert.equal(live.controller.stop().stopAfterRound, true)
+  live.update({phase: 'closing'})
+  live.update({phase: 'closed'})
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(live.controller.status().phase, 'stopped')
+  assert.equal(live.counts().ends, 1)
+})

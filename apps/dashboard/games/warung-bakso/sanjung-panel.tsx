@@ -8,7 +8,7 @@ const styles=[['heboh-sultan','Heboh-Sultan'],['hangat-ramah','Hangat-Ramah'],['
 
 export function SanjungPanel({operator,disabled,applyLive,request,session}:{
   operator:Operator;disabled:boolean
-  applyLive:(rules:{cooldown:number;v5Dialogue?:boolean;dialogueStyle?:'heboh-sultan'|'hangat-ramah'|'lucu-tongkrongan'|'tenang';dramaEnabled?:boolean;joinEnabled?:boolean;duetEnabled?:boolean;dramaIntervalSec?:number})=>Promise<string>
+  applyLive:(rules:{cooldown:number;v5Dialogue?:boolean;dialogueStyle?:'heboh-sultan'|'hangat-ramah'|'lucu-tongkrongan'|'tenang';dramaEnabled?:boolean;joinEnabled?:boolean;duetEnabled?:boolean;dramaIntervalSec?:number;joinCooldownSec?:number})=>Promise<string>
   request:(path:string,body:unknown)=>Promise<Response>
   session?:Snapshot
 }){
@@ -67,6 +67,7 @@ export function SanjungPanel({operator,disabled,applyLive,request,session}:{
       <label><input type="checkbox" checked={Boolean(preset.joinEnabled)} onChange={e=>void live({joinEnabled:e.target.checked})}/> Sambut penonton masuk</label>
       <label><input type="checkbox" checked={preset.duetEnabled??true} onChange={e=>void live({duetEnabled:e.target.checked})}/> Duet Gadis</label>
       <label>Jeda drama (detik) <input type="number" min="60" max="600" defaultValue={preset.dramaIntervalSec??120} onBlur={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>=60&&n<=600) void live({dramaIntervalSec:n})}}/></label>
+      <label>Cooldown JOIN (detik) <input type="number" min="5" max="120" defaultValue={preset.joinCooldownSec??20} onBlur={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>=5&&n<=120) void live({joinCooldownSec:n})}}/></label>
     </fieldset>
     <details><summary>Bank Komentar · tambah, nonaktifkan, impor/ekspor</summary>
       <label>Kategori <select value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>

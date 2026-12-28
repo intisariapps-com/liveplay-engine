@@ -13,6 +13,7 @@ export interface GamePlugin<T> {
   hostAction?(action:string):boolean
   configure?(settings:unknown):boolean
   tick?(ms:number):boolean
+  acknowledgeDialogue?(id:number):boolean
   start?(): void
   pause?(): void
   resume?(): void
@@ -35,6 +36,8 @@ export interface SessionSnapshot<T> {
   state: T | null
 }
 
+export type PlaybackReport = {utteranceId:string;stage:'playback_started'|'playback_finished'}
+
 export type DisplayReport = {
   sessionId:string
   displayId:string
@@ -42,6 +45,8 @@ export type DisplayReport = {
   frames:number
   hidden:boolean
   connected:boolean
+  shownDialogueId?:number
+  playback?:PlaybackReport[]
 }
 export type DisplayHealth = Pick<DisplayReport,'displayId'|'kind'> & {
   status:'healthy'|'waiting'|'hidden'|'stalled'|'disconnected'|'stale'
@@ -53,7 +58,14 @@ export function isDisplayReport(value:unknown):value is DisplayReport {
   if(!value || typeof value!=='object' || Array.isArray(value)) return false
   const r=value as Partial<DisplayReport>
   const id=(s:unknown)=>typeof s==='string' && /^[A-Za-z0-9_-]{1,64}$/.test(s)
-  return Object.keys(r).length===6 && id(r.sessionId) && id(r.displayId) &&
+  const hasShown=Object.hasOwn(r,'shownDialogueId')
+  const hasPlayback=Object.hasOwn(r,'playback')
+  return Object.keys(r).length===6+Number(hasShown)+Number(hasPlayback) &&
+    (!hasPlayback || (Array.isArray(r.playback) && r.playback.length<=4 && r.playback.every(p=>
+      p && Object.keys(p).length===2 && id(p.utteranceId) &&
+      (p.stage==='playback_started' || p.stage==='playback_finished')))) &&
+    (!hasShown || (typeof r.shownDialogueId==='number' && Number.isSafeInteger(r.shownDialogueId) && r.shownDialogueId>0)) &&
+    id(r.sessionId) && id(r.displayId) &&
     (r.kind==='game'||r.kind==='preview') && typeof r.frames==='number' &&
     Number.isSafeInteger(r.frames) && r.frames>=0 && typeof r.hidden==='boolean' && typeof r.connected==='boolean'
 }

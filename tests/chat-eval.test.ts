@@ -60,6 +60,47 @@ test('createChatEvaluator menulis JSONL anonim saat opt-in aktif tanpa username 
   }
 })
 
+test('riwayat ucapan menyimpan dialog terpilih dan klip siap terpisah, menghormati eval off dan reset',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'liveplay-speech-history-'))
+  try {
+    const evaluator=createChatEvaluator({gameId:'warung-bakso',logsDir:dir,enabled:true})
+    evaluator.recordSpeech({stage:'selected',mode:'simulator',role:'chef',text:'Halo Rani!',category:'JOIN'})
+    evaluator.recordSpeech({stage:'clip_ready',mode:'simulator',role:'chef',text:'Halo Rani!'})
+    evaluator.resetV5()
+    evaluator.setLogging(false)
+    evaluator.recordSpeech({stage:'selected',mode:'simulator',role:'chef',text:'Tidak tersimpan'})
+    const rows=readFileSync(join(dir,'speech-eval-warung-bakso.jsonl'),'utf8').trim().split('\n').map(line=>JSON.parse(line))
+    assert.deepEqual(rows.map(row=>row.stage),['selected','clip_ready'])
+    assert.equal(rows[0].text,'Halo Rani!')
+    assert.equal(rows[0].category,'JOIN')
+    assert.ok(rows.every(row=>!('userId' in row)&&!('eventId' in row)&&!('username' in row)))
+  } finally {rmSync(dir,{recursive:true,force:true})}
+})
+
+test('server V5 menulis dialog JOIN terpilih dari simulator ke riwayat lokal',async()=>{
+  const dir=mkdtempSync(join(tmpdir(),'liveplay-speech-server-'))
+  const app=buildServer({token:'speech-test',database:join(dir,'settings.db'),logsDir:join(dir,'logs'),evalChat:true,clock:false})
+  try {
+    const origin=await app.listen({host:'127.0.0.1',port:0})
+    const post=async(route:string,body:unknown)=>{
+      const res=await fetch(origin+'/api/'+route,{method:'POST',headers:{authorization:'Bearer speech-test','content-type':'application/json'},body:JSON.stringify(body)})
+      assert.equal(res.status,200,route)
+      return res.json() as Promise<{result:string;sessionId?:string}>
+    }
+    const config=await post('config',{mode:'simulator',preset:{limit:30,cooldown:0,blocked:'',giftId:'',quality:'medium',v5Dialogue:true,joinEnabled:true}})
+    assert.equal(config.result,'accepted')
+    await post('session/start',{})
+    const op=await post('operator',{})
+    await post('simulate',{sessionId:op.sessionId,event:{id:'join-1',source:'simulator',timestamp:0,user:{id:'u1',username:'Rani'},type:'JOIN',data:{}}})
+    const file=join(dir,'logs','speech-eval-warung-bakso.jsonl')
+    const rows=readFileSync(file,'utf8').trim().split('\n').map(line=>JSON.parse(line))
+    assert.equal(rows[0].stage,'selected')
+    assert.equal(rows[0].category,'JOIN')
+    assert.match(rows[0].text,/Rani/)
+    assert.equal(rows[0].mode,'simulator')
+  } finally {await app.close();rmSync(dir,{recursive:true,force:true})}
+})
+
 test('normalizeViewerText di game-sdk menormalisasi font Unicode TikTok secara global', () => {
   assert.equal(normalizeViewerText('  𝙗𝙖𝙠𝙨𝙤   𝟏𝟎  '), 'bakso 10')
   assert.equal(normalizeViewerText('  𝙣𝙖𝙞𝙠  '), 'naik')

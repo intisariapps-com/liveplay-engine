@@ -1,7 +1,7 @@
 type TikEvent = {
   id:string
   user:{id:string,username:string}
-  source:'tikfinity'
+  source:'tikfinity'|'simulator'
   timestamp:number
 } & (
   | {type:'COMMENT',data:{message:string}}
@@ -22,14 +22,14 @@ function identifier(value:unknown) {
 }
 
 // Flat TikTok-Live-Connector v1 payloads only. Never synthesize user or message IDs.
-export function mapTikFinity(frame: unknown, timestamp=Date.now()):TikEvent|null {
+export function mapTikFinity(frame: unknown, timestamp=Date.now(), source:'tikfinity'|'simulator'='tikfinity'):TikEvent|null {
   if (!record(frame) || !record(frame.data)) return null
   const d = frame.data
   const id = identifier(d.msgId)
   const userId = identifier(d.userId)
   const username = d.uniqueId
   if (!id || !userId || typeof username !== 'string' || !username.trim() || username.length>64) return null
-  const base = {id, timestamp, user:{id:userId,username}, source:'tikfinity' as const}
+  const base = {id, timestamp, user:{id:userId,username}, source}
   switch (frame.event) {
     case 'chat':
       if (typeof d.comment !== 'string' || !d.comment.trim() || d.comment.length>280) return null
@@ -58,11 +58,25 @@ export function mapTikFinity(frame: unknown, timestamp=Date.now()):TikEvent|null
   }
 }
 
+export function mapTikFinityViewerCount(frame: unknown): number | null {
+  if (!record(frame) || frame.event !== 'roomUser' || !record(frame.data)) return null
+  const v = frame.data.viewerCount
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : null
+}
+
+export function mapTikFinityTotalLikeCount(frame: unknown): number | null {
+  if (!record(frame) || frame.event !== 'like' || !record(frame.data)) return null
+  const v = frame.data.totalLikeCount
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : null
+}
+
 export type TikStatus = 'connecting'|'connected'|'retrying'|'stopped'
-export function createTikFinity({onEvent,onStatus,onFrame,port=21213,retryMs=1000}:{
+export function createTikFinity({onEvent,onStatus,onFrame,onViewerCount,onTotalLikeCount,port=21213,retryMs=1000}:{
   onEvent:(event:TikEvent)=>void
   onStatus:(status:TikStatus)=>void
   onFrame?:(chat:boolean,error?:string)=>void
+  onViewerCount?:(count:number)=>void
+  onTotalLikeCount?:(count:number)=>void
   port?:number
   retryMs?:number
 }) {
@@ -84,6 +98,10 @@ export function createTikFinity({onEvent,onStatus,onFrame,port=21213,retryMs=100
       }
       let raw:unknown
       try { raw = JSON.parse(data) } catch { onFrame?.(false,'JSON tidak valid'); return }
+      const viewers = mapTikFinityViewerCount(raw)
+      if (viewers !== null) onViewerCount?.(viewers)
+      const totalLikes = mapTikFinityTotalLikeCount(raw)
+      if (totalLikes !== null) onTotalLikeCount?.(totalLikes)
       const event = mapTikFinity(raw)
       const chat=record(raw) && raw.event==='chat'
       if(chat && !event){

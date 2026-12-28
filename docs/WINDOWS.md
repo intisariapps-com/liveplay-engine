@@ -11,7 +11,22 @@ Jika server gagal, pastikan tidak ada sesi lain yang menggunakan port 3210. Past
 
 Untuk pembaruan, buat folder rilis baru dari commit yang diuji. Simpan versi sebelumnya untuk pemulihan. Hentikan server sebelum mengganti versi.
 
-Preset berada di %LOCALAPPDATA%\.liveplay\settings.db. Tutup server sebelum membuat salinan cadangan. Untuk mengembalikan nilai bawaan, pindahkan settings.db ke folder cadangan dan buka kembali. Reset sesi mempertahankan preset. Berkas aplikasi tidak menyimpan skor atau riwayat chat di disk.
+Preset dan riwayat profil penonton saat evaluasi aktif berada di `%LOCALAPPDATA%\.liveplay\settings.db`. Jalankan `node scripts/viewer-data.mjs backup` dari folder proyek untuk membuat backup SQLite konsisten di `%LOCALAPPDATA%\.liveplay\backups\`. Tutup server sebelum memulihkan backup: salin berkas backup ke `settings.db` setelah menyimpan salinan DB lama. Reset sesi mempertahankan profil; `eval off` menghentikan penulisan riwayat baru. Backup berisi ID, username dan komentar penonton, jadi simpan privat dan jangan unggah ke Git.
+
+Untuk melihat 20 profil LIVE terbaru dan ID penonton, jalankan `node scripts/viewer-data.mjs list tikfinity`. Untuk evaluasi profil tertentu, jalankan `node scripts/viewer-data.mjs show tikfinity USER_ID`. Untuk menghapus profil dan riwayat terkait di SQLite, jalankan `node scripts/viewer-data.mjs delete tikfinity USER_ID`. `node scripts/viewer-data.mjs prune` memeriksa retensi 90 hari. Gunakan ID penonton dari TikFinity, bukan username; pergantian username tetap merujuk profil yang sama. Penghapusan profil tidak menghapus backup lama dan log JSONL umum yang mungkin menyebut nama; tinjau dan hapus salinan itu secara terpisah bila diperlukan.
+
+Ekspor untuk evaluasi lintas penonton melalui PowerShell:
+
+```powershell
+node scripts/viewer-data.mjs export tikfinity | Set-Content -Encoding utf8 evaluasi-komentar.jsonl
+node scripts/viewer-data.mjs export tikfinity 2026-12-26 2026-12-27 | Set-Content -Encoding utf8 evaluasi-komentar.jsonl
+```
+
+Tanggal memakai UTC dan kedua tanggal ikut dihitung. Ganti `tikfinity` dengan `simulator` untuk data uji. Satu baris memuat event, outcome, komentar, kode profil yang berlaku dalam satu ekspor, dan kategori serta tahap dialog terkait bila ada. Periksa isi komentar sebelum membagikan file karena orang dapat mengetik nama atau informasi pribadi di dalamnya.
+
+Ajakan otomatis yang tercatat dengan versi baru ikut diekspor sebagai `event: "speech"` dengan ID ucapan, jenis ajakan, konteks, teks, dan tahap. Cocokkan `utterance_id` antara baris `selected` dan `shown` untuk melihat pilihan yang kemudian dilaporkan oleh layar game. Tahap `shown` mengikuti laporan berkala dari layar. Untuk audio, cocokkan ID yang sama dengan `playback_started` dan `playback_finished`. Jika pemutaran dibatalkan atau gagal, tahap selesai tidak ditulis.
+
+
 
 ## Beta 6 • Monitor dan suasana
 Saat sesi lama selesai, hentikan server lama sebelum membuka folder baru. Skor dan antrean sesi lama akan hilang. Periksa baris LivePlay 0.9.0-beta.6 dan tanda Beta 6 di dashboard. Jika Sumber & pengaturan terkunci karena tautan lama, buka URL pribadi yang baru di tab yang sama. Server lama yang masih memakai port 3210 harus dihentikan. Buka kembali URL operator dari terminal baru.
@@ -37,3 +52,6 @@ TikTok LIVE Studio menu **Tambah tautan** menolak `http://127.0.0.1:3210/game` k
 3. Di TikTok LIVE Studio, pilih **Tambahkan sumber** → **Tambah tautan**, tempel URL tersebut, aktifkan **Resolusi khusus** ke `1080 × 1920`, klik **Terapkan**, lalu klik ikon **Penuhi layar / Fit** pada toolbar kanvas.
 4. Untuk URL tetap (tidak acak setiap sesi), gunakan Named Tunnel dengan variabel lingkungan `CLOUDFLARED_TOKEN` dan `LIVEPLAY_TUNNEL_URL`. Jangan gunakan `node --watch` saat sesi LIVE nyata agar skor, antrean, dan token operator tidak ter-reset.
 Tekan Mulai lalu Masak bakso atau Bersihkan meja. Perintah hanya dapat berjalan satu per satu. Saat memasak, koki menyiapkan mangkuk lalu mengaduk panci. Saat membersihkan, koki mengelap meja loket. Pesanan tetap dilayani selama aktivitas ini. Jeda menghentikan jam permainan. Reset menghapus hasil kerja koki beserta antrean dan skor. Aksi tidak menggunakan stok atau memberi poin penonton.
+
+
+Untuk uji S08 dan ajakan setelah sinkronisasi, bangun ulang dengan `pnpm build` dan muat ulang sumber browser OBS/LIVE Studio pada URL `/game`. Aktifkan V5, S08, TTS, dan `eval on`. Uji lima profil di simulator dengan NPC mati. Saat empat bangku terisi dan satu penonton mengantre, periksa teguran pada sekitar 8 detik sejak mulai makan dan keluar otomatis pada sekitar 15 detik. Pada sesi LIVE, lampirkan ekspor TikFinity, log ucapan, dan jam uji. Jika dialog terlihat tetapi tidak ada `shown`, catat status HTTP `POST /api/display` dari halaman game serta SHA lokal. Pratinjau Dashboard tidak mengirim bukti ini sebagai layar siaran.

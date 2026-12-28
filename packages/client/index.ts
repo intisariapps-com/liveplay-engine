@@ -34,7 +34,8 @@ export type State = {
   queueS08?: boolean
   helper?: {id:string,username:string}
   servedTotal?: number
-  liveSession?: {durationSec:number,elapsedSec:number,remainingSec:number,phase:'open'|'closing'|'closed'}
+  liveSession?: {durationSec:number,elapsedSec:number,remainingSec:number,phase:'open'|'closing'|'closed',ordersClosed?:boolean,farewell?:boolean}
+  closingSpeech?: {stage:'last-call'|'farewell',text:string}
   coinStats?: {totalCoins:number,verifiedCoins:number,giftCount:number,giftEvents:number,topGift?:{name:string,coins:number}}
   dialogue?: {id:number;text:string;reply?:string;category:string;eventId?:string}
   drama?: {id:number;kind:string;title:string;text:string;remainingMs:number;responded:boolean}
@@ -43,7 +44,7 @@ export type State = {
   dramaStats?: {ended:number;responded:number}
 }
 export type Snapshot = SessionSnapshot<State> & {
-  ttsClip?: {id:string,url:string,role:'chef'|'customer',text?:string,ownerDisplayId?:string}
+  ttsClip?: {id:string,url:string,role:'chef'|'customer',text?:string,utteranceId?:string,reminderKey?:string,ownerDisplayId?:string}
 }
 type Cursor = Pick<Snapshot,'sessionId'|'seq'|'ttsClip'>
 export function acceptSnapshot(last:Cursor|undefined, next:Cursor) {

@@ -97,6 +97,9 @@ export function createSession<T>({gameId, create}: GameDefinition<T>) {
       seq++
       return true
     },
+    acknowledgeDialogue(id:number) {
+      return status==='running' && Boolean(current?.plugin.acknowledgeDialogue?.(id))
+    },
     tick(ms:number) {
       if(!current || status!=='running' || !Number.isSafeInteger(ms) || ms<=0 || ms>1000) return false
       const changed = current.plugin.tick?.(ms) ?? false
@@ -115,7 +118,7 @@ export function createSession<T>({gameId, create}: GameDefinition<T>) {
       if (expectedSessionId !== sessionId) return 'stale'
       if (!current || status !== 'running') return status
       const result = current.input.dispatch(input)
-      if (result === 'accepted') seq++
+      if (result === 'accepted' || result === 'active') seq++
       return result
     },
     snapshot(): SessionSnapshot<T> {

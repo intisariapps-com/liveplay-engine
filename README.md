@@ -1,4 +1,8 @@
-# LivePlay Engine v0.9.0-beta.7.11
+# LivePlay Engine v0.9.0-beta.7.17
+
+Beta 7.17 tidak lagi menganggap Quick Tunnel siap hanya karena `cloudflared` mencetak URL. Dashboard menunggu halaman `/game` publik benar-benar merespons dengan HTML LivePlay (propagasi DNS dapat memakan beberapa menit); bila DNS/HTTP tetap gagal, status menjadi gagal tanpa menawarkan URL yang belum bisa dipakai. Cek URL tunnel aktif di Dashboard sebelum memasukkannya ke LIVE Studio.
+
+Riwayat penonton Warung Bakso lokal (P16): saat evaluasi aktif, username TikFinity dan komentar terkait tersimpan di SQLite untuk sapaan kembali pada V5. Jalankan `node scripts/viewer-data.mjs backup` untuk backup privat; baca [petunjuk Windows](docs/WINDOWS.md). Sapaan ulang memerlukan V5 dan sambutan JOIN aktif.
 Pratinjau opt-in S.A.N.J.U.N.G. V5 Warung Bakso ada di Dashboard → Aturan Live: aktifkan dialog, pilih gaya, sambutan JOIN, drama, duet, dan kelola Bank Komentar. Mode lama tetap bawaan. Pengujian akhir menggunakan Windows lokal; sesi TikFinity/LIVE nyata memerlukan UAT pemilik.
 Rekam contoh visual V5 30 detik dengan `pnpm record:eval warung-bakso --mock-tikfinity --sanjung-v5 --duration=30`; hasil lokal `recordings/warung-bakso/latest-sanjung-v5.webm` berisi video tanpa audio.
 Fondasi game interaktif TikTok LIVE lokal. Game pertama Warung Bakso Nusantara. Dashboard React mengendalikan simulator, warung Three.js dan adaptor TikFinity Desktop eksperimental.
@@ -31,6 +35,8 @@ Untuk langsung menyalakan tunnel LIVE Studio, memulai sesi otomatis, membuka das
 
     npm run start:tunnel startGame open copy
     npm run start:live
+
+Untuk urutan lengkap menyiapkan Browser Source, memastikan status offline, menyalakan LIVE dari terminal tanpa menutup Studio, memverifikasi status live, serta mengakhiri LIVE dengan aman, lihat [Panduan TikTok LIVE Studio dari terminal](docs/LIVE_STUDIO_TERMINAL.md).
 
 Untuk merekam video `9:16` otomatis (`recordings/<gameId>/latest-eval.webm`) guna evaluasi visual AI:
 

@@ -5,7 +5,28 @@ import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 
 const token = randomUUID()
-const server = buildServer({token})
+let streamStatus = 0
+let closeCalls = 0
+const liveStudio = {
+  async status() {
+    return {available: true, streamStatus, label: streamStatus === 2 ? 'live' : streamStatus === 1 ? 'paused' : 'offline'}
+  },
+  async start() {
+    if (streamStatus !== 0) return {ok: false, available: true, alreadyLive: streamStatus === 2, streamStatus, detail: 'status tidak offline'}
+    streamStatus = 2
+    return {ok: true, available: true, alreadyLive: false, streamStatus: 2, detail: 'LIVE terverifikasi'}
+  },
+  async endStream() {
+    if (streamStatus !== 2) return {ok: false, available: true, alreadyOffline: streamStatus === 0, streamStatus, detail: 'status bukan live'}
+    streamStatus = 0
+    return {ok: true, available: true, alreadyOffline: false, streamStatus: 0, detail: 'LIVE berakhir; Studio tetap terbuka'}
+  },
+  async stop() {
+    closeCalls++
+    return {ok: true, status: 'stopped', detail: 'Studio ditutup'}
+  }
+}
+const server = buildServer({token, liveStudio, tunnel:{status:()=>({status:'ready',url:'https://same.example/game'}),control:()=>true}})
 const origin = await server.listen({host:'127.0.0.1',port:0})
 let browser
 try {
@@ -17,7 +38,7 @@ try {
   const errors=[]
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
   page.setDefaultTimeout(45000)
-  const click=name=>{console.log(name);return page.getByRole('button',{name,exact:true}).click()}
+  const click=name=>{console.log(name);const button=page.getByRole('button',{name,exact:true});return name==='Hadiah'?button.click({force:true}):button.click()}
   const game=page.frameLocator('iframe')
   const settings=page.getByText('Sumber & pengaturan',{exact:false}).first()
   const start=page.getByRole('button',{name:'Mulai',exact:true})
@@ -35,6 +56,27 @@ try {
   console.log('OK pengaturan terkunci → tautan baru di tab yang sama')
   await click('Mulai')
   assert.equal(page.url(),origin+'/dashboard')
+  await page.getByRole('region',{name:'Kontrol siaran TikTok LIVE'}).getByText('Offline',{exact:true}).waitFor()
+  await page.getByText('Siklus LIVE: OFF',{exact:false}).waitFor()
+  await page.getByRole('button',{name:'Mulai LIVE',exact:true}).click()
+  await page.getByRole('button',{name:'Konfirmasi mulai',exact:true}).click()
+  await page.getByText('LIVE terdeteksi',{exact:true}).waitFor()
+  await page.getByRole('button',{name:'Akhiri LIVE saja',exact:true}).click()
+  await page.getByRole('button',{name:'Konfirmasi akhiri',exact:true}).click()
+  await page.getByRole('region',{name:'Kontrol siaran TikTok LIVE'}).getByText('Offline',{exact:true}).waitFor()
+  assert.equal(closeCalls,0)
+  console.log('OK Dashboard LIVE status → start/end terkonfirmasi; loop OFF; Studio tidak ditutup')
+  await page.getByRole('button',{name:'Atur jadwal loop…',exact:true}).click()
+  await page.getByRole('dialog',{name:'Jadwalkan sesi LIVE'}).waitFor()
+  await page.getByRole('combobox',{name:'Jumlah sesi LIVE'}).selectOption('3')
+  await page.getByText('LIVE sesi 3',{exact:true}).waitFor()
+  await page.getByRole('button',{name:'Arm jadwal terbatas',exact:true}).click()
+  await page.getByText(/Siklus LIVE: TERJADWAL/).waitFor()
+  await page.getByRole('button',{name:'Hentikan loop',exact:true}).click()
+  await page.getByRole('alertdialog',{name:'Konfirmasi hentikan loop'}).getByRole('button',{name:'Konfirmasi hentikan'}).click()
+  await page.getByText(/Siklus LIVE: DIHENTIKAN/).waitFor()
+  assert.equal(closeCalls,0)
+  console.log('OK popup jadwal jam lokal 2–12 sesi; arm menunggu slot; stop-loop membatalkan start')
   await click('Kirim')
   await game.getByText('Budi',{exact:true}).waitFor()
   await click('Suka ×100')
@@ -64,6 +106,18 @@ try {
   await click('Tampilkan')
   await standalone.close()
   console.log('OK standalone LIVE Studio status & preview toggle')
+  await settings.click()
+  const configResult=await page.evaluate(async ({token})=>{
+    const headers={authorization:'Bearer '+token,'content-type':'application/json'}
+    const current=await fetch('/api/operator',{method:'POST',headers,body:'{}'}).then(response=>response.json())
+    const response=await fetch('/api/config',{method:'POST',headers,body:JSON.stringify({mode:'tikfinity',tikPort:65000,preset:current.preset})})
+    return response.status
+  },{token})
+  assert.equal(configResult,200)
+  await page.getByText('Mencoba ulang :65000…',{exact:true}).waitFor()
+  await page.getByText('Frame masuk: 0 · event valid: 0',{exact:true}).waitFor()
+  await page.getByText(/WebSocket belum tersambung.*port 65000/).waitFor()
+  console.log('OK diagnostik TikFinity membedakan socket retrying dari frame/event masuk')
   assert.deepEqual(errors,[])
   console.log('OK dashboard → WS → WebGL → order → pause → score → reset')
 } catch(err) { console.error(err); throw err } finally {

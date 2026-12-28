@@ -7,6 +7,8 @@ import {
   type ThanksBanner
 } from '../../games/warung-bakso/phrases.ts'
 
+import type {PlaybackReport} from '../../packages/game-sdk/index.ts'
+
 export type SpeechVoiceLike = {lang: string; name?: string}
 export type SpeechUtteranceLike = {
   text: string
@@ -30,7 +32,7 @@ export type SpeechSynthLike = {
 
 export type ReminderLike = {id: string; username: string; text: string}
 export type ChefSpeechInput = {key: string; text: string; kind: 'serve' | 'idle'}
-export type TtsClipInput = {id: string; url: string; role: 'chef' | 'customer'; text?: string; ownerDisplayId?: string}
+export type TtsClipInput = {id: string; url: string; role: 'chef' | 'customer'; text?: string; utteranceId?:string; reminderKey?:string; ownerDisplayId?: string}
 export type AudioClipLike = {
   src: string
   volume: number
@@ -49,13 +51,21 @@ const SERVE_COOLDOWN_MS = 4500
 const IDLE_COOLDOWN_MS = 14000
 
 type SpeechRole = 'chef' | 'customer'
-type QueueItem = {text: string; role: SpeechRole}
-type ClipItem = {id: string; url: string; role: SpeechRole; text?: string}
+type QueueItem = {text: string; role: SpeechRole; utteranceId?:string}
+type ClipItem = TtsClipInput
 export type SpeechCaption = {text:string;role:SpeechRole}
 
-/** Melunakkan kata huruf besar penuh (BAKSO -> bakso) agar tidak dieja per huruf oleh Web Speech API. */
+/** Membersihkan token mentah (1x, Lv.3, underscore, kapital penuh) agar tidak dieja janggal oleh mesin TTS. */
 export function normalizeSpeechText(text: string): string {
-  return text.replace(/\b[A-Z]{2,}\b/g, word => word.toLowerCase())
+  return text
+    .replace(/_/g, ' ')
+    .replace(/\blv\.?\s*\d+\b/gi, '')
+    .replace(/\b1x\b/gi, '')
+    .replace(/\b(\d+)x\b/gi, '$1')
+    .replace(/\b[A-Z]{2,}\b/g, word => word.toLowerCase())
+    .replace(/\s+([,.!?])/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
 }
 
 function makeUtterance(text: string): SpeechUtteranceLike {
@@ -70,7 +80,8 @@ export function createTts(
   customSynth?: SpeechSynthLike,
   onSpeakingChange?: (speaking: boolean) => void,
   customAudioFactory?: AudioClipFactory,
-  onCaption?: (caption:SpeechCaption|null)=>void
+  onCaption?: (caption:SpeechCaption|null)=>void,
+  onPlayback?: (report:PlaybackReport)=>void
 ) {
   const synth: SpeechSynthLike | undefined = customSynth ?? (
     typeof window !== 'undefined' && 'speechSynthesis' in window
@@ -81,8 +92,27 @@ export function createTts(
     typeof Audio === 'function' ? (src => new Audio(src) as unknown as AudioClipLike) : undefined
   )
   let previewMuted = isPreview
+  let paced=false
+  let gapTimer:ReturnType<typeof setTimeout>|undefined
+
+  function clearGap(){
+    clearTimeout(gapTimer)
+    gapTimer=undefined
+  }
+
+  function afterSpeech(){
+    if(!paced){flush();flushClip();return}
+    clearGap()
+    gapTimer=setTimeout(()=>{
+      gapTimer=undefined
+      flush()
+      flushClip()
+    },3000)
+    if(typeof gapTimer==='object' && 'unref' in gapTimer) gapTimer.unref()
+  }
   let lastThanksKey = ''
   let lastReminderKey = ''
+  let lastClosingKey = ''
   let lastPraiseKey = ''
   let lastChefKey = ''
   let lastClipId = ''
@@ -99,6 +129,7 @@ export function createTts(
   let praiseVariant = 0
   let current: SpeechUtteranceLike | null = null
   let currentAudio: AudioClipLike | null = null
+  let currentIsReminder = false
   let fallbackTimer: ReturnType<typeof setTimeout> | undefined
   let clipTimer: ReturnType<typeof setTimeout> | undefined
   const queue: QueueItem[] = []
@@ -117,8 +148,12 @@ export function createTts(
     }
   }
 
+  function playback(utteranceId:string|undefined,stage:PlaybackReport['stage']){
+    if(utteranceId && !isPreview) onPlayback?.({utteranceId,stage})
+  }
+
   function flush() {
-    if (!synth || current || queue.length === 0) return
+    if (!synth || current || gapTimer!==undefined || queue.length === 0) return
     const next = queue.shift()!
     try {
       const utter = makeUtterance(normalizeSpeechText(next.text))
@@ -140,12 +175,22 @@ export function createTts(
         if (current !== utter) return
         clearFallback()
         current = null
+        currentIsReminder = false
         onCaption?.(null)
-        flush()
+        afterSpeech()
         if (!current) setSpeaking(false)
       }
-      utter.onstart = () => {if(current===utter) onCaption?.({text:utter.text,role:next.role})}
-      utter.onend = finish
+      let started=false
+      utter.onstart = () => {
+        if(current!==utter || started) return
+        started=true
+        onCaption?.({text:utter.text,role:next.role})
+        playback(next.utteranceId,'playback_started')
+      }
+      utter.onend = () => {
+        if(current===utter && started) playback(next.utteranceId,'playback_finished')
+        finish()
+      }
       utter.onerror = finish
       clearFallback()
       fallbackTimer = setTimeout(finish, FALLBACK_END_MS)
@@ -163,9 +208,9 @@ export function createTts(
     }
   }
 
-  function enqueue(text: string, role: SpeechRole = 'chef') {
+  function enqueue(text: string, role: SpeechRole = 'chef', utteranceId?:string) {
     if (!synth || !text) return
-    queue.push({text, role})
+    queue.push({text, role, utteranceId})
     if (queue.length > MAX_QUEUE) queue.splice(0, queue.length - MAX_QUEUE)
     flush()
   }
@@ -178,7 +223,7 @@ export function createTts(
   }
 
   function flushClip() {
-    if (!makeAudio || currentAudio || clipQueue.length === 0) return
+    if (!makeAudio || currentAudio || gapTimer!==undefined || clipQueue.length === 0) return
     const next = clipQueue.shift()!
     try {
       const audio = makeAudio(next.url)
@@ -188,12 +233,22 @@ export function createTts(
         if (currentAudio !== audio) return
         clearClipTimer()
         currentAudio = null
+        currentIsReminder = false
         onCaption?.(null)
-        flushClip()
+        afterSpeech()
         if (!currentAudio && !current) setSpeaking(false)
       }
-      audio.onplaying = () => {if(currentAudio===audio && next.text) onCaption?.({text:next.text,role:next.role})}
-      audio.onended = finish
+      let started=false
+      audio.onplaying = () => {
+        if(currentAudio!==audio || started) return
+        started=true
+        if(next.text) onCaption?.({text:next.text,role:next.role})
+        playback(next.utteranceId,'playback_started')
+      }
+      audio.onended = () => {
+        if(currentAudio===audio && started) playback(next.utteranceId,'playback_finished')
+        finish()
+      }
       audio.onerror = finish
       clearClipTimer()
       clipTimer = setTimeout(finish, FALLBACK_END_MS)
@@ -207,12 +262,14 @@ export function createTts(
     }
   }
 
-  function stopSpeech() {
+  function stopSpeech(resetTracking=true) {
+    clearGap()
     onCaption?.(null)
     const shouldCancel = !previewMuted || wasEnabled || current !== null || currentAudio !== null
     queue.length = 0
     clipQueue.length = 0
     current = null
+    currentIsReminder = false
     if (currentAudio) {
       try {
         currentAudio.pause()
@@ -231,8 +288,10 @@ export function createTts(
         // Abaikan error speechSynthesis di browser yang membatasi cancel
       }
     }
+    if(!resetTracking) return
     lastThanksKey = ''
     lastReminderKey = ''
+    lastClosingKey = ''
     lastPraiseKey = ''
     lastChefKey = ''
     lastClipId = ''
@@ -257,7 +316,9 @@ export function createTts(
     reminder?: ReminderLike,
     spilled = false,
     inspecting = false,
-    dialogue?: {id:number;text:string;reply?:string;eventId?:string}
+    dialogue?: {id:number;text:string;reply?:string;eventId?:string},
+    sessionId?:string,
+    closingSpeech?: {stage:'last-call'|'farewell';text:string}
   ) {
     if (previewMuted || !synth) return
     if (!active || !enabled) {
@@ -270,33 +331,48 @@ export function createTts(
     const thanksKey = thanks ? `${thanks.eventId ?? ''}|${thanks.kind}|${thanks.username}|${thanks.giftName ?? ''}|${thanks.count ?? 0}` : ''
     const reminderKey = reminder ? `${reminder.id}|${reminder.text}` : ''
 
+    const closingKey = closingSpeech ? `${closingSpeech.stage}|${closingSpeech.text}` : ''
+    if (closingSpeech) {
+      if (closingKey !== lastClosingKey) {
+        lastClosingKey = closingKey
+        if (closingSpeech.stage === 'farewell') stopSpeech(false)
+        enqueue(closingSpeech.text, 'chef')
+        return
+      }
+    } else {
+      lastClosingKey = ''
+    }
     const dialogueReplacesThanks=Boolean(thanks && dialogue?.eventId && dialogue.eventId===thanks.eventId)
+    if(reminder){
+      if(reminderKey!==lastReminderKey){
+        if(currentIsReminder && (current!==null || currentAudio!==null)) return
+        stopSpeech(false)
+        lastReminderKey=reminderKey
+        currentIsReminder=true
+        enqueue(paced?reminder.text:formatReminder(reminder.username,variant++))
+      }
+      return
+    }
+    lastReminderKey=''
     if (thanks && thanksKey !== lastThanksKey) {
       lastThanksKey = thanksKey
-      if(!dialogueReplacesThanks) enqueue(formatThanks(thanks, variant++))
+      if(!dialogueReplacesThanks && (!paced || thanks.kind==='GIFT')) enqueue(formatThanks(thanks, variant++))
     } else if (!thanks) {
       lastThanksKey = ''
     }
 
-    if (reminder && reminderKey !== lastReminderKey) {
-      lastReminderKey = reminderKey
-      enqueue(formatReminder(reminder.username, variant++))
-    } else if (!reminder) {
-      lastReminderKey = ''
-    }
-
-    if (spilled && !wasSpilled) {
+    if (!paced && spilled && !wasSpilled) {
       enqueue(formatSpilled(variant++))
     }
     wasSpilled = spilled
 
-    if (inspecting && !wasInspecting) {
+    if (!paced && inspecting && !wasInspecting) {
       enqueue(formatInspect(inspectVariant++))
     }
     wasInspecting = inspecting
-    if(dialogue && dialogue.id!==lastDialogueId && (!thanks || dialogueReplacesThanks)){
+    if(dialogue && dialogue.id!==lastDialogueId && (!thanks || dialogueReplacesThanks || (paced && thanks.kind!=='GIFT'))){
       lastDialogueId=dialogue.id
-      enqueue(dialogue.text,'chef')
+      enqueue(dialogue.text,'chef',sessionId?sessionId+'-'+dialogue.id:undefined)
       if(dialogue.reply) enqueue(dialogue.reply,'customer')
     }
   }
@@ -346,7 +422,7 @@ export function createTts(
     return true
   }
 
-  function playClip(active: boolean, enabled: boolean, clip?: TtsClipInput, localDisplayId?: string) {
+  function playClip(active: boolean, enabled: boolean, clip?: TtsClipInput, localDisplayId?: string, activeReminderKey?:string) {
     if (previewMuted || !makeAudio) return
     if (!active || !enabled) {
       if (wasEnabled || currentAudio || clipQueue.length > 0) stopSpeech()
@@ -370,6 +446,9 @@ export function createTts(
     if (!isPreview && clip.ownerDisplayId && localDisplayId && clip.ownerDisplayId !== localDisplayId) {
       return
     }
+    if(clip.reminderKey && clip.reminderKey!==activeReminderKey) return
+    if(activeReminderKey && !clip.reminderKey) return
+    if(clip.reminderKey) stopSpeech(false)
     lastClipId = clip.id
     clipQueue.push(clip)
     if (clipQueue.length > MAX_QUEUE) clipQueue.splice(0, clipQueue.length - MAX_QUEUE)
@@ -380,5 +459,5 @@ export function createTts(
     stopSpeech()
   }
 
-  return {update, chefSay, dispose, praise, setPreviewMuted, playClip}
+  return {update, chefSay, dispose, praise, setPreviewMuted, playClip,setPaced(enabled:boolean){paced=enabled}}
 }

@@ -51,6 +51,32 @@ test('R1 memisahkan CTA gift dari follow/gratis dan hanya menghitung gift untuk 
   assert.equal(d.metrics(6000).entertainmentCount,3)
 })
 
+test('R1: hanya bukti pertama yang membuka kuota gift, selama 10 menit simulasi',()=>{
+  const d=createInteractionDirector(true)
+  for(let cycle=0;cycle<4;cycle++){
+    const at=cycle*185000
+    const id=cycle*5
+    for(let n=1;n<=4;n++) assert.equal(d.speech('fun-'+n,false,at+n*500,undefined,id+n),true)
+    assert.equal(d.canGiftCta(at+2500),false)
+    for(let n=1;n<=3;n++) assert.equal(d.acknowledge(id+n,at+2500+n*100),true)
+    assert.equal(d.acknowledge(id+1,at+3500),false)
+    assert.equal(d.metrics(at+3500).entertainmentCount,3)
+    assert.equal(d.speech('SOFT_CTA',true,at+4000,'gift',id+5),true)
+    assert.equal(d.metrics(at+4000).giftCtaCount,0)
+    assert.equal(d.canGiftCta(at+4001),false)
+    assert.equal(d.acknowledge(id+5,at+4100),true)
+    assert.equal(d.metrics(at+4100).giftCtaCount,1)
+    assert.equal(d.canGiftCta(at+4200),false)
+  }
+  d.reset()
+  for(let n=1;n<=9;n++){
+    d.speech('fun',false,n*1000,undefined,n)
+    assert.equal(d.acknowledge(n,n*1000),true)
+  }
+  assert.ok(d.metrics(9000).mutedUntilMs>=99000)
+  assert.equal(d.canGiftCta(50000),false)
+})
+
 test('S22 enam drama terjadwal: gift menunda, respons/timeout, pause implisit, reset bersih',()=>{
   for(let i=0;i<6;i++){
     const events=createRandomEvents(60000,()=>i/6)
@@ -170,4 +196,83 @@ test('S23 aksen drama 3D hanya muncul sesuai jenis dan dilepas bersih',()=>{
   }
   visual.update();assert.equal(props.filter(prop=>prop.visible).length,0)
   visual.dispose();assert.equal(scene.children.some(child=>child.name.startsWith('sanjung-drama-')),false)
+})
+
+test('V5 merangkum like dan sajian dalam satu ucapan rutin per 28 detik dan menyembunyikan angka nol',()=>{
+  const db=new DatabaseSync(':memory:')
+  try {
+    const game=restaurant({...defaults,v5Dialogue:true,dramaEnabled:false},undefined,undefined,'simulator',createDialogueStore(db))
+    const send=(id:string,type:'LIKE'|'COMMENT')=>{
+      const base={id,source:'simulator' as const,timestamp:0,user:{id,username:'Pemain'}}
+      return game.onEvent(type==='LIKE'?{...base,type,data:{count:2}}:{...base,type,data:{message:'bakso'}})
+    }
+    send('like-1','LIKE')
+    assert.equal(game.snapshot().dialogue?.category,'LIKE')
+    for(let i=2;i<=5;i++) send('like-'+i,'LIKE')
+    send('pelanggan','COMMENT')
+    for(let i=0;i<27;i++) game.tick!(1000)
+    assert.equal(game.snapshot().dialogue,undefined)
+    game.tick!(1000)
+    assert.equal(game.snapshot().dialogue?.category,'ROUTINE_SUMMARY')
+    assert.match(game.snapshot().dialogue?.text??'',/8 like.+1 sajian/i)
+
+    // Batch kedua hanya berisi like (0 sajian) -> tidak boleh mengucapkan "0 sajian"
+    for(let i=0;i<5;i++) game.tick!(1000)
+    send('like-6','LIKE')
+    for(let i=0;i<24;i++) game.tick!(1000)
+    const second=game.snapshot().dialogue
+    assert.equal(second?.category,'ROUTINE_SUMMARY')
+    assert.doesNotMatch(second?.text??'',/\b0 sajian\b/i)
+    assert.match(second?.text??'',/2 like/i)
+  } finally {db.close()}
+})
+
+test('V5 tanpa bukti hiburan tetap menampilkan ajakan follow dan gratis bergantian',()=>{
+  const db=new DatabaseSync(':memory:')
+  try {
+    const game=restaurant({...defaults,v5Dialogue:true,dramaEnabled:false},undefined,undefined,'simulator',createDialogueStore(db))
+    const seen:string[]=[]
+    for(let sec=1;sec<=600;sec++){
+      game.tick!(1000)
+      if(sec%180===0){
+        const notice=game.snapshot().dialogue
+        assert.equal(notice?.category,'SOFT_CTA')
+        seen.push(notice!.ctaIntent!)
+        const id=notice!.id
+        for(let i=0;i<6;i++){
+          game.tick!(1000)
+          assert.equal(game.snapshot().dialogue?.id,id)
+        }
+        sec+=6
+      }
+    }
+    assert.deepEqual(seen,['follow','free','follow'])
+    assert.equal(game.snapshot().director?.giftCtaCount,0)
+  } finally {db.close()}
+})
+
+test('Director V5 mendukung joinCooldownSec kustom, ttsDense berbasis durasi, dan kelonggaran SOFT_CTA saat quiet',()=>{
+  const dir=createInteractionDirector()
+  // 1. Cooldown JOIN kustom (5 detik)
+  assert.equal(dir.canJoin(10_000,false,5_000),true)
+  assert.equal(dir.canJoin(14_000,false,5_000),false)
+  assert.equal(dir.canJoin(15_000,false,5_000),true)
+
+  // 2. Ruang quiet: 1 ucapan hiburan cukup untuk membuka SOFT_CTA gift pertama (cta=0)
+  const quietDir=createInteractionDirector()
+  assert.equal(quietDir.canGiftCta(1_000),false)
+  quietDir.speech('like',false,1_000,'free',undefined,2_000)
+  assert.equal(quietDir.metrics(2_000).roomBand,'quiet')
+  assert.equal(quietDir.canGiftCta(2_000),true)
+  assert.equal(quietDir.speech('soft_cta',true,2_000,'gift',undefined,2_000),true)
+  // CTA kedua tetap menuntut rasio hiburan 3:1
+  assert.equal(quietDir.canGiftCta(3_000),false)
+
+  // 3. ttsDense terpicu saat akumulasi durasi audio > 25 detik walau jumlah ucapan <= 8
+  const ttsDir=createInteractionDirector()
+  for(let i=0;i<5;i++){
+    ttsDir.speech(`fun_${i}`,false,1_000+i*1_000,'free',undefined,6_000)
+  }
+  const m=ttsDir.metrics(10_000)
+  assert.equal(m.overload>=0.2,true)
 })

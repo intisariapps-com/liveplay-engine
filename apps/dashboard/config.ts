@@ -70,7 +70,7 @@ export type Configuration = {
     limit:number,cooldown:number,quality:'low'|'medium'|'high',blocked:string,giftId:string,
     npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngineChoice,queueS08?:boolean,
     sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:'v4-hype'|'v3-legacy',
-    v5Dialogue?:boolean,dialogueStyle?:'heboh-sultan'|'hangat-ramah'|'lucu-tongkrongan'|'tenang',dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number
+    v5Dialogue?:boolean,dialogueStyle?:'heboh-sultan'|'hangat-ramah'|'lucu-tongkrongan'|'tenang',dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number
   }
 }
 export type TunnelState = {
@@ -82,6 +82,13 @@ export type TunnelState = {
 export type Operator = Configuration & DisplayState & {
   connection:'connected'|'connecting'|'retrying'|'stopped'
   tikPort?:number
+  tikfinityDiagnostics?:{
+    framesReceived:number
+    eventsMapped:number
+    lastFrameAt:number|null
+    lastEventAt:number|null
+    lastInvalidFrame:{at:number;detail:string}|null
+  }
   engineVersion?:string
   gameId?:string
   gameTitle?:string

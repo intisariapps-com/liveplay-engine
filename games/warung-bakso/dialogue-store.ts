@@ -5,9 +5,9 @@ import {
 } from './dialogue-seed.ts'
 
 const GAME_ID = 'warung-bakso'
-const allowedSlots = new Set(['name','gift','count','menu','title','leader','rival','gap','energyLeft'])
+const allowedSlots = new Set(['name','gift','count','orders','menu','title','leader','rival','gap','energyLeft'])
 const maxSlotValues: Record<string,string> = {
-  name:'N'.repeat(14), gift:'G'.repeat(20), count:'9'.repeat(10),
+  name:'N'.repeat(14), gift:'G'.repeat(20), count:'9'.repeat(10), orders:'9'.repeat(10),
   menu:'M'.repeat(20), title:'T'.repeat(16), leader:'L'.repeat(14),
   rival:'R'.repeat(14), gap:'9'.repeat(10), energyLeft:'9'.repeat(10)
 }

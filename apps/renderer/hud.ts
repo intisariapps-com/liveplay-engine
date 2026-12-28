@@ -54,6 +54,7 @@ export function playerBadge(id: string, scores: {id: string; points: number}[] =
 }
 
 export type SpotlightCard = {
+  dialogueId?:number
   tone: 'thanks' | 'warn' | 'spilled' | 'tip'
   icon: string
   title: string
@@ -153,8 +154,9 @@ export function pickIdleTip(timeSec: number): SpotlightCard | null {
 
 export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec = -1): SpotlightCard | null {
   const state = snapshot.state
-  if (state?.likeParty && (!state.thanks || state.thanks.eventId?.startsWith('hype-'))) {
-    return {tone: 'thanks', icon: '🎉', title: 'Pesta Like!', sub: '500 suka terkumpul'}
+  if(state?.likeParty && !state.reminder && state.dialogue?.category!=='SOFT_CTA' &&
+    (!state.thanks || state.thanks.eventId?.startsWith('hype-'))){
+    return {tone:'thanks',icon:'🎉',title:'Pesta Like!',sub:'500 suka terkumpul'}
   }
   if (state?.thanks?.kind === 'GIFT') {
     const t=state.thanks
@@ -167,6 +169,13 @@ export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec
       return {tone:'thanks',icon:'⚡',title:`PENENTU LEDAKAN: ${who}!`,sub:clipName(t.giftName||'Ledakan Level',24)+(waiting?` · ${waiting} antre`:'')}
     }
     return {tone:'thanks',icon:'🎁',title:'Makasih '+who+'!',sub}
+  }
+  if (state?.reminder) {
+    const who = clipName(state.reminder.username, 16)
+    return {tone: 'warn', icon: '⏳', title: 'YUK SELESAIKAN BAKSONYA!', sub: `${who}, teman-teman sudah antre!`}
+  }
+  if(state?.dialogue?.category==='SOFT_CTA'){
+    return {tone:'tip',icon:'💬',title:'Ajakan Warung',sub:clipName(state.dialogue.text,78),dialogueId:state.dialogue.id}
   }
   if (state?.hype?.crownCoup) {
     const c = state.hype.crownCoup
@@ -181,12 +190,12 @@ export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec
   if (inspecting) {
     return {tone: 'warn', icon: '✨', title: 'MEJA SUDAH BERSIH', sub: 'Jangan iseng ketik BERSIH ya!'}
   }
-  if (state?.reminder) {
-    const who = clipName(state.reminder.username, 16)
-    return {tone: 'warn', icon: '⏳', title: 'YUK SELESAIKAN BAKSONYA!', sub: `${who}, teman-teman sudah antre!`}
+  if (state?.drama) return {
+    tone:'tip',icon:'🎭',title:state.drama.title,sub:clipName(state.drama.text,72),
+    ...(state.dialogue?.category==='RANDOM_EVENT' && state.dialogue.text===state.drama.text
+      ? {dialogueId:state.dialogue.id} : {})
   }
-  if (state?.drama) return {tone:'tip',icon:'🎭',title:state.drama.title,sub:clipName(state.drama.text,72)}
-  if (state?.dialogue) return {tone:'thanks',icon:'💬',title:'Koki Warung',sub:clipName(state.dialogue.text,78)}
+  if (state?.dialogue) return {tone:'thanks',icon:'💬',title:'Koki Warung',sub:clipName(state.dialogue.text,78),dialogueId:state.dialogue.id}
   if (state?.thanks) {
     const t = state.thanks
     const who = clipName(t.username, 12)
@@ -262,6 +271,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   let lastSpokenKey = ''
   let heldServe: {sessionId: string; key: string; text: string; expiresAtSec: number} | null = null
   let caption:SpeechCaption|null=null
+  let shownDialogueId:number|undefined
   let lastTime=0
   let previousSession=''
   let lastSnap: Snapshot | undefined
@@ -346,10 +356,13 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
       lastMenu = nextMenu
     }
     const live=online && snapshot.status==='running'
-    const spoken=live?caption:null
+    const closing=snapshot.state?.liveSession?.phase==='closing'
+    const priority=Boolean(snapshot.state?.reminder || snapshot.state?.dialogue?.category==='SOFT_CTA')
+    const spoken=live && !closing && !priority?caption:null
     const spot:SpotlightCard|null = spoken
       ? {tone:'tip',icon:'',title:'',sub:(spoken.role==='chef'?'Koki: ':'Pelanggan: ')+spoken.text}
-      : live?resolveSpotlight(snapshot, inspecting, timeSec):null
+      : live && !closing?resolveSpotlight(snapshot, inspecting, timeSec):null
+    shownDialogueId=spot?.dialogueId
     const giftCompact = live && !spoken && Boolean(snapshot.state?.giftScene) && snapshot.state?.thanks?.kind === 'GIFT'
     const sKey = spot ? `${spot.tone}|${spot.icon}|${spot.title}|${spot.sub}|${giftCompact ? 'c' : 'f'}` : ''
     if (!spot) {
@@ -378,7 +391,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
       spotlightEl.replaceChildren(icon, textWrap)
     }
 
-    const pill = !spot && !resolveChefSpeech(snapshot,online,timeSec) && !heldServe ? resolveCookPill(snapshot, online) : null
+    const pill = !closing && !spot && !resolveChefSpeech(snapshot,online,timeSec) && !heldServe ? resolveCookPill(snapshot, online) : null
     const pKey = pill ? `${pill.stage}|${pill.badge}|${pill.detail}` : ''
     if (!pill) {
       if (cookPillEl) {
@@ -428,7 +441,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
     }
 
     const serverNeural = snapshot.state?.ttsEngine === 'neural-edge' || snapshot.state?.ttsEngine === 'azure-tts'
-    const bubble = spot || (snapshot.state?.tts && serverNeural) ? null : rawSpeech?.kind === 'serve'
+    const bubble = closing || spot || (snapshot.state?.tts && serverNeural) ? null : rawSpeech?.kind === 'serve'
       ? rawSpeech.text
       : heldServe
         ? heldServe.text
@@ -522,5 +535,5 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
     caption=value
     if(lastSnap) syncSpotlight(lastSnap,lastOnline,lastInspecting,lastTime)
   }
-  return {update, tick, dispose, setCaption}
+  return {update, tick, dispose, setCaption, shownDialogueId:()=>shownDialogueId}
 }

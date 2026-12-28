@@ -4,6 +4,7 @@ import {setTimeout as wait} from 'node:timers/promises'
 import Fastify from 'fastify'
 import websocket from '@fastify/websocket'
 import {createTikFinity, mapTikFinity} from '../packages/connectors/tikfinity/index.ts'
+import {invalidTikfinityRawFixtures, tikfinityRawFixtures} from './fixtures/tikfinity-raw.ts'
 
 const base = {userId:'99999999999999999999',msgId:'42',uniqueId:'Adi'}
 const chat = {event:'chat',data:{...base,comment:'bakso'}}
@@ -30,6 +31,20 @@ test('only final streaks receive credit, group ID stays stable across replays',(
   assert.deepEqual(final?.data,{count:4,giftId:'101',streakId:'99',final:true})
   assert.deepEqual(mapTikFinity({event:'gift',data:{...gift,msgId:'43',repeatEnd:true}})?.data,final?.data)
   assert.equal(mapTikFinity({event:'gift',data:{...gift,giftType:0}})?.type,'GIFT')
+})
+test('synthetic raw LIVE fixtures use the production mapper while retaining simulator isolation',()=>{
+  for(const {name,frame} of tikfinityRawFixtures){
+    const live=mapTikFinity(frame,1234)
+    const simulated=mapTikFinity(frame,1234,'simulator')
+    assert.ok(live,`${name}: LIVE fixture should map`)
+    assert.ok(simulated,`${name}: simulator fixture should map`)
+    assert.equal(live.source,'tikfinity',`${name}: default source remains LIVE`)
+    assert.equal(simulated.source,'simulator',`${name}: simulator source is isolated`)
+    assert.deepEqual({...simulated,source:live.source},live,`${name}: normalized payload is equivalent`)
+  }
+  for(const {name,frame} of invalidTikfinityRawFixtures){
+    assert.equal(mapTikFinity(frame,1234,'simulator'),null,`${name}: invalid frame is rejected`)
+  }
 })
 test('opt-in loopback socket reconnects and stop cancels any retry',{timeout:5000},async t=>{
   const app = Fastify()
@@ -100,7 +115,16 @@ test('bridge → server → overlay discards pre-reset connections and duplicate
   await until(()=>received.length>0)
   await post('config',{mode:'tikfinity',preset:defaults})
   await until(()=>count===1)
+  const initialDiagnostics=(await (await fetch(origin+'/api/operator',{method:'POST',headers:{authorization:'Bearer test','content-type':'application/json'},body:'{}'})).json()).tikfinityDiagnostics as {
+    framesReceived:number;eventsMapped:number;lastFrameAt:number|null;lastEventAt:number|null;lastInvalidFrame:{at:number;detail:string}|null
+  }
+  assert.deepEqual(initialDiagnostics,{framesReceived:0,eventsMapped:0,lastFrameAt:null,lastEventAt:null,viewerCount:null,lastViewerAt:null,totalLikeCount:null,lastLikeAt:null,lastInvalidFrame:null})
   await post('session/start')
+  const busyResponse=await fetch(origin+'/api/config',{method:'POST',body:JSON.stringify({mode:'simulator',preset:defaults}),
+    headers:{authorization:'Bearer test','content-type':'application/json'}})
+  const busyBody=await busyResponse.json() as {message?:string}
+  assert.equal(busyResponse.status,409)
+  assert.match(busyBody.message??'',/sesi masih running.*Reset/i)
   for(const client of upstream.websocketServer.clients){
     client.send(JSON.stringify({event:'chat',data:{uniqueId:'PrivateName',comment:'PrivateComment'}}))
     client.send(JSON.stringify(chat))
@@ -108,6 +132,19 @@ test('bridge → server → overlay discards pre-reset connections and duplicate
     client.send(JSON.stringify({event:'follow',data:{...base,msgId:'43'}}))
   }
   await until(()=>received.some(s=>s.includes('"lamp":10000')))
+  let diagnostics=initialDiagnostics
+  for(let attempt=0;attempt<100;attempt++){
+    const response=await fetch(origin+'/api/operator',{method:'POST',headers:{authorization:'Bearer test','content-type':'application/json'},body:'{}'})
+    diagnostics=(await response.json()).tikfinityDiagnostics as typeof initialDiagnostics
+    if(diagnostics?.framesReceived===4&&diagnostics?.eventsMapped===3) break
+    await wait(10)
+  }
+  assert.equal(diagnostics.framesReceived,4)
+  assert.equal(diagnostics.eventsMapped,3)
+  assert.equal(typeof diagnostics.lastFrameAt,'number')
+  assert.equal(typeof diagnostics.lastEventAt,'number')
+  assert.match((diagnostics as {lastInvalidFrame:{detail:string}|null}).lastInvalidFrame?.detail??'',/msgId.*userId/)
+  assert.doesNotMatch(JSON.stringify(diagnostics),/PrivateName|PrivateComment|Adi|99999999999999999999/)
   const last=JSON.parse(received.at(-1)!)
   const output=logs.join('\n')
   assert.match(output,/TikFinity.*terhubung/)

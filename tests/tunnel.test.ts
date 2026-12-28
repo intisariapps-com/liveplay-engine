@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {buildServer} from '../apps/server/index.ts'
-import {extractTunnelUrl} from '../apps/server/tunnel.ts'
+import {extractTunnelUrl, waitForPublicGame} from '../apps/server/tunnel.ts'
 
 test('extractTunnelUrl menangkap URL trycloudflare dari log cloudflared', () => {
   assert.equal(
@@ -9,6 +9,54 @@ test('extractTunnelUrl menangkap URL trycloudflare dari log cloudflared', () => 
     'https://online-awards-from-her.trycloudflare.com'
   )
   assert.equal(extractTunnelUrl('INF Registered tunnel connection'), null)
+})
+
+test('tunnel belum ready sampai halaman game publik benar-benar termuat', async () => {
+  let calls = 0
+  const ready = await waitForPublicGame('https://demo.trycloudflare.com/game', {
+    attempts: 3,
+    intervalMs: 0,
+    fetcher: async () => {
+      calls++
+      return calls === 1
+        ? new Response('Cloudflare error', {status: 530})
+        : new Response('<html><div id="root"></div></html>', {status: 200})
+    }
+  })
+  assert.equal(ready, true)
+  assert.equal(calls, 2)
+})
+
+test('tunnel DNS gagal atau halaman bukan game tidak boleh dinyatakan ready', async () => {
+  const dnsFailed = await waitForPublicGame('https://demo.trycloudflare.com/game', {
+    attempts: 2,
+    intervalMs: 0,
+    fetcher: async () => { throw new Error('ENOTFOUND') }
+  })
+  const wrongPage = await waitForPublicGame('https://demo.trycloudflare.com/game', {
+    attempts: 1,
+    intervalMs: 0,
+    fetcher: async () => new Response('unrelated page', {status: 200})
+  })
+  assert.equal(dnsFailed, false)
+  assert.equal(wrongPage, false)
+})
+
+test('verifikasi tunnel berhenti saat operator membatalkan tunnel', async () => {
+  const abort = new AbortController()
+  let calls = 0
+  const ready = await waitForPublicGame('https://demo.trycloudflare.com/game', {
+    attempts: 3,
+    intervalMs: 0,
+    signal: abort.signal,
+    fetcher: async () => {
+      calls++
+      abort.abort()
+      throw new Error('cancelled')
+    }
+  })
+  assert.equal(ready, false)
+  assert.equal(calls, 1)
 })
 
 test('tunnel https hanya mengizinkan /game, aset, /ws dan /api/display, serta menolak /dashboard & kontrol', async () => {
