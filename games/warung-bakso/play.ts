@@ -73,7 +73,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const greetedViewers=new Set<string>()
   let dialogueNotice:Restaurant['dialogue']
   let dialogueSeq=0, dialogueMs=0
-  let lastDramaId=0,lastCtaAt=0,lastIdleDialogueAt=0
+  let lastDramaId=0,lastCtaAt=0,lastIdleDialogueAt=0,idleTurn=0
   function egoFor(id:string){
     let stats=ego.get(id)
     if(!stats){stats={likes:0,orders:0,coins:0,follow:false,tier:0};ego.set(id,stats)}
@@ -354,9 +354,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           noticeChanged=true
         }
       }
-      if(!isClosingOrClosed && director.metrics(clock).roomBand==='quiet' && clock-lastIdleDialogueAt>=32000 && !giftActive && !dramas.snapshot()){
+      if(!isClosingOrClosed && director.metrics(clock).roomBand==='quiet' && clock-lastIdleDialogueAt>=18000 && !dialogueNotice && !giftActive && !reminder && !dramas.snapshot()){
         lastIdleDialogueAt=clock
-        say('IDLE_FUN',{name:'Kak'})
+        if(idleTurn++%2===0) say('SOFT_CTA',{name:'Kak'},'free',undefined,'periodic')
+        else say('IDLE_FUN',{name:'Kak'})
       }
     }
     if(sessionDurationMs > 0 && clock > sessionDurationMs) clock = sessionDurationMs
