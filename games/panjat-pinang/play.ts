@@ -4,6 +4,8 @@ import type {
   PanjatClimber,
   PanjatCrowdEmoteKind,
   PanjatRunState,
+  PanjatQueueVoiceCue,
+  PanjatQueueVoiceCueKind,
   PanjatState,
   PanjatWeatherKind
 } from '../../packages/client/panjat-pinang.ts'
@@ -132,6 +134,36 @@ export function panjatPinang(
   let crowdEmote: PanjatState['crowdEmote']
   let crowdEmoteMs = 0
   let crowdEmoteCooldownMs = 0
+  const SOFT_PROMPT_USER_COOLDOWN_MS = 45000
+  const viewerSession = new Map<string, {attempts: number; fails: number; paidCoins: number; lastSoftPromptMs: number}>()
+  let queueVoiceCue: PanjatQueueVoiceCue | undefined
+  let queueVoiceCueMs = 0
+  let queueCueSeq = 0
+
+  function getViewerStat(userId: string) {
+    let stat = viewerSession.get(userId)
+    if (!stat) {
+      stat = {attempts: 0, fails: 0, paidCoins: 0, lastSoftPromptMs: -Infinity}
+      viewerSession.set(userId, stat)
+    }
+    return stat
+  }
+
+  function emitQueueVoiceCue(kind: PanjatQueueVoiceCueKind, userId: string, username: string, attempt: number, coins?: number) {
+    const stat = getViewerStat(userId)
+    if (kind !== 'rose-thanks') {
+      if (elapsedMs - stat.lastSoftPromptMs < SOFT_PROMPT_USER_COOLDOWN_MS) return
+      stat.lastSoftPromptMs = elapsedMs
+    }
+    queueVoiceCue = {
+      eventId: `pp-qcue-${++queueCueSeq}`,
+      kind,
+      username,
+      attempt,
+      ...(coins !== undefined ? {coins} : {})
+    }
+    queueVoiceCueMs = 4000
+  }
 
   function isDemoClimber(c: PanjatClimber | null): boolean {
     return Boolean(c && c.id.startsWith('demo-'))
@@ -182,6 +214,11 @@ export function panjatPinang(
     cliffhangerActive = false
     cliffhangerMs = 0
     lastOutcome = {kind: 'fail', climber: climber?.username ?? 'Pemanjat', ...(by ? {by} : {})}
+    if (climber && !climber.id.startsWith('demo-')) {
+      const st = getViewerStat(climber.id)
+      st.attempts += 1
+      st.fails += 1
+    }
   }
 
   function enterWinSummit() {
@@ -193,6 +230,9 @@ export function panjatPinang(
     const prize = pickPrize17an(winCounter++)
     const winnerName = climber?.username ?? 'Pemanjat'
     lastOutcome = {kind: 'win', climber: winnerName, prize: prize.label}
+    if (climber && !climber.id.startsWith('demo-')) {
+      getViewerStat(climber.id).attempts += 1
+    }
     const key = climber?.id ?? winnerName.toLowerCase()
     const prev = hofMap.get(key)
     const mult = currentPhaseSpec().scoreMultiplier * (goldenRoundMs > 0 ? 2 : 1)
@@ -383,10 +423,22 @@ export function panjatPinang(
           if (isV3) addSultanScore(e.user.id, e.user.username, C.freeInteractions.chatRegisterKeyword.score)
           let tookPole = false
           if (!climber || climber.id !== e.user.id) {
-            queue.enqueue({id: e.user.id, username: e.user.username}, {source: 'pinang'})
+            const outcome = queue.enqueue({id: e.user.id, username: e.user.username}, {source: 'pinang'})
             if (canTakePoleNow()) {
               assignNextClimber(true)
               tookPole = climber?.id === e.user.id
+            }
+            if (isV3) {
+              const stat = getViewerStat(e.user.id)
+              if (outcome.status === 'chalk-boost' && stat.paidCoins === 0) {
+                emitQueueVoiceCue('duplicate-nudge', e.user.id, e.user.username, stat.attempts + 1)
+              } else if ((outcome.status === 'queued' || outcome.status === 'pooled') && stat.paidCoins === 0) {
+                if (stat.attempts === 1) {
+                  emitQueueVoiceCue('soft-gift-2nd', e.user.id, e.user.username, 2)
+                } else if (stat.attempts >= 2) {
+                  emitQueueVoiceCue('soft-gift-3rd', e.user.id, e.user.username, stat.attempts + 1)
+                }
+              }
             }
           }
           emitChatCue('pinang', e.user.username, tookPole ? 'langsung naik tiang!' : 'masuk antrean manjat!')
@@ -528,6 +580,8 @@ export function panjatPinang(
         }
 
         // Mode V3 Universal Akumulatif: Poin Sultan + Tiket Antrian Universal sesuai Tier Koin
+        const giftStat = getViewerStat(e.user.id)
+        giftStat.paidCoins += eventCoins
         addSultanScore(e.user.id, e.user.username, eventCoins * C.universalCoinToScore)
         const isVipTier = eventCoins >= C.queue.vipMinCoins
         if (climber && climber.id === e.user.id) {
@@ -557,6 +611,9 @@ export function panjatPinang(
         }
 
         // Tier 1 non-bypass: bantu dorong pemanjat +(koin * 0.25m) saat tidak memicu burst lebih besar
+        if (!isVipTier && !isSig && bursts.length === 0 && eventCoins >= 1) {
+          emitQueueVoiceCue('rose-thanks', e.user.id, e.user.username, Math.max(1, giftStat.attempts + 1), eventCoins)
+        }
         if (!isVipTier && runState === 'CLIMBING' && climber && bursts.length === 0) {
           const nudge = Math.min(C.queue.tier1MaxPushM, eventCoins * C.queue.tier1PushPerCoinM)
           heightM = clampHeight(heightM + nudge)
@@ -627,6 +684,10 @@ export function panjatPinang(
       if (kapurCooldownMs > 0) kapurCooldownMs = Math.max(0, kapurCooldownMs - ms)
       if (weatherCooldownMs > 0) weatherCooldownMs = Math.max(0, weatherCooldownMs - ms)
       if (crowdEmoteCooldownMs > 0) crowdEmoteCooldownMs = Math.max(0, crowdEmoteCooldownMs - ms)
+      if (queueVoiceCueMs > 0) {
+        queueVoiceCueMs = Math.max(0, queueVoiceCueMs - ms)
+        if (queueVoiceCueMs === 0) { queueVoiceCue = undefined; changed = true }
+      }
       if (weatherVoteBannerMs > 0) {
         weatherVoteBannerMs = Math.max(0, weatherVoteBannerMs - ms)
         if (weatherVoteBannerMs === 0) { weatherVoteBanner = undefined; changed = true }
@@ -767,6 +828,7 @@ export function panjatPinang(
         ...(weatherVoteBanner ? {weatherVote: weatherVoteBanner} : {}),
         ...(weatherOverride ? {weatherOverride: {kind: weatherOverride.kind, remainingSec: Math.ceil(weatherOverride.remainingMs / 1000)}} : {}),
         ...(crowdEmote ? {crowdEmote} : {}),
+        ...(queueVoiceCue ? {queueVoiceCue} : {}),
         ...(lastOutcome ? {lastOutcome} : {}),
         hallOfFame: [...hofMap.values()].sort((a, b) => b.wins - a.wins).slice(0, 10),
         sultanBoard: [...sultanMap.values()].sort((a, b) => b.score - a.score).slice(0, 3),

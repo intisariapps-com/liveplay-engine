@@ -4,6 +4,20 @@ import type {PanjatHypeSnapshot} from '../../games/panjat-pinang/hype-tank.ts'
 export type PanjatRunState = 'CLIMBING' | 'FAIL_SPLASH' | 'WIN_SUMMIT' | 'HANDOVER'
 export type PanjatTimeOfDay = 'day' | 'sunset' | 'night'
 export type PanjatWeatherKind = PanjatTimeOfDay | 'storm'
+export type PanjatQueueVoiceCueKind =
+  | 'soft-gift-2nd'
+  | 'soft-gift-3rd'
+  | 'duplicate-nudge'
+  | 'rose-thanks'
+
+export type PanjatQueueVoiceCue = {
+  eventId: string
+  kind: PanjatQueueVoiceCueKind
+  username: string
+  attempt: number
+  coins?: number
+}
+
 export type PanjatCrowdEmoteKind = 'dance' | 'jump' | 'cheer' | 'laugh'
 export type PanjatChatCueKind = 'pinang' | 'naik' | 'licin' | 'kapur' | 'keluar' | 'weather' | 'emote'
 export type PanjatMacroPhaseId = 'warmup' | 'rivalry' | 'chaos' | 'final_push'
@@ -86,6 +100,7 @@ export type PanjatState = {
     kind: PanjatCrowdEmoteKind
     username: string
   }
+  queueVoiceCue?: PanjatQueueVoiceCue
   lastOutcome?: {kind: 'fail' | 'win'; climber: string; by?: string; prize?: string}
   hallOfFame: {username: string; wins: number; bestPrize: string}[]
   sultanBoard?: {username: string; score: number}[]

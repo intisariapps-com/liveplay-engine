@@ -1,5 +1,5 @@
 import {normalizeViewerText} from '../../packages/game-sdk/index.ts'
-import type {PanjatCrowdEmoteKind, PanjatWeatherKind} from '../../packages/client/panjat-pinang.ts'
+import type {PanjatCrowdEmoteKind, PanjatQueueVoiceCueKind, PanjatWeatherKind} from '../../packages/client/panjat-pinang.ts'
 
 /**
  * Bank Kalimat Komentator MC 17-an (Ardi) & Sahutan Warga Desa (Gadis) untuk Panjat Pinang 3D (v3.1.1).
@@ -145,4 +145,44 @@ export function parsePanjatCrowdEmote(message: string): PanjatCrowdEmoteKind | n
   if (/\b(?:haha+|wkwk+|ngakak|kocak|lucu)\b/.test(text)) return 'laugh'
   if (/\b(?:semangat+|mantap|hore+|keren|jos+|gaspol)\b/.test(text)) return 'cheer'
   return null
+}
+
+const SOFT_GIFT_2ND_LINES = [
+  (u: string) => `Wah ${u} ketagihan mau balas dendam nih! Sambil antre, lempar satu Mawar dong biar kapurnya makin lengket!`,
+  (u: string) => `Asyik ${u} ikut manjat lagi! Kasih satu Mawar satu koin yuk biar makin joss di tiang!`
+] as const
+
+const SOFT_GIFT_3RD_LINES = [
+  (u: string, n: number) => `Wih ${u} sudah ronde ke ${n}! Lempar satu Mawar biar prioritas naik dan gak kegeser antrean!`,
+  (u: string, n: number) => `Mantap semangatnya ${u}, sudah ${n} kali ikut! Kirim satu Mawar yuk biar makin cepat naik tiang!`
+] as const
+
+const DUPLICATE_NUDGE_LINES = [
+  (u: string) => `${u} sudah masuk antrean ya! Kalau mau salip ke depan, tinggal kirim Mawar atau Parfum!`,
+  (u: string) => `Sabar ya ${u}, namamu sudah di antrean! Lempar Mawar biar makin mantap atau Parfum buat salip!`
+] as const
+
+const ROSE_THANKS_LINES = [
+  (u: string) => `Mantap ${u}! Tiket Mawar masuk, siap meluncur naik tiang!`,
+  (u: string) => `Terima kasih ${u}! Kiriman Mawarnya masuk, langsung antre prioritas!`
+] as const
+
+export function formatPanjatQueueVoiceCue(
+  kind: PanjatQueueVoiceCueKind,
+  username: string,
+  attempt: number,
+  idx: number
+): string {
+  const u = sanitizePanjatSpeakerName(username)
+  const i = Math.abs(idx)
+  if (kind === 'soft-gift-2nd') {
+    return normalizePanjatSpeech(SOFT_GIFT_2ND_LINES[i % SOFT_GIFT_2ND_LINES.length](u))
+  }
+  if (kind === 'soft-gift-3rd') {
+    return normalizePanjatSpeech(SOFT_GIFT_3RD_LINES[i % SOFT_GIFT_3RD_LINES.length](u, Math.max(3, attempt)))
+  }
+  if (kind === 'duplicate-nudge') {
+    return normalizePanjatSpeech(DUPLICATE_NUDGE_LINES[i % DUPLICATE_NUDGE_LINES.length](u))
+  }
+  return normalizePanjatSpeech(ROSE_THANKS_LINES[i % ROSE_THANKS_LINES.length](u))
 }

@@ -6,6 +6,7 @@ import {
   formatPanjatFailSplash,
   formatPanjatGiftCallout,
   formatPanjatIdleCall,
+  formatPanjatQueueVoiceCue,
   formatPanjatSultanCoup,
   formatPanjatWinSummit,
   normalizePanjatSpeech
@@ -17,6 +18,7 @@ const MAX_CLIPS = 32
 const P1_COOLDOWN_MS = 3000
 const GIFT_COOLDOWN_MS = 4500
 const CLIFF_COOLDOWN_MS = 6000
+const QUEUE_CUE_COOLDOWN_MS = 8500
 const CROWD_COOLDOWN_MS = 14000
 const IDLE_COOLDOWN_MS = 18000
 
@@ -37,9 +39,11 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
   let prevRunState = ''
   let prevCoupId = ''
   let prevGiftId = ''
+  let prevQueueCueId = ''
   let wasCliff = false
   let lastP1At = -Infinity
   let lastGiftAt = -Infinity
+  let lastQueueCueAt = -Infinity
   let lastCliffAt = -Infinity
   let lastCrowdAt = -Infinity
   let lastIdleAt = -Infinity
@@ -69,9 +73,11 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
     prevRunState = ''
     prevCoupId = ''
     prevGiftId = ''
+    prevQueueCueId = ''
     wasCliff = false
     lastP1At = -Infinity
     lastGiftAt = -Infinity
+    lastQueueCueAt = -Infinity
     lastCliffAt = -Infinity
     lastCrowdAt = -Infinity
     lastIdleAt = nowMs
@@ -180,6 +186,16 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
       if (notable && jobs.length === 0 && nowMs - lastGiftAt >= GIFT_COOLDOWN_MS) {
         lastGiftAt = nowMs
         jobs.push(emit(formatPanjatGiftCallout(gift.username, gift.giftName, gift.key, variant++), 'chef'))
+      }
+    }
+
+    // P2.5: Soft-gift antre ke-2+, spam antre, & apresiasi Rose (di bawah P1/P2, di atas Idle)
+    const qCue = st.queueVoiceCue
+    if (qCue && qCue.eventId !== prevQueueCueId) {
+      prevQueueCueId = qCue.eventId
+      if (jobs.length === 0 && nowMs - lastQueueCueAt >= QUEUE_CUE_COOLDOWN_MS) {
+        lastQueueCueAt = nowMs
+        jobs.push(emit(formatPanjatQueueVoiceCue(qCue.kind, qCue.username, qCue.attempt, variant++), 'chef'))
       }
     }
 
