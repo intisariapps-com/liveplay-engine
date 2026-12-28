@@ -14,7 +14,7 @@ import {isDisplayReport} from '../../packages/game-sdk/index.ts'
 import {validMix,defaultMix,scenes,type Mix,type Scene} from '../../games/warung-bakso/ambience.ts'
 import {monitor} from './monitor.ts'
 import {DEFAULT_TIKFINITY_PORT, isValidTikFinityPort} from './cli-args.ts'
-import {createTikFinity,type TikStatus} from '../../packages/connectors/tikfinity/index.ts'
+import {createTikFinity,mapTikFinity,type TikStatus} from '../../packages/connectors/tikfinity/index.ts'
 import {DEFAULT_GAME_ID, defaultRegistry, type GameRegistry} from '../../games/registry.ts'
 import {createDialogueStore, type CustomDialogue} from '../../games/warung-bakso/dialogue-store.ts'
 import {DatabaseSync} from 'node:sqlite'
@@ -760,6 +760,17 @@ export function buildServer({
     const result = dispatch(event,sessionId)
     if (result === 'invalid') reply.code(400)
     if (['stale','ready','paused','destroyed'].includes(result)) reply.code(409)
+    return {result}
+  })
+  app.post<{Body:{sessionId?:string,frame?:unknown}}>('/api/simulate/tikfinity-frame',async (req,reply)=>{
+    const {sessionId,frame}=req.body??{}
+    if(typeof sessionId!=='string' || frame===undefined) return reply.code(400).send({result:'invalid'})
+    if(mode!=='simulator') return reply.code(409).send({result:'disabled'})
+    const event=mapTikFinity(frame,Date.now(),'simulator')
+    if(!event) return reply.code(400).send({result:'invalid'})
+    const result=dispatch(event,sessionId)
+    if(result==='invalid') reply.code(400)
+    if(['stale','ready','paused','destroyed'].includes(result)) reply.code(409)
     return {result}
   })
   app.post('/api/recording',async (req,reply)=>{

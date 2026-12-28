@@ -4,6 +4,7 @@ import {setTimeout as wait} from 'node:timers/promises'
 import Fastify from 'fastify'
 import websocket from '@fastify/websocket'
 import {createTikFinity, mapTikFinity} from '../packages/connectors/tikfinity/index.ts'
+import {invalidTikfinityRawFixtures, tikfinityRawFixtures} from './fixtures/tikfinity-raw.ts'
 
 const base = {userId:'99999999999999999999',msgId:'42',uniqueId:'Adi'}
 const chat = {event:'chat',data:{...base,comment:'bakso'}}
@@ -30,6 +31,20 @@ test('only final streaks receive credit, group ID stays stable across replays',(
   assert.deepEqual(final?.data,{count:4,giftId:'101',streakId:'99',final:true})
   assert.deepEqual(mapTikFinity({event:'gift',data:{...gift,msgId:'43',repeatEnd:true}})?.data,final?.data)
   assert.equal(mapTikFinity({event:'gift',data:{...gift,giftType:0}})?.type,'GIFT')
+})
+test('synthetic raw LIVE fixtures use the production mapper while retaining simulator isolation',()=>{
+  for(const {name,frame} of tikfinityRawFixtures){
+    const live=mapTikFinity(frame,1234)
+    const simulated=mapTikFinity(frame,1234,'simulator')
+    assert.ok(live,`${name}: LIVE fixture should map`)
+    assert.ok(simulated,`${name}: simulator fixture should map`)
+    assert.equal(live.source,'tikfinity',`${name}: default source remains LIVE`)
+    assert.equal(simulated.source,'simulator',`${name}: simulator source is isolated`)
+    assert.deepEqual({...simulated,source:live.source},live,`${name}: normalized payload is equivalent`)
+  }
+  for(const {name,frame} of invalidTikfinityRawFixtures){
+    assert.equal(mapTikFinity(frame,1234,'simulator'),null,`${name}: invalid frame is rejected`)
+  }
 })
 test('opt-in loopback socket reconnects and stop cancels any retry',{timeout:5000},async t=>{
   const app = Fastify()

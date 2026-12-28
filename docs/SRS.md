@@ -1,4 +1,4 @@
-# LivePlay • SRS dan blueprint v0.9.0-beta.7.4
+# LivePlay • SRS dan blueprint v0.9.0-beta.7.12
 Bagian I mendeskripsikan kontrak implementasi terintegrasi; Bagian II menyimpan target mendatang. Status aktif tidak berarti UAT lulus. Lihat [STATUS.md](STATUS.md) untuk bukti pengujian aktual.
 
 ### Revisi UI Beta 7.4 (P09–P10)
@@ -67,7 +67,7 @@ Modular monolith TypeScript dalam workspace pnpm. Satu proses Node.js lokal meme
 
 Waktu Unix milidetik. ID event dan pemain wajib stabil dalam sumber. Adapter menetapkan `source`. Nama hanya untuk tampilan. Batas awal dalam unit UTF-16 adalah 128 untuk ID, 64 untuk nama dan 280 untuk pesan. Validasi sebelum mencatat ID. Kunci deduplikasi adalah pasangan sumber dan ID event dalam satu sesi untuk 4096 event valid terakhir. Deduplikasi pesanan memakai sumber dan ID pemain. Antrean FIFO awal 30 tempat. Tolak bila penuh dan laporkan alasannya.
 
-`S02` (P04, P06) Union mencakup `LIKE {count}`, `FOLLOW {}`, `GIFT {giftId,giftName?,count,streakId,final}`, `JOIN {}` dan `SHARE {}`. `giftName` opsional, tidak kosong, maksimal 40 unit UTF-16; core menolak tipe/nilai salah sebelum deduplikasi. Hitungan bilangan bulat positif. Untuk streak kumulatif hitung sekali saat `final` dengan kunci sumber, pemain, streak dan gift dalam sesi (4096 kunci terakhir). Adapter TikFinity memetakan `chat`, `like`, `follow`, `gift`; `JOIN`/`SHARE` tersedia di simulator tetapi belum dipetakan adapter. Pisahkan sesi simulator dan LIVE. Snapshot tetap `version:1`; tambahan field opsional kompatibel dengan konsumen lama.
+`S02` (P04, P06, P17) Union mencakup `LIKE {count}`, `FOLLOW {}`, `GIFT {giftId,giftName?,count,streakId,final}`, `JOIN {}` dan `SHARE {}`. `giftName` opsional, tidak kosong, maksimal 40 unit UTF-16; core menolak tipe/nilai salah sebelum deduplikasi. Hitungan bilangan bulat positif. Untuk streak kumulatif hitung sekali saat `final` dengan kunci sumber, pemain, streak dan gift dalam sesi (4096 kunci terakhir). Adapter TikFinity memetakan `chat`, `like`, `follow`, `share`, `member`→`JOIN`, dan `gift`. Pisahkan sesi simulator dan LIVE. Snapshot tetap `version:1`; tambahan field opsional kompatibel dengan konsumen lama.
 
 `S03` (P03, P05, P08) Siklus `initialize → start → pause/resume → reset` atau `destroy`. Saat `pause` bekukan waktu simulasi dan tolak masukan baru. `reset` membuat sesi baru dengan UUID baru dan `seq` 0, mempertahankan preset. `destroy` bersifat final dengan `state: null` serta melepas listener, timer, mesh dan tekstur.
 
@@ -88,10 +88,13 @@ Fastify mengikat loopback `127.0.0.1`. Operator memakai URL terminal dengan frag
 | `POST /api/config` | `{mode,preset}` | Hanya `ready`. Ganti sumber (`simulator`/`tikfinity`), simpan preset, buat ulang sesi |
 | `POST /api/session/{start,pause,resume,reset}` | `{}` | Transisi lifecycle sesi |
 | `POST /api/simulate` | `{sessionId,event}` | Hanya mode dan sumber `simulator` |
+| `POST /api/simulate/tikfinity-frame` | `{sessionId,frame}` | Hanya mode simulator; memvalidasi frame flat TikFinity v1 melalui mapper produksi, lalu mengirim event berlabel sumber `simulator` ke dispatch game yang sama |
 | `POST /api/recording` | Binary `video/webm` (`<= 25 MB`) | Hanya loopback + `Bearer` + mode `simulator`; simpan ke `recordings/<gameId>/latest-eval.webm` |
 | `GET /tts/:id.mp3` | — | Klip audio MP3 TTS hasil sintesis server (`^[a-f0-9-]{36}$`, *read-only*, diizinkan di tunnel) |
 
 `SQLite` bawaan Node 24 (`node:sqlite`) menyimpan preset per-`gameId` (`<gameId>/v1` dan `<gameId>/audio-v1`) termasuk aturan live/TTS dan audio. Skor, pelanggan dan ucapan hanya di memori sesi. `LIKE` memperpanjang uap hingga 8 detik, `FOLLOW` mengaktifkan lampu 10 detik, `GIFT` final memicu kategori efek S12 maksimal 10 detik. `SHARE` memicu ucapan, `JOIN` diabaikan. Mode bawaan tanpa flag eksplisit kembali ke simulator setelah restart.
+
+Endpoint frame simulasi menerima hanya payload sintetis di mode simulator. Frame tidak diteruskan ke bridge TikFinity; mode LIVE menolak endpoint ini. Mapper yang dipakai sama dengan konektor LIVE, tetapi source event dipaksa `simulator` agar profil, deduplikasi dan evaluasi tidak tercampur dengan data penonton LIVE. Payload tanpa ID stabil, event tak dikenal, dan streak gift yang belum final ditolak.
 
 ## Monitor terminal, otomasi CLI & akses operator (`Beta 4` + Multi-Game CLI)
 ### Dashboard evaluasi simulator (Beta 7, P07 / S04, S06, S09)

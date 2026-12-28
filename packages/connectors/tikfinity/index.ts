@@ -1,7 +1,7 @@
 type TikEvent = {
   id:string
   user:{id:string,username:string}
-  source:'tikfinity'
+  source:'tikfinity'|'simulator'
   timestamp:number
 } & (
   | {type:'COMMENT',data:{message:string}}
@@ -22,14 +22,14 @@ function identifier(value:unknown) {
 }
 
 // Flat TikTok-Live-Connector v1 payloads only. Never synthesize user or message IDs.
-export function mapTikFinity(frame: unknown, timestamp=Date.now()):TikEvent|null {
+export function mapTikFinity(frame: unknown, timestamp=Date.now(), source:'tikfinity'|'simulator'='tikfinity'):TikEvent|null {
   if (!record(frame) || !record(frame.data)) return null
   const d = frame.data
   const id = identifier(d.msgId)
   const userId = identifier(d.userId)
   const username = d.uniqueId
   if (!id || !userId || typeof username !== 'string' || !username.trim() || username.length>64) return null
-  const base = {id, timestamp, user:{id:userId,username}, source:'tikfinity' as const}
+  const base = {id, timestamp, user:{id:userId,username}, source}
   switch (frame.event) {
     case 'chat':
       if (typeof d.comment !== 'string' || !d.comment.trim() || d.comment.length>280) return null

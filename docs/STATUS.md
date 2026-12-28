@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.12 • Serah terima
 
+## 28 Desember 2026 · P17/S02/S04 — Paritas simulator–LIVE Tahap 1–3
+
+- **Selesai:** kontrak paritas mendata tujuh kelas frame (`chat`, `like`, `follow`, `share`, `member`, `gift` tunggal, `gift` streak) termasuk gift tak dikenal dan variasi invalid. `POST /api/simulate/tikfinity-frame` menerima frame sintetis hanya dalam mode simulator, memakai `mapTikFinity` produksi, mempertahankan `source:'simulator'`, lalu memakai dispatch game yang sama. Duplikat, frame invalid/streak belum final dan penggunaan saat mode LIVE ditolak. Fixture seluruh kelas event ada di `tests/fixtures/tikfinity-raw.ts`.
+- **Keputusan/dampak:** mapper kini menerima override source internal untuk reuse aman. Sesi, profil, deduplikasi, dan metrik simulasi tetap terisolasi dari LIVE. Kontrak snapshot tidak berubah; engine naik ke `0.9.0-beta.7.12`.
+- **Berkas utama:** `packages/connectors/tikfinity/index.ts`, `apps/server/index.ts`, `tests/fixtures/tikfinity-raw.ts`, `tests/{tikfinity,server}.test.ts`, `docs/SIMULATOR-LIVE-PARITY.md`, `docs/{PRD,SRS,STATUS}.md`.
+- **Tes/integrasi target:** TDD awal gagal pada endpoint yang belum ada dan source mapper yang selalu `tikfinity`; setelah implementasi, tes terkait lulus **21/21**. Pada branch Sanjung, `node node_modules/typescript/bin/tsc --noEmit`, `node scripts/build.mjs`, dan `node --test tests/*.test.ts` lulus (**371/371**); audit mock Warung lulus **24/24** tanpa page error. `pnpm check` tidak mulai karena pnpm meminta sinkronisasi `node_modules` yang membutuhkan TTY; typecheck langsung lulus. Seluruh fixture sintetis, bukan koneksi LIVE.
+- **Keterbatasan:** tahap ini membuktikan mapping dan dispatch server; belum membuktikan state/DOM semua skenario secara spesifik, burst/timing/reconnect, TTS/playback, akun TikFinity nyata atau audio LIVE Studio.
+- **Satu langkah berikutnya:** Tahap 4—tambah skenario deterministik burst, replay, urutan/timing, pause/reset dan reconnect. Syarat lulus: hasil akhir serta jumlah efek/dialog cocok dengan kontrak, event duplikat/terlambat tidak memberi efek ganda, dan tes dapat dijalankan tanpa koneksi LIVE.
+
 ## 28 Desember 2026 · P16/S24/S08 — Jeda ucapan, teguran, dan prioritas ajakan
 
 - Mitigasi dari log LIVE: V5 membatasi ucapan like/sajian ke satu jatah per 12 detik, merangkum aktivitas yang menunggu, menghilangkan ucapan rutin lama yang mendobel V5, dan memberi jeda 1,2 detik setelah audio biasa. Browser dan MP3 mendahulukan teguran aktif S08; klip teguran lama ditolak jika pengantre atau teguran sudah berubah.
@@ -40,7 +49,6 @@
 - `apps/server/chat-eval.ts` menulis `logs/speech-eval-warung-bakso.jsonl` ketika evaluasi aktif. `apps/server/index.ts` mencatat dialog V5 yang dipilih game dan klip TTS koki yang siap sebagai tahap terpisah. Setiap baris memuat waktu, mode, teks, role, kategori (bila tersedia) dan tahap. Riwayat bertahan setelah reset/restart, dibatasi 5 MB, dan mengikuti `eval on/off`.
 - Tes baru pada `tests/chat-eval.test.ts` membuktikan log terpisah, `eval off`, reset tidak menghapus data, dan alur simulator JOIN → server → berkas. Pemeriksaan Linux Node 24: `pnpm check`, `pnpm build`, dan `pnpm test` **354/354 lulus**. UAT Windows/TikFinity nyata belum dijalankan.
 - Batasan: teks ucapan dapat menyertakan nama penonton; simpan backup secara privat. `selected` bukan bukti tampil atau terdengar; `clip_ready` bukan bukti pemutaran selesai. TTS browser dan ucapan legacy yang bukan klip/server belum memiliki acknowledgement playback. Langkah berikutnya untuk evaluasi lengkap adalah mencatat status pemutaran dari display tanpa menyimpan ID penonton.
-
 ## 28 Desember 2026 · P15/S23 — Video bukti komentar ke database
 
 - `scripts/record-dialogue-proof.mjs` merekam satu alur terarah 75 detik dengan database SQLite sementara dan simulator lokal. Empat template sintetis dibuat untuk JOIN, LIKE_STREAK, FOLLOW dan GIFT_SMALL; input dikirim satu per satu, status diterima dan teks/kategori snapshot diperiksa sebelum lanjut. Komentar bebas diuji sebagai `ignored`, JOIN custom dinonaktifkan dan status OFF dibuktikan setelah SQLite dibuka ulang. Fixture tidak menyentuh database pengguna.
