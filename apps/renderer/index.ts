@@ -1,7 +1,7 @@
 import {createDisplayReporter} from './display.ts'
 import {reportIntervalMs} from '../../packages/game-sdk/index.ts'
 import type {Scene} from '../../games/warung-bakso/ambience.ts'
-import {callToAction} from '../../games/warung-bakso/phrases.ts'
+import {callToAction, callToActionLines} from '../../games/warung-bakso/phrases.ts'
 import {playback} from './ambience.ts'
 import {createGiftSfx} from './gift-sfx.ts'
 import {createWeather, weatherTarget} from './weather.ts'
@@ -31,6 +31,11 @@ import './style.css'
 
 const stage=document.getElementById('root')!
 stage.innerHTML=`<div id="call">${callToAction}</div>`
+const callEl=stage.querySelector<HTMLElement>('#call')
+if(callEl && callToActionLines.length>1){
+  let callIdx=0
+  setInterval(()=>{callIdx=(callIdx+1)%callToActionLines.length;callEl.innerHTML=callToActionLines[callIdx]},8000)
+}
 const isPreview=window.top!==window.self
 const sound=playback(stage)
 const giftSfx=createGiftSfx({preview:isPreview})

@@ -15,6 +15,17 @@ export const inspectGrumbles = [
 
 export const spilledAlert = 'Meja penuh mangkuk! Ketik BERSIH!'
 export const callToAction = 'Ketik <b>BAKSO</b> untuk main!'
+/** Variasi ajakan perintah game untuk rotasi banner (#call) di layar. */
+export const callToActionLines = [
+  'Ketik <b>BAKSO</b> untuk main!',
+  'Mau pedas? Ketik <b>PEDAS</b>!',
+  'Porsi besar? Ketik <b>JUMBO</b>!',
+  'Ayo ramai! Ketik <b>JOGET</b>!',
+  'Bikin heboh, ketik <b>LOMPAT</b>!',
+  'Suka kuahnya? Ketik <b>MANTAP</b>!',
+  'Meja kotor? Ketik <b>BERSIH</b>!',
+  'Sudah kenyang? Ketik <b>KELUAR</b>!'
+] as const
 
 /** Naskah sajian yang sama dipakai TTS Neural, suara browser dan balon koki. */
 export function formatServeSpeech(username: string, variant?: string, points = 0): string {
