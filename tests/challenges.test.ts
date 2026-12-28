@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {createMicroChallenges} from '../games/warung-bakso/challenges.ts'
+import {createRandomEvents} from '../games/warung-bakso/random-events.ts'
+import {defaults} from '../games/warung-bakso/preset.ts'
+
+test('WB-CHALLENGE: challenge-joget dimulai saat quiet dan selesai dengan payoff saat 2 ketikan diterima', () => {
+  const ch = createMicroChallenges(65_000)
+  const ctx = {roomBand: 'quiet' as const, dirtyBowls: 0, freeSeats: 2, realCount: 1, weatherAgeMs: 0, quietDurationMs: 10_000}
+  const start = ch.tick(20_000, ctx, false)
+  assert.equal(start.changed, true)
+  assert.equal(ch.snapshot()?.kind, 'challenge-joget')
+  assert.equal(ch.snapshot()?.status, 'active')
+
+  const p1 = ch.react({kind: 'EMOTE', emote: 'joget', username: 'Rani'})
+  assert.equal(p1.changed, true)
+  assert.equal(ch.snapshot()?.progress, 1)
+  assert.match(p1.speech ?? '', /Rani/)
+
+  const p2 = ch.react({kind: 'EMOTE', emote: 'lompat', username: 'Budi'})
+  assert.equal(p2.changed, true)
+  assert.equal(p2.wonKind, 'challenge-joget')
+  assert.equal(ch.snapshot()?.status, 'won')
+  assert.match(p2.speech ?? '', /Rani dan Budi/)
+})
+
+test('WB-CHALLENGE: challenge-clean diprioritaskan saat mangkuk kotor >= 2 dan expire lucu bila timeout', () => {
+  const ch = createMicroChallenges(65_000)
+  const ctx = {roomBand: 'normal' as const, dirtyBowls: 3, freeSeats: 1, realCount: 1, weatherAgeMs: 0, quietDurationMs: 0}
+  ch.tick(20_000, ctx, false)
+  assert.equal(ch.snapshot()?.kind, 'challenge-clean')
+  const exp = ch.tick(30_000, ctx, false)
+  assert.equal(exp.changed, true)
+  assert.equal(ch.snapshot()?.status, 'expired')
+})
+
+test('WB-CHALLENGE: preset default dramaIntervalSec 70 dan hungry-corgi merespons COMMENT/LIKE', () => {
+  assert.equal(defaults.dramaIntervalSec, 70)
+  assert.equal(defaults.dramaEnabled, true)
+  // random=0.2 => index 1 => 'hungry-corgi'
+  const ev = createRandomEvents(70_000, () => 0.2)
+  ev.tick(70_000, false, 0)
+  assert.equal(ev.snapshot()?.kind, 'hungry-corgi')
+  ev.react('COMMENT')
+  assert.equal(ev.snapshot()?.responded, true)
+})

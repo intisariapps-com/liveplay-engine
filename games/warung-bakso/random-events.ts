@@ -16,7 +16,7 @@ const success:Record<DramaKind,string>={
 }
 
 /** Dipanggil hanya saat running; tidak memulai drama di tengah gift. */
-export function createRandomEvents(intervalMs=120000,random:()=>number=Math.random) {
+export function createRandomEvents(intervalMs=70000,random:()=>number=Math.random) {
   let elapsed=0, sequence=0, active:Drama|undefined, ending:Drama|undefined
   let ended=0, responded=0
   function tick(ms:number,giftBusy:boolean,overload:number):boolean {
@@ -48,7 +48,7 @@ export function createRandomEvents(intervalMs=120000,random:()=>number=Math.rand
   function react(kind:string){
     if(!active) return
     const needed:Record<DramaKind,readonly string[]>={
-      'chef-sleepy':['LIKE'],'hungry-corgi':['GIFT'],'treat-warung':['GIFT'],
+      'chef-sleepy':['LIKE'],'hungry-corgi':['COMMENT','LIKE','GIFT'],'treat-warung':['COMMENT','LIKE','GIFT'],
       'broth-fortune':['COMMENT'],'sultan-rivalry':['GIFT'],'flash-mission':['LIKE','FOLLOW','GIFT','COMMENT']
     }
     if(needed[active.kind].includes(kind)){active.responded=true;active.remainingMs=Math.min(active.remainingMs,1000)}

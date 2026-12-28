@@ -8,6 +8,7 @@ import {defaults, isLiveRules} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 import {createInteractionDirector, type DirectorMetrics} from './director.ts'
 import {createRandomEvents} from './random-events.ts'
+import {createMicroChallenges, type ChallengeEvent, type ChallengeSnapshot} from './challenges.ts'
 import {createDialogueEngine, type DialogueResult} from './dialogue-engine.ts'
 import type {DialogueCategory} from './dialogue-seed.ts'
 import type {DialogueStore} from './dialogue-store.ts'
@@ -53,6 +54,7 @@ type Restaurant = {
   coinStats?: {totalCoins:number,verifiedCoins:number,giftCount:number,giftEvents:number,topGift?:{name:string,coins:number}}
   dialogue?: {id:number;text:string;reply?:string;category:DialogueCategory;eventId?:string;ctaIntent?:'gift'|'follow'|'free';ctaContext?:'hype'|'interaction'|'periodic'}
   drama?: {id:number;kind:string;title:string;text:string;remainingMs:number;responded:boolean}
+  challenge?: ChallengeSnapshot
   egoTitles?: {id:string;title:string}[]
   director?: DirectorMetrics
   dramaStats?: {ended:number;responded:number}
@@ -66,7 +68,23 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const npc=npcSpawner()
   const blocked=activePreset.blocked.toLowerCase().split(',').map(w=>w.trim()).filter(Boolean)
   const director=createInteractionDirector(true)
-  const dramas=createRandomEvents(Math.max(60,activePreset.dramaIntervalSec??120)*1000)
+  const dramas=createRandomEvents(Math.max(60,activePreset.dramaIntervalSec??70)*1000)
+  const challenges=createMicroChallenges()
+  let lastWeatherChangeAt=0,quietSinceAt=0
+  const speakChallenge=(text?:string,wonKind?:string)=>{
+    if(!text || dialogueNotice?.category==='SOFT_CTA') return
+    dialogueNotice={id:++dialogueSeq,text,category:'RANDOM_EVENT'}
+    dialogueMs=5000
+    lastSpeechAt=clock
+    if(wonKind==='challenge-joget'){effects.lamp=Math.max(effects.lamp,5000);effects.cheer=Math.max(effects.cheer,5000)}
+    else if(wonKind==='challenge-pedas' || wonKind==='challenge-tap-wake') effects.cheer=Math.max(effects.cheer,4000)
+    else if(wonKind==='challenge-clean') effects.lamp=Math.max(effects.lamp,4000)
+  }
+  const onChallenge=(ev:ChallengeEvent)=>{
+    if(!activePreset.v5Dialogue) return
+    const r=challenges.react(ev)
+    if(r.changed) speakChallenge(r.speech,r.wonKind)
+  }
   const dialogueEngine=dialogueStore?createDialogueEngine(dialogueStore,{blocked}):undefined
   const ego=new Map<string,{likes:number;orders:number;coins:number;follow:boolean;tier:number}>()
   const returningViewers=new Map<string,boolean>()
@@ -365,7 +383,14 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           noticeChanged=true
         }
       }
-      if(!isClosingOrClosed && director.metrics(clock).roomBand==='quiet' && clock-lastIdleDialogueAt>=nextIdleDelayMs && !dialogueNotice && !giftActive && !reminder && !dramas.snapshot()){
+      if(!isClosingOrClosed && !giftActive && !reminder){
+        const band=director.metrics(clock).roomBand
+        if(band==='quiet'){if(!quietSinceAt) quietSinceAt=clock} else quietSinceAt=0
+        const sv=stateVars()
+        const ch=challenges.tick(ms,{roomBand:band,dirtyBowls:sv.dirtyBowls,freeSeats:sv.freeSeats,realCount:customers.filter(c=>!c.npc).length,weatherAgeMs:clock-lastWeatherChangeAt,quietDurationMs:quietSinceAt?clock-quietSinceAt:0},Boolean(giftActive))
+        if(ch.changed){speakChallenge(ch.speech);noticeChanged=true}
+      }
+      if(!isClosingOrClosed && director.metrics(clock).roomBand==='quiet' && clock-lastIdleDialogueAt>=nextIdleDelayMs && !dialogueNotice && !giftActive && !reminder && !dramas.snapshot() && !challenges.snapshot()){
         lastIdleDialogueAt=clock
         nextIdleDelayMs=14000+Math.floor(((clock*31+idleTurn*977)%11001))
         const vars={name:'Kak',...stateVars()}
@@ -678,6 +703,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             const dirty=dirtyTable()
             if(dirty<0) return 'ignored'
             const started=chef.start('clean',dirty)
+            if(started) onChallenge({kind:'CLEAN',username:e.user.username})
             if(started) autoCleanMs=0
             return started?'accepted':'ignored'
           }
@@ -685,6 +711,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(emote && !(activePreset.v5Dialogue && emote==='spicy' && mentionsBakso(e.data.message))){
             const activeCustomer=customers.find(p=>p.id===e.user.id && !p.npc)
             if(activeCustomer){
+              onChallenge({kind:'EMOTE',emote,username:e.user.username})
               activeCustomer.emote=emote
               activeCustomer.emoteMs=3000
               return 'accepted'
@@ -694,6 +721,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(wVote && mix.mode==='auto'){
             if(weatherCooldownMs>0) return 'ignored'
             weatherVotes.set(e.user.id,wVote)
+            onChallenge({kind:'WEATHER',username:e.user.username})
+            lastWeatherChangeAt=clock
             let tally=0
             for(const v of weatherVotes.values()) if(v===wVote) tally++
             if(tally>=3){
@@ -744,6 +773,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             ...(variant?{variant}:{})
           })
           if(activePreset.v5Dialogue) dramas.react('COMMENT')
+          onChallenge({kind:'ORDER',variant:parseVariant(e.data.message),username:e.user.username})
           if(!giftActive && !dialogueNotice && hasOrderQuantity(e.data.message)){
             say('ORDER_ONE',{name:e.user.username},e.id)
           }
@@ -753,6 +783,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           return 'accepted'
         case 'LIKE':
           if(activePreset.v5Dialogue) dramas.react('LIKE')
+          onChallenge({kind:'LIKE',count:e.data.count,username:e.user.username})
           if(activePreset.v5Dialogue){egoFor(e.user.id).likes+=e.data.count;updateEgo(e.user.id)}
           helper={id:e.user.id,username:e.user.username}
           helperMs=7000
@@ -876,7 +907,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         if(value.sessionDurationSec!==undefined) sessionDurationMs=Math.max(0,value.sessionDurationSec*1000)
         if(value.dramaIntervalSec!==undefined) dramas.setIntervalMs(value.dramaIntervalSec*1000)
         if(value.dramaEnabled===false){dramas.reset();lastDramaId=0}
-        if(value.v5Dialogue===false){nextNonGiftCta='follow';batchLikes=0;batchOrders=0;routineAfter=clock;dialogueNotice=undefined;dialogueMs=0;dramas.reset();director.reset();dialogueEngine?.reset();lastDramaId=0;lastCtaAt=clock;lastIdleDialogueAt=clock}
+        if(value.v5Dialogue===false){nextNonGiftCta='follow';batchLikes=0;batchOrders=0;routineAfter=clock;dialogueNotice=undefined;dialogueMs=0;dramas.reset();challenges.reset();director.reset();dialogueEngine?.reset();lastDramaId=0;lastCtaAt=clock;lastIdleDialogueAt=clock}
         if(!activePreset.cooldown) nextOrder.clear()
         if(!activePreset.maxBowls) for(const t of tables){t.bowls=0;t.spilled=false}
         if(!activePreset.autoCleanSec || !activePreset.maxBowls) autoCleanMs=0
@@ -931,6 +962,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       ...(activePreset.v5Dialogue?{
         ...(dialogueNotice?{dialogue:dialogueNotice}:{}),
         ...(activePreset.dramaEnabled && dramas.snapshot()?{drama:dramas.snapshot()}:{}),
+        ...(challenges.snapshot()?{challenge:challenges.snapshot()}:{}),
         egoTitles:customers.filter(c=>!c.npc).map(c=>({id:c.id,title:EGO_TITLES[egoFor(c.id).tier]})),
         director:director.metrics(clock),
         dramaStats:dramas.stats()
