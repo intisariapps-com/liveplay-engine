@@ -1,5 +1,6 @@
 import {spawn} from 'node:child_process'
-import {existsSync} from 'node:fs'
+import {existsSync, mkdirSync} from 'node:fs'
+import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {DEFAULT_GAME_ID} from '../../games/registry.ts'
 
@@ -199,7 +200,9 @@ export function openDashboardAppHandle(url: string): ReturnType<typeof spawn> | 
     return null
   }
   try {
-    const child = spawn(browser, [`--app=${url}`], {detached: true, stdio: 'ignore'})
+    const profileDir = join(tmpdir(), 'liveplay-dashboard-app')
+    mkdirSync(profileDir, {recursive: true})
+    const child = spawn(browser, [`--user-data-dir=${profileDir}`, '--no-first-run', '--no-default-browser-check', `--app=${url}`], {detached: true, stdio: 'ignore'})
     child.on('error', () => {})
     child.unref()
     return child
