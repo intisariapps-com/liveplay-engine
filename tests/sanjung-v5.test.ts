@@ -51,6 +51,32 @@ test('R1 memisahkan CTA gift dari follow/gratis dan hanya menghitung gift untuk 
   assert.equal(d.metrics(6000).entertainmentCount,3)
 })
 
+test('R1: hanya bukti pertama yang membuka kuota gift, selama 10 menit simulasi',()=>{
+  const d=createInteractionDirector(true)
+  for(let cycle=0;cycle<4;cycle++){
+    const at=cycle*185000
+    const id=cycle*5
+    for(let n=1;n<=4;n++) assert.equal(d.speech('fun-'+n,false,at+n*500,undefined,id+n),true)
+    assert.equal(d.canGiftCta(at+2500),false)
+    for(let n=1;n<=3;n++) assert.equal(d.acknowledge(id+n,at+2500+n*100),true)
+    assert.equal(d.acknowledge(id+1,at+3500),false)
+    assert.equal(d.metrics(at+3500).entertainmentCount,3)
+    assert.equal(d.speech('SOFT_CTA',true,at+4000,'gift',id+5),true)
+    assert.equal(d.metrics(at+4000).giftCtaCount,0)
+    assert.equal(d.canGiftCta(at+4001),false)
+    assert.equal(d.acknowledge(id+5,at+4100),true)
+    assert.equal(d.metrics(at+4100).giftCtaCount,1)
+    assert.equal(d.canGiftCta(at+4200),false)
+  }
+  d.reset()
+  for(let n=1;n<=9;n++){
+    d.speech('fun',false,n*1000,undefined,n)
+    assert.equal(d.acknowledge(n,n*1000),true)
+  }
+  assert.ok(d.metrics(9000).mutedUntilMs>=99000)
+  assert.equal(d.canGiftCta(50000),false)
+})
+
 test('S22 enam drama terjadwal: gift menunda, respons/timeout, pause implisit, reset bersih',()=>{
   for(let i=0;i<6;i++){
     const events=createRandomEvents(60000,()=>i/6)

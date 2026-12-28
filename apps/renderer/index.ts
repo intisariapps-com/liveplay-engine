@@ -38,7 +38,7 @@ let ttsEnabled=false
 let ttsNeural=false
 let latestSnapshot:Snapshot|undefined
 let hud:ReturnType<typeof createHud>|undefined
-const tts=createTts(isPreview,undefined,speaking=>{sound.setDucking(speaking);giftSfx.setDucking(speaking)},undefined,caption=>hud?.setCaption(caption))
+const tts=createTts(isPreview,undefined,speaking=>{sound.setDucking(speaking);giftSfx.setDucking(speaking)},undefined,caption=>hud?.setCaption(caption),report=>display.playback(report))
 const audioBus=typeof BroadcastChannel==='function' ? new BroadcastChannel('liveplay-audio-owner') : null
 const previewId=crypto.randomUUID()
 let previewAudioEnabled=false
@@ -335,7 +335,7 @@ function refresh(s:Snapshot){
   if(ttsNeural){
     tts.playClip(running && online, ttsEnabled, s.ttsClip, display.displayId)
   }else{
-    tts.update(running && online, ttsEnabled, state?.thanks, state?.reminder, !!state?.tables?.some(t=>t.spilled), inspecting, state?.dialogue)
+    tts.update(running && online, ttsEnabled, state?.thanks, state?.reminder, !!state?.tables?.some(t=>t.spilled), inspecting, state?.dialogue,s.sessionId)
   }
   hud!.update(s, online, inspecting, Math.floor(time))
   closingOverlay.update(s)

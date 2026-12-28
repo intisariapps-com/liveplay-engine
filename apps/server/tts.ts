@@ -42,6 +42,7 @@ export type TtsClip = {
   url: string
   role: TtsRole
   text?: string
+  utteranceId?: string
   ownerDisplayId?: string
 }
 
@@ -107,14 +108,14 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     }
   }
 
-  function storeClip(audio: Buffer, role: TtsRole, text: string): TtsClip {
+  function storeClip(audio: Buffer, role: TtsRole, text: string, utteranceId?:string): TtsClip {
     const id = randomUUID()
     clipStore.set(id, audio)
     if (clipStore.size > MAX_CLIPS) {
       const oldest = clipStore.keys().next().value
       if (oldest !== undefined) clipStore.delete(oldest)
     }
-    return {id, url: `/tts/${id}.mp3`, role, text}
+    return {id, url: `/tts/${id}.mp3`, role, text, ...(utteranceId?{utteranceId}:{})}
   }
 
   function resetTracking(nowMs = -Infinity) {
@@ -131,7 +132,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     lastPraiseAt = -Infinity
   }
 
-  async function emit(rawText: string, role: TtsRole, cacheable = false) {
+  async function emit(rawText: string, role: TtsRole, cacheable = false, utteranceId?:string) {
     if (disposed) return
     const requestedEpoch = epoch
     const text = normalizeSpeechText(rawText).trim()
@@ -141,7 +142,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     const cached = textCache.get(cacheKey)
     if (cached) {
       setCache(cacheKey, cached)
-      if(requestedEpoch===epoch) options.onClip(storeClip(cached, role, text))
+      if(requestedEpoch===epoch) options.onClip(storeClip(cached, role, text, utteranceId))
       return
     }
     if (inFlightKeys.has(cacheKey)) return
@@ -158,7 +159,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
       })
       if (!disposed && requestedEpoch===epoch && Buffer.isBuffer(audio) && audio.length > 0) {
         setCache(cacheKey, audio)
-        options.onClip(storeClip(audio, role, text))
+        options.onClip(storeClip(audio, role, text, utteranceId))
       }
     } catch {
       // Fail-soft: kegagalan/timeout provider TTS tidak boleh mengganggu permainan
@@ -213,7 +214,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
       lastDialogueId=dialogue.id
       const duetEpoch=epoch
       jobs.push((async()=>{
-        await emit(dialogue.text,'chef')
+        await emit(dialogue.text,'chef',false,snapshot.sessionId+'-'+dialogue.id)
         if(!dialogue.reply || duetEpoch!==epoch) return
         await new Promise<void>(resolve=>setTimeout(resolve,500))
         if(duetEpoch===epoch) await emit(dialogue.reply!,'customer')

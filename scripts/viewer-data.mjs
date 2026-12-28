@@ -44,7 +44,7 @@ if(!['backup','list','show','delete','prune','export'].includes(command)){
         if(process.platform!=='win32') chmodSync(target,0o600)
         console.log('Backup SQLite:',target)
       } else if(command==='export'){
-        const rows=db.prepare(`SELECT e.source,e.user_id,e.occurred_at,e.kind,e.outcome,e.comment_text,
+        const rows=db.prepare(`SELECT * FROM (SELECT e.source,e.user_id,e.occurred_at,e.kind,e.outcome,e.comment_text,
           s.category,s.stage,NULL AS utterance_id,NULL AS intent,NULL AS context
           FROM viewer_events e
           LEFT JOIN viewer_speech s ON s.game_id=e.game_id AND s.source=e.source
@@ -58,8 +58,13 @@ if(!['backup','list','show','delete','prune','export'].includes(command)){
           SELECT source,NULL,shown_at,'speech',NULL,text,'SOFT_CTA','shown',utterance_id,intent,context
           FROM automatic_cta
           WHERE game_id=? AND source=? AND shown_at>=? AND shown_at<?
-          ORDER BY occurred_at,kind,utterance_id,stage`).iterate(
-            ...Array.from({length:3},()=>['warung-bakso',source || 'tikfinity',from,to]).flat()
+          UNION ALL
+          SELECT p.source,NULL,p.occurred_at,'speech',NULL,c.text,'SOFT_CTA',p.stage,p.utterance_id,c.intent,c.context
+          FROM automatic_cta_playback p JOIN automatic_cta c USING(game_id,source,utterance_id)
+          WHERE p.game_id=? AND p.source=? AND p.occurred_at>=? AND p.occurred_at<?
+          ) ORDER BY occurred_at,kind,utterance_id,
+            CASE stage WHEN 'selected' THEN 0 WHEN 'shown' THEN 1 WHEN 'playback_started' THEN 2 ELSE 3 END`).iterate(
+            ...Array.from({length:4},()=>['warung-bakso',source || 'tikfinity',from,to]).flat()
           )
         const refs=new Map()
         for(const row of rows){

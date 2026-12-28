@@ -24,7 +24,7 @@ node scripts/viewer-data.mjs export tikfinity 2026-12-26 2026-12-27 | Set-Conten
 
 Tanggal memakai UTC dan kedua tanggal ikut dihitung. Ganti `tikfinity` dengan `simulator` untuk data uji. Satu baris memuat event, outcome, komentar, kode profil yang berlaku dalam satu ekspor, dan kategori serta tahap dialog terkait bila ada. Periksa isi komentar sebelum membagikan file karena orang dapat mengetik nama atau informasi pribadi di dalamnya.
 
-Ajakan otomatis yang tercatat dengan versi baru ikut diekspor sebagai `event: "speech"` dengan ID ucapan, jenis ajakan, konteks, teks, dan tahap. Cocokkan `utterance_id` antara baris `selected` dan `shown` untuk melihat pilihan yang kemudian dilaporkan oleh layar game. Tahap `shown` mengikuti laporan berkala dari layar dan belum mencatat pemutaran audio.
+Ajakan otomatis yang tercatat dengan versi baru ikut diekspor sebagai `event: "speech"` dengan ID ucapan, jenis ajakan, konteks, teks, dan tahap. Cocokkan `utterance_id` antara baris `selected` dan `shown` untuk melihat pilihan yang kemudian dilaporkan oleh layar game. Tahap `shown` mengikuti laporan berkala dari layar. Untuk audio, cocokkan ID yang sama dengan `playback_started` dan `playback_finished`. Jika pemutaran dibatalkan atau gagal, tahap selesai tidak ditulis.
 
 
 

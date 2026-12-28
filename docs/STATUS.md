@@ -1,5 +1,12 @@
 # LivePlay v0.9.0-beta.7.12 • Serah terima
 
+## 28 Desember 2026 · P16/S24 — Playback ber-ID dan rasio CTA berdasarkan bukti
+
+- Ucapan Koki V5 membawa ID sesi/urutan yang sama dari pilihan dialog ke renderer. Web Speech dan audio Neural melaporkan awal dan akhir normal. Server mencocokkan sesi serta layar yang memulai audio. Duplikasi, pembatalan, kesalahan audio, dan preview tidak menghasilkan bukti selesai. JSONL ekspor CTA memuat hingga empat tahap: selected, shown, playback_started, playback_finished.
+- Director menghitung hiburan maupun ajakan gift dari bukti pertama, tampil atau mulai diputar. ID yang sama tetap dihitung sekali. CTA gift terpilih menahan kuota sementara sampai bukti diterima atau catatan keluar dari jendela tiga menit. Konteks dan ambang rem 90 detik tetap berlaku. Evaluasi disk boleh mati selama laporan layar tetap masuk.
+- Verifikasi Linux: check, build, dan 362/362 tes lulus. Tes terarah mencakup jendela rasio dalam simulasi waktu, laporan ganda, akhir tanpa awal, layar berbeda, serta pembatalan Web Speech. Bukti Chromium memakai tiga hiburan tampil sebelum satu ajakan gift, lalu mencocokkan tahap dan satu hitungan pada ekspor. TTS merupakan suara sintetis lokal yang diputar nyata lewat jalur MP3 di Chromium. Rekaman lokal `recordings/warung-bakso/cta-playback-proof.webm` berdurasi 71,68 detik menurut ffprobe; bingkai ajakan dan ekspor diperiksa, trek audio Opus mengandung sinyal. Ulangi dengan `pnpm build` lalu `node scripts/record-cta-playback-proof.mjs` (Chromium Playwright, FFmpeg dengan flite, dan ffprobe).
+- Windows, Azure/Edge dengan akun pemilik, dan LIVE TikFinity asli belum diuji. Langkah berikutnya: ulangi alur pada OBS/LIVE Studio Windows dan cocokkan suara yang terdengar dengan bukti playback dan baris ekspor.
+
 ## 28 Desember 2026 · P16/S24 — Ajakan otomatis di JSONL dan laporan tampil
 
 - Ajakan SOFT_CTA sekarang punya ID ucapan dari ID sesi dan urutan dialog, intent gift/follow/free, serta konteks aktual pemilihan (hype, interaction, periodic). Saat evaluasi aktif, SQLite menyimpan ajakan otomatis walau tidak ada event penonton. Ekspor JSONL menambahkan baris speech untuk tahap selected dan, bila ada, shown.

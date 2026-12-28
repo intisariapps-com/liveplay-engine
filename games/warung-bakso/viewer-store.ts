@@ -31,6 +31,11 @@ export function createViewerStore(db:DatabaseSync){
       occurred_at INTEGER NOT NULL, intent TEXT NOT NULL, context TEXT NOT NULL, text TEXT NOT NULL, shown_at INTEGER,
       PRIMARY KEY(game_id,source,utterance_id)
     );
+    CREATE TABLE IF NOT EXISTS automatic_cta_playback (
+      game_id TEXT NOT NULL, source TEXT NOT NULL, utterance_id TEXT NOT NULL,
+      stage TEXT NOT NULL, occurred_at INTEGER NOT NULL,
+      PRIMARY KEY(game_id,source,utterance_id,stage)
+    );
     CREATE INDEX IF NOT EXISTS automatic_cta_export ON automatic_cta(game_id,source,occurred_at);
     CREATE INDEX IF NOT EXISTS viewer_events_user ON viewer_events(game_id,source,user_id,occurred_at);
     CREATE INDEX IF NOT EXISTS viewer_speech_user ON viewer_speech(game_id,source,user_id,occurred_at);
@@ -51,6 +56,7 @@ export function createViewerStore(db:DatabaseSync){
   function prune(now=Date.now()){
     if(now-lastPrune<24*60*60*1000) return
     db.prepare('DELETE FROM viewer_events WHERE occurred_at<?').run(now-RETENTION_MS)
+    db.prepare('DELETE FROM automatic_cta_playback WHERE occurred_at<?').run(now-RETENTION_MS)
     db.prepare('DELETE FROM automatic_cta WHERE occurred_at<?').run(now-RETENTION_MS)
     db.prepare('DELETE FROM viewer_speech WHERE occurred_at<?').run(now-RETENTION_MS)
     db.prepare('DELETE FROM viewer_profiles WHERE last_seen<?').run(now-RETENTION_MS)
@@ -115,6 +121,12 @@ export function createViewerStore(db:DatabaseSync){
   function markAutomaticCtaShown(gameId:string,source:LiveEvent['source'],utteranceId:string){
     return markShown.run(Date.now(),gameId,source,utteranceId).changes>0
   }
-  return {find,list,history,speech,record,recordSpeechForEvent,recordAutomaticCta,markAutomaticCtaShown,remove,prune,backup:saveBackup}
+  const insertPlayback=db.prepare(`INSERT OR IGNORE INTO automatic_cta_playback
+    (game_id,source,utterance_id,stage,occurred_at)
+    SELECT game_id,source,utterance_id,?,? FROM automatic_cta WHERE game_id=? AND source=? AND utterance_id=?`)
+  function recordAutomaticCtaPlayback(gameId:string,source:LiveEvent['source'],utteranceId:string,stage:'playback_started'|'playback_finished'){
+    insertPlayback.run(stage,Date.now(),gameId,source,utteranceId)
+  }
+  return {find,list,history,speech,record,recordSpeechForEvent,recordAutomaticCta,markAutomaticCtaShown,recordAutomaticCtaPlayback,remove,prune,backup:saveBackup}
 }
 export type ViewerStore=ReturnType<typeof createViewerStore>

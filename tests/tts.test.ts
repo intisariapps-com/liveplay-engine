@@ -470,3 +470,22 @@ test('S06 playClip menghormati ownerDisplayId pada layar mandiri untuk mencegah 
   assert.equal(played[0], '/tts/mine.mp3')
   tts.dispose()
 })
+
+test('TTS browser melaporkan mulai dan selesai dengan ID ucapan yang sama',()=>{
+  const utterances:SpeechUtteranceLike[]=[]
+  const synth:SpeechSynthLike={getVoices:()=>[],speak:u=>utterances.push(u),cancel(){}}
+  const stages:string[]=[]
+  const tts=createTts(false,synth,undefined,undefined,undefined,event=>stages.push(event.utteranceId+':'+event.stage))
+  const update=(id:number)=>tts.update(true,true,undefined,undefined,false,false,{id,text:'Bakso siap'},'session')
+  update(1)
+  const first=utterances[0]
+  first.onstart?.()
+  first.onstart?.()
+  first.onend?.()
+  update(2)
+  utterances[1].onstart?.()
+  tts.update(false,false)
+  utterances[1].onend?.()
+  assert.deepEqual(stages,['session-1:playback_started','session-1:playback_finished','session-2:playback_started'])
+  tts.dispose()
+})

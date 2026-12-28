@@ -227,12 +227,20 @@ test('ajakan otomatis masuk ekspor walau tanpa event penonton',{timeout:10000},a
       assert.ok(['free','follow'].includes(state.dialogue.ctaIntent))
       assert.equal((await post('display',{sessionId,displayId:'cta-game',kind:'game',frames:1,connected:true,
         hidden:false,shownDialogueId:state.dialogue.id})).status,204)
+      const utteranceId=sessionId+'-'+state.dialogue.id
+      const playbackReport=async(displayId:string,...stages:string[])=>{
+        assert.equal((await post('display',{sessionId,displayId,kind:'game',frames:2,connected:true,hidden:false,
+          playback:stages.map(stage=>({utteranceId,stage}))})).status,204)
+      }
+      await playbackReport('cta-game','playback_finished','playback_started')
+      await playbackReport('other-game','playback_finished')
+      await playbackReport('cta-game','playback_started','playback_finished')
       const result=spawnSync(process.execPath,['scripts/viewer-data.mjs','export','simulator'],{
         cwd:join(import.meta.dirname,'..'),env:{...process.env,LIVEPLAY_DB:database},encoding:'utf8'
       })
       assert.equal(result.status,0,result.stderr)
       const rows=result.stdout.trim().split('\n').map(line=>JSON.parse(line))
-      assert.deepEqual(rows.map(row=>row.stage),['selected','shown'])
+      assert.deepEqual(rows.map(row=>row.stage),['selected','shown','playback_started','playback_finished'])
       assert.ok(rows.every(row=>row.utterance_id===sessionId+'-'+state.dialogue.id && row.context==='periodic'))
     } finally {socket.close()}
   } finally {await app.close();rmSync(dir,{recursive:true,force:true})}

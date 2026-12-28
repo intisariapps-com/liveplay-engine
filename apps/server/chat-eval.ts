@@ -191,7 +191,7 @@ export function createChatEvaluator({
     record,
     recordGift,
     recordInteraction,
-    recordSpeech(input:{stage:'selected'|'shown'|'clip_ready';mode:'simulator'|'tikfinity';role:'chef'|'customer';text:string;category?:string;utteranceId?:string;intent?:string;context?:string}){
+    recordSpeech(input:{stage:'selected'|'shown'|'clip_ready'|'playback_started'|'playback_finished';mode:'simulator'|'tikfinity';role:'chef'|'customer';text:string;category?:string;utteranceId?:string;intent?:string;context?:string}){
       if(!logging) return
       const text=sanitizeCommentText(input.text)
       if(!text) return

@@ -64,7 +64,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const chef=chefActivity()
   const npc=npcSpawner()
   const blocked=activePreset.blocked.toLowerCase().split(',').map(w=>w.trim()).filter(Boolean)
-  const director=createInteractionDirector()
+  const director=createInteractionDirector(true)
   const dramas=createRandomEvents(Math.max(60,activePreset.dramaIntervalSec??120)*1000)
   const dialogueEngine=dialogueStore?createDialogueEngine(dialogueStore,{blocked}):undefined
   const ego=new Map<string,{likes:number;orders:number;coins:number;follow:boolean;tier:number}>()
@@ -94,7 +94,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       : activePreset.dialogueStyle==='lucu-tongkrongan' ? 'comedy' : 'hype'
     const band=director.metrics(clock).roomBand
     const selected:DialogueResult|null=dialogueEngine.next(category,vars,band,tone,band==='hype'?55:78,ctaIntent)
-    if(!selected || !director.speech(category,category==='SOFT_CTA',clock,selected.ctaIntent)) return
+    if(!selected || !director.speech(category,category==='SOFT_CTA',clock,selected.ctaIntent,dialogueSeq+1)) return
     dialogueNotice={id:++dialogueSeq,text:selected.text,category,
       ...(selected.ctaIntent && ctaContext?{ctaIntent:selected.ctaIntent,ctaContext}:{}),
       ...(activePreset.duetEnabled && selected.reply ? {reply:selected.reply}: {}),...(eventId?{eventId}:{})}
@@ -264,7 +264,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           lastDramaId=drama.id
           if(drama.kind==='flash-mission') effects.lamp=Math.max(effects.lamp,3000)
           else effects.cheer=Math.max(effects.cheer,1800)
-          if(director.speech('RANDOM_EVENT',false,clock)){
+          if(director.speech('RANDOM_EVENT',false,clock,undefined,dialogueSeq+1)){
             dialogueNotice={id:++dialogueSeq,text:drama.text,category:'RANDOM_EVENT'}
             dialogueMs=4200
           }
@@ -484,6 +484,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     return best
   }
   return {
+    acknowledgeDialogue(id:number){return Boolean(activePreset.v5Dialogue && director.acknowledge(id,clock))},
     hostAction(action:'cook'|'clean'|'close-soon'|'clear-gifts'){
       if(action==='clear-gifts'){
         const hasAny = Boolean(

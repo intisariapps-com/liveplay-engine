@@ -151,6 +151,9 @@ export function buildServer({
   let currentTikPort = loadStoredTikPort(initialEntry.gameId)
   let chatEval = createChatEvaluator({gameId:entry.gameId,logsDir,enabled:evalChatEnabled})
   let lastV5Session='',lastV5Dialogue=0,lastV5Drama=0,lastV5Responded=0,lastV5Sample=-1
+  type SpeechEvidence = {id:number;text:string;category:string;intent?:string;context?:string;
+    selectedAt:number;shown?:boolean;playbackDisplay?:string;finished?:boolean}
+  const recentSpeech=new Map<string,SpeechEvidence>()
   let game!: ReturnType<typeof createSession>
   let bridge!: ReturnType<typeof createTikFinity>
 
@@ -170,6 +173,7 @@ export function buildServer({
     if (bridge) bridge.setPort(currentTikPort)
     log?.tikfinityPort(currentTikPort)
     chatEval=createChatEvaluator({gameId:entry.gameId,logsDir,enabled:evalChatEnabled})
+    recentSpeech.clear()
     lastV5Session='';lastV5Dialogue=0;lastV5Drama=0;lastV5Responded=0;lastV5Sample=-1
     game=createSession({gameId:entry.gameId,create:()=>entry.create(preset,value=>{reason=value},mix,mode,dialogueStore,viewerStore)})
   }
@@ -410,7 +414,12 @@ export function buildServer({
   const emitTtsClip = (ttsClip:TtsClip)=>{
     const current=game.snapshot()
     if(current.status!=='running') return
-    if(ttsClip.text && ttsClip.role==='chef') chatEval.recordSpeech({stage:'clip_ready',mode,role:'chef',text:ttsClip.text})
+    if(ttsClip.utteranceId && !ttsClip.utteranceId.startsWith(current.sessionId+'-')) return
+    if(ttsClip.text && ttsClip.role==='chef'){
+      const evidence=ttsClip.utteranceId?recentSpeech.get(ttsClip.utteranceId):undefined
+      chatEval.recordSpeech({stage:'clip_ready',mode,role:'chef',text:ttsClip.text,utteranceId:ttsClip.utteranceId,
+        category:evidence?.category,intent:evidence?.intent,context:evidence?.context})
+    }
     const activeGames=displays.read(performance.now())
       .filter(d=>d.kind==='game' && (d.status==='healthy' || d.status==='waiting'))
     let ownerDisplayId:string|undefined
@@ -454,13 +463,15 @@ export function buildServer({
   function broadcast() {
     const snapshot = game.snapshot()
     if(snapshot.gameId===dialogueStore.gameId){
-      if(lastV5Session!==snapshot.sessionId){lastV5Session=snapshot.sessionId;lastV5Dialogue=0;lastV5Drama=0;lastV5Responded=0;lastV5Sample=-1}
+      if(lastV5Session!==snapshot.sessionId){recentSpeech.clear();lastV5Session=snapshot.sessionId;lastV5Dialogue=0;lastV5Drama=0;lastV5Responded=0;lastV5Sample=-1}
       const v5=snapshot.state as {dialogue?:{id:number;text:string;category:string;eventId?:string;ctaIntent?:'gift'|'follow'|'free';ctaContext?:'hype'|'interaction'|'periodic'};director?:{overload:number};dramaStats?:{ended:number;responded:number};liveSession?:{elapsedSec:number}}|null
       if(v5?.dialogue && v5.dialogue.id>lastV5Dialogue){
         lastV5Dialogue=v5.dialogue.id
         chatEval.recordV5({kind:'dialogue',text:v5.dialogue.text})
         const {text,category,ctaIntent,ctaContext}=v5.dialogue
         const utteranceId=snapshot.sessionId+'-'+v5.dialogue.id
+        recentSpeech.set(utteranceId,{id:v5.dialogue.id,text,category,intent:ctaIntent,context:ctaContext,selectedAt:performance.now()})
+        if(recentSpeech.size>128) recentSpeech.delete(recentSpeech.keys().next().value!)
         chatEval.recordSpeech({stage:'selected',mode,role:'chef',text,category,utteranceId,intent:ctaIntent,context:ctaContext})
         if(evalChatEnabled && category==='SOFT_CTA' && ctaIntent && ctaContext && !v5.dialogue.eventId){
           try {viewerStore.recordAutomaticCta(entry.gameId,mode,utteranceId,ctaIntent,ctaContext,text)}
@@ -518,25 +529,46 @@ export function buildServer({
     }
   }
 
-  let lastShownUtterance=''
-  app.post('/api/display',{bodyLimit:512},async (req,reply)=>{
+  function recordDelivery(utteranceId:string,evidence:SpeechEvidence,stage:'shown'|'playback_started'|'playback_finished'){
+    if(stage!=='playback_finished') game.acknowledgeDialogue(evidence.id)
+    if(!evalChatEnabled) return
+    chatEval.recordSpeech({stage,mode,role:'chef',text:evidence.text,category:evidence.category,
+      utteranceId,intent:evidence.intent,context:evidence.context})
+    if(evidence.category==='SOFT_CTA'){
+      try {
+        if(stage==='shown') viewerStore.markAutomaticCtaShown(entry.gameId,mode,utteranceId)
+        else viewerStore.recordAutomaticCtaPlayback(entry.gameId,mode,utteranceId,stage)
+      } catch {report?.('[Viewer] Penyimpanan bukti ucapan gagal.')}
+    }
+  }
+
+  app.post('/api/display',{bodyLimit:1024},async (req,reply)=>{
     if(!isDisplayReport(req.body)) return reply.code(400).send({result:'invalid'})
     const {sessionId,status,state}=game.snapshot()
-    if(req.body.sessionId!==sessionId) return reply.code(409).send({result:'stale'})
-    if(!displays.record(req.body,performance.now())) return reply.code(429).send({result:'limited'})
-    if(evalChatEnabled && entry.gameId===dialogueStore.gameId && status==='running' &&
-      req.body.kind==='game' && req.body.connected && !req.body.hidden && req.body.frames>0){
-      const dialogue=(state as {dialogue?:{id:number;text:string;category:string;ctaIntent?:string;ctaContext?:string}}|null)?.dialogue
-      if(dialogue && dialogue.id===req.body.shownDialogueId){
-        const utteranceId=sessionId+'-'+dialogue.id
-        if(utteranceId!==lastShownUtterance){
-          lastShownUtterance=utteranceId
-          chatEval.recordSpeech({stage:'shown',mode,role:'chef',text:dialogue.text,category:dialogue.category,
-            utteranceId,intent:dialogue.ctaIntent,context:dialogue.ctaContext})
-          if(dialogue.category==='SOFT_CTA'){
-            try {viewerStore.markAutomaticCtaShown(entry.gameId,mode,utteranceId)}
-            catch {report?.('[Viewer] Penyimpanan bukti tampilan gagal.')}
-          }
+    const body=req.body
+    const now=performance.now()
+    if(body.sessionId!==sessionId) return reply.code(409).send({result:'stale'})
+    if(!displays.record(body,now)) return reply.code(429).send({result:'limited'})
+    if(entry.gameId===dialogueStore.gameId && status==='running' && body.kind==='game' && body.connected){
+      const current=(state as {dialogue?:{id:number}}|null)?.dialogue
+      if(!body.hidden && body.frames>0 && current && current.id===body.shownDialogueId){
+        const utteranceId=sessionId+'-'+current.id
+        const evidence=recentSpeech.get(utteranceId)
+        if(evidence && !evidence.shown){
+          evidence.shown=true
+          recordDelivery(utteranceId,evidence,'shown')
+        }
+      }
+      for(const {utteranceId,stage} of body.playback??[]){
+        if(!utteranceId.startsWith(sessionId+'-')) continue
+        const evidence=recentSpeech.get(utteranceId)
+        if(!evidence || now-evidence.selectedAt>60000) continue
+        if(stage==='playback_started' && !evidence.playbackDisplay){
+          evidence.playbackDisplay=body.displayId
+          recordDelivery(utteranceId,evidence,stage)
+        } else if(stage==='playback_finished' && evidence.playbackDisplay===body.displayId && !evidence.finished){
+          evidence.finished=true
+          recordDelivery(utteranceId,evidence,stage)
         }
       }
     }

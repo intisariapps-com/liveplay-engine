@@ -7,6 +7,8 @@ import {
   type ThanksBanner
 } from '../../games/warung-bakso/phrases.ts'
 
+import type {PlaybackReport} from '../../packages/game-sdk/index.ts'
+
 export type SpeechVoiceLike = {lang: string; name?: string}
 export type SpeechUtteranceLike = {
   text: string
@@ -30,7 +32,7 @@ export type SpeechSynthLike = {
 
 export type ReminderLike = {id: string; username: string; text: string}
 export type ChefSpeechInput = {key: string; text: string; kind: 'serve' | 'idle'}
-export type TtsClipInput = {id: string; url: string; role: 'chef' | 'customer'; text?: string; ownerDisplayId?: string}
+export type TtsClipInput = {id: string; url: string; role: 'chef' | 'customer'; text?: string; utteranceId?:string; ownerDisplayId?: string}
 export type AudioClipLike = {
   src: string
   volume: number
@@ -49,8 +51,8 @@ const SERVE_COOLDOWN_MS = 4500
 const IDLE_COOLDOWN_MS = 14000
 
 type SpeechRole = 'chef' | 'customer'
-type QueueItem = {text: string; role: SpeechRole}
-type ClipItem = {id: string; url: string; role: SpeechRole; text?: string}
+type QueueItem = {text: string; role: SpeechRole; utteranceId?:string}
+type ClipItem = TtsClipInput
 export type SpeechCaption = {text:string;role:SpeechRole}
 
 /** Melunakkan kata huruf besar penuh (BAKSO -> bakso) agar tidak dieja per huruf oleh Web Speech API. */
@@ -70,7 +72,8 @@ export function createTts(
   customSynth?: SpeechSynthLike,
   onSpeakingChange?: (speaking: boolean) => void,
   customAudioFactory?: AudioClipFactory,
-  onCaption?: (caption:SpeechCaption|null)=>void
+  onCaption?: (caption:SpeechCaption|null)=>void,
+  onPlayback?: (report:PlaybackReport)=>void
 ) {
   const synth: SpeechSynthLike | undefined = customSynth ?? (
     typeof window !== 'undefined' && 'speechSynthesis' in window
@@ -117,6 +120,10 @@ export function createTts(
     }
   }
 
+  function playback(utteranceId:string|undefined,stage:PlaybackReport['stage']){
+    if(utteranceId && !isPreview) onPlayback?.({utteranceId,stage})
+  }
+
   function flush() {
     if (!synth || current || queue.length === 0) return
     const next = queue.shift()!
@@ -144,8 +151,17 @@ export function createTts(
         flush()
         if (!current) setSpeaking(false)
       }
-      utter.onstart = () => {if(current===utter) onCaption?.({text:utter.text,role:next.role})}
-      utter.onend = finish
+      let started=false
+      utter.onstart = () => {
+        if(current!==utter || started) return
+        started=true
+        onCaption?.({text:utter.text,role:next.role})
+        playback(next.utteranceId,'playback_started')
+      }
+      utter.onend = () => {
+        if(current===utter && started) playback(next.utteranceId,'playback_finished')
+        finish()
+      }
       utter.onerror = finish
       clearFallback()
       fallbackTimer = setTimeout(finish, FALLBACK_END_MS)
@@ -163,9 +179,9 @@ export function createTts(
     }
   }
 
-  function enqueue(text: string, role: SpeechRole = 'chef') {
+  function enqueue(text: string, role: SpeechRole = 'chef', utteranceId?:string) {
     if (!synth || !text) return
-    queue.push({text, role})
+    queue.push({text, role, utteranceId})
     if (queue.length > MAX_QUEUE) queue.splice(0, queue.length - MAX_QUEUE)
     flush()
   }
@@ -192,8 +208,17 @@ export function createTts(
         flushClip()
         if (!currentAudio && !current) setSpeaking(false)
       }
-      audio.onplaying = () => {if(currentAudio===audio && next.text) onCaption?.({text:next.text,role:next.role})}
-      audio.onended = finish
+      let started=false
+      audio.onplaying = () => {
+        if(currentAudio!==audio || started) return
+        started=true
+        if(next.text) onCaption?.({text:next.text,role:next.role})
+        playback(next.utteranceId,'playback_started')
+      }
+      audio.onended = () => {
+        if(currentAudio===audio && started) playback(next.utteranceId,'playback_finished')
+        finish()
+      }
       audio.onerror = finish
       clearClipTimer()
       clipTimer = setTimeout(finish, FALLBACK_END_MS)
@@ -257,7 +282,8 @@ export function createTts(
     reminder?: ReminderLike,
     spilled = false,
     inspecting = false,
-    dialogue?: {id:number;text:string;reply?:string;eventId?:string}
+    dialogue?: {id:number;text:string;reply?:string;eventId?:string},
+    sessionId?:string
   ) {
     if (previewMuted || !synth) return
     if (!active || !enabled) {
@@ -296,7 +322,7 @@ export function createTts(
     wasInspecting = inspecting
     if(dialogue && dialogue.id!==lastDialogueId && (!thanks || dialogueReplacesThanks)){
       lastDialogueId=dialogue.id
-      enqueue(dialogue.text,'chef')
+      enqueue(dialogue.text,'chef',sessionId?sessionId+'-'+dialogue.id:undefined)
       if(dialogue.reply) enqueue(dialogue.reply,'customer')
     }
   }
