@@ -11,6 +11,7 @@ import {createRandomEvents} from './random-events.ts'
 import {createDialogueEngine, type DialogueResult} from './dialogue-engine.ts'
 import type {DialogueCategory} from './dialogue-seed.ts'
 import type {DialogueStore} from './dialogue-store.ts'
+import type {ViewerStore} from './viewer-store.ts'
 
 type Phase = 'SPAWN'|'WALK_TO_QUEUE'|'WAITING'|'ORDERING'|'RECEIVING'|'WALK_TO_SEAT'|'EATING'|'LEAVING'
 type Customer = {
@@ -56,7 +57,7 @@ type Restaurant = {
   dramaStats?: {ended:number;responded:number}
 }
 
-export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void, mix:Mix=defaultMix, sourceMode:'simulator'|'tikfinity'='simulator', dialogueStore?:DialogueStore):GamePlugin<Restaurant> & {
+export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void, mix:Mix=defaultMix, sourceMode:'simulator'|'tikfinity'='simulator', dialogueStore?:DialogueStore, viewerStore?:ViewerStore):GamePlugin<Restaurant> & {
   hostAction(action:'cook'|'clean'|'close-soon'|'clear-gifts'):boolean
 } {
   let activePreset={...preset}
@@ -67,6 +68,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const dramas=createRandomEvents(Math.max(60,activePreset.dramaIntervalSec??120)*1000)
   const dialogueEngine=dialogueStore?createDialogueEngine(dialogueStore,{blocked}):undefined
   const ego=new Map<string,{likes:number;orders:number;coins:number;follow:boolean;tier:number}>()
+  const returningViewers=new Map<string,boolean>()
+  const greetedViewers=new Set<string>()
   let dialogueNotice:Restaurant['dialogue']
   let dialogueSeq=0, dialogueMs=0
   let lastDramaId=0,lastCtaAt=0,lastIdleDialogueAt=0
@@ -530,13 +533,23 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       if(liveSessionState().phase==='closed') return 'ignored'
       const text=(e.user.username+' '+(e.type==='COMMENT'?e.data.message:e.type==='GIFT'?e.data.giftName??'':'')).toLowerCase()
       if(blocked.some(w=>text.includes(w))) { explain?.('blocked'); return 'ignored' }
+      const viewerKey=JSON.stringify([e.source,e.user.id])
+      if(!returningViewers.has(viewerKey)){
+        let previousVisits=0
+        try {previousVisits=viewerStore?.find('warung-bakso',e.source,e.user.id)?.visits??0} catch { /* Database read must not stop the live game. */ }
+        returningViewers.set(viewerKey,previousVisits>0)
+      }
       if(activePreset.v5Dialogue && e.type!=='JOIN') director.event(e.type,clock)
       switch(e.type){
         case 'JOIN':
           if(!activePreset.v5Dialogue || !activePreset.joinEnabled || !director.canJoin(clock,Boolean(giftActive))) return 'ignored'
           director.event('JOIN',clock)
           egoFor(e.user.id)
-          say('JOIN',{name:e.user.username},e.id)
+          {
+            const returning=!greetedViewers.has(viewerKey) && returningViewers.get(viewerKey)===true
+            greetedViewers.add(viewerKey)
+            say(returning?'JOIN_RETURN':'JOIN',{name:e.user.username},e.id)
+          }
           return 'accepted'
         case 'COMMENT':
           if(parseLeaveCommand(e.data.message)){

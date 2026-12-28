@@ -1,6 +1,6 @@
 /** Bank V5 Fase 1. Data ini hanya dipakai oleh Warung Bakso; belum mengubah ucapan LIVE. */
 export const dialogueCategories = [
-  'JOIN', 'LIKE', 'LIKE_STREAK', 'SERVE', 'SERVE_LOYAL',
+  'JOIN', 'JOIN_RETURN', 'LIKE', 'LIKE_STREAK', 'SERVE', 'SERVE_LOYAL',
   'FOLLOW', 'SHARE', 'GIFT_SMALL', 'GIFT_MID', 'GIFT_SULTAN',
   'EGO_SPARK','CROWN_COUP','SNIPING','RANDOM_EVENT','IDLE_FUN','SOFT_CTA','PANTUN'
 ] as const
@@ -47,6 +47,11 @@ const specs: readonly Spec[] = [
     closings:['warung jadi hangat!','senang kamu di sini!','duduk santai dulu ya!'],
     praise:['{name} bawa aura cerah,','{name} bikin kami senyum,','{name} tamu istimewa,','{name} datang pas waktu,','{name} teman baru kami,'],
     scene:['panci ikut riang.','suasana tambah akrab.','kursi terasa hangat.','koki menyambut ramah.','warung jadi ceria.']},
+  {category:'JOIN_RETURN',tone:'warm',tag:'warm',
+    openings:['Kak {name} balik lagi,','Wah {name} mampir lagi,','Selamat datang lagi {name},'],
+    closings:['senang ketemu lagi!','kursimu sudah menunggu!','warung kangen kamu!'],
+    praise:['{name} teman lama warung,','{name} datang lagi,'],
+    scene:['panci ikut senang.','koki menyapa hangat.']},
   {category:'LIKE',tone:'flattery',tag:'warm',
     openings:['Mantap Kak {name},','Wih {name},','Terima kasih {name},','Hebat {name},','Salut Kak {name},'],
     closings:['jempolmu bikin ramai!','uap bakso ikut naik!','warung makin ceria!'],

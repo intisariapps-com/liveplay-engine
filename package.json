@@ -1,6 +1,6 @@
 {
   "name": "liveplay",
-  "version": "0.9.0-beta.7.11",
+  "version": "0.9.0-beta.7.12",
   "private": true,
   "type": "module",
   "scripts": {
@@ -20,6 +20,7 @@
     "start:tunnel": "node apps/server/cli.ts --tunnel",
     "start:live": "node apps/server/cli.ts --tunnel startGame open copy",
     "record:eval": "node scripts/record-eval.mjs",
+    "viewer:data": "node scripts/viewer-data.mjs",
     "audit:interactions": "node scripts/audit-interactions.mjs",
     "e2e": "node scripts/browser.mjs"
   },

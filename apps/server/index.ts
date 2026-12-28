@@ -18,6 +18,7 @@ import {createTikFinity,type TikStatus} from '../../packages/connectors/tikfinit
 import {DEFAULT_GAME_ID, defaultRegistry, type GameRegistry} from '../../games/registry.ts'
 import {createDialogueStore, type CustomDialogue} from '../../games/warung-bakso/dialogue-store.ts'
 import {DatabaseSync} from 'node:sqlite'
+import {createViewerStore} from '../../games/warung-bakso/viewer-store.ts'
 import Fastify from 'fastify'
 import websocket from '@fastify/websocket'
 import staticFiles from '@fastify/static'
@@ -99,10 +100,11 @@ export function buildServer({
   if (!initialEntry) throw new Error('Unknown gameId: ' + gameId)
   const bundleNameFor = (id: string) => id === DEFAULT_GAME_ID ? 'game' : `game-${id}`
   const app = Fastify({bodyLimit:8192})
-  // Store only operator configuration. Viewer identifiers stay in memory.
+  // Local database also stores viewer history when evaluation is enabled.
   const db=new DatabaseSync(database)
   db.exec('CREATE TABLE IF NOT EXISTS presets(game TEXT PRIMARY KEY, config TEXT NOT NULL)')
   const dialogueStore=createDialogueStore(db)
+  const viewerStore=createViewerStore(db)
   const runtimeDir = secretsDir ?? (database === ':memory:' ? fileURLToPath(new URL('../../', import.meta.url)) : dirname(database))
   const resolvedCacheDir = cacheDir ?? join(runtimeDir, 'cache', 'tts')
   const secretStore = createAzureSecretStore(runtimeDir)
@@ -169,7 +171,7 @@ export function buildServer({
     log?.tikfinityPort(currentTikPort)
     chatEval=createChatEvaluator({gameId:entry.gameId,logsDir,enabled:evalChatEnabled})
     lastV5Session='';lastV5Dialogue=0;lastV5Drama=0;lastV5Responded=0;lastV5Sample=-1
-    game=createSession({gameId:entry.gameId,create:()=>entry.create(preset,value=>{reason=value},mix,mode,dialogueStore)})
+    game=createSession({gameId:entry.gameId,create:()=>entry.create(preset,value=>{reason=value},mix,mode,dialogueStore,viewerStore)})
   }
   loadActiveGame(initialEntry)
   app.decorate('chatEval',{
@@ -183,15 +185,21 @@ export function buildServer({
   function dispatch(event:unknown,id:string){
     reason=undefined
     const trackV5=entry.gameId===dialogueStore.gameId && Boolean((preset as {v5Dialogue?:boolean}).v5Dialogue)
-    const before=trackV5 ? game.snapshot().state as {customers?:{id:string}[];director?:unknown}|null : null
+    const before=entry.gameId===dialogueStore.gameId ? game.snapshot().state as {customers?:{id:string}[];director?:unknown}|null : null
     const result=game.dispatch(event,id)
     const outcome=reason??result
     const evType=(event as {type?:unknown})?.type
+    const userId=(event as {user?:{id?:unknown}})?.user?.id
+    const uid=typeof userId==='string'?userId:undefined
+    const after=evType==='COMMENT' && result==='accepted' && uid ? game.snapshot().state as {customers?:{id:string}[]}|null : null
+    const newOrder=Boolean(evType==='COMMENT' && uid && !before?.customers?.some(c=>c.id===uid) && after?.customers?.some(c=>c.id===uid))
+    if(evalChatEnabled && entry.gameId===dialogueStore.gameId && reason!=='blocked' &&
+      (result==='accepted' || (evType==='COMMENT' && (result==='ignored'||result==='active'))) &&
+      event && typeof event==='object'){
+      try {viewerStore.record(entry.gameId,event as Parameters<typeof viewerStore.record>[1],id,outcome,newOrder)}
+      catch {report?.('[Viewer] Penyimpanan riwayat gagal; periksa database lokal.')}
+    }
     if(result==='accepted' && trackV5 && before?.director){
-      const userId=(event as {user?:{id?:unknown}})?.user?.id
-      const uid=typeof userId==='string'?userId:undefined
-      const after=game.snapshot().state as {customers?:{id:string}[]}|null
-      const newOrder=evType==='COMMENT' && uid && !before.customers?.some(c=>c.id===uid) && after?.customers?.some(c=>c.id===uid)
       if(uid) chatEval.recordV5({kind:evType==='GIFT'?'gift':newOrder?'order':'active',userId:uid})
     }
     if(evType==='COMMENT'){
@@ -447,11 +455,15 @@ export function buildServer({
     const snapshot = game.snapshot()
     if(snapshot.gameId===dialogueStore.gameId){
       if(lastV5Session!==snapshot.sessionId){lastV5Session=snapshot.sessionId;lastV5Dialogue=0;lastV5Drama=0;lastV5Responded=0;lastV5Sample=-1}
-      const v5=snapshot.state as {dialogue?:{id:number;text:string;category:string};director?:{overload:number};dramaStats?:{ended:number;responded:number};liveSession?:{elapsedSec:number}}|null
+      const v5=snapshot.state as {dialogue?:{id:number;text:string;category:string;eventId?:string};director?:{overload:number};dramaStats?:{ended:number;responded:number};liveSession?:{elapsedSec:number}}|null
       if(v5?.dialogue && v5.dialogue.id>lastV5Dialogue){
         lastV5Dialogue=v5.dialogue.id
         chatEval.recordV5({kind:'dialogue',text:v5.dialogue.text})
         chatEval.recordSpeech({stage:'selected',mode,role:'chef',text:v5.dialogue.text,category:v5.dialogue.category})
+        if(evalChatEnabled && v5.dialogue.eventId){
+          try {viewerStore.recordSpeechForEvent(entry.gameId,mode,v5.dialogue.eventId,'selected',v5.dialogue.text,v5.dialogue.category)}
+          catch {report?.('[Viewer] Penyimpanan ucapan terkait penonton gagal.')}
+        }
       }
       if(v5?.dramaStats && v5.dramaStats.ended>lastV5Drama){
         chatEval.recordV5({kind:'drama-end',responded:v5.dramaStats.responded>lastV5Responded})

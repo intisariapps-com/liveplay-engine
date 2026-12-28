@@ -136,8 +136,9 @@ try {
     ]) {
       mockTik.send('chat', {userId: uid, uniqueId: uname, comment: msg})
       const ok = await until(() => sub.last()?.state?.customers?.some(c => c.id === uid), 4000)
-      const domCount = await page.locator('.label', {hasText: uname}).count()
-      record(report.warungBakso, `Pesanan "${msg}"`, ok, domCount > 0, `user=${uname}`)
+      const domOk = await page.locator('.label', {hasText: uname}).first()
+        .waitFor({state:'visible',timeout:2000}).then(()=>true,()=>false)
+      record(report.warungBakso, `Pesanan "${msg}"`, ok, domOk, `user=${uname}`)
     }
 
     // Re-order saat active -> micro-feedback jump

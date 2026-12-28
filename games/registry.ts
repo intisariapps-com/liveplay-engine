@@ -5,6 +5,7 @@ import {panjatPinang} from './panjat-pinang/play.ts'
 import {panjatDefaults, isPanjatLiveRules, isPanjatPreset, type PanjatLiveRules, type PanjatPreset} from './panjat-pinang/preset.ts'
 import type {GamePlugin} from '../packages/game-sdk/index.ts'
 import type {DialogueStore} from './warung-bakso/dialogue-store.ts'
+import type {ViewerStore} from './warung-bakso/viewer-store.ts'
 
 export type ExplainReason = 'blocked' | 'other' | 'cooldown'
 export type ExplainFn = (reason: ExplainReason) => void
@@ -27,7 +28,7 @@ export type RegisteredGame<TPreset = unknown, TState = unknown> = {
   isPreset(value: unknown): value is TPreset
   isLiveRules(value: unknown): boolean
   mergeLiveRules?(preset: TPreset, rules: unknown): TPreset
-  create(preset: TPreset, explain?: ExplainFn, mix?: Mix, mode?: 'simulator'|'tikfinity', dialogueStore?: DialogueStore): GamePlugin<TState>
+  create(preset: TPreset, explain?: ExplainFn, mix?: Mix, mode?: 'simulator'|'tikfinity', dialogueStore?: DialogueStore, viewerStore?: ViewerStore): GamePlugin<TState>
 }
 
 export type GameSummary = {
@@ -119,7 +120,7 @@ const PANJAT_TTS_ROLES: readonly GameTtsRoleSpec[] = [
 const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof restaurant>['snapshot']>> = {
   gameId: 'warung-bakso',
   title: 'Warung Bakso Nusantara',
-  version: '5.0.0-beta.1',
+  version: '5.0.0-beta.2',
   ttsRoles: WARUNG_TTS_ROLES,
   defaultPreset: defaults,
   isPreset,
@@ -149,8 +150,8 @@ const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof resta
       ...(rules.dramaIntervalSec !== undefined ? {dramaIntervalSec: rules.dramaIntervalSec} : {})
     }
   },
-  create(preset, explain, mix = defaultMix, mode = 'simulator', dialogueStore) {
-    return restaurant(preset, explain, mix, mode, dialogueStore)
+  create(preset, explain, mix = defaultMix, mode = 'simulator', dialogueStore, viewerStore) {
+    return restaurant(preset, explain, mix, mode, dialogueStore, viewerStore)
   }
 }
 
