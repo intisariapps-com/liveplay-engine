@@ -59,6 +59,9 @@ export function createDialogueStore(db: DatabaseSync) {
   const addFragment = db.prepare(`INSERT OR IGNORE INTO dialogue_fragments
     (game_id,id,category,slot,text,compat_tag,enabled) VALUES (?,?,?,?,?,?,?)`)
   for (const e of seedDialogueEntries) addSeed.run(GAME_ID,e.id,e.category,e.subIntent,e.ctaIntent ?? null,e.speaker,e.tone,e.roomBand,e.template,e.replyTemplate ?? null,e.weight,e.cooldownSec,1,'seed')
+  // Repair seed metadata only; preserve operator text, custom rows and enabled flags.
+  const repairIntent=db.prepare("UPDATE dialogue_entries SET cta_intent=? WHERE game_id=? AND id=? AND source='seed'")
+  for(const e of seedDialogueEntries) if(e.category==='SOFT_CTA') repairIntent.run(e.ctaIntent!,GAME_ID,e.id)
   for (const f of seedDialogueFragments) addFragment.run(GAME_ID,f.id,f.category,f.slot,f.text,f.compatTag,1)
 
   function list(category: DialogueCategory): DialogueEntry[] {
@@ -83,6 +86,10 @@ export function createDialogueStore(db: DatabaseSync) {
     }))
   }
   function addCustom(input: CustomDialogue): void {
+    if ((input.category==='SOFT_CTA' && !['gift','follow','free'].includes(input.ctaIntent ?? '')) ||
+        (input.ctaIntent!==undefined && (input.category!=='SOFT_CTA' || !['gift','follow','free'].includes(input.ctaIntent)))) {
+      throw new Error('Intent CTA harus gift, follow, atau free')
+    }
     if (!/^[a-z0-9_-]{3,48}$/.test(input.id) || !dialogueCategories.includes(input.category) ||
       !/^[a-z0-9_-]{1,40}$/.test(input.subIntent) || !Number.isInteger(input.weight) ||
       input.weight < 1 || input.weight > 100 || !safeTemplate(input.template,78) ||

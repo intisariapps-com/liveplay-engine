@@ -188,7 +188,7 @@ try {
     mockTik.send('chat', {userId: 'wv2', uniqueId: 'Voter2', comment: 'malam'})
     mockTik.send('chat', {userId: 'wv3', uniqueId: 'Voter3', comment: 'bikin malam'})
     const v3 = await until(() => sub.last()?.state?.ambience?.scene === 'malam', 2500)
-    await wait(200)
+    await until(async()=> (await page.locator('#root').evaluate(el=>getComputedStyle(el).backgroundImage)).includes('rgb(19, 32, 61)'),4000)
     const skyBg = await page.locator('#root').evaluate(el => getComputedStyle(el).backgroundImage)
     record(report.warungBakso, 'Vote cuaca 3/3 ("malam")', v3, skyBg.includes('rgb(19, 32, 61)'), `scene=${sub.last()?.state?.ambience?.scene}`)
 

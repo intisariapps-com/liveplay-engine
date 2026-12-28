@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react'
 import type {Operator} from '../../config.ts'
 import type {Snapshot} from '../../../../packages/client/index.ts'
 
-type Entry={id:string;category:string;subIntent:string;template:string;replyTemplate?:string;weight:number;enabled:boolean;source:string}
+type Entry={id:string;category:string;subIntent:string;template:string;replyTemplate?:string;weight:number;enabled:boolean;source:string;ctaIntent?:'gift'|'follow'|'free'}
 const categories=['JOIN','LIKE','LIKE_STREAK','SERVE','SERVE_LOYAL','FOLLOW','SHARE','GIFT_SMALL','GIFT_MID','GIFT_SULTAN','EGO_SPARK','CROWN_COUP','SNIPING','RANDOM_EVENT','IDLE_FUN','SOFT_CTA','PANTUN']
 const styles=[['heboh-sultan','Heboh-Sultan'],['hangat-ramah','Hangat-Ramah'],['lucu-tongkrongan','Lucu-Tongkrongan'],['tenang','Tenang']] as const
 
@@ -16,6 +16,7 @@ export function SanjungPanel({operator,disabled,applyLive,request,session}:{
   const [category,setCategory]=useState('LIKE')
   const [template,setTemplate]=useState('')
   const [reply,setReply]=useState('')
+  const [ctaIntent,setCtaIntent]=useState<'gift'|'follow'|'free'>('free')
   const [notice,setNotice]=useState('')
   const [busy,setBusy]=useState(false)
   const preset=operator.preset
@@ -44,7 +45,7 @@ export function SanjungPanel({operator,disabled,applyLive,request,session}:{
     try {
       const parsed=JSON.parse(await file.text()) as {entries?:Entry[]}
       if(!Array.isArray(parsed.entries)) throw Error('invalid')
-      const imported=parsed.entries.filter(e=>e.source==='custom').map(e=>({id:e.id,category:e.category,subIntent:e.subIntent,template:e.template,replyTemplate:e.replyTemplate,weight:e.weight}))
+      const imported=parsed.entries.filter(e=>e.source==='custom').map(e=>({id:e.id,category:e.category,subIntent:e.subIntent,template:e.template,replyTemplate:e.replyTemplate,weight:e.weight,ctaIntent:e.ctaIntent}))
       if(imported.length>30) throw Error('too_many')
       await mutate({action:'import',entries:imported})
     } catch {setNotice('Format pack JSON tidak valid.')}
@@ -72,9 +73,10 @@ export function SanjungPanel({operator,disabled,applyLive,request,session}:{
       <p>{shown.length} kalimat dalam kategori {category}</p>
       <div style={{maxHeight:200,overflowY:'auto'}}>{shown.map(e=><label key={e.id} style={{display:'block'}}>
         <input type="checkbox" checked={e.enabled} disabled={busy||disabled} onChange={event=>void mutate({action:'toggle',id:e.id,enabled:event.target.checked})}/>
-        {e.template} <small>({e.id})</small>
+        {e.template} <small>({e.id}{e.ctaIntent ? ` · ${e.ctaIntent}` : ''})</small>
       </label>)}</div>
-      <form onSubmit={event=>{event.preventDefault();void mutate({action:'add',entry:{id:`custom_${Date.now().toString(36)}`,category,subIntent:'operator',template,replyTemplate:reply||undefined,weight:10}});setTemplate('');setReply('')}}>
+      <form onSubmit={event=>{event.preventDefault();void mutate({action:'add',entry:{id:`custom_${Date.now().toString(36)}`,category,subIntent:'operator',template,replyTemplate:reply||undefined,weight:10,...(category==='SOFT_CTA'?{ctaIntent}:{})}});setTemplate('');setReply('')}}>
+        {category==='SOFT_CTA' && <label>Tujuan ajakan <select value={ctaIntent} onChange={e=>setCtaIntent(e.target.value as typeof ctaIntent)}><option value="free">Interaksi gratis</option><option value="follow">Follow</option><option value="gift">Gift</option></select></label>}
         <label>Ucapan koki <input maxLength={78} value={template} onChange={e=>setTemplate(e.target.value)} placeholder="Halo Kak {name}, senang kamu datang!" required/></label>
         <label>Balasan Gadis (opsional) <input maxLength={68} value={reply} onChange={e=>setReply(e.target.value)}/></label>
         <button type="submit" disabled={busy||disabled}>Tambah kalimat</button>

@@ -1,7 +1,7 @@
 import {chromium} from 'playwright'
 import Fastify from 'fastify'
 import websocket from '@fastify/websocket'
-import {copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync} from 'node:fs'
+import {copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {randomUUID} from 'node:crypto'
@@ -16,6 +16,7 @@ function parseEvalArgs(argv) {
   let mockTikfinity = false
   let legacyGifts = false
   let sanjungV5 = false
+  let compareV5 = false
   for (const raw of argv) {
     const arg = raw.trim()
     if (!arg) continue
@@ -30,14 +31,17 @@ function parseEvalArgs(argv) {
       legacyGifts = true
     } else if (arg === '--sanjung-v5') {
       sanjungV5 = true
+    } else if (arg === '--compare-v5') {
+      sanjungV5 = true
+      compareV5 = true
     } else if (!arg.startsWith('-')) {
       gameId = arg
     }
   }
-  return {gameId, durationSec, mockTikfinity, legacyGifts, sanjungV5}
+  return {gameId, durationSec, mockTikfinity, legacyGifts, sanjungV5,compareV5}
 }
 
-const {gameId, durationSec, mockTikfinity, legacyGifts, sanjungV5} = parseEvalArgs(process.argv.slice(2))
+const {gameId, durationSec, mockTikfinity, legacyGifts, sanjungV5,compareV5} = parseEvalArgs(process.argv.slice(2))
 if (!getGame(gameId)) {
   const valid = listGames().map(g => g.gameId).join(', ')
   console.error(`[record:eval] Game "${gameId}" tidak terdaftar. Pilihan: ${valid}`)
@@ -103,13 +107,16 @@ function makeEvent(type, username, extra = {}) {
 let browser
 let context
 let recordedPath = ''
+let evidenceSocket
+const evidence={off:[],on:[]}
+let phase=compareV5?'off':'on'
 try {
   if (mock || legacyGifts || sanjungV5) {
     const config = await post('config', {
       mode: mock ? 'tikfinity' : 'simulator',
       ...(mock ? {tikPort: mock.port} : {}),
       preset: {...warungDefaults, ...(legacyGifts ? {giftMode: 'v3-legacy'} : {}),
-        ...(sanjungV5 ? {v5Dialogue:true,joinEnabled:true,duetEnabled:true} : {})}
+        ...(sanjungV5 ? {v5Dialogue:!compareV5,joinEnabled:true,duetEnabled:true} : {})}
     })
     if (config.result !== 'accepted') throw new Error(`Konfigurasi rekaman gagal: ${config.result}`)
   }
@@ -123,6 +130,13 @@ try {
   if (mock || legacyGifts) await post('session/start')
   const op = await post('operator')
   const sessionId = op.sessionId
+  if(compareV5){
+    evidenceSocket=new WebSocket(origin.replace('http','ws')+'/ws')
+    evidenceSocket.onmessage=e=>{
+      const text=JSON.parse(String(e.data))?.state?.dialogue?.text
+      if(text && !evidence[phase].includes(text)) evidence[phase].push(text)
+    }
+  }
 
   browser = await chromium.launch({
     executablePath: existsSync(chromium.executablePath()) ? undefined : '/usr/bin/chromium',
@@ -136,6 +150,12 @@ try {
   const page = await context.newPage()
   await page.goto(`${origin}/game/${gameId}`)
   await page.locator('canvas').waitFor({timeout: 20000})
+  const label=async text=>page.evaluate(text=>{
+    let el=document.getElementById('evaluation-mode')
+    if(!el){el=document.createElement('div');el.id='evaluation-mode';el.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#152c28;color:white;font:14px sans-serif;padding:8px;z-index:9999;text-align:center';document.body.append(el)}
+    el.textContent=text
+  },text)
+  if(compareV5) await label('MOCK TIKFINITY · V5 OFF · dialog lama')
 
   const simulatorScript = [
     [300, makeEvent('COMMENT', 'RakaPratama', {message: 'bakso pedas mercon'})],
@@ -171,14 +191,28 @@ try {
 
   const startMs = Date.now()
   let idx = 0
+  let phaseStart=startMs
+  let switched=false
   while (Date.now() - startMs < durationSec * 1000) {
-    const elapsed = Date.now() - startMs
+    if(compareV5 && !switched && Date.now()-startMs>=durationSec*500){
+      await post('session/reset')
+      const result=await post('live',{cooldown:0,v5Dialogue:true,joinEnabled:true})
+      if(result.result!=='accepted') throw Error('V5 comparison toggle failed')
+      await post('session/start')
+      phase='on';switched=true;phaseStart=Date.now();idx=0
+      await label('MOCK TIKFINITY · V5 ON · database dialog')
+    }
+    const elapsed = Date.now() - phaseStart
     while (idx < script.length && elapsed >= script[idx][0]) {
       if (mock) mock.send(script[idx][1], script[idx][2])
       else await post('simulate', {sessionId, event: script[idx][1]})
       idx++
     }
     await sleep(200)
+  }
+  if(compareV5){
+    if(evidence.off.length || evidence.on.length===0) throw Error('Comparison evidence failed: OFF must have no V5 dialogue, ON must have database dialogue')
+    writeFileSync(join(outDir,'comparison-v5.json'),JSON.stringify({synthetic:true,durationSec,...evidence},null,2))
   }
 
   const video = page.video()
@@ -223,6 +257,7 @@ try {
   const sizeKb = Math.round(statSync(latestFile).size / 1024)
   console.log(`[record:eval] OK game=${gameId} source=${mock ? 'mock-tikfinity' : 'simulator'} duration=${durationSec}s size=${sizeKb}KB -> ${latestFile}`)
 } finally {
+  evidenceSocket?.close()
   await context?.close().catch(() => {})
   await browser?.close().catch(() => {})
   await server.close().catch(() => {})

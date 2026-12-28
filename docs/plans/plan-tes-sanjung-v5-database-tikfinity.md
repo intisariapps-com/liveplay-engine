@@ -20,12 +20,16 @@ Tujuan tes ini adalah membuktikan bahwa dialog baru benar-benar berasal dari SQL
 
 ## Urutan menjalankan
 
-1. `node --test tests/dialogue-engine.test.ts tests/sanjung-v5.test.ts`
+1. `node --test tests/dialogue-engine.test.ts tests/sanjung-v5.test.ts tests/cta-regression.test.ts tests/comment-history.test.ts`
 2. `pnpm check`
 3. `pnpm build`
 4. `npm run audit:interactions warung-bakso`
-5. `pnpm record:eval warung-bakso --mock-tikfinity --sanjung-v5 --duration=60`
+5. `node scripts/check-sanjung-dashboard.mjs`, lalu `pnpm record:eval warung-bakso --mock-tikfinity --compare-v5 --duration=90`
 6. `ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_type,codec_name recordings/warung-bakso/latest-sanjung-v5.webm`
-7. Ulangi dengan `v5Dialogue:false` untuk pembanding jalur lama.
+7. Periksa `comparison-v5.json`: fase OFF tidak memiliki dialog V5, fase ON memiliki dialog database. Ini tidak membuktikan semua ucapan selesai diputar; recorder tetap video tanpa audio. Drama default 120 detik tidak tercakup oleh masing-masing fase 45 detik.
+
+## Evaluasi komentar LIVE terdahulu
+
+Aplikasi sudah mencatat komentar yang diterima selama logging aktif pada `logs/chat-eval-warung-bakso.jsonl`. Jalankan `node scripts/review-comment-history.mjs logs/chat-eval-warung-bakso.jsonl tikfinity` untuk memisahkan sumber LIVE dari simulator. Gunakan kosakata dan outcome untuk memilih kategori yang kurang relevan, lalu tulis balasan koki yang terkurasi melalui Bank Komentar Dashboard. Komentar pengguna bukan template yang boleh langsung diimpor. Tidak ada berkas LIVE historis pada workspace saat validasi ini; parser riwayat diuji dengan fixture sintetis.
 
 Rekaman mock membuktikan alur teknis lokal. Rekaman tanpa stream audio tidak boleh disebut sebagai bukti kualitas TTS OBS. TikFinity nyata dan LIVE Studio tetap membutuhkan UAT pemilik.

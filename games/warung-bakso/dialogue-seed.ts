@@ -124,7 +124,7 @@ export const seedDialogueEntries: readonly DialogueEntry[] = specs.flatMap(spec 
     cooldownSec: 180,
     enabled: true,
     source: 'seed' as const,
-    ...(spec.category==='SOFT_CTA' ? {ctaIntent: i===0?'follow' as const:i===1?'free' as const:'gift' as const} : {})
+    ...(spec.category==='SOFT_CTA' ? {ctaIntent: j===0?'follow' as const:j===1?'free' as const:'gift' as const} : {})
   })))
 )
 

@@ -553,6 +553,7 @@ export function buildServer({
         const custom:CustomDialogue={
           id:item.id as string,category:item.category as CustomDialogue['category'],subIntent:item.subIntent as string,
           template:item.template as string,weight:item.weight as number,
+          ...(item.ctaIntent!==undefined?{ctaIntent:item.ctaIntent as CustomDialogue['ctaIntent']}:{}),
           ...(typeof item.replyTemplate==='string'?{replyTemplate:item.replyTemplate}:{})
         }
         dialogueStore.addCustom(custom)
