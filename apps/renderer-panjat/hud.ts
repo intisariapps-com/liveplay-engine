@@ -9,17 +9,17 @@ function formatClock(sec: number): string {
 }
 
 export function pickPanjatCallHint(timeSec: number, cliffhanger: boolean, isV2 = false): string {
-  if (cliffhanger) return '⚠️ SELAMATKAN! Ketik <b>NAIK</b> (3×) atau kirim Helper!'
+  if (cliffhanger) return '⚠️ SELAMATKAN! Ketik <b>NAIK</b> (3×) rame-rame sekarang!'
   const hints = isV2
     ? [
-        'Ketik <b>PINANG</b> daftar antre · <b>NAIK</b> / <b>LICIN</b> duel tiang!',
-        'Tap <b>❤️ Like</b> (Lap Kapur +25⚡) · <b>➕ Follow</b> / <b>↗️ Share</b> Fast-Track!',
-        'Kirim <b>🎁 Gift apa saja</b> (1k=+15⚡) · <b>≥10k VIP #1</b>!'
+        'Ketik <b>PINANG</b> ikut antre · <b>NAIK</b> / <b>LICIN</b> duel tiang!',
+        'Tap <b>❤️ Like</b> lap kapur tiang · <b>➕ Follow</b> / <b>↗️ Share</b> Fast-Track!',
+        'Ayo ketik <b>NAIK</b> bareng biar pemanjat tembus puncak 15m!'
       ]
     : [
-        'Ketik <b>NAIK</b> bantu dorong · <b>LICIN</b> bikin licin!',
-        'Kirim <b>🌹 Rose</b> (1 koin) untuk antre manjat!',
-        'Kirim <b>🧴 Parfum</b> (20 koin) salip VIP #1!'
+        'Ketik <b>NAIK</b> bantu dorong · <b>LICIN</b> bikin tiang licin!',
+        'Ketik <b>PINANG</b> untuk ikut antre manjat puncak 15m!',
+        'Tap layar & ketik <b>NAIK</b> rame-rame biar juara tujuh belasan!'
       ]
   return hints[Math.floor(Math.max(0, timeSec) / 6) % hints.length]
 }
@@ -33,6 +33,12 @@ export function pickPanjatCallHint(timeSec: number, cliffhanger: boolean, isV2 =
  * - Bar Fase Makro, Meteran Oli 0-100%, Meteran Vertikal 0-15m kanan, Banner Dinamis, CTA rotasi
  */
 export function createPanjatHud(stage: HTMLElement) {
+  const params = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null
+  const showGiftGrid = params?.get('showGiftGrid') === '1'
+  const facecamSafe = params?.get('facecam') === '1'
+  stage.classList?.toggle?.('pp-safe-fyp', !showGiftGrid)
+  stage.classList?.toggle?.('pp-facecam-safe', facecamSafe)
+
   const phaseBar = document.createElement('div')
   phaseBar.className = 'pp-phase'
 
@@ -253,13 +259,13 @@ export function createPanjatHud(stage: HTMLElement) {
     }
 
     // Widget Antrian Diperpanjang (kanan bawah, tampilkan hingga 8 baris vertikal)
-    const climberLabel = st.climber ? `${st.climber.vip ? '👑 ' : ''}@${st.climber.username}` : (isV2 ? 'Ketik PINANG / Follow' : 'Menunggu Rose / NAIK')
+    const climberLabel = st.climber ? `${st.climber.vip ? '👑 ' : ''}@${st.climber.username}` : 'Ketik PINANG / Follow'
     const bufTag = st.giftBufferCount > 0 ? ` · ⏳ Buffer ${st.giftBufferCount}` : ''
     queueTitle.textContent = `🧗 ${climberLabel}${bufTag}`
     if (st.queue.length === 0) {
       queueList.textContent = isV2
         ? '📋 Antrian 0/8 — ketik PINANG / Follow!'
-        : '📋 Antrian kosong — kirim 🌹 Rose (1k)!'
+        : '📋 Antrian kosong — ketik PINANG!'
       if (lastQueueRowsKey !== 'empty') {
         lastQueueRowsKey = 'empty'
         queueRows.replaceChildren()

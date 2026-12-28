@@ -125,3 +125,11 @@ body{margin:0;background:#0d2922;height:100dvh;display:grid;place-items:center;f
 /* === Subtitle TTS Komentator 17-an & Tombol Unlock Audio === */
 .pp-tts-caption{box-sizing:border-box;position:absolute;left:5%;right:5%;margin:0 auto;width:fit-content;max-width:90%;bottom:37.2%;padding:.52cqw 1.7cqw;border-radius:1.3cqw;background:rgba(15,23,42,.92);border:.22cqw solid #fde047;color:#fffbe8;font-size:2.35cqw;font-weight:800;text-align:center;line-height:1.22;z-index:7;pointer-events:none;box-shadow:0 .4cqw 1.4cqw rgba(0,0,0,.4)}
 #enable-sound{position:absolute;bottom:2.2%;left:50%;transform:translateX(-50%);cursor:pointer;font:800 3cqw system-ui;color:#fffbe8;background:#134a43;border:.28cqw solid #fde047;border-radius:999px;padding:1cqw 2.8cqw;z-index:22}
+
+/* === Mode Aman FYP (PP-SAFE-FYP): sembunyikan grid gift padat secara default (?showGiftGrid=1 untuk tampilkan) === */
+.pp-safe-fyp .pp-gifts,
+.pp-safe-fyp .pp-hype-ops{display:none}
+.pp-safe-fyp .pp-oil{top:24.8%}
+.pp-safe-fyp .pp-banner{top:28.6%}
+/* Zona aman facecam host di pojok kiri-bawah (?facecam=1) */
+.pp-facecam-safe .pp-hof-card{top:38.5%}
