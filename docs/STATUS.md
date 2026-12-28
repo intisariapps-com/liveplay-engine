@@ -1,5 +1,11 @@
 # LivePlay v0.9.0-beta.7.4 • Serah terima
 
+## 28 Desember 2026 · P15/S23 — Video bukti komentar ke database
+
+- `scripts/record-dialogue-proof.mjs` merekam satu alur terarah 75 detik dengan database SQLite sementara dan simulator lokal. Empat template sintetis dibuat untuk JOIN, LIKE_STREAK, FOLLOW dan GIFT_SMALL; input dikirim satu per satu, status diterima dan teks/kategori snapshot diperiksa sebelum lanjut. Komentar bebas diuji sebagai `ignored`, JOIN custom dinonaktifkan dan status OFF dibuktikan setelah SQLite dibuka ulang. Fixture tidak menyentuh database pengguna.
+- Rekaman `recordings/warung-bakso/dialogue-proof.webm` (75,28 detik, video tanpa audio) menampilkan input, hasil database, dan game dalam satu frame. `dialogue-proof.json` menyimpan enam langkah beserta waktu. Frame detik 19 diperiksa: teks LIKE_STREAK yang dicatat cocok dengan teks game. Tes ini tidak memakai komentar LIVE asli, tidak membuktikan TTS, dan tidak menguji CTA 180 detik atau drama 120 detik.
+- Langkah berikutnya: bila tersedia log TikFinity pengguna, evaluasi secara lokal tanpa mengunggah identitas; untuk bukti TTS, rekam playback dari perangkat/provider yang dipilih pemilik. R1 penuh masih mengikuti batasan pada entri sebelumnya.
+
 ## 28 Desember 2026 · P15/S22/S23 — Mitigasi database CTA, Dashboard dan bukti pembanding
 
 - **Koreksi klaim sebelumnya:** commit `8202f0c`/`9d90361` belum meluluskan seluruh R1. Label seed memakai indeks pembuka alih-alih penutup; fragmen melewati filter intent; metadata database lama tidak diisi ulang; Dashboard/API custom belum meneruskan intent. Tes regresi baru direproduksi gagal sebelum perbaikan.
