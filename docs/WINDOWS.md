@@ -15,6 +15,16 @@ Preset dan riwayat profil penonton saat evaluasi aktif berada di `%LOCALAPPDATA%
 
 Untuk melihat 20 profil LIVE terbaru dan ID penonton, jalankan `node scripts/viewer-data.mjs list tikfinity`. Untuk evaluasi profil tertentu, jalankan `node scripts/viewer-data.mjs show tikfinity USER_ID`. Untuk menghapus profil dan riwayat terkait di SQLite, jalankan `node scripts/viewer-data.mjs delete tikfinity USER_ID`. `node scripts/viewer-data.mjs prune` memeriksa retensi 90 hari. Gunakan ID penonton dari TikFinity, bukan username; pergantian username tetap merujuk profil yang sama. Penghapusan profil tidak menghapus backup lama dan log JSONL umum yang mungkin menyebut nama; tinjau dan hapus salinan itu secara terpisah bila diperlukan.
 
+Ekspor untuk evaluasi lintas penonton melalui PowerShell:
+
+```powershell
+node scripts/viewer-data.mjs export tikfinity | Set-Content -Encoding utf8 evaluasi-komentar.jsonl
+node scripts/viewer-data.mjs export tikfinity 2026-12-26 2026-12-27 | Set-Content -Encoding utf8 evaluasi-komentar.jsonl
+```
+
+Tanggal memakai UTC dan kedua tanggal ikut dihitung. Ganti `tikfinity` dengan `simulator` untuk data uji. Satu baris memuat event, outcome, komentar, kode profil yang berlaku dalam satu ekspor, dan kategori serta tahap dialog terkait bila ada. Periksa isi komentar sebelum membagikan file karena orang dapat mengetik nama atau informasi pribadi di dalamnya.
+
+
 ## Beta 6 • Monitor dan suasana
 Saat sesi lama selesai, hentikan server lama sebelum membuka folder baru. Skor dan antrean sesi lama akan hilang. Periksa baris LivePlay 0.9.0-beta.6 dan tanda Beta 6 di dashboard. Jika Sumber & pengaturan terkunci karena tautan lama, buka URL pribadi yang baru di tab yang sama. Server lama yang masih memakai port 3210 harus dihentikan. Buka kembali URL operator dari terminal baru.
 

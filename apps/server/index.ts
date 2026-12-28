@@ -228,7 +228,7 @@ export function buildServer({
         })
       }
     }
-    if(result==='accepted') broadcast()
+    if(result==='accepted' || result==='active') broadcast()
     return result
   }
   let connection:TikStatus='stopped'

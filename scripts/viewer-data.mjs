@@ -8,8 +8,8 @@ import {createViewerStore} from '../games/warung-bakso/viewer-store.ts'
 const command=process.argv[2]
 const dir=join(process.env.LOCALAPPDATA || homedir(),'.liveplay')
 const dbPath=process.env.LIVEPLAY_DB || join(dir,'settings.db')
-if(!['backup','list','show','delete','prune'].includes(command)){
-  console.error('Pakai: node scripts/viewer-data.mjs backup | list [tikfinity|simulator] | show <tikfinity|simulator> <userId> | delete <tikfinity|simulator> <userId> | prune')
+if(!['backup','list','show','delete','prune','export'].includes(command)){
+  console.error('Pakai: node scripts/viewer-data.mjs backup | list [tikfinity|simulator] | show <tikfinity|simulator> <userId> | delete <tikfinity|simulator> <userId> | prune | export [tikfinity|simulator] [tanggal-awal] [tanggal-akhir]')
   process.exitCode=2
 } else if(!existsSync(dbPath)){
   console.error('Database belum ada:',dbPath)
@@ -17,8 +17,19 @@ if(!['backup','list','show','delete','prune'].includes(command)){
 } else {
   const source=process.argv[3]
   const userId=process.argv[4]
-  if(((command==='show'||command==='delete') && (!['tikfinity','simulator'].includes(source)||!userId||userId.length>128)) ||
-    (command==='list' && source!==undefined && !['tikfinity','simulator'].includes(source))){
+  const endDate=process.argv[5]
+  const dateValue=value=>{
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(value)) return NaN
+    const ms=Date.parse(value)
+    return Number.isFinite(ms) && new Date(ms).toISOString().slice(0,10)===value ? ms : NaN
+  }
+  const from=command==='export' && userId ? dateValue(userId) : 0
+  const to=command==='export' && endDate ? dateValue(endDate)+86400000 : 8640000000000000
+  if(command==='export' && !(from<to)){
+    console.error('Rentang tanggal tidak valid. Gunakan YYYY-MM-DD (UTC).')
+    process.exitCode=2
+  } else if(((command==='show'||command==='delete') && (!['tikfinity','simulator'].includes(source)||!userId||userId.length>128)) ||
+    (['list','export'].includes(command) && source!==undefined && !['tikfinity','simulator'].includes(source))){
     console.error('Sumber atau userId tidak valid')
     process.exitCode=2
   } else {
@@ -32,6 +43,25 @@ if(!['backup','list','show','delete','prune'].includes(command)){
         await store.backup(target)
         if(process.platform!=='win32') chmodSync(target,0o600)
         console.log('Backup SQLite:',target)
+      } else if(command==='export'){
+        const rows=db.prepare(`SELECT e.source,e.user_id,e.occurred_at,e.kind,e.outcome,e.comment_text,
+          s.category,s.stage
+          FROM viewer_events e
+          LEFT JOIN viewer_speech s ON s.game_id=e.game_id AND s.source=e.source
+            AND s.event_id=e.event_id AND s.stage='selected'
+          WHERE e.game_id=? AND e.source=? AND e.occurred_at>=? AND e.occurred_at<?
+          ORDER BY e.occurred_at,e.event_id`).iterate('warung-bakso',source || 'tikfinity',from,to)
+        const refs=new Map()
+        for(const row of rows){
+          if(!refs.has(row.user_id)) refs.set(row.user_id,`p${String(refs.size+1).padStart(3,'0')}`)
+          // Dialogue can contain a shortened name or an old handle. Export only its metadata.
+          const text=row.comment_text?.replace(/@[\p{L}\p{N}_.]+/gu,'@penonton')
+          console.log(JSON.stringify({
+            source:row.source,viewer_ref:refs.get(row.user_id),ts:new Date(row.occurred_at).toISOString(),
+            event:row.kind,outcome:row.outcome,text:text??null,
+            cook_speech:row.stage===null?null:{category:row.category,stage:row.stage}
+          }))
+        }
       } else if(command==='list'){
         console.log(JSON.stringify(store.list('warung-bakso',source || 'tikfinity'),null,2))
       } else if(command==='show'){

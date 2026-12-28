@@ -115,7 +115,7 @@ export function createSession<T>({gameId, create}: GameDefinition<T>) {
       if (expectedSessionId !== sessionId) return 'stale'
       if (!current || status !== 'running') return status
       const result = current.input.dispatch(input)
-      if (result === 'accepted') seq++
+      if (result === 'accepted' || result === 'active') seq++
       return result
     },
     snapshot(): SessionSnapshot<T> {

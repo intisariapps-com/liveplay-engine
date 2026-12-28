@@ -1,5 +1,12 @@
 # LivePlay v0.9.0-beta.7.12 • Serah terima
 
+## 28 Desember 2026 · P16/S24 — Respons pesanan aktif dan ekspor evaluasi
+
+- V5 menambah `ORDER_ACTIVE` dan `ORDER_ONE` berdasarkan evaluasi log TikFinity. Pesanan ulang menjaga satu pelanggan dan memberi respons dengan jeda 20 detik per pelanggan saat dialog/gift senggang. V5 memproses `bakso pedas` sebagai pesanan walaupun pelanggan aktif. Pesanan berangka masuk sebagai satu porsi. Perubahan di bank dialog, parser, game, dan publikasi snapshot server.
+- `scripts/viewer-data.mjs export` menulis JSONL SQLite per sumber/rentang tanggal UTC dengan kode profil per ekspor, outcome, komentar, dan kategori/tahap dialog terkait. Teks ucapan tetap bisa dibuka lewat `show` lokal. Log lama masih berdiri sendiri.
+- Linux Node 24: `pnpm check`, `pnpm build`, `pnpm test` 359/359. `node scripts/record-order-export-proof.mjs` membuktikan pesanan pertama, pesanan ulang tanpa pelanggan kedua, pembatas dialog, pesanan berangka, dan ekspor. Video lokal 67,12 detik menurut ffprobe. Frame respons dan hasil ekspor diperiksa. Rekaman hanya video, tanpa audio. Uji Windows dan TikFinity LIVE asli masih menunggu UAT pemilik.
+- Berikutnya uji alasan outcome untuk `joget` dan pencatatan playback dari display. Syarat lulus: pemicu dan syarat aksi dapat dibedakan, dan tahap playback dapat dikaitkan ke event yang tepat.
+
 ## 28 Desember 2026 · P16/S24 — Profil penonton lokal, backup, dan sapaan ulang
 
 - Atas permintaan pemilik, ketentuan lama yang melarang penyimpanan username direvisi: ketika `evalChat` aktif, Warung Bakso menulis profil, event, dan dialog V5 `selected` yang terkait event ke `settings.db` lokal. Kunci `(game_id,source,user_id)` memisahkan simulator/TikFinity; ID event mencegah hitung ulang. Username terbaru, sesi interaksi, komentar, pesanan yang membuat pelanggan, follow, dan gift dapat dievaluasi setelah restart. Komentar dibatasi 200 karakter dan mention disamarkan. Retensi 90 hari diperiksa pada penulisan berikutnya atau perintah `prune`.

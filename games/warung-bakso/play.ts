@@ -3,7 +3,7 @@ import {defaultMix, sceneAt, validMix, type Mix, type Scene} from './ambience.ts
 import {npcSpawner} from './npc.ts'
 import {resolveGift,giftMenu,estimateGiftCoins,giftPointsFor,giftDurationMs,giftFeverGain,isSignatureBypassKey,type GiftKind} from './gifts.ts'
 import {createHypeTank,HYPE_RULES_V41,type HypeBurst,type HypeSnapshot} from './hype-tank.ts'
-import {isBaksoOrder, parseCleanCommand, parseCrowdCheer, parseEmote, parseLeaveCommand, parseVariant, parseWeatherVote, type EmoteKind, type OrderVariant, type WeatherVote} from './phrases.ts'
+import {hasOrderQuantity, isBaksoOrder, mentionsBakso, parseCleanCommand, parseCrowdCheer, parseEmote, parseLeaveCommand, parseVariant, parseWeatherVote, type EmoteKind, type OrderVariant, type WeatherVote} from './phrases.ts'
 import {defaults, isLiveRules} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 import {createInteractionDirector, type DirectorMetrics} from './director.ts'
@@ -16,7 +16,7 @@ import type {ViewerStore} from './viewer-store.ts'
 type Phase = 'SPAWN'|'WALK_TO_QUEUE'|'WAITING'|'ORDERING'|'RECEIVING'|'WALK_TO_SEAT'|'EATING'|'LEAVING'
 type Customer = {
   id:string, source:string, username:string, seat:number|null, phase:Phase, remaining:number,
-  npc?:boolean, eatMs?:number, warned?:boolean, emote?:EmoteKind, emoteMs?:number, variant?:OrderVariant
+  orderReplyAt?:number, npc?:boolean, eatMs?:number, warned?:boolean, emote?:EmoteKind, emoteMs?:number, variant?:OrderVariant
 }
 type Score = {id:string, username:string, points:number}
 const EGO_TITLES = ['Tamu Baru','Warga Warung','Jempol Sakti','Juragan Kuah','Bos Muda','Sultan Warung'] as const
@@ -28,7 +28,7 @@ type Restaurant = {
   giftMenu?: {key?:string;icon?:string;gift:string;action:string;row?:1|2}[]
   quality:string
   tables: TableState[]
-  customers: Omit<Customer,'remaining'|'eatMs'|'warned'|'emoteMs'>[]
+  customers: Omit<Customer,'remaining'|'eatMs'|'warned'|'emoteMs'|'orderReplyAt'>[]
   scores: Score[]
   effects: {lamp:number,steam:number,rain:number,flower?:number,coffee?:number,party?:number,cheer?:number,turbo?:number}
   thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number,eventId?:string}
@@ -564,7 +564,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             return started?'accepted':'ignored'
           }
           const emote=parseEmote(e.data.message)
-          if(emote){
+          if(emote && !(activePreset.v5Dialogue && emote==='spicy' && mentionsBakso(e.data.message))){
             const activeCustomer=customers.find(p=>p.id===e.user.id && !p.npc)
             if(activeCustomer){
               activeCustomer.emote=emote
@@ -607,6 +607,11 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
               existing.emote='jump'
               existing.emoteMs=1800
             }
+            if(!existing.npc && !giftActive && !dialogueNotice && clock >= (existing.orderReplyAt ?? 0)){
+              const previous=dialogueSeq
+              say('ORDER_ACTIVE',{name:e.user.username},e.id)
+              if(dialogueSeq!==previous) existing.orderReplyAt=clock+20000
+            }
             return 'active'
           }
           if(nextOrder.has(e.user.id)) { explain?.('cooldown'); return 'ignored' }
@@ -620,6 +625,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             ...(variant?{variant}:{})
           })
           if(activePreset.v5Dialogue) dramas.react('COMMENT')
+          if(!giftActive && !dialogueNotice && hasOrderQuantity(e.data.message)){
+            say('ORDER_ONE',{name:e.user.username},e.id)
+          }
           egoFor(e.user.id)
           addFever(6)
           if(activePreset.giftMode!=='v3-legacy') queueHypeBursts(hype.addChat(e.user.username))
@@ -764,7 +772,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       giftMenu:giftMenu(activePreset.giftId,sourceMode),
       ambience:{...mix,scene},
       tables:tables.map(({bowls,spilled})=>({bowls,spilled})),
-      customers:customers.map(({remaining,eatMs,warned,emoteMs,...rest})=>rest),
+      customers:customers.map(({remaining,eatMs,warned,emoteMs,orderReplyAt,...rest})=>rest),
       effects:{
         lamp:effects.lamp,
         steam:effects.steam,
