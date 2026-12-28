@@ -1,4 +1,5 @@
 import {displayRegistry} from './displays.ts'
+import {createDisplayDiagnostics} from './display-diag.ts'
 import {createChatEvaluator} from './chat-eval.ts'
 import {createLiveStudioController, type LiveStudioController, type LiveStudioStopResult} from './live-studio.ts'
 import {createLiveCycle, type LiveCycleState} from './live-cycle.ts'
@@ -263,6 +264,7 @@ export function buildServer({
   })
   log?.tikfinityPort(currentTikPort)
   const displays=displayRegistry()
+  const displayDiag=createDisplayDiagnostics()
   let displayExpires=0
   let displayRequests=0
   let expires = 0
@@ -292,6 +294,10 @@ export function buildServer({
       (req.method === 'GET' && (overlayPaths.has(path) || isTtsClipPath(path)) || (req.method === 'POST' && path === '/api/display'))
     if ((!localHost && !tunnelOverlay)
       || (origin !== undefined && origin !== 'http://'+host && !(tunnelOverlay && origin === 'https://'+host))) {
+      if (req.method === 'POST' && path === '/api/display') {
+        const reason = !host ? 'host' : (!localHost && req.headers['x-forwarded-proto'] !== 'https') ? 'proto' : 'origin'
+        displayDiag.rejected(403, reason)
+      }
       return reply.code(403).send({result:'forbidden'})
     }
     reply.header('Cache-Control','no-store')
@@ -299,13 +305,14 @@ export function buildServer({
     if (req.method !== 'POST') return
     const now = performance.now()
     if(req.routeOptions.url==='/api/display'){
-      if(!origin) return reply.code(403).send({result:'forbidden'})
+      if(!origin) { displayDiag.rejected(403,'origin'); return reply.code(403).send({result:'forbidden'}) }
       if(now>=displayExpires){
         displayExpires=now+1000
         displayRequests=0
       }
-      if(++displayRequests>32) return reply.code(429).send({result:'limited'})
+      if(++displayRequests>32) { displayDiag.rejected(429,'limited'); return reply.code(429).send({result:'limited'}) }
       if(req.headers['content-type']?.split(';')[0].trim().toLowerCase()!=='application/json'){
+        displayDiag.rejected(415,'content-type')
         return reply.code(415).send({result:'invalid'})
       }
       return
@@ -590,12 +597,16 @@ export function buildServer({
   }
 
   app.post('/api/display',{bodyLimit:1024},async (req,reply)=>{
-    if(!isDisplayReport(req.body)) return reply.code(400).send({result:'invalid'})
+    if(!isDisplayReport(req.body)) { displayDiag.rejected(400,'invalid'); return reply.code(400).send({result:'invalid'}) }
     const {sessionId,status}=game.snapshot()
     const body=req.body
     const now=performance.now()
-    if(body.sessionId!==sessionId) return reply.code(409).send({result:'stale'})
-    if(!displays.record(body,now)) return reply.code(429).send({result:'limited'})
+    if(body.sessionId!==sessionId) { displayDiag.rejected(409,'stale'); return reply.code(409).send({result:'stale'}) }
+    if(!displays.record(body,now)) { displayDiag.rejected(429,'limited'); return reply.code(429).send({result:'limited'}) }
+    displayDiag.accepted()
+    if(body.kind!=='game') displayDiag.dropped('preview')
+    else if(!body.connected) displayDiag.dropped('disconnected')
+    else if(body.hidden) displayDiag.dropped('hidden')
     if(entry.gameId===dialogueStore.gameId && status==='running' && body.kind==='game' && body.connected){
       if(!body.hidden && body.frames>0 && body.shownDialogueId!==undefined){
         const utteranceId=sessionId+'-'+body.shownDialogueId
@@ -603,6 +614,8 @@ export function buildServer({
         if(evidence && !evidence.shown && now-evidence.selectedAt<=25000){
           evidence.shown=true
           recordDelivery(utteranceId,evidence,'shown')
+        } else if(evidence && !evidence.shown && now-evidence.selectedAt>25000){
+          displayDiag.dropped('stale')
         }
       }
       for(const {utteranceId,stage} of body.playback??[]){
@@ -648,6 +661,7 @@ export function buildServer({
       preset,
       sessionId:game.snapshot().sessionId,
       displays:displays.read(performance.now()),
+      displayReports:displayDiag.read(),
       tunnel:tunnel.status(),
       ttsAudio:ttsRouter.getStatus(entry.gameId),
       ...(lastLiveStudioResult ? {liveStudio: lastLiveStudioResult} : {})
