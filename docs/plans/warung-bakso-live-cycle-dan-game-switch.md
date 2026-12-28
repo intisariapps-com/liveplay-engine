@@ -1,6 +1,20 @@
 # Rencana Backend Siklus TikTok LIVE dan Pergantian Game — Warung Bakso
 
-Status: rancangan, belum mengubah perilaku runtime. Cakupan awal hanya backend Warung Bakso pada branch `feat/warung-bakso-psikologi-v5-dialogue`. Tidak mengubah Panjat Pinang, tidak menutup/membuka LIVE otomatis, dan tidak mengaktifkan pemicu gift sebelum peta gift pemilik tersedia.
+Status: **rencana P18 belum siap untuk mengaktifkan loop**. Cakupan hanya backend Warung Bakso pada branch `feat/warung-bakso-psikologi-v5-dialogue`; tidak mengubah Panjat Pinang atau mengaktifkan gift mapping. Sejak penulisan awal, kontrol **start LIVE satu kali** sudah diimplementasikan dan terverifikasi terpisah sebagai S19.5. Itu belum berarti end-only aman, loop, gift trigger, atau game switch sudah ada.
+
+## Kesiapan saat ini dan bukti
+
+| Bagian | Status | Bukti / sisa syarat |
+|---|---|---|
+| Start LIVE tunggal dari terminal | **Siap terbatas** | `node scripts/live-studio-ctl.mjs start --no-close` membaca `offline`, mengirim satu aksi, dan menunggu `streamStatus: 2`. Uji perangkat pada 28 Desember 2026 berhasil; status sesudahnya `live`. Tidak menguji pemulihan otomatis atau kualitas yang diterima penonton. |
+| Game dan tunnel untuk satu start | **Endpoint terjangkau; source Studio belum terbukti independen** | `/game` lokal dan tunnel merespons HTTP 200. Operator tetap harus memastikan Browser Source Studio menunjuk URL `/game` yang sama dan preview menampilkan game benar. HTTP 200 bukan bukti preview/stream yang benar. |
+| Fase 0: penyebab tutup di sekitar 30 menit | **Parsial / belum lulus** | Kode menunjukkan `sessionDurationSec`, `autoKillLiveStudio`, dan jalur stop relevan; belum ada rekonstruksi log/preset efektif dari sesi yang bermasalah. Durasi LIVE, jeda, retry, dan batas siklus belum dikunci. |
+| Fase 1: End LIVE saja, Studio tetap terbuka | **Belum siap** | `live-studio.stop()` saat ini masih dapat menutup Studio (`closeApp` default `true`) dan memakai `taskkill /T /F` sebagai fallback. CLI `stop --no-close` memang membiarkan aplikasi tetap terbuka pada jalur Stream Deck sukses, tetapi kegagalan kanal masih dapat memicu fallback kill. Itu **bukan** kontrak end-only yang aman untuk scheduler. |
+| Fase 2–3: state machine dan loop | **Belum dimulai** | Belum ada scheduler, arm/disarm, cycle state, fake-clock test, atau auto-restart game/stream. Tidak ada loop yang boleh diaktifkan. |
+| Fase 4–5: gift dan game switch | **Rancangan saja** | Allowlist gift harus tetap kosong; belum ada trigger stop atau pemetaan gift-ke-game. Registry target bukan izin untuk switch saat stream live/unknown. |
+| Fase 6: simulator/UAT | **Belum lulus** | Belum ada audit siklus 3 putaran, Practice Mode, atau UAT pemilik. Koneksi LIVE nyata dan penerimaan stream penonton tidak disimpulkan dari tes simulator/status lokal. |
+
+**Gate urutan:** jangan mulai scheduler Fase 2/3 sebelum Fase 0 selesai dan Fase 1 menyediakan primitive `end-stream-only` tanpa jalur kill. Jangan aktifkan loop publik sebelum simulator tiga siklus dan UAT Practice Mode lulus. Gift/game-switch tetap nonaktif sampai allowlist/katalog dan gate keselamatan masing-masing disetujui.
 
 ## Tujuan
 
@@ -34,24 +48,32 @@ Durasi LIVE 30 menit atau 1 jam dan jeda 5 menit adalah nilai awal untuk didisku
 
 ### Fase 0 — Konfirmasi gejala, konfigurasi, dan batas kontrol
 
-**Cakupan:** audit read-only pada preset efektif, log waktu penutupan, `autoKillLiveStudio`, `sessionDurationSec`, status Stream Deck, serta proses TikTok LIVE Studio. Jangan menampilkan/menyalin token, cookie, atau data penonton. Konfirmasi interval LIVE/istirahat yang diinginkan; nilai usulan 30/5 menit. Pastikan apakah operator ingin batas siklus atau total jam.
+**Status kini: parsial, belum lulus.** Start tunggal yang berhasil hanya membuktikan jalur `offline → live` pada satu perangkat/sesi; tidak menjelaskan mengapa sesi sebelumnya berakhir atau Studio tertutup.
+
+**Cakupan:** audit read-only pada preset efektif yang benar-benar dipakai, log waktu penutupan, nilai runtime `autoKillLiveStudio`, `sessionDurationSec`, status Stream Deck, proses TikTok LIVE Studio, dan waktu transisi sesi/stream. Jangan menampilkan/menyalin token, cookie, atau data penonton. Konfirmasi interval LIVE/istirahat yang diinginkan; nilai usulan 30/5 menit belum disahkan. Tetapkan juga batas siklus/total jam, retry, dan kondisi manual stop.
 
 **Keputusan:** “LIVE berhenti” tidak sama dengan “sesi game closed” dan tidak sama dengan “aplikasi Studio ditutup”. Fase berikut menggunakan status streaming aktual sebagai sumber kebenaran.
 
-**Lulus:** ada rekonstruksi sesi yang menjelaskan apakah timer game/autoKill/aksi manual menjadi pemicu; kebijakan durasi/jeda, retry, batas maksimum, dan perilaku saat status tak diketahui dicatat. Jika bukti sesi tidak tersedia, penyebab ditandai belum terkonfirmasi.
+**Bukti yang sudah ada:** inspeksi kode menemukan jalur `closed → autoKillLiveStudio → liveStudio.stop()` dan default preset `autoKillLiveStudio: false`; ini menunjukkan kemungkinan, bukan nilai efektif sesi pemilik. Sesi kontrol terbaru berhasil dinyalakan dari terminal dan berstatus `live`, namun bukan rekaman diagnosis sesi 30 menit.
+
+**Lulus:** (a) rekonstruksi sesi menerangkan apakah timer game/autoKill/aksi manual menjadi pemicu, atau secara eksplisit menandai penyebab belum terkonfirmasi jika log/preset efektif tidak tersedia; (b) pemilik menetapkan durasi LIVE dan offline, kebijakan retry, batas maksimum, dan respons unknown/manual stop. Fase 1 boleh dipersiapkan setelah (a); implementasi scheduler menunggu seluruh butir lulus.
 
 ### Fase 1 — Backend `end LIVE only` dan larangan kill fallback
 
+**Status kini: belum lulus; blocker langsung sebelum scheduler.** Start S19.5 telah ada, tetapi operasi stop saat ini masih menyatukan End LIVE dengan kemungkinan close-app/kill. Jangan memakai stop yang ada sebagai primitive loop.
+
 **Area:** `apps/server/live-studio.ts`, `apps/server/live-studio-streamdeck.ts`, `apps/server/index.ts`, tes `tests/live-studio-control.test.ts` (nama final mengikuti pola repo), `docs/SRS.md`.
 
-1. Tambah operasi backend terpisah untuk mengakhiri stream dan memverifikasi `offline`, tanpa menjalankan `taskkill` dalam jalur tersebut.
+1. Tambah operasi backend terpisah untuk mengakhiri stream dan memverifikasi `offline`, tanpa menjalankan `taskkill` dalam jalur tersebut. Pertahankan wrapper start S19.5; jangan mengubah semantik toggle menjadi retry buta.
 2. Pertahankan operasi menutup aplikasi hanya sebagai command eksplisit terpisah, dengan konfirmasi operator dan hasil yang jelas; jangan jadikan fallback End LIVE.
 3. Ubah/migrasikan `autoKillLiveStudio` secara kompatibel agar opsi lama tidak lagi menyebabkan kill tak sengaja. Rencana default: deprecated/false, dengan log peringatan saat nilai lama `true` ditemukan; detail migrasi ditetapkan sebelum implementasi.
 4. Uji streamDeck berhasil → offline + proses tetap hidup; streamDeck tidak ada/timeout/status unknown → tidak mengirim taskkill, lapor unverified; proses tidak ada; command duplikat; reset/cancel.
 
-**Lulus:** tes membuktikan proses Studio tidak pernah ditarget oleh operasi end-only di seluruh jalur sukses/gagal; siaran hanya dinyatakan berhenti setelah status offline terverifikasi. Jalankan unit, check, build Windows lokal dan inspeksi diff.
+**Lulus:** tes membuktikan proses Studio tidak pernah ditarget oleh operasi end-only di seluruh jalur sukses/gagal; siaran hanya dinyatakan berhenti setelah status offline terverifikasi. Jalankan unit, check, build Windows lokal dan inspeksi diff. Sampai bukti ini ada, operator boleh memakai CLI start tunggal yang terverifikasi, tetapi **jangan** menganggap `stop --no-close` sebagai stop-only yang fail-safe jika kanal lokal gagal.
 
 ### Fase 2 — Kontrak dan state machine siklus (belum ada loop tanpa pengawasan)
+
+**Prasyarat:** Fase 0 kebijakan siklus sudah disepakati dan Fase 1 end-only lulus. API state/arm tidak boleh membuka loop bila salah satunya belum terpenuhi.
 
 **State usulan:** `disarmed → ready → game_closing → ending → cooldown → preparing_game → starting → live`, dengan terminal `stopped` dan `fault`. `unknown`/timeout masuk `fault` dan tidak auto-toggle. Pisahkan `gameSession`, `streamSession`, dan `tunnelSession`/URL; closing game adalah tahap nyata dalam siklus, bukan sinonim End LIVE.
 
@@ -62,6 +84,8 @@ Durasi LIVE 30 menit atau 1 jam dan jeda 5 menit adalah nilai awal untuk didisku
 **Lulus:** state machine deterministik dengan fake clock dan fake Stream Deck; start tidak dilakukan saat state bukan `offline`, end tidak mengulang toggle saat state sudah `offline`, dan request operator stop membatalkan semua pekerjaan tertunda.
 
 ### Fase 3 — Siklus berulang LIVE → jeda → LIVE
+
+**Prasyarat:** Fase 2 lulus dengan state machine fake-clock dan Fase 1 end-only lulus. Satu keberhasilan start manual S19.5 bukan bukti bahwa siklus otomatis aman.
 
 **Cakupan:** backend-only. Konfigurasi loop memuat `liveDurationSec`, `offlineDurationSec`, `maxCycles` atau `maxTotalRuntimeSec`, dan policy retry. Durasi/jeda memakai nilai Fase 0; batas finite diperlukan untuk kandidat awal. UI Dashboard tidak termasuk fase ini; endpoint aman dan log status backend cukup untuk simulator.
 
