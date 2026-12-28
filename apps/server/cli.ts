@@ -77,7 +77,7 @@ function controlTunnel(action:'start'|'stop'):boolean{
       report('[Tunnel] '+msg)
       activeTunnel=undefined
     }
-  },{namedConfig:(()=>{const c=tunnelConfig.load();return c.mode==='named'?{token:c.token,url:c.url}:undefined})()})
+  },{namedConfig:(()=>{const c=tunnelConfig.load();return c.mode==='named'?{token:c.token,url:c.url}:null})()})
   return true
 }
 function toggleTunnel(forceStart=false){

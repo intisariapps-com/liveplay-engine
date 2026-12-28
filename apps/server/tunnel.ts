@@ -59,12 +59,13 @@ export function startTunnel(
     onError: (message: string) => void
     onStatus?: (message: string, candidateUrl?: string) => void
   },
-  opts: {startupTimeoutMs?: number; namedConfig?: {token?: string; url?: string}} = {}
+  opts: {startupTimeoutMs?: number; namedConfig?: {token?: string; url?: string} | null} = {}
 ): TunnelHandle {
   const bin = findBinary()
-  const useNamed = opts.namedConfig?.token?.trim() && opts.namedConfig?.url?.trim()
-  const token = (useNamed ? opts.namedConfig?.token : process.env.CLOUDFLARED_TOKEN)?.trim()
-  const fixedUrl = (useNamed ? opts.namedConfig?.url : process.env.LIVEPLAY_TUNNEL_URL)?.trim().replace(/\/+$/, '')
+  const forceQuick = opts.namedConfig === null
+  const useNamed = Boolean(opts.namedConfig?.token?.trim() && opts.namedConfig?.url?.trim())
+  const token = forceQuick ? undefined : (useNamed ? opts.namedConfig?.token : process.env.CLOUDFLARED_TOKEN)?.trim()
+  const fixedUrl = forceQuick ? undefined : (useNamed ? opts.namedConfig?.url : process.env.LIVEPLAY_TUNNEL_URL)?.trim().replace(/\/+$/, '')
   const args = token ? ['tunnel', 'run', '--token', token] : ['tunnel', '--url', `http://127.0.0.1:${port}`]
   const startupTimeoutMs = opts.startupTimeoutMs ?? 30_000
 

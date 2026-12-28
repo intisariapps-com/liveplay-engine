@@ -3,7 +3,7 @@ import test from 'node:test'
 import {mkdtempSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {createTunnelConfigStore, isValidNamedTunnelUrl} from '../apps/server/tunnel-config.ts'
+import {coerceNamedTunnelUrl, createTunnelConfigStore, extractTunnelToken, isValidNamedTunnelUrl} from '../apps/server/tunnel-config.ts'
 
 test('tunnel-config: validasi URL subdomain menolak http, localhost, IP, dan query', () => {
   assert.equal(isValidNamedTunnelUrl('https://bakso.domainkamu.com'), true)
@@ -34,6 +34,41 @@ test('tunnel-config: simpan terenkripsi, mask token, pertahankan token saat blan
     const cleared = store.clear()
     assert.equal(cleared.mode, 'quick')
     assert.equal(cleared.hasToken, false)
+  } finally {
+    rmSync(dir, {recursive: true, force: true})
+  }
+})
+
+test('tunnel-config: coerceNamedTunnelUrl otomatis tambah https:// dan tetap tolak http/localhost/IP', () => {
+  assert.equal(coerceNamedTunnelUrl('bakso.domainkamu.com'), 'https://bakso.domainkamu.com')
+  assert.equal(coerceNamedTunnelUrl('bakso.domainkamu.com/game/'), 'https://bakso.domainkamu.com')
+  assert.equal(coerceNamedTunnelUrl('https://bakso.domainkamu.com/'), 'https://bakso.domainkamu.com')
+  assert.equal(coerceNamedTunnelUrl('http://bakso.domainkamu.com'), undefined)
+  assert.equal(coerceNamedTunnelUrl('localhost'), undefined)
+  assert.equal(coerceNamedTunnelUrl('127.0.0.1'), undefined)
+  assert.equal(coerceNamedTunnelUrl('bakso.domainkamu.com?x=1'), undefined)
+})
+
+test('tunnel-config: extractTunnelToken bersihkan perintah cloudflared dan kutip', () => {
+  assert.equal(extractTunnelToken('eyJtoken123456'), 'eyJtoken123456')
+  assert.equal(extractTunnelToken('"eyJtoken123456"'), 'eyJtoken123456')
+  assert.equal(extractTunnelToken('cloudflared tunnel run --token eyJtoken123456'), 'eyJtoken123456')
+  assert.equal(extractTunnelToken('cloudflared.exe service install eyJtoken123456'), 'eyJtoken123456')
+})
+
+test('tunnel-config: save menerima subdomain tanpa https:// dan perintah token utuh', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'liveplay-tunnel-coerce-'))
+  try {
+    const store = createTunnelConfigStore(dir, {})
+    const saved = store.save({
+      mode: 'named',
+      url: 'bakso.example.com/game',
+      token: 'cloudflared tunnel run --token cf-secret-token-987654'
+    })
+    assert.equal(saved.mode, 'named')
+    assert.equal(saved.url, 'https://bakso.example.com')
+    assert.equal(saved.maskedToken, '••••••7654')
+    assert.equal(store.load().token, 'cf-secret-token-987654')
   } finally {
     rmSync(dir, {recursive: true, force: true})
   }

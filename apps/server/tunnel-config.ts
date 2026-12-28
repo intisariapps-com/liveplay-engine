@@ -47,6 +47,25 @@ function normalizeTunnelUrl(url: string): string {
   return url.trim().replace(/\/+$/, '').replace(/\/game$/i, '')
 }
 
+export function coerceNamedTunnelUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const raw = value.trim()
+  if (!raw) return undefined
+  const withScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(raw) ? raw : `https://${raw}`
+  return isValidNamedTunnelUrl(withScheme) ? normalizeTunnelUrl(withScheme) : undefined
+}
+
+export function extractTunnelToken(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  const raw = value.trim()
+  if (!raw) return ''
+  const flagMatch = raw.match(/(?:--token|-t)\s+['"]?([^\s'"]+)['"]?/i)
+  if (flagMatch?.[1]) return flagMatch[1].trim()
+  const svcMatch = raw.match(/\bservice\s+install\s+['"]?([^\s'"]+)['"]?/i)
+  if (svcMatch?.[1]) return svcMatch[1].trim()
+  return raw.replace(/^['"]|['"]$/g, '').trim()
+}
+
 function maskToken(token?: string): string {
   const clean = (token ?? '').trim()
   if (!clean) return ''
@@ -106,10 +125,10 @@ export function createTunnelConfigStore(baseDir: string, env: Record<string, str
   }
 
   function readEnv(): TunnelConfig | null {
-    const token = env.CLOUDFLARED_TOKEN?.trim()
+    const token = extractTunnelToken(env.CLOUDFLARED_TOKEN)
     const rawUrl = env.LIVEPLAY_TUNNEL_URL?.trim()
     if (!token && !rawUrl) return null
-    const url = rawUrl && isValidNamedTunnelUrl(rawUrl) ? normalizeTunnelUrl(rawUrl) : undefined
+    const url = coerceNamedTunnelUrl(rawUrl)
     return {mode: token && url ? 'named' : 'quick', ...(url ? {url} : {}), ...(token ? {token} : {})}
   }
 
@@ -133,18 +152,18 @@ export function createTunnelConfigStore(baseDir: string, env: Record<string, str
     const existing = load()
     const mode: TunnelMode = input.mode === 'named' ? 'named' : input.mode === 'quick' ? 'quick' : existing.mode
     const rawUrl = typeof input.url === 'string' ? input.url.trim() : existing.url ?? ''
+    const coercedUrl = coerceNamedTunnelUrl(rawUrl)
     let url: string | undefined
     if (mode === 'named') {
-      if (!isValidNamedTunnelUrl(rawUrl)) {
+      if (!coercedUrl) {
         throw new Error('URL subdomain wajib HTTPS valid (contoh: https://bakso.domainkamu.com)')
       }
-      url = normalizeTunnelUrl(rawUrl)
-    } else if (rawUrl && isValidNamedTunnelUrl(rawUrl)) {
-      url = normalizeTunnelUrl(rawUrl)
+      url = coercedUrl
+    } else if (coercedUrl) {
+      url = coercedUrl
     }
-    const token = typeof input.token === 'string' && input.token.trim()
-      ? input.token.trim()
-      : existing.token
+    const extractedToken = extractTunnelToken(input.token)
+    const token = extractedToken || existing.token
     if (mode === 'named' && (!token || token.length > 2048)) {
       throw new Error('Token Cloudflare Tunnel wajib diisi untuk mode Subdomain Tetap')
     }

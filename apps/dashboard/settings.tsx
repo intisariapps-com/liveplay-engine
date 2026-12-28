@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { TunnelSettings } from './tunnel-settings.tsx'
 import { readCoreConfig, readLive, type CoreConfiguration, type Operator } from './config.ts'
 
@@ -170,6 +170,12 @@ export function TunnelPanel({
   const [copied, setCopied] = useState<'' | 'tunnel' | 'local'>('')
   const [busy, setBusy] = useState(false)
   const [statusNote, setStatusNote] = useState('')
+  const tunnelRequest = useCallback(async (route: string, body?: unknown) => {
+    if (!request) return {ok: false, data: {error: 'Request tidak tersedia'}}
+    const res = await request(route, body)
+    const data = await res.json().catch(() => ({})) as {tunnelConfig?: {mode:'quick'|'named';url:string;hasToken:boolean;maskedToken:string;source:'dashboard'|'env'|'none'}; error?: string}
+    return {ok: res.ok, data}
+  }, [request])
   const tunnel = operator.tunnel ?? {status: 'off' as const}
   const active = tunnel.status === 'ready' || tunnel.status === 'connecting'
   const badge = {
@@ -228,11 +234,7 @@ export function TunnelPanel({
       </button>
       {statusNote && <span role="status">{statusNote}</span>}
     </div>
-    {request && <TunnelSettings disabled={active} request={async (route, body) => {
-      const res = await request(route, body)
-      const data = await res.json().catch(() => ({})) as {tunnelConfig?: {mode:'quick'|'named';url:string;hasToken:boolean;maskedToken:string;source:'dashboard'|'env'|'none'}; error?: string}
-      return {ok: res.ok, data}
-    }}/>}
+    {request && <TunnelSettings disabled={active} request={tunnelRequest}/>}
   </section>
 }
 

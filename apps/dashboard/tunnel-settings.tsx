@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react'
+import {useEffect, useRef, useState} from 'react'
 
 type TunnelPublicConfig = {
   mode: 'quick' | 'named'
@@ -21,52 +21,71 @@ export function TunnelSettings({
   const [token, setToken] = useState('')
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
+  const requestRef = useRef(request)
+  requestRef.current = request
 
   useEffect(() => {
-    void request('tunnel/config', {action: 'status'}).then(res => {
+    let mounted = true
+    void requestRef.current('tunnel/config', {action: 'status'}).then(res => {
+      if (!mounted) return
       if (res.ok && res.data.tunnelConfig) {
         const next = res.data.tunnelConfig
         setCfg(next)
         setMode(next.mode)
         setUrl(next.url)
       }
-    })
-  }, [request])
+    }).catch(() => {})
+    return () => { mounted = false }
+  }, [])
 
   async function save() {
     setBusy(true)
     setNote('')
-    const res = await request('tunnel/config', {action: 'save', mode, url, token})
-    if (res.ok && res.data.tunnelConfig) {
-      setCfg(res.data.tunnelConfig)
-      setUrl(res.data.tunnelConfig.url)
-      setToken('')
-      setNote(mode === 'named' ? 'Subdomain tetap tersimpan terenkripsi. Nyalakan ulang tunnel agar aktif.' : 'Mode Quick Tunnel disimpan.')
-    } else {
-      setNote(res.data.error || 'Gagal menyimpan pengaturan tunnel.')
+    try {
+      const res = await requestRef.current('tunnel/config', {action: 'save', mode, url, token})
+      if (res.ok && res.data.tunnelConfig) {
+        setCfg(res.data.tunnelConfig)
+        setMode(res.data.tunnelConfig.mode)
+        setUrl(res.data.tunnelConfig.url)
+        setToken('')
+        setNote(res.data.tunnelConfig.mode === 'named'
+          ? 'Subdomain tetap tersimpan terenkripsi. Nyalakan ulang tunnel agar aktif.'
+          : 'Mode Quick Tunnel disimpan.')
+      } else {
+        setNote(res.data.error || 'Gagal menyimpan pengaturan tunnel.')
+      }
+    } catch {
+      setNote('Gagal menghubungi server saat menyimpan pengaturan tunnel.')
+    } finally {
+      setBusy(false)
     }
-    setBusy(false)
   }
 
   async function clear() {
     setBusy(true)
     setNote('')
-    const res = await request('tunnel/config', {action: 'clear'})
-    if (res.ok && res.data.tunnelConfig) {
-      setCfg(res.data.tunnelConfig)
-      setMode('quick')
-      setUrl('')
-      setToken('')
-      setNote('Token dihapus. Kembali ke Quick Tunnel.')
-    } else {
-      setNote('Gagal menghapus konfigurasi tunnel.')
+    try {
+      const res = await requestRef.current('tunnel/config', {action: 'clear'})
+      if (res.ok && res.data.tunnelConfig) {
+        setCfg(res.data.tunnelConfig)
+        setMode(res.data.tunnelConfig.mode)
+        setUrl(res.data.tunnelConfig.url)
+        setToken('')
+        setNote('Token dihapus. Kembali ke Quick Tunnel.')
+      } else {
+        setNote(res.data.error || 'Gagal menghapus konfigurasi tunnel.')
+      }
+    } catch {
+      setNote('Gagal menghubungi server saat menghapus konfigurasi tunnel.')
+    } finally {
+      setBusy(false)
     }
-    setBusy(false)
   }
 
   return <details className="tunnel-config-details">
     <summary>Pengaturan Subdomain Tetap (Named Tunnel)</summary>
     <div className="tunnel-list">
+      {disabled && <p className="tunnel-meta">Matikan tunnel terlebih dahulu untuk mengubah pengaturan subdomain.</p>}
       <div className="tunnel-row">
         <span>Mode Tunnel</span>
         <select value={mode} disabled={busy || disabled} onChange={e => setMode(e.target.value === 'named' ? 'named' : 'quick')}>
