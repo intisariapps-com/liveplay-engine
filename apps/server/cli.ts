@@ -55,6 +55,9 @@ function controlTunnel(action:'start'|'stop'):boolean{
   tunnelState={status:'connecting'}
   report('[Tunnel] Menyambungkan Cloudflare Tunnel...')
   activeTunnel=startTunnel(port,{
+    onStatus(msg){
+      report('[Tunnel] '+msg)
+    },
     onUrl(gameUrl){
       tunnelState={status:'ready',url:gameUrl}
       report('[Tunnel] LIVE Studio (Tambah tautan 1080x1920): '+gameUrl)

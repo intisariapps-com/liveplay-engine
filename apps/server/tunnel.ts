@@ -54,22 +54,40 @@ export type TunnelHandle = {
 /** Starts a local Cloudflare tunnel targeting 127.0.0.1:<port> for /game overlay access. */
 export function startTunnel(
   port: number,
-  handlers: {onUrl: (gameUrl: string) => void; onError: (message: string) => void}
+  handlers: {
+    onUrl: (gameUrl: string) => void
+    onError: (message: string) => void
+    onStatus?: (message: string) => void
+  },
+  opts: {startupTimeoutMs?: number} = {}
 ): TunnelHandle {
   const bin = findBinary()
   const token = process.env.CLOUDFLARED_TOKEN?.trim()
   const fixedUrl = process.env.LIVEPLAY_TUNNEL_URL?.trim().replace(/\/+$/, '')
   const args = token ? ['tunnel', 'run', '--token', token] : ['tunnel', '--url', `http://127.0.0.1:${port}`]
+  const startupTimeoutMs = opts.startupTimeoutMs ?? 30_000
 
   let child: ChildProcess | undefined
   let currentUrl: string | undefined
   let stopped = false
   let verifying = false
+  let urlSeen = false
   const abort = new AbortController()
+  let startupTimer: ReturnType<typeof setTimeout> | undefined
+
+  function clearStartupTimer() {
+    if (startupTimer) {
+      clearTimeout(startupTimer)
+      startupTimer = undefined
+    }
+  }
 
   function verify(gameUrl: string) {
     if (stopped || verifying) return
+    urlSeen = true
     verifying = true
+    clearStartupTimer()
+    handlers.onStatus?.(`URL diperoleh (${gameUrl}) — memverifikasi DNS/HTTP publik...`)
     void waitForPublicGame(gameUrl, {signal: abort.signal}).then(ready => {
       if (stopped) return
       if (ready) {
@@ -93,6 +111,15 @@ export function startTunnel(
 
   if (token && fixedUrl) {
     verify(fixedUrl.endsWith('/game') ? fixedUrl : `${fixedUrl}/game`)
+  } else {
+    startupTimer = setTimeout(() => {
+      if (stopped || urlSeen) return
+      stopped = true
+      abort.abort()
+      if (child && !child.killed) child.kill()
+      handlers.onError(`cloudflared tidak menghasilkan URL dalam ${Math.round(startupTimeoutMs / 1000)} detik. Periksa koneksi internet/firewall.`)
+    }, startupTimeoutMs)
+    startupTimer.unref?.()
   }
 
   const onChunk = (buf: Buffer) => {
@@ -109,6 +136,7 @@ export function startTunnel(
   child.stdout?.on('data', onChunk)
   child.stderr?.on('data', onChunk)
   child.on('error', err => {
+    clearStartupTimer()
     if (!stopped) {
       stopped = true
       abort.abort()
@@ -116,6 +144,7 @@ export function startTunnel(
     }
   })
   child.on('exit', code => {
+    clearStartupTimer()
     if (!stopped) {
       stopped = true
       abort.abort()
@@ -127,6 +156,7 @@ export function startTunnel(
     url: () => currentUrl,
     stop() {
       stopped = true
+      clearStartupTimer()
       abort.abort()
       if (child && !child.killed) child.kill()
     }
