@@ -3,7 +3,7 @@ import {defaultMix, sceneAt, validMix, type Mix, type Scene} from './ambience.ts
 import {npcSpawner} from './npc.ts'
 import {resolveGift,giftMenu,estimateGiftCoins,giftPointsFor,giftDurationMs,giftFeverGain,isSignatureBypassKey,type GiftKind} from './gifts.ts'
 import {createHypeTank,HYPE_RULES_V41,type HypeBurst,type HypeSnapshot} from './hype-tank.ts'
-import {hasOrderQuantity, isBaksoOrder, mentionsBakso, parseCleanCommand, parseCrowdCheer, parseEmote, parseLeaveCommand, parseVariant, parseWeatherVote, type EmoteKind, type OrderVariant, type WeatherVote} from './phrases.ts'
+import {formatReminder, hasOrderQuantity, isBaksoOrder, mentionsBakso, parseCleanCommand, parseCrowdCheer, parseEmote, parseLeaveCommand, parseVariant, parseWeatherVote, type EmoteKind, type OrderVariant, type WeatherVote} from './phrases.ts'
 import {defaults, isLiveRules} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 import {createInteractionDirector, type DirectorMetrics} from './director.ts'
@@ -92,6 +92,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const S08_COOLDOWN_MS=20000
   let routineAfter=0
   let lastReminderAt=-Infinity
+  let reminderVariant=0
   let batchLikes=0,batchOrders=0
   let ctaExpires=0
   let nextNonGiftCta:'follow'|'free'='follow'
@@ -530,7 +531,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             target.warned=true
             lastReminderAt=clock
             const label=target.username.replace(/[\r\n\t]+/g,' ').trim().slice(0,20)||'Kak'
-            reminder={id:target.id,username:target.username,text:`${label}, yuk selesaikan baksonya. Teman-teman sudah antre!`}
+            reminder={id:target.id,username:target.username,text:formatReminder(label,reminderVariant++)}
             reminderMs=4000
             changed=true
           }
