@@ -250,6 +250,14 @@ test('S15.3/S15.7 normalizeSpeechText melunakkan kata kapital penuh, CHEF_CALLS 
     normalizeSpeechText('Meja penuh! Ketik BERSIH atau KELUAR ya Budi!'),
     'Meja penuh! Ketik bersih atau keluar ya Budi!'
   )
+  assert.equal(
+    normalizeSpeechText('Terima kasih Kak budi_sultan untuk 1x Mawar Lv.3!'),
+    'Terima kasih Kak budi sultan untuk Mawar!'
+  )
+  assert.equal(
+    normalizeSpeechText('Kak LV_MT_EC kirim 5x Mawar Lv.2!'),
+    'Kak lv mt ec kirim 5 Mawar!'
+  )
   assert.equal(CHEF_CALLS.length, 6)
   assert.equal(new Set(CHEF_CALLS).size, 6)
   assert.match(formatInspect(0), /bersih/i)

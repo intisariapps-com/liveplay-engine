@@ -198,7 +198,7 @@ test('S23 aksen drama 3D hanya muncul sesuai jenis dan dilepas bersih',()=>{
   visual.dispose();assert.equal(scene.children.some(child=>child.name.startsWith('sanjung-drama-')),false)
 })
 
-test('V5 merangkum like dan sajian dalam satu ucapan rutin per 12 detik',()=>{
+test('V5 merangkum like dan sajian dalam satu ucapan rutin per 28 detik dan menyembunyikan angka nol',()=>{
   const db=new DatabaseSync(':memory:')
   try {
     const game=restaurant({...defaults,v5Dialogue:true,dramaEnabled:false},undefined,undefined,'simulator',createDialogueStore(db))
@@ -210,11 +210,20 @@ test('V5 merangkum like dan sajian dalam satu ucapan rutin per 12 detik',()=>{
     assert.equal(game.snapshot().dialogue?.category,'LIKE')
     for(let i=2;i<=5;i++) send('like-'+i,'LIKE')
     send('pelanggan','COMMENT')
-    for(let i=0;i<11;i++) game.tick!(1000)
+    for(let i=0;i<27;i++) game.tick!(1000)
     assert.equal(game.snapshot().dialogue,undefined)
     game.tick!(1000)
     assert.equal(game.snapshot().dialogue?.category,'ROUTINE_SUMMARY')
     assert.match(game.snapshot().dialogue?.text??'',/8 like.+1 sajian/i)
+
+    // Batch kedua hanya berisi like (0 sajian) -> tidak boleh mengucapkan "0 sajian"
+    for(let i=0;i<5;i++) game.tick!(1000)
+    send('like-6','LIKE')
+    for(let i=0;i<24;i++) game.tick!(1000)
+    const second=game.snapshot().dialogue
+    assert.equal(second?.category,'ROUTINE_SUMMARY')
+    assert.doesNotMatch(second?.text??'',/\b0 sajian\b/i)
+    assert.match(second?.text??'',/2 like/i)
   } finally {db.close()}
 })
 

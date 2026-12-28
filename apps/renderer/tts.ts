@@ -55,9 +55,17 @@ type QueueItem = {text: string; role: SpeechRole; utteranceId?:string}
 type ClipItem = TtsClipInput
 export type SpeechCaption = {text:string;role:SpeechRole}
 
-/** Melunakkan kata huruf besar penuh (BAKSO -> bakso) agar tidak dieja per huruf oleh Web Speech API. */
+/** Membersihkan token mentah (1x, Lv.3, underscore, kapital penuh) agar tidak dieja janggal oleh mesin TTS. */
 export function normalizeSpeechText(text: string): string {
-  return text.replace(/\b[A-Z]{2,}\b/g, word => word.toLowerCase())
+  return text
+    .replace(/_/g, ' ')
+    .replace(/\blv\.?\s*\d+\b/gi, '')
+    .replace(/\b1x\b/gi, '')
+    .replace(/\b(\d+)x\b/gi, '$1')
+    .replace(/\b[A-Z]{2,}\b/g, word => word.toLowerCase())
+    .replace(/\s+([,.!?])/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
 }
 
 function makeUtterance(text: string): SpeechUtteranceLike {
@@ -99,7 +107,7 @@ export function createTts(
       gapTimer=undefined
       flush()
       flushClip()
-    },1200)
+    },3000)
     if(typeof gapTimer==='object' && 'unref' in gapTimer) gapTimer.unref()
   }
   let lastThanksKey = ''
@@ -121,6 +129,7 @@ export function createTts(
   let praiseVariant = 0
   let current: SpeechUtteranceLike | null = null
   let currentAudio: AudioClipLike | null = null
+  let currentIsReminder = false
   let fallbackTimer: ReturnType<typeof setTimeout> | undefined
   let clipTimer: ReturnType<typeof setTimeout> | undefined
   const queue: QueueItem[] = []
@@ -166,6 +175,7 @@ export function createTts(
         if (current !== utter) return
         clearFallback()
         current = null
+        currentIsReminder = false
         onCaption?.(null)
         afterSpeech()
         if (!current) setSpeaking(false)
@@ -223,6 +233,7 @@ export function createTts(
         if (currentAudio !== audio) return
         clearClipTimer()
         currentAudio = null
+        currentIsReminder = false
         onCaption?.(null)
         afterSpeech()
         if (!currentAudio && !current) setSpeaking(false)
@@ -258,6 +269,7 @@ export function createTts(
     queue.length = 0
     clipQueue.length = 0
     current = null
+    currentIsReminder = false
     if (currentAudio) {
       try {
         currentAudio.pause()
@@ -333,8 +345,10 @@ export function createTts(
     const dialogueReplacesThanks=Boolean(thanks && dialogue?.eventId && dialogue.eventId===thanks.eventId)
     if(reminder){
       if(reminderKey!==lastReminderKey){
+        if(currentIsReminder && (current!==null || currentAudio!==null)) return
         stopSpeech(false)
         lastReminderKey=reminderKey
+        currentIsReminder=true
         enqueue(paced?reminder.text:formatReminder(reminder.username,variant++))
       }
       return

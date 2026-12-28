@@ -88,8 +88,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       : e.follow || e.orders>=2 ? 1 : 0
     e.tier=Math.max(e.tier,next)
   }
-  const ROUTINE_MS=12000
+  const ROUTINE_MS=28000
+  const S08_COOLDOWN_MS=20000
   let routineAfter=0
+  let lastReminderAt=-Infinity
   let batchLikes=0,batchOrders=0
   let ctaExpires=0
   let nextNonGiftCta:'follow'|'free'='follow'
@@ -111,7 +113,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   }
   let clock=0
   const CLOSING_WINDOW_MS = 30000
-  const CLOSING_FAREWELL_SEC = 10
+  const CLOSING_FAREWELL_SEC = 14
   let sessionDurationMs = Math.max(0, (activePreset.sessionDurationSec ?? 0) * 1000)
   let lastCallSpoken = false
   let farewellSpoken = false
@@ -132,12 +134,12 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   function buildFarewellText(): string {
     const top1 = [...scores.values()].sort((a,b)=>b.points-a.points)[0]
     if (top1 && servedTotal > 0) {
-      return `Terima kasih semuanya! Hari ini ${servedTotal} mangkok tersaji, selamat Kak ${top1.username} jadi Sultan Warung! Sampai jumpa di LIVE berikutnya!`
+      return `Terima kasih semuanya! ${servedTotal} mangkok tersaji, selamat Kak ${top1.username} jadi Sultan Warung. Sampai jumpa di live berikutnya!`
     }
     if (servedTotal > 0) {
-      return `Terima kasih semuanya! Hari ini ${servedTotal} mangkok bakso sudah tersaji. Sampai jumpa di LIVE berikutnya ya!`
+      return `Terima kasih semuanya! ${servedTotal} mangkok tersaji hari ini. Sampai jumpa di live berikutnya!`
     }
-    return 'Terima kasih sudah mampir di Warung Bakso Nusantara! Sampai jumpa di LIVE berikutnya ya!'
+    return 'Terima kasih sudah mampir di Warung Bakso! Sampai jumpa di live berikutnya!'
   }
   function syncClosingSpeech(live: NonNullable<Restaurant['liveSession']>): boolean {
     if (live.phase === 'open') {
@@ -334,8 +336,17 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           noticeChanged=true
         }
       }
-      if(clock>=routineAfter && (batchLikes || batchOrders) && !dialogueNotice && !giftActive && !reminder && !dramas.snapshot()){
+      if(!isClosingOrClosed && clock>=routineAfter && (batchLikes || batchOrders) && !dialogueNotice && !giftActive && !reminder && !dramas.snapshot()){
         if(say('ROUTINE_SUMMARY',{count:batchLikes,orders:batchOrders})){
+          const nextNotice = dialogueNotice as Restaurant['dialogue']
+          if(nextNotice && (batchLikes===0 || batchOrders===0)){
+            dialogueNotice={
+              ...nextNotice,
+              text: batchLikes>0
+                ? `${batchLikes} like baru masuk. Makasih semua!`
+                : `${batchOrders} sajian baru selesai. Makasih semua!`
+            }
+          }
           batchLikes=0
           batchOrders=0
           routineAfter=clock+ROUTINE_MS
@@ -491,29 +502,38 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       if(first){advance(first,'ORDERING',2000);changed=true}
     }
     if(activePreset.queueS08){
-      const chefSnap=chef.snapshot()
-      const cleaningSeat=chefSnap.phase==='clean' && chefSnap.targetSeat!==undefined ? chefSnap.targetSeat : -1
-      const usable=[0,1,2,3].filter(i=>!tables[i].spilled && i!==cleaningSeat)
-      const freeCount=usable.filter(i=>!customers.some(p=>p.seat===i)).length
-      const realSeated=usable.filter(i=>customers.some(p=>!p.npc && p.seat===i)).length
-      const waitingReal=customers.filter(p=>!p.npc && ['SPAWN','WALK_TO_QUEUE','WAITING','ORDERING','RECEIVING'].includes(p.phase)).length
-      const allSeatsTakenByReal=usable.length>0 && freeCount===0 && realSeated>=usable.length
-      if(reminder && (!allSeatsTakenByReal || waitingReal===0)){
-        reminder=undefined
-        reminderMs=0
-        changed=true
-      }
-      const activeWarned=customers.filter(p=>p.phase==='EATING' && !p.npc && p.warned).length
-      if(!reminder && allSeatsTakenByReal && waitingReal>activeWarned){
-        const target=customers
-          .filter(p=>p.phase==='EATING' && !p.npc && !p.warned && (p.eatMs??0)>=8000 && p.remaining>0)
-          .sort((a,b)=>(b.eatMs??0)-(a.eatMs??0))[0]
-        if(target){
-          target.warned=true
-          const label=target.username.replace(/[\r\n\t]+/g,' ').trim().slice(0,20)||'Kak'
-          reminder={id:target.id,username:target.username,text:`${label}, yuk selesaikan baksonya. Teman-teman sudah antre!`}
-          reminderMs=4000
+      if(nextLive.phase!=='open'){
+        if(reminder){
+          reminder=undefined
+          reminderMs=0
           changed=true
+        }
+      } else {
+        const chefSnap=chef.snapshot()
+        const cleaningSeat=chefSnap.phase==='clean' && chefSnap.targetSeat!==undefined ? chefSnap.targetSeat : -1
+        const usable=[0,1,2,3].filter(i=>!tables[i].spilled && i!==cleaningSeat)
+        const freeCount=usable.filter(i=>!customers.some(p=>p.seat===i)).length
+        const realSeated=usable.filter(i=>customers.some(p=>!p.npc && p.seat===i)).length
+        const waitingReal=customers.filter(p=>!p.npc && ['SPAWN','WALK_TO_QUEUE','WAITING','ORDERING','RECEIVING'].includes(p.phase)).length
+        const allSeatsTakenByReal=usable.length>0 && freeCount===0 && realSeated>=usable.length
+        if(reminder && (!allSeatsTakenByReal || waitingReal===0)){
+          reminder=undefined
+          reminderMs=0
+          changed=true
+        }
+        const activeWarned=customers.filter(p=>p.phase==='EATING' && !p.npc && p.warned).length
+        if(!reminder && allSeatsTakenByReal && waitingReal>activeWarned && clock-lastReminderAt>=S08_COOLDOWN_MS){
+          const target=customers
+            .filter(p=>p.phase==='EATING' && !p.npc && !p.warned && (p.eatMs??0)>=8000 && p.remaining>0)
+            .sort((a,b)=>(b.eatMs??0)-(a.eatMs??0))[0]
+          if(target){
+            target.warned=true
+            lastReminderAt=clock
+            const label=target.username.replace(/[\r\n\t]+/g,' ').trim().slice(0,20)||'Kak'
+            reminder={id:target.id,username:target.username,text:`${label}, yuk selesaikan baksonya. Teman-teman sudah antre!`}
+            reminderMs=4000
+            changed=true
+          }
         }
       }
     }

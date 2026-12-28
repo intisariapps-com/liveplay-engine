@@ -211,3 +211,32 @@ test('Closing 30 detik terakhir: tolak order BAKSO baru, biarkan pelanggan terak
   assert.equal(farewellState.closingSpeech?.stage, 'farewell')
   assert.match(farewellState.closingSpeech?.text ?? '', /Terima kasih/)
 })
+
+test('Closing 30d: S08 teguran antrean nonaktif saat closing dan farewell mulai di sisa 14 detik', () => {
+  const session = createSession({
+    gameId: 'warung-bakso',
+    create: () => restaurant({...defaults, sessionDurationSec: 45, maxBowls: 0, autoCleanSec: 0, queueS08: true, npc: false, npcCount: 0})
+  })
+  session.start()
+  const sid = session.snapshot().sessionId
+
+  // Isi 4 meja + 1 pengantre sebelum closing
+  for (let i = 1; i <= 5; i++) {
+    assert.equal(
+      session.dispatch({id: `c${i}`, source: 'simulator', timestamp: i, user: {id: `u${i}`, username: `User${i}`}, type: 'COMMENT', data: {message: 'bakso'}}, sid),
+      'accepted'
+    )
+  }
+  // Maju 16 detik -> masuk fase closing (sisa 29 detik), S08 reminder harus kosong
+  for (let i = 0; i < 16; i++) session.tick(1000)
+  assert.equal(session.snapshot().state!.liveSession?.phase, 'closing')
+  assert.equal(session.snapshot().state!.reminder ?? null, null)
+
+  // Maju 15 detik lagi -> sisa 14 detik -> farewell mulai lebih awal agar tuntas sebelum shutter menutup
+  for (let i = 0; i < 15; i++) session.tick(1000)
+  const st = session.snapshot().state!
+  assert.equal(st.liveSession?.remainingSec, 14)
+  assert.equal(st.liveSession?.farewell, true)
+  assert.equal(st.closingSpeech?.stage, 'farewell')
+  assert.equal(st.reminder ?? null, null)
+})

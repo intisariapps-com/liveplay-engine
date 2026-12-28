@@ -66,9 +66,17 @@ const SERVE_COOLDOWN_MS = 6000
 const IDLE_COOLDOWN_MS = 42000
 const PRAISE_COOLDOWN_MS = 20000
 
-/** Melunakkan kata huruf besar penuh (BAKSO -> bakso) agar tidak dieja per huruf oleh mesin suara. */
+/** Membersihkan token mentah (1x, Lv.3, underscore, kapital penuh) agar tidak dieja janggal oleh mesin suara. */
 export function normalizeSpeechText(text: string): string {
-  return text.replace(/\b[A-Z]{2,}\b/g, word => word.toLowerCase())
+  return text
+    .replace(/_/g, ' ')
+    .replace(/\blv\.?\s*\d+\b/gi, '')
+    .replace(/\b1x\b/gi, '')
+    .replace(/\b(\d+)x\b/gi, '$1')
+    .replace(/\b[A-Z]{2,}\b/g, word => word.toLowerCase())
+    .replace(/\s+([,.!?])/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
 }
 
 function isNpcEntry(c: {npc?: boolean; source?: string}): boolean {
