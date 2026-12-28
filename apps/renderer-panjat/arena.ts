@@ -7,10 +7,10 @@ const SKY_GRADIENT: Record<PanjatTimeOfDay, string> = {
   night: 'linear-gradient(180deg,#020617,#0f172a 46%,#1e1b4b 78%,#312e81 100%)'
 }
 
-const LIGHT_PRESET: Record<PanjatTimeOfDay, {sunHex: number; sunInt: number; hemiSky: number; hemiGround: number; hemiInt: number}> = {
-  day: {sunHex: 0xfff5e0, sunInt: 1.9, hemiSky: 0xe0f2fe, hemiGround: 0x86efac, hemiInt: 1.65},
-  sunset: {sunHex: 0xfb923c, sunInt: 1.75, hemiSky: 0xfdba74, hemiGround: 0x7c2d12, hemiInt: 1.35},
-  night: {sunHex: 0xc7d2fe, sunInt: 1.45, hemiSky: 0x818cf8, hemiGround: 0x334155, hemiInt: 1.75}
+const LIGHT_PRESET: Record<PanjatTimeOfDay, {sunHex: number; sunInt: number; hemiSky: number; hemiGround: number; hemiInt: number; fogHex: number}> = {
+  day: {sunHex: 0xfff5e0, sunInt: 1.9, hemiSky: 0xe0f2fe, hemiGround: 0x86efac, hemiInt: 1.65, fogHex: 0xbfe9fe},
+  sunset: {sunHex: 0xfb923c, sunInt: 1.75, hemiSky: 0xfdba74, hemiGround: 0x7c2d12, hemiInt: 1.35, fogHex: 0xfdba74},
+  night: {sunHex: 0xc7d2fe, sunInt: 1.45, hemiSky: 0x818cf8, hemiGround: 0x334155, hemiInt: 1.75, fogHex: 0x1e1b4b}
 }
 
 type ChibiSpectator = {
@@ -23,12 +23,14 @@ type ChibiSpectator = {
   seed: number
 }
 
+const RAIN_COUNT = 60
+
 /**
- * Arena Desa 17-an Prosedural Low-Poly Hidup & Gemas (Fase C · v1.1.0):
+ * Arena Desa 17-an Prosedural Low-Poly Hidup & Gemas:
  * - Kolam lumpur + 2 cincin riak BYUR! + 5 gelembung lumpur meletup
  * - Gapura bambu merah-putih + bendera berkibar + 4 lampion hangat saat senja/malam
- * - 6 Penonton Chibi Desa berkarakter (mata, pipi merona, tangan melambai & bendera mini)
- * - 4 Awan low-poly siang + 42 Bintang malam
+ * - 6 Penonton Chibi Desa berkarakter + blob shadow menapak rumput
+ * - 4 Awan low-poly (berubah mendung saat badai) + 60 rintik hujan 3D + 42 Bintang malam + Fog atmosfer
  */
 export function createPanjatArena(
   scene: T.Scene,
@@ -41,7 +43,7 @@ export function createPanjatArena(
 
   // Lapangan rumput + tepi kolam lumpur
   const grass = new T.Mesh(
-    new T.CylinderGeometry(18, 18, 0.35, 24),
+    new T.CylinderGeometry(24, 24, 0.35, 28),
     new T.MeshLambertMaterial({color: 0x4d9c48})
   )
   grass.position.y = -0.2
@@ -137,7 +139,7 @@ export function createPanjatArena(
     group.add(f)
   }
 
-  // 6 Penonton Chibi Desa Berkarakter (kepala bulat, mata, pipi merona, tangan + bendera/pom-pom!)
+  // 6 Penonton Chibi Desa Berkarakter + blob shadow menapak rumput
   const crowdGroup = new T.Group()
   crowdGroup.name = 'panjat-crowd'
   const crowdPalette = [0xef4444, 0x3b82f6, 0xf59e0b, 0x10b981, 0xa855f7, 0xec4899]
@@ -151,6 +153,8 @@ export function createPanjatArena(
   const stickMat = new T.MeshBasicMaterial({color: 0xfef3c7})
   const flagSmallRed = new T.MeshBasicMaterial({color: 0xef4444, side: T.DoubleSide})
   const pomMat = new T.MeshBasicMaterial({color: 0xfacc15})
+  const shadowGeo = new T.CircleGeometry(0.42, 12)
+  const shadowMat = new T.MeshBasicMaterial({color: 0x0f172a, transparent: true, opacity: 0.24, depthWrite: false})
 
   const bodyGeo = new T.SphereGeometry(0.32, 10, 8)
   const headGeo = new T.SphereGeometry(0.32, 12, 10)
@@ -188,7 +192,6 @@ export function createPanjatArena(
     const aR = new T.Mesh(armGeo, skinMat)
     aR.position.y = 0.14
     armR.add(aR)
-    // Bergantian pegang bendera mini merah-putih atau pom-pom kuning!
     if (i % 2 === 0) {
       const pole = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 0.55, 5), stickMat)
       pole.position.set(0, 0.44, 0)
@@ -205,11 +208,18 @@ export function createPanjatArena(
     sp.position.set(x, 0, z)
     sp.rotation.y = Math.atan2(-x, -z)
     crowdGroup.add(sp)
+
+    // Blob shadow statis di rumput tepat di bawah posisi penonton
+    const sh = new T.Mesh(shadowGeo, shadowMat)
+    sh.rotation.x = -Math.PI / 2
+    sh.position.set(x, 0.015, z)
+    crowdGroup.add(sh)
+
     return {root: sp, baseX: x, baseZ: z, armL, armR, head, seed: i * 1.15}
   })
   group.add(crowdGroup)
 
-  // 4 Awan Low-Poly Siang/Senja
+  // 4 Awan Low-Poly Siang/Senja (berubah abu-abu mendung saat badai)
   const cloudGroup = new T.Group()
   cloudGroup.name = 'panjat-clouds'
   const cloudMat = new T.MeshLambertMaterial({color: 0xffffff})
@@ -235,6 +245,24 @@ export function createPanjatArena(
   })
   group.add(cloudGroup)
 
+  // 60 Rintik Hujan 3D (InstancedMesh sekali alokasi, tampil saat badai/storm)
+  const rainDummy = new T.Object3D()
+  const rainMesh = new T.InstancedMesh(
+    new T.BoxGeometry(0.025, 0.65, 0.025),
+    new T.MeshBasicMaterial({color: 0xe0f2fe, transparent: true, opacity: 0.58}),
+    RAIN_COUNT
+  )
+  rainMesh.name = 'panjat-rain'
+  rainMesh.frustumCulled = false
+  rainMesh.visible = false
+  const rainSeeds = Array.from({length: RAIN_COUNT}, (_, i) => ({
+    x: ((i * 37) % 13) - 6.5,
+    z: (((i * 23) % 11) - 5.5) * 0.8,
+    phase: (i * 0.73) % 1,
+    speed: 13 + (i % 5) * 1.8
+  }))
+  group.add(rainMesh)
+
   // Bintang malam (tampil saat timeOfDay === 'night')
   const dummy = new T.Object3D()
   const stars = new T.InstancedMesh(
@@ -257,18 +285,26 @@ export function createPanjatArena(
 
   scene.add(group)
 
+  const fog = new T.FogExp2(LIGHT_PRESET.day.fogHex, 0.016)
+  scene.fog = fog
+
   let lastTod: PanjatTimeOfDay | '' = ''
+  let baseSunIntensity = LIGHT_PRESET.day.sunInt
+  let baseFogHex = LIGHT_PRESET.day.fogHex
   let splashClock = -1
 
   function setTimeOfDay(tod: PanjatTimeOfDay) {
     if (tod === lastTod) return
     lastTod = tod
     const p = LIGHT_PRESET[tod]
+    baseSunIntensity = p.sunInt
+    baseFogHex = p.fogHex
     sun.color.setHex(p.sunHex)
     sun.intensity = p.sunInt
     hemi.color.setHex(p.hemiSky)
     hemi.groundColor.setHex(p.hemiGround)
     hemi.intensity = p.hemiInt
+    fog.color.setHex(p.fogHex)
     stars.visible = tod === 'night'
     cloudGroup.visible = tod !== 'night'
     lanternMat.emissiveIntensity = tod === 'night' ? 1.15 : tod === 'sunset' ? 0.65 : 0.12
@@ -289,10 +325,35 @@ export function createPanjatArena(
       lt.rotation.z = Math.sin(time * (windy ? 7 : 2.2) + i) * (windy ? 0.25 : 0.08)
     })
 
-    // Awan melayang lembut
+    // Awan melayang lembut & berubah mendung + rintik hujan 3D + kilat ringan saat badai
+    cloudMat.color.setHex(windy ? 0x64748b : 0xffffff)
+    fog.color.setHex(windy ? 0x334155 : baseFogHex)
+    fog.density = windy ? 0.022 : 0.016
+    if (windy) {
+      const lightning = Math.sin(time * 7.3) > 0.975 ? 1.4 : 0
+      sun.intensity = baseSunIntensity * 0.78 + lightning
+    } else {
+      sun.intensity = baseSunIntensity
+    }
+
+    rainMesh.visible = windy
+    if (windy) {
+      for (let i = 0; i < RAIN_COUNT; i++) {
+        const s = rainSeeds[i]
+        const fall = (time * s.speed + s.phase * 22) % 22
+        const y = 21 - fall
+        const x = s.x - fall * 0.16
+        rainDummy.position.set(x, y, s.z)
+        rainDummy.rotation.set(0, 0, -0.18)
+        rainDummy.updateMatrix()
+        rainMesh.setMatrixAt(i, rainDummy.matrix)
+      }
+      rainMesh.instanceMatrix.needsUpdate = true
+    }
+
     if (cloudGroup.visible) {
       for (const c of clouds) {
-        c.g.position.x = c.baseX + Math.sin(time * c.speed) * 1.8
+        c.g.position.x = c.baseX + Math.sin(time * (windy ? c.speed * 2.2 : c.speed)) * 1.8
       }
     }
 
@@ -342,6 +403,7 @@ export function createPanjatArena(
 
   function dispose() {
     scene.remove(group)
+    if (scene.fog === fog) scene.fog = null
     const geos = new Set<T.BufferGeometry>()
     const mats = new Set<T.Material>()
     group.traverse(obj => {
@@ -354,6 +416,7 @@ export function createPanjatArena(
     })
     for (const g of geos) g.dispose()
     for (const m of mats) m.dispose()
+    rainMesh.dispose()
     stars.dispose()
   }
 

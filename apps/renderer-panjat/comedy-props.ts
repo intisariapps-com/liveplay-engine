@@ -2,19 +2,27 @@ import * as T from 'three'
 import type {ClimberComedyTint} from './climber.ts'
 
 /**
- * Properti Komedi Slapstick 3D per Gift & Bebek Karet Kolam Lumpur (Fase B · v1.1.0):
+ * Properti Komedi Slapstick 3D per Gift & Bebek Karet Kolam Lumpur:
  * Seluruh mesh dialokasi sekali saat inisialisasi (zero `new THREE.Mesh()` di loop gift):
- * - Es Krim: Balok es kristal biru membungkus pemanjat menggigil
- * - Cabai: 2 kepulan api/asap kartun menyembur dari telinga kanan & kiri
+ * - Es Krim: Balok es kristal biru mengikuti badan pemanjat
+ * - Cabai: 2 kepulan api/asap kartun menyembur pas dari telinga kanan & kiri (attached ke headGroup)
  * - Donat: Donat glaze pink bermeises raksasa nyangkut goyang di tubuh pemanjat
  * - Petir: 3 kilatan zap kuning berkedip cepat di sekeliling tubuh
  * - Topi/Topan: 3 cincin pusaran angin kartun berputar
+ * - Parfum (VIP #1): Kabut kilau pink-emas melingkar
+ * - Galaxy / Money Gun: Jetpack roket 17-an merah-emas di punggung pemanjat
  * - Bebek Karet Kuning 3D: mengapung di kolam lumpur, terpental berputar lucu saat BYUR!
  */
-export function createPanjatComedyProps(scene: T.Scene, climberRoot: T.Group) {
+export function createPanjatComedyProps(
+  scene: T.Scene,
+  climberRoot: T.Group,
+  climberBody?: T.Group,
+  climberHead?: T.Group
+) {
+  const attachParent = climberBody ?? climberRoot
   const climberAttach = new T.Group()
   climberAttach.name = 'panjat-comedy-attach'
-  climberRoot.add(climberAttach)
+  attachParent.add(climberAttach)
 
   // 1. Balok Es Beku (Es Krim)
   const iceBlock = new T.Group()
@@ -40,24 +48,26 @@ export function createPanjatComedyProps(scene: T.Scene, climberRoot: T.Group) {
   iceBlock.visible = false
   climberAttach.add(iceBlock)
 
-  // 2. Asap & Api Pedas Telinga (Cabai)
+  // 2. Asap & Api Pedas Telinga (Cabai) — ditempel langsung ke headGroup agar pas di kedua telinga!
   const spicySteam = new T.Group()
   spicySteam.name = 'comedy-spicy-steam'
   const flameMat = new T.MeshBasicMaterial({color: 0xf97316})
   const tipMat = new T.MeshBasicMaterial({color: 0xfef08a})
   const steamL = new T.Group()
   const steamR = new T.Group()
+  const earY = climberHead ? 0.04 : 1.36
+  const earX = climberHead ? 0.48 : 0.72
   for (const [grp, dir] of [[steamL, -1], [steamR, 1]] as const) {
-    const c1 = new T.Mesh(new T.ConeGeometry(0.16, 0.55, 7), flameMat)
+    const c1 = new T.Mesh(new T.ConeGeometry(0.14, 0.50, 7), flameMat)
     c1.rotation.z = dir * -Math.PI / 2
-    c1.position.set(dir * 0.72, 1.36, 0)
-    const c2 = new T.Mesh(new T.SphereGeometry(0.13, 8, 6), tipMat)
-    c2.position.set(dir * 1.05, 1.42, 0)
+    c1.position.set(dir * earX, earY, 0)
+    const c2 = new T.Mesh(new T.SphereGeometry(0.11, 8, 6), tipMat)
+    c2.position.set(dir * (earX + 0.30), earY + 0.05, 0)
     grp.add(c1, c2)
     spicySteam.add(grp)
   }
   spicySteam.visible = false
-  climberAttach.add(spicySteam)
+  ;(climberHead ?? climberAttach).add(spicySteam)
 
   // 3. Donat Glaze Pink Bermeises Raksasa (Donat)
   const giantDonut = new T.Group()
@@ -118,7 +128,45 @@ export function createPanjatComedyProps(scene: T.Scene, climberRoot: T.Group) {
   windGroup.visible = false
   climberAttach.add(windGroup)
 
-  // 6. Bebek Karet Kuning 3D di Kolam Lumpur (terpental lucu saat FAIL_SPLASH!)
+  // 6. Kabut Kilau Parfum VIP (Parfum)
+  const perfumeMist = new T.Group()
+  perfumeMist.name = 'comedy-perfume-mist'
+  const mistMat = new T.MeshBasicMaterial({color: 0xf472b6, transparent: true, opacity: 0.62})
+  const mistGoldMat = new T.MeshBasicMaterial({color: 0xfef08a, transparent: true, opacity: 0.78})
+  const mistOrbs: T.Mesh[] = []
+  const orbGeo = new T.SphereGeometry(0.11, 8, 6)
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2
+    const orb = new T.Mesh(orbGeo, i % 2 === 0 ? mistMat : mistGoldMat)
+    orb.position.set(Math.cos(a) * 0.72, 0.55 + (i % 3) * 0.38, Math.sin(a) * 0.72)
+    mistOrbs.push(orb)
+    perfumeMist.add(orb)
+  }
+  perfumeMist.visible = false
+  climberAttach.add(perfumeMist)
+
+  // 7. Jetpack Roket 17-an (Galaxy / Money Gun)
+  const jetpack = new T.Group()
+  jetpack.name = 'comedy-jetpack'
+  const tankMat = new T.MeshLambertMaterial({color: 0xdc2626})
+  const capMat = new T.MeshLambertMaterial({color: 0xfacc15})
+  const jetFlameMat = new T.MeshBasicMaterial({color: 0xf97316})
+  const jetFlames: T.Mesh[] = []
+  for (const sx of [-0.15, 0.15]) {
+    const tank = new T.Mesh(new T.CylinderGeometry(0.10, 0.10, 0.52, 10), tankMat)
+    tank.position.set(sx, 0.74, -0.36)
+    const cap = new T.Mesh(new T.ConeGeometry(0.10, 0.16, 10), capMat)
+    cap.position.set(sx, 1.08, -0.36)
+    const fl = new T.Mesh(new T.ConeGeometry(0.09, 0.42, 7), jetFlameMat)
+    fl.rotation.x = Math.PI
+    fl.position.set(sx, 0.28, -0.36)
+    jetFlames.push(fl)
+    jetpack.add(tank, cap, fl)
+  }
+  jetpack.visible = false
+  climberAttach.add(jetpack)
+
+  // 8. Bebek Karet Kuning 3D di Kolam Lumpur (terpental lucu saat FAIL_SPLASH!)
   const duck = new T.Group()
   duck.name = 'comedy-rubber-duck'
   const duckYellow = new T.MeshLambertMaterial({color: 0xfacc15})
@@ -144,14 +192,17 @@ export function createPanjatComedyProps(scene: T.Scene, climberRoot: T.Group) {
   duck.rotation.y = -2.3
   scene.add(duck)
 
-  let activeProp: 'none' | 'eskrim' | 'cabai' | 'donat' | 'petir' | 'topi' = 'none'
+  let activeProp: 'none' | 'eskrim' | 'cabai' | 'donat' | 'petir' | 'topi' | 'parfum' | 'jetpack' = 'none'
   let propRemaining = 0
   let duckBounce = -1
 
   function triggerGift(key: string) {
-    if (key === 'eskrim' || key === 'cabai' || key === 'donat' || key === 'petir' || key === 'topi') {
+    if (key === 'eskrim' || key === 'cabai' || key === 'donat' || key === 'petir' || key === 'topi' || key === 'parfum') {
       activeProp = key
       propRemaining = key === 'donat' || key === 'eskrim' ? 3.2 : 2.6
+    } else if (key === 'galaxy' || key === 'moneygun') {
+      activeProp = 'jetpack'
+      propRemaining = 3.0
     }
   }
 
@@ -178,6 +229,8 @@ export function createPanjatComedyProps(scene: T.Scene, climberRoot: T.Group) {
     giantDonut.visible = activeProp === 'donat'
     zapGroup.visible = activeProp === 'petir'
     windGroup.visible = activeProp === 'topi'
+    perfumeMist.visible = activeProp === 'parfum'
+    jetpack.visible = activeProp === 'jetpack'
 
     if (spicySteam.visible) {
       const pulse = 0.85 + Math.abs(Math.sin(time * 18)) * 0.45
@@ -200,6 +253,17 @@ export function createPanjatComedyProps(scene: T.Scene, climberRoot: T.Group) {
         r.rotation.z = time * (8 + i * 3)
       })
     }
+    if (perfumeMist.visible) {
+      perfumeMist.rotation.y = time * 3.2
+      mistOrbs.forEach((o, i) => {
+        const s = 0.85 + Math.sin(time * 8 + i) * 0.35
+        o.scale.setScalar(s)
+      })
+    }
+    if (jetpack.visible) {
+      const flScale = 0.8 + Math.abs(Math.sin(time * 28)) * 0.75
+      for (const fl of jetFlames) fl.scale.set(1, flScale, 1)
+    }
 
     // Bebek karet mengapung santai -> terpental salto lucu saat BYUR!
     if (duckBounce >= 0) {
@@ -221,11 +285,12 @@ export function createPanjatComedyProps(scene: T.Scene, climberRoot: T.Group) {
   }
 
   function dispose() {
-    climberRoot.remove(climberAttach)
+    climberAttach.parent?.remove(climberAttach)
+    spicySteam.parent?.remove(spicySteam)
     scene.remove(duck)
     const geos = new Set<T.BufferGeometry>()
     const mats = new Set<T.Material>()
-    for (const root of [climberAttach, duck]) {
+    for (const root of [climberAttach, spicySteam, duck]) {
       root.traverse(obj => {
         const m = obj as T.Mesh
         if (m.geometry) geos.add(m.geometry)

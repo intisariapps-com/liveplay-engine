@@ -25,11 +25,12 @@ export function pickPanjatCallHint(timeSec: number, cliffhanger: boolean, isV2 =
 }
 
 /**
- * HUD Mobile-First 9:16 Panjat Pinang 3D (Fase 5 · v0.7.0-beta):
- * - Daftar 14 Gift berbaris statis rapi 2 kubu (6 Helper hijau/emas + 8 Troll merah/ungu) + sorotan `.is-active`
- * - Bar Fase Makro + timer, Meteran Oli 0-100%, Meteran Vertikal 0-15m kanan
- * - Peringatan Cliffhanger, Banner Penutup (NYEBUR! / JUARA PUNCAK! / HANDOVER)
- * - CTA `#call` rotasi + Widget Giliran, Antrian, Buffer & Hall of Fame di kanan bawah.
+ * HUD Mobile-First 9:16 Panjat Pinang 3D:
+ * - Daftar 14 Gift V1 dalam 4 baris kolom rapi (3+3 Helper + 4+4 Troll) + sorotan `.is-active`
+ * - HUD V2 Akumulasi Energi + daftar opsi gift 3 baris × 3 kolom rapi
+ * - Kartu Juara & Sultan #1 terpisah di kiri-tengah (`.pp-hof-card`, aman di atas zona chat)
+ * - Kartu Antrian diperpanjang di kanan-bawah (`.pp-queue`, tampilkan hingga 8 antrian vertikal)
+ * - Bar Fase Makro, Meteran Oli 0-100%, Meteran Vertikal 0-15m kanan, Banner Dinamis, CTA rotasi
  */
 export function createPanjatHud(stage: HTMLElement) {
   const phaseBar = document.createElement('div')
@@ -65,22 +66,37 @@ export function createPanjatHud(stage: HTMLElement) {
   const callEl = document.createElement('div')
   callEl.className = 'pp-call'
 
+  // Kartu Juara & Sultan #1 khusus di kiri tengah (terpisah dari Antrian)
+  const hofCard = document.createElement('div')
+  hofCard.className = 'pp-hof-card'
+  const hofTitle = document.createElement('div')
+  hofTitle.className = 'pp-hof-head'
+  hofTitle.textContent = '🏆 JUARA & SULTAN'
+  const hofLine = document.createElement('div')
+  hofLine.className = 'pp-q-hof'
+  const hofRows = document.createElement('div')
+  hofRows.className = 'pp-hof-rows'
+  hofCard.append(hofTitle, hofLine, hofRows)
+
+  // Kartu Antrian diperpanjang di kanan bawah (hingga 8 slot vertikal)
   const queueCard = document.createElement('div')
   queueCard.className = 'pp-queue'
   const queueTitle = document.createElement('div')
   queueTitle.className = 'pp-q-head'
   const queueList = document.createElement('div')
   queueList.className = 'pp-q-body'
-  const hofLine = document.createElement('div')
-  hofLine.className = 'pp-q-hof'
-  queueCard.append(queueTitle, queueList, hofLine)
+  const queueRows = document.createElement('div')
+  queueRows.className = 'pp-q-rows'
+  queueCard.append(queueTitle, queueList, queueRows)
 
-  stage.append(phaseBar, giftBoard, oilBar, banner, meter, callEl, queueCard)
+  stage.append(phaseBar, giftBoard, oilBar, banner, meter, hofCard, callEl, queueCard)
   const hypeHud = createPanjatHypeHud(stage)
 
   let menuSource = ''
   let lastActiveKey = ''
   let lastCall = ''
+  let lastQueueRowsKey = ''
+  let lastHofRowsKey = '__init__'
 
   function makeRow(items: readonly PanjatGiftMenuItem[], colsClass: string) {
     const row = document.createElement('div')
@@ -111,7 +127,14 @@ export function createPanjatHud(stage: HTMLElement) {
       const helpers = items.filter(g => g.side === 'helper')
       const trolls = items.filter(g => g.side === 'troll')
       const rows: HTMLElement[] = []
-      if (helpers.length) rows.push(makeRow(helpers, helpers.length === 6 ? 'cols-6' : 'cols-4'))
+      // Susun 4 baris kolom rapi: Helper 3+3 (tidak lagi sempit cols-6) + Troll 4+4
+      if (helpers.length > 3) {
+        const mid = Math.ceil(helpers.length / 2)
+        rows.push(makeRow(helpers.slice(0, mid), 'cols-3'))
+        rows.push(makeRow(helpers.slice(mid), 'cols-3'))
+      } else if (helpers.length) {
+        rows.push(makeRow(helpers, 'cols-3'))
+      }
       if (trolls.length > 4) {
         rows.push(makeRow(trolls.slice(0, 4), 'cols-4'))
         rows.push(makeRow(trolls.slice(4), 'cols-4'))
@@ -229,33 +252,75 @@ export function createPanjatHud(stage: HTMLElement) {
       else callEl.textContent = nextCall
     }
 
-    // Widget Giliran, Antrian Terbatas (X/8 + Pool), Buffer & Sultan/Hall of Fame
+    // Widget Antrian Diperpanjang (kanan bawah, tampilkan hingga 8 baris vertikal)
     const climberLabel = st.climber ? `${st.climber.vip ? '👑 ' : ''}@${st.climber.username}` : (isV2 ? 'Ketik PINANG / Follow' : 'Menunggu Rose / NAIK')
     const bufTag = st.giftBufferCount > 0 ? ` · ⏳ Buffer ${st.giftBufferCount}` : ''
     queueTitle.textContent = `🧗 ${climberLabel}${bufTag}`
     if (st.queue.length === 0) {
       queueList.textContent = isV2
-        ? '📋 Antrian 0/8 — ketik PINANG / Follow / Share!'
+        ? '📋 Antrian 0/8 — ketik PINANG / Follow!'
         : '📋 Antrian kosong — kirim 🌹 Rose (1k)!'
+      if (lastQueueRowsKey !== 'empty') {
+        lastQueueRowsKey = 'empty'
+        queueRows.replaceChildren()
+      }
     } else {
-      const topQ = st.queue.slice(0, 3).map((c, i) => `${i + 1}. ${c.vip ? '👑' : ''}@${c.username}`).join(' · ')
       if (isV2 && st.queueMeta) {
         const poolTag = st.queueMeta.poolCount > 0 ? ` (+${st.queueMeta.poolCount} Pool)` : ''
-        queueList.textContent = `📋 Antrian ${st.queueMeta.activeCount}/${st.queueMeta.maxSlots} · ⏳ ~${st.queueMeta.estWaitMin} mnt${poolTag}: ${topQ}`
+        queueList.textContent = `📋 Antrian ${st.queueMeta.activeCount}/${st.queueMeta.maxSlots} · ⏳ ~${st.queueMeta.estWaitMin} mnt${poolTag}`
       } else {
-        const more = st.queue.length > 3 ? ` +${st.queue.length - 3}` : ''
-        queueList.textContent = `📋 Antrian (${st.queue.length}): ${topQ}${more}`
+        queueList.textContent = `📋 Antrian (${st.queue.length} pemanjat)`
+      }
+      const visibleQ = st.queue.slice(0, 8)
+      const extraCount = Math.max(0, st.queue.length - visibleQ.length)
+      const qKey = visibleQ.map(c => `${c.vip ? 'V' : ''}${c.username}`).join('|') + `|${extraCount}`
+      if (qKey !== lastQueueRowsKey) {
+        lastQueueRowsKey = qKey
+        const els: HTMLElement[] = visibleQ.map((c, i) => {
+          const item = document.createElement('div')
+          item.className = c.vip ? 'pp-q-item is-vip' : 'pp-q-item'
+          item.textContent = `${i + 1}. ${c.vip ? '👑 ' : ''}@${c.username}`
+          return item
+        })
+        if (extraCount > 0) {
+          const moreEl = document.createElement('div')
+          moreEl.className = 'pp-q-more'
+          moreEl.textContent = `+${extraCount} lainnya di Waiting Pool`
+          els.push(moreEl)
+        }
+        queueRows.replaceChildren(...els)
       }
     }
+
+    // Kartu Juara & Sultan #1 khusus di kiri-tengah
     const topSultan = st.sultanBoard?.[0]
     if (isV2 && topSultan) {
-      const hofTag = st.hallOfFame[0] ? ` · 🏆 ${st.hallOfFame[0].username} (${st.hallOfFame[0].wins}×)` : ''
-      hofLine.textContent = `👑 Sultan #1: @${topSultan.username} (${topSultan.score}🏆)${hofTag}`
+      hofLine.textContent = `👑 Sultan #1: @${topSultan.username} (${topSultan.score}🏆)`
     } else if (st.hallOfFame.length > 0) {
-      const top = st.hallOfFame.slice(0, 2).map(h => `🏆 ${h.username} (${h.wins})`).join(' · ')
-      hofLine.textContent = top
+      hofLine.textContent = `👑 Juara #1: @${st.hallOfFame[0].username} (${st.hallOfFame[0].wins}×)`
     } else {
-      hofLine.textContent = isV2 ? '👑 Sultan Pinang: Belum ada skor' : '🏆 Hall of Fame: Belum ada juara puncak'
+      hofLine.textContent = isV2 ? '👑 Sultan #1: Menunggu skor' : '👑 Juara #1: Belum ada'
+    }
+
+    const medals = ['🥇', '🥈', '🥉']
+    const topHof = st.hallOfFame.slice(0, 3)
+    const hofKey = topHof.map(h => `${h.username}:${h.wins}`).join('|')
+    if (hofKey !== lastHofRowsKey) {
+      lastHofRowsKey = hofKey
+      if (topHof.length === 0) {
+        const emptyEl = document.createElement('div')
+        emptyEl.className = 'pp-hof-empty'
+        emptyEl.textContent = 'Belum ada juara puncak'
+        hofRows.replaceChildren(emptyEl)
+      } else {
+        const els = topHof.map((h, i) => {
+          const row = document.createElement('div')
+          row.className = i === 0 ? 'pp-hof-item is-first' : 'pp-hof-item'
+          row.textContent = `${medals[i] ?? '🏅'} @${h.username} · ${h.wins}×`
+          return row
+        })
+        hofRows.replaceChildren(...els)
+      }
     }
   }
 
@@ -266,6 +331,7 @@ export function createPanjatHud(stage: HTMLElement) {
     oilBar.remove()
     banner.remove()
     meter.remove()
+    hofCard.remove()
     callEl.remove()
     queueCard.remove()
   }

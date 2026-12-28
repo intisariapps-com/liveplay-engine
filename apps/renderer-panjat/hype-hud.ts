@@ -8,10 +8,29 @@ const PANJAT_MILESTONES = [
   [5, 'Lv.5 🌌']
 ] as const
 
+const PANJAT_V2_OPTIONS: ReadonlyArray<readonly {kind: 'free' | 'helper' | 'troll'; name: string; fx: string}[]> = [
+  [
+    {kind: 'free', name: '❤️ Like 50×', fx: '+25⚡ Kapur'},
+    {kind: 'free', name: '💬 PINANG', fx: 'Daftar Antre'},
+    {kind: 'free', name: '➕/↗️ Fol·Shr', fx: 'Fast-Track'}
+  ],
+  [
+    {kind: 'helper', name: '🌹 Rose 1k', fx: '+15⚡ Naik'},
+    {kind: 'helper', name: '🧴 Parfum 20k', fx: 'VIP #1 Antre'},
+    {kind: 'helper', name: '🔫/🌌 Turbo', fx: 'Roket +⚡'}
+  ],
+  [
+    {kind: 'troll', name: '🌶️/⚡ Pedas', fx: 'Goyang Tiang'},
+    {kind: 'troll', name: '🍩/🍦 Oli++', fx: 'Licin & Beku'},
+    {kind: 'troll', name: '🐶/🎊 Corgi', fx: 'Chaos Massal'}
+  ]
+]
+
 /**
- * HUD 9:16 2-Baris Ramping Panjat Pinang V2 (Akumulasi Energi Kolektif):
+ * HUD 9:16 Panjat Pinang V2 (Akumulasi Energi Kolektif + Daftar Opsi Gift 3 Baris Rapi):
  * - Baris 1: Tangki Eskalasi 5 Level + Wave + Cadangan Overflow + Zona Sniping 85%-99%
- * - Baris 2: Strip Kontribusi (Like X/Y +25⚡ · Rose/VIP · Gift 1k=+15⚡ / 2× Golden)
+ * - Baris 2: Strip Kontribusi (Like X/Y +25⚡ · PINANG/Fast-Track · Gift 1k=+15⚡ / 2× Golden)
+ * - Baris 3: Daftar Opsi Gift & Aksi 3 baris × 3 kolom rapi (Gratis/Antre, Helper/VIP, Troll/Chaos)
  */
 export function createPanjatHypeHud(stage: HTMLElement) {
   const root = document.createElement('div')
@@ -74,7 +93,27 @@ export function createPanjatHypeHud(stage: HTMLElement) {
   goldenSpan.hidden = true
   strip.append(likeSpan, queueSpan, giftSpan, goldenSpan)
 
-  root.append(tank, strip)
+  const opsGrid = document.createElement('div')
+  opsGrid.className = 'pp-hype-ops'
+  for (const rowItems of PANJAT_V2_OPTIONS) {
+    const row = document.createElement('div')
+    row.className = 'pp-hype-ops-row'
+    for (const opt of rowItems) {
+      const cell = document.createElement('div')
+      cell.className = `pp-hype-op ${opt.kind}`
+      const n = document.createElement('span')
+      n.className = 'pp-op-name'
+      n.textContent = opt.name
+      const f = document.createElement('span')
+      f.className = 'pp-op-fx'
+      f.textContent = opt.fx
+      cell.append(n, f)
+      row.append(cell)
+    }
+    opsGrid.append(row)
+  }
+
+  root.append(tank, strip, opsGrid)
   stage.append(root)
 
   let lastKey = ''

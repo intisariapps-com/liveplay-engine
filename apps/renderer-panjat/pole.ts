@@ -2,7 +2,7 @@ import * as T from 'three'
 import {MAX_HEIGHT_M, PRIZES_17AN} from '../../games/panjat-pinang/physics.ts'
 import {createSpring} from './spring.ts'
 
-/** Membangun 5 properti 3D ikonik 17-an untuk Roda Hadiah Puncak (Fase D · v1.1.0). */
+/** Membangun 5 properti 3D ikonik 17-an untuk Roda Hadiah Puncak (selaras PRIZES_17AN). */
 function buildIconicPrize(idx: number): {mesh: T.Group; fanBlades?: T.Group} {
   const g = new T.Group()
   if (idx === 0) {
@@ -57,14 +57,27 @@ function buildIconicPrize(idx: number): {mesh: T.Group; fanBlades?: T.Group} {
     return {mesh: g}
   }
   if (idx === 3) {
-    // 4. Kado Sultan Pita Emas
-    const box = new T.Mesh(new T.BoxGeometry(0.48, 0.44, 0.42), new T.MeshLambertMaterial({color: 0xdc2626}))
-    const ribMat = new T.MeshBasicMaterial({color: 0xfacc15})
-    const r1 = new T.Mesh(new T.BoxGeometry(0.50, 0.46, 0.10), ribMat)
-    const r2 = new T.Mesh(new T.BoxGeometry(0.10, 0.46, 0.44), ribMat)
-    const bow = new T.Mesh(new T.TorusGeometry(0.12, 0.04, 6, 12), ribMat)
-    bow.position.y = 0.28
-    g.add(box, r1, r2, bow)
+    // 4. Panci Emas 17-an (selaras prize_pot di physics.ts: badan panci emas + tutup + kenop + 2 kuping)
+    const potGold = new T.MeshStandardMaterial({
+      color: 0xfacc15,
+      roughness: 0.25,
+      metalness: 0.55,
+      emissive: 0x713f12,
+      emissiveIntensity: 0.22
+    })
+    const handleMat = new T.MeshLambertMaterial({color: 0x991b1b})
+    const body = new T.Mesh(new T.CylinderGeometry(0.26, 0.23, 0.30, 14), potGold)
+    body.position.y = -0.04
+    const lid = new T.Mesh(new T.SphereGeometry(0.265, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.42), potGold)
+    lid.position.y = 0.10
+    const knob = new T.Mesh(new T.SphereGeometry(0.06, 8, 6), handleMat)
+    knob.position.y = 0.24
+    const earGeo = new T.TorusGeometry(0.085, 0.025, 6, 10)
+    const earL = new T.Mesh(earGeo, handleMat)
+    earL.position.set(-0.27, 0.02, 0)
+    const earR = new T.Mesh(earGeo, handleMat)
+    earR.position.set(0.27, 0.02, 0)
+    g.add(body, lid, knob, earL, earR)
     return {mesh: g}
   }
   // 5. Piala Emas 17-an Raksasa (cawan + 2 gagang + alas kayu)
@@ -83,7 +96,7 @@ function buildIconicPrize(idx: number): {mesh: T.Group; fanBlades?: T.Group} {
 }
 
 /**
- * Tiang Pinang 15m + Cincin 3/6/9/12m + Roda 5 Hadiah 17-an Ikonik Berayun Pendulum (Fase D · v1.1.0).
+ * Tiang Pinang 15m + Ruas Batang + Tetesan Oli Dinamis + Cincin 3/6/9/12m + Roda 5 Hadiah 17-an.
  */
 export function createPinangPole(scene: T.Scene) {
   const group = new T.Group()
@@ -98,6 +111,17 @@ export function createPinangPole(scene: T.Scene) {
   poleMesh.position.y = MAX_HEIGHT_M / 2
   group.add(poleMesh)
 
+  // Ruas batang pinang halus agar permukaan tiang tidak terlihat polos datar
+  const nodeRingMat = new T.MeshLambertMaterial({color: 0xb07d4f})
+  for (const h of [1.5, 4.5, 7.5, 10.5, 13.5]) {
+    const t = h / MAX_HEIGHT_M
+    const r = 0.34 - t * 0.1 + 0.008
+    const nodeRing = new T.Mesh(new T.TorusGeometry(r, 0.016, 6, 16), nodeRingMat)
+    nodeRing.rotation.x = Math.PI / 2
+    nodeRing.position.y = h
+    group.add(nodeRing)
+  }
+
   const oilMat = new T.MeshStandardMaterial({
     color: 0x3f2305,
     roughness: 0.08,
@@ -108,6 +132,17 @@ export function createPinangPole(scene: T.Scene) {
   const oilSheen = new T.Mesh(new T.CylinderGeometry(0.255, 0.355, MAX_HEIGHT_M - 0.6, 16), oilMat)
   oilSheen.position.y = MAX_HEIGHT_M / 2
   group.add(oilSheen)
+
+  // 6 Tetesan oli animasi meluncur ke bawah saat kadar oli > 35%
+  const dripGeo = new T.SphereGeometry(0.055, 8, 6)
+  const dripMat = new T.MeshStandardMaterial({color: 0x451a03, roughness: 0.06, metalness: 0.5})
+  const oilDrips: {mesh: T.Mesh; angle: number; phase: number; speed: number}[] = Array.from({length: 6}, (_, i) => {
+    const m = new T.Mesh(dripGeo, dripMat)
+    m.scale.set(0.8, 1.85, 0.8)
+    m.visible = false
+    group.add(m)
+    return {mesh: m, angle: (i / 6) * Math.PI * 2 + 0.4, phase: i * 2.3, speed: 0.9 + (i % 3) * 0.35}
+  })
 
   const ringMat = new T.MeshBasicMaterial({color: 0xfacc15})
   for (const h of [3, 6, 9, 12]) {
@@ -174,9 +209,11 @@ export function createPinangPole(scene: T.Scene) {
   const tmpColor = new T.Color()
   const pendulumSpring = createSpring(0, 65, 4.5)
   let shakeAmp = 0
+  let currentOilFrac = 0
 
   function setOilLevel(oilLevel: number) {
     const frac = T.MathUtils.clamp(oilLevel / 100, 0, 1)
+    currentOilFrac = frac
     poleMat.roughness = T.MathUtils.lerp(0.85, 0.1, frac)
     poleMat.metalness = T.MathUtils.lerp(0.05, 0.35, frac)
     tmpColor.copy(baseColor).lerp(oilColor, frac * 0.65)
@@ -198,6 +235,18 @@ export function createPinangPole(scene: T.Scene) {
       shakeAmp = Math.max(0, shakeAmp - dt * 0.55)
     } else {
       group.rotation.z = 0
+    }
+
+    // Animasi tetesan oli meluncur turun saat tiang licin (>35%)
+    const showDrips = currentOilFrac > 0.35
+    const dripSpeedMult = 0.8 + currentOilFrac * 1.4
+    for (const d of oilDrips) {
+      d.mesh.visible = showDrips
+      if (!showDrips) continue
+      const y = MAX_HEIGHT_M - 0.8 - (((time * d.speed * dripSpeedMult) + d.phase) % (MAX_HEIGHT_M - 1.4))
+      const t = y / MAX_HEIGHT_M
+      const r = 0.34 - t * 0.1 + 0.03
+      d.mesh.position.set(Math.cos(d.angle) * r, y, Math.sin(d.angle) * r)
     }
 
     const swing = pendulumSpring.step(dt)

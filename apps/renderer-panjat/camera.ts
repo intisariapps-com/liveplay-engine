@@ -48,10 +48,12 @@ export function createPanjatCameraRig(camera: T.PerspectiveCamera) {
     let targetFov = PANJAT_CAM_FOV
 
     if (runState === 'WIN_SUMMIT') {
-      const a = clock * 0.85 * scale
-      targetPos.set(Math.sin(a) * 14.5, 16.0, Math.cos(a) * 14.5)
-      targetLook.set(0, 14.4, 0)
-      targetFov = PANJAT_CAM_FOV - 2 * scale
+      // Hero front-arc (-35°..+35°) & framing lebih tinggi agar pemanjat + piala + nameplate @username
+      // tampil utuh di jendela tengah (bebas dari banner JUARA PUNCAK! di atas & CTA di bawah)
+      const a = Math.sin(clock * 0.72 * scale) * 0.62
+      targetPos.set(Math.sin(a) * 19.0, 18.2, Math.cos(a) * 19.0)
+      targetLook.set(0, 16.9, 0)
+      targetFov = PANJAT_CAM_FOV
     } else if (runState === 'FAIL_SPLASH') {
       targetPos.set(Math.sin(clock * 1.4) * 1.6, 4.0, 15.8)
       targetLook.set(0, 1.2, 0.6)

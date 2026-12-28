@@ -279,7 +279,7 @@ export function createNameplateSprite(scene: T.Scene) {
   const mat = new T.SpriteMaterial({transparent: true, depthTest: false})
   const sprite = new T.Sprite(mat)
   sprite.name = 'panjat-nameplate'
-  sprite.scale.set(3.4, 0.82, 1)
+  sprite.scale.set(3.2, 0.78, 1)
   sprite.visible = false
   scene.add(sprite)
 
@@ -341,9 +341,9 @@ export function createNameplateSprite(scene: T.Scene) {
     drawOne(canvasB, texB, clean, vip, true)
   }
 
-  function step(time: number, climberPos: T.Vector3) {
+  function step(time: number, climberPos: T.Vector3, extraYOffset = 0) {
     if (!sprite.visible) return
-    sprite.position.set(climberPos.x, climberPos.y + 2.2, climberPos.z + 0.15)
+    sprite.position.set(climberPos.x, climberPos.y + 2.25 + extraYOffset, climberPos.z + 0.15)
     const desired = Math.floor(time / 0.28) % 2 === 1 ? texB : texA
     if (desired && mat.map !== desired) {
       mat.map = desired

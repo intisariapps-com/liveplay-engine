@@ -8,11 +8,12 @@ export type ClimberExpression = 'normal' | 'excited' | 'panic' | 'dizzy' | 'happ
 export type ClimberComedyTint = 'none' | 'spicy' | 'frozen' | 'zapped'
 
 /**
- * Karakter Pemanjat Chibi Gemoy 3D Prosedural (Fase A · v1.1.0):
+ * Karakter Pemanjat Chibi Gemoy 3D Prosedural:
  * - Proporsi chibi imut (kepala besar, tubuh bulat, sepatu mungil, 2 pita ikat kepala berkibar)
  * - 5 ekspresi wajah kartun prosedural (normal+kedip, excited, panic O_O + keringat, dizzy X_X, happy ^_^)
- * - Volume-preserving Squash & Stretch + Hooke Spring Bounce saat loncat, nyebur BYUR!, & victory wiggle
- * - Posisi peluk 3/4 menghadap kamera agar ekspresi wajah selalu terlihat jelas di layar 9:16!
+ * - Volume-preserving Squash & Stretch + Hooke Spring Bounce + Blob Shadow dinamis
+ * - Jarak peluk 3/4 dinamis mengikuti tirus tiang (0.34m -> 0.24m), jatuh gravitasi kuadratik sinkron BYUR!,
+ *   dan HANDOVER lari tepi kolam + lompat parabola mulus ke tiang.
  */
 export function createClimberActor(scene: T.Scene) {
   const root = new T.Group()
@@ -76,7 +77,6 @@ export function createClimberActor(scene: T.Scene) {
   faceGroup.name = 'chibi-face'
   faceGroup.position.set(0, -0.02, 0.37)
 
-  // Mata normal / excited / panic (bulat besar + kilau putih)
   const eyesNormal = new T.Group()
   const makeEye = (x: number) => {
     const g = new T.Group()
@@ -92,7 +92,6 @@ export function createClimberActor(scene: T.Scene) {
   const eyeR = makeEye(0.15)
   eyesNormal.add(eyeL, eyeR)
 
-  // Mata Bahagia (^_^)
   const eyesHappy = new T.Group()
   const arcGeo = new T.TorusGeometry(0.065, 0.018, 6, 12, Math.PI)
   const happyL = new T.Mesh(arcGeo, eyeMat)
@@ -102,7 +101,6 @@ export function createClimberActor(scene: T.Scene) {
   eyesHappy.add(happyL, happyR)
   eyesHappy.visible = false
 
-  // Mata Pusing (X_X)
   const eyesDizzy = new T.Group()
   const barGeo = new T.BoxGeometry(0.13, 0.024, 0.02)
   for (const ex of [-0.15, 0.15]) {
@@ -116,7 +114,6 @@ export function createClimberActor(scene: T.Scene) {
   }
   eyesDizzy.visible = false
 
-  // Pipi merona pink (Blush)
   const blushGeo = new T.SphereGeometry(0.062, 8, 6)
   const blushL = new T.Mesh(blushGeo, blushMat)
   blushL.scale.set(1.25, 0.68, 0.35)
@@ -124,7 +121,6 @@ export function createClimberActor(scene: T.Scene) {
   const blushR = blushL.clone()
   blushR.position.x = 0.24
 
-  // Mulut ekspresif (Senyum / Panik O / Pusing)
   const mouthSmile = new T.Mesh(new T.TorusGeometry(0.065, 0.018, 6, 12, Math.PI), mouthMat)
   mouthSmile.rotation.z = Math.PI
   mouthSmile.position.set(0, -0.06, 0.02)
@@ -134,7 +130,6 @@ export function createClimberActor(scene: T.Scene) {
   mouthPanic.position.set(0, -0.10, 0.02)
   mouthPanic.visible = false
 
-  // Tetes keringat panik (saat cliffhanger / oli licin)
   const sweatDrop = new T.Mesh(new T.ConeGeometry(0.045, 0.12, 6), sweatMat)
   sweatDrop.position.set(0.36, 0.18, -0.05)
   sweatDrop.visible = false
@@ -142,7 +137,6 @@ export function createClimberActor(scene: T.Scene) {
   faceGroup.add(eyesNormal, eyesHappy, eyesDizzy, blushL, blushR, mouthSmile, mouthPanic, sweatDrop)
   headGroup.add(faceGroup)
 
-  // Lengan Chibi dengan sarung/telapak bulat
   const makeLimb = (mat: T.Material, len: number, r: number, tipMat: T.Material) => {
     const g = new T.Group()
     const shaft = new T.Mesh(new T.CylinderGeometry(r, r * 0.9, len, 8), mat)
@@ -236,7 +230,15 @@ export function createClimberActor(scene: T.Scene) {
   parachute.visible = false
   body.add(parachute)
 
-  root.position.set(0.26, 1.5, 0.44)
+  // Blob Shadow dinamis di permukaan kolam/rumput untuk depth perception 3D
+  const shadowMat = new T.MeshBasicMaterial({color: 0x0f172a, transparent: true, opacity: 0.28, depthWrite: false})
+  const blobShadow = new T.Mesh(new T.CircleGeometry(0.55, 16), shadowMat)
+  blobShadow.name = 'panjat-climber-shadow'
+  blobShadow.rotation.x = -Math.PI / 2
+  blobShadow.position.set(0.24, 0.09, 0.44)
+  scene.add(blobShadow)
+
+  root.position.set(0.24, 1.5, 0.44)
   scene.add(root)
 
   const normalSkin = new T.Color(0xffd2a6)
@@ -247,6 +249,7 @@ export function createClimberActor(scene: T.Scene) {
 
   let baseShirtHex = SHIRT_COLORS[0]
   let visualY = 1.5
+  let fallStartY = 1.5
   let prevTargetY = 1.5
   let prevState: PanjatRunState = 'CLIMBING'
   let splatFired = false
@@ -325,7 +328,8 @@ export function createClimberActor(scene: T.Scene) {
     stateRemainingSec: number,
     cliffhanger: boolean,
     profile: PanjatClimber | null,
-    crowdEmote: 'dance' | 'jump' | 'cheer' | 'laugh' | null = null
+    crowdEmote: 'dance' | 'jump' | 'cheer' | 'laugh' | null = null,
+    onSplashImpact?: () => void
   ) {
     applyProfile(profile)
     const alpha = Math.min(1, Math.max(0.1, dt * 8))
@@ -337,7 +341,10 @@ export function createClimberActor(scene: T.Scene) {
     headGroup.rotation.set(0, 0, 0)
 
     if (runState !== prevState) {
-      if (runState === 'FAIL_SPLASH') splatFired = false
+      if (runState === 'FAIL_SPLASH') {
+        splatFired = false
+        fallStartY = Math.max(1.2, visualY)
+      }
       if (runState === 'WIN_SUMMIT') squashSpring.impulse(3.2)
       prevState = runState
     }
@@ -357,8 +364,11 @@ export function createClimberActor(scene: T.Scene) {
       prevTargetY = heightM
 
       visualY = T.MathUtils.lerp(visualY, heightM, alpha)
-      // Posisi peluk 3/4 menghadap kamera (+Z) sehingga wajah Chibi selalu terlihat gemas!
-      root.position.set(0.24, visualY, 0.44)
+      // Jarak peluk dinamis mengikuti tiang tirus (0.34m pangkal -> 0.24m puncak)
+      const tPole = T.MathUtils.clamp(visualY / 15, 0, 1)
+      const poleR = T.MathUtils.lerp(0.34, 0.24, tPole)
+      const hugDist = poleR + 0.16
+      root.position.set(hugDist * 0.48, visualY, hugDist * 0.88)
       body.rotation.y = -0.38
       headGroup.rotation.y = 0.42 + Math.sin(time * 2.6) * 0.14
 
@@ -375,7 +385,6 @@ export function createClimberActor(scene: T.Scene) {
         applyExpression(crowdEmote ? 'happy' : (dy > 0.2 || comedyTint === 'spicy' ? 'excited' : 'normal'), time)
         const climbFreq = comedyTint === 'spicy' ? 16 : comedyTint === 'frozen' ? 2.5 : 7.5
         const climbPhase = time * climbFreq
-        // Goyangan badan gemoy naik tiang + anticipation ringan
         body.rotation.z = Math.sin(climbPhase) * (crowdEmote === 'dance' ? 0.28 : 0.11)
         headGroup.rotation.z = Math.cos(climbPhase) * (crowdEmote === 'dance' ? 0.22 : 0.08)
         if (crowdEmote === 'jump') root.position.y += Math.abs(Math.sin(time * 12)) * 0.22
@@ -391,18 +400,21 @@ export function createClimberActor(scene: T.Scene) {
       }
     } else if (runState === 'FAIL_SPLASH') {
       const elapsed = Math.max(0, 4.0 - stateRemainingSec)
-      if (elapsed < 0.9) {
+      const fallDur = 0.65
+      if (elapsed < fallDur) {
+        // Jatuh gravitasi kuadratik (f^2) -> mulus dan tepat menyentuh kolam di t = 0.65s!
         applySurfaceTint(false, time)
         applyExpression('panic', time)
-        const f = elapsed / 0.9
-        visualY = Math.max(0.1, visualY * (1 - f * 0.35))
-        root.position.set(0.24 * (1 - f), visualY, 0.75 + f * 0.65)
-        body.rotation.x = elapsed * 8.8
-        body.rotation.z = elapsed * 5.6
+        const f = elapsed / fallDur
+        visualY = T.MathUtils.lerp(fallStartY, 0.08, f * f)
+        root.position.set(0.24 * (1 - f), visualY, 0.44 + f * 0.96)
+        body.rotation.x = elapsed * 10.2
+        body.rotation.z = elapsed * 6.4
       } else if (elapsed < 3.2) {
         if (!splatFired) {
           splatFired = true
-          squashSpring.impulse(-4.5) // Gepeng kenyal BYUR! lalu memantul
+          squashSpring.impulse(-4.8) // Gepeng kenyal BYUR! tepat saat menyentuh lumpur
+          onSplashImpact?.()
         }
         applySurfaceTint(true, time)
         applyExpression('dizzy', time)
@@ -429,10 +441,9 @@ export function createClimberActor(scene: T.Scene) {
       applyExpression('happy', time)
       const elapsed = Math.max(0, 5.0 - stateRemainingSec)
       if (elapsed < 3.8) {
-        visualY = T.MathUtils.lerp(visualY, 14.25, alpha)
-        // Victory bounce + booty wiggle menghadap penuh ke kamera!
+        visualY = T.MathUtils.lerp(visualY, 15.32, alpha)
         const bounce = Math.abs(Math.sin(time * 8.5)) * 0.24
-        root.position.set(0, visualY + bounce, 0.62)
+        root.position.set(0, visualY + bounce, 0.42)
         body.rotation.y = Math.sin(time * 6) * 0.35
         body.rotation.z = Math.sin(time * 11) * 0.14
         headGroup.rotation.z = -body.rotation.z * 0.6
@@ -446,26 +457,46 @@ export function createClimberActor(scene: T.Scene) {
         const glideF = (elapsed - 3.8) / 1.2
         parachute.visible = true
         trophyHold.visible = true
-        root.position.set(glideF * 3.2, 14.25 - glideF * 8.5, 0.9 + glideF * 1.4)
+        root.position.set(glideF * 3.2, 15.32 - glideF * 8.5, 0.9 + glideF * 1.4)
         body.rotation.z = Math.sin(time * 5.5) * 0.22
         leftLeg.rotation.x = Math.sin(time * 10) * 0.45
         rightLeg.rotation.x = -Math.sin(time * 10) * 0.45
       }
     } else {
-      // HANDOVER (2.0 dtk): Chibi berlari kecil antusias masuk panggung!
+      // HANDOVER (2.0 dtk): Lari di tepi kolam (0..65%) lalu lompat parabola memeluk tiang (65..100%)!
       applySurfaceTint(false, time)
       applyExpression('excited', time)
       const inF = T.MathUtils.clamp((2.0 - stateRemainingSec) / 2.0, 0, 1)
-      visualY = 1.0
-      prevTargetY = 1.0
-      const hop = Math.abs(Math.sin(time * 14)) * 0.18
-      root.position.set(-3.6 * (1 - inF) + 0.24 * inF, 0.1 + inF * 1.4 + hop, 0.44)
-      body.rotation.y = (1 - inF) * (Math.PI / 2) - 0.38 * inF
-      leftArm.rotation.set(Math.sin(time * 14) * 0.65, 0, -0.2)
-      rightArm.rotation.set(-Math.sin(time * 14) * 0.65, 0, 0.2)
-      leftLeg.rotation.x = -Math.sin(time * 14) * 0.65
-      rightLeg.rotation.x = Math.sin(time * 14) * 0.65
+      if (inF < 0.65) {
+        const runF = inF / 0.65
+        const hop = Math.abs(Math.sin(time * 14)) * 0.16
+        visualY = 0.08 + hop
+        prevTargetY = 1.5
+        root.position.set(T.MathUtils.lerp(-3.6, -0.65, runF), visualY, 0.44)
+        body.rotation.y = Math.PI / 2
+        leftArm.rotation.set(Math.sin(time * 14) * 0.65, 0, -0.2)
+        rightArm.rotation.set(-Math.sin(time * 14) * 0.65, 0, 0.2)
+        leftLeg.rotation.x = -Math.sin(time * 14) * 0.65
+        rightLeg.rotation.x = Math.sin(time * 14) * 0.65
+      } else {
+        const jumpF = (inF - 0.65) / 0.35
+        const arc = Math.sin(jumpF * Math.PI) * 0.65
+        visualY = T.MathUtils.lerp(0.08, 1.5, jumpF) + arc
+        prevTargetY = 1.5
+        root.position.set(T.MathUtils.lerp(-0.65, 0.23, jumpF), visualY, 0.43)
+        body.rotation.y = T.MathUtils.lerp(Math.PI / 2, -0.38, jumpF)
+        leftArm.rotation.set(-1.8, 0, -0.25)
+        rightArm.rotation.set(-1.8, 0, 0.25)
+        leftLeg.rotation.x = 0.45
+        rightLeg.rotation.x = -0.35
+      }
     }
+
+    // Update Blob Shadow di bawah posisi X/Z pemanjat (mengecil & memudar saat makin tinggi)
+    const shScale = T.MathUtils.clamp(1.05 - root.position.y * 0.045, 0.35, 1.05)
+    blobShadow.position.set(root.position.x, 0.09, root.position.z)
+    blobShadow.scale.setScalar(shScale)
+    shadowMat.opacity = T.MathUtils.clamp(0.32 - root.position.y * 0.015, 0.08, 0.32)
 
     // Terapkan Volume-Preserving Squash & Stretch + pernapasan halus
     const breathing = Math.sin(time * 4.5) * 0.025
@@ -478,16 +509,19 @@ export function createClimberActor(scene: T.Scene) {
 
   function dispose() {
     scene.remove(root)
+    scene.remove(blobShadow)
     const geos = new Set<T.BufferGeometry>()
     const mats = new Set<T.Material>()
-    root.traverse(obj => {
-      const m = obj as T.Mesh
-      if (m.geometry) geos.add(m.geometry)
-      if (m.material) {
-        if (Array.isArray(m.material)) m.material.forEach(x => mats.add(x))
-        else mats.add(m.material)
-      }
-    })
+    for (const objRoot of [root, blobShadow]) {
+      objRoot.traverse(obj => {
+        const m = obj as T.Mesh
+        if (m.geometry) geos.add(m.geometry)
+        if (m.material) {
+          if (Array.isArray(m.material)) m.material.forEach(x => mats.add(x))
+          else mats.add(m.material)
+        }
+      })
+    }
     for (const g of geos) g.dispose()
     for (const m of mats) m.dispose()
   }

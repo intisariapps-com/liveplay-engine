@@ -23,17 +23,22 @@ const scene = new T.Scene()
 const view = new T.PerspectiveCamera(PANJAT_CAM_FOV, 9 / 16, 0.1, 120)
 const cameraRig = createPanjatCameraRig(view)
 const renderer = new T.WebGLRenderer({alpha: true, antialias: true})
+renderer.toneMapping = T.ACESFilmicToneMapping
+renderer.toneMappingExposure = 1.08
+renderer.outputColorSpace = T.SRGBColorSpace
 stage.prepend(renderer.domElement)
 
 const sun = new T.DirectionalLight(0xfff5e0, 1.9)
 sun.position.set(-7, 14, 6)
+const rimLight = new T.DirectionalLight(0xbae6fd, 0.72)
+rimLight.position.set(6, 10, -8)
 const hemi = new T.HemisphereLight(0xe0f2fe, 0x86efac, 1.65)
-scene.add(sun, hemi)
+scene.add(sun, rimLight, hemi)
 
 const arena = createPanjatArena(scene, stage, sun, hemi)
 const pole = createPinangPole(scene)
 const climber = createClimberActor(scene)
-const comedy = createPanjatComedyProps(scene, climber.root)
+const comedy = createPanjatComedyProps(scene, climber.root, climber.body, climber.headGroup)
 const pool = createParticlePool(scene)
 const corgi = createCorgiActor(scene)
 const nameplate = createNameplateSprite(scene)
@@ -108,7 +113,20 @@ let prevCoupEventId = ''
 let prevHeight = 1.5
 let lastHeartbeatAt = 0
 let reloadingGame = false
+let pendingSplashAudio = false
 const display = createDisplayReporter(isPreview, fetch, window.name)
+
+function handleSplashImpact() {
+  const running = pendingSplashAudio && latest?.status === 'running' && online
+  pendingSplashAudio = false
+  arena.triggerSplash()
+  comedy.triggerMudSplash()
+  cameraRig.triggerShake(0.65)
+  pool.spawnBurst(new T.Vector3(0, 0.3, 1.25), 32, 0x5c361c, 6.5, 11, 1.3, 0.16)
+  sfx.play('splash', running)
+  sfx.play('duck_squeak', running)
+  window.setTimeout(() => sfx.play('crowd_laugh', running), 350)
+}
 
 function onSnapshot(s: PanjatSnapshot) {
   if (s.gameId && s.gameId !== 'panjat-pinang') {
@@ -130,6 +148,7 @@ function onSnapshot(s: PanjatSnapshot) {
     prevChatCueId = ''
     prevCoupEventId = ''
     prevHeight = st?.heightM ?? 1.5
+    pendingSplashAudio = false
   }
   if (!st) return
   const nextScale = st.quality === 'low' ? 0.8 : st.quality === 'high' ? 2 : 1.5
@@ -155,18 +174,10 @@ function onSnapshot(s: PanjatSnapshot) {
     clientTts.syncBrowser(s, running)
   }
 
-  // Transisi state penutup sesi -> SFX berlapis (Jatuh+Byur+Bebek+Ketawa / Juara+Kembang Api+Sorak)!
+  // Transisi state penutup sesi -> Jatuh dulu (fall_whistle), BYUR! dipicu tepat saat menyentuh kolam di handleSplashImpact!
   if (st.runState === 'FAIL_SPLASH' && prevRunState !== 'FAIL_SPLASH') {
-    arena.triggerSplash()
-    comedy.triggerMudSplash()
-    cameraRig.triggerShake(0.65)
-    pool.spawnBurst(new T.Vector3(0, 0.3, 0.9), 30, 0x5c361c, 6.5, 11, 1.3, 0.16)
+    pendingSplashAudio = running
     sfx.play('fall_whistle', running)
-    window.setTimeout(() => {
-      sfx.play('splash', running)
-      sfx.play('duck_squeak', running)
-    }, 560)
-    window.setTimeout(() => sfx.play('crowd_laugh', running), 960)
   } else if (st.runState === 'WIN_SUMMIT' && prevRunState !== 'WIN_SUMMIT') {
     pool.spawnBurst(new T.Vector3(0, 15.2, 0), 34, 0xfacc15, 7.2, 6, 1.6, 0.15)
     pool.spawnBurst(new T.Vector3(0, 15.6, 0), 26, 0xef4444, 6.8, 6, 1.5, 0.14)
@@ -182,7 +193,7 @@ function onSnapshot(s: PanjatSnapshot) {
     sfx.play('crowd_cheer', running)
   }
 
-  // Trigger gift baru -> burst partikel pooled + Corgi 3D + SFX spesifik
+  // Trigger gift baru -> burst partikel pooled + properti komedi 3D + Corgi 3D + SFX spesifik
   if (st.activeGift && st.activeGift.eventId !== prevGiftEventId) {
     prevGiftEventId = st.activeGift.eventId
     const key = st.activeGift.key
@@ -213,6 +224,14 @@ function onSnapshot(s: PanjatSnapshot) {
       cameraRig.triggerShake(0.38)
       pool.spawnBurst(origin, 20, 0xfef08a, 6, 8, 0.9, 0.13)
       sfx.play('thunder', running)
+    } else if (key === 'parfum') {
+      pool.spawnBurst(origin, 22, 0xf472b6, 5.2, 4.5, 1.2, 0.13)
+      pool.spawnBurst(origin, 14, 0xfef08a, 4.4, 4, 1.1, 0.11)
+      sfx.play('chalk', running)
+      sfx.play('crowd_cheer', running)
+    } else if (key === 'kacamata') {
+      pool.spawnBurst(origin, 18, 0x38bdf8, 5.5, 4, 1.0, 0.12)
+      sfx.play('climb', running)
     } else if (key === 'jarihati' || key === 'rose' || key === 'coffee') {
       pool.spawnBurst(origin, 20, key === 'jarihati' ? 0xffffff : 0xfacc15, 4.5, 5, 1.0, 0.12)
       sfx.play('chalk', running)
@@ -295,10 +314,10 @@ function frame(now: number) {
   pole.step(time, adv, runState === 'WIN_SUMMIT' ? st?.lastOutcome?.prize : undefined)
   comedy.step(time, adv || 0.016)
   climber.setComedyTint(comedy.currentTint())
-  climber.step(time, adv || 0.016, heightM, runState, st?.stateRemainingSec ?? 0, Boolean(st?.cliffhanger.active), st?.climber ?? null, emoteKind)
+  climber.step(time, adv || 0.016, heightM, runState, st?.stateRemainingSec ?? 0, Boolean(st?.cliffhanger.active), st?.climber ?? null, emoteKind, handleSplashImpact)
   pool.step(adv)
   corgi.step(adv)
-  nameplate.step(time, climber.root.position)
+  nameplate.step(time, climber.root.position, runState === 'WIN_SUMMIT' ? 0.38 : 0)
 
   renderer.render(scene, view)
   if (!renderer.getContext().isContextLost()) display.rendered()
