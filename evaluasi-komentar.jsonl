@@ -1,0 +1,347 @@
+﻿{"source":"tikfinity","viewer_ref":"p001","ts":"2026-12-28T08:27:10.559Z","event":"JOIN","outcome":"accepted","text":null,"cook_speech":{"category":"JOIN","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p001","ts":"2026-12-28T08:27:21.495Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p002","ts":"2026-12-28T08:27:45.429Z","event":"JOIN","outcome":"accepted","text":null,"cook_speech":{"category":"JOIN","stage":"selected"}}
+{"source":"tikfinity","ts":"2026-12-28T08:27:53.242Z","event":"speech","utterance_id":"1328e3f0-9cc3-45a8-a7da-1e3796e4969e-9","category":"SOFT_CTA","intent":"follow","context":"periodic","stage":"selected","text":"Suka suasananya? ikuti warung ya!"}
+{"source":"tikfinity","viewer_ref":"p002","ts":"2026-12-28T08:27:57.172Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p002","ts":"2026-12-28T08:27:58.817Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p002","ts":"2026-12-28T08:28:01.230Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p002","ts":"2026-12-28T08:28:04.487Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p003","ts":"2026-12-28T08:28:21.098Z","event":"JOIN","outcome":"accepted","text":null,"cook_speech":{"category":"JOIN","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p002","ts":"2026-12-28T08:28:31.992Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:28:49.261Z","event":"JOIN","outcome":"accepted","text":null,"cook_speech":{"category":"JOIN","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:29:01.810Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p002","ts":"2026-12-28T08:29:01.963Z","event":"COMMENT","outcome":"accepted","text":"bakso","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:29:04.150Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:29:06.941Z","event":"COMMENT","outcome":"other","text":"beli pak","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p002","ts":"2026-12-28T08:29:10.727Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p005","ts":"2026-12-28T08:29:12.350Z","event":"COMMENT","outcome":"accepted","text":"bang beli bakso urat pakai cabe rawit","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p003","ts":"2026-12-28T08:29:13.707Z","event":"COMMENT","outcome":"accepted","text":"bakso","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:29:14.845Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p006","ts":"2026-12-28T08:29:15.610Z","event":"COMMENT","outcome":"accepted","text":"beli bakso","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:29:18.141Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:29:21.412Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:29:23.744Z","event":"COMMENT","outcome":"accepted","text":"beli bakso","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:29:27.990Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p003","ts":"2026-12-28T08:29:28.854Z","event":"FOLLOW","outcome":"accepted","text":null,"cook_speech":{"category":"FOLLOW","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p005","ts":"2026-12-28T08:29:31.049Z","event":"COMMENT","outcome":"active","text":"bang beli mie bakso pakai cabe rawit level 1.000.000","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:29:31.297Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:29:33.771Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:29:37.125Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:29:39.629Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:29:42.921Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p006","ts":"2026-12-28T08:29:43.776Z","event":"COMMENT","outcome":"active","text":"bakso mercon","cook_speech":{"category":"ORDER_ACTIVE","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:29:45.346Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:29:49.342Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p005","ts":"2026-12-28T08:29:49.701Z","event":"COMMENT","outcome":"other","text":"bang sambal satu juta cabe","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:29:51.879Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p007","ts":"2026-12-28T08:29:52.731Z","event":"COMMENT","outcome":"other","text":"mai teh anget","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:29:55.232Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:29:57.699Z","event":"FOLLOW","outcome":"accepted","text":null,"cook_speech":{"category":"FOLLOW","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:29:58.567Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:30:01.820Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:30:05.164Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:30:08.409Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:30:10.935Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:30:14.306Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p007","ts":"2026-12-28T08:30:15.363Z","event":"COMMENT","outcome":"accepted","text":"lompat","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:30:16.639Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:30:16.929Z","event":"COMMENT","outcome":"accepted","text":"bakso level 4 kang","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:30:18.215Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p006","ts":"2026-12-28T08:30:19.198Z","event":"COMMENT","outcome":"other","text":"teh hangat ada","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p002","ts":"2026-12-28T08:30:22.347Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p007","ts":"2026-12-28T08:30:23.203Z","event":"COMMENT","outcome":"accepted","text":"jumbo","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:30:25.611Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:30:28.136Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:30:30.538Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:30:32.941Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:30:36.262Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:30:39.590Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:30:42.090Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:30:45.481Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:30:48.791Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:30:50.480Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:30:51.328Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p010","ts":"2026-12-28T08:30:53.039Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:30:54.694Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p010","ts":"2026-12-28T08:30:55.541Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:30:57.208Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:30:57.408Z","event":"COMMENT","outcome":"other","text":"seblak level 3ada sama esteh kalo bisaa","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p010","ts":"2026-12-28T08:30:58.909Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p010","ts":"2026-12-28T08:30:59.254Z","event":"COMMENT","outcome":"other","text":"mau","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:31:00.487Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:31:03.735Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:31:06.246Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","ts":"2026-12-28T08:31:07.785Z","event":"speech","utterance_id":"1328e3f0-9cc3-45a8-a7da-1e3796e4969e-41","category":"SOFT_CTA","intent":"follow","context":"periodic","stage":"selected","text":"Koki senang sekali, ikuti warung ya!"}
+{"source":"tikfinity","viewer_ref":"p010","ts":"2026-12-28T08:31:07.950Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:31:09.628Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:31:11.279Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p010","ts":"2026-12-28T08:31:11.342Z","event":"COMMENT","outcome":"accepted","text":"bakso kerikil","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:31:12.925Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:31:13.694Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:31:14.498Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:31:15.294Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p011","ts":"2026-12-28T08:31:16.023Z","event":"COMMENT","outcome":"accepted","text":"Bakso Pedas Jumbo","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:31:17.020Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:31:17.025Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:31:18.660Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:31:20.316Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:31:21.910Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:31:22.783Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:31:24.374Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:31:26.016Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p010","ts":"2026-12-28T08:31:27.605Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:31:29.301Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:31:31.000Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:31:31.862Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:31:32.679Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:31:33.515Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p010","ts":"2026-12-28T08:31:34.366Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:31:35.213Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:31:36.878Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:31:38.525Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:31:40.143Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p012","ts":"2026-12-28T08:31:41.509Z","event":"COMMENT","outcome":"accepted","text":"bg beli bakso mercon 1000","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:31:41.791Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:31:43.447Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p013","ts":"2026-12-28T08:31:44.308Z","event":"FOLLOW","outcome":"accepted","text":null,"cook_speech":{"category":"FOLLOW","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:31:44.318Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:31:45.968Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p013","ts":"2026-12-28T08:31:47.401Z","event":"COMMENT","outcome":"other","text":"mau","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p010","ts":"2026-12-28T08:31:47.573Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p003","ts":"2026-12-28T08:31:48.088Z","event":"COMMENT","outcome":"accepted","text":"bakso saos nya dikasih banyak","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:31:49.243Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p010","ts":"2026-12-28T08:31:50.895Z","event":"COMMENT","outcome":"accepted","text":"bakso kerikil","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:31:50.928Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:31:52.589Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p014","ts":"2026-12-28T08:31:53.959Z","event":"SHARE","outcome":"accepted","text":null,"cook_speech":{"category":"SHARE","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:31:54.196Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p010","ts":"2026-12-28T08:31:55.057Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:31:57.593Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p010","ts":"2026-12-28T08:31:58.457Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p010","ts":"2026-12-28T08:32:01.654Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:32:04.185Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:32:07.485Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:32:08.332Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p004","ts":"2026-12-28T08:32:10.032Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:32:11.744Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:32:14.245Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:32:15.109Z","event":"COMMENT","outcome":"accepted","text":"bakso mercon sambal nya yang pedes sama es teh","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:32:17.608Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p015","ts":"2026-12-28T08:32:18.456Z","event":"FOLLOW","outcome":"accepted","text":null,"cook_speech":{"category":"FOLLOW","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p016","ts":"2026-12-28T08:32:18.885Z","event":"COMMENT","outcome":"other","text":"beli","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:32:20.977Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p015","ts":"2026-12-28T08:32:23.403Z","event":"COMMENT","outcome":"accepted","text":"bakso","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:32:24.223Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:32:26.780Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:32:30.110Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p016","ts":"2026-12-28T08:32:30.693Z","event":"COMMENT","outcome":"accepted","text":"bakso","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:32:33.411Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:32:35.879Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p017","ts":"2026-12-28T08:32:38.422Z","event":"COMMENT","outcome":"accepted","text":"bakso","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:32:39.992Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:32:43.206Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:32:47.374Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:32:48.124Z","event":"COMMENT","outcome":"accepted","text":"bakso nya mantep pak enak bgt","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p013","ts":"2026-12-28T08:32:49.118Z","event":"COMMENT","outcome":"other","text":"mau","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:32:50.514Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p003","ts":"2026-12-28T08:32:52.797Z","event":"COMMENT","outcome":"accepted","text":"bakso sama teh kalau ada","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:32:53.933Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p013","ts":"2026-12-28T08:32:54.508Z","event":"COMMENT","outcome":"other","text":"mau bang","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:32:57.292Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:32:59.793Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:33:01.501Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p018","ts":"2026-12-28T08:33:01.692Z","event":"COMMENT","outcome":"accepted","text":"bakso","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:33:03.149Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p017","ts":"2026-12-28T08:33:03.377Z","event":"COMMENT","outcome":"active","text":"bakso","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:33:04.878Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:33:06.514Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p017","ts":"2026-12-28T08:33:06.729Z","event":"COMMENT","outcome":"accepted","text":"bakso","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:33:08.170Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:33:09.014Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p016","ts":"2026-12-28T08:33:09.772Z","event":"COMMENT","outcome":"accepted","text":"enak baksonyaa","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p017","ts":"2026-12-28T08:33:10.219Z","event":"COMMENT","outcome":"active","text":"bakso","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:33:11.495Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:33:12.346Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p019","ts":"2026-12-28T08:33:13.278Z","event":"COMMENT","outcome":"accepted","text":"ibu bakso hangat","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:33:14.848Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:33:19.011Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:33:22.334Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:33:24.743Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p018","ts":"2026-12-28T08:33:26.794Z","event":"COMMENT","outcome":"active","text":"bAkso 26","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:33:28.096Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:33:31.411Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:33:31.491Z","event":"COMMENT","outcome":"accepted","text":"pak nambah 2bakso mercon","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:33:32.263Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:33:35.565Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:33:37.172Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:33:37.977Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:33:40.436Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p021","ts":"2026-12-28T08:33:41.659Z","event":"COMMENT","outcome":"accepted","text":"10 bakso mercon","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:33:42.038Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:33:45.309Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:33:45.317Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:33:47.817Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:33:49.521Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:33:51.159Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:33:51.963Z","event":"FOLLOW","outcome":"accepted","text":null,"cook_speech":{"category":"FOLLOW","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:33:52.843Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:33:54.475Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:33:56.174Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:33:57.737Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:33:59.443Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:34:00.293Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p021","ts":"2026-12-28T08:34:00.379Z","event":"COMMENT","outcome":"active","text":"bakso mercon 5","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:34:02.746Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:34:03.547Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p018","ts":"2026-12-28T08:34:04.427Z","event":"COMMENT","outcome":"accepted","text":"bakso level 9","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:34:06.099Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:34:08.625Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:34:10.276Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:34:11.850Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:34:13.488Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:34:14.340Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:34:15.189Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:34:16.843Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p021","ts":"2026-12-28T08:34:17.363Z","event":"COMMENT","outcome":"accepted","text":"bakso ori 5","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:34:17.694Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:34:19.344Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p022","ts":"2026-12-28T08:34:20.196Z","event":"COMMENT","outcome":"accepted","text":"bakso","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:34:21.014Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","ts":"2026-12-28T08:34:22.198Z","event":"speech","utterance_id":"1328e3f0-9cc3-45a8-a7da-1e3796e4969e-91","category":"SOFT_CTA","intent":"follow","context":"periodic","stage":"selected","text":"Suka suasananya? ikuti warung ya!"}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:34:22.661Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:34:23.508Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:34:26.026Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:34:26.878Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:34:29.227Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p018","ts":"2026-12-28T08:34:29.579Z","event":"COMMENT","outcome":"other","text":"tambah 14","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p021","ts":"2026-12-28T08:34:29.720Z","event":"COMMENT","outcome":"active","text":"bakso 5","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:34:31.663Z","event":"COMMENT","outcome":"accepted","text":"bakso tambah mie putih nya pakk","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:34:32.541Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p009","ts":"2026-12-28T08:34:33.341Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p021","ts":"2026-12-28T08:34:36.410Z","event":"COMMENT","outcome":"active","text":"bakso mercon 10","cook_speech":{"category":"ORDER_ACTIVE","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:34:37.511Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p019","ts":"2026-12-28T08:34:37.686Z","event":"COMMENT","outcome":"accepted","text":"bakso daging sapi hangat","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p024","ts":"2026-12-28T08:34:41.315Z","event":"COMMENT","outcome":"other","text":"halo","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:34:41.618Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:34:44.072Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p025","ts":"2026-12-28T08:34:45.662Z","event":"COMMENT","outcome":"accepted","text":"cookies dan bakso","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p021","ts":"2026-12-28T08:34:46.057Z","event":"COMMENT","outcome":"accepted","text":"bakso keju 90","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:34:47.426Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:34:50.742Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:34:53.960Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:34:58.072Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:35:00.527Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p026","ts":"2026-12-28T08:35:00.590Z","event":"COMMENT","outcome":"accepted","text":"bakso","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p021","ts":"2026-12-28T08:35:02.308Z","event":"COMMENT","outcome":"other","text":"mau es teh","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:35:02.981Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:35:05.458Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:35:06.059Z","event":"COMMENT","outcome":"accepted","text":"bakso nya mantep pak enak","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:35:08.794Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p024","ts":"2026-12-28T08:35:09.550Z","event":"COMMENT","outcome":"accepted","text":"beli bakso yang pedas","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p027","ts":"2026-12-28T08:35:11.447Z","event":"COMMENT","outcome":"accepted","text":"bakso 10","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p021","ts":"2026-12-28T08:35:11.844Z","event":"COMMENT","outcome":"other","text":"es teh 2","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:35:12.073Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p027","ts":"2026-12-28T08:35:13.741Z","event":"FOLLOW","outcome":"accepted","text":null,"cook_speech":{"category":"FOLLOW","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:35:15.329Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p024","ts":"2026-12-28T08:35:16.827Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p021","ts":"2026-12-28T08:35:17.318Z","event":"COMMENT","outcome":"accepted","text":"bakso mercon nya 5","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:35:18.485Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p026","ts":"2026-12-28T08:35:20.026Z","event":"COMMENT","outcome":"active","text":"bakso pedas","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p021","ts":"2026-12-28T08:35:21.461Z","event":"COMMENT","outcome":"active","text":"bakso ori 10","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:35:21.855Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p024","ts":"2026-12-28T08:35:23.548Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p024","ts":"2026-12-28T08:35:24.350Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:35:25.198Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p021","ts":"2026-12-28T08:35:26.918Z","event":"COMMENT","outcome":"active","text":"bakso spesial 1000","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:35:27.513Z","event":"COMMENT","outcome":"accepted","text":"bakso 80 pake mie pedes level 8","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:35:27.715Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:35:28.572Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:35:30.920Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:35:32.525Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p019","ts":"2026-12-28T08:35:33.009Z","event":"COMMENT","outcome":"accepted","text":"selamat pagi bu saya pesan bakso mercon","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:35:34.175Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:35:35.842Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:35:37.531Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p018","ts":"2026-12-28T08:35:38.107Z","event":"COMMENT","outcome":"accepted","text":"bakso","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:35:39.198Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:35:39.992Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:35:41.696Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:35:43.407Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p021","ts":"2026-12-28T08:35:44.434Z","event":"COMMENT","outcome":"ignored","text":"keluar","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:35:45.061Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:35:46.705Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:35:47.557Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:35:50.942Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:35:51.793Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:35:54.243Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p021","ts":"2026-12-28T08:35:54.390Z","event":"COMMENT","outcome":"accepted","text":"Bakso mercon 10000","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:35:55.097Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:35:57.544Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p020","ts":"2026-12-28T08:35:58.385Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p018","ts":"2026-12-28T08:35:59.267Z","event":"COMMENT","outcome":"active","text":"bakso oedas","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:36:00.087Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:36:04.276Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:36:04.848Z","event":"COMMENT","outcome":"other","text":"beh kenyang bgt aku keluar nya pak","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p021","ts":"2026-12-28T08:36:05.321Z","event":"COMMENT","outcome":"active","text":"bakso spesial","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:36:07.522Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p008","ts":"2026-12-28T08:36:10.020Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:36:10.025Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p021","ts":"2026-12-28T08:36:12.289Z","event":"COMMENT","outcome":"other","text":"es teh 5","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p028","ts":"2026-12-28T08:36:13.737Z","event":"COMMENT","outcome":"accepted","text":"bakso balado Γê₧","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:36:14.980Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:36:17.375Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:36:19.927Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:36:23.244Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:36:25.702Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p029","ts":"2026-12-28T08:36:26.142Z","event":"COMMENT","outcome":"other","text":"≡ƒî╝≡ƒî╝≡ƒî╝","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:36:28.963Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:36:32.231Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:36:35.581Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:36:38.850Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p028","ts":"2026-12-28T08:36:39.416Z","event":"COMMENT","outcome":"other","text":"mie ayam 20","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p019","ts":"2026-12-28T08:36:41.527Z","event":"COMMENT","outcome":"other","text":"Bu es teh satu","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:36:43.060Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p029","ts":"2026-12-28T08:36:44.890Z","event":"COMMENT","outcome":"accepted","text":"bakso hangat fong","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p030","ts":"2026-12-28T08:36:53.497Z","event":"COMMENT","outcome":"accepted","text":"bakso","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:36:55.347Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p029","ts":"2026-12-28T08:37:02.920Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:37:06.177Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:37:08.684Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p031","ts":"2026-12-28T08:37:10.307Z","event":"COMMENT","outcome":"accepted","text":"bakso 10 biji","cook_speech":{"category":"ORDER_ONE","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p030","ts":"2026-12-28T08:37:10.347Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:37:11.191Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p032","ts":"2026-12-28T08:37:11.963Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p028","ts":"2026-12-28T08:37:12.887Z","event":"COMMENT","outcome":"accepted","text":"bakso 300,000","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p032","ts":"2026-12-28T08:37:15.775Z","event":"COMMENT","outcome":"accepted","text":"bakso","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:37:16.861Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p033","ts":"2026-12-28T08:37:16.908Z","event":"COMMENT","outcome":"accepted","text":"bakso 2","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p030","ts":"2026-12-28T08:37:17.117Z","event":"COMMENT","outcome":"active","text":"bakso","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:37:19.420Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p019","ts":"2026-12-28T08:37:19.670Z","event":"COMMENT","outcome":"accepted","text":"Bu bakso hangat 1","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:37:22.740Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p032","ts":"2026-12-28T08:37:24.291Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:37:25.940Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p032","ts":"2026-12-28T08:37:26.789Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:37:28.454Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p032","ts":"2026-12-28T08:37:30.152Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:37:32.576Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:37:33.363Z","event":"COMMENT","outcome":"accepted","text":"bersih","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p032","ts":"2026-12-28T08:37:33.421Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","ts":"2026-12-28T08:37:36.641Z","event":"speech","utterance_id":"1328e3f0-9cc3-45a8-a7da-1e3796e4969e-141","category":"SOFT_CTA","intent":"follow","context":"periodic","stage":"selected","text":"Kalau berkenan, ikuti warung ya!"}
+{"source":"tikfinity","viewer_ref":"p032","ts":"2026-12-28T08:37:36.739Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p032","ts":"2026-12-28T08:37:38.384Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p034","ts":"2026-12-28T08:37:40.809Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p032","ts":"2026-12-28T08:37:41.025Z","event":"COMMENT","outcome":"accepted","text":"bersih","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p035","ts":"2026-12-28T08:37:41.559Z","event":"COMMENT","outcome":"accepted","text":"AKU BAKSO 2 , ADA ES TEH?","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:37:41.644Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:37:44.914Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p036","ts":"2026-12-28T08:37:45.567Z","event":"COMMENT","outcome":"other","text":"mau beli","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:37:47.481Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p037","ts":"2026-12-28T08:37:48.126Z","event":"COMMENT","outcome":"accepted","text":"bakso satu bang","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:37:49.982Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:37:51.676Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:37:54.190Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":{"category":"LIKE_STREAK","stage":"selected"}}
+{"source":"tikfinity","viewer_ref":"p033","ts":"2026-12-28T08:37:54.964Z","event":"COMMENT","outcome":"accepted","text":"bersih","cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:37:56.540Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p023","ts":"2026-12-28T08:37:58.950Z","event":"LIKE","outcome":"accepted","text":null,"cook_speech":null}
+{"source":"tikfinity","viewer_ref":"p033","ts":"2026-12-28T08:38:07.675Z","event":"COMMENT","outcome":"accepted","text":"bakso 1","cook_speech":{"category":"ORDER_ONE","stage":"selected"}}
