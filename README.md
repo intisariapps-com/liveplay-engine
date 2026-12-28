@@ -34,6 +34,8 @@ Untuk langsung menyalakan tunnel LIVE Studio, memulai sesi otomatis, membuka das
     npm run start:tunnel startGame open copy
     npm run start:live
 
+Untuk urutan lengkap menyiapkan Browser Source, memastikan status offline, menyalakan LIVE dari terminal tanpa menutup Studio, memverifikasi status live, serta mengakhiri LIVE dengan aman, lihat [Panduan TikTok LIVE Studio dari terminal](docs/LIVE_STUDIO_TERMINAL.md).
+
 Untuk merekam video `9:16` otomatis (`recordings/<gameId>/latest-eval.webm`) guna evaluasi visual AI:
 
     npm run record:eval warung-bakso
