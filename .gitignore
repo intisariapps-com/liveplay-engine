@@ -4,6 +4,6 @@ dist/
 releases/
 *.db
 recordings/
-logs/
+
 cache/
 settings.secrets.*
