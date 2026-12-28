@@ -5,11 +5,13 @@ import {
 } from './dialogue-seed.ts'
 
 const GAME_ID = 'warung-bakso'
-const allowedSlots = new Set(['name','gift','count','orders','menu','title','leader','rival','gap','energyLeft'])
+const allowedSlots = new Set(['name','gift','count','orders','menu','title','leader','rival','gap','energyLeft','freeSeats','dirtyBowls','servedTotal','nextMilestone','toMilestone','lastGuest','weatherNow','namesBatch'])
 const maxSlotValues: Record<string,string> = {
   name:'N'.repeat(14), gift:'G'.repeat(20), count:'9'.repeat(10), orders:'9'.repeat(10),
   menu:'M'.repeat(20), title:'T'.repeat(16), leader:'L'.repeat(14),
-  rival:'R'.repeat(14), gap:'9'.repeat(10), energyLeft:'9'.repeat(10)
+  rival:'R'.repeat(14), gap:'9'.repeat(10), energyLeft:'9'.repeat(10),
+  freeSeats:'4', dirtyBowls:'99', servedTotal:'9999', nextMilestone:'9999',
+  toMilestone:'999', lastGuest:'N'.repeat(14), weatherNow:'hujan', namesBatch:'N'.repeat(24)
 }
 const banned = /\b(?:pelit|wajib\s+(?:gift|sawer)|harus\s+(?:gift|sawer)|kalau\s+(?:tidak|nggak|ga)\s+gift|transfer\s+uang|follow\s*back|hadiah\s+(?:uang|fisik))\b/i
 
@@ -70,6 +72,10 @@ export function createDialogueStore(db: DatabaseSync) {
       : e.ctaIntent!
     repairIntent.run(inferred,GAME_ID,e.id)
   }
+  const disableFiller = db.prepare("UPDATE dialogue_entries SET enabled=0 WHERE game_id=? AND source='seed' AND id=? AND enabled=1")
+  const fillerRe = /yuk senyum dulu|temani kami lagi|panci menyapa|kalau berkenan|semoga harimu cerah/i
+  const seedRows = db.prepare("SELECT id, template FROM dialogue_entries WHERE game_id=? AND source='seed' AND category IN ('IDLE_FUN','SOFT_CTA')").all(GAME_ID) as {id:string;template:string}[]
+  for (const row of seedRows) if (fillerRe.test(row.template)) disableFiller.run(GAME_ID, row.id)
   for (const f of seedDialogueFragments) addFragment.run(GAME_ID,f.id,f.category,f.slot,f.text,f.compatTag,1)
 
   function list(category: DialogueCategory): DialogueEntry[] {

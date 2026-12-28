@@ -63,7 +63,7 @@ const specs: readonly Spec[] = [
     praise:['Untuk Kak {name},'],
     scene:['satu mangkuk dulu ya.']},
   {category:'ROUTINE_SUMMARY',tone:'warm',tag:'warm',
-    openings:['{count} like, {orders} sajian.'],closings:['Makasih semua!'],
+    openings:['Mantap! {orders} porsi siap,'],closings:['buat {namesBatch}!'],
     praise:['{count} like,'],scene:['{orders} sajian.']},
   {category:'LIKE',tone:'flattery',tag:'warm',
     openings:['Mantap Kak {name},','Wih {name},','Terima kasih {name},','Hebat {name},','Salut Kak {name},'],
@@ -118,25 +118,31 @@ const specs: readonly Spec[] = [
     closings:['siapa unggul nanti?','tetap sportif ya!','warung ikut heboh!'],praise:['dua jagoan hebat,','semua ikut semangat,','takhta makin seru,','persaingan sehat,','warung bergemuruh,'],scene:['koki ikut kagum.','meja jadi panggung.','semua bersorak.','lampu berkilau.','panci ikut goyang.']},
   {category:'RANDOM_EVENT',tone:'comedy',tag:'warm',openings:['Ada cerita baru,','Koki punya kabar,','Wih, warung ramai,','Tunggu sebentar,','Nah, lihat ini,'],
     closings:['panci ikut menari!','hari jadi ceria!','semua tersenyum!'],praise:['koki punya kejutan,','warung bikin senyum,','panci sedang heboh,','semua ikut penasaran,','meja terasa hidup,'],scene:['cerita baru mulai.','semua ikut senyum.','koki tertawa.','uap bergoyang.','warung makin hangat.']},
-  {category:'IDLE_FUN',tone:'comedy',tag:'warm',openings:['Saat sepi begini,','Koki sedang mikir,','Kuah berbisik,','Panci menyapa,','Warung lagi santai,'],
-    closings:['semoga harimu cerah!','yuk senyum dulu!','bakso tetap hangat!'],praise:['koki tetap ceria,','warung tetap hangat,','kuah masih harum,','panci masih riang,','meja siap menyapa,'],scene:['uap menari pelan.','semua tersenyum.','lampu hangat.','koki ikut santai.','suasana akrab.']},
-  {category:'SOFT_CTA',tone:'warm',tag:'warm',openings:['Kalau berkenan,','Bila suka warung,','Mampir lagi ya,','Suka suasananya?','Koki senang sekali,'],
-    closings:['ikuti warung ya!','temani kami lagi!','Mawar kecil pun disambut!'],praise:['teman boleh mampir,','kamu selalu diterima,','warung selalu terbuka,','senyummu berarti,','koki senang bertemu,'],scene:['suasana tetap santai.','bakso tetap hangat.','panci ikut senyum.','meja siap menyapa.','warung ceria.']},
+  {category:'IDLE_FUN',tone:'comedy',tag:'warm',
+    openings:['Ada {freeSeats} kursi kosong nih!','Cuaca lagi {weatherNow} nih!','Tersaji {servedTotal} mangkuk!'],
+    closings:['Siapa duluan? Ketik bakso!','Mau beda? Ketik hujan/malam!','Gas pesan, ketik bakso pedas!'],
+    praise:['warung masih seru,','kuah tetap panas,','meja siap dipakai,','kompor masih nyala,','aroma kuah sedap,'],
+    scene:['uap masih mengepul.','meja tunggu tamu.','koki siap meracik.','kuah siap dituang.','antrean dibuka.']},
+  {category:'SOFT_CTA',tone:'warm',tag:'warm',
+    openings:['Lagi seru nih,','Bantu ramaikan yuk,','Coba cek warung,','Tantangan mini,','Ikut ramaikan yuk,'],
+    closings:['Ikuti warung ya!','Ketik joget atau lompat!','Mawar kecil pun disambut!'],
+    praise:['kamu bikin seru,','warung makin hidup,','penonton paling asyik,','komentarmu ditunggu,','koki siap goyang,'],
+    scene:['panci makin semangat.','bakso siap diantar.','suasana makin panas.','meja siap meriah.','koki siap aksi.']},
   {category:'PANTUN',tone:'comedy',tag:'warm',openings:['Bakso hangat berkuah,','Jalan pagi bawa bunga,','Panci kecil mengepul,','Duduk santai di warung,','Sendok kecil berkilau,'],
     closings:['senyummu bikin cerah!','hari jadi riang!','koki ikut bahagia!'],praise:['{name} bawa senyum,','{name} teman hangat,','{name} bikin ceria,','{name} datang santai,','{name} tamu baik,'],scene:['uap ikut menari.','warung makin akrab.','koki tertawa.','kuah masih hangat.','semua tersenyum.']}
 ]
 
-/** Bank utama + ajakan perintah game yang diucapkan koki. */
+/** Bank utama + ajakan situasional/perintah game yang diucapkan koki. */
 const commandPromptEntries: readonly DialogueEntry[] = [
-  {id:'soft_cta_cmd_001',category:'SOFT_CTA',subIntent:'cmd_bakso',ctaIntent:'free',template:'Mau main gratis? Ketik bakso di komentar ya!',speaker:'chef',tone:'warm',roomBand:'any',weight:14,cooldownSec:150,enabled:true,source:'seed'},
-  {id:'soft_cta_cmd_002',category:'SOFT_CTA',subIntent:'cmd_pedas',ctaIntent:'free',template:'Suka pedas? Ketik bakso pedas biar koki buatkan!',speaker:'chef',tone:'hype',roomBand:'any',weight:12,cooldownSec:180,enabled:true,source:'seed'},
-  {id:'soft_cta_cmd_003',category:'SOFT_CTA',subIntent:'cmd_jumbo',ctaIntent:'free',template:'Mau porsi besar? Ketik bakso jumbo di chat!',speaker:'chef',tone:'warm',roomBand:'any',weight:12,cooldownSec:180,enabled:true,source:'seed'},
-  {id:'soft_cta_cmd_004',category:'SOFT_CTA',subIntent:'cmd_emote',ctaIntent:'free',template:'Biar warung makin ramai, ketik joget atau lompat!',speaker:'chef',tone:'comedy',roomBand:'any',weight:12,cooldownSec:180,enabled:true,source:'seed'},
-  {id:'idle_fun_cmd_001',category:'IDLE_FUN',subIntent:'cmd_bakso',template:'Ayo coba ketik bakso di chat, gratis buat semua!',speaker:'chef',tone:'warm',roomBand:'any',weight:14,cooldownSec:150,enabled:true,source:'seed'},
-  {id:'idle_fun_cmd_002',category:'IDLE_FUN',subIntent:'cmd_weather',template:'Pengen suasana beda? Ketik hujan atau malam!',speaker:'chef',tone:'comedy',roomBand:'any',weight:12,cooldownSec:180,enabled:true,source:'seed'},
-  {id:'idle_fun_cmd_003',category:'IDLE_FUN',subIntent:'cmd_mantap',template:'Kuahnya enak kan? Ketik mantap di komentar ya!',speaker:'chef',tone:'warm',roomBand:'any',weight:12,cooldownSec:180,enabled:true,source:'seed'},
-  {id:'idle_fun_cmd_004',category:'IDLE_FUN',subIntent:'cmd_clean',template:'Kalau meja penuh mangkuk kotor, ketik bersih ya!',speaker:'chef',tone:'warm',roomBand:'any',weight:10,cooldownSec:210,enabled:true,source:'seed'},
-  {id:'idle_fun_cmd_005',category:'IDLE_FUN',subIntent:'cmd_leave',template:'Sudah kenyang makan? Boleh ketik keluar ya!',speaker:'chef',tone:'warm',roomBand:'any',weight:10,cooldownSec:210,enabled:true,source:'seed'}
+  {id:'soft_cta_cmd_001',category:'SOFT_CTA',subIntent:'cmd_bakso',ctaIntent:'free',template:'Ada {freeSeats} kursi kosong! Ketik bakso sekarang!',speaker:'chef',tone:'warm',roomBand:'any',weight:16,cooldownSec:75,enabled:true,source:'seed'},
+  {id:'soft_cta_cmd_002',category:'SOFT_CTA',subIntent:'cmd_pedas',ctaIntent:'free',template:'Tantangan pedas! Siapa berani ketik bakso pedas?',speaker:'chef',tone:'hype',roomBand:'any',weight:14,cooldownSec:90,enabled:true,source:'seed'},
+  {id:'soft_cta_cmd_003',category:'SOFT_CTA',subIntent:'cmd_jumbo',ctaIntent:'free',template:'Kurang {toMilestone} porsi ke {nextMilestone}! Ketik jumbo!',speaker:'chef',tone:'warm',roomBand:'any',weight:14,cooldownSec:90,enabled:true,source:'seed'},
+  {id:'soft_cta_cmd_004',category:'SOFT_CTA',subIntent:'cmd_emote',ctaIntent:'free',template:'Bikin koki goyang! Ketik joget atau lompat di chat!',speaker:'chef',tone:'comedy',roomBand:'any',weight:14,cooldownSec:90,enabled:true,source:'seed'},
+  {id:'idle_fun_cmd_001',category:'IDLE_FUN',subIntent:'free_seats',template:'Ada {freeSeats} kursi kosong! Siapa mau pesan bakso?',speaker:'chef',tone:'warm',roomBand:'any',weight:16,cooldownSec:70,enabled:true,source:'seed'},
+  {id:'idle_fun_cmd_002',category:'IDLE_FUN',subIntent:'cmd_weather',template:'Lagi {weatherNow}! Mau ganti? Ketik hujan atau malam!',speaker:'chef',tone:'comedy',roomBand:'any',weight:14,cooldownSec:80,enabled:true,source:'seed'},
+  {id:'idle_fun_cmd_003',category:'IDLE_FUN',subIntent:'milestone_chase',template:'Tinggal {toMilestone} porsi tembus {nextMilestone}! Ketik bakso!',speaker:'chef',tone:'hype',roomBand:'any',weight:14,cooldownSec:80,enabled:true,source:'seed'},
+  {id:'idle_fun_cmd_004',category:'IDLE_FUN',subIntent:'dirty_bowls',template:'Ada {dirtyBowls} mangkuk kotor! Siapa cepat ketik bersih?',speaker:'chef',tone:'warm',roomBand:'any',weight:14,cooldownSec:75,enabled:true,source:'seed'},
+  {id:'idle_fun_cmd_005',category:'IDLE_FUN',subIntent:'last_guest',template:'Habis {lastGuest}, giliran siapa? Ketik bakso ya!',speaker:'chef',tone:'warm',roomBand:'any',weight:12,cooldownSec:90,enabled:true,source:'seed'}
 ]
 export const seedDialogueEntries: readonly DialogueEntry[] = [
   ...specs.flatMap(spec =>

@@ -73,7 +73,15 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const greetedViewers=new Set<string>()
   let dialogueNotice:Restaurant['dialogue']
   let dialogueSeq=0, dialogueMs=0
-  let lastDramaId=0,lastCtaAt=0,lastIdleDialogueAt=0,idleTurn=0
+  let lastDramaId=0,lastCtaAt=0,lastIdleDialogueAt=0,idleTurn=0,nextIdleDelayMs=16000,lastSpeechAt=-Infinity,lastServedName='teman-teman'
+  const recentServedNames: string[]=[]
+  const stateVars=()=>{
+    const dirtyBowls=tables.reduce((s,t)=>s+t.bowls,0)
+    const freeSeats=[0,1,2,3].filter(i=>!tables[i].spilled && !customers.some(p=>p.seat===i)).length
+    const nextMilestone=Math.max(10,(Math.floor(servedTotal/10)+1)*10)
+    const weatherNow=weatherOverride && mix.mode==='auto' ? weatherOverride.scene : sceneAt(clock,mix.mode)
+    return {freeSeats,dirtyBowls,servedTotal,nextMilestone,toMilestone:nextMilestone-servedTotal,lastGuest:lastServedName,weatherNow}
+  }
   function egoFor(id:string){
     let stats=ego.get(id)
     if(!stats){stats={likes:0,orders:0,coins:0,follow:false,tier:0};ego.set(id,stats)}
@@ -96,7 +104,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   let batchLikes=0,batchOrders=0
   let ctaExpires=0
   let nextNonGiftCta:'follow'|'free'='follow'
-  function say(category:DialogueCategory, vars:{name?:string;gift?:string;menu?:string;count?:number;orders?:number},eventId?:string, ctaIntent?:'gift'|'follow'|'free', ctaContext?:NonNullable<Restaurant['dialogue']>['ctaContext']){
+  function say(category:DialogueCategory, vars:Parameters<NonNullable<typeof dialogueEngine>['next']>[1],eventId?:string, ctaIntent?:'gift'|'follow'|'free', ctaContext?:NonNullable<Restaurant['dialogue']>['ctaContext']){
     if(!activePreset.v5Dialogue || !dialogueEngine) return false
     if(category!=='SOFT_CTA' && dialogueNotice?.category==='SOFT_CTA') return false
     const tone = activePreset.dialogueStyle==='tenang' ? 'warm'
@@ -109,6 +117,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       ...(selected.ctaIntent && ctaContext?{ctaIntent:selected.ctaIntent,ctaContext}:{}),
       ...(activePreset.duetEnabled && selected.reply ? {reply:selected.reply}: {}),...(eventId?{eventId}:{})}
     dialogueMs=category==='SOFT_CTA'?8000:4200
+    lastSpeechAt=clock
     if(category==='SOFT_CTA') ctaExpires=clock+20000
     return true
   }
@@ -338,26 +347,31 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         }
       }
       if(!isClosingOrClosed && clock>=routineAfter && (batchLikes || batchOrders) && !dialogueNotice && !giftActive && !reminder && !dramas.snapshot()){
-        if(say('ROUTINE_SUMMARY',{count:batchLikes,orders:batchOrders})){
+        const namesBatch=recentServedNames.slice(-2).join(' dan ') || 'teman-teman'
+        if(say('ROUTINE_SUMMARY',{count:batchLikes,orders:batchOrders,namesBatch})){
           const nextNotice = dialogueNotice as Restaurant['dialogue']
           if(nextNotice && (batchLikes===0 || batchOrders===0)){
             dialogueNotice={
               ...nextNotice,
               text: batchLikes>0
                 ? `${batchLikes} like baru masuk. Makasih semua!`
-                : `${batchOrders} sajian baru selesai. Makasih semua!`
+                : `Mantap! ${batchOrders} porsi siap buat ${namesBatch}!`
             }
           }
           batchLikes=0
           batchOrders=0
+          recentServedNames.length=0
           routineAfter=clock+ROUTINE_MS
           noticeChanged=true
         }
       }
-      if(!isClosingOrClosed && director.metrics(clock).roomBand==='quiet' && clock-lastIdleDialogueAt>=18000 && !dialogueNotice && !giftActive && !reminder && !dramas.snapshot()){
+      if(!isClosingOrClosed && director.metrics(clock).roomBand==='quiet' && clock-lastIdleDialogueAt>=nextIdleDelayMs && !dialogueNotice && !giftActive && !reminder && !dramas.snapshot()){
         lastIdleDialogueAt=clock
-        if(idleTurn++%2===0) say('SOFT_CTA',{name:'Kak'},undefined,'free','periodic')
-        else say('IDLE_FUN',{name:'Kak'})
+        nextIdleDelayMs=14000+Math.floor(((clock*31+idleTurn*977)%11001))
+        const vars={name:'Kak',...stateVars()}
+        if(vars.dirtyBowls>=3 || vars.toMilestone<=5) say('IDLE_FUN',vars)
+        else if(idleTurn++%2===0) say('SOFT_CTA',vars,undefined,'free','periodic')
+        else say('IDLE_FUN',vars)
       }
     }
     if(sessionDurationMs > 0 && clock > sessionDurationMs) clock = sessionDurationMs
@@ -474,6 +488,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(!c.npc){
             egoFor(c.id).orders++
             updateEgo(c.id)
+            lastServedName=c.username
+            if(!recentServedNames.includes(c.username)) recentServedNames.push(c.username)
+            if(recentServedNames.length>4) recentServedNames.shift()
             if(activePreset.v5Dialogue){
               if(clock>=routineAfter && !dialogueNotice && !giftActive && !reminder && !batchLikes && !batchOrders &&
                 say(egoFor(c.id).orders>=2?'SERVE_LOYAL':'SERVE',{name:c.username,menu:c.variant||'Bakso'})){
@@ -524,7 +541,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           changed=true
         }
         const activeWarned=customers.filter(p=>p.phase==='EATING' && !p.npc && p.warned).length
-        if(!reminder && allSeatsTakenByReal && waitingReal>activeWarned && clock-lastReminderAt>=S08_COOLDOWN_MS){
+        if(!reminder && allSeatsTakenByReal && waitingReal>activeWarned && clock-lastReminderAt>=S08_COOLDOWN_MS && clock-lastSpeechAt>=3500){
           const target=customers
             .filter(p=>p.phase==='EATING' && !p.npc && !p.warned && (p.eatMs??0)>=8000 && p.remaining>0)
             .sort((a,b)=>(b.eatMs??0)-(a.eatMs??0))[0]
