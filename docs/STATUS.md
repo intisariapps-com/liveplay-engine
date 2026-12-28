@@ -1,4 +1,12 @@
-# LivePlay v0.9.0-beta.7.16 • Serah terima
+# LivePlay v0.9.0-beta.7.17 • Serah terima
+
+## 28 Desember 2026 · `P18` / `S19.8` — Verifikasi kesiapan URL Quick Tunnel
+
+- **Masalah dan bukti:** server lokal `3210` menampilkan `/game` dan aset JS HTTP 200; rekaman browser lokal 9:16 menunjukkan WebGL/animasi hujan tanpa page error. Dua Quick Tunnel berbeda mencetak URL; tunnel kedua terverifikasi mendaftarkan koneksi Cloudflare, tetapi hostname keduanya sempat NXDOMAIN pada resolver publik; GET publik gagal sebelum HTML/JS/WS dapat dimuat. Host kedua baru ter-resolve setelah beberapa menit, membuktikan propagasi tertunda. Status `ready` lama diberikan hanya dari baris URL `cloudflared`, sehingga Dashboard memberi kesiapan palsu. Ini bukan bukti bahwa animasi renderer gagal dikirim.
+- **Perubahan:** `apps/server/tunnel.ts` menunggu GET publik `/game` HTTP 200 dengan root HTML LivePlay sebelum memanggil `onUrl`/menandai `ready`; DNS atau halaman edge gagal dicoba ulang hingga 12 menit, lalu status `error` dan proses tunnel dihentikan. Pembatalan operator membatalkan probe. Versi engine `0.9.0-beta.7.17`; kontrak status `ready` diperjelas di SRS, tanpa mengubah game atau protokol TikFinity.
+- **Tes:** TDD `tests/tunnel.test.ts` gagal dulu pada fungsi verifikasi yang belum ada, kemudian **5/5 lulus** untuk retry, DNS gagal, halaman salah, abort, dan guard HTTPS. `node --test tests/*.test.ts` **391/391**, `node_modules/.bin/tsc.cmd --noEmit`, `node scripts/build.mjs`, `node scripts/browser.mjs`, dan `node scripts/audit-interactions.mjs warung-bakso --json` lulus (24 skenario, 0 page error). Wrapper `pnpm check/test/build` berhenti sebelum tes/build karena meminta purge `node_modules` pada sesi tanpa TTY; skrip lokal setara lulus. Bukti lokal ada di `recordings/warung-bakso/local-game-proof.png` dan `.webm` (diabaikan Git; tidak memuat tunnel publik).
+- **Keterbatasan:** DNS Quick Tunnel adalah keadaan eksternal; perbaikan ini mencegah status palsu dan menunggu propagasi, tetapi tidak dapat memaksa Cloudflare menerbitkan hostname. Tangkapan layar tunnel publik dan UAT Studio/audio dicatat setelah uji runtime baru.
+- **Satu langkah berikutnya:** setelah Cloudflare menerbitkan URL yang dapat di-resolve atau pemilik menyediakan Named Tunnel khusus LivePlay, ulangi GET `/game`, `/game.js`, `/game.css` dan rekam browser publik. Lulus bila ketiganya HTTP 200, WebSocket terbuka, animasi bergerak pada rekaman publik, dan Dashboard menampilkan `ready` hanya untuk URL itu.
 
 ## 28 Desember 2026 · `S19.8` / `P17` — Diagnostik sumber TikFinity
 

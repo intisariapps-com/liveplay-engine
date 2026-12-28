@@ -1,4 +1,4 @@
-# LivePlay • SRS dan blueprint v0.9.0-beta.7.16
+# LivePlay • SRS dan blueprint v0.9.0-beta.7.17
 Bagian I mendeskripsikan kontrak implementasi terintegrasi; Bagian II menyimpan target mendatang. Status aktif tidak berarti UAT lulus. Lihat [STATUS.md](STATUS.md) untuk bukti pengujian aktual.
 
 ### Revisi UI Beta 7.4 (P09–P10)
@@ -141,6 +141,7 @@ Opsi `--tunnel` (`npm run start:tunnel` atau perintah `tunnel`) menjalankan `clo
 - **Sinkronisasi Tunnel ke Dashboard (`POST /api/operator` & `POST /api/tunnel`)**:
   - `POST /api/operator` menyertakan `tunnel?: { status: 'off'|'connecting'|'ready'|'error', url?: string, error?: string }`.
   - `POST /api/tunnel` (butuh `Bearer <token>` & host loopback, body `{ action: 'start'|'stop' }`) memungkinkan operator menyalakan/mematikan tunnel langsung dari tab **`Sumber & pengaturan`**.
+  - Mulai `v0.9.0-beta.7.17`, `ready` hanya diberikan setelah GET URL publik `/game` mengembalikan HTTP 200 dan HTML root LivePlay. Host yang baru dicetak `cloudflared` masih `connecting` selama verifikasi ulang hingga 12 menit untuk propagasi DNS; DNS NXDOMAIN, halaman edge error, atau halaman lain yang tetap gagal setelah batas itu menjadi `error` dan proses tunnel dihentikan. Status ini membuktikan halaman awal, belum menjamin WebSocket, animasi di browser Studio, atau audio siaran.
 - **Tata Letak Tab Dashboard**: Tab **`Utama`** fokus pada **Interaksi penonton** (mode `simulator`) / ringkasan koneksi TikFinity & tautan siaran (mode `tikfinity`) serta **Pelanggan aktif & Skor tertinggi**; kartu `Kendali koki` dan `Monitor tampilan` (OBS) tidak lagi dirender di tab **`Utama`** (pelaporan `/api/display` tetap berjalan untuk anti-gema TTS dan ditampilkan ringkas pada header & kartu **`Tautan Siaran (LIVE Studio) & Tunnel`** di tab **`Sumber & pengaturan`**). Panel pratinjau kanan menyediakan tombol **`Sembunyikan`** / **`Tampilkan`** untuk menonaktifkan `<iframe>` WebGL 3D saat hemat CPU serta memprioritaskan URL Tunnel pada tombol salin bila `tunnel.status === 'ready'`.
 - **Evaluasi Komentar Anonim (`apps/server/chat-eval.ts`)**: setiap komentar (`COMMENT`) diagregasi di memori secara anonim (tanpa `user.id`/`username`, dengan penyamaran `@mention` menjadi `@penonton`) untuk menghitung Top kata/frasa pada `other` (*Bukan perintah bakso*) dan `accepted`. Penulisan berkas lokal `logs/chat-eval-<gameId>.jsonl` (maks 5 MB, diabaikan oleh Git) aktif secara bawaan di CLI (dapat dimatikan dengan `--no-eval-chat` atau perintah terminal `eval off`, dan dinyalakan kembali lewat `--eval-chat` / `eval on` / `LIVEPLAY_EVAL_CHAT=1`). Hasil dapat dibaca melalui perintah `eval` atau `POST /api/eval-chat` (butuh `Bearer <token>` & host loopback; ditolak `403` dari tunnel).
 

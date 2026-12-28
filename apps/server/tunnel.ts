@@ -1,10 +1,39 @@
 import {spawn, type ChildProcess} from 'node:child_process'
 import {existsSync} from 'node:fs'
 import {join} from 'node:path'
+import {setTimeout as delay} from 'node:timers/promises'
 
 export function extractTunnelUrl(line: string): string | null {
   const match = line.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i)
   return match ? match[0] : null
+}
+
+/** A printed quick-tunnel hostname is not proof that Cloudflare serves the overlay. */
+export async function waitForPublicGame(gameUrl: string, opts: {
+  attempts?: number
+  intervalMs?: number
+  deadlineMs?: number
+  fetcher?: typeof fetch
+  signal?: AbortSignal
+} = {}): Promise<boolean> {
+  const attempts = opts.attempts ?? 260
+  const intervalMs = opts.intervalMs ?? 3000
+  const deadline = Date.now() + (opts.deadlineMs ?? 12 * 60_000)
+  const fetcher = opts.fetcher ?? fetch
+  for (let i = 0; i < attempts; i++) {
+    if (opts.signal?.aborted || Date.now() >= deadline) return false
+    try {
+      const signal = opts.signal
+        ? AbortSignal.any([opts.signal, AbortSignal.timeout(Math.min(3500, deadline - Date.now()))])
+        : AbortSignal.timeout(Math.min(3500, deadline - Date.now()))
+      const res = await fetcher(gameUrl, {signal, cache: 'no-store'})
+      if (res.status === 200 && (await res.text()).includes('<div id="root"></div>')) return true
+    } catch { /* DNS or edge may still be propagating. */ }
+    if (i + 1 < attempts) {
+      try { await delay(intervalMs, undefined, {signal: opts.signal}) } catch { return false }
+    }
+  }
+  return false
 }
 
 function findBinary(): string {
@@ -35,6 +64,25 @@ export function startTunnel(
   let child: ChildProcess | undefined
   let currentUrl: string | undefined
   let stopped = false
+  let verifying = false
+  const abort = new AbortController()
+
+  function verify(gameUrl: string) {
+    if (stopped || verifying) return
+    verifying = true
+    void waitForPublicGame(gameUrl, {signal: abort.signal}).then(ready => {
+      if (stopped) return
+      if (ready) {
+        currentUrl = gameUrl
+        handlers.onUrl(gameUrl)
+      } else {
+        stopped = true
+        abort.abort()
+        child?.kill()
+        handlers.onError(`URL tunnel belum dapat memuat /game setelah verifikasi DNS/HTTP: ${gameUrl}`)
+      }
+    })
+  }
 
   try {
     child = spawn(bin, args, {stdio: ['ignore', 'pipe', 'pipe']})
@@ -44,17 +92,15 @@ export function startTunnel(
   }
 
   if (token && fixedUrl) {
-    currentUrl = fixedUrl.endsWith('/game') ? fixedUrl : `${fixedUrl}/game`
-    handlers.onUrl(currentUrl)
+    verify(fixedUrl.endsWith('/game') ? fixedUrl : `${fixedUrl}/game`)
   }
 
   const onChunk = (buf: Buffer) => {
-    if (stopped || currentUrl) return
+    if (stopped || verifying || currentUrl) return
     for (const line of buf.toString('utf8').split(/\r?\n/)) {
       const found = extractTunnelUrl(line)
       if (found) {
-        currentUrl = `${found}/game`
-        handlers.onUrl(currentUrl)
+        verify(`${found}/game`)
         break
       }
     }
@@ -63,16 +109,25 @@ export function startTunnel(
   child.stdout?.on('data', onChunk)
   child.stderr?.on('data', onChunk)
   child.on('error', err => {
-    if (!stopped) handlers.onError(`cloudflared tidak ditemukan atau gagal (${err.message})`)
+    if (!stopped) {
+      stopped = true
+      abort.abort()
+      handlers.onError(`cloudflared tidak ditemukan atau gagal (${err.message})`)
+    }
   })
   child.on('exit', code => {
-    if (!stopped && code) handlers.onError(`Tunnel berhenti (kode ${code})`)
+    if (!stopped) {
+      stopped = true
+      abort.abort()
+      handlers.onError(`Tunnel berhenti (kode ${code ?? 'unknown'})`)
+    }
   })
 
   return {
     url: () => currentUrl,
     stop() {
       stopped = true
+      abort.abort()
       if (child && !child.killed) child.kill()
     }
   }
