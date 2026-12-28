@@ -118,7 +118,7 @@ test('bridge → server → overlay discards pre-reset connections and duplicate
   const initialDiagnostics=(await (await fetch(origin+'/api/operator',{method:'POST',headers:{authorization:'Bearer test','content-type':'application/json'},body:'{}'})).json()).tikfinityDiagnostics as {
     framesReceived:number;eventsMapped:number;lastFrameAt:number|null;lastEventAt:number|null;lastInvalidFrame:{at:number;detail:string}|null
   }
-  assert.deepEqual(initialDiagnostics,{framesReceived:0,eventsMapped:0,lastFrameAt:null,lastEventAt:null,lastInvalidFrame:null})
+  assert.deepEqual(initialDiagnostics,{framesReceived:0,eventsMapped:0,lastFrameAt:null,lastEventAt:null,viewerCount:null,lastViewerAt:null,totalLikeCount:null,lastLikeAt:null,lastInvalidFrame:null})
   await post('session/start')
   const busyResponse=await fetch(origin+'/api/config',{method:'POST',body:JSON.stringify({mode:'simulator',preset:defaults}),
     headers:{authorization:'Bearer test','content-type':'application/json'}})
