@@ -55,7 +55,10 @@ function controlTunnel(action:'start'|'stop'):boolean{
   tunnelState={status:'connecting'}
   report('[Tunnel] Menyambungkan Cloudflare Tunnel...')
   activeTunnel=startTunnel(port,{
-    onStatus(msg){
+    onStatus(msg,candidateUrl){
+      if(candidateUrl && tunnelState.status==='connecting'){
+        tunnelState={status:'connecting',url:candidateUrl}
+      }
       report('[Tunnel] '+msg)
     },
     onUrl(gameUrl){

@@ -57,7 +57,7 @@ export function startTunnel(
   handlers: {
     onUrl: (gameUrl: string) => void
     onError: (message: string) => void
-    onStatus?: (message: string) => void
+    onStatus?: (message: string, candidateUrl?: string) => void
   },
   opts: {startupTimeoutMs?: number} = {}
 ): TunnelHandle {
@@ -87,7 +87,7 @@ export function startTunnel(
     urlSeen = true
     verifying = true
     clearStartupTimer()
-    handlers.onStatus?.(`URL diperoleh (${gameUrl}) — memverifikasi DNS/HTTP publik...`)
+    handlers.onStatus?.(`URL diperoleh (${gameUrl}) — memverifikasi DNS/HTTP publik...`, gameUrl)
     void waitForPublicGame(gameUrl, {signal: abort.signal}).then(ready => {
       if (stopped) return
       if (ready) {
