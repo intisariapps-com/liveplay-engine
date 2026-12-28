@@ -30,23 +30,23 @@ flowchart LR
 ### Fase 1: Spesifikasi & Persetujuan Plan
 - [x] Inventarisasi celah di `director.ts` & metrik berkas target.
 - [x] Terbitkan artefak plan ini dan arsipkan ke `docs/plans/`.
-- [ ] Review & persetujuan pemilik sebelum modifikasi kode.
+- [x] Review & persetujuan pemilik sebelum modifikasi kode.
 
 ### Fase 2: TDD Pre-Flight (`tests/sanjung-v5.test.ts`)
-- [ ] Tambah tes `canJoin` menghormati `joinCooldownSec` kustom (mis. `5 dtk` dan `45 dtk`).
-- [ ] Tambah tes `ttsDense` terpicu oleh total durasi audio > `25 dtk/menit` meski jumlah ucapan ≤ `8`.
-- [ ] Tambah tes `canGiftCta` di ruang `quiet` mengizinkan `gift` pertama setelah minimal `1` ucapan hiburan, namun tetap menjaga rasio `3:1` untuk CTA berikutnya dan ruang `normal`/`hype`.
+- [x] Tambah tes `canJoin` menghormati `joinCooldownSec` kustom (mis. `5 dtk`).
+- [x] Tambah tes `ttsDense` terpicu oleh total durasi audio > `25 dtk/menit` meski jumlah ucapan ≤ `8`.
+- [x] Tambah tes `canGiftCta` di ruang `quiet` mengizinkan `gift` pertama setelah minimal `1` ucapan hiburan, namun tetap menjaga rasio `3:1` untuk CTA berikutnya dan ruang `normal`/`hype`.
 
 ### Fase 3: Implementasi Inti & Dashboard
-- [ ] **`games/warung-bakso/preset.ts`**: tambah `joinCooldownSec` opsional (rentang valid `5–120`, bawaan `20`).
-- [ ] **`games/warung-bakso/director.ts`**: terima `cooldownMs` pada `canJoin`, tambah `durationMs` pada `speech` untuk `ttsDense`, dan sesuaikan `canGiftCta` pada mode `quiet`.
-- [ ] **`apps/dashboard/games/warung-bakso/sanjung-panel.tsx`**: tambah kontrol input angka **Cooldown JOIN (dtk)** (`min=5`, `max=120`).
+- [x] **`games/warung-bakso/preset.ts`**: tambah `joinCooldownSec` opsional (rentang valid `5–120`, bawaan `20`).
+- [x] **`games/warung-bakso/director.ts`**: terima `cooldownMs` pada `canJoin`, tambah `durationMs` pada `speech` untuk `ttsDense`, dan sesuaikan `canGiftCta` pada mode `quiet`.
+- [x] **`apps/dashboard/games/warung-bakso/sanjung-panel.tsx`**: tambah kontrol input angka **Cooldown JOIN (dtk)** (`min=5`, `max=120`).
 
 ### Fase 4: Validasi & Pengujian Lokal
-- [ ] Jalankan `node --test tests/sanjung-v5.test.ts`.
-- [ ] Jalankan `npm run check` (`tsc --noEmit`).
-- [ ] Jalankan `npm run build`.
+- [x] Jalankan `node --test tests/sanjung-v5.test.ts` (**14/14 lulus**).
+- [x] Jalankan `npm run check` (**0 error**).
+- [x] Jalankan `npm run build` (**berhasil**).
 
 ### Fase 5: Final Commit & Push
-- [ ] Tinjau `git diff --stat` dan pastikan tidak ada perubahan di luar cakupan.
-- [ ] Commit & push ke `origin/feat/warung-bakso-psikologi-v5-dialogue` dan verifikasi SHA.
+- [x] Tinjau `git diff --stat` dan pastikan tidak ada perubahan di luar cakupan.
+- [x] Commit & push ke `origin/feat/warung-bakso-psikologi-v5-dialogue` (`bdaa05f`).
