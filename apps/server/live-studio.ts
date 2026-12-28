@@ -4,6 +4,7 @@ import {
   discoverStreamDeckPorts,
   type StreamDeckClient,
   type StreamDeckStatusResult,
+  type StreamDeckStartResult,
   type StreamStatusCode
 } from './live-studio-streamdeck.ts'
 
@@ -20,6 +21,7 @@ export type LiveStudioStopResult = {
 export type LiveStudioController = {
   status?(): Promise<StreamDeckStatusResult>
   stop(): Promise<LiveStudioStopResult>
+  start?(): Promise<StreamDeckStartResult>
 }
 
 export type CommandRunner = (
@@ -93,6 +95,27 @@ export function createLiveStudioController(opts?: {
         return {available: false, label: 'unknown', detail: 'Kanal Stream Deck tidak diaktifkan pada mode ini.'}
       }
       return streamDeck.checkStatus()
+    },
+
+    async start(): Promise<StreamDeckStartResult> {
+      if (platform !== 'win32') {
+        return {ok:false,available:false,alreadyLive:false,
+          detail:'Start otomatis TikTok LIVE hanya tersedia di Windows.'}
+      }
+      if (!streamDeck) {
+        return {ok:false,available:false,alreadyLive:false,
+          detail:'Kanal Stream Deck tidak tersedia; start LIVE tidak dikirim.'}
+      }
+      try {
+        if (!streamDeck.startLive) {
+          return {ok:false,available:false,alreadyLive:false,
+            detail:'Perintah start tidak tersedia pada kanal Stream Deck ini.'}
+        }
+        return await streamDeck.startLive()
+      } catch {
+        return {ok:false,available:false,alreadyLive:false,
+          detail:'Terjadi kesalahan saat memulai atau memverifikasi TikTok LIVE.'}
+      }
     },
 
     async stop(): Promise<LiveStudioStopResult> {

@@ -1,4 +1,4 @@
-# LivePlay Engine v0.9.0-beta.7.12
+# LivePlay Engine v0.9.0-beta.7.13
 
 Riwayat penonton Warung Bakso lokal (P16): saat evaluasi aktif, username TikFinity dan komentar terkait tersimpan di SQLite untuk sapaan kembali pada V5. Jalankan `node scripts/viewer-data.mjs backup` untuk backup privat; baca [petunjuk Windows](docs/WINDOWS.md). Sapaan ulang memerlukan V5 dan sambutan JOIN aktif.
 Pratinjau opt-in S.A.N.J.U.N.G. V5 Warung Bakso ada di Dashboard → Aturan Live: aktifkan dialog, pilih gaya, sambutan JOIN, drama, duet, dan kelola Bank Komentar. Mode lama tetap bawaan. Pengujian akhir menggunakan Windows lokal; sesi TikFinity/LIVE nyata memerlukan UAT pemilik.

@@ -25,9 +25,20 @@ export type StreamDeckEndResult = {
   detail: string
 }
 
+export type StreamDeckStartResult = {
+  ok: boolean
+  available: boolean
+  port?: number
+  alreadyLive: boolean
+  streamStatus?: StreamStatusCode
+  actionCode?: number
+  detail: string
+}
+
 export type StreamDeckClient = {
   checkStatus(): Promise<StreamDeckStatusResult>
   endLive(): Promise<StreamDeckEndResult>
+  startLive?(): Promise<StreamDeckStartResult>
 }
 
 export type MinimalSocket = {
@@ -342,5 +353,74 @@ export function createStreamDeckClient(opts?: {
     }
   }
 
-  return {checkStatus, endLive}
+  async function startLiveOnPort(port: number, eioVersion: 4 | 3): Promise<SessionAttemptResult<StreamDeckStartResult>> {
+    const ctx = `liveplay_start_${Date.now()}`
+    let actionSent = false
+    let actionCode: number | undefined
+    let pollTimer: ReturnType<typeof setInterval> | undefined
+    const result = await runOnPort<StreamDeckStartResult>(
+      port, eioVersion, wsFactory, verifyTimeoutMs + connectTimeoutMs,
+      (sock, finish) => {
+        sock.send(encodeSocketIoEvent('stream_deck/join_room'))
+        sock.send(encodeSocketIoEvent('stream_deck/sync_settings'))
+        return pkt => {
+          if (pkt.type !== 'event') return
+          if (pkt.event === `stream_deck/${ctx}`) {
+            const resObj = parseJsonMaybe(pkt.payload)
+            if (typeof resObj?.code === 'number') actionCode = resObj.code
+            return
+          }
+          if (pkt.event !== 'stream_deck/sync_settings') return
+          const state = parseJsonMaybe(pkt.payload)
+          const rawCode = state?.stream_status
+          if (rawCode !== 0 && rawCode !== 1 && rawCode !== 2) return
+          if (rawCode === 2) {
+            if (pollTimer) { clearInterval(pollTimer); pollTimer = undefined }
+            finish({ok:true,available:true,port,alreadyLive:!actionSent,streamStatus:2,actionCode,
+              detail:actionSent
+                ? `LIVE mulai via Stream Deck (port ${port}) dan status live terverifikasi.`
+                : `TikTok LIVE sudah aktif (port ${port}); tidak mengirim toggle.`})
+            return
+          }
+          // Start hanya diizinkan dari offline. Paused/unknown tidak aman untuk toggle.
+          if (rawCode === 1) {
+            if (!actionSent) finish({ok:false,available:true,port,alreadyLive:false,streamStatus:1,
+              detail:`Stream berstatus paused di port ${port}; tidak mengirim toggle start.`})
+            return
+          }
+          if (!actionSent) {
+            actionSent = true
+            sock.send(encodeSocketIoEvent('stream_deck/action_emit', JSON.stringify({
+              action:LIVE_START_END_ACTION, context:ctx, payload:{settings:{}}
+            })))
+            pollTimer = setInterval(() => {
+              try { sock.send(encodeSocketIoEvent('stream_deck/sync_settings')) } catch {}
+            }, pollIntervalMs)
+            if (typeof pollTimer === 'object' && 'unref' in pollTimer) pollTimer.unref()
+          }
+        }
+      }
+    )
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = undefined }
+    if (result.matched) return result
+    if (actionSent) {
+      return {matched:true,value:{ok:false,available:true,port,alreadyLive:false,actionCode,
+        detail:`Perintah Start LIVE sudah dikirim ke port ${port}, namun status live belum terverifikasi.`}}
+    }
+    return {matched:false}
+  }
+
+  async function startLive(): Promise<StreamDeckStartResult> {
+    const ports = await resolvePorts()
+    for (const port of ports) {
+      const r4 = await startLiveOnPort(port, 4)
+      if (r4.matched) return r4.value
+      const r3 = await startLiveOnPort(port, 3)
+      if (r3.matched) return r3.value
+    }
+    return {ok:false,available:false,alreadyLive:false,
+      detail:'Kanal lokal Stream Deck TikTok LIVE Studio tidak tersedia; start tidak dikirim.'}
+  }
+
+  return {checkStatus, endLive, startLive}
 }

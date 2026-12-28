@@ -1,4 +1,12 @@
-# LivePlay v0.9.0-beta.7.12 • Serah terima
+# LivePlay v0.9.0-beta.7.13 • Serah terima
+
+## 28 Desember 2026 · `S19.5` / `P18` — CLI Start LIVE dengan verifikasi status
+
+- **Branch:** `feat/warung-bakso-psikologi-v5-dialogue`; hanya kontrol LIVE Studio lokal bersama dan dokumentasi, tanpa perubahan Panjat Pinang/gameplay.
+- **Perubahan:** `node scripts/live-studio-ctl.mjs start` / `npm run live-studio:start` memeriksa status Stream Deck, mengirim toggle hanya bila tepat `offline`, lalu menunggu `live` terverifikasi. `paused`, `unknown`, koneksi hilang atau timeout tidak memicu toggle berulang; start tidak menjalankan `taskkill`, tidak menutup Studio, dan tidak meluncurkan aplikasi. SRS meluruskan bahwa `sessionDurationSec` adalah jam sesi/adegan game, bukan sumber kebenaran durasi koneksi TikTok LIVE. Versi engine naik ke `0.9.0-beta.7.13`; versi plugin Warung tetap.
+- **Tes:** TDD baru semula gagal karena operasi `startLive` belum ada. Sesudah implementasi, `node --test tests/live-studio-streamdeck.test.ts tests/live-studio-coins.test.ts` lulus **12/12**; `node --test tests/*.test.ts` lulus **375/375**; `node_modules/.bin/tsc.cmd --noEmit`, `node scripts/build.mjs`, dan `git diff --check` lulus.
+- **Validasi perangkat saat ini:** `node scripts/live-studio-ctl.mjs status` melaporkan kanal Stream Deck aktif pada port `28189`, status `offline`. LIVE Studio terdeteksi terbuka, tetapi tidak ada listener LivePlay pada port `3210–3219` dan tidak ditemukan proses `cloudflared`; maka route `/game`/tunnel tidak dapat divalidasi. **Tidak menjalankan start LIVE** agar tidak menyiarkan layar kosong atau URL/sumber yang tidak diketahui.
+- **Keterbatasan/berikutnya:** belum ada bukti siaran benar-benar live. Nyalakan server LivePlay dengan tunnel yang memang harus dipakai (atau berikan izin untuk membuat tunnel baru dan perbarui source browser LIVE Studio); setelah `/game` dan URL source tervalidasi, jalankan `node scripts/live-studio-ctl.mjs start`, lalu `status` harus menunjukkan `streamStatus: 2` / `live`. Ini hanya uji satu kali; loop P18 belum diimplementasikan.
 
 ## 28 Desember 2026 · P17/S02/S04 — Paritas simulator–LIVE Tahap 1–3
 

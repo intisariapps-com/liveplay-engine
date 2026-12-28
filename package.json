@@ -1,6 +1,6 @@
 {
   "name": "liveplay",
-  "version": "0.9.0-beta.7.12",
+  "version": "0.9.0-beta.7.13",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,6 +15,7 @@
     "clean:dist": "node scripts/clean-dist.mjs",
     "build:release": "node packaging/release-folder.mjs",
     "live-studio:status": "node scripts/live-studio-ctl.mjs status",
+    "live-studio:start": "node scripts/live-studio-ctl.mjs start",
     "live-studio:stop": "node scripts/live-studio-ctl.mjs stop",
     "start": "node apps/server/cli.ts",
     "start:tunnel": "node apps/server/cli.ts --tunnel",
