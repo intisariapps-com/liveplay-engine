@@ -23,7 +23,7 @@ function parseEvalArgs(argv) {
       gameId = arg.slice('--game='.length).trim()
     } else if (arg.startsWith('--duration=')) {
       const n = Number(arg.slice('--duration='.length))
-      if (Number.isFinite(n)) durationSec = Math.min(45, Math.max(5, Math.round(n)))
+      if (Number.isFinite(n)) durationSec = Math.min(120, Math.max(5, Math.round(n)))
     } else if (arg === '--mock-tikfinity') {
       mockTikfinity = true
     } else if (arg === '--legacy-gifts') {

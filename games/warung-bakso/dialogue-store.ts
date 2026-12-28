@@ -15,6 +15,7 @@ const banned = /\b(?:pelit|wajib\s+(?:gift|sawer)|harus\s+(?:gift|sawer)|kalau\s
 
 export type CustomDialogue = Pick<DialogueEntry,'id'|'category'|'subIntent'|'template'|'weight'> & {
   replyTemplate?: string
+  ctaIntent?: DialogueEntry['ctaIntent']
 }
 
 function safeTemplate(value: string, maxLength: number): boolean {
@@ -48,20 +49,25 @@ export function createDialogueStore(db: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS dialogue_entries_category ON dialogue_entries(game_id, category, enabled);
     CREATE INDEX IF NOT EXISTS dialogue_fragments_category ON dialogue_fragments(game_id, category, enabled);
   `)
+  const columns = db.prepare('PRAGMA table_info(dialogue_entries)').all() as {name:string}[]
+  if (!columns.some(column => column.name === 'cta_intent')) {
+    db.exec("ALTER TABLE dialogue_entries ADD COLUMN cta_intent TEXT")
+  }
   const addSeed = db.prepare(`INSERT OR IGNORE INTO dialogue_entries
-    (game_id,id,category,sub_intent,speaker,tone,room_band,template,reply_template,weight,cooldown_sec,enabled,source)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    (game_id,id,category,sub_intent,cta_intent,speaker,tone,room_band,template,reply_template,weight,cooldown_sec,enabled,source)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
   const addFragment = db.prepare(`INSERT OR IGNORE INTO dialogue_fragments
     (game_id,id,category,slot,text,compat_tag,enabled) VALUES (?,?,?,?,?,?,?)`)
-  for (const e of seedDialogueEntries) addSeed.run(GAME_ID,e.id,e.category,e.subIntent,e.speaker,e.tone,e.roomBand,e.template,e.replyTemplate ?? null,e.weight,e.cooldownSec,1,'seed')
+  for (const e of seedDialogueEntries) addSeed.run(GAME_ID,e.id,e.category,e.subIntent,e.ctaIntent ?? null,e.speaker,e.tone,e.roomBand,e.template,e.replyTemplate ?? null,e.weight,e.cooldownSec,1,'seed')
   for (const f of seedDialogueFragments) addFragment.run(GAME_ID,f.id,f.category,f.slot,f.text,f.compatTag,1)
 
   function list(category: DialogueCategory): DialogueEntry[] {
-    const rows = db.prepare(`SELECT id,category,sub_intent,speaker,tone,room_band,template,reply_template,weight,cooldown_sec,enabled,source
+    const rows = db.prepare(`SELECT id,category,sub_intent,cta_intent,speaker,tone,room_band,template,reply_template,weight,cooldown_sec,enabled,source
       FROM dialogue_entries WHERE game_id=? AND category=? ORDER BY id`).all(GAME_ID,category)
     return rows.map(row => ({
       id: String(row.id), category: row.category as DialogueCategory,
       subIntent: String(row.sub_intent), speaker: row.speaker as DialogueEntry['speaker'],
+      ctaIntent: row.cta_intent == null ? undefined : row.cta_intent as DialogueEntry['ctaIntent'],
       tone: row.tone as DialogueEntry['tone'], roomBand: row.room_band as DialogueEntry['roomBand'],
       template: String(row.template), replyTemplate: row.reply_template == null ? undefined : String(row.reply_template),
       weight: Number(row.weight), cooldownSec: Number(row.cooldown_sec),
@@ -84,9 +90,9 @@ export function createDialogueStore(db: DatabaseSync) {
       throw new Error('Kalimat custom tidak aman atau terlalu panjang')
     }
     db.prepare(`INSERT INTO dialogue_entries
-      (game_id,id,category,sub_intent,speaker,tone,room_band,template,reply_template,weight,cooldown_sec,enabled,source)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
-      GAME_ID,input.id,input.category,input.subIntent,'chef','warm','any',input.template,
+      (game_id,id,category,sub_intent,cta_intent,speaker,tone,room_band,template,reply_template,weight,cooldown_sec,enabled,source)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+      GAME_ID,input.id,input.category,input.subIntent,input.ctaIntent ?? null,'chef','warm','any',input.template,
       input.replyTemplate ?? null,input.weight,180,1,'custom'
     )
   }

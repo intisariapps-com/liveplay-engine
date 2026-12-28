@@ -45,6 +45,21 @@ test('V5: 255 kombinasi seed tersimpan sekali dan edit lokal bertahan saat store
   }
 })
 
+test('R1: intent CTA gift/follow/free tersimpan dan terbaca ulang dari SQLite', () => {
+  const db = new DatabaseSync(':memory:')
+  try {
+    const store = createDialogueStore(db)
+    const ctas = store.list('SOFT_CTA')
+    assert.ok(ctas.some(entry => entry.ctaIntent === 'gift'))
+    assert.ok(ctas.some(entry => entry.ctaIntent === 'follow'))
+    assert.ok(ctas.some(entry => entry.ctaIntent === 'free'))
+    const engine = createDialogueEngine(store, {random: () => 0})
+    assert.equal(engine.next('SOFT_CTA', {name:'Rani'}, 'normal', undefined, 78, 'gift')?.ctaIntent, 'gift')
+    engine.reset()
+    assert.equal(engine.next('SOFT_CTA', {name:'Rani'}, 'normal', undefined, 78, 'follow')?.ctaIntent, 'follow')
+  } finally { db.close() }
+})
+
 test('V5 Fase 1: 50 ucapan tiap kategori ramai minimal 90% unik, aman, dan maksimal 78 karakter', () => {
   const db = new DatabaseSync(':memory:')
   try {
