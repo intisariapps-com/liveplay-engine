@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { TunnelSettings } from './tunnel-settings.tsx'
 import { readCoreConfig, readLive, type CoreConfiguration, type Operator } from './config.ts'
 
 import { resolveIssue } from './access.ts'
@@ -157,12 +158,14 @@ export function TunnelPanel({
   operator,
   localUrl,
   externalGameActive,
-  onControl
+  onControl,
+  request
 }: {
   operator: Operator
   localUrl: string
   externalGameActive: boolean
   onControl: (action: 'start' | 'stop') => Promise<string>
+  request?: (route: string, body?: unknown) => Promise<Response>
 }) {
   const [copied, setCopied] = useState<'' | 'tunnel' | 'local'>('')
   const [busy, setBusy] = useState(false)
@@ -225,6 +228,11 @@ export function TunnelPanel({
       </button>
       {statusNote && <span role="status">{statusNote}</span>}
     </div>
+    {request && <TunnelSettings disabled={active} request={async (route, body) => {
+      const res = await request(route, body)
+      const data = await res.json().catch(() => ({})) as {tunnelConfig?: {mode:'quick'|'named';url:string;hasToken:boolean;maskedToken:string;source:'dashboard'|'env'|'none'}; error?: string}
+      return {ok: res.ok, data}
+    }}/>}
   </section>
 }
 

@@ -1,5 +1,6 @@
 import {displayRegistry} from './displays.ts'
 import {createDisplayDiagnostics} from './display-diag.ts'
+import type {TunnelConfigStore, SaveTunnelConfigInput} from './tunnel-config.ts'
 import {createChatEvaluator} from './chat-eval.ts'
 import {createLiveStudioController, type LiveStudioController, type LiveStudioStopResult} from './live-studio.ts'
 import {createLiveCycle, type LiveCycleState} from './live-cycle.ts'
@@ -69,6 +70,7 @@ interface ServerOptions {
   ttsProvider?: TtsProvider
   azureClient?: AzureTtsClient
   tunnel?: TunnelController
+  tunnelConfig?: TunnelConfigStore
   liveStudio?: LiveStudioController
   liveStudioGraceMs?: number
 }
@@ -93,6 +95,7 @@ export function buildServer({
   ttsProvider = createEdgeTtsProvider(),
   azureClient,
   tunnel = {status: () => ({status: 'off'}), control: () => false},
+  tunnelConfig,
   liveStudio = createLiveStudioController(),
   liveStudioGraceMs = 5000
 }: ServerOptions) {
@@ -286,7 +289,7 @@ export function buildServer({
     const {origin, host, authorization} = req.headers
     const port = req.raw.socket.localPort
     const path = req.url.split('?')[0]
-    if((path==='/api/recording' || path.startsWith('/api/live-studio/') || path.startsWith('/api/live-cycle/') || path==='/api/game/switch' || path.startsWith('/api/audio/')) && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
+    if((path==='/api/recording' || path.startsWith('/api/live-studio/') || path.startsWith('/api/live-cycle/') || path==='/api/game/switch' || path.startsWith('/api/audio/') || path==='/api/tunnel/config') && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
       return reply.code(403).send({result:'forbidden'})
     }
     const localHost = host === '127.0.0.1:'+port || host === 'localhost:'+port
@@ -667,6 +670,7 @@ export function buildServer({
       displays:displays.read(performance.now()),
       displayReports:displayDiag.read(),
       tunnel:tunnel.status(),
+      ...(tunnelConfig?{tunnelConfig:tunnelConfig.publicStatus()}:{}),
       ttsAudio:ttsRouter.getStatus(entry.gameId),
       ...(lastLiveStudioResult ? {liveStudio: lastLiveStudioResult} : {})
     }
@@ -765,6 +769,19 @@ export function buildServer({
     if(req.body?.confirm!==true) return reply.code(400).send({result:'invalid'})
     if(entry.gameId!=='warung-bakso'||!liveCycle) return reply.code(409).send({result:'unsupported'})
     return {result:'accepted',liveCycle:liveCycle.stop()}
+  })
+  app.post<{Body:{action?:unknown;mode?:unknown;url?:unknown;token?:unknown}}>('/api/tunnel/config',async(req,reply)=>{
+    if(!tunnelConfig) return reply.code(404).send({result:'unavailable'})
+    const action=req.body?.action
+    if(action==='status' || !action) return {result:'accepted',tunnelConfig:tunnelConfig.publicStatus()}
+    if(action==='clear') return {result:'accepted',tunnelConfig:tunnelConfig.clear()}
+    if(action!=='save') return reply.code(400).send({result:'invalid'})
+    try {
+      const next=tunnelConfig.save({mode:req.body.mode,url:req.body.url,token:req.body.token} as SaveTunnelConfigInput)
+      return {result:'accepted',tunnelConfig:next}
+    } catch (error) {
+      return reply.code(400).send({result:'invalid',error:error instanceof Error?error.message:'Konfigurasi tidak valid'})
+    }
   })
   app.post<{Body:{action?:unknown}}>('/api/tunnel',async(req,reply)=>{
     const action=req.body?.action

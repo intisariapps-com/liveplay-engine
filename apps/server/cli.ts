@@ -8,6 +8,7 @@ import {copyToClipboard, listenWithFallback, openDashboardAppHandle, parseCliArg
 import {loadOrCreateOperatorToken} from './operator-token.ts'
 import {terminal} from './terminal.ts'
 import {startTunnel, type TunnelHandle} from './tunnel.ts'
+import {createTunnelConfigStore} from './tunnel-config.ts'
 import {listGames} from '../../games/registry.ts'
 
 const cli = parseCliArgs(process.argv.slice(2), listGames().map(g => g.gameId))
@@ -18,6 +19,7 @@ if (cli.errors.length > 0) {
 
 const dir=join(process.env.LOCALAPPDATA || homedir(),'.liveplay')
 mkdirSync(dir,{recursive:true})
+const tunnelConfig = createTunnelConfigStore(dir)
 // Token persisten 240-bit di %LOCALAPPDATA%\.liveplay\operator.token (rotasi lewat --rotate-token / rotasi-token).
 let token = loadOrCreateOperatorToken(dir, {rotate: cli.rotateToken})
 const autoLocalAuth = !cli.strictToken
@@ -75,7 +77,7 @@ function controlTunnel(action:'start'|'stop'):boolean{
       report('[Tunnel] '+msg)
       activeTunnel=undefined
     }
-  })
+  },{namedConfig:(()=>{const c=tunnelConfig.load();return c.mode==='named'?{token:c.token,url:c.url}:undefined})()})
   return true
 }
 function toggleTunnel(forceStart=false){
@@ -97,7 +99,8 @@ const app=buildServer({
   initialMode:cli.mode,
   autoStart:cli.autoStart,
   evalChat:cli.evalChat,
-  tunnel:{status:()=>tunnelState,control:controlTunnel}
+  tunnel:{status:()=>tunnelState,control:controlTunnel},
+  tunnelConfig
 })
 const control=app.getDecorator<(action:'start'|'pause'|'resume'|'reset')=>boolean>('controlSession')
 const chatEval=app.getDecorator<ReturnType<typeof createChatEvaluator>>('chatEval')

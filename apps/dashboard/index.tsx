@@ -851,7 +851,7 @@ function Dashboard() {
 
             <div className="tab-scroll-pane" hidden={tab !== 'core'}>
               {operator && !issue && <>
-                <TunnelPanel operator={operator} localUrl={url} externalGameActive={externalGameActive} onControl={controlTunnel}/>
+                <TunnelPanel operator={operator} localUrl={url} externalGameActive={externalGameActive} onControl={controlTunnel} request={request}/>
                 <CoreSettingsPanel key={activeServerGameId} operator={operator} disabled={unavailable || status !== 'ready'} apply={apply}/>
               </>}
             </div>
