@@ -24,6 +24,7 @@ export type ServerTtsState = {
   servedTotal?: number
   director?:unknown
   dialogue?: {id:number;text:string;reply?:string;eventId?:string}
+  closingSpeech?: {stage:'last-call'|'farewell';text:string}
 }
 
 export type TtsRole = 'chef' | 'customer'
@@ -85,6 +86,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
   let sessionId = ''
   let lastThanksKey = ''
   let lastReminderKey = ''
+  let lastClosingKey = ''
   let lastServeKey = ''
   let lastServedTotal = 0
   let wasSpilled = false
@@ -125,6 +127,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     lastDialogueId = -1
     lastThanksKey = ''
     lastReminderKey = ''
+    lastClosingKey = ''
     lastServeKey = ''
     lastServedTotal = 0
     wasSpilled = false
@@ -188,6 +191,20 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     activeGameId = snapshot.gameId || 'warung-bakso'
 
     const jobs: Promise<void>[] = []
+
+    // Closing announcements (last-call & farewell) take priority over routine chatter.
+    const cs = state.closingSpeech
+    if (cs) {
+      const cKey = cs.stage + '|' + cs.text
+      if (cKey !== lastClosingKey) {
+        lastClosingKey = cKey
+        if (cs.stage === 'farewell') epoch++
+        await emit(cs.text, 'chef')
+        return
+      }
+    } else {
+      lastClosingKey = ''
+    }
 
     // S08 is time sensitive. Cancel queued synthesis and speak the displayed wording.
     const r=state.reminder

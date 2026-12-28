@@ -5,6 +5,8 @@ export type LiveSessionInfo = {
   elapsedSec: number
   remainingSec: number
   phase: 'open' | 'closing' | 'closed'
+  ordersClosed?: boolean
+  farewell?: boolean
 }
 
 export function formatSessionTimer(totalSec: number): string {
@@ -18,15 +20,15 @@ export function formatSessionTimer(totalSec: number): string {
 
 /**
  * Mengembalikan progres turunnya Rolling Shutter penutupan warung (0..1):
- * - 0 saat warung buka atau sisa waktu > 10 detik;
- * - meningkat halus 0 -> 1 pada 10 detik terakhir (10 -> 0);
+ * - 0 saat warung buka atau sisa waktu >= 5 detik (memberi panggung bagi koki menyapa);
+ * - meningkat halus 0 -> 1 pada 5 detik terakhir (5 -> 0);
  * - 1 penuh saat phase === 'closed'.
  */
 export function closingShutterProgress(live: LiveSessionInfo | undefined): number {
   if (!live || live.durationSec <= 0) return 0
   if (live.phase === 'closed') return 1
-  if (live.phase !== 'closing' || live.remainingSec >= 10) return 0
-  return Math.max(0, Math.min(1, (10 - live.remainingSec) / 10))
+  if (live.phase !== 'closing' || live.remainingSec >= 5) return 0
+  return Math.max(0, Math.min(1, (5 - live.remainingSec) / 5))
 }
 
 function setCssVar(el: HTMLElement, name: string, value: string) {
@@ -123,9 +125,11 @@ export function createClosingOverlay(stage: HTMLElement) {
     if (isClosing) {
       const pct = Math.max(0, Math.min(100, (live.remainingSec / 30) * 100))
       closingTitle.textContent = `🌙 WARUNG TUTUP DALAM ${live.remainingSec} DETIK!`
-      closingSub.textContent = live.remainingSec <= 10
+      closingSub.textContent = live.remainingSec <= 5
         ? 'Tirai rolling shutter sedang turun… Terima kasih penonton!'
-        : 'Last order! Segera selesaikan bakso & kirim salam perpisahan!'
+        : live.farewell
+          ? 'Koki keluar menyapa penonton… Terima kasih sudah mampir!'
+          : 'Pesanan baru ditutup! Membiarkan pelanggan di meja terakhir selesai makan…'
       closingFill.style.width = `${pct.toFixed(1)}%`
     }
 

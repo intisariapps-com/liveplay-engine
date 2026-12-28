@@ -98,7 +98,8 @@ test('Renderer closing: formatSessionTimer, closingShutterProgress, LED 3D, dan 
   assert.equal(formatSessionTimer(3665), '01:01:05')
   assert.equal(formatSessionTimer(29), '00:29')
   assert.equal(closingShutterProgress({durationSec: 60, elapsedSec: 40, remainingSec: 20, phase: 'closing'}), 0)
-  assert.equal(closingShutterProgress({durationSec: 60, elapsedSec: 55, remainingSec: 5, phase: 'closing'}), 0.5)
+  assert.equal(closingShutterProgress({durationSec: 60, elapsedSec: 55, remainingSec: 5, phase: 'closing'}), 0)
+  assert.equal(closingShutterProgress({durationSec: 60, elapsedSec: 57.5, remainingSec: 2.5, phase: 'closing'}), 0.5)
   assert.equal(closingShutterProgress({durationSec: 60, elapsedSec: 60, remainingSec: 0, phase: 'closed'}), 1)
 
   const closingSnap: Snapshot = {
@@ -166,4 +167,47 @@ test('Renderer closing: formatSessionTimer, closingShutterProgress, LED 3D, dan 
     if (prevDoc === undefined) delete (globalThis as {document?: unknown}).document
     else (globalThis as {document?: unknown}).document = prevDoc
   }
+})
+
+test('Closing 30 detik terakhir: tolak order BAKSO baru, biarkan pelanggan terakhir selesai, lalu koki keluar sapa penutup dengan TTS', async () => {
+  const session = createSession({
+    gameId: 'warung-bakso',
+    create: () => restaurant({...defaults, sessionDurationSec: 45, tts: true, npc: false, npcCount: 0})
+  })
+  session.start()
+  const sid = session.snapshot().sessionId
+
+  // Pelanggan pertama pesan sebelum closing
+  assert.equal(
+    session.dispatch({id: 'o1', source: 'simulator', timestamp: 1, user: {id: 'u1', username: 'Budi'}, type: 'COMMENT', data: {message: 'bakso'}}, sid),
+    'accepted'
+  )
+  // Maju 16 detik -> sisa 29 detik (masuk fase closing)
+  for (let i = 0; i < 160; i++) session.tick(100)
+  const closingState = session.snapshot().state!
+  assert.equal(closingState.liveSession?.phase, 'closing')
+  assert.equal(closingState.liveSession?.ordersClosed, true)
+  assert.equal(closingState.liveSession?.farewell, undefined)
+  assert.equal(closingState.closingSpeech?.stage, 'last-call')
+
+  // Order BAKSO baru ditolak saat closing
+  assert.equal(
+    session.dispatch({id: 'o2', source: 'simulator', timestamp: 2, user: {id: 'u2', username: 'Siti'}, type: 'COMMENT', data: {message: 'bakso'}}, sid),
+    'ignored'
+  )
+  assert.equal(session.snapshot().state!.customers.some(c => c.id === 'u2'), false)
+
+  // LIKE tetap diterima saat closing
+  assert.equal(
+    session.dispatch({id: 'l1', source: 'simulator', timestamp: 3, user: {id: 'u2', username: 'Siti'}, type: 'LIKE', data: {count: 5}}, sid),
+    'accepted'
+  )
+
+  // Maju 20 detik lagi -> sisa 9 detik (<= 10 detik) -> koki keluar sapa penutup
+  for (let i = 0; i < 200; i++) session.tick(100)
+  const farewellState = session.snapshot().state!
+  assert.equal(farewellState.liveSession?.phase, 'closing')
+  assert.equal(farewellState.liveSession?.farewell, true)
+  assert.equal(farewellState.closingSpeech?.stage, 'farewell')
+  assert.match(farewellState.closingSpeech?.text ?? '', /Terima kasih/)
 })

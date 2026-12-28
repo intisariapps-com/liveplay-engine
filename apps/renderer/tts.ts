@@ -104,6 +104,7 @@ export function createTts(
   }
   let lastThanksKey = ''
   let lastReminderKey = ''
+  let lastClosingKey = ''
   let lastPraiseKey = ''
   let lastChefKey = ''
   let lastClipId = ''
@@ -278,6 +279,7 @@ export function createTts(
     if(!resetTracking) return
     lastThanksKey = ''
     lastReminderKey = ''
+    lastClosingKey = ''
     lastPraiseKey = ''
     lastChefKey = ''
     lastClipId = ''
@@ -303,7 +305,8 @@ export function createTts(
     spilled = false,
     inspecting = false,
     dialogue?: {id:number;text:string;reply?:string;eventId?:string},
-    sessionId?:string
+    sessionId?:string,
+    closingSpeech?: {stage:'last-call'|'farewell';text:string}
   ) {
     if (previewMuted || !synth) return
     if (!active || !enabled) {
@@ -316,6 +319,17 @@ export function createTts(
     const thanksKey = thanks ? `${thanks.eventId ?? ''}|${thanks.kind}|${thanks.username}|${thanks.giftName ?? ''}|${thanks.count ?? 0}` : ''
     const reminderKey = reminder ? `${reminder.id}|${reminder.text}` : ''
 
+    const closingKey = closingSpeech ? `${closingSpeech.stage}|${closingSpeech.text}` : ''
+    if (closingSpeech) {
+      if (closingKey !== lastClosingKey) {
+        lastClosingKey = closingKey
+        if (closingSpeech.stage === 'farewell') stopSpeech(false)
+        enqueue(closingSpeech.text, 'chef')
+        return
+      }
+    } else {
+      lastClosingKey = ''
+    }
     const dialogueReplacesThanks=Boolean(thanks && dialogue?.eventId && dialogue.eventId===thanks.eventId)
     if(reminder){
       if(reminderKey!==lastReminderKey){

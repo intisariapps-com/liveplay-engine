@@ -336,7 +336,7 @@ function refresh(s:Snapshot){
   if(ttsNeural){
     tts.playClip(running && online, ttsEnabled, s.ttsClip, display.displayId, state?.reminder?state.reminder.id+'|'+state.reminder.text:undefined)
   }else{
-    tts.update(running && online, ttsEnabled, state?.thanks, state?.reminder, !!state?.tables?.some(t=>t.spilled), inspecting, state?.dialogue,s.sessionId)
+    tts.update(running && online, ttsEnabled, state?.thanks, state?.reminder, !!state?.tables?.some(t=>t.spilled), inspecting, state?.dialogue, s.sessionId, state?.closingSpeech)
   }
   hud!.update(s, online, inspecting, Math.floor(time))
   closingOverlay.update(s)
@@ -371,8 +371,9 @@ function frame(now:number){
   // Smooth one 100 ms simulation step only. Never finish an action locally.
   leadMs=Math.min(100,leadMs+advance*1000)
   cameraRig.step(advance,activeGiftScene,lowQualityMode,giftComedy.corgiX(),autoCamEnabled)
-  const closingWave = latestSnapshot?.state?.liveSession?.phase === 'closing' ? 'flower' : null
-  station.pose(action,leadMs,time,counterService,giftKind ?? closingWave,activeGiftScene?.key ?? null,turboActive)
+  const closingFarewell = Boolean(latestSnapshot?.state?.liveSession?.farewell)
+  const closingWave = latestSnapshot?.state?.liveSession?.phase === 'closing' && !closingFarewell ? 'flower' : null
+  station.pose(action,leadMs,time,counterService,giftKind ?? closingWave,activeGiftScene?.key ?? null,turboActive,closingFarewell)
   const activeScene=weatherOverrideForGift(activeGiftScene?.key,sceneName)
   weather.step(advance,activeScene,time,()=>sound.thunder())
   skyProps.step(advance,activeScene,activeGiftScene?.key ?? null,time)

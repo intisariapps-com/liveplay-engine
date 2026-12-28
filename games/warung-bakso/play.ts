@@ -48,7 +48,8 @@ type Restaurant = {
   queueS08?: boolean
   helper?: {id:string,username:string}
   servedTotal?: number
-  liveSession?: {durationSec:number,elapsedSec:number,remainingSec:number,phase:'open'|'closing'|'closed'}
+  liveSession?: {durationSec:number,elapsedSec:number,remainingSec:number,phase:'open'|'closing'|'closed',ordersClosed?:boolean,farewell?:boolean}
+  closingSpeech?: {stage:'last-call'|'farewell',text:string}
   coinStats?: {totalCoins:number,verifiedCoins:number,giftCount:number,giftEvents:number,topGift?:{name:string,coins:number}}
   dialogue?: {id:number;text:string;reply?:string;category:DialogueCategory;eventId?:string;ctaIntent?:'gift'|'follow'|'free';ctaContext?:'hype'|'interaction'|'periodic'}
   drama?: {id:number;kind:string;title:string;text:string;remainingMs:number;responded:boolean}
@@ -110,7 +111,11 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   }
   let clock=0
   const CLOSING_WINDOW_MS = 30000
+  const CLOSING_FAREWELL_SEC = 10
   let sessionDurationMs = Math.max(0, (activePreset.sessionDurationSec ?? 0) * 1000)
+  let lastCallSpoken = false
+  let farewellSpoken = false
+  let closingSpeech: Restaurant['closingSpeech']
   function liveSessionState(): NonNullable<Restaurant['liveSession']> {
     const durationSec = Math.round(sessionDurationMs / 1000)
     const elapsedSec = Math.floor(clock / 1000)
@@ -120,7 +125,40 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     const remainingMs = Math.max(0, sessionDurationMs - clock)
     const remainingSec = Math.ceil(remainingMs / 1000)
     const phase = remainingMs <= 0 ? 'closed' : remainingMs <= CLOSING_WINDOW_MS ? 'closing' : 'open'
-    return {durationSec, elapsedSec, remainingSec, phase}
+    const ordersClosed = phase !== 'open'
+    const farewell = phase === 'closing' && remainingSec <= CLOSING_FAREWELL_SEC
+    return {durationSec, elapsedSec, remainingSec, phase, ...(ordersClosed?{ordersClosed:true}:{}), ...(farewell?{farewell:true}:{})}
+  }
+  function buildFarewellText(): string {
+    const top1 = [...scores.values()].sort((a,b)=>b.points-a.points)[0]
+    if (top1 && servedTotal > 0) {
+      return `Terima kasih semuanya! Hari ini ${servedTotal} mangkok tersaji, selamat Kak ${top1.username} jadi Sultan Warung! Sampai jumpa di LIVE berikutnya!`
+    }
+    if (servedTotal > 0) {
+      return `Terima kasih semuanya! Hari ini ${servedTotal} mangkok bakso sudah tersaji. Sampai jumpa di LIVE berikutnya ya!`
+    }
+    return 'Terima kasih sudah mampir di Warung Bakso Nusantara! Sampai jumpa di LIVE berikutnya ya!'
+  }
+  function syncClosingSpeech(live: NonNullable<Restaurant['liveSession']>): boolean {
+    if (live.phase === 'open') {
+      const had = Boolean(closingSpeech)
+      lastCallSpoken = false
+      farewellSpoken = false
+      closingSpeech = undefined
+      return had
+    }
+    if (live.phase === 'closing' && live.farewell && !farewellSpoken) {
+      lastCallSpoken = true
+      farewellSpoken = true
+      closingSpeech = {stage: 'farewell', text: buildFarewellText()}
+      return true
+    }
+    if (live.phase === 'closing' && !lastCallSpoken) {
+      lastCallSpoken = true
+      closingSpeech = {stage: 'last-call', text: '30 detik terakhir ya Kak! Pesanan baru sudah tutup, kita selesaikan bakso di meja terakhir!'}
+      return true
+    }
+    return false
   }
   let startedAtMs=0
   let nextSeat=0
@@ -263,13 +301,14 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     const prevLive = liveSessionState()
     clock+=ms
     let dramaChanged=false,noticeChanged=false
+    const isClosingOrClosed = prevLive.phase !== 'open'
     if(activePreset.v5Dialogue){
       const ctaCovered=dialogueNotice?.category==='SOFT_CTA' && Boolean(giftActive || reminder)
       if(dialogueMs>0){
         if(!ctaCovered || clock>=ctaExpires) dialogueMs=Math.max(0,dialogueMs-ms)
         if(dialogueMs===0 || (ctaCovered && clock>=ctaExpires)){dialogueNotice=undefined;dialogueMs=0;noticeChanged=true}
       }
-      if(activePreset.dramaEnabled){
+      if(!isClosingOrClosed && activePreset.dramaEnabled){
         dramaChanged=dramas.tick(ms,Boolean(giftActive),director.metrics(clock).overload)
         const drama=dramas.snapshot()
         if(drama && drama.id!==lastDramaId){
@@ -282,7 +321,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           }
         }
       }
-      if(clock-lastCtaAt>=180000 && !giftActive && !reminder){
+      if(!isClosingOrClosed && clock-lastCtaAt>=180000 && !giftActive && !reminder){
         const metrics=director.metrics(clock)
         const intent=director.canGiftCta(clock) && (metrics.roomBand==='hype' || metrics.ego>=0.5) ? 'gift' : nextNonGiftCta
         const context=intent==='gift' ? (metrics.roomBand==='hype'?'hype':'interaction') : 'periodic'
@@ -303,13 +342,14 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           noticeChanged=true
         }
       }
-      if(director.metrics(clock).roomBand==='quiet' && clock-lastIdleDialogueAt>=32000 && !giftActive && !dramas.snapshot()){
+      if(!isClosingOrClosed && director.metrics(clock).roomBand==='quiet' && clock-lastIdleDialogueAt>=32000 && !giftActive && !dramas.snapshot()){
         lastIdleDialogueAt=clock
         say('IDLE_FUN',{name:'Kak'})
       }
     }
     if(sessionDurationMs > 0 && clock > sessionDurationMs) clock = sessionDurationMs
     const nextLive = liveSessionState()
+    if(syncClosingSpeech(nextLive)) noticeChanged = true
     for(const [id,due] of nextOrder) if(due<=clock) nextOrder.delete(id)
     const chefStepMs = effects.turbo > 0 ? ms * 2 : ms
     const chefChanged=chef.tick(chefStepMs,seat=>{
@@ -478,7 +518,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       }
     }
     const maxNpc=activePreset.npcCount||(activePreset.npc?1:0)
-    if(maxNpc>0){
+    if(maxNpc>0 && nextLive.phase==='open'){
       const realCount=customers.filter(c=>!c.npc).length
       const npcCount=customers.length-realCount
       const busyWithReal=realCount>=3 || [0,1,2,3].every(i=>tables[i].spilled || customers.some(p=>p.seat===i))
@@ -556,6 +596,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       if(action==='close-soon'){
         if(liveSessionState().phase==='closed') return false
         sessionDurationMs = clock + CLOSING_WINDOW_MS
+        syncClosingSpeech(liveSessionState())
         return true
       }
       if(action==='clean'){
@@ -652,6 +693,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             }
             return 'active'
           }
+          if(liveSessionState().phase==='closing') return 'ignored'
           if(nextOrder.has(e.user.id)) { explain?.('cooldown'); return 'ignored' }
           if(customers.filter(p=>!p.npc).length>=activePreset.limit) return 'full'
           if(activePreset.cooldown) nextOrder.set(e.user.id,clock+activePreset.cooldown*1000)
@@ -845,6 +887,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       ...(helper?{helper}:{}),
       servedTotal,
       liveSession,
+      ...(closingSpeech?{closingSpeech}:{}),
       coinStats:{totalCoins,verifiedCoins,giftCount,giftEvents,...(topGift?{topGift}:{})},
       ...(activePreset.v5Dialogue?{
         ...(dialogueNotice?{dialogue:dialogueNotice}:{}),
