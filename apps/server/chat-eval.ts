@@ -90,6 +90,7 @@ export function createChatEvaluator({
   let v5DialogueTotal=0,v5OverloadSum=0,v5OverloadSamples=0,v5DramaEnded=0,v5DramaResponded=0
   const safeId = gameId.replace(/[^a-z0-9-]/gi, '') || 'default'
   const logFile = join(logsDir, `chat-eval-${safeId}.jsonl`)
+  const speechFile = join(logsDir, `speech-eval-${safeId}.jsonl`)
 
   function appendJsonl(payload: Record<string, unknown>) {
     if (!logging) return
@@ -190,6 +191,19 @@ export function createChatEvaluator({
     record,
     recordGift,
     recordInteraction,
+    recordSpeech(input:{stage:'selected'|'clip_ready';mode:'simulator'|'tikfinity';role:'chef'|'customer';text:string;category?:string}){
+      if(!logging) return
+      const text=sanitizeCommentText(input.text)
+      if(!text) return
+      const row={ts:new Date().toISOString(),gameId:safeId,mode:input.mode,stage:input.stage,role:input.role,text,
+        ...(input.category?{category:input.category}:{})}
+      try {
+        mkdirSync(logsDir,{recursive:true})
+        const line=JSON.stringify(row)+'\n'
+        if((statSync(speechFile,{throwIfNoEntry:false})?.size??0)+Buffer.byteLength(line)>MAX_LOG_BYTES) return
+        appendFileSync(speechFile,line,'utf8')
+      } catch { /* Logging never interrupts the live session. */ }
+    },
     resetV5(){
       v5Lines.clear();v5Users.clear();v5Gifters.clear();v5Orders.clear()
       v5DialogueTotal=0;v5OverloadSum=0;v5OverloadSamples=0;v5DramaEnded=0;v5DramaResponded=0

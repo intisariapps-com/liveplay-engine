@@ -1,5 +1,11 @@
 # LivePlay v0.9.0-beta.7.4 • Serah terima
 
+## 28 Desember 2026 · P15/S23 — Riwayat ucapan koki untuk evaluasi
+
+- `apps/server/chat-eval.ts` menulis `logs/speech-eval-warung-bakso.jsonl` ketika evaluasi aktif. `apps/server/index.ts` mencatat dialog V5 yang dipilih game dan klip TTS koki yang siap sebagai tahap terpisah. Setiap baris memuat waktu, mode, teks, role, kategori (bila tersedia) dan tahap. Riwayat bertahan setelah reset/restart, dibatasi 5 MB, dan mengikuti `eval on/off`.
+- Tes baru pada `tests/chat-eval.test.ts` membuktikan log terpisah, `eval off`, reset tidak menghapus data, dan alur simulator JOIN → server → berkas. Pemeriksaan Linux Node 24: `pnpm check`, `pnpm build`, dan `pnpm test` **354/354 lulus**. UAT Windows/TikFinity nyata belum dijalankan.
+- Batasan: teks ucapan dapat menyertakan nama penonton; simpan backup secara privat. `selected` bukan bukti tampil atau terdengar; `clip_ready` bukan bukti pemutaran selesai. TTS browser dan ucapan legacy yang bukan klip/server belum memiliki acknowledgement playback. Langkah berikutnya untuk evaluasi lengkap adalah mencatat status pemutaran dari display tanpa menyimpan ID penonton.
+
 ## 28 Desember 2026 · P15/S23 — Video bukti komentar ke database
 
 - `scripts/record-dialogue-proof.mjs` merekam satu alur terarah 75 detik dengan database SQLite sementara dan simulator lokal. Empat template sintetis dibuat untuk JOIN, LIKE_STREAK, FOLLOW dan GIFT_SMALL; input dikirim satu per satu, status diterima dan teks/kategori snapshot diperiksa sebelum lanjut. Komentar bebas diuji sebagai `ignored`, JOIN custom dinonaktifkan dan status OFF dibuktikan setelah SQLite dibuka ulang. Fixture tidak menyentuh database pengguna.

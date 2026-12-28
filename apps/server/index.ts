@@ -402,6 +402,7 @@ export function buildServer({
   const emitTtsClip = (ttsClip:TtsClip)=>{
     const current=game.snapshot()
     if(current.status!=='running') return
+    if(ttsClip.text && ttsClip.role==='chef') chatEval.recordSpeech({stage:'clip_ready',mode,role:'chef',text:ttsClip.text})
     const activeGames=displays.read(performance.now())
       .filter(d=>d.kind==='game' && (d.status==='healthy' || d.status==='waiting'))
     let ownerDisplayId:string|undefined
@@ -446,8 +447,12 @@ export function buildServer({
     const snapshot = game.snapshot()
     if(snapshot.gameId===dialogueStore.gameId){
       if(lastV5Session!==snapshot.sessionId){lastV5Session=snapshot.sessionId;lastV5Dialogue=0;lastV5Drama=0;lastV5Responded=0;lastV5Sample=-1}
-      const v5=snapshot.state as {dialogue?:{id:number;text:string};director?:{overload:number};dramaStats?:{ended:number;responded:number};liveSession?:{elapsedSec:number}}|null
-      if(v5?.dialogue && v5.dialogue.id>lastV5Dialogue){lastV5Dialogue=v5.dialogue.id;chatEval.recordV5({kind:'dialogue',text:v5.dialogue.text})}
+      const v5=snapshot.state as {dialogue?:{id:number;text:string;category:string};director?:{overload:number};dramaStats?:{ended:number;responded:number};liveSession?:{elapsedSec:number}}|null
+      if(v5?.dialogue && v5.dialogue.id>lastV5Dialogue){
+        lastV5Dialogue=v5.dialogue.id
+        chatEval.recordV5({kind:'dialogue',text:v5.dialogue.text})
+        chatEval.recordSpeech({stage:'selected',mode,role:'chef',text:v5.dialogue.text,category:v5.dialogue.category})
+      }
       if(v5?.dramaStats && v5.dramaStats.ended>lastV5Drama){
         chatEval.recordV5({kind:'drama-end',responded:v5.dramaStats.responded>lastV5Responded})
         lastV5Drama=v5.dramaStats.ended
