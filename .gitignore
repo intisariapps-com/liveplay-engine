@@ -6,3 +6,5 @@ releases/
 recordings/
 cache/
 settings.secrets.*
+
+logs/
