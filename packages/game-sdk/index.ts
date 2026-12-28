@@ -42,6 +42,7 @@ export type DisplayReport = {
   frames:number
   hidden:boolean
   connected:boolean
+  shownDialogueId?:number
 }
 export type DisplayHealth = Pick<DisplayReport,'displayId'|'kind'> & {
   status:'healthy'|'waiting'|'hidden'|'stalled'|'disconnected'|'stale'
@@ -53,7 +54,10 @@ export function isDisplayReport(value:unknown):value is DisplayReport {
   if(!value || typeof value!=='object' || Array.isArray(value)) return false
   const r=value as Partial<DisplayReport>
   const id=(s:unknown)=>typeof s==='string' && /^[A-Za-z0-9_-]{1,64}$/.test(s)
-  return Object.keys(r).length===6 && id(r.sessionId) && id(r.displayId) &&
+  const hasShown=Object.hasOwn(r,'shownDialogueId')
+  return Object.keys(r).length===(hasShown?7:6) &&
+    (!hasShown || (typeof r.shownDialogueId==='number' && Number.isSafeInteger(r.shownDialogueId) && r.shownDialogueId>0)) &&
+    id(r.sessionId) && id(r.displayId) &&
     (r.kind==='game'||r.kind==='preview') && typeof r.frames==='number' &&
     Number.isSafeInteger(r.frames) && r.frames>=0 && typeof r.hidden==='boolean' && typeof r.connected==='boolean'
 }

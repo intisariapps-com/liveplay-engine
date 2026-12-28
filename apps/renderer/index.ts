@@ -356,7 +356,7 @@ const stop=subscribe(refresh,active=>{
 })
 // Sampling outside the render loop lets a live page report a stalled canvas.
 const reportTimer=window.setInterval(()=>{
-  void display.report(session,online,document.hidden)
+  void display.report(session,online,document.hidden,hud?.shownDialogueId())
 },reportIntervalMs)
 let previous=0,time=0,lastHudSec=-1
 function frame(now:number){

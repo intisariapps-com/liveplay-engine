@@ -45,14 +45,32 @@ if(!['backup','list','show','delete','prune','export'].includes(command)){
         console.log('Backup SQLite:',target)
       } else if(command==='export'){
         const rows=db.prepare(`SELECT e.source,e.user_id,e.occurred_at,e.kind,e.outcome,e.comment_text,
-          s.category,s.stage
+          s.category,s.stage,NULL AS utterance_id,NULL AS intent,NULL AS context
           FROM viewer_events e
           LEFT JOIN viewer_speech s ON s.game_id=e.game_id AND s.source=e.source
             AND s.event_id=e.event_id AND s.stage='selected'
           WHERE e.game_id=? AND e.source=? AND e.occurred_at>=? AND e.occurred_at<?
-          ORDER BY e.occurred_at,e.event_id`).iterate('warung-bakso',source || 'tikfinity',from,to)
+          UNION ALL
+          SELECT source,NULL,occurred_at,'speech',NULL,text,'SOFT_CTA','selected',utterance_id,intent,context
+          FROM automatic_cta
+          WHERE game_id=? AND source=? AND occurred_at>=? AND occurred_at<?
+          UNION ALL
+          SELECT source,NULL,shown_at,'speech',NULL,text,'SOFT_CTA','shown',utterance_id,intent,context
+          FROM automatic_cta
+          WHERE game_id=? AND source=? AND shown_at>=? AND shown_at<?
+          ORDER BY occurred_at,kind,utterance_id,stage`).iterate(
+            ...Array.from({length:3},()=>['warung-bakso',source || 'tikfinity',from,to]).flat()
+          )
         const refs=new Map()
         for(const row of rows){
+          if(row.kind==='speech'){
+            console.log(JSON.stringify({
+              source:row.source,ts:new Date(row.occurred_at).toISOString(),event:'speech',
+              utterance_id:row.utterance_id,category:row.category,intent:row.intent,
+              context:row.context,stage:row.stage,text:row.comment_text
+            }))
+            continue
+          }
           if(!refs.has(row.user_id)) refs.set(row.user_id,`p${String(refs.size+1).padStart(3,'0')}`)
           // Dialogue can contain a shortened name or an old handle. Export only its metadata.
           const text=row.comment_text?.replace(/@[\p{L}\p{N}_.]+/gu,'@penonton')

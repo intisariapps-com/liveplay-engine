@@ -1,5 +1,12 @@
 # LivePlay v0.9.0-beta.7.12 • Serah terima
 
+## 28 Desember 2026 · P16/S24 — Ajakan otomatis di JSONL dan laporan tampil
+
+- Ajakan SOFT_CTA sekarang punya ID ucapan dari ID sesi dan urutan dialog, intent gift/follow/free, serta konteks aktual pemilihan (hype, interaction, periodic). Saat evaluasi aktif, SQLite menyimpan ajakan otomatis walau tidak ada event penonton. Ekspor JSONL menambahkan baris speech untuk tahap selected dan, bila ada, shown.
+- HUD mengirim ID dialog ketika kartu dialog dipilih untuk tampil. Server menerima laporan dari layar game tersambung dan terlihat, mencocokkan ID dengan dialog aktif, dan mencegah laporan berulang menambah baris. Laporan diambil berkala sehingga dialog yang singkat atau tertimpa sebelum laporan dapat hanya memiliki tahap selected.
+- Linux Node 24: pnpm check, pnpm build, dan 20 tes terarah lulus. Tes integrasi memajukan jam simulator ke kesempatan ajakan pertama, lalu memeriksa SQLite, ekspor dan laporan layar tiruan. Pengujian juga mencakup deduplikasi, laporan preview/tersembunyi, dan tes Director lama selama 10 menit.
+- Berikutnya kaitkan playback browser dan Neural dengan ID yang sama, pindahkan rasio 3:1 ke bukti tampilan/playback, lalu rekam video CTA gift. Rasio saat ini masih memakai pilihan Director. Windows dan TikFinity LIVE belum diuji.
+
 ## 28 Desember 2026 · P16/S24 — Respons pesanan aktif dan ekspor evaluasi
 
 - V5 menambah `ORDER_ACTIVE` dan `ORDER_ONE` berdasarkan evaluasi log TikFinity. Pesanan ulang menjaga satu pelanggan dan memberi respons dengan jeda 20 detik per pelanggan saat dialog/gift senggang. V5 memproses `bakso pedas` sebagai pesanan walaupun pelanggan aktif. Pesanan berangka masuk sebagai satu porsi. Perubahan di bank dialog, parser, game, dan publikasi snapshot server.

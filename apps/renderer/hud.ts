@@ -54,6 +54,7 @@ export function playerBadge(id: string, scores: {id: string; points: number}[] =
 }
 
 export type SpotlightCard = {
+  dialogueId?:number
   tone: 'thanks' | 'warn' | 'spilled' | 'tip'
   icon: string
   title: string
@@ -186,7 +187,7 @@ export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec
     return {tone: 'warn', icon: '⏳', title: 'YUK SELESAIKAN BAKSONYA!', sub: `${who}, teman-teman sudah antre!`}
   }
   if (state?.drama) return {tone:'tip',icon:'🎭',title:state.drama.title,sub:clipName(state.drama.text,72)}
-  if (state?.dialogue) return {tone:'thanks',icon:'💬',title:'Koki Warung',sub:clipName(state.dialogue.text,78)}
+  if (state?.dialogue) return {tone:'thanks',icon:'💬',title:'Koki Warung',sub:clipName(state.dialogue.text,78),dialogueId:state.dialogue.id}
   if (state?.thanks) {
     const t = state.thanks
     const who = clipName(t.username, 12)
@@ -262,6 +263,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   let lastSpokenKey = ''
   let heldServe: {sessionId: string; key: string; text: string; expiresAtSec: number} | null = null
   let caption:SpeechCaption|null=null
+  let shownDialogueId:number|undefined
   let lastTime=0
   let previousSession=''
   let lastSnap: Snapshot | undefined
@@ -350,6 +352,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
     const spot:SpotlightCard|null = spoken
       ? {tone:'tip',icon:'',title:'',sub:(spoken.role==='chef'?'Koki: ':'Pelanggan: ')+spoken.text}
       : live?resolveSpotlight(snapshot, inspecting, timeSec):null
+    shownDialogueId=spot?.dialogueId
     const giftCompact = live && !spoken && Boolean(snapshot.state?.giftScene) && snapshot.state?.thanks?.kind === 'GIFT'
     const sKey = spot ? `${spot.tone}|${spot.icon}|${spot.title}|${spot.sub}|${giftCompact ? 'c' : 'f'}` : ''
     if (!spot) {
@@ -522,5 +525,5 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
     caption=value
     if(lastSnap) syncSpotlight(lastSnap,lastOnline,lastInspecting,lastTime)
   }
-  return {update, tick, dispose, setCaption}
+  return {update, tick, dispose, setCaption, shownDialogueId:()=>shownDialogueId}
 }

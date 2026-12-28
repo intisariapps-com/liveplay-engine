@@ -455,11 +455,17 @@ export function buildServer({
     const snapshot = game.snapshot()
     if(snapshot.gameId===dialogueStore.gameId){
       if(lastV5Session!==snapshot.sessionId){lastV5Session=snapshot.sessionId;lastV5Dialogue=0;lastV5Drama=0;lastV5Responded=0;lastV5Sample=-1}
-      const v5=snapshot.state as {dialogue?:{id:number;text:string;category:string;eventId?:string};director?:{overload:number};dramaStats?:{ended:number;responded:number};liveSession?:{elapsedSec:number}}|null
+      const v5=snapshot.state as {dialogue?:{id:number;text:string;category:string;eventId?:string;ctaIntent?:'gift'|'follow'|'free';ctaContext?:'hype'|'interaction'|'periodic'};director?:{overload:number};dramaStats?:{ended:number;responded:number};liveSession?:{elapsedSec:number}}|null
       if(v5?.dialogue && v5.dialogue.id>lastV5Dialogue){
         lastV5Dialogue=v5.dialogue.id
         chatEval.recordV5({kind:'dialogue',text:v5.dialogue.text})
-        chatEval.recordSpeech({stage:'selected',mode,role:'chef',text:v5.dialogue.text,category:v5.dialogue.category})
+        const {text,category,ctaIntent,ctaContext}=v5.dialogue
+        const utteranceId=snapshot.sessionId+'-'+v5.dialogue.id
+        chatEval.recordSpeech({stage:'selected',mode,role:'chef',text,category,utteranceId,intent:ctaIntent,context:ctaContext})
+        if(evalChatEnabled && category==='SOFT_CTA' && ctaIntent && ctaContext && !v5.dialogue.eventId){
+          try {viewerStore.recordAutomaticCta(entry.gameId,mode,utteranceId,ctaIntent,ctaContext,text)}
+          catch {report?.('[Viewer] Penyimpanan ajakan otomatis gagal.')}
+        }
         if(evalChatEnabled && v5.dialogue.eventId){
           try {viewerStore.recordSpeechForEvent(entry.gameId,mode,v5.dialogue.eventId,'selected',v5.dialogue.text,v5.dialogue.category)}
           catch {report?.('[Viewer] Penyimpanan ucapan terkait penonton gagal.')}
@@ -512,10 +518,28 @@ export function buildServer({
     }
   }
 
+  let lastShownUtterance=''
   app.post('/api/display',{bodyLimit:512},async (req,reply)=>{
     if(!isDisplayReport(req.body)) return reply.code(400).send({result:'invalid'})
-    if(req.body.sessionId!==game.snapshot().sessionId) return reply.code(409).send({result:'stale'})
+    const {sessionId,status,state}=game.snapshot()
+    if(req.body.sessionId!==sessionId) return reply.code(409).send({result:'stale'})
     if(!displays.record(req.body,performance.now())) return reply.code(429).send({result:'limited'})
+    if(evalChatEnabled && entry.gameId===dialogueStore.gameId && status==='running' &&
+      req.body.kind==='game' && req.body.connected && !req.body.hidden && req.body.frames>0){
+      const dialogue=(state as {dialogue?:{id:number;text:string;category:string;ctaIntent?:string;ctaContext?:string}}|null)?.dialogue
+      if(dialogue && dialogue.id===req.body.shownDialogueId){
+        const utteranceId=sessionId+'-'+dialogue.id
+        if(utteranceId!==lastShownUtterance){
+          lastShownUtterance=utteranceId
+          chatEval.recordSpeech({stage:'shown',mode,role:'chef',text:dialogue.text,category:dialogue.category,
+            utteranceId,intent:dialogue.ctaIntent,context:dialogue.ctaContext})
+          if(dialogue.category==='SOFT_CTA'){
+            try {viewerStore.markAutomaticCtaShown(entry.gameId,mode,utteranceId)}
+            catch {report?.('[Viewer] Penyimpanan bukti tampilan gagal.')}
+          }
+        }
+      }
+    }
     return reply.code(204).send()
   })
   app.post<{Body:{sessionId?:unknown,requestId?:unknown,action?:unknown}}>('/api/host',async(req,reply)=>{

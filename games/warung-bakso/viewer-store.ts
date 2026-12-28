@@ -26,6 +26,12 @@ export function createViewerStore(db:DatabaseSync){
       text TEXT NOT NULL, category TEXT,
       PRIMARY KEY(game_id,source,event_id,stage)
     );
+    CREATE TABLE IF NOT EXISTS automatic_cta (
+      game_id TEXT NOT NULL, source TEXT NOT NULL, utterance_id TEXT NOT NULL,
+      occurred_at INTEGER NOT NULL, intent TEXT NOT NULL, context TEXT NOT NULL, text TEXT NOT NULL, shown_at INTEGER,
+      PRIMARY KEY(game_id,source,utterance_id)
+    );
+    CREATE INDEX IF NOT EXISTS automatic_cta_export ON automatic_cta(game_id,source,occurred_at);
     CREATE INDEX IF NOT EXISTS viewer_events_user ON viewer_events(game_id,source,user_id,occurred_at);
     CREATE INDEX IF NOT EXISTS viewer_speech_user ON viewer_speech(game_id,source,user_id,occurred_at);
     CREATE INDEX IF NOT EXISTS viewer_profiles_seen ON viewer_profiles(last_seen);
@@ -45,6 +51,7 @@ export function createViewerStore(db:DatabaseSync){
   function prune(now=Date.now()){
     if(now-lastPrune<24*60*60*1000) return
     db.prepare('DELETE FROM viewer_events WHERE occurred_at<?').run(now-RETENTION_MS)
+    db.prepare('DELETE FROM automatic_cta WHERE occurred_at<?').run(now-RETENTION_MS)
     db.prepare('DELETE FROM viewer_speech WHERE occurred_at<?').run(now-RETENTION_MS)
     db.prepare('DELETE FROM viewer_profiles WHERE last_seen<?').run(now-RETENTION_MS)
     lastPrune=now
@@ -95,6 +102,19 @@ export function createViewerStore(db:DatabaseSync){
       .run(gameId,source,eventId,String(owner.user_id),Date.now(),stage,text.replace(/\s+/g,' ').trim().slice(0,200),category??null)
     return result.changes>0
   }
-  return {find,list,history,speech,record,recordSpeechForEvent,remove,prune,backup:saveBackup}
+  const storeCta=db.prepare(`INSERT OR IGNORE INTO automatic_cta
+    (game_id,source,utterance_id,occurred_at,intent,context,text) VALUES (?,?,?,?,?,?,?)`)
+  function recordAutomaticCta(gameId:string,source:LiveEvent['source'],utteranceId:string,
+    intent:'gift'|'follow'|'free',context:'hype'|'interaction'|'periodic',text:string){
+    const now=Date.now()
+    storeCta.run(gameId,source,utteranceId,now,intent,context,text)
+    prune(now)
+  }
+  const markShown=db.prepare(`UPDATE automatic_cta SET shown_at=?
+    WHERE game_id=? AND source=? AND utterance_id=? AND shown_at IS NULL`)
+  function markAutomaticCtaShown(gameId:string,source:LiveEvent['source'],utteranceId:string){
+    return markShown.run(Date.now(),gameId,source,utteranceId).changes>0
+  }
+  return {find,list,history,speech,record,recordSpeechForEvent,recordAutomaticCta,markAutomaticCtaShown,remove,prune,backup:saveBackup}
 }
 export type ViewerStore=ReturnType<typeof createViewerStore>

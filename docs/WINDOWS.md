@@ -24,6 +24,9 @@ node scripts/viewer-data.mjs export tikfinity 2026-12-26 2026-12-27 | Set-Conten
 
 Tanggal memakai UTC dan kedua tanggal ikut dihitung. Ganti `tikfinity` dengan `simulator` untuk data uji. Satu baris memuat event, outcome, komentar, kode profil yang berlaku dalam satu ekspor, dan kategori serta tahap dialog terkait bila ada. Periksa isi komentar sebelum membagikan file karena orang dapat mengetik nama atau informasi pribadi di dalamnya.
 
+Ajakan otomatis yang tercatat dengan versi baru ikut diekspor sebagai `event: "speech"` dengan ID ucapan, jenis ajakan, konteks, teks, dan tahap. Cocokkan `utterance_id` antara baris `selected` dan `shown` untuk melihat pilihan yang kemudian dilaporkan oleh layar game. Tahap `shown` mengikuti laporan berkala dari layar dan belum mencatat pemutaran audio.
+
+
 
 ## Beta 6 • Monitor dan suasana
 Saat sesi lama selesai, hentikan server lama sebelum membuka folder baru. Skor dan antrean sesi lama akan hilang. Periksa baris LivePlay 0.9.0-beta.6 dan tanda Beta 6 di dashboard. Jika Sumber & pengaturan terkunci karena tautan lama, buka URL pribadi yang baru di tab yang sama. Server lama yang masih memakai port 3210 harus dihentikan. Buka kembali URL operator dari terminal baru.

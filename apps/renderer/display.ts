@@ -7,9 +7,10 @@ export function createDisplayReporter(preview:boolean,post:typeof fetch=fetch, n
   return {
     displayId,
     rendered(){frames++},
-    async report(sessionId:string,connected:boolean,hidden:boolean){
+    async report(sessionId:string,connected:boolean,hidden:boolean,shownDialogueId?:number){
       if(!sessionId || sending) return
-      const data:DisplayReport={sessionId,displayId,kind:preview?'preview':'game',frames,connected,hidden}
+      const data:DisplayReport={sessionId,displayId,kind:preview?'preview':'game',frames,connected,hidden,
+        ...(!preview && connected && !hidden && shownDialogueId!==undefined?{shownDialogueId}:{})}
       sending=true
       try {
         await post('/api/display',{

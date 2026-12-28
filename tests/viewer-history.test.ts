@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {mkdtempSync, rmSync} from 'node:fs'
+import {mkdtempSync, readFileSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {DatabaseSync} from 'node:sqlite'
@@ -7,6 +7,7 @@ import {spawnSync} from 'node:child_process'
 import test from 'node:test'
 import {createViewerStore} from '../games/warung-bakso/viewer-store.ts'
 import {buildServer} from '../apps/server/index.ts'
+import {createGameRegistry,defaultRegistry} from '../games/registry.ts'
 import type {LiveEvent} from '../packages/game-sdk/index.ts'
 import Fastify from 'fastify'
 import websocket from '@fastify/websocket'
@@ -34,6 +35,19 @@ test('profil penonton tersimpan, deduplikasi event, alias baru, hapus, dan backu
     assert.equal(store.speech('warung-bakso','tikfinity','42')[0].text,'Selamat datang lagi RaniBaru')
     store.record('warung-bakso',{...event('d','Sim','JOIN'),source:'simulator'},'s3','accepted')
     assert.equal(store.find('warung-bakso','simulator','42')?.visits,1)
+    store.recordAutomaticCta('warung-bakso','tikfinity','cta-1','gift','hype','Mawar bantu Hype!')
+    store.recordAutomaticCta('warung-bakso','tikfinity','cta-2','free','periodic','Yuk pesan bakso!')
+    assert.equal(store.markAutomaticCtaShown('warung-bakso','tikfinity','cta-1'),true)
+    assert.equal(store.markAutomaticCtaShown('warung-bakso','tikfinity','cta-1'),false)
+    const exported=spawnSync(process.execPath,['scripts/viewer-data.mjs','export','tikfinity'],{
+      cwd:join(import.meta.dirname,'..'),env:{...process.env,LIVEPLAY_DB:path},encoding:'utf8'
+    })
+    assert.equal(exported.status,0,exported.stderr)
+    const rows=exported.stdout.trim().split('\n').map(line=>JSON.parse(line))
+    const stages=(id:string)=>rows.filter(row=>row.utterance_id===id).map(row=>row.stage)
+    assert.deepEqual(stages('cta-1'),['selected','shown'])
+    assert.deepEqual(stages('cta-2'),['selected'])
+    assert.ok(rows.some(row=>row.event==='COMMENT' && row.viewer_ref==='p001'))
     const backupPath=join(dir,'backup.db')
     await store.backup(backupPath)
     const copy=new DatabaseSync(backupPath)
@@ -74,6 +88,22 @@ test('server simulator menyapa penonton lama setelah restart; eval off menghenti
         socket.onerror=reject
       })
       if(visit===2){
+        const shownDialogueId=snapshot.dialogue.id
+        const report=async(kind:'preview'|'game',hidden=false,dialogueId=shownDialogueId)=>{
+          const res=await fetch(base+'/api/display',{method:'POST',headers:{origin:base,'content-type':'application/json'},
+            body:JSON.stringify({sessionId,displayId:'test-'+kind,kind,frames:1,connected:true,hidden,shownDialogueId:dialogueId})})
+          assert.equal(res.status,204)
+        }
+        await report('preview')
+        await report('game',true)
+        await report('game',false,shownDialogueId+1)
+        const speech=()=>readFileSync(join(dir,'logs','speech-eval-warung-bakso.jsonl'),'utf8').trim().split('\n').map(line=>JSON.parse(line))
+        assert.equal(speech().filter(row=>row.stage==='shown').length,0)
+        await report('game')
+        await report('game')
+        const rows=speech().filter(row=>row.utterance_id===sessionId+'-'+shownDialogueId)
+        assert.deepEqual(rows.map(row=>row.stage),['selected','shown'])
+
         const db=new DatabaseSync(path)
         try {assert.equal(createViewerStore(db).speech('warung-bakso','simulator','u1').at(-1)?.category,'JOIN_RETURN')} finally {db.close()}
       }
@@ -157,5 +187,53 @@ test('komentar dengan username terblokir tidak disimpan sebagai profil',async()=
     assert.equal((await post('simulate',{sessionId,event:{id:'blocked-1',source:'simulator',timestamp:1,user:{id:'bad-1',username:'BadName'},type:'COMMENT',data:{message:'bakso'}}})).result,'ignored')
     const db=new DatabaseSync(path)
     try {assert.equal(createViewerStore(db).find('warung-bakso','simulator','bad-1'),null)} finally {db.close()}
+  } finally {await app.close();rmSync(dir,{recursive:true,force:true})}
+})
+
+test('ajakan otomatis masuk ekspor walau tanpa event penonton',{timeout:10000},async()=>{
+  const dir=mkdtempSync(join(tmpdir(),'liveplay-automatic-cta-'))
+  const database=join(dir,'settings.db')
+  const token='cta-test'
+  const entry=defaultRegistry.getGame('warung-bakso')!
+  const registry=createGameRegistry([{...entry,create(...args){
+    const plugin=entry.create(...args)
+    // Majukan tiga menit game pada tick pertama, lalu kembali ke waktu biasa.
+    let first=true
+    return {...plugin,tick(ms){
+      if(!first) return plugin.tick?.(ms)??false
+      first=false
+      for(let elapsed=0;elapsed<180000;elapsed+=100) plugin.tick?.(100)
+      return true
+    }}
+  }}])
+  const app=buildServer({token,database,logsDir:join(dir,'logs'),evalChat:true,registry})
+  try {
+    const origin=await app.listen({host:'127.0.0.1',port:0})
+    const post=(route:string,body:unknown)=>fetch(origin+'/api/'+route,{method:'POST',
+      headers:{authorization:'Bearer '+token,origin,'content-type':'application/json'},body:JSON.stringify(body)})
+    assert.equal((await post('config',{mode:'simulator',preset:{...entry.defaultPreset as object,v5Dialogue:true,dramaEnabled:false}})).status,200)
+    const socket=new WebSocket(origin.replace('http:','ws:')+'/ws')
+    try {
+      const selected=new Promise<{sessionId:string;state:{dialogue:{id:number;ctaIntent:string}}}>((resolve,reject)=>{
+        AbortSignal.timeout(4000).addEventListener('abort',()=>reject(new Error('Simulator belum memilih SOFT_CTA')), {once:true})
+        socket.onerror=reject
+        socket.onmessage=e=>{
+          const snapshot=JSON.parse(String(e.data))
+          if(snapshot.state?.dialogue?.category==='SOFT_CTA') resolve(snapshot)
+        }
+      })
+      assert.equal((await post('session/start',{})).status,200)
+      const {sessionId,state}=await selected
+      assert.ok(['free','follow'].includes(state.dialogue.ctaIntent))
+      assert.equal((await post('display',{sessionId,displayId:'cta-game',kind:'game',frames:1,connected:true,
+        hidden:false,shownDialogueId:state.dialogue.id})).status,204)
+      const result=spawnSync(process.execPath,['scripts/viewer-data.mjs','export','simulator'],{
+        cwd:join(import.meta.dirname,'..'),env:{...process.env,LIVEPLAY_DB:database},encoding:'utf8'
+      })
+      assert.equal(result.status,0,result.stderr)
+      const rows=result.stdout.trim().split('\n').map(line=>JSON.parse(line))
+      assert.deepEqual(rows.map(row=>row.stage),['selected','shown'])
+      assert.ok(rows.every(row=>row.utterance_id===sessionId+'-'+state.dialogue.id && row.context==='periodic'))
+    } finally {socket.close()}
   } finally {await app.close();rmSync(dir,{recursive:true,force:true})}
 })

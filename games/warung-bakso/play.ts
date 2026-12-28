@@ -50,7 +50,7 @@ type Restaurant = {
   servedTotal?: number
   liveSession?: {durationSec:number,elapsedSec:number,remainingSec:number,phase:'open'|'closing'|'closed'}
   coinStats?: {totalCoins:number,verifiedCoins:number,giftCount:number,giftEvents:number,topGift?:{name:string,coins:number}}
-  dialogue?: {id:number;text:string;reply?:string;category:DialogueCategory;eventId?:string}
+  dialogue?: {id:number;text:string;reply?:string;category:DialogueCategory;eventId?:string;ctaIntent?:'gift'|'follow'|'free';ctaContext?:'hype'|'interaction'|'periodic'}
   drama?: {id:number;kind:string;title:string;text:string;remainingMs:number;responded:boolean}
   egoTitles?: {id:string;title:string}[]
   director?: DirectorMetrics
@@ -87,7 +87,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       : e.follow || e.orders>=2 ? 1 : 0
     e.tier=Math.max(e.tier,next)
   }
-  function say(category:DialogueCategory, vars:{name?:string;gift?:string;menu?:string;count?:number},eventId?:string, ctaIntent?:'gift'|'follow'|'free'){
+  function say(category:DialogueCategory, vars:{name?:string;gift?:string;menu?:string;count?:number},eventId?:string, ctaIntent?:'gift'|'follow'|'free', ctaContext?:NonNullable<Restaurant['dialogue']>['ctaContext']){
     if(!activePreset.v5Dialogue || !dialogueEngine) return
     const tone = activePreset.dialogueStyle==='tenang' ? 'warm'
       : activePreset.dialogueStyle==='hangat-ramah' ? 'flattery'
@@ -96,6 +96,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     const selected:DialogueResult|null=dialogueEngine.next(category,vars,band,tone,band==='hype'?55:78,ctaIntent)
     if(!selected || !director.speech(category,category==='SOFT_CTA',clock,selected.ctaIntent)) return
     dialogueNotice={id:++dialogueSeq,text:selected.text,category,
+      ...(selected.ctaIntent && ctaContext?{ctaIntent:selected.ctaIntent,ctaContext}:{}),
       ...(activePreset.duetEnabled && selected.reply ? {reply:selected.reply}: {}),...(eventId?{eventId}:{})}
     dialogueMs=4200
   }
@@ -273,7 +274,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         lastCtaAt=clock
         const metrics=director.metrics(clock)
         const intent=director.canGiftCta(clock) && (metrics.roomBand==='hype' || metrics.ego>=0.5) ? 'gift' : metrics.entertainmentCount%2===0 ? 'follow' : 'free'
-        say('SOFT_CTA',{name:'Kak'},undefined,intent)
+        const context=intent==='gift' ? (metrics.roomBand==='hype'?'hype':'interaction') : 'periodic'
+        say('SOFT_CTA',{name:'Kak'},undefined,intent,context)
       }
       if(director.metrics(clock).roomBand==='quiet' && clock-lastIdleDialogueAt>=32000 && !giftActive && !dramas.snapshot()){
         lastIdleDialogueAt=clock

@@ -191,12 +191,14 @@ export function createChatEvaluator({
     record,
     recordGift,
     recordInteraction,
-    recordSpeech(input:{stage:'selected'|'clip_ready';mode:'simulator'|'tikfinity';role:'chef'|'customer';text:string;category?:string}){
+    recordSpeech(input:{stage:'selected'|'shown'|'clip_ready';mode:'simulator'|'tikfinity';role:'chef'|'customer';text:string;category?:string;utteranceId?:string;intent?:string;context?:string}){
       if(!logging) return
       const text=sanitizeCommentText(input.text)
       if(!text) return
       const row={ts:new Date().toISOString(),gameId:safeId,mode:input.mode,stage:input.stage,role:input.role,text,
-        ...(input.category?{category:input.category}:{})}
+        ...(input.category?{category:input.category}:{}),
+        ...(input.utteranceId?{utterance_id:input.utteranceId}:{}),
+        ...(input.intent?{intent:input.intent}:{}),...(input.context?{context:input.context}:{})}
       try {
         mkdirSync(logsDir,{recursive:true})
         const line=JSON.stringify(row)+'\n'
