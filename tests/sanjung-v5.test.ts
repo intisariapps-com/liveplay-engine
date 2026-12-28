@@ -250,3 +250,29 @@ test('V5 tanpa bukti hiburan tetap menampilkan ajakan follow dan gratis berganti
     assert.equal(game.snapshot().director?.giftCtaCount,0)
   } finally {db.close()}
 })
+
+test('Director V5 mendukung joinCooldownSec kustom, ttsDense berbasis durasi, dan kelonggaran SOFT_CTA saat quiet',()=>{
+  const dir=createInteractionDirector()
+  // 1. Cooldown JOIN kustom (5 detik)
+  assert.equal(dir.canJoin(10_000,false,5_000),true)
+  assert.equal(dir.canJoin(14_000,false,5_000),false)
+  assert.equal(dir.canJoin(15_000,false,5_000),true)
+
+  // 2. Ruang quiet: 1 ucapan hiburan cukup untuk membuka SOFT_CTA gift pertama (cta=0)
+  const quietDir=createInteractionDirector()
+  assert.equal(quietDir.canGiftCta(1_000),false)
+  quietDir.speech('like',false,1_000,'free',undefined,2_000)
+  assert.equal(quietDir.metrics(2_000).roomBand,'quiet')
+  assert.equal(quietDir.canGiftCta(2_000),true)
+  assert.equal(quietDir.speech('soft_cta',true,2_000,'gift',undefined,2_000),true)
+  // CTA kedua tetap menuntut rasio hiburan 3:1
+  assert.equal(quietDir.canGiftCta(3_000),false)
+
+  // 3. ttsDense terpicu saat akumulasi durasi audio > 25 detik walau jumlah ucapan <= 8
+  const ttsDir=createInteractionDirector()
+  for(let i=0;i<5;i++){
+    ttsDir.speech(`fun_${i}`,false,1_000+i*1_000,'free',undefined,6_000)
+  }
+  const m=ttsDir.metrics(10_000)
+  assert.equal(m.overload>=0.2,true)
+})

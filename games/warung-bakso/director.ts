@@ -8,7 +8,7 @@ export type DirectorMetrics = {
 
 export function createInteractionDirector(requireEvidence=false) {
   let events: {at:number; kind:string}[] = []
-  let speeches: {at:number; cta:boolean; intent:string; ctaIntent?:'gift'|'follow'|'free';id?:number;deliveredAt?:number}[] = []
+  let speeches: {at:number; cta:boolean; intent:string; ctaIntent?:'gift'|'follow'|'free';id?:number;deliveredAt?:number;durationMs?:number}[] = []
   let mutedUntilMs = 0
   let lastJoinMs = -Infinity
   function prune(now:number) {
@@ -22,7 +22,9 @@ export function createInteractionDirector(requireEvidence=false) {
     const cta = delivered.filter(s=>s.cta && s.ctaIntent==='gift').length
     const fun = delivered.filter(s=>!s.cta).length
     const repeated = delivered.length > 1 && delivered.at(-1)?.intent === delivered.at(-2)?.intent ? 1 : 0
-    const ttsDense = delivered.filter(s=>now-s.deliveredAt!<60000).length > 8 ? 1 : 0
+    const recentTts = delivered.filter(s=>now-s.deliveredAt!<60000)
+    const recentDurationMs = recentTts.reduce((sum,s)=>sum+(s.durationMs??0),0)
+    const ttsDense = (recentTts.length > 8 || recentDurationMs > 25000) ? 1 : 0
     const overload = Math.min(1,0.45*Math.max(0,cta-2)+0.35*repeated+0.20*ttsDense)
     if(overload >= 0.5) mutedUntilMs = Math.max(mutedUntilMs,now+90000)
     const social = events.some(e=>e.kind==='GIFT'||e.kind==='FOLLOW') ? 1.2 : 1
@@ -37,11 +39,14 @@ export function createInteractionDirector(requireEvidence=false) {
     const m=metrics(now)
     // Reserve the budget while a selected gift appeal can still reach the display.
     const pending=speeches.filter(s=>s.cta && s.ctaIntent==='gift' && s.deliveredAt===undefined).length
-    return now>=mutedUntilMs && m.overload<0.5 && m.entertainmentCount>=3*(m.giftCtaCount+pending+1)
+    if(now<mutedUntilMs || m.overload>=0.5) return false
+    // Di ruang quiet, izinkan CTA gift pertama setelah minimal 1 ucapan hiburan agar tidak mati suri.
+    if(m.roomBand==='quiet' && m.giftCtaCount===0 && pending===0) return m.entertainmentCount>=1
+    return m.entertainmentCount>=3*(m.giftCtaCount+pending+1)
   }
-  function speech(intent:string,cta:boolean,now:number,ctaIntent:'gift'|'follow'|'free'='gift',id?:number):boolean {
+  function speech(intent:string,cta:boolean,now:number,ctaIntent:'gift'|'follow'|'free'='gift',id?:number,durationMs?:number):boolean {
     if(cta && ctaIntent==='gift' && !canGiftCta(now)) return false
-    speeches.push({at:now,cta,intent,ctaIntent,id,...(!requireEvidence?{deliveredAt:now}:{})}); metrics(now)
+    speeches.push({at:now,cta,intent,ctaIntent,id,durationMs,...(!requireEvidence?{deliveredAt:now}:{})}); metrics(now)
     return true
   }
   function acknowledge(id:number,now:number):boolean {
@@ -52,8 +57,8 @@ export function createInteractionDirector(requireEvidence=false) {
     metrics(now)
     return true
   }
-  function canJoin(now:number,giftBusy:boolean):boolean {
-    if(giftBusy || metrics(now).roomBand==='hype' || now-lastJoinMs<20000) return false
+  function canJoin(now:number,giftBusy:boolean,cooldownMs=20000):boolean {
+    if(giftBusy || metrics(now).roomBand==='hype' || now-lastJoinMs<cooldownMs) return false
     lastJoinMs=now
     return true
   }
