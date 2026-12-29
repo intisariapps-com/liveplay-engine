@@ -572,7 +572,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       const realCount=customers.filter(c=>!c.npc).length
       const npcCount=customers.length-realCount
       const busyWithReal=realCount>=3 || [0,1,2,3].every(i=>tables[i].spilled || customers.some(p=>p.seat===i))
-      const guest=npc.tick(ms,busyWithReal,npcCount,maxNpc)
+      const activeNpcNames=new Set(customers.filter(c=>c.npc).map(c=>c.username))
+      const guest=npc.tick(ms,busyWithReal,npcCount,maxNpc,activeNpcNames)
       if(guest){customers.push(guest);trackEnqueue(guest);changed=true}
     }
     if(pendingCleanChallenge && chef.snapshot().phase==='idle'){

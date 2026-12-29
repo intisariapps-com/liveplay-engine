@@ -188,7 +188,8 @@ function assembleRig(torsoSrc:T.Mesh,eyesSrc:T.Mesh,happySrc:T.Mesh,handSrc:T.Me
 export function actorRig(index:number,npc=false):ActorRig{
   const b=builder(),chef=index<0
   const skin=[0xfcb779,0xcb7746,0xe9a96d][Math.abs(index)%3]
-  const top=chef?cream:npc?0x64748b:[0xf1533d,0x078b91,0x9954be,0x4280c2,0xf9ac32][index%5]
+  const npcPalette=[0x14b8a6,0xf97316,0xeab308,0x3b82f6,0xa855f7,0xec4899,0x22c55e,0x6366f1]
+  const top=chef?cream:npc?npcPalette[Math.abs(index)%npcPalette.length]:[0xf1533d,0x078b91,0x9954be,0x4280c2,0xf9ac32][Math.abs(index)%5]
   b.tub(top,0,.55,0,.305,.52,.36)
   for(const x of [-.34,.34]) b.ball(top,x,.68,0,.146,.18)
   b.ball(skin,0,1.12,0,.493,.47,.456)
@@ -217,7 +218,8 @@ export function actorRig(index:number,npc=false):ActorRig{
 export function actor(index:number,npc=false):T.Mesh{
   const b=builder(),chef=index<0
   const skin=[0xfcb779,0xcb7746,0xe9a96d][Math.abs(index)%3]
-  const top=chef?cream:npc?0x64748b:[0xf1533d,0x078b91,0x9954be,0x4280c2,0xf9ac32][index%5]
+  const npcPalette=[0x14b8a6,0xf97316,0xeab308,0x3b82f6,0xa855f7,0xec4899,0x22c55e,0x6366f1]
+  const top=chef?cream:npc?npcPalette[Math.abs(index)%npcPalette.length]:[0xf1533d,0x078b91,0x9954be,0x4280c2,0xf9ac32][Math.abs(index)%5]
   b.tub(top,0,.55,0,.305,.52,.36)
   for(const x of [-.34,.34]){
     b.ball(top,x,.68,0,.146,.18)

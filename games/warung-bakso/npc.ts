@@ -12,8 +12,8 @@ export type NpcCustomer = {
   npc: true
 }
 
-/** Spawns labeled NPCs up to maxNpc when no real customers are present. */
-export function npcSpawner() {
+/** Spawns uniquely named random NPCs up to maxNpc when no real customers are present. */
+export function npcSpawner(rng: () => number = Math.random) {
   let idleMs = 0
   let seq = 0
 
@@ -21,7 +21,13 @@ export function npcSpawner() {
     onRealOrder() {
       idleMs = 0
     },
-    tick(ms: number, busyWithReal: boolean, activeNpcCount: number, maxNpc: number): NpcCustomer | undefined {
+    tick(
+      ms: number,
+      busyWithReal: boolean,
+      activeNpcCount: number,
+      maxNpc: number,
+      activeNames?: ReadonlySet<string>
+    ): NpcCustomer | undefined {
       if (busyWithReal || activeNpcCount >= maxNpc) {
         idleMs = 0
         return undefined
@@ -29,7 +35,12 @@ export function npcSpawner() {
       idleMs += ms
       if (idleMs < idleDelayMs) return undefined
       idleMs = 0
-      const label = npcLabels[seq % npcLabels.length]
+      const available = activeNames
+        ? npcLabels.filter(name => !activeNames.has(name))
+        : npcLabels
+      const pool = available.length > 0 ? available : npcLabels
+      const idx = Math.min(pool.length - 1, Math.max(0, Math.floor(rng() * pool.length)))
+      const label = pool[idx]
       seq += 1
       return {
         id: `npc:${seq}`,

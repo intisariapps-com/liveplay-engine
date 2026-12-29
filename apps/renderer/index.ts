@@ -179,9 +179,9 @@ const shoe=new T.Mesh(new T.SphereGeometry(.145,7,5),new T.MeshLambertMaterial({
 const shade=new T.Mesh(new T.CircleGeometry(.57,16),new T.MeshBasicMaterial({color:0x681a1a,transparent:true,opacity:.19}))
 shade.rotation.x=-Math.PI/2
 const costumes=Array.from({length:5},(_,i)=>actorRig(i))
-const npcCostume=actorRig(0,true)
+const npcCostumes=Array.from({length:8},(_,i)=>actorRig(i,true))
 function visitor(index:number,npc=false){
-  const rig=(npc?npcCostume:costumes[index%5]).clone()
+  const rig=(npc?npcCostumes[Math.abs(index)%npcCostumes.length]:costumes[Math.abs(index)%costumes.length]).clone()
   const group=new T.Group(), body=rig.group
   const feet=[shoe.clone(),shoe.clone()]
   const shadow=shade.clone()
@@ -498,7 +498,7 @@ window.addEventListener('pagehide',e=>{
   screen.setAnimationLoop(null)
   observer.disconnect()
   const assets:{dispose():void}[]=[rain,giftFx,giftWeather,giftComedy,dramaVisual,giftPremium,hologramSky,stageSpotlights,tts,weather,skyProps,hud,closingOverlay,sign,stageLife]
-  for(const object of [scene,shoe,shade,sparkleSrc,tableStacks.baseBowl,tableFurniture.baseTable,npcCostume.group,...costumes.map(c=>c.group)]){
+  for(const object of [scene,shoe,shade,sparkleSrc,tableStacks.baseBowl,tableFurniture.baseTable,...npcCostumes.map(c=>c.group),...costumes.map(c=>c.group)]){
     object.traverse(node=>{
       if(node instanceof T.Mesh) assets.push(node.geometry,node.material)
     })

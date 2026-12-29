@@ -2,9 +2,42 @@ import {normalizeViewerText} from '../../packages/game-sdk/index.ts'
 
 /** Kumpulan ucapan dan label teks di layar game Warung Bakso Nusantara. */
 export const npcLabels = [
-  'Tamu Warung',
-  'Pelanggan Tetap',
-  'Pembeli Lokal'
+  'Raka_07',
+  'Sinta',
+  'Dika.id',
+  'Nadia',
+  'Fajar',
+  'Tika',
+  'Galih',
+  'Rina',
+  'Bayu',
+  'Maya',
+  'Yoga_88',
+  'Lia',
+  'Reza',
+  'Ayu',
+  'Dimas',
+  'Putri',
+  'Bima',
+  'Sari',
+  'Ilham',
+  'Wulan',
+  'Hendra',
+  'Dewi',
+  'Bagas',
+  'Citra',
+  'Rendy',
+  'Novi',
+  'Arif',
+  'Intan',
+  'Taufik',
+  'Mega',
+  'Wahyu',
+  'Laras',
+  'Eko',
+  'Vina',
+  'Doni',
+  'Tiara'
 ] as const
 
 export const inspectGrumbles = [

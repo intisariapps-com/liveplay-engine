@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.17 • Serah terima
 
+## 29 Desember 2026 · `[WB-NPC-RANDOM]` — Nama Username Acak & Variasi Warna NPC
+
+- **Masalah:** sebelumnya `npcLabels` hanya berisi 3 nama statis berulang (`Tamu Warung`, `Pelanggan Tetap`, `Pembeli Lokal`) dan semua NPC memakai 1 rig abu-abu (`0x64748b`).
+- **Perubahan:**
+  - `games/warung-bakso/phrases.ts` (256 baris): memperluas `npcLabels` menjadi **36 username pendek unik** (≤ 7–8 karakter, gaya Indonesia).
+  - `games/warung-bakso/npc.ts` (52 baris) & `games/warung-bakso/play.ts` (974 baris): memilih nama NPC secara acak sambil menghindari nama NPC yang sedang aktif di warung; `source: 'npc'`, `npc: true`, dan pencatatan `queue_orders` (`is_npc: 1`) tetap utuh dan terpisah dari `viewer_profiles` / `scores` / `PARA SULTAN`.
+  - `apps/renderer/art.ts` (265 baris) & `apps/renderer/index.ts` (506 baris): mengganti warna tunggal NPC dengan **8 variasi warna baju/topi** (`npcCostumes`) + 3 warna kulit berdasarkan hash username, lengkap dengan `dispose()` saat `pagehide`.
+- **Tes & validasi:** TDD `tests/npc.test.ts` (37 baris) gagal dulu, lalu **19/19 lulus** bersama `tests/coin-ladder-queue.test.ts` & `tests/hud.test.ts`; `npm run build` lulus (`EXIT:0`); `npm run check` **0 error** pada seluruh berkas yang disentuh.
+- **Satu langkah berikutnya:** refresh `https://127.0.0.1:3210/game.html` dan verifikasi tampilan NPC beragam nama + warna sekaligus rapi di papan `📋 ANTREAN BAKSO`.
+
 ## 29 Desember 2026 · `S20.1` — Pilihan Sumber `local-https` / `tunnel` pada Jadwal Siklus LIVE
 
 - **Perubahan:**
