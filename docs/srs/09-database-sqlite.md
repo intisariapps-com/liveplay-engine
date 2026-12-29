@@ -177,3 +177,26 @@ erDiagram
   - `npm run viewer:data` (mendukung daftar, ekspor, backup SQLite via `backup(db, path)`, dan penghapusan per penonton).
 - **Unit Test Terisolasi (SQLite `:memory:` — Tanpa Menyentuh DB Produksi):**
   - `tests/daily-coins.test.ts` · `tests/eval-store-accuracy.test.ts` · `tests/warung-menu-book.test.ts` · `tests/cta-regression.test.ts`.
+
+---
+
+## 5. Standar Wajib Pengelolaan Database SQLite Multi-Game (`S27`)
+
+Mulai `S27`, **setiap `gameId` yang terdaftar di `games/registry.ts`** (`warung-bakso`, `panjat-pinang`, dan setiap game baru mendatang) **WAJIB** mematuhi 5 pilar pengelolaan SQLite berikut:
+
+1. **Pilar Profil Pengunjung Baru vs Lama (`viewer_profiles` — Lintas-Game, Wajib Aktif):**
+   - Server inti (`apps/server/index.ts`) wajib mencatat setiap event `JOIN`, `COMMENT`, `LIKE`, `FOLLOW`, `SHARE`, dan `GIFT` dari semua `gameId` ke `viewer_profiles(game_id, source, user_id)` — **tidak lagi eksklusif milik `warung-bakso`**, dan tidak boleh hanya hidup di RAM (`Map` sementara yang hilang saat restart).
+   - **Kolom Standar Tambahan (Migrasi Non-Destruktif `ALTER TABLE`):** `total_likes INTEGER DEFAULT 0`, `total_coins INTEGER DEFAULT 0`, `total_wins INTEGER DEFAULT 0`, `last_cta_at INTEGER DEFAULT 0`.
+   - **Klasifikasi Segmen Otomatis (`classifyViewerSegment`):**
+     - **`new` (Pengunjung Baru):** `visits <= 1` dan `orders + comments <= 1` → sambutan orientasi ramah, **0 tekanan gift** (*Foot-in-the-Door*).
+     - **`returning` (Pengunjung Kembali):** `visits >= 2` (lintas sesi) atau `orders >= 2` → sapaan personal (*"Wah balik lagi!"*) + ajakan halus manfaat VIP/fitur (cooldown personal `>= 45` dtk).
+     - **`regular` (Pemain Setia):** `visits >= 5` atau `comments >= 20` atau `likes >= 200` → pengakuan gelar komunitas & prioritas sapaan.
+     - **`sultan` (Donatur / VIP Loyal):** `gifts >= 1` atau `total_coins >= 10` → pengakuan status Sultan lintas sesi tanpa spam CTA.
+2. **Pilar Bank Dialog S.A.N.J.U.N.G. Wajib SQLite (`dialogue_entries`):**
+   - Seluruh dialog rutin & CTA (termasuk `JOIN_NEW`, `JOIN_RETURNING`, `QUEUE_CUE`, `SOFT_CTA`, dan kategori khusus game) wajib bersumber dari SQLite `dialogue_entries(game_id, id)` dengan anti-jenuh LRU — dilarang mengandalkan array statis hardcoded saja.
+3. **Pilar Koin Harian (`daily_coin_ledger` + `daily_coin_events`):**
+   - Wajib terisolasi `tikfinity` vs `simulator` & `game_id`, tahan reset/restart, retensi 30 hari.
+4. **Pilar Evaluasi Sesi & Dampak Ucapan (`eval_session_summary` + `eval_speech_impact`):**
+   - Wajib mencatat funnel, `total_likes_room` vs `total_likes_session`, serta dampak `+20` detik pasca setiap klip TTS `clip_ready` untuk semua game.
+5. **Pilar Privasi & Backup Terstandar:**
+   - Seluruh data identitas penonton (`viewer_profiles`, `viewer_events`) **wajib tetap lokal di `<dataDir>/settings.db`**, diabaikan `.gitignore`, dan dapat diekspor/dihapus per penonton via `npm run viewer:data`.
