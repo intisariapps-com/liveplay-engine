@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
 
 type TunnelPublicConfig = {
-  mode: 'quick' | 'named'
+  mode: 'local-https' | 'quick' | 'named'
   url: string
   hasToken: boolean
   maskedToken: string
@@ -15,8 +15,7 @@ export function TunnelSettings({
   request: (route: string, body?: unknown) => Promise<{ok: boolean; data: {tunnelConfig?: TunnelPublicConfig; error?: string}}>
   disabled?: boolean
 }) {
-  const [cfg, setCfg] = useState<TunnelPublicConfig>({mode: 'quick', url: '', hasToken: false, maskedToken: '', source: 'none'})
-  const [mode, setMode] = useState<'quick' | 'named'>('quick')
+  const [cfg, setCfg] = useState<TunnelPublicConfig>({mode: 'named', url: '', hasToken: false, maskedToken: '', source: 'none'})
   const [url, setUrl] = useState('')
   const [token, setToken] = useState('')
   const [busy, setBusy] = useState(false)
@@ -31,7 +30,6 @@ export function TunnelSettings({
       if (res.ok && res.data.tunnelConfig) {
         const next = res.data.tunnelConfig
         setCfg(next)
-        setMode(next.mode)
         setUrl(next.url)
       }
     }).catch(() => {})
@@ -42,17 +40,14 @@ export function TunnelSettings({
     setBusy(true)
     setNote('')
     try {
-      const res = await requestRef.current('tunnel/config', {action: 'save', mode, url, token})
+      const res = await requestRef.current('tunnel/config', {action: 'save', mode: 'named', url, token})
       if (res.ok && res.data.tunnelConfig) {
         setCfg(res.data.tunnelConfig)
-        setMode(res.data.tunnelConfig.mode)
         setUrl(res.data.tunnelConfig.url)
         setToken('')
-        setNote(res.data.tunnelConfig.mode === 'named'
-          ? 'Subdomain tetap tersimpan terenkripsi. Nyalakan ulang tunnel agar aktif.'
-          : 'Mode Quick Tunnel disimpan.')
+        setNote('Subdomain tetap tersimpan terenkripsi & sinkron ke Jadwal Siklus LIVE. Nyalakan ulang tunnel agar aktif.')
       } else {
-        setNote(res.data.error || 'Gagal menyimpan pengaturan tunnel.')
+        setNote(res.data.error || 'Gagal menyimpan pengaturan subdomain.')
       }
     } catch {
       setNote('Gagal menghubungi server saat menyimpan pengaturan tunnel.')
@@ -68,10 +63,9 @@ export function TunnelSettings({
       const res = await requestRef.current('tunnel/config', {action: 'clear'})
       if (res.ok && res.data.tunnelConfig) {
         setCfg(res.data.tunnelConfig)
-        setMode(res.data.tunnelConfig.mode)
         setUrl(res.data.tunnelConfig.url)
         setToken('')
-        setNote('Token dihapus. Kembali ke Quick Tunnel.')
+        setNote('Token dihapus. Mode kembali ke bawaan.')
       } else {
         setNote(res.data.error || 'Gagal menghapus konfigurasi tunnel.')
       }
@@ -82,30 +76,20 @@ export function TunnelSettings({
     }
   }
 
-  return <details className="tunnel-config-details">
-    <summary>Pengaturan Subdomain Tetap (Named Tunnel)</summary>
+  return <div className="tunnel-config-details">
     <div className="tunnel-list">
       {disabled && <p className="tunnel-meta">Matikan tunnel terlebih dahulu untuk mengubah pengaturan subdomain.</p>}
       <div className="tunnel-row">
-        <span>Mode Tunnel</span>
-        <select value={mode} disabled={busy || disabled} onChange={e => setMode(e.target.value === 'named' ? 'named' : 'quick')}>
-          <option value="quick">Quick Tunnel (URL Acak trycloudflare.com)</option>
-          <option value="named">Subdomain Tetap (Cloudflare Named Tunnel)</option>
-        </select>
+        <span>URL Subdomain Publik</span>
+        <input value={url} disabled={busy || disabled} onChange={e => setUrl(e.target.value)} placeholder="https://bakso.domainkamu.com" aria-label="URL Subdomain Publik"/>
       </div>
-      {mode === 'named' && <>
-        <div className="tunnel-row">
-          <span>URL Subdomain Publik</span>
-          <input value={url} disabled={busy || disabled} onChange={e => setUrl(e.target.value)} placeholder="https://bakso.domainkamu.com" aria-label="URL Subdomain Publik"/>
-        </div>
-        <div className="tunnel-row">
-          <span>Token Cloudflare Tunnel {cfg.hasToken ? `(tersimpan: ${cfg.maskedToken})` : ''}</span>
-          <input type="password" value={token} disabled={busy || disabled} onChange={e => setToken(e.target.value)} placeholder={cfg.hasToken ? 'Kosongkan untuk pakai token tersimpan' : 'Tempel CLOUDFLARED_TOKEN'} aria-label="Token Cloudflare Tunnel"/>
-        </div>
-      </>}
+      <div className="tunnel-row">
+        <span>Token Cloudflare Tunnel {cfg.hasToken ? `(tersimpan: ${cfg.maskedToken})` : ''}</span>
+        <input type="password" value={token} disabled={busy || disabled} onChange={e => setToken(e.target.value)} placeholder={cfg.hasToken ? 'Kosongkan untuk pakai token tersimpan' : 'Tempel CLOUDFLARED_TOKEN'} aria-label="Token Cloudflare Tunnel"/>
+      </div>
       <div className="tunnel-actions">
         <button type="button" className="send" disabled={busy || disabled} onClick={() => void save()}>
-          {busy ? 'Menyimpan…' : 'Simpan Mode Tunnel'}
+          {busy ? 'Menyimpan…' : 'Simpan Subdomain Tetap'}
         </button>
         {(cfg.hasToken || cfg.source === 'dashboard') && <button type="button" disabled={busy || disabled} onClick={() => void clear()}>
           Hapus Token
@@ -113,5 +97,5 @@ export function TunnelSettings({
         {note && <span role="status">{note}</span>}
       </div>
     </div>
-  </details>
+  </div>
 }

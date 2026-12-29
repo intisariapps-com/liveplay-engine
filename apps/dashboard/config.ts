@@ -96,6 +96,7 @@ export type Operator = Configuration & DisplayState & {
   games?:{gameId:string; title:string; version?:string; ttsRoles?:GameTtsRoleSpec[]; capabilities?:{closedLabel?:string; cameraModes?:boolean; coreLimitField?:boolean}}[]
   tunnel?:TunnelState
   localHttpsEnabled?:boolean
+  linkMode?:'local-https'|'quick'|'named'
   ttsAudio?:TtsAudioStatusDto
   liveStudio?:{ok:boolean; status:string; detail:string}
 }

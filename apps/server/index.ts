@@ -685,6 +685,7 @@ export function buildServer({
       displayReports:displayDiag.read(),
       tunnel:tunnel.status(),
       localHttpsEnabled:httpsCfg.enabled,
+      linkMode:tunnelConfig?(tunnelConfig.publicStatus().source!=='none'?tunnelConfig.publicStatus().mode:(httpsCfg.enabled?'local-https':'quick')):(httpsCfg.enabled?'local-https':'quick'),
       ...(tunnelConfig?{tunnelConfig:tunnelConfig.publicStatus()}:{}),
       ttsAudio:ttsRouter.getStatus(entry.gameId),
       ...(lastLiveStudioResult ? {liveStudio: lastLiveStudioResult} : {})

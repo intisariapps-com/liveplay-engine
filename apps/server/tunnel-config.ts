@@ -2,7 +2,7 @@ import {createCipheriv, createDecipheriv, randomBytes} from 'node:crypto'
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 
-export type TunnelMode = 'quick' | 'named'
+export type TunnelMode = 'local-https' | 'quick' | 'named'
 
 export type TunnelConfig = {
   mode: TunnelMode
@@ -98,7 +98,7 @@ function decrypt(raw: string, key: Buffer): TunnelConfig | null {
     decipher.setAuthTag(Buffer.from(env.tag, 'base64'))
     const text = Buffer.concat([decipher.update(Buffer.from(env.data, 'base64')), decipher.final()]).toString('utf8')
     const parsed = JSON.parse(text) as Partial<TunnelConfig>
-    const mode: TunnelMode = parsed.mode === 'named' ? 'named' : 'quick'
+    const mode: TunnelMode = parsed.mode === 'named' ? 'named' : parsed.mode === 'local-https' ? 'local-https' : 'quick'
     const url = typeof parsed.url === 'string' && isValidNamedTunnelUrl(parsed.url) ? normalizeTunnelUrl(parsed.url) : undefined
     const token = typeof parsed.token === 'string' && parsed.token.trim() ? parsed.token.trim() : undefined
     return {mode, ...(url ? {url} : {}), ...(token ? {token} : {})}
@@ -150,7 +150,7 @@ export function createTunnelConfigStore(baseDir: string, env: Record<string, str
 
   function save(input: SaveTunnelConfigInput): TunnelPublicConfig {
     const existing = load()
-    const mode: TunnelMode = input.mode === 'named' ? 'named' : input.mode === 'quick' ? 'quick' : existing.mode
+    const mode: TunnelMode = input.mode === 'named' ? 'named' : input.mode === 'local-https' ? 'local-https' : input.mode === 'quick' ? 'quick' : existing.mode
     const rawUrl = typeof input.url === 'string' ? input.url.trim() : existing.url ?? ''
     const coercedUrl = coerceNamedTunnelUrl(rawUrl)
     let url: string | undefined

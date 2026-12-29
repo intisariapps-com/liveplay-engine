@@ -246,8 +246,9 @@ function Dashboard() {
   const unavailable = !connected || !session || busy || saving || !operator || Boolean(issue)
   const simulator = operator?.mode === 'simulator'
   const tunnelUrl = operator?.tunnel?.status === 'ready' && operator.tunnel.url ? operator.tunnel.url : ''
-  const shareUrl = tunnelUrl || url
-  const copyLabel = copiedFlash ? 'URL tersalin' : tunnelUrl ? 'Salin Tunnel' : 'Salin Lokal'
+  const preferredLocalUrl = operator?.localHttpsEnabled ? location.origin + '/game.html' : url
+  const shareUrl = operator?.linkMode === 'local-https' ? preferredLocalUrl : (tunnelUrl || preferredLocalUrl)
+  const copyLabel = copiedFlash ? 'URL tersalin' : (operator?.linkMode === 'local-https' ? 'Salin Lokal' : tunnelUrl ? 'Salin Tunnel' : 'Salin Lokal')
   const externalGameActive = Boolean(
     operator?.displays?.some(d => d.kind === 'game' && (d.status === 'healthy' || d.status === 'waiting'))
   )
@@ -452,7 +453,12 @@ function Dashboard() {
 
   function openCyclePlanner() {
     setCycleDraft(defaultCyclePlan())
-    setCycleSource(operator?.localHttpsEnabled ? 'local-https' : 'tunnel')
+    const syncedSource: CycleSource = operator?.linkMode === 'local-https'
+      ? 'local-https'
+      : operator?.linkMode === 'quick' || operator?.linkMode === 'named'
+        ? 'tunnel'
+        : operator?.localHttpsEnabled ? 'local-https' : 'tunnel'
+    setCycleSource(syncedSource)
     setCycleModalOpen(true)
   }
 

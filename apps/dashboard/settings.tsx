@@ -170,20 +170,30 @@ export function TunnelPanel({
   const [copied, setCopied] = useState<'' | 'tunnel' | 'local'>('')
   const [busy, setBusy] = useState(false)
   const [statusNote, setStatusNote] = useState('')
+  const [selectedMode, setSelectedMode] = useState<'local-https' | 'quick' | 'named'>(
+    operator.linkMode ?? (operator.localHttpsEnabled ? 'local-https' : 'quick')
+  )
+  useEffect(() => {
+    if (operator.linkMode) setSelectedMode(operator.linkMode)
+  }, [operator.linkMode])
   const tunnelRequest = useCallback(async (route: string, body?: unknown) => {
     if (!request) return {ok: false, data: {error: 'Request tidak tersedia'}}
     const res = await request(route, body)
-    const data = await res.json().catch(() => ({})) as {tunnelConfig?: {mode:'quick'|'named';url:string;hasToken:boolean;maskedToken:string;source:'dashboard'|'env'|'none'}; error?: string}
+    const data = await res.json().catch(() => ({})) as {tunnelConfig?: {mode:'local-https'|'quick'|'named';url:string;hasToken:boolean;maskedToken:string;source:'dashboard'|'env'|'none'}; error?: string}
+    if (res.ok && data.tunnelConfig?.mode) setSelectedMode(data.tunnelConfig.mode)
     return {ok: res.ok, data}
   }, [request])
   const tunnel = operator.tunnel ?? {status: 'off' as const}
   const active = tunnel.status === 'ready' || tunnel.status === 'connecting'
-  const badge = {
-    ready: 'Aktif',
-    connecting: 'Menyambungkan…',
-    off: 'Mati',
-    error: 'Gagal'
-  }[tunnel.status]
+  const localGameUrl = operator.localHttpsEnabled ? localUrl.replace(/\/game$/, '/game.html') : localUrl
+  const badge = selectedMode === 'local-https'
+    ? (operator.localHttpsEnabled ? 'HTTPS Lokal Aktif' : 'Perlu setup:https')
+    : {
+        ready: 'Tunnel Aktif',
+        connecting: 'Menyambungkan…',
+        off: 'Tunnel Mati',
+        error: 'Tunnel Gagal'
+      }[tunnel.status]
 
   async function copy(text: string, kind: 'tunnel' | 'local') {
     try {
@@ -195,46 +205,80 @@ export function TunnelPanel({
     }
   }
 
+  async function switchLinkMode(nextMode: 'local-https' | 'quick' | 'named') {
+    setSelectedMode(nextMode)
+    if (!request || nextMode === 'named') return
+    setBusy(true)
+    const res = await tunnelRequest('tunnel/config', {action: 'save', mode: nextMode})
+    setStatusNote(res.ok
+      ? (nextMode === 'local-https'
+          ? 'Mode HTTPS Lokal tersimpan & sinkron ke Jadwal Siklus LIVE (tanpa Tunnel).'
+          : 'Mode Quick Tunnel tersimpan & sinkron ke Jadwal Siklus LIVE.')
+      : (res.data.error || 'Gagal menyimpan mode tautan.'))
+    setBusy(false)
+  }
+
   return <section className="settings panel tunnel-panel">
     <div className="row">
-      <h2>Tautan Siaran (LIVE Studio) &amp; Tunnel</h2>
-      <span className={'tunnel-badge ' + tunnel.status}>{badge}</span>
+      <h2>Tautan Siaran (LIVE Studio) &amp; Mode Jadwal</h2>
+      <span className={'tunnel-badge ' + (selectedMode === 'local-https' ? (operator.localHttpsEnabled ? 'ready' : 'error') : tunnel.status)}>{badge}</span>
     </div>
     <p className="tunnel-meta">
-      Layar eksternal LIVE Studio: <strong>{externalGameActive ? 'Terhubung' : 'Belum terdeteksi'}</strong>
+      Layar eksternal LIVE Studio: <strong>{externalGameActive ? 'Terhubung' : 'Belum terdeteksi'}</strong> · Sinkron otomatis ke <strong>Jadwal Siklus LIVE</strong>: <strong>{selectedMode === 'local-https' ? 'HTTPS Lokal' : 'Cloudflare Tunnel'}</strong>
     </p>
-    {tunnel.status === 'error' && tunnel.error && <p role="alert" className="tunnel-err">{tunnel.error}</p>}
+    {tunnel.status === 'error' && tunnel.error && selectedMode !== 'local-https' && <p role="alert" className="tunnel-err">{tunnel.error}</p>}
     <div className="tunnel-list">
       <div className="tunnel-row">
-        <span>URL Publik Tunnel (LIVE Studio / Browser Source)</span>
-        <div className="tunnel-url">
-          <input readOnly value={tunnel.url ?? (tunnel.status === 'connecting' ? 'Menunggu tautan trycloudflare.com…' : 'Tunnel belum aktif')} aria-label="URL Publik Tunnel"/>
-          <button type="button" disabled={!tunnel.url} onClick={() => tunnel.url && void copy(tunnel.url, 'tunnel')}>
-            {copied === 'tunnel' ? 'Tersalin' : 'Salin Tunnel'}
-          </button>
-        </div>
+        <span>Mode Tautan Siaran (Tersimpan Permanen)</span>
+        <select
+          aria-label="Mode Tautan Siaran"
+          value={selectedMode}
+          disabled={busy || (active && selectedMode !== 'local-https')}
+          onChange={e => void switchLinkMode(e.target.value as 'local-https' | 'quick' | 'named')}
+        >
+          <option value="local-https">1. HTTPS Lokal (127.0.0.1/game.html · Tanpa Tunnel)</option>
+          <option value="quick">2. Cloudflare Quick Tunnel (URL Acak trycloudflare.com)</option>
+          <option value="named">3. Cloudflare Named Tunnel (Subdomain Tetap)</option>
+        </select>
       </div>
-      <div className="tunnel-row">
-        <span>URL Lokal (Browser / Pratinjau)</span>
-        <div className="tunnel-url">
-          <input readOnly value={localUrl} aria-label="URL Game Lokal"/>
-          <button type="button" onClick={() => void copy(localUrl, 'local')}>
-            {copied === 'local' ? 'Tersalin' : 'Salin Lokal'}
-          </button>
+
+      {selectedMode === 'local-https' ? (
+        <div className="tunnel-row">
+          <span>URL Siaran Lokal (Browser Source LIVE Studio)</span>
+          <div className="tunnel-url">
+            <input readOnly value={localGameUrl} aria-label="URL Game Lokal"/>
+            <button type="button" onClick={() => void copy(localGameUrl, 'local')}>
+              {copied === 'local' ? 'Tersalin' : 'Salin URL'}
+            </button>
+          </div>
+          {!operator.localHttpsEnabled && <small>Jalankan <code>npm run setup:https</code> sekali agar HTTPS lokal aktif.</small>}
         </div>
-      </div>
+      ) : (
+        <>
+          <div className="tunnel-row">
+            <span>URL Publik Tunnel (Browser Source LIVE Studio)</span>
+            <div className="tunnel-url">
+              <input readOnly value={tunnel.url ?? (tunnel.status === 'connecting' ? 'Menunggu tautan tunnel…' : 'Tunnel belum aktif')} aria-label="URL Publik Tunnel"/>
+              <button type="button" disabled={!tunnel.url} onClick={() => tunnel.url && void copy(tunnel.url, 'tunnel')}>
+                {copied === 'tunnel' ? 'Tersalin' : 'Salin Tunnel'}
+              </button>
+            </div>
+          </div>
+          <div className="tunnel-actions">
+            <button type="button" className={active ? '' : 'send'} disabled={busy} onClick={async () => {
+              setBusy(true)
+              setStatusNote(await onControl(active ? 'stop' : 'start'))
+              setBusy(false)
+            }}>
+              {busy ? 'Memproses…' : active ? 'Matikan Tunnel' : 'Nyalakan Tunnel'}
+            </button>
+            {statusNote && <span role="status">{statusNote}</span>}
+          </div>
+          {selectedMode === 'named' && request && <TunnelSettings disabled={active} request={tunnelRequest}/>}
+        </>
+      )}
+      {selectedMode === 'local-https' && statusNote && <span role="status">{statusNote}</span>}
     </div>
-    <div className="tunnel-actions">
-      <button type="button" className={active ? '' : 'send'} disabled={busy} onClick={async () => {
-        setBusy(true)
-        setStatusNote(await onControl(active ? 'stop' : 'start'))
-        setBusy(false)
-      }}>
-        {busy ? 'Memproses…' : active ? 'Matikan Tunnel' : 'Nyalakan Tunnel'}
-      </button>
-      {statusNote && <span role="status">{statusNote}</span>}
-    </div>
-    {request && <TunnelSettings disabled={active} request={tunnelRequest}/>}
   </section>
 }
 

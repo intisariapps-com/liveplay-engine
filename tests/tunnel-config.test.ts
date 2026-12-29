@@ -73,3 +73,19 @@ test('tunnel-config: save menerima subdomain tanpa https:// dan perintah token u
     rmSync(dir, {recursive: true, force: true})
   }
 })
+
+
+test('tunnel-config: menyimpan dan memuat mode local-https secara permanen tanpa memerlukan token Cloudflare', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'liveplay-tcfg-local-'))
+  try {
+    const store = createTunnelConfigStore(dir, {})
+    const saved = store.save({mode: 'local-https'})
+    assert.equal(saved.mode, 'local-https')
+    assert.equal(saved.source, 'dashboard')
+    const reloaded = createTunnelConfigStore(dir, {}).publicStatus()
+    assert.equal(reloaded.mode, 'local-https')
+    assert.equal(reloaded.source, 'dashboard')
+  } finally {
+    rmSync(dir, {recursive: true, force: true})
+  }
+})
