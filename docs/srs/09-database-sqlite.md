@@ -205,3 +205,13 @@ Mulai `S27`, **setiap `gameId` yang terdaftar di `games/registry.ts`** (`warung-
 5. **Pilar Privasi & Backup Terstandar:**
    - Seluruh data identitas penonton (`viewer_profiles`, `viewer_events`) **wajib tetap lokal di `<dataDir>/settings.db`**, diabaikan `.gitignore`, dan dapat diekspor/dihapus per penonton via `npm run viewer:data`.
 
+### 5.1 Integrasi Runtime Lintas-Sesi & Tangga Konversi Repeat Order → Soft CTA Gift (FYP-Safe)
+- **Hidrasi Lintas-Sesi (`warung-bakso` & `panjat-pinang`):** Saat penonton pertama kali muncul di sebuah sesi, plugin game wajib menghidrasi statistik historis (`visits`, `orders`, `gifts`, `totalCoins`, `lastCtaAt`) dari SQLite `viewer_profiles` sehingga riwayat tidak hilang saat server restart.
+- **Tangga Konversi Repeat Order → Personal Soft CTA Gift (Warung Bakso):**
+  - `orders <= 1` (`new`): fokus pelayanan (`SERVE`), **0 CTA Gift**.
+  - `orders === 2` & `gifts === 0`: sapaan loyal personal (`SERVE_LOYAL`), tanpa paksaan gift.
+  - `orders >= 3` & `gifts === 0`: memicu `SOFT_CTA` personal dengan `{name}` & `{orders}` hanya bila `director.canGiftCta` lolos disiplin rasio 3:1 dan cooldown personal `last_cta_at >= 90` detik di SQLite (memperbarui `last_cta_at` via `markViewerCtaAt`).
+  - `gifts >= 1` / `totalCoins >= 10` (`sultan`): bebas dari CTA Gift personal, dialihkan ke pengakuan gelar Sultan.
+- **Evaluasi `voice_rules` & Kuota Sesi Runtime:** Server inti memanggil `voiceRuleEngine.evaluate()` pada event penonton yang diterima (menghormati cooldown per aturan/penonton & filter FYP-Safe), mencatat kuota aksi gratis ke `viewer_session_quota`, dan menyediakan endpoint loopback `POST /api/viewer/quota/reset` bagi operator Dashboard.
+
+

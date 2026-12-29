@@ -29,9 +29,12 @@
 4. `SNEAK_SPOTLIGHT` — Jalan jinjit ketahuan lampu sorot merah + sirine lucu.
 5. `LEFT_SHOE_DASH` — Kabur ngebut meninggalkan 1 sandal 3D di dekat meja.
 6. `PET_CHASE` — Dikejar kucing/satpam warung 3D sampai tepi layar.
+- **Sinkronisasi Snapshot → Renderer 3D (`apps/renderer/index.ts`):** Renderer wajib menyalin `p.dashAnim` dan `p.reputationBadge` dari snapshot ke objek karakter `v` setiap pembaruan, memutar animasi sesuai `v.dashAnim`, serta menempelkan label `⭐ Teladan` / `🚨 BURONAN` (`formatReputationBadgeLabel`) pada nameplate `v.label`.
 
 ## 4. Persistensi SQLite Khusus Warung Bakso (`settings.db`)
 
 - Kolom tambahan di `viewer_profiles`: `honest_pay_count`, `dine_dash_count`, `unpaid_bowls`.
 - Tabel `dash_animations(anim_key PK, weight, enabled, last_played_at)`.
 - Tabel `payment_incidents(id PK, game_id, source, session_id, user_id, incident_type, anim_key, rescuer_user_id, occurred_at)`.
+- **Kontrol Dashboard (`workspace.tsx`):** Menyediakan pemilih `autoTimeoutMode`, toggle `dashAnimsEnabled`, dan tombol **Reset Kuota Sesi** (`POST /api/viewer/quota/reset`).
+

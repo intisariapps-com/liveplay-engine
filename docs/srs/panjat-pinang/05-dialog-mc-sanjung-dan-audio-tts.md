@@ -27,6 +27,8 @@
   - **Nama Pemanjat Demo Natural (`PP-NATURAL-BOT`):** pemanjat demo menggunakan pool 36 nama natural Indonesia acak tanpa angka belakang (tetap bertanda `id.startsWith('demo-')` secara internal).
   - **Peredam Spam TTS Bot Demo (`apps/server/tts-panjat.ts`):** saat pemanjat yang jatuh adalah bot demo (`demo-*`), `MC_FAIL` & `WARGA_SORAK` menerapkan cooldown ekstra `>= 25` detik agar siaran sepi tidak memicu pola loop audio berulang; untuk penonton nyata tetap instan (`2.2` detik).
   - **Context-Aware Moderator Fokus Pemanjat:** pada pemicu rutin `P3`, MC memprioritaskan menyebut nama pemanjat aktif `{climber}`, ketinggian `{height}m`, dan kadar oli `{oil}%` sambil mengajak penonton mendukung aksi lomba secara FYP-safe (70% fokus pemanjat, 30% rotasi `SOFT_CTA` umum).
+  - **Hidrasi Riwayat Lintas-Sesi (`S27`):** `games/panjat-pinang/play.ts` menerima `viewerStore` opsional untuk menghidrasi `attempts` penonton dari SQLite `viewer_profiles` (`visits + orders`) sehingga deteksi `QUEUE_CUE_2ND` / `QUEUE_CUE_3RD` tetap konsisten lintas restart server.
   - Setiap klip TTS yang dihasilkan `apps/server/tts-panjat.ts` menyertakan metadata kategori & `entryId` pada log `[TTS]` terminal.
 - **Log Ringkasan 15 Detik Multi-Game (`apps/server/monitor.ts`):** Saat `gameId === 'panjat-pinang'`, terminal menampilkan metrik Panjat Pinang (`aksi diterima`, `tinggi`, `oli`, `antre`, `juara`) tanpa label `kursi` / `pelanggan aktif` milik Warung Bakso.
+
 
