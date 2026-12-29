@@ -105,6 +105,7 @@ export type PanjatState = {
   hallOfFame: {username: string; wins: number; bestPrize: string}[]
   sultanBoard?: {username: string; score: number}[]
   totalWins: number
+  totalLikes?: number
   giftMode?: 'v2-hype' | 'v1-legacy'
   hype?: PanjatHypeSnapshot & {crownCoup?: {username: string; prevLeader?: string; eventId: string}}
   giftMenu: PanjatGiftMenuItem[]

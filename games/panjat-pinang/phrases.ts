@@ -137,6 +137,28 @@ export function parsePanjatWeatherVote(message: string): PanjatWeatherKind | nul
 }
 
 /** v3.2.0: emote & sorak warga desa Chibi 3D pada Panjat Pinang. */
+export type PanjatMenuNumberResult = 'pinang' | 'naik' | 'licin' | 'kapur' | 'joget' | 'hujan'
+
+/** Memetakan pintasan angka tunggal 1..6 sesuai Papan Lomba 17-an Panjat Pinang. */
+export function parsePanjatMenuNumber(message: string): PanjatMenuNumberResult | undefined {
+  const text = normalizeViewerText(message).trim()
+  if (text === '1') return 'pinang'
+  if (text === '2') return 'naik'
+  if (text === '3') return 'licin'
+  if (text === '4') return 'kapur'
+  if (text === '5') return 'joget'
+  if (text === '6') return 'hujan'
+  return undefined
+}
+
+/** Mendeteksi gimmick khas lomba 17-an (protes wasit / tiang curang). */
+export function parsePanjatGimmick(message: string): 'protes' | undefined {
+  const text = normalizeViewerText(message).toLowerCase()
+  if (!text) return undefined
+  if (/\b(?:protes|curang|licik|wasit|diskualifikasi)\b/.test(text)) return 'protes'
+  return undefined
+}
+
 export function parsePanjatCrowdEmote(message: string): PanjatCrowdEmoteKind | null {
   const text = normalizeViewerText(message).toLowerCase()
   if (!text) return null

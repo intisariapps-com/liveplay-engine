@@ -2,13 +2,23 @@ import type {PanjatGiftMenuItem} from '../../packages/client/panjat-pinang.ts'
 import {curatedGiftMenu, resolveTikTokGift, type GiftTierId} from '../../packages/game-sdk/gift-catalog.ts'
 
 const PANJAT_TIER_FX: Record<GiftTierId, string> = {
-  T1: 'Antre / +0.8m',
-  T2: 'VIP #1 / +3m',
-  T3: 'Oli +30% -2.8m',
-  T4: 'Corgi -4.8m',
-  T5: 'Roket Puncak',
-  T6: 'Juara Legenda'
+  T1: 'Kapur & Antre',
+  T2: 'VIP #1–#2 + Perisai',
+  T3: 'Topan & Oli +35%',
+  T4: 'Panggung 17-an 360°',
+  T5: 'Tangga & Roket Puncak',
+  T6: 'Pesta Kemerdekaan'
 }
+
+/** 6 Gift Unggulan 100% NON-MAKANAN Khas Lomba Panjat Pinang 17-an (dari Katalog 46 Gift TikTok). */
+export const PANJAT_CURATED_17AN_MENU: readonly PanjatGiftMenuItem[] = [
+  {key: 'rose', icon: '🪙', gift: 'Nusantara Coin', action: 'Kapur & Antre', side: 'helper', coins: 1},
+  {key: 'parfum', icon: '🍾', gift: 'Botol Harapan', action: 'VIP #1–#2 + Perisai', side: 'helper', coins: 9},
+  {key: 'topi', icon: '🧢', gift: 'Topi', action: 'Topan & Oli +35%', side: 'troll', coins: 99},
+  {key: 'confetti', icon: '🎉', gift: 'Konfeti', action: 'Panggung 17-an 360°', side: 'troll', coins: 100},
+  {key: 'moneygun', icon: '🎆', gift: 'Kembang Api', action: 'Tangga & Roket Puncak', side: 'helper', coins: 1088},
+  {key: 'galaxy', icon: '🏛️', gift: 'Bundaran HI', action: 'Pesta Kemerdekaan', side: 'helper', coins: 16999}
+] as const
 
 export type PanjatGiftSide = 'helper' | 'troll'
 
@@ -86,21 +96,38 @@ export function simulatorPanjatGift(key: PanjatGiftKey): {giftId: string; giftNa
   return {giftId: entry.simulatorId, giftName: entry.label}
 }
 
+function visualKeyForPanjatResolved(resolved: ReturnType<typeof resolveTikTokGift>): PanjatGiftKey {
+  if (resolved.tier === 'T6') return 'galaxy'
+  if (resolved.tier === 'T5') return resolved.coins >= 1000 ? 'galaxy' : 'moneygun'
+  if (resolved.tier === 'T4') {
+    if (resolved.key === 'corgi') return 'corgi'
+    if (resolved.key === 'kacamata') return 'kacamata'
+    return 'confetti'
+  }
+  if (resolved.tier === 'T3') return resolved.coins >= 50 ? 'topi' : 'donat'
+  if (resolved.tier === 'T2') return resolved.coins >= 9 ? 'parfum' : 'jarihati'
+  if (resolved.key === 'petir') return 'petir'
+  if (resolved.key === 'cabai') return 'cabai'
+  if (resolved.key === 'eskrim') return 'eskrim'
+  if (resolved.key === 'kopi') return 'coffee'
+  return 'rose'
+}
+
 export function resolvePanjatGift(giftId: string, giftName?: string, explicitCoins?: number): PanjatGiftEntry {
   const id = norm(giftId)
   const name = giftName ? norm(giftName) : ''
   const matched = findById(id) ?? (name ? findByName(name) : undefined) ?? findByName(id)
   if (matched) return matched
   const resolved = resolveTikTokGift(giftId, giftName, explicitCoins)
-  const side: PanjatGiftSide = resolved.tier === 'T3' || resolved.tier === 'T4' ? 'troll' : 'helper'
+  const vKey = visualKeyForPanjatResolved(resolved)
+  const base = PANJAT_GIFTS.find(g => g.key === vKey)!
   return {
-    key: resolved.known ? resolved.key : 'unknown',
+    ...base,
     icon: resolved.icon,
     label: giftName?.trim() || resolved.name,
     fxShort: PANJAT_TIER_FX[resolved.tier],
-    side,
     coins: resolved.coins,
-    simulatorId: id || 'unknown'
+    simulatorId: id || base.simulatorId
   }
 }
 
@@ -109,12 +136,5 @@ export function panjatGiftMenu(filter = ''): PanjatGiftMenuItem[] {
     const g = resolvePanjatGift(filter)
     return [{key: g.key, icon: g.icon, gift: g.label, action: g.fxShort, side: g.side, coins: g.coins}]
   }
-  return curatedGiftMenu(PANJAT_TIER_FX).map(item => ({
-    key: item.key,
-    icon: item.icon,
-    gift: item.gift,
-    action: item.action,
-    side: item.tier === 'T3' || item.tier === 'T4' ? 'troll' : 'helper',
-    coins: item.coins
-  }))
+  return PANJAT_CURATED_17AN_MENU.map(item => ({...item}))
 }

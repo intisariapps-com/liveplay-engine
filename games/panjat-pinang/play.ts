@@ -11,7 +11,8 @@ import type {
 } from '../../packages/client/panjat-pinang.ts'
 import {PANJAT_PINANG_V3_CONFIG} from './config.ts'
 import {isPanjatSignatureBypass, panjatGiftMenu, resolvePanjatGift, type PanjatGiftEntry} from './gifts.ts'
-import {parsePanjatChatCommand, parsePanjatCrowdEmote, parsePanjatWeatherVote} from './phrases.ts'
+import {parsePanjatChatCommand, parsePanjatCrowdEmote, parsePanjatGimmick, parsePanjatMenuNumber, parsePanjatWeatherVote} from './phrases.ts'
+import {createPanjatLikeTracker} from './hype-speech.ts'
 import {buildSessionConfig, isPanjatLiveRules, panjatDefaults, type PanjatPreset} from './preset.ts'
 import {resolvePacingPhase} from './pacing.ts'
 import {createClimberQueue, createGiftBuffer} from './queue.ts'
@@ -59,6 +60,7 @@ export function panjatPinang(
   const hofMap = new Map<string, {username: string; wins: number; bestPrize: string}>()
   const sultanMap = new Map<string, {username: string; score: number}>()
   const hype = createPanjatHypeTank()
+  const likeTracker = createPanjatLikeTracker(50)
 
   const C = PANJAT_PINANG_V3_CONFIG
   const CLOSING_WINDOW_MS = 30000
@@ -376,7 +378,11 @@ export function panjatPinang(
         return 'ignored'
       }
       if (e.type === 'LIKE') {
-        if (activePreset.giftMode === 'v1-legacy') return 'ignored'
+        const liked = likeTracker.add(e.user.id, e.data.count)
+        if (liked.awardedPoints > 0 && (activePreset.giftPoints ?? true)) {
+          addSultanScore(e.user.id, e.user.username, liked.awardedPoints)
+        }
+        if (activePreset.giftMode === 'v1-legacy') return 'accepted'
         const bursts = hype.addLikes(e.user.username, e.data.count, runState === 'CLIMBING')
         const rewards = hype.consumeLikeRewards()
         // Lap Kapur Bersama: target adaptif tercapai -> oli -8% & dorong +0.5m (BUKAN untuk daftar antrian!)
@@ -416,7 +422,13 @@ export function panjatPinang(
         return 'accepted'
       }
       if (e.type === 'COMMENT') {
-        const cmd = parsePanjatChatCommand(e.data.message)
+        const menuNum = parsePanjatMenuNumber(e.data.message)
+        if (parsePanjatGimmick(e.data.message) === 'protes') {
+          emitChatCue('emote', e.user.username, likeTracker.nextProtesDetail())
+          return 'accepted'
+        }
+        const normalizedMsg = menuNum ?? e.data.message
+        const cmd = parsePanjatChatCommand(normalizedMsg)
         const isV3 = activePreset.giftMode !== 'v1-legacy'
         // v3.1.1: PINANG bekerja di V3 & V1, dan penonton nyata langsung menggantikan bot demo di tiang!
         if (cmd === 'pinang') {
@@ -504,7 +516,7 @@ export function panjatPinang(
           }
           return 'ignored'
         }
-        const wVote = parsePanjatWeatherVote(e.data.message)
+        const wVote = parsePanjatWeatherVote(normalizedMsg)
         if (wVote) {
           if (weatherCooldownMs > 0) return 'ignored'
           weatherVotes.set(e.user.id, wVote)
@@ -525,7 +537,7 @@ export function panjatPinang(
           }
           return 'accepted'
         }
-        const cEmote = parsePanjatCrowdEmote(e.data.message)
+        const cEmote = parsePanjatCrowdEmote(normalizedMsg)
         if (cEmote) {
           if (crowdEmoteCooldownMs > 0) return 'ignored'
           crowdEmoteCooldownMs = 2000
@@ -833,6 +845,7 @@ export function panjatPinang(
         hallOfFame: [...hofMap.values()].sort((a, b) => b.wins - a.wins).slice(0, 10),
         sultanBoard: [...sultanMap.values()].sort((a, b) => b.score - a.score).slice(0, 3),
         totalWins: winCounter,
+        totalLikes: likeTracker.total(),
         giftMode: activePreset.giftMode ?? 'v2-hype',
         hype: {...hype.snapshot(), ...(crownCoup ? {crownCoup} : {})},
         giftMenu: panjatGiftMenu(activePreset.giftId),

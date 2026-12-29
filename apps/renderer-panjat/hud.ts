@@ -149,16 +149,27 @@ export function createPanjatHud(stage: HTMLElement) {
       }
       giftBoard.replaceChildren(...rows)
     }
-    if (activeKey !== lastActiveKey) {
+    const visualToMenuAlias: Record<string, string> = {
+      donat: 'topi',
+      corgi: 'confetti',
+      kacamata: 'confetti',
+      jarihati: 'parfum',
+      coffee: 'rose',
+      cabai: 'rose',
+      petir: 'rose',
+      eskrim: 'rose'
+    }
+    const resolvedKey = activeKey && !chipMap.has(activeKey) ? (visualToMenuAlias[activeKey] ?? activeKey) : activeKey
+    if (resolvedKey !== lastActiveKey) {
       if (lastActiveKey) {
         const prev = chipMap.get(lastActiveKey)
         if (prev) prev.el.className = `pp-chip ${prev.side}`
       }
-      if (activeKey) {
-        const next = chipMap.get(activeKey)
+      if (resolvedKey) {
+        const next = chipMap.get(resolvedKey)
         if (next) next.el.className = `pp-chip ${next.side} is-active`
       }
-      lastActiveKey = activeKey
+      lastActiveKey = resolvedKey
     }
   }
 
@@ -211,17 +222,18 @@ export function createPanjatHud(stage: HTMLElement) {
       banner.hidden = false
       banner.className = 'pp-banner cliff'
       banner.textContent = `⚠️ PEGANGAN 1 TANGAN! ${st.cliffhanger.remainingSec.toFixed(1)}d · Ketik NAIK (${st.cliffhanger.rescuesNeeded}×)!`
+    } else if (st.activeGift?.eventId.startsWith('pp-hype-')) {
+      banner.hidden = false
+      banner.className = 'pp-banner hype'
+      banner.textContent = `⚡ PENENTU LEDAKAN: @${st.activeGift.username} · ${st.activeGift.giftName}!`
     } else if (st.hype?.crownCoup) {
       banner.hidden = false
       banner.className = 'pp-banner coup'
       banner.textContent = `👑 TAKHTA BARU: @${st.hype.crownCoup.username}! Menggeser @${st.hype.crownCoup.prevLeader}!`
     } else if (st.activeGift) {
       banner.hidden = false
-      const isHypeBurst = st.activeGift.eventId.startsWith('pp-hype-')
-      banner.className = isHypeBurst ? 'pp-banner hype' : `pp-banner ${st.activeGift.side}`
-      banner.textContent = isHypeBurst
-        ? `⚡ PENENTU LEDAKAN: @${st.activeGift.username} · ${st.activeGift.giftName}!`
-        : `${st.activeGift.side === 'helper' ? '💚' : '🔥'} @${st.activeGift.username} kirim ${st.activeGift.count}× ${st.activeGift.giftName}!`
+      banner.className = `pp-banner ${st.activeGift.side}`
+      banner.textContent = `${st.activeGift.side === 'helper' ? '💚' : '🔥'} @${st.activeGift.username} kirim ${st.activeGift.count}× ${st.activeGift.giftName}!`
     } else if (st.lastChatCue) {
       banner.hidden = false
       const cue = st.lastChatCue

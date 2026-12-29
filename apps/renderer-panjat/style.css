@@ -3,9 +3,9 @@ body{margin:0;background:#0d2922;height:100dvh;display:grid;place-items:center;f
 #root{width:min(100vw,56.25dvh);aspect-ratio:9/16;position:relative;overflow:hidden;container-type:inline-size;background:linear-gradient(180deg,#38bdf8,#bae6fd 42%,#fef3c7 68%,#4ade80 100%);transition:background 1.2s ease}
 #root canvas{width:100%;height:100%;display:block;touch-action:none}
 /* === Safe-Zone Atas TikTok Live (hindari 0-10% header profil host) === */
-.pp-phase{position:absolute;top:12.8%;left:50%;transform:translateX(-50%);padding:.38cqw 2.1cqw;border-radius:100px;background:rgba(12,36,32,.9);border:.22cqw solid #facc15;color:#fef08a;font-size:2.25cqw;font-weight:850;white-space:nowrap;z-index:4;pointer-events:none}
-/* === Daftar Gift V1: 4 Baris Kolom Rapi (3+3 Helper, 4+4 Troll) === */
-.pp-gifts{box-sizing:border-box;position:absolute;top:15.6%;left:2%;right:2%;display:flex;flex-direction:column;gap:.34cqw;z-index:4;pointer-events:none;transition:opacity .25s ease}
+.pp-phase{position:absolute;top:13.6%;left:50%;transform:translateX(-50%);padding:.38cqw 2.1cqw;border-radius:100px;background:rgba(12,36,32,.9);border:.22cqw solid #facc15;color:#fef08a;font-size:2.25cqw;font-weight:850;white-space:nowrap;z-index:4;pointer-events:none}
+/* === Daftar Gift V1: 4 Baris Kolom Rapi (Safe Margin HP 6%) === */
+.pp-gifts{box-sizing:border-box;position:absolute;top:16.4%;left:6%;right:6%;display:flex;flex-direction:column;gap:.34cqw;z-index:4;pointer-events:none;transition:opacity .25s ease}
 .pp-gifts.is-paused{opacity:.72}
 .pp-gift-row{display:grid;gap:.36cqw;width:100%}
 .pp-gift-row.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -34,7 +34,7 @@ body{margin:0;background:#0d2922;height:100dvh;display:grid;place-items:center;f
 .pp-banner.info,.pp-banner.warn{background:rgba(15,23,42,.92);color:#fde047}
 /* === HUD V2 Akumulasi Energi + Daftar Opsi Gift 3 Baris × 3 Kolom Rapi (Zona Aman 15.6%-29.2%) === */
 @keyframes ppHypeSnipe{0%,100%{border-color:#facc15;box-shadow:0 0 1.2cqw rgba(250,204,21,.75)}50%{border-color:#fb7185;box-shadow:0 0 2.4cqw rgba(244,63,94,.95)}}
-.pp-hype-hud{box-sizing:border-box;position:absolute;top:15.6%;left:2%;right:2%;display:flex;flex-direction:column;gap:.3cqw;z-index:4;pointer-events:none;transition:opacity .25s ease}
+.pp-hype-hud{box-sizing:border-box;position:absolute;top:16.4%;left:6%;right:6%;display:flex;flex-direction:column;gap:.3cqw;z-index:4;pointer-events:none;transition:opacity .25s ease}
 .pp-hype-hud.is-paused{opacity:.72}
 .pp-hype-tank{box-sizing:border-box;display:flex;flex-direction:column;gap:.26cqw;padding:.48cqw 1.05cqw;border-radius:1.4cqw;background:rgba(12,36,32,.92);border:.24cqw solid rgba(250,204,21,.84);box-shadow:0 .34cqw rgba(0,0,0,.32)}
 .pp-hype-tank.is-sniping{animation:ppHypeSnipe .65s ease-in-out infinite}
@@ -66,7 +66,7 @@ body{margin:0;background:#0d2922;height:100dvh;display:grid;place-items:center;f
 .pp-op-name{font-size:1.62cqw;font-weight:850;color:#fffbe8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pp-op-fx{font-size:1.45cqw;font-weight:850;color:#fde047;white-space:nowrap;flex:none}
 /* === Papan Juara & Sultan #1 khusus di Kiri-Tengah (seimbang dgn Meteran Kanan, aman di atas chat) === */
-.pp-hof-card{box-sizing:border-box;position:absolute;left:2.0%;top:46.0%;width:30.5%;padding:.85cqw 1.15cqw;border-radius:1.5cqw;background:rgba(12,36,32,.9);border:.24cqw solid #facc15;color:#fffbe8;z-index:4;pointer-events:none;display:flex;flex-direction:column;gap:.35cqw;box-shadow:0 .45cqw rgba(0,0,0,.3)}
+.pp-hof-card{box-sizing:border-box;position:absolute;left:6%;top:46.0%;width:30.5%;padding:.85cqw 1.15cqw;border-radius:1.5cqw;background:rgba(12,36,32,.9);border:.24cqw solid #facc15;color:#fffbe8;z-index:4;pointer-events:none;display:flex;flex-direction:column;gap:.35cqw;box-shadow:0 .45cqw rgba(0,0,0,.3)}
 .pp-hof-head{font-size:1.95cqw;font-weight:950;color:#fef08a;letter-spacing:.04cqw;border-bottom:.16cqw solid rgba(250,204,21,.35);padding-bottom:.25cqw;white-space:nowrap}
 .pp-q-hof{font-size:1.82cqw;font-weight:850;color:#86efac;line-height:1.2;white-space:normal;word-break:break-word}
 .pp-hof-rows{display:flex;flex-direction:column;gap:.24cqw;border-top:.14cqw solid rgba(255,255,255,.15);padding-top:.26cqw}
@@ -74,7 +74,7 @@ body{margin:0;background:#0d2922;height:100dvh;display:grid;place-items:center;f
 .pp-hof-item.is-first{color:#fde047;font-weight:900}
 .pp-hof-empty{font-size:1.75cqw;font-weight:700;color:#94a3b8}
 /* === Meteran Vertikal 0-15m Kanan-Tengah === */
-.pp-meter{position:absolute;right:2.4%;top:39.5%;height:24.5%;display:flex;flex-direction:column;align-items:center;gap:.7cqw;z-index:4;pointer-events:none}
+.pp-meter{position:absolute;right:6%;top:39.5%;height:24.5%;display:flex;flex-direction:column;align-items:center;gap:.7cqw;z-index:4;pointer-events:none}
 .pp-meter-val{padding:.32cqw .95cqw;border-radius:.95cqw;background:rgba(12,36,32,.92);border:.2cqw solid #facc15;color:#fde047;font-size:2.2cqw;font-weight:900}
 .pp-meter-track{position:relative;flex:1;width:1.7cqw;border-radius:100px;background:rgba(12,36,32,.82);border:.2cqw solid rgba(250,204,21,.75)}
 .pp-meter-pin{position:absolute;left:50%;transform:translate(-50%,50%);width:3.0cqw;height:3.0cqw;border-radius:50%;background:#facc15;border:.28cqw solid #fff;box-shadow:0 0 1cqw rgba(250,204,21,.95);transition:bottom .25s ease}
@@ -84,7 +84,7 @@ body{margin:0;background:#0d2922;height:100dvh;display:grid;place-items:center;f
 .pp-call.danger{background:#991b1b;border-color:#fef08a}
 .pp-call.warn{background:#92400e;border-color:#fde68a}
 /* === Kartu Antrian Diperpanjang (Kanan-Bawah, hingga 8 slot vertikal) === */
-.pp-queue{box-sizing:border-box;position:absolute;bottom:8.6%;right:2.4%;width:41.5%;padding:.85cqw 1.25cqw;border-radius:1.55cqw;background:rgba(12,36,32,.92);border:.26cqw solid #facc15;color:#fffbe8;z-index:4;pointer-events:none;display:flex;flex-direction:column;gap:.3cqw;box-shadow:0 .48cqw rgba(0,0,0,.32)}
+.pp-queue{box-sizing:border-box;position:absolute;bottom:13%;right:6%;width:40%;padding:.85cqw 1.25cqw;border-radius:1.55cqw;background:rgba(12,36,32,.92);border:.26cqw solid #facc15;color:#fffbe8;z-index:4;pointer-events:none;display:flex;flex-direction:column;gap:.3cqw;box-shadow:0 .48cqw rgba(0,0,0,.32)}
 .pp-q-head{font-size:2.25cqw;font-weight:900;color:#fde047;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pp-q-body{font-size:1.88cqw;font-weight:800;color:#a7f3d0;line-height:1.18;border-bottom:.15cqw solid rgba(250,204,21,.3);padding-bottom:.25cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pp-q-rows{display:flex;flex-direction:column;gap:.2cqw}
