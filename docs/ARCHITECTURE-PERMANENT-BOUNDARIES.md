@@ -14,7 +14,7 @@ Tidak boleh diduplikasi per game dan tidak boleh dibatasi pada satu `gameId`:
 3. **Katalog Gift 6-Tier Psikologi Saweran & `👑 Poin Gift` Tunggal:** `packages/game-sdk/gift-catalog.ts` (`1–44.999 koin`, `T1–T6`, berbasis `daftar-gift-tiktok-koin.md`), 1 pilihan tunggal `Poin Gift`, Coin Strip global, dan menu publik ringkas 6 kartu FYP-Safe.
 4. **Sumber Interaksi & Keamanan:** Mode `simulator` / `tikfinity`, port WebSocket, diagnostik frame/event anonim, HTTPS lokal (`mkcert`), Quick/Named Tunnel, dan token operator loopback.
 5. **TTS Multi-Provider & Evaluasi:** `Azure AI Speech` / `Neural Edge` / `Browser`, penyimpanan API Key terenkripsi lokal, UI kolom suara dinamis sesuai `ttsRoles`, `chat-eval` anonim, dan Recorder 9:16.
-6. **Dashboard Shell & Fallback Workspace:** Sidebar katalog game, pratinjau 9:16 (`?preview=1`), dan `GenericGameWorkspace` otomatis bagi `gameId` baru yang belum punya UI kustom.
+6. **Dashboard Shell, Kamera Pratinjau 4 Mode, & Fallback Workspace:** Sidebar 3 grup (`Pilih Game`, `Menu Game`, `Siaran & Sistem`), pratinjau `9:16` (`?preview=1`) dengan bar kamera permanen 4 mode (`Auto | Wide 3D | Hero | Orbit` via `liveplay:camera-mode`), dan `GenericGameWorkspace` otomatis bagi `gameId` baru.
 
 ### B. PERLU BERBEDA per Game (*Game Plugin*)
 Ditempatkan terisolasi di `games/<gameId>/` dan `apps/renderer-<game>/`:

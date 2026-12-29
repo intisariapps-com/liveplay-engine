@@ -866,9 +866,9 @@ function Dashboard() {
                 {recPreparing ? 'Menyiapkan…' : recRemaining !== null ? `Stop (${recRemaining}d)` : 'Rekam (AI)'}
               </button>
             </div>
-            {previewVisible && Boolean(activeGameMeta?.capabilities?.cameraModes) && (
+            {previewVisible && (
               <div className="cam-bar" aria-label="Sudut kamera pratinjau">
-                {([['default', 'Auto'], ['iso', 'Iso 3D'], ['closeup', 'Koki'], ['orbit', 'Orbit']] as const).map(([m, lbl]) => (
+                {([['default', 'Auto'], ['iso', 'Wide 3D'], ['closeup', 'Hero'], ['orbit', 'Orbit']] as const).map(([m, lbl]) => (
                   <button key={m} type="button" className={camMode === m ? 'tool-on' : ''} aria-pressed={camMode === m} onClick={() => selectCamMode(m)}>{lbl}</button>
                 ))}
               </div>

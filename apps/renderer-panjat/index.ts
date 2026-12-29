@@ -79,9 +79,15 @@ soundBtn.addEventListener('click', () => {
 const hud = createPanjatHud(stage)
 const closingOverlay = createPanjatClosingOverlay(stage)
 
+let manualCamMode: 'default' | 'iso' | 'closeup' | 'orbit' = 'default'
+
 if (isPreview) {
   window.addEventListener('message', e => {
     if (e.source !== window.parent || e.origin !== location.origin) return
+    if (e.data?.type === 'liveplay:camera-mode' && (e.data.mode === 'default' || e.data.mode === 'iso' || e.data.mode === 'closeup' || e.data.mode === 'orbit')) {
+      manualCamMode = e.data.mode
+      return
+    }
     if (e.data?.type === 'liveplay:preview-audio' && typeof e.data.enabled === 'boolean') {
       const muted = !e.data.enabled
       sfx.setPreviewMuted(muted)
@@ -307,7 +313,14 @@ function frame(now: number) {
   const giftKey = st?.activeGift?.key ?? null
   const lowQ = quality < 1
 
-  cameraRig.step(adv || 0.016, heightM, runState, giftKey, lowQ, st?.activeGift?.cameraMode)
+  const resolvedCamMode = manualCamMode === 'iso'
+    ? 'widePole'
+    : manualCamMode === 'closeup'
+      ? 'closeupHero'
+      : manualCamMode === 'orbit'
+        ? 'orbit360'
+        : st?.activeGift?.cameraMode
+  cameraRig.step(adv || 0.016, heightM, runState, giftKey, lowQ, resolvedCamMode)
   const emoteKind = st?.crowdEmote?.kind ?? null
   const arenaStorm = giftKey === 'topi' || st?.weatherOverride?.kind === 'storm' || st?.phase.id === 'chaos'
   arena.step(time, adv, runState === 'WIN_SUMMIT' || emoteKind === 'cheer' || emoteKind === 'dance' || emoteKind === 'jump', arenaStorm, runState === 'FAIL_SPLASH' || emoteKind === 'laugh', emoteKind)

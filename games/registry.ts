@@ -170,7 +170,7 @@ const panjatPinangGame: RegisteredGame<PanjatPreset, ReturnType<ReturnType<typeo
   title: 'Panjat Pinang 3D',
   version: '3.2.0',
   ttsRoles: PANJAT_TTS_ROLES,
-  capabilities: {closedLabel: 'Arena tutup', cameraModes: false, coreLimitField: false},
+  capabilities: {closedLabel: 'Arena tutup', cameraModes: true, coreLimitField: false},
   defaultPreset: panjatDefaults,
   isPreset: isPanjatPreset,
   isLiveRules: isPanjatLiveRules,
