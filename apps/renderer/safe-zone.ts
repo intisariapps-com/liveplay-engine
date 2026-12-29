@@ -1,28 +1,52 @@
 import * as T from 'three'
 
 /**
- * Peta Zona Vertikal Ketat untuk kanvas vertikal 9:16 (S18):
- * - Zona 0 (0% - 12.2%)   : UI bawaan TikTok LIVE
- * - Zona 1 (12.2% - 21.2%): Header Poin (.hype-hud) / Papan Gift (.gift-board)
- * - Zona 2 (23.4% - 29.0%): Satu slot tunggal Banner (.spotlight / .cook-pill / .chef-bubble)
- * - Zona 3 (37% - 46%): Hologram User 3D di bawah papan toko (pusat 42%)
- * - Zona 4 (48% - 72.5%): Panggung 3D & Label Pelanggan saat hologram aktif
- * - Zona 5 (73.0% - 89.0%): CTA #call & Kartu Peringkat Sultan Bakso
- * - Zona 6 (89.5% - 100%) : Ruang aman chat TikTok LIVE
+ * Peta Rasio Posisi Tunggal (Single Source of Truth) untuk Kanvas 9:16 Warung Bakso Nusantara:
+ * Batas horizontal seluruh elemen HUD mengikuti batas kiri-kanan Buku Menu (left: 6%, right: 94%, width: 88%).
+ * - Zona 0 (0.0%  - 9.4%) : UI bawaan TikTok LIVE & Timer LIVE (right: 6%)
+ * - Zona 1 (9.4%  - 33.4%): Buku Menu 2-Halaman (.menu-book-wrap, left: 6%, width: 88%)
+ * - Zona 2 (34.8% - 40.2%): Slot tunggal Banner (.spotlight / .cook-pill / .chef-bubble, width: 88%)
+ * - Zona 3 (43.2% - 50.5%): Hologram User 3D di bawah banner (pusat 46.8%, 0 bentrok dengan Sutradara 360°)
+ * - Zona 4 (52.8% - 72.5%): Panggung 3D, Koki, Meja & Label Pelanggan saat hologram aktif
+ * - Zona 5 (72.5% - 88.8%): CTA #call (bottom: 24.5%) & Kartu Sultan Bakso rata kiri (left: 6%, bottom: 11.2%)
+ * - Zona 6 (89.0% - 100%) : Ruang aman bawah TikTok LIVE
  */
 export const SAFE_ZONES = {
-  headerTopPct: 13.3,
-  headerBottomPct: 22.6,
-  bannerTopPct: 23.4,
-  bannerBottomPct: 29,
-  hologramMinPct: 37,
-  hologramCenterPct: 42,
-  hologramMaxPct: 46,
-  labelMinIdlePct: 31.8,
-  labelMinWithHologramPct: 48,
+  menuLeftPct: 6,
+  menuRightPct: 94,
+  menuWidthPct: 88,
+  headerTopPct: 9.4,
+  headerBottomPct: 33.4,
+  bannerTopPct: 34.8,
+  bannerBottomPct: 40.2,
+  hologramMinPct: 43.2,
+  hologramCenterPct: 46.8,
+  hologramMaxPct: 50.5,
+  labelMinIdlePct: 35.0,
+  labelMinWithHologramPct: 52.8,
   labelMaxBottomPct: 74.5,
-  labelMinLeftPct: 21.0,
-  labelMaxLeftPct: 79.0
+  labelMinLeftPct: 14.0,
+  labelMaxLeftPct: 86.0
+} as const
+
+/** Peta koordinat 3D & rasio layar seluruh animasi warung (referensi tunggal saat menambah animasi baru). */
+export const WARUNG_ANIMATION_ANCHORS = {
+  frameHorizontal: {leftPct: 6, rightPct: 94, widthPct: 88},
+  droneFrame: {topPct: 34.2, rightPct: 6, bottomPct: 27.8, leftPct: 6},
+  sultanBoard: {leftPct: 6, bottomPct: 11.2, widthPct: 44},
+  ctaPill: {centerPct: 50, bottomPct: 24.5, maxWidthPct: 88},
+  world3D: {
+    canopyCenter: [0, 3.86, -1.46] as const,
+    chefPos: [0, 0, -2.05] as const,
+    roseBouquet: [0.46, 1.82, -1.65] as const,
+    coffeeCup: [0.32, 2.1, -1.68] as const,
+    fallbackBowl: [0, 2.02, -1.78] as const,
+    droneOrbit: [0, 4.1, 1.5] as const,
+    moneyGunCrown: [0, 3.35, -0.8] as const,
+    moneyCannonsX: 3.35,
+    galaxyPlanet: [0, 5.1, -1.2] as const,
+    hologramFallback: [0, 7.65, -1.5] as const
+  }
 } as const
 
 export type HologramAnchorOptions = {

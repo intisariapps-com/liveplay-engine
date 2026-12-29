@@ -475,12 +475,15 @@ test('UI/UX 9:16: daftar gift, fever, banner dan peringkat mengikuti batas toko'
   const feverTop = Number(css.match(/\.fever-bar\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
   assert.ok(feverTop >= 21.8 && feverTop <= 22.1, `.fever-bar harus rapi tepat di bawah daftar gift 3 baris (aktual: ${feverTop}%)`)
   const spotlightTop = Number(css.match(/\.spotlight\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
-  assert.ok(spotlightTop >= 35 && spotlightTop <= 40, `.spotlight harus di bawah Buku Menu 2-Halaman (aktual: ${spotlightTop}%)`)
+  assert.ok(spotlightTop >= 34 && spotlightTop <= 36, `.spotlight harus di bawah Buku Menu & bebas Hologram (aktual: ${spotlightTop}%)`)
   assert.match(css, /\.menu-book-wrap\{[^}]*top:9\.4%/, '.menu-book-wrap (Buku Menu 2-Halaman) harus di zona aman atas 9.4%')
   assert.doesNotMatch(css, /\.hype-hud\{/, 'Overlay .hype-hud kiri-bawah dihapus agar tidak menabrak kartu Sultan Bakso & kolom chat TikTok')
   assert.match(css, /#call\{[^}]*bottom:24\.5%/, '#call harus berada di bottom 24.5% di atas kartu Porsi Terbanyak')
-  assert.match(css, /\.boards\{[^}]*bottom:11\.2%/, '.boards (Sultan Bakso) harus diturunkan ke bawah #call pada bottom 11.2%')
-  assert.match(css, /\.boards\{[^}]*right:calc\(100% - var\(--shop-text-right/)
+  assert.match(css, /\.boards\{[^}]*bottom:11\.2%/, '.boards (Sultan Bakso) harus berada pada bottom 11.2%')
+  assert.match(css, /\.boards\{[^}]*left:var\(--menu-left,6%\)/, '.boards (Sultan Bakso) harus rata kiri sejajar batas kiri Buku Menu (6%)')
+  assert.match(css, /\.drone-rec-frame\{[^}]*inset:34\.2% 6% 27\.8% 6%/, 'Viewfinder Drone 360° harus sejajar batas kanan-kiri Buku Menu (6%)')
+  const {SAFE_ZONES} = await import('../apps/renderer/safe-zone.ts')
+  assert.ok(SAFE_ZONES.bannerBottomPct + 2 <= SAFE_ZONES.hologramMinPct, 'Jarak aman antara Banner/Spotlight dan Hologram 3D minimal 2%')
 
   // Badge khusus Sutradara 360° & Maling Bakso pada resolveSpotlight
   const droneSpot = resolveSpotlight(
