@@ -357,25 +357,10 @@ function Dashboard() {
   async function updateSessionControl(patch: {sessionDurationSec?: number; autoKillLiveStudio?: boolean}) {
     if (!operator) return
     const p = operator.preset
-    const nextDur = patch.sessionDurationSec ?? (p.sessionDurationSec ?? 0)
-    const nextKill = patch.autoKillLiveStudio ?? Boolean(p.autoKillLiveStudio)
-    const note = workspaceKind === 'warung-bakso'
-      ? await applyLive({
-          cooldown: p.cooldown,
-          npc: Boolean(p.npc),
-          npcCount: p.npcCount ?? (p.npc ? 1 : 0),
-          maxBowls: p.maxBowls ?? 3,
-          autoCleanSec: p.autoCleanSec ?? 5,
-          tts: Boolean(p.tts),
-          ttsEngine: p.ttsEngine ?? 'neural-edge',
-          queueS08: Boolean(p.queueS08),
-          sessionDurationSec: nextDur,
-          autoKillLiveStudio: nextKill
-        })
-      : await applyLive({
-          sessionDurationSec: nextDur,
-          autoKillLiveStudio: nextKill
-        })
+    const note = await applyLive({
+      sessionDurationSec: patch.sessionDurationSec ?? (p.sessionDurationSec ?? 0),
+      autoKillLiveStudio: patch.autoKillLiveStudio ?? Boolean(p.autoKillLiveStudio)
+    })
     tell(note)
   }
 
@@ -419,18 +404,7 @@ function Dashboard() {
   async function switchTtsEngine(nextEngine: TtsEngineChoice) {
     if (!operator) return
     const p = operator.preset
-    const note = workspaceKind === 'warung-bakso'
-      ? await applyLive({
-          cooldown: p.cooldown,
-          npc: Boolean(p.npc),
-          npcCount: p.npcCount ?? (p.npc ? 1 : 0),
-          maxBowls: p.maxBowls ?? 3,
-          autoCleanSec: p.autoCleanSec ?? 5,
-          tts: Boolean(p.tts),
-          ttsEngine: nextEngine,
-          queueS08: Boolean(p.queueS08)
-        })
-      : await applyLive({tts: p.tts ?? true, ttsEngine: nextEngine})
+    const note = await applyLive({tts: p.tts ?? true, ttsEngine: nextEngine})
     tell(note)
   }
 

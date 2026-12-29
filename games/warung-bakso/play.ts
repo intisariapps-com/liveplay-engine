@@ -831,7 +831,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           break
         case 'GIFT': {
           if(activePreset.giftId && activePreset.giftId!==e.data.giftId) return 'ignored'
-          const mapped=resolveGift(e.data.giftId,e.data.giftName)
+          const mapped=resolveGift(e.data.giftId,e.data.giftName,e.data.coins)
           if(activePreset.v5Dialogue) dramas.react('GIFT')
           const unitCoins = typeof e.data.coins === 'number' ? e.data.coins : estimateGiftCoins(mapped.key)
           const eventCoins = unitCoins * e.data.count
@@ -891,7 +891,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       if(isLiveRules(value)){
         activePreset={
           ...activePreset,
-          cooldown:value.cooldown,
+          ...(value.cooldown!==undefined?{cooldown:value.cooldown}:{}),
           ...(value.npc!==undefined?{npc:value.npc}:{}),
           ...(value.npcCount!==undefined?{npcCount:value.npcCount}:value.npc!==undefined?{npcCount:value.npc?1:0}:{}),
           ...(value.maxBowls!==undefined?{maxBowls:value.maxBowls}:{}),

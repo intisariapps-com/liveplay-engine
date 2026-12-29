@@ -299,7 +299,8 @@ export function CoreSettingsPanel({operator,disabled,apply}:{
   const activePort = operator.tikPort ?? 21213
   const [portDraft, setPortDraft] = useState(String(activePort))
   const activeGameId = operator.gameId ?? 'warung-bakso'
-  const isWarung = activeGameId === 'warung-bakso'
+  const activeGameMeta = operator.games?.find(g => g.gameId === activeGameId)
+  const isWarung = activeGameMeta?.capabilities?.coreLimitField ?? (activeGameId === 'warung-bakso')
   const {preset} = operator
   const diagnostics=operator.tikfinityDiagnostics
   useEffect(() => {

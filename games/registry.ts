@@ -139,7 +139,7 @@ const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof resta
     const rules = rawRules as LiveRules
     return {
       ...preset,
-      cooldown: rules.cooldown,
+      ...(rules.cooldown !== undefined ? {cooldown: rules.cooldown} : {}),
       ...(rules.npc !== undefined ? {npc: rules.npc} : {}),
       ...(rules.npcCount !== undefined ? {npcCount: rules.npcCount} : rules.npc !== undefined ? {npcCount: rules.npc ? 1 : 0} : {}),
       ...(rules.maxBowls !== undefined ? {maxBowls: rules.maxBowls} : {}),

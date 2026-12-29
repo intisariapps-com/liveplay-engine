@@ -1,4 +1,5 @@
 import type {PanjatSnapshot} from '../../packages/client/panjat-pinang.ts'
+import {curatedGiftMenu} from '../../packages/game-sdk/gift-catalog.ts'
 
 const PANJAT_MILESTONES = [
   [1, 'Lv.1 🫰'],
@@ -8,22 +9,31 @@ const PANJAT_MILESTONES = [
   [5, 'Lv.5 🌌']
 ] as const
 
+const CURATED_PANJAT = curatedGiftMenu({
+  T1: 'Dorong +⚡',
+  T2: 'VIP #1 Antre',
+  T3: 'Oli +30%!',
+  T4: 'Corgi Tabrak',
+  T5: 'Roket Puncak',
+  T6: 'Juara Legenda'
+})
+
 const PANJAT_V2_OPTIONS: ReadonlyArray<readonly {kind: 'free' | 'helper' | 'troll'; name: string; fx: string}[]> = [
   [
     {kind: 'free', name: '❤️ Like 50×', fx: '+25⚡ Kapur'},
     {kind: 'free', name: '💬 PINANG', fx: 'Daftar Antre'},
     {kind: 'free', name: '➕/↗️ Fol·Shr', fx: 'Fast-Track'}
   ],
-  [
-    {kind: 'helper', name: '🌹 Mawar', fx: 'Dorong +⚡'},
-    {kind: 'helper', name: '🧴 Parfum', fx: 'VIP #1 Antre'},
-    {kind: 'helper', name: '🔫/🌌 Turbo', fx: 'Roket +⚡'}
-  ],
-  [
-    {kind: 'troll', name: '🌶️/⚡ Pedas', fx: 'Goyang Tiang'},
-    {kind: 'troll', name: '🍩/🍦 Oli++', fx: 'Licin & Beku'},
-    {kind: 'troll', name: '🐶/🎊 Corgi', fx: 'Chaos Massal'}
-  ]
+  CURATED_PANJAT.slice(0, 3).map(g => ({
+    kind: g.tier === 'T3' ? 'troll' as const : 'helper' as const,
+    name: `${g.icon} ${g.gift}`,
+    fx: g.action
+  })),
+  CURATED_PANJAT.slice(3, 6).map(g => ({
+    kind: g.tier === 'T4' ? 'troll' as const : 'helper' as const,
+    name: `${g.icon} ${g.gift}`,
+    fx: g.action
+  }))
 ]
 
 /**

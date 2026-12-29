@@ -105,3 +105,37 @@ test('S25 Kontrol LIVE Studio & Siklus LIVE bekerja seragam pada gameId non-waru
     await app.close()
   }
 })
+
+
+test('DRIFT-02: /api/game/switch dan /api/config ditolak (409 cycle_active) selama Siklus LIVE aktif', async () => {
+  const app = buildServer({
+    token: 'drift02-lock-token',
+    clock: false,
+    autoStart: true,
+    evalChat: false,
+    tunnel: {status: () => ({status: 'ready', url: 'https://same.example/game'}), control: () => true},
+    liveStudio: {
+      async status() { return {available: true, streamStatus: 0, label: 'offline'} },
+      async start() { return {ok: true, available: true, alreadyLive: false, streamStatus: 2, detail: 'live'} },
+      async endStream() { return {ok: true, available: true, alreadyOffline: false, streamStatus: 0, detail: 'offline'} },
+      async stop() { return {ok: true, status: 'stopped', detail: 'legacy'} }
+    }
+  })
+  try {
+    const origin = await app.listen({host: '127.0.0.1', port: 0})
+    const headers = {authorization: 'Bearer drift02-lock-token', 'content-type': 'application/json'}
+    const plan = [
+      {startAt: localMinute(Date.now() + 120_000), liveMinutes: 60, minimumRestMinutes: 30},
+      {startAt: localMinute(Date.now() + 92 * 60_000), liveMinutes: 60, minimumRestMinutes: 60}
+    ]
+    const armed = await fetch(`${origin}/api/live-cycle/arm`, {method: 'POST', headers, body: JSON.stringify({confirm: true, plan})})
+    assert.equal(armed.status, 200)
+    const sw = await fetch(`${origin}/api/game/switch`, {method: 'POST', headers, body: JSON.stringify({gameId: 'panjat-pinang', force: true})})
+    assert.equal(sw.status, 409)
+    const cfg = await fetch(`${origin}/api/config`, {method: 'POST', headers, body: JSON.stringify({mode: 'simulator', preset: {}})})
+    assert.equal(cfg.status, 409)
+    await fetch(`${origin}/api/live-cycle/stop`, {method: 'POST', headers, body: '{"confirm":true}'})
+  } finally {
+    await app.close()
+  }
+})

@@ -37,7 +37,7 @@ export function terminal(
     return [
       title('LivePlay '+version+'   /   Monitor lokal'),rule,
       link(),'',
-      title('OBS  /  LIVE Studio  |  Tampilan game'),origin+'/game',rule,
+      title('OBS  /  LIVE Studio  |  Tampilan game'),origin+(origin.startsWith('https://')?'/game.html':'/game'),rule,
       help(),'',
       'TikTok  Sumber & pengaturan > TikFinity > Simpan pengaturan > Mulai',
       title('AKTIVITAS  '+rule.slice(11))

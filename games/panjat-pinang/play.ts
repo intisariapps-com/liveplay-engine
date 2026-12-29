@@ -545,7 +545,7 @@ export function panjatPinang(
       }
       if (e.type === 'GIFT') {
         if (activePreset.giftId && activePreset.giftId !== e.data.giftId) return 'ignored'
-        const mapped = resolvePanjatGift(e.data.giftId, e.data.giftName)
+        const mapped = resolvePanjatGift(e.data.giftId, e.data.giftName, e.data.coins)
         const unitCoins = typeof e.data.coins === 'number' ? e.data.coins : mapped.coins
         const eventCoins = unitCoins * e.data.count
         totalCoins += eventCoins
@@ -582,7 +582,7 @@ export function panjatPinang(
         // Mode V3 Universal Akumulatif: Poin Sultan + Tiket Antrian Universal sesuai Tier Koin
         const giftStat = getViewerStat(e.user.id)
         giftStat.paidCoins += eventCoins
-        addSultanScore(e.user.id, e.user.username, eventCoins * C.universalCoinToScore)
+        if (activePreset.giftPoints ?? true) addSultanScore(e.user.id, e.user.username, eventCoins * C.universalCoinToScore)
         const isVipTier = eventCoins >= C.queue.vipMinCoins
         if (climber && climber.id === e.user.id) {
           if (isVipTier) shieldMs = Math.max(shieldMs, C.queue.vipShieldSec * 1000)

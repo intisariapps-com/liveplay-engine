@@ -560,34 +560,24 @@ export function buildServer({
       autoKillSessionId = snapshot.sessionId
       cancelAutoKill()
       const sid = snapshot.sessionId
-      const warungEndOnly = entry.gameId === 'warung-bakso'
-      report?.(warungEndOnly
-        ? `[LIVE Studio] Sesi Warung selesai — mengakhiri siaran saja dalam ${Math.round(liveStudioGraceMs / 1000)} detik; aplikasi Studio tetap terbuka…`
-        : `[LIVE Studio] Sesi selesai — menutup TikTok LIVE Studio dalam ${Math.round(liveStudioGraceMs / 1000)} detik…`)
+      report?.(`[LIVE Studio] Sesi ${entry.title} selesai — mengakhiri siaran saja dalam ${Math.round(liveStudioGraceMs / 1000)} detik; aplikasi Studio tetap terbuka…`)
       autoKillTimer = setTimeout(() => {
         autoKillTimer = undefined
         if (game.snapshot().sessionId !== sid) return
-        if (warungEndOnly) {
-          void Promise.resolve().then(() => liveStudio.endStream?.()).then(res => {
-            if (!res) {
-              report?.('[LIVE Studio] End LIVE saja tidak tersedia; Studio tidak disentuh.')
-              return
-            }
-            lastLiveStudioResult = {
-              ok: res.ok,
-              status: res.ok ? 'stopped' : 'error',
-              method: 'streamdeck-only',
-              streamStatus: res.streamStatus,
-              detail: res.detail
-            }
-            report?.('[LIVE Studio] ' + res.detail)
-          }).catch(() => report?.('[LIVE Studio] End LIVE saja gagal; Studio tidak disentuh. Periksa status sebelum mencoba lagi.'))
-        } else {
-          void liveStudio.stop().then(res => {
-            lastLiveStudioResult = res
-            report?.('[LIVE Studio] ' + res.detail)
-          })
-        }
+        void Promise.resolve().then(() => liveStudio.endStream?.()).then(res => {
+          if (!res) {
+            report?.('[LIVE Studio] End LIVE saja tidak tersedia; Studio tidak disentuh.')
+            return
+          }
+          lastLiveStudioResult = {
+            ok: res.ok,
+            status: res.ok ? 'stopped' : 'error',
+            method: 'streamdeck-only',
+            streamStatus: res.streamStatus,
+            detail: res.detail
+          }
+          report?.('[LIVE Studio] ' + res.detail)
+        }).catch(() => report?.('[LIVE Studio] End LIVE saja gagal; Studio tidak disentuh. Periksa status sebelum mencoba lagi.'))
       }, liveStudioGraceMs).unref()
     }
     if(state?.liveSession) liveCycle?.observe({
@@ -754,6 +744,7 @@ export function buildServer({
     return {result:'accepted',...chatEval.insights()}
   })
   app.post<{Body:{gameId?:unknown,force?:unknown}}>('/api/game/switch',async(req,reply)=>{
+    if (liveCycle?.isActive()) return reply.code(409).send({result:'cycle_active',message:'Hentikan siklus LIVE terlebih dahulu sebelum mengganti game.'})
     const targetId = req.body?.gameId
     const force = req.body?.force === true
     if (typeof targetId !== 'string') return reply.code(400).send({result:'invalid'})
@@ -780,6 +771,7 @@ export function buildServer({
     return {result:'accepted', gameId:entry.gameId, gameTitle:entry.title, switched:true}
   })
   app.post<{Body:{mode?:string,tikPort?:unknown,preset?:unknown}}>('/api/config',async(req,reply)=>{
+    if (liveCycle?.isActive()) return reply.code(409).send({result:'cycle_active',message:'Hentikan siklus LIVE terlebih dahulu sebelum mengubah sumber.'})
     const next=req.body
     if(!next || !entry.isPreset(next.preset) || (next.mode!=='simulator' && next.mode!=='tikfinity')){
       report?.(`[Config] Pengaturan ditolak untuk ${entry.gameId} (skema preset/mode tidak valid)`)

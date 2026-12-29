@@ -74,10 +74,11 @@ test('Panjat Pinang liveSession mendukung open -> closing (30d) -> closed, hostA
   assert.equal(g2.snapshot().liveSession.remainingSec, 30)
 })
 
-test('Server panjat-pinang mendukung POST /api/session/close dan memicu Auto-Kill LIVE Studio (mock) saat closed', async () => {
+test('Server panjat-pinang mendukung POST /api/session/close dan memicu End LIVE saja (Studio tetap terbuka) saat closed', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'liveplay-pp-close-'))
   const db = join(dir, 'settings.db')
   const token = 'pp-close-token'
+  let endCalls = 0
   let killCalls = 0
   const app = buildServer({
     gameId: 'panjat-pinang',
@@ -87,6 +88,10 @@ test('Server panjat-pinang mendukung POST /api/session/close dan memicu Auto-Kil
     clock: true,
     liveStudioGraceMs: 40,
     liveStudio: {
+      endStream: async () => {
+        endCalls += 1
+        return {ok: true, available: true, alreadyOffline: false, streamStatus: 0, detail: 'Mock end stream'}
+      },
       stop: async () => {
         killCalls += 1
         return {ok: true, status: 'stopped', detail: 'Mock stopped'}
@@ -121,7 +126,8 @@ test('Server panjat-pinang mendukung POST /api/session/close dan memicu Auto-Kil
     await fastRes.text()
 
     await new Promise(r => setTimeout(r, 1250))
-    assert.equal(killCalls, 1, 'Auto-kill LIVE Studio mock harus dipanggil tepat 1 kali setelah closed')
+    assert.equal(endCalls, 1, 'End LIVE saja (endStream) harus dipanggil tepat 1 kali setelah closed')
+    assert.equal(killCalls, 0, 'Aplikasi TikTok LIVE Studio tidak boleh ditutup paksa (stop=0)')
   } finally {
     await app.close()
     rmSync(dir, {recursive: true, force: true})
