@@ -32,9 +32,9 @@ Warung Bakso menggunakan **Katalog Gift 6-Tier Terpadu** (`46` gift resmi TikTok
 
 ---
 
-## 3. Tangki Hype V4.1 (`games/warung-bakso/hype-tank.ts` & `apps/renderer/hype-hud.ts`)
+## 3. Tangki Hype V4.1 (`games/warung-bakso/hype-tank.ts` — Mesin Backend Aktif, Overlay Kiri-Bawah Dihapus)
 
-Tangki Hype menggabungkan kontribusi **gratis (Chat, Like, Follow)** dan **saweran (Gift)** menjadi eskalasi berantai lintas Wave:
+Tangki Hype tetap aktif **100% di backend** (`hype-tank.ts` & `play.ts`), menggabungkan kontribusi **gratis (Chat, Like, Follow)** dan **saweran (Gift)** menjadi eskalasi berantai lintas Wave, spotlight `PENENTU LEDAKAN`, `TAKHTA BARU`, dan `FEVER 2×`. Overlay DOM `.hype-hud` di kiri-bawah **sengaja tidak dirender** pada layar 9:16 agar area chat TikTok kiri-bawah bersih dan tidak menabrak kartu `👑 Sultan Bakso` — fungsi informasi menu & gift ditampilkan terpadu lewat **Buku Menu 2-Halaman** (`apps/renderer/menu-book.ts`).
 
 | Parameter (`HYPE_RULES_V41`) | Nilai Aktual | Keterangan |
 | :--- | :--- | :--- |

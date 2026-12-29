@@ -25,31 +25,6 @@ body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;f
 .fever-text{position:relative;z-index:1;color:#fffbe8;font-size:clamp(7px,1.9cqw,20px);font-weight:900;letter-spacing:.05cqw;text-shadow:0 .18cqw rgba(0,0,0,.75);white-space:nowrap}
 .fever-bar.is-fever{border-color:#fef08a;animation:feverPulse .85s ease-in-out infinite}
 .fever-bar.is-fever .fever-fill{background:linear-gradient(90deg,#facc15,#f97316,#ef4444,#facc15)}
-/* === HUD V4.1 Mini-Bar Tangki Hype (Kiri-Bawah Simetris dengan Sultan Bakso Kanan-Bawah) === */
-@keyframes hypeSnipe{0%,100%{border-color:#facc15;box-shadow:0 0 1.2cqw rgba(250,204,21,.75)}50%{border-color:#fb7185;box-shadow:0 0 2.4cqw rgba(244,63,94,.95)}}
-.hype-hud{box-sizing:border-box;position:absolute;bottom:11.2%;left:4%;width:48%;display:flex;flex-direction:column;gap:.35cqw;z-index:6;pointer-events:none;transition:opacity .25s ease}
-.hype-hud.is-paused{opacity:.72}
-.hype-tank{box-sizing:border-box;display:flex;flex-direction:column;gap:.25cqw;padding:.6cqw 1cqw;border-radius:1.6cqw;background:rgba(16,24,32,.9);border:.28cqw solid rgba(250,204,21,.84);box-shadow:0 .4cqw rgba(0,0,0,.35)}
-.hype-tank.is-sniping{animation:hypeSnipe .65s ease-in-out infinite}
-.hype-tank.is-finale{border-color:#f0abfc;box-shadow:0 0 2.2cqw rgba(217,70,239,.9);background:linear-gradient(135deg,rgba(88,28,135,.94),rgba(15,23,42,.94))}
-.hype-head{display:flex;align-items:center;justify-content:space-between;gap:.4cqw;min-width:0}
-.hype-left{display:flex;align-items:center;gap:.35cqw;min-width:0;overflow:hidden}
-.hype-wave{flex:none;padding:.14cqw .45cqw;border-radius:999px;background:rgba(250,204,21,.22);border:.18cqw solid #facc15;color:#fef08a;font-size:clamp(7px,1.5cqw,16px);font-weight:950;letter-spacing:.03cqw}
-.hype-target{font-size:clamp(7px,1.55cqw,16px);font-weight:900;color:#fffbe8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hype-right{display:flex;align-items:center;gap:.25cqw;flex:none}
-.hype-overflow{padding:.14cqw .32cqw;border-radius:.8cqw;background:rgba(14,165,233,.28);border:.18cqw solid #38bdf8;color:#bae6fd;font-size:clamp(7px,1.45cqw,15px);font-weight:900;white-space:nowrap}
-.hype-energy{font-size:clamp(8px,1.65cqw,18px);font-weight:950;color:#fde047;white-space:nowrap}
-.hype-track{height:1.5cqw;border-radius:999px;background:rgba(255,255,255,.16);border:.16cqw solid rgba(255,255,255,.2);overflow:hidden}
-.hype-fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#facc15,#f97316,#f43f5e);transition:width .3s ease}
-.hype-milestones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.25cqw;text-align:center}
-.hype-ms{padding:.14cqw .16cqw;border-radius:.6cqw;background:rgba(255,255,255,.08);border:.14cqw solid rgba(255,255,255,.16);color:#cbd5e1;font-size:clamp(6px,1.35cqw,14px);font-weight:850;white-space:nowrap;overflow:hidden}
-.hype-ms.is-next{background:rgba(250,204,21,.22);border-color:#facc15;color:#fef08a}
-.hype-ms.is-done{background:rgba(16,185,129,.28);border-color:#4ade80;color:#bbf7d0}
-.hype-strip{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:.25cqw;padding:.24cqw .55cqw;border-radius:1cqw;background:rgba(16,24,32,.88);border:.2cqw solid rgba(255,232,153,.4);color:#fffbe8;font-size:clamp(7px,1.45cqw,15px);font-weight:850;white-space:nowrap;overflow:hidden}
-.hs-like{color:#fecdd3}
-.hs-follow{color:#a7f3d0}
-.hs-gift{display:none}
-.hs-fever{padding:.12cqw .65cqw;border-radius:999px;background:#c026d3;color:#fff;font-weight:950}
 /* === Template Buku Menu 2-Halaman Warung Bakso Nusantara === */
 .menu-book-wrap{box-sizing:border-box;position:absolute;top:9.4%;left:50%;transform:translateX(-50%);width:88%;display:flex;flex-direction:column;align-items:center;z-index:6;pointer-events:none;transition:opacity .25s ease}
 .menu-book-wrap.is-paused{opacity:.78}

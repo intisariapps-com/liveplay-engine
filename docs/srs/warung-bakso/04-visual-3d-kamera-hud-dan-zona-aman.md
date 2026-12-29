@@ -56,7 +56,7 @@ Selaras kontrak permanen lintas game (`S25`), Warung Bakso menyediakan 4 tombol 
      - **Halaman Kanan (`🎁 MENU GIFT`):** 6-Tier Gift terpadu (`Rose`, `Parfum`, `Donat`, `Corgi`, `Galaxy`, `Universe`) format `Efek — Nama Gift` + `❤️ Tap = Hype` & `➕ Follow = +40⚡`.
      - **Footer 1 Baris:** `Ketik angka 1–6 / nama bakso · 👆 Tap layar isi Hype!`.
    - **Zona Panggung 3D (`34%–76%`):** Kanopi Warung Bakso, Koki, Gelembung Dialog Koki berbingkai di tengah atas meja, antrean, 4 meja, dan efek 3D Gift.
-   - **Zona Bawah Simetris (`76%–88%`):** **Mini-Bar Tangki Hype** (`hype-hud.ts`, kiri-bawah) berdampingan simetris dengan kartu **👑 Sultan Bakso** (`board.ts`, kanan-bawah).
+   - **Zona Bawah Aman (`76%–89%`):** Pil CTA `#call` (`bottom: 24.5%`) & kartu **👑 Sultan Bakso** (`board.ts`, kanan-bawah `bottom: 11.2%`). Area kiri-bawah **100% bersih** (overlay `.hype-hud` dihapus) agar tidak pernah menabrak kartu `👑 Sultan Bakso` maupun kolom chat TikTok LIVE, sementara logika mesin Tangki Hype V4.1 di backend tetap aktif penuh.
 2. **Batas Teks Kanopi (`S20` — `shop-text-bounds.ts`):**
    - Menjamin teks papan nama dan *running banner* kanopi tidak pernah meluber keluar lebar bingkai 3D (`fitTextToCanvas`).
 3. **Sinkronisasi Pratinjau Dashboard:**

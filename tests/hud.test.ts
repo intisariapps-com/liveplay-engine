@@ -477,7 +477,7 @@ test('UI/UX 9:16: daftar gift, fever, banner dan peringkat mengikuti batas toko'
   const spotlightTop = Number(css.match(/\.spotlight\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
   assert.ok(spotlightTop >= 35 && spotlightTop <= 40, `.spotlight harus di bawah Buku Menu 2-Halaman (aktual: ${spotlightTop}%)`)
   assert.match(css, /\.menu-book-wrap\{[^}]*top:9\.4%/, '.menu-book-wrap (Buku Menu 2-Halaman) harus di zona aman atas 9.4%')
-  assert.match(css, /\.hype-hud\{[^}]*bottom:11\.2%/, '.hype-hud harus berada simetris di kiri-bawah bottom 11.2%')
+  assert.doesNotMatch(css, /\.hype-hud\{/, 'Overlay .hype-hud kiri-bawah dihapus agar tidak menabrak kartu Sultan Bakso & kolom chat TikTok')
   assert.match(css, /#call\{[^}]*bottom:24\.5%/, '#call harus berada di bottom 24.5% di atas kartu Porsi Terbanyak')
   assert.match(css, /\.boards\{[^}]*bottom:11\.2%/, '.boards (Sultan Bakso) harus diturunkan ke bawah #call pada bottom 11.2%')
   assert.match(css, /\.boards\{[^}]*right:calc\(100% - var\(--shop-text-right/)

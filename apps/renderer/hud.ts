@@ -1,7 +1,6 @@
 import type {Snapshot} from '../../packages/client/index.ts'
 import {CHEF_CALLS, callToAction, formatServeSpeech} from '../../games/warung-bakso/phrases.ts'
 import type {SpeechCaption} from './tts.ts'
-import {createHypeHud} from './hype-hud.ts'
 import {createMenuBook} from './menu-book.ts'
 
 const QUEUE_PHASES = new Set(['WAITING', 'SPAWN', 'WALK_TO_QUEUE', 'ORDERING', 'RECEIVING'])
@@ -271,7 +270,6 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
 
   boards.append(rankCard)
   stage.append(giftBoard, feverBar, boards)
-  const hypeHud = createHypeHud(stage)
   const menuBook = createMenuBook(stage)
 
   let lastMenu = ''
@@ -496,7 +494,6 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
     const isV4 = snapshot.state?.giftMode === 'v4-hype' && Boolean(snapshot.state?.hype)
     giftBoard.hidden = isV4
     feverBar.hidden = isV4
-    hypeHud.update(snapshot, online)
     menuBook.update(snapshot, online)
     if (!isV4) syncMenu(snapshot,online,timeSec)
     if(previousSession!==snapshot.sessionId || !online || snapshot.status!=='running') {caption=null;heldServe=null;lastSpokenKey=''}
@@ -551,7 +548,6 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   }
 
   function dispose() {
-    hypeHud.dispose()
     menuBook.dispose()
     giftBoard.remove()
     feverBar.remove()

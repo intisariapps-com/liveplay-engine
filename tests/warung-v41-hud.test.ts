@@ -75,24 +75,23 @@ test('V4.1 Bagian 3: HUD 2-Baris Ramping merender Tangki 5 Level, Zona Sniping, 
     }
 
     hud.update(snapV4, true, false, 1)
-    const hypeHud = findByClass(stage, 'hype-hud')!
+    const hypeHud = findByClass(stage, 'hype-hud')
+    const menuBook = findByClass(stage, 'menu-book-wrap')!
     const giftBoard = findByClass(stage, 'gift-board')!
     const feverBar = findByClass(stage, 'fever-bar')!
-    const tank = findByClass(stage, 'hype-tank')!
 
-    assert.equal(hypeHud.hidden, false, 'HUD V4.1 wajib tampil pada giftMode=v4-hype')
+    assert.equal(hypeHud, undefined, 'Overlay .hype-hud kiri-bawah tidak dirender agar tidak menabrak Sultan Bakso & chat TikTok')
+    assert.equal(menuBook.hidden, false, 'Buku Menu 2-Halaman wajib tampil pada giftMode=v4-hype')
     assert.equal(giftBoard.hidden, true, 'Papan 13 gift lama wajib disembunyikan pada giftMode=v4-hype')
     assert.equal(feverBar.hidden, true, 'Bar FEVER V3 lama wajib disembunyikan pada giftMode=v4-hype')
-    assert.match(tank.className, /is-sniping/, 'Zona 85%-99% wajib menyalakan class is-sniping')
-    const fullText = walkText(hypeHud)
-    assert.match(fullText, /WAVE 2/)
-    assert.match(fullText, /450⚡ Cadangan/)
-    assert.match(fullText, /Like 18\/73/)
-    assert.match(fullText, /Gift 1k=\+15⚡/)
+    const bookText = walkText(menuBook)
+    assert.match(bookText, /BUKU MENU/)
+    assert.match(bookText, /MENU GIFT/)
+    assert.match(bookText, /FEVER 2× AKTIF · 12d/)
 
-    // Beralih ke v3-legacy -> papan 13 gift tampil kembali, hype-hud tersembunyi
+    // Beralih ke v3-legacy -> papan 13 gift tampil kembali, Buku Menu tersembunyi
     hud.update({...snapV4, seq: 2, state: {...snapV4.state!, giftMode: 'v3-legacy'}}, true, false, 2)
-    assert.equal(hypeHud.hidden, true)
+    assert.equal(menuBook.hidden, true)
     assert.equal(giftBoard.hidden, false)
 
     // Spotlight: Penentu Ledakan & Kudeta Takhta
