@@ -1,4 +1,4 @@
-import type {SessionSnapshot} from '../game-sdk/index.ts'
+import {shouldReloadOverlayForGame, type SessionSnapshot} from '../game-sdk/index.ts'
 import type {PanjatHypeSnapshot} from '../../games/panjat-pinang/hype-tank.ts'
 
 export type PanjatRunState = 'CLIMBING' | 'FAIL_SPLASH' | 'WIN_SUMMIT' | 'HANDOVER'
@@ -139,7 +139,7 @@ export function subscribePanjat(
       if (stopped) return
       const next: PanjatSnapshot = JSON.parse(data)
       if (next.version !== 1) return
-      if (typeof location !== 'undefined' && location.pathname === '/game' && next.gameId && next.gameId !== 'panjat-pinang') {
+      if (typeof location !== 'undefined' && shouldReloadOverlayForGame(location.pathname, next.gameId, 'panjat-pinang', location.search)) {
         stopped = true
         socket.close()
         location.reload()

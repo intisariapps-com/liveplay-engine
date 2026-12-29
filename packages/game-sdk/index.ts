@@ -74,3 +74,20 @@ export function isDisplayReport(value:unknown):value is DisplayReport {
 export function normalizeViewerText(raw: string): string {
   return raw.normalize('NFKD').replace(/\s+/g, ' ').trim()
 }
+
+/**
+ * Menentukan apakah layar overlay (/game atau /game.html) perlu reload saat server berganti gameId.
+ * Iframe pratinjau Dashboard (?preview=1) tidak perlu self-reload karena React mengganti iframe secara langsung.
+ */
+export function shouldReloadOverlayForGame(
+  pathname: string,
+  incomingGameId: string | undefined,
+  expectedGameId: string,
+  search = ''
+): boolean {
+  if (!incomingGameId || incomingGameId === expectedGameId) return false
+  if (pathname !== '/game' && pathname !== '/game.html') return false
+  const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
+  if (params.get('preview') === '1') return false
+  return true
+}

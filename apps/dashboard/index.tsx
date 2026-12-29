@@ -703,7 +703,7 @@ function Dashboard() {
                 tab={tab}
                 operator={operator}
                 issue={issue}
-                session={session as unknown as PanjatSnapshot | undefined}
+                session={session?.gameId === 'panjat-pinang' ? (session as unknown as PanjatSnapshot) : undefined}
                 activeServerGameId={activeServerGameId}
                 status={status}
                 simulator={simulator}
@@ -748,7 +748,7 @@ function Dashboard() {
                 tab={tab}
                 operator={operator}
                 issue={issue}
-                session={session}
+                session={session?.gameId === 'warung-bakso' ? session : undefined}
                 status={status}
                 simulator={simulator}
                 busy={busy}
@@ -804,7 +804,7 @@ function Dashboard() {
               ref={iframeRef}
               name={previewName}
               title={operator?.gameTitle ?? 'LivePlay 3D'}
-              src={`/game?g=${encodeURIComponent(activeServerGameId)}`}
+              src={`/game?g=${encodeURIComponent(activeServerGameId)}&preview=1`}
               onLoad={() => {
                 if (previewSound) {
                   iframeRef.current?.contentWindow?.postMessage({type: 'liveplay:preview-audio', enabled: true}, location.origin)

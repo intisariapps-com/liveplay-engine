@@ -1,7 +1,7 @@
 import type {ChefSnapshot} from '../../games/warung-bakso/activity.ts'
 import type {Mix,Scene} from '../../games/warung-bakso/ambience.ts'
 import type {HypeSnapshot} from '../../games/warung-bakso/hype-tank.ts'
-import type {SessionSnapshot} from '../game-sdk/index.ts'
+import {shouldReloadOverlayForGame, type SessionSnapshot} from '../game-sdk/index.ts'
 
 export type State = {
   chef?:ChefSnapshot
@@ -66,7 +66,7 @@ export function subscribe(onSnapshot:(s:Snapshot)=>void, onConnected:(online:boo
       if (stopped) return
       const next:Snapshot = JSON.parse(data)
       if (next.version !== 1) return
-      if (typeof location !== 'undefined' && location.pathname === '/game' && next.gameId && next.gameId !== 'warung-bakso') {
+      if (typeof location !== 'undefined' && shouldReloadOverlayForGame(location.pathname, next.gameId, 'warung-bakso', location.search)) {
         stopped = true
         socket.close()
         location.reload()

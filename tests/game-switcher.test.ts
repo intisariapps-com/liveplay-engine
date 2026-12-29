@@ -139,3 +139,30 @@ test('POST /api/game/switch menolak gameId asing (400) & akses tunnel HTTPS (403
     rmSync(dir, {recursive: true, force: true})
   }
 })
+
+
+import {shouldReloadOverlayForGame} from '../packages/game-sdk/index.ts'
+
+test('shouldReloadOverlayForGame mendukung /game & /game.html namun menonaktifkan self-reload pada iframe preview=1', () => {
+  assert.equal(shouldReloadOverlayForGame('/game', 'panjat-pinang', 'warung-bakso'), true)
+  assert.equal(shouldReloadOverlayForGame('/game.html', 'panjat-pinang', 'warung-bakso'), true)
+  assert.equal(shouldReloadOverlayForGame('/game.html', 'warung-bakso', 'panjat-pinang'), true)
+  assert.equal(shouldReloadOverlayForGame('/game', 'warung-bakso', 'warung-bakso'), false)
+  assert.equal(shouldReloadOverlayForGame('/game', 'panjat-pinang', 'warung-bakso', '?g=warung-bakso&preview=1'), false)
+  assert.equal(shouldReloadOverlayForGame('/dashboard', 'panjat-pinang', 'warung-bakso'), false)
+})
+
+test('GET /game dan /game.html mengirim Cache-Control: no-store agar perpindahan game cepat tidak kena cache lama', async () => {
+  const app = buildServer({database: ':memory:', token: 'switch-cache-tok', clock: false})
+  try {
+    const base = await app.listen({host: '127.0.0.1', port: 0})
+    const res1 = await fetch(base + '/game')
+    const res2 = await fetch(base + '/game.html')
+    assert.equal(res1.status, 200)
+    assert.equal(res2.status, 200)
+    assert.match(String(res1.headers.get('cache-control') ?? ''), /no-store/i)
+    assert.match(String(res2.headers.get('cache-control') ?? ''), /no-store/i)
+  } finally {
+    await app.close()
+  }
+})
