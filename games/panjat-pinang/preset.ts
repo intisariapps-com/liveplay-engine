@@ -103,7 +103,7 @@ export const panjatDefaults: PanjatPreset = {
   vipShieldSec: 4,
   vipBubblesEnabled: true,
   autoCam: true,
-  interaction: {mcEnabled: true, turnWarningTts: true, mcStyle: 'heboh', idleCallSec: 18, queueCueCooldownSec: 15},
+  interaction: {mcEnabled: true, turnWarningTts: true, mcStyle: 'heboh', idleCallSec: 18, queueCueCooldownSec: 8},
   tts: true,
   ttsEngine: 'neural-edge',
   sfxVolume: 80,

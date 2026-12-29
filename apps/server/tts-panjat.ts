@@ -11,7 +11,12 @@ import {
   formatPanjatWinSummit,
   normalizePanjatSpeech
 } from '../../games/panjat-pinang/phrases.ts'
+import type {PanjatDialogueCategory, PanjatDialogueStore} from '../../games/panjat-pinang/dialogue-store.ts'
 import type {ServerTtsOptions, TtsClip, TtsProvider, TtsRole} from './tts.ts'
+
+export type PanjatServerTtsOptions = ServerTtsOptions & {
+  dialogueStore?: PanjatDialogueStore
+}
 
 const MAX_CACHE_ENTRIES = 64
 const MAX_CLIPS = 32
@@ -27,8 +32,9 @@ const IDLE_COOLDOWN_MS = 18000
  * - Priority Queue: P1 (Jatuh Nyebur, Juara Puncak, Kudeta Sultan) > P2 (Cliffhanger, Gift/Burst) > P3 (Sahutan Warga, Ajakan Sepi).
  * - Cooldown per kategori anti-spam saat FYP + LRU cache + fail-soft saat provider gagal/timeout.
  */
-export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsOptions) {
+export function createPanjatServerTts(provider: TtsProvider, options: PanjatServerTtsOptions) {
   const timeoutMs = options.timeoutMs ?? 10000
+  const dialogueStore = options.dialogueStore
   const textCache = new Map<string, Buffer>()
   const clipStore = new Map<string, Buffer>()
   const inFlightKeys = new Set<string>()
@@ -60,14 +66,21 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
     }
   }
 
-  function storeClip(audio: Buffer, role: TtsRole, text: string): TtsClip {
+  function storeClip(audio: Buffer, role: TtsRole, text: string, meta?: {category?: string; entryId?: string}): TtsClip {
     const id = randomUUID()
     clipStore.set(id, audio)
     if (clipStore.size > MAX_CLIPS) {
       const oldest = clipStore.keys().next().value
       if (oldest !== undefined) clipStore.delete(oldest)
     }
-    return {id, url: `/tts/${id}.mp3`, role, text}
+    return {
+      id,
+      url: `/tts/${id}.mp3`,
+      role,
+      text,
+      ...(meta?.category ? {category: meta.category} : {}),
+      ...(meta?.entryId ? {utteranceId: meta.entryId} : {})
+    }
   }
 
   function resetTracking(nowMs = -Infinity) {
@@ -85,7 +98,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
     lastIdleAt = nowMs
   }
 
-  async function emit(rawText: string, role: TtsRole, cacheable = false) {
+  async function emit(rawText: string, role: TtsRole, cacheable = false, meta?: {category?: string; entryId?: string}) {
     if (disposed) return
     const text = normalizePanjatSpeech(rawText).trim()
     if (!text) return
@@ -94,7 +107,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
     const cached = textCache.get(cacheKey)
     if (cached) {
       setCache(cacheKey, cached)
-      options.onClip(storeClip(cached, role, text))
+      options.onClip(storeClip(cached, role, text, meta))
       return
     }
     if (inFlightKeys.has(cacheKey)) return
@@ -111,7 +124,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
       })
       if (!disposed && Buffer.isBuffer(audio) && audio.length > 0) {
         setCache(cacheKey, audio)
-        options.onClip(storeClip(audio, role, text))
+        options.onClip(storeClip(audio, role, text, meta))
       }
     } catch {
       // Fail-soft: kegagalan/timeout provider TTS tidak boleh mengganggu permainan
@@ -120,6 +133,16 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
       inFlightKeys.delete(cacheKey)
       activeRequests = Math.max(0, activeRequests - 1)
     }
+  }
+
+  function pickDbOr(
+    cat: PanjatDialogueCategory,
+    slots: Record<string, string | number | undefined>,
+    tone: 'heboh' | 'santai' | 'kompor',
+    fallback: string
+  ): {text: string; category: string; entryId?: string} {
+    const row = dialogueStore?.pick(cat, slots, tone)
+    return row ? {text: row.text, category: row.category, entryId: row.id} : {text: fallback, category: cat}
   }
 
   async function inspect(snapshot: PanjatSnapshot, nowMs = Date.now()): Promise<void> {
@@ -137,11 +160,17 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
     activeEngine = engine
 
     const jobs: Promise<void>[] = []
+    const mcStyle = st.interaction?.mcStyle ?? 'heboh'
+    const idleMs = Math.max(10, Math.min(60, st.interaction?.idleCallSec ?? 18)) * 1000
+    const queueCueMs = st.interaction?.queueCueCooldownSec && st.interaction.queueCueCooldownSec !== 8
+      ? Math.max(5, Math.min(60, st.interaction.queueCueCooldownSec)) * 1000
+      : QUEUE_CUE_COOLDOWN_MS
 
-    // P1: FAIL_SPLASH (Jatuh ke lumpur) & WIN_SUMMIT (Juara puncak 15m)
+    // P1: Peringatan 15 detik terakhir batas giliran
     if (st.interaction?.turnWarningTts !== false && st.runState === 'CLIMBING' && st.turnUrgency === 'warning' && !wasTurnWarn && st.climber) {
       wasTurnWarn = true
-      jobs.push(emit(`15 detik terakhir buat ${st.climber.username}! Ayo ketik NAIK atau kirim gift sebelum waktu habis!`, 'chef'))
+      const line = pickDbOr('MC_FOMO_15S', {climber: st.climber.username}, mcStyle, `15 detik terakhir buat ${st.climber.username}! Ayo ketik NAIK atau kirim gift sebelum waktu habis!`)
+      jobs.push(emit(line.text, 'chef', false, line))
     } else if (st.runState !== 'CLIMBING' || st.turnUrgency === 'normal') {
       wasTurnWarn = false
     }
@@ -150,20 +179,24 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
       if (nowMs - lastP1At >= P1_COOLDOWN_MS) {
         lastP1At = nowMs
         const climber = st.lastOutcome?.climber ?? st.climber?.username ?? 'Pemanjat'
-        jobs.push(emit(formatPanjatFailSplash(climber, st.lastOutcome?.by, variant++), 'chef'))
+        const line = pickDbOr('MC_FAIL', {climber, by: st.lastOutcome?.by ?? 'oli tiang'}, mcStyle, formatPanjatFailSplash(climber, st.lastOutcome?.by, variant++))
+        jobs.push(emit(line.text, 'chef', false, line))
         if (nowMs - lastCrowdAt >= CROWD_COOLDOWN_MS) {
           lastCrowdAt = nowMs
-          jobs.push(emit(formatPanjatCrowdReaction('fail', variant++), 'customer'))
+          const w = pickDbOr('WARGA_SORAK', {climber}, mcStyle, formatPanjatCrowdReaction('fail', variant++))
+          jobs.push(emit(w.text, 'customer', false, w))
         }
       }
     } else if (st.runState === 'WIN_SUMMIT' && prevRunState !== 'WIN_SUMMIT') {
       if (nowMs - lastP1At >= P1_COOLDOWN_MS) {
         lastP1At = nowMs
         const climber = st.lastOutcome?.climber ?? st.climber?.username ?? 'Pemanjat'
-        jobs.push(emit(formatPanjatWinSummit(climber, st.lastOutcome?.prize, variant++), 'chef'))
+        const line = pickDbOr('MC_WIN', {climber, prize: st.lastOutcome?.prize ?? 'hadiah puncak'}, mcStyle, formatPanjatWinSummit(climber, st.lastOutcome?.prize, variant++))
+        jobs.push(emit(line.text, 'chef', false, line))
         if (nowMs - lastCrowdAt >= CROWD_COOLDOWN_MS) {
           lastCrowdAt = nowMs
-          jobs.push(emit(formatPanjatCrowdReaction('win', variant++), 'customer'))
+          const w = pickDbOr('WARGA_SORAK', {climber}, mcStyle, formatPanjatCrowdReaction('win', variant++))
+          jobs.push(emit(w.text, 'customer', false, w))
         }
       }
     }
@@ -175,7 +208,8 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
       prevCoupId = coup.eventId
       if (jobs.length === 0 && nowMs - lastP1At >= P1_COOLDOWN_MS) {
         lastP1At = nowMs
-        jobs.push(emit(formatPanjatSultanCoup(coup.username, coup.prevLeader, variant++), 'chef'))
+        const line = pickDbOr('MC_VIP_WELCOME', {username: coup.username}, mcStyle, formatPanjatSultanCoup(coup.username, coup.prevLeader, variant++))
+        jobs.push(emit(line.text, 'chef', false, line))
       }
     }
 
@@ -183,7 +217,8 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
     const cliff = Boolean(st.cliffhanger?.active)
     if (cliff && !wasCliff && jobs.length === 0 && nowMs - lastCliffAt >= CLIFF_COOLDOWN_MS) {
       lastCliffAt = nowMs
-      jobs.push(emit(formatPanjatCliffhanger(st.climber?.username ?? 'Pemanjat', variant++), 'chef'))
+      const line = pickDbOr('MC_CLIFFHANGER', {climber: st.climber?.username ?? 'Pemanjat'}, mcStyle, formatPanjatCliffhanger(st.climber?.username ?? 'Pemanjat', variant++))
+      jobs.push(emit(line.text, 'chef', false, line))
     }
     wasCliff = cliff
 
@@ -194,7 +229,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
       const notable = gift.eventId.startsWith('pp-hype-') || ['corgi', 'donat', 'cabai', 'topi', 'petir', 'galaxy', 'moneygun'].includes(gift.key)
       if (notable && jobs.length === 0 && nowMs - lastGiftAt >= GIFT_COOLDOWN_MS) {
         lastGiftAt = nowMs
-        jobs.push(emit(formatPanjatGiftCallout(gift.username, gift.giftName, gift.key, variant++), 'chef'))
+        jobs.push(emit(formatPanjatGiftCallout(gift.username, gift.giftName, gift.key, variant++), 'chef', false, {category: 'GIFT_CALLOUT'}))
       }
     }
 
@@ -202,16 +237,17 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
     const qCue = st.queueVoiceCue
     if (qCue && qCue.eventId !== prevQueueCueId) {
       prevQueueCueId = qCue.eventId
-      if (jobs.length === 0 && nowMs - lastQueueCueAt >= QUEUE_CUE_COOLDOWN_MS) {
+      if (jobs.length === 0 && nowMs - lastQueueCueAt >= queueCueMs) {
         lastQueueCueAt = nowMs
-        jobs.push(emit(formatPanjatQueueVoiceCue(qCue.kind, qCue.username, qCue.attempt, variant++), 'chef'))
+        jobs.push(emit(formatPanjatQueueVoiceCue(qCue.kind, qCue.username, qCue.attempt, variant++), 'chef', false, {category: 'QUEUE_CUE'}))
       }
     }
 
-    // P3: Ajakan hangat saat arena sepi (cooldown 18 dtk)
-    if (jobs.length === 0 && activeRequests === 0 && st.runState === 'CLIMBING' && nowMs - lastIdleAt >= IDLE_COOLDOWN_MS) {
+    // P3: Ajakan hangat saat arena sepi (mengikuti idleCallSec di tab S.A.N.J.U.N.G.)
+    if (jobs.length === 0 && activeRequests === 0 && st.runState === 'CLIMBING' && nowMs - lastIdleAt >= idleMs) {
       lastIdleAt = nowMs
-      jobs.push(emit(formatPanjatIdleCall(variant++), 'chef'))
+      const line = pickDbOr('SOFT_CTA', {climber: st.climber?.username ?? 'Pemanjat', height: st.heightM.toFixed(1), oil: st.oilLevel}, mcStyle, formatPanjatIdleCall(variant++))
+      jobs.push(emit(line.text, 'chef', false, line))
     }
 
     if (jobs.length > 0) {

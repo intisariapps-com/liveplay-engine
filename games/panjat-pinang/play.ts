@@ -886,7 +886,7 @@ export function panjatPinang(
           turnWarningTts: activePreset.interaction?.turnWarningTts ?? true,
           mcStyle: activePreset.interaction?.mcStyle ?? 'heboh',
           idleCallSec: activePreset.interaction?.idleCallSec ?? 18,
-          queueCueCooldownSec: activePreset.interaction?.queueCueCooldownSec ?? 15
+          queueCueCooldownSec: activePreset.interaction?.queueCueCooldownSec ?? 8
         },
         vipBubbles: (activePreset.vipBubblesEnabled ?? true)
           ? vipBubbles.map(b => ({id: b.id, userId: b.userId, username: b.username, text: b.text, remainingSec: Number((b.remainingMs / 1000).toFixed(1))}))

@@ -121,8 +121,8 @@ export function PanjatPinangWorkspace({
   async function sendGiftAt(index: number) {
     const entry = giftCatalog[index]
     if (!entry || empty) return
-    const {giftId, giftName} = simulatorCatalogGift(entry.key)
-    const ev = simulateCustomGift(name.trim(), giftId, giftName, 1)
+    const {giftId} = simulatorCatalogGift(entry.key)
+    const ev = simulateCustomGift(name.trim(), giftId, entry.triggerName, 1)
     await send([ev], autoRandom)
     setTestedGifts(prev => markGiftTested(prev, entry.key))
     setNextGiftIdx(advanceGiftCursor(index, giftCatalog.length))

@@ -14,6 +14,8 @@ export function monitor(write:(line:string)=>void){
   let likes=0, follows=0, gifts=0, viewers=0
   let events=0
   let active=0, seats=0, completed=0
+  let activeGameId='warung-bakso'
+  let ppHeightM=0, ppOil=0, ppQueue=0, ppWins=0
   let leaving=new Set<string>()
   let phase:SessionStatus='ready'
   let mode='Simulator lokal'
@@ -34,10 +36,12 @@ export function monitor(write:(line:string)=>void){
     return mode==='TikFinity'?'TikFinity :'+tikPort+' '+connections[connection]+' | data '+frames:mode
   }
   function stats(full:boolean){
-    const counts=['chat '+chats, 'format ditolak '+rejected, 'pesanan diterima '+accepted]
+    const isPanjat=activeGameId==='panjat-pinang'
+    const counts=['chat '+chats, 'format ditolak '+rejected, (isPanjat?'aksi diterima ':'pesanan diterima ')+accepted]
     if(!full && mode==='TikFinity') counts.unshift('data '+frames)
     if(full || likes || follows || gifts) counts.push('like '+likes,'follow '+follows,'gift '+gifts)
-    counts.push('pelanggan aktif '+active,totals())
+    if(isPanjat) counts.push('tinggi '+ppHeightM.toFixed(1)+'m','oli '+ppOil+'%','antre '+ppQueue,'juara '+ppWins,'WS '+viewers)
+    else counts.push('pelanggan aktif '+active,totals())
     if(skipped) counts.push('rincian diringkas '+skipped)
     const label=full?'[Status] ':'[15 dtk] '
     let row=''
@@ -54,6 +58,15 @@ export function monitor(write:(line:string)=>void){
       write('[Status] '+sourceLabel())
       write('[Sesi] '+sessions[phase])
       stats(true)
+    },
+    game(gameId:string){
+      activeGameId=gameId || 'warung-bakso'
+    },
+    panjatActivity(info:{heightM:number; oilLevel:number; queueCount:number; wins:number}){
+      ppHeightM=info.heightM
+      ppOil=info.oilLevel
+      ppQueue=info.queueCount
+      ppWins=info.wins
     },
     viewer(connected:boolean){
       viewers+=connected?1:-1

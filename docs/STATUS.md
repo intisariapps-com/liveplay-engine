@@ -59,8 +59,8 @@ Item berikut **belum** dinyatakan lulus produksi hingga diuji langsung oleh pemi
 
 ## 6. TODO / Backlog Terjadwal (Panjat Pinang & Lintas-Game)
 
-- [ ] **Database S.A.N.J.U.N.G. Multi-Game (SQLite) untuk Panjat Pinang:** hubungkan `apps/server/tts-panjat.ts` ke `dialogue_bank` SQLite terisolasi `game_id = 'panjat-pinang'` (anti-jenuh, kategori `MC_CLIMB`, `MC_CLIFFHANGER`, `MC_VIP_WELCOME`, `MC_FOMO_15S`, `WARGA_SORAK`, `SOFT_CTA`, + editor di tab `3. Interaksi & S.A.N.J.U.N.G.`).
+- [x] **Database S.A.N.J.U.N.G. Multi-Game (SQLite) untuk Panjat Pinang:** `games/panjat-pinang/dialogue-store.ts` terhubung ke `dialogue_entries` SQLite (`game_id = 'panjat-pinang'`, 37+ kalimat 17-an anti-jenuh LRU, kategori & `utteranceId` tampil di log `[TTS]`).
 - [ ] **Opsi LLM API Key pada S.A.N.J.U.N.G.:** dukungan opsional API Key (mis. OpenRouter/Groq) sebagai pengganti/pelengkap bank kalimat SQLite.
-- [ ] **Perbaikan Mapping Simulator Lokal Panjat Pinang:** ganti tombol simulator gift lama (`Parfum` → `gift:eskrim`) menjadi 6 gift 17-an resmi dengan key visual tepat.
-- [ ] **Log Ringkasan 15 Detik Terminal Multi-Game:** ubah label `pesanan diterima / pelanggan aktif / kursi` menjadi metrik sesuai `gameId` aktif (`antrean / tinggi / oli / juara` saat di Panjat Pinang).
-- [ ] **Perubahan Gaya Daftar Gift & Perluasan Logika Panjat Pinang:** ubah tampilan daftar gift di layar + perluas logika "Semua Ikut Main Tanpa Menunggu" (Like bahan bakar mikro + Komentar bahan bakar menengah dua sisi + Gift turbo/dominasi).
+- [x] **Perbaikan Mapping Simulator Lokal Panjat Pinang:** tombol simulator gift Panjat Pinang kini mengirim nama gift 17-an resmi (`Nusantara Coin`, `Botol Harapan`, `Topi`, `Konfeti`, `Kembang Api`, `Bundaran HI`).
+- [x] **Log Ringkasan 15 Detik Terminal Multi-Game:** `apps/server/monitor.ts` menampilkan metrik Panjat Pinang (`aksi diterima`, `tinggi`, `oli`, `antre`, `juara`) saat aktif di `panjat-pinang`.
+- [x] **Perubahan Gaya Daftar Gift & Perluasan Logika Panjat Pinang:** Formula 3-Lapis Bahan Bakar (`like-fuel.ts`) + Papan Buku Menu 2-Kolom 17-an Multi-Gaya (`menu-book.ts`) selesai & teruji.

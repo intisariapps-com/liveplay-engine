@@ -198,3 +198,39 @@ test('PP-LIVE-RULES-EXTENDED: turnLimitSec, oilScale, vipShieldSec, vipBubblesEn
   game.onEvent({id: 'm1', source: 'simulator', timestamp: 1200, type: 'COMMENT', user: {id: 'vip1', username: 'SultanVIP1'}, data: {message: 'Halo semua!'}})
   assert.equal((game.snapshot().vipBubbles ?? []).length, 0)
 })
+
+test('PP-SANJUNG-DB: createPanjatDialogueStore menyimpan bank kalimat SQLite game_id=panjat-pinang & anti-jenuh LRU', async () => {
+  const {DatabaseSync} = await import('node:sqlite')
+  const {createPanjatDialogueStore} = await import('../games/panjat-pinang/dialogue-store.ts')
+  const db = new DatabaseSync(':memory:')
+  try {
+    const store = createPanjatDialogueStore(db)
+    const total = store.count()
+    assert.ok(total >= 32, `Bank kalimat Panjat Pinang di SQLite wajib >= 32 entri, aktual: ${total}`)
+
+    // Ambil 3 kalimat berturut-turut pada kategori MC_FAIL -> tidak boleh mengulang ID yang sama berurutan
+    const a = store.pick('MC_FAIL', {climber: 'Raka', by: 'Waktu Habis'}, 'heboh')
+    const b = store.pick('MC_FAIL', {climber: 'Budi', by: 'Oli'}, 'heboh')
+    const c = store.pick('MC_FAIL', {climber: 'Siti', by: 'Topi'}, 'heboh')
+    assert.ok(a && b && c, 'pick() wajib mengembalikan entri valid')
+    assert.notEqual(a.id, b.id, 'Anti-jenuh LRU tidak boleh mengulang ID kalimat berurutan')
+    assert.notEqual(b.id, c.id, 'Anti-jenuh LRU tidak boleh mengulang ID kalimat berurutan')
+    assert.ok(a.text.includes('Raka'), `Slot {climber} wajib terisi: ${a.text}`)
+  } finally {
+    db.close()
+  }
+})
+
+test('PP-MONITOR-15S: monitor.ts menampilkan metrik Panjat Pinang (tinggi/oli/antre/juara) bukan kursi Warung Bakso', async () => {
+  const {monitor} = await import('../apps/server/monitor.ts')
+  const lines: string[] = []
+  const m = monitor(line => lines.push(line))
+  m.game?.('panjat-pinang')
+  m.panjatActivity?.({heightM: 4.5, oilLevel: 25, queueCount: 3, wins: 1})
+  m.status()
+  const joined = lines.join('\n')
+  assert.ok(joined.includes('tinggi 4.5m'), `Status Panjat Pinang wajib menampilkan tinggi: ${joined}`)
+  assert.ok(joined.includes('oli 25%'), `Status Panjat Pinang wajib menampilkan oli: ${joined}`)
+  assert.ok(joined.includes('antre 3'), `Status Panjat Pinang wajib menampilkan antre: ${joined}`)
+  assert.ok(!joined.includes('kursi 0'), `Status Panjat Pinang tidak boleh menampilkan 'kursi 0': ${joined}`)
+})

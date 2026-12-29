@@ -13,6 +13,7 @@ import {MAX_RECORDING_BYTES, isWebmBuffer, saveEvaluationRecording} from './reco
 import {createServerTts, type ServerTtsEngine, type TtsClip, type TtsProvider} from './tts.ts'
 import {createEdgeTtsProvider} from './tts-edge.ts'
 import {createPanjatServerTts} from './tts-panjat.ts'
+import {createPanjatDialogueStore} from '../../games/panjat-pinang/dialogue-store.ts'
 import {createAzureSecretStore} from './tts-secrets.ts'
 import {createVoiceProfileStore} from './tts-profiles.ts'
 import {createTtsRouter} from './tts-router.ts'
@@ -533,7 +534,8 @@ export function buildServer({
     sendWs({...withServerMeta(current),ttsClip:ownerDisplayId?{...ttsClip,ownerDisplayId}:ttsClip})
   }
   const serverTts=createServerTts(ttsRouter,{onClip:emitTtsClip})
-  const panjatTts=createPanjatServerTts(ttsRouter,{onClip:emitTtsClip})
+  const panjatDialogueStore=createPanjatDialogueStore(db)
+  const panjatTts=createPanjatServerTts(ttsRouter,{onClip:emitTtsClip,dialogueStore:panjatDialogueStore})
   function activeServerTtsEngine(): ServerTtsEngine {
     const raw = (preset as {ttsEngine?: unknown})?.ttsEngine
     return raw === 'azure-tts' ? 'azure-tts' : 'neural-edge'
@@ -648,7 +650,19 @@ export function buildServer({
       sessionId:snapshot.sessionId,
       livePhase:state.liveSession.phase
     })
-    log?.activity(state?.customers??[])
+    if (snapshot.gameId === 'panjat-pinang') {
+      const ps = state as {heightM?: number; oilLevel?: number; queue?: unknown[]; totalWins?: number} | undefined
+      log?.game?.('panjat-pinang')
+      log?.panjatActivity?.({
+        heightM: Number(ps?.heightM ?? 0),
+        oilLevel: Number(ps?.oilLevel ?? 0),
+        queueCount: Array.isArray(ps?.queue) ? ps.queue.length : 0,
+        wins: Number(ps?.totalWins ?? 0)
+      })
+    } else {
+      log?.game?.(snapshot.gameId)
+      log?.activity(state?.customers??[])
+    }
     sendWs(withServerMeta(snapshot))
     if (snapshot.gameId === 'panjat-pinang') {
       void panjatTts.inspect(snapshot as Parameters<typeof panjatTts.inspect>[0])
@@ -830,6 +844,7 @@ export function buildServer({
     displays.clear()
     game.destroy()
     loadActiveGame(nextEntry)
+    log?.game?.(entry.gameId)
     log?.session('ready')
     report?.(`[Game] Beralih ke ${entry.title} (${entry.gameId}) | Sumber: ${mode} — klik Mulai untuk menerima interaksi`)
     if (mode === 'tikfinity') bridge.start()
