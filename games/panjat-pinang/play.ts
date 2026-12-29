@@ -13,6 +13,7 @@ import {PANJAT_PINANG_V3_CONFIG} from './config.ts'
 import {isPanjatSignatureBypass, panjatGiftMenu, resolvePanjatGift, type PanjatGiftEntry} from './gifts.ts'
 import {parsePanjatChatCommand, parsePanjatCrowdEmote, parsePanjatGimmick, parsePanjatMenuNumber, parsePanjatWeatherVote} from './phrases.ts'
 import {createPanjatLikeTracker} from './hype-speech.ts'
+import {createPanjatLikeFuel} from './like-fuel.ts'
 import {buildSessionConfig, isPanjatLiveRules, panjatDefaults, type PanjatPreset} from './preset.ts'
 import {resolvePacingPhase} from './pacing.ts'
 import {createClimberQueue, createGiftBuffer} from './queue.ts'
@@ -61,6 +62,9 @@ export function panjatPinang(
   const sultanMap = new Map<string, {username: string; score: number}>()
   const hype = createPanjatHypeTank()
   const likeTracker = createPanjatLikeTracker(50)
+  const likeFuel = createPanjatLikeFuel()
+  let likeFuelPulse: PanjatState['likeFuelPulse']
+  let likeFuelPulseSeq = 0
 
   const C = PANJAT_PINANG_V3_CONFIG
   const CLOSING_WINDOW_MS = 30000
@@ -394,6 +398,14 @@ export function panjatPinang(
           addSultanScore(e.user.id, e.user.username, liked.awardedPoints)
         }
         if (activePreset.giftMode === 'v1-legacy') return 'accepted'
+        if (runState === 'CLIMBING' && climber) {
+          const microM = likeFuel.consume(e.data.count, e.timestamp)
+          if (microM > 0) {
+            heightM = clampHeight(heightM + microM)
+            likeFuelPulse = {id: `lf-${++likeFuelPulseSeq}`, username: e.user.username, boostM: microM}
+            if (heightM >= MAX_HEIGHT_M) enterWinSummit()
+          }
+        }
         const bursts = hype.addLikes(e.user.username, e.data.count, runState === 'CLIMBING')
         const rewards = hype.consumeLikeRewards()
         // Lap Kapur Bersama: target adaptif tercapai -> oli -8% & dorong +0.5m (BUKAN untuk daftar antrian!)
@@ -669,6 +681,8 @@ export function panjatPinang(
         ...(value.sessionDurationSec !== undefined ? {sessionDurationSec: value.sessionDurationSec} : {}),
         ...(value.autoKillLiveStudio !== undefined ? {autoKillLiveStudio: value.autoKillLiveStudio} : {}),
         ...(value.giftMode !== undefined ? {giftMode: value.giftMode} : {}),
+        ...(value.giftBoardStyle !== undefined ? {giftBoardStyle: value.giftBoardStyle} : {}),
+        ...(value.giftPoints !== undefined ? {giftPoints: value.giftPoints} : {}),
         ...(value.tts !== undefined ? {tts: value.tts} : {}),
         ...(value.ttsEngine !== undefined ? {ttsEngine: value.ttsEngine} : {}),
         ...(value.sfxVolume !== undefined ? {sfxVolume: value.sfxVolume} : {}),
@@ -877,6 +891,8 @@ export function panjatPinang(
         totalWins: winCounter,
         totalLikes: likeTracker.total(),
         giftMode: activePreset.giftMode ?? 'v2-hype',
+        giftBoardStyle: activePreset.giftBoardStyle ?? 'book-17an',
+        ...(likeFuelPulse ? {likeFuelPulse} : {}),
         hype: {...hype.snapshot(), ...(crownCoup ? {crownCoup} : {})},
         giftMenu: panjatGiftMenu(activePreset.giftId),
         liveSession,

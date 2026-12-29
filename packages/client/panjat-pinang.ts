@@ -27,6 +27,7 @@ export type PanjatVipBubble = {
 }
 
 export type PanjatTurnUrgency = 'normal' | 'warning' | 'sudden-death'
+export type PanjatGiftBoardStyle = 'book-17an' | 'ticker-compact' | 'minimal-fyp'
 
 export type PanjatCrowdEmoteKind = 'dance' | 'jump' | 'cheer' | 'laugh'
 export type PanjatChatCueKind = 'pinang' | 'naik' | 'licin' | 'kapur' | 'keluar' | 'weather' | 'emote'
@@ -121,6 +122,8 @@ export type PanjatState = {
   totalWins: number
   totalLikes?: number
   giftMode?: 'v2-hype' | 'v1-legacy'
+  giftBoardStyle?: PanjatGiftBoardStyle
+  likeFuelPulse?: {id: string; username: string; boostM: number}
   hype?: PanjatHypeSnapshot & {crownCoup?: {username: string; prevLeader?: string; eventId: string}}
   giftMenu: PanjatGiftMenuItem[]
   liveSession: {durationSec: number; elapsedSec: number; remainingSec: number; phase: 'open' | 'closing' | 'closed'}

@@ -1,5 +1,6 @@
 import type {PanjatGiftMenuItem, PanjatSnapshot} from '../../packages/client/panjat-pinang.ts'
 import {createPanjatHypeHud} from './hype-hud.ts'
+import {createPanjatMenuBook} from './menu-book.ts'
 
 function formatClock(sec: number): string {
   const s = Math.max(0, Math.floor(sec))
@@ -100,6 +101,7 @@ export function createPanjatHud(stage: HTMLElement) {
 
   stage.append(phaseBar, giftBoard, oilBar, banner, meter, hofCard, callEl, queueCard)
   const hypeHud = createPanjatHypeHud(stage)
+  const menuBook = createPanjatMenuBook(stage)
 
   let menuSource = ''
   let lastActiveKey = ''
@@ -186,6 +188,7 @@ export function createPanjatHud(stage: HTMLElement) {
     phaseBar.textContent = `${st.phase.label}${multTag} · ⏱ ${formatClock(rem)}`
 
     const isV2 = st.giftMode === 'v2-hype' && Boolean(st.hype)
+    menuBook.update(snapshot, timeSec)
     hypeHud.update(snapshot, online)
     giftBoard.hidden = isV2
     if (!isV2) {
@@ -360,6 +363,7 @@ export function createPanjatHud(stage: HTMLElement) {
 
   function dispose() {
     hypeHud.dispose()
+    menuBook.dispose()
     phaseBar.remove()
     giftBoard.remove()
     oilBar.remove()

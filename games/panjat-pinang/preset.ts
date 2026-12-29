@@ -20,6 +20,7 @@ export type LiveSessionConfig = {
 }
 
 export type PanjatGiftMode = 'v2-hype' | 'v1-legacy'
+export type PanjatGiftBoardStyle = 'book-17an' | 'ticker-compact' | 'minimal-fyp'
 export type PanjatTtsEngine = 'neural-edge' | 'azure-tts' | 'browser'
 export type PanjatAmbienceMode = 'auto' | 'calm' | 'storm' | 'off'
 
@@ -33,6 +34,7 @@ export type PanjatPreset = {
   sessionDurationSec?: number
   autoKillLiveStudio?: boolean
   giftMode?: PanjatGiftMode
+  giftBoardStyle?: PanjatGiftBoardStyle
   giftPoints?: boolean
   tts?: boolean
   ttsEngine?: PanjatTtsEngine
@@ -48,6 +50,7 @@ export type PanjatLiveRules = {
   sessionDurationSec?: number
   autoKillLiveStudio?: boolean
   giftMode?: PanjatGiftMode
+  giftBoardStyle?: PanjatGiftBoardStyle
   giftPoints?: boolean
   tts?: boolean
   ttsEngine?: PanjatTtsEngine
@@ -58,6 +61,7 @@ export type PanjatLiveRules = {
 
 const VALID_DURATIONS = new Set([4, 30, 60, 120])
 const VALID_AMBIENCE = new Set(['auto', 'calm', 'storm', 'off'])
+const VALID_BOARD_STYLES = new Set<PanjatGiftBoardStyle>(['book-17an', 'ticker-compact', 'minimal-fyp'])
 
 export const panjatDefaults: PanjatPreset = {
   quality: 'medium',
@@ -69,6 +73,7 @@ export const panjatDefaults: PanjatPreset = {
   sessionDurationSec: 0,
   autoKillLiveStudio: false,
   giftMode: 'v2-hype',
+  giftBoardStyle: 'book-17an',
   giftPoints: true,
   tts: true,
   ttsEngine: 'neural-edge',
@@ -96,11 +101,11 @@ export function buildSessionConfig(totalMinutes: number): LiveSessionConfig {
 
 const presetKeys = new Set([
   'quality', 'blocked', 'giftId', 'durationMinutes', 'autoDemo', 'cooldown',
-  'sessionDurationSec', 'autoKillLiveStudio', 'giftMode', 'giftPoints',
+  'sessionDurationSec', 'autoKillLiveStudio', 'giftMode', 'giftBoardStyle', 'giftPoints',
   'tts', 'ttsEngine', 'sfxVolume', 'ambienceMode', 'ambienceVolume'
 ])
 const liveKeys = new Set([
-  'durationMinutes', 'autoDemo', 'cooldown', 'sessionDurationSec', 'autoKillLiveStudio', 'giftMode', 'giftPoints',
+  'durationMinutes', 'autoDemo', 'cooldown', 'sessionDurationSec', 'autoKillLiveStudio', 'giftMode', 'giftBoardStyle', 'giftPoints',
   'tts', 'ttsEngine', 'sfxVolume', 'ambienceMode', 'ambienceVolume'
 ])
 
@@ -125,6 +130,7 @@ export function isPanjatPreset(input: unknown): input is PanjatPreset {
     (p.sessionDurationSec === undefined || (Number.isInteger(p.sessionDurationSec) && p.sessionDurationSec >= 0 && p.sessionDurationSec <= 43200)) &&
     (p.autoKillLiveStudio === undefined || typeof p.autoKillLiveStudio === 'boolean') &&
     (p.giftMode === undefined || p.giftMode === 'v2-hype' || p.giftMode === 'v1-legacy') &&
+    (p.giftBoardStyle === undefined || VALID_BOARD_STYLES.has(p.giftBoardStyle)) &&
     (p.giftPoints === undefined || typeof p.giftPoints === 'boolean') &&
     validAudioFields(p)
 }
@@ -140,6 +146,7 @@ export function isPanjatLiveRules(input: unknown): input is PanjatLiveRules {
     (r.sessionDurationSec === undefined || (Number.isInteger(r.sessionDurationSec) && r.sessionDurationSec >= 0 && r.sessionDurationSec <= 43200)) &&
     (r.autoKillLiveStudio === undefined || typeof r.autoKillLiveStudio === 'boolean') &&
     (r.giftMode === undefined || r.giftMode === 'v2-hype' || r.giftMode === 'v1-legacy') &&
+    (r.giftBoardStyle === undefined || VALID_BOARD_STYLES.has(r.giftBoardStyle)) &&
     (r.giftPoints === undefined || typeof r.giftPoints === 'boolean') &&
     validAudioFields(r)
 }

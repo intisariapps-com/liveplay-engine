@@ -138,6 +138,28 @@ body{margin:0;background:#0d2922;height:100dvh;display:grid;place-items:center;f
 .pp-vip-bubble::after{content:'';position:absolute;left:50%;bottom:-.72cqw;transform:translateX(-50%);border-left:.6cqw solid transparent;border-right:.6cqw solid transparent;border-top:.75cqw solid #f59e0b}
 .pp-vip-bubble.is-pop{animation:ppVipPop .24s cubic-bezier(.22,1,.36,1) both}
 
+/* === Gaya A: Papan Buku Menu 2-Kolom 17-an (Merah-Putih / Emas, Safe Zone HP 6%) === */
+.pp-book-17an{box-sizing:border-box;position:absolute;top:16.4%;left:6%;right:6%;border-radius:1.65cqw;background:linear-gradient(180deg,rgba(255,250,235,.96),rgba(254,243,199,.95));border:.3cqw solid #b91c1c;box-shadow:0 .5cqw 1.4cqw rgba(0,0,0,.32),inset 0 0 0 .16cqw #facc15;overflow:hidden;z-index:4;pointer-events:none;color:#1e293b}
+.pp-book-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+.pp-book-col{display:flex;flex-direction:column;gap:.18cqw;padding:.55cqw .95cqw .48cqw}
+.pp-book-col.is-gifts{border-left:.18cqw solid rgba(185,28,28,.25);background:rgba(254,226,226,.22)}
+.pp-book-head{font-size:1.72cqw;font-weight:950;color:#991b1b;text-align:center;letter-spacing:.03cqw;border-bottom:.16cqw solid rgba(185,28,28,.28);padding-bottom:.22cqw;margin-bottom:.12cqw;white-space:nowrap}
+.pp-book-row{display:flex;align-items:center;justify-content:space-between;gap:.35cqw;font-size:1.58cqw;line-height:1.18;min-width:0}
+.pp-br-name{font-weight:850;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-br-fx{font-size:1.42cqw;font-weight:850;color:#047857;white-space:nowrap;flex:none}
+.pp-book-row.is-troll .pp-br-fx{color:#b91c1c}
+.pp-book-foot{padding:.32cqw .9cqw;background:linear-gradient(90deg,#991b1b,#b91c1c,#991b1b);color:#fef08a;font-size:1.58cqw;font-weight:900;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:.16cqw solid #facc15}
+.pp-mode-book .pp-hype-hud{display:none}
+.pp-mode-book .pp-oil{top:28.2%}
+.pp-mode-book .pp-banner{top:31.6%}
+/* === Gaya B: Pita Ringkas 3 Kartu Gift Bergilir === */
+.pp-ticker-compact{box-sizing:border-box;position:absolute;top:27.8%;left:6%;right:6%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4cqw;z-index:4;pointer-events:none}
+.pp-tick-pill{display:flex;flex-direction:column;align-items:center;padding:.28cqw .45cqw;border-radius:.9cqw;background:rgba(6,78,59,.92);border:.18cqw solid #4ade80;color:#fffbe8;min-width:0}
+.pp-tick-pill.is-troll{background:rgba(127,29,29,.92);border-color:#f87171}
+.pp-tick-name{font-size:1.58cqw;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pp-tick-fx{font-size:1.38cqw;font-weight:800;color:#fde047;white-space:nowrap}
+.pp-mode-ticker .pp-banner{top:33.5%}
+
 /* === Mode Aman FYP (PP-SAFE-FYP): sembunyikan grid gift padat secara default (?showGiftGrid=1 untuk tampilkan) === */
 .pp-safe-fyp .pp-gifts,
 .pp-safe-fyp .pp-hype-ops{display:none}

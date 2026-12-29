@@ -141,3 +141,38 @@ test('PP-HUD-17AN-CLEAN: hype-hud.ts 100% bebas label makanan/hewan sisa Warung 
     assert.ok(!src.includes(forbidden), `hype-hud.ts tidak boleh mengandung label sisa Warung Bakso: ${forbidden}`)
   }
 })
+
+test('PP-LIKE-MICRO-FUEL: tap Like memberi dorongan mikro (+0.06m per 5 tap, cap <=0.36m/dtk) & memicu likeFuelPulse', async () => {
+  const {createPanjatLikeFuel} = await import('../games/panjat-pinang/like-fuel.ts')
+  const fuel = createPanjatLikeFuel()
+  assert.equal(fuel.consume(2, 1000), 0, '2 tap belum cukup 1 batch (5 tap)')
+  assert.equal(fuel.consume(3, 1100), 0.06, 'Akumulasi 2+3=5 tap wajib menghasilkan +0.06m')
+  // Spam 100 tap dalam 1 detik yang sama harus dibatasi cap <= 0.36m total per detik
+  const capped = fuel.consume(100, 1200)
+  assert.ok(capped > 0 && Number((0.06 + capped).toFixed(2)) <= 0.36, `Cap per detik wajib <= 0.36m, aktual: ${0.06 + capped}`)
+
+  // Integrasi di play.ts: LIKE 10x saat CLIMBING langsung menaikkan heightM & emit likeFuelPulse
+  const game = panjatPinang({...panjatDefaults, giftMode: 'v2-hype'})
+  game.onEvent({id: 'p-lf', source: 'simulator', timestamp: 1000, type: 'COMMENT', user: {id: 'u1', username: 'Raka17'}, data: {message: 'PINANG'}})
+  game.tick?.(100)
+  const beforeH = game.snapshot().heightM
+  game.onEvent({id: 'lf-1', source: 'simulator', timestamp: 1500, type: 'LIKE', user: {id: 'v1', username: 'PenontonTap'}, data: {count: 10}})
+  const after = game.snapshot()
+  assert.ok(after.heightM > beforeH, `Tap Like 10x wajib menaikkan heightM secara mikro (${beforeH} -> ${after.heightM})`)
+  assert.ok(after.likeFuelPulse && after.likeFuelPulse.boostM > 0, 'likeFuelPulse wajib terisi saat Like memberi dorongan mikro')
+})
+
+test('PP-MULTI-MENU-STYLE: giftBoardStyle mendukung book-17an (default), ticker-compact, minimal-fyp tanpa reset', async () => {
+  const {isPanjatLiveRules} = await import('../games/panjat-pinang/preset.ts')
+  assert.equal(isPanjatLiveRules({giftBoardStyle: 'book-17an'}), true)
+  assert.equal(isPanjatLiveRules({giftBoardStyle: 'ticker-compact'}), true)
+  assert.equal(isPanjatLiveRules({giftBoardStyle: 'minimal-fyp'}), true)
+  assert.equal(isPanjatLiveRules({giftBoardStyle: 'invalid-style'}), false)
+
+  const game = panjatPinang({...panjatDefaults})
+  assert.equal(game.snapshot().giftBoardStyle, 'book-17an', 'Default gaya daftar menu wajib Gaya A (book-17an)')
+  game.configure?.({giftBoardStyle: 'ticker-compact'})
+  assert.equal(game.snapshot().giftBoardStyle, 'ticker-compact')
+  game.configure?.({giftBoardStyle: 'minimal-fyp'})
+  assert.equal(game.snapshot().giftBoardStyle, 'minimal-fyp')
+})

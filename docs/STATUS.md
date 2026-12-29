@@ -17,7 +17,7 @@
 | **S19.8 · Tunnel & Diagnostik TikFinity** | Verifikasi kesiapan URL Quick Tunnel sebelum `ready`, pengaturan Named Tunnel terenkripsi, & diagnostik frame/event TikFinity anonim | `apps/server/tunnel.ts`, `apps/server/tunnel-config.ts`, `packages/connectors/tikfinity/index.ts` | `tests/tunnel.test.ts`, `tests/tunnel-config.test.ts`, `tests/tikfinity.test.ts` |
 | **S21 · TTS Multi-Provider** | Pilihan `Azure AI Speech`, `Neural Edge`, & `Browser`, penyimpanan API Key terenkripsi lokal (write-only anti-tunnel), & peran suara per game (`ttsRoles`) | `apps/server/tts-azure.ts`, `apps/server/tts-router.ts`, `apps/server/tts-secrets.ts`, `apps/server/audio-routes.ts` | `tests/tts-secrets-azure.test.ts`, `tests/tts-router-profiles.test.ts`, `tests/audio-routes.test.ts` |
 | **Warung Bakso V5/V6** | Antrean & meja, S08 reminder, dialog state-aware V6, micro-challenge, NPC 36 nama acak + 8 warna, profil penonton lokal (`evalChat`), & drama 3D | `games/warung-bakso/play.ts`, `games/warung-bakso/challenges.ts`, `games/warung-bakso/npc.ts`, `games/warung-bakso/dialogue-store.ts`, `games/warung-bakso/viewer-store.ts` | `tests/play.test.ts`, `tests/npc.test.ts`, `tests/challenges.test.ts`, `tests/dialogue-v6.test.ts`, `tests/cta-regression.test.ts`, `tests/viewer-history.test.ts` |
-| **Panjat Pinang 3D** | Fisika tiang/oli, antrean VIP & reguler, **VIP di bundaran bersorak (Mahkota 3D + Aura + Label `👑 VIP #N` + Gelembung Komentar Live)**, **Batas Waktu Giliran `60d` (`warning 15d` + `sudden-death 10d` + auto-handover `Waktu Habis`)**, 100% gift & prop 3D 17-an non-makanan, audio SFX/TTS 17-an, & mode HUD aman FYP (`[PP-SAFE-FYP]`) | `games/panjat-pinang/play.ts`, `games/panjat-pinang/config.ts`, `games/panjat-pinang/gifts.ts`, `apps/renderer-panjat/arena.ts`, `apps/renderer-panjat/vip-crowd-hud.ts`, `apps/renderer-panjat/comedy-props.ts`, `apps/renderer-panjat/hud.ts`, `apps/renderer-panjat/hype-hud.ts`, `apps/server/tts-panjat.ts` | `tests/panjat-standard-sync.test.ts`, `tests/panjat-renderer.test.ts`, `tests/panjat-physics.test.ts`, `tests/panjat-queue.test.ts`, `tests/panjat-safe-fyp.test.ts`, `npm run audit:interactions -- panjat-pinang` (15/15) |
+| **Panjat Pinang 3D** | Fisika tiang/oli, antrean VIP & reguler, **Formula 3-Lapis Bahan Bakar (`like-fuel.ts`: Like mikro `+0.06m`/5 tap cap `0.36m/dtk` + Komentar 2 kubu + Gift turbo)**, **Papan Buku Menu 2-Kolom 17-an (`menu-book.ts`: Multi-Gaya `book-17an` / `ticker-compact` / `minimal-fyp`)**, **VIP bundaran bersorak (Mahkota 3D + Aura + Label `👑 VIP #N` + Gelembung Komentar Live)**, **Batas Waktu Giliran `60d` (`warning 15d` + `sudden-death 10d` + `Waktu Habis`)**, 100% gift & prop 3D 17-an non-makanan | `games/panjat-pinang/play.ts`, `games/panjat-pinang/like-fuel.ts`, `games/panjat-pinang/preset.ts`, `games/panjat-pinang/gifts.ts`, `apps/renderer-panjat/menu-book.ts`, `apps/renderer-panjat/arena.ts`, `apps/renderer-panjat/vip-crowd-hud.ts`, `apps/renderer-panjat/hud.ts` | `tests/panjat-standard-sync.test.ts` (9/9), `tests/panjat-*.test.ts` & `tests/packaging.test.ts` (56/56), `npm run audit:interactions -- panjat-pinang` (15/15) |
 | **Packaging & Portabilitas** | Manifest staging runtime CLI lengkap tanpa `.env`/rahasia | `packaging/stage.ts` | `tests/packaging.test.ts` |
 
 ---
@@ -26,9 +26,9 @@
 
 - `tsc --noEmit` → **0 error**
 - `node scripts/build.mjs` → **lulus (EXIT 0)**
-- `node --experimental-strip-types --test tests/panjat-*.test.ts tests/packaging.test.ts` → **54/54 lulus (100%)**
+- `node --experimental-strip-types --test tests/panjat-*.test.ts tests/packaging.test.ts` → **56/56 lulus (100%)**
 - `npm run audit:interactions -- panjat-pinang` → **15/15 lulus (`pageErrors=0`, `evalAnon=true`)**
-- Verifikasi visual 1 frame 9:16 lokal (`recordings/panjat-pinang/eval-1frame.png`) → VIP #1/#2 bermahkota di bundaran + label `👑 VIP #N` + gelembung komentar live + timer `⏱ 59d` + Hype bar 100% 17-an terkonfirmasi.
+- Verifikasi visual 1 frame 9:16 lokal (`recordings/panjat-pinang/eval-1frame.png`) → Papan Buku Menu 2-Kolom 17-an (Gaya A) + VIP #1/#2 bermahkota & gelembung komentar + timer `⏱ 59d` + 0% overlap pita CTA terkonfirmasi.
 
 ---
 

@@ -118,6 +118,7 @@ let online = false
 let prevRunState = ''
 let prevGiftEventId = ''
 let prevChatCueId = ''
+let prevLikeFuelId = ''
 let prevCoupEventId = ''
 let prevHeight = 1.5
 let lastHeartbeatAt = 0
@@ -277,6 +278,11 @@ function onSnapshot(s: PanjatSnapshot) {
   if (running && st.cliffhanger.active && Date.now() - lastHeartbeatAt >= 900) {
     lastHeartbeatAt = Date.now()
     sfx.play('cliff_heartbeat', running)
+  }
+
+  if (st.likeFuelPulse && st.likeFuelPulse.id !== prevLikeFuelId) {
+    prevLikeFuelId = st.likeFuelPulse.id
+    pool.spawnBurst(new T.Vector3(0, Math.max(1.2, st.heightM + 0.25), 0.45), 6, 0xfef9c3, 2.8, 4.5, 0.55, 0.085)
   }
 
   prevHeight = st.heightM
