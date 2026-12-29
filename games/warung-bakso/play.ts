@@ -1,7 +1,7 @@
 import {chefActivity,type ChefSnapshot} from './activity.ts'
 import {defaultMix, sceneAt, validMix, type Mix, type Scene} from './ambience.ts'
 import {npcSpawner} from './npc.ts'
-import {resolveGift,resolveGiftByCoins,sultanCoinTitle,giftMenu,estimateGiftCoins,giftPointsFor,giftDurationMs,giftFeverGain,type GiftKind} from './gifts.ts'
+import {resolveGift,giftMenu,estimateGiftCoins,giftPointsFor,giftDurationMs,giftFeverGain,isSignatureBypassKey,type GiftKind} from './gifts.ts'
 import {createHypeTank,HYPE_RULES_V41,type HypeBurst,type HypeSnapshot} from './hype-tank.ts'
 import {formatReminder, hasOrderQuantity, isBaksoOrder, mentionsBakso, parseCleanCommand, parseCrowdCheer, parseEmote, parseLeaveCommand, parseVariant, parseWeatherVote, type EmoteKind, type OrderVariant, type WeatherVote} from './phrases.ts'
 import {defaults, isLiveRules} from './preset.ts'
@@ -13,7 +13,7 @@ import {createDialogueEngine, type DialogueResult} from './dialogue-engine.ts'
 import type {DialogueCategory} from './dialogue-seed.ts'
 import type {DialogueStore} from './dialogue-store.ts'
 import type {ViewerStore} from './viewer-store.ts'
-import type {Customer, Phase, Restaurant, Score, SultanScore, TableState} from './types.ts'
+import type {Customer, Phase, Restaurant, Score, TableState} from './types.ts'
 
 const EGO_TITLES = ['Tamu Baru','Warga Warung','Jempol Sakti','Juragan Kuah','Bos Muda','Sultan Warung'] as const
 
@@ -155,11 +155,6 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const tables:TableState[]=[0,1,2,3].map(()=>({bowls:0,spilled:false}))
   let autoCleanMs=0
   const scores = new Map<string,Score>()
-  const sultanCoins = new Map<string,SultanScore>()
-  const queueSessionId = 'wb-' + Date.now()
-  const trackEnqueue=(c:Customer)=>{try{const pos=customers.filter(p=>p.phase!=='EATING'&&p.phase!=='LEAVING').length;const id=viewerStore?.recordQueueEnqueue({gameId:'warung-bakso',source:c.source as 'simulator'|'tikfinity'|'npc',sessionId:queueSessionId,userId:c.id,username:c.username,variant:c.variant??null,queuePos:Math.max(1,pos),isNpc:Boolean(c.npc)});if(typeof id==='number') c.queueOrderId=id}catch{}}
-  const trackServed=(c:Customer)=>{if(c.queueOrderId!=null) try{viewerStore?.markQueueServed(c.queueOrderId)}catch{}}
-  const trackLeft=(c:Customer)=>{if(c.queueOrderId!=null) try{viewerStore?.markQueueLeft(c.queueOrderId)}catch{}}
   const effects = {lamp:0,steam:0,rain:0,flower:0,coffee:0,party:0,cheer:0,turbo:0}
   const LIKE_TARGET = 500
   const FEVER_DURATION_MS = 15000
@@ -294,7 +289,6 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     }
     c.seat=null
     if(reminder?.id===c.id){reminder=undefined;reminderMs=0}
-    trackLeft(c)
     advance(c,'LEAVING',2000)
     return true
   }
@@ -507,7 +501,6 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
               } else batchOrders=Math.min(999,batchOrders+1)
             }
           }
-          trackServed(c)
           advance(c,'WALK_TO_SEAT',2000)
           break
         }
@@ -520,7 +513,6 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           finishEating(c)
           break
         case 'LEAVING':
-          trackLeft(c)
           customers.splice(customers.indexOf(c),1)
           if(!c.npc && !customers.some(p=>!p.npc)) startedAtMs=clock
           break
@@ -574,7 +566,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       const busyWithReal=realCount>=3 || [0,1,2,3].every(i=>tables[i].spilled || customers.some(p=>p.seat===i))
       const activeNpcNames=new Set(customers.filter(c=>c.npc).map(c=>c.username))
       const guest=npc.tick(ms,busyWithReal,npcCount,maxNpc,activeNpcNames)
-      if(guest){customers.push(guest);trackEnqueue(guest);changed=true}
+      if(guest){customers.push(guest);changed=true}
     }
     if(pendingCleanChallenge && chef.snapshot().phase==='idle'){
       const dirty=dirtyTable()
@@ -783,8 +775,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(!customers.some(p=>!p.npc)) startedAtMs=clock
           npc.onRealOrder()
           const variant=parseVariant(e.data.message)
-          const cust:Customer={id:e.user.id,username:e.user.username,source:e.source,phase:'SPAWN',remaining:1000,seat:null,...(variant?{variant}:{})}
-          customers.push(cust);trackEnqueue(cust)
+          customers.push({
+            id:e.user.id,username:e.user.username,source:e.source,phase:'SPAWN',remaining:1000,seat:null,
+            ...(variant?{variant}:{})
+          })
           if(activePreset.v5Dialogue) dramas.react('COMMENT')
           onChallenge({kind:'ORDER',variant:parseVariant(e.data.message),username:e.user.username})
           if(!giftActive && !dialogueNotice && hasOrderQuantity(e.data.message)){
@@ -837,11 +831,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           break
         case 'GIFT': {
           if(activePreset.giftId && activePreset.giftId!==e.data.giftId) return 'ignored'
-          const rawMapped=resolveGift(e.data.giftId,e.data.giftName)
+          const mapped=resolveGift(e.data.giftId,e.data.giftName)
           if(activePreset.v5Dialogue) dramas.react('GIFT')
-          const unitCoins = typeof e.data.coins === 'number' && e.data.coins > 0 ? e.data.coins : estimateGiftCoins(rawMapped.key)
+          const unitCoins = typeof e.data.coins === 'number' ? e.data.coins : estimateGiftCoins(mapped.key)
           const eventCoins = unitCoins * e.data.count
-          const mapped = rawMapped.key==='unknown' ? resolveGiftByCoins(eventCoins, e.data.giftName?.trim() || rawMapped.label) : rawMapped
           if(activePreset.v5Dialogue){egoFor(e.user.id).coins+=eventCoins;updateEgo(e.user.id);say(eventCoins>=100?'GIFT_SULTAN':eventCoins>=10?'GIFT_MID':'GIFT_SMALL',{name:e.user.username,gift:e.data.giftName??mapped.label},e.id)}
           if(activePreset.v5Dialogue && activePreset.duetEnabled && Math.random()<0.30 && dialogueNotice?.eventId===e.id && dialogueEngine){
             const bonus=dialogueEngine.next('PANTUN',{name:e.user.username},director.metrics(clock).roomBand,undefined,68)
@@ -851,30 +844,42 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(e.source === 'tikfinity' && typeof e.data.coins === 'number') verifiedCoins += eventCoins
           giftCount += e.data.count
           giftEvents += 1
-          const nextCoins = (sultanCoins.get(e.user.id)?.coins ?? 0) + eventCoins
-          sultanCoins.set(e.user.id, {id: e.user.id, username: e.user.username, coins: nextCoins, title: sultanCoinTitle(nextCoins)})
           const displayGiftName = e.data.giftName?.trim() || mapped.label
           if(!topGift || eventCoins > topGift.coins) topGift = {name: displayGiftName, coins: eventCoins}
           const durationMs=giftDurationMs(mapped.key,e.data.count)
           if(mapped.key==='coffee') effects.turbo=Math.max(effects.turbo,5000)
-          const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}),count:e.data.count},key:mapped.key,kind:mapped.kind,durationMs,remainingMs:durationMs}
           if(activePreset.giftMode==='v3-legacy'){
             if(activePreset.giftPoints ?? true) addScore(e.user.id,e.user.username,giftPointsFor(mapped.key)*e.data.count)
             addFever(giftFeverGain(mapped.key))
+            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}),count:e.data.count},key:mapped.key,kind:mapped.kind,durationMs,remainingMs:durationMs}
             giftReceipt={eventId:e.id,username:e.user.username,giftName:e.data.giftName??mapped.label,count:e.data.count,status:giftActive?'queued':'playing'}
             giftReceiptMs=0
             enqueueGiftScene(scene)
             break
           }
-          // Tangga Koin Langsung: setiap gift langsung memicu chaos instan tanpa antre giftPending
+          // Mode V4.1 Akumulasi Energi: 1 koin = +15⚡ & +2🍜 (x2 saat FEVER) + 3 Signature Bypass
           if(activePreset.giftPoints ?? true) addScore(e.user.id,e.user.username,eventCoins*HYPE_RULES_V41.coinToBowls)
           addFever(giftFeverGain(mapped.key))
+          const isSignature = isSignatureBypassKey(mapped.key)
           const bursts = hype.addGift(e.user.username, eventCoins, displayGiftName)
-          if(bursts.some(b=>b.isFinale)) addFever(100)
-          giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:'playing'}
-          giftReceiptMs=0
-          if(thanks && thanks.kind!=='GIFT') deferredSocial=thanks
-          startGift(scene)
+          if(isSignature){
+            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}),count:e.data.count},key:mapped.key,kind:mapped.kind,durationMs,remainingMs:durationMs}
+            giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:giftActive?'queued':'playing'}
+            giftReceiptMs=0
+            enqueueGiftScene(scene)
+          } else if(bursts.length===0){
+            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}),count:e.data.count},key:mapped.key,kind:mapped.kind,durationMs,remainingMs:durationMs}
+            giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:giftActive?'queued':'playing'}
+            giftReceiptMs=0
+            enqueueGiftScene(scene)
+          }
+          if(bursts.length>0){
+            if(!giftReceipt){
+              giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:'playing'}
+              giftReceiptMs=0
+            }
+            queueHypeBursts(bursts)
+          }
           break
         }
         default: return 'ignored'
@@ -929,7 +934,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       giftMenu:giftMenu(activePreset.giftId,sourceMode),
       ambience:{...mix,scene},
       tables:tables.map(({bowls,spilled})=>({bowls,spilled})),
-      customers:customers.map(({remaining,eatMs,warned,emoteMs,orderReplyAt,queueOrderId,...rest})=>rest),
+      customers:customers.map(({remaining,eatMs,warned,emoteMs,orderReplyAt,...rest})=>rest),
       effects:{
         lamp:effects.lamp,
         steam:effects.steam,
@@ -969,8 +974,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         director:director.metrics(clock),
         dramaStats:dramas.stats()
       }:{}),
-      scores:[...scores.values()].sort((a,b)=>b.points-a.points).slice(0,30),
-      sultans:[...sultanCoins.values()].sort((a,b)=>b.coins-a.coins).slice(0,10)
+      scores:[...scores.values()].sort((a,b)=>b.points-a.points).slice(0,30)
     }}
   }
 }

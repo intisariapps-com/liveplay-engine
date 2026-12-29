@@ -10,11 +10,9 @@ import type {EmoteKind, OrderVariant} from './phrases.ts'
 export type Phase = 'SPAWN'|'WALK_TO_QUEUE'|'WAITING'|'ORDERING'|'RECEIVING'|'WALK_TO_SEAT'|'EATING'|'LEAVING'
 export type Customer = {
   id:string, source:string, username:string, seat:number|null, phase:Phase, remaining:number,
-  orderReplyAt?:number, npc?:boolean, eatMs?:number, warned?:boolean, emote?:EmoteKind, emoteMs?:number, variant?:OrderVariant,
-  queueOrderId?:number
+  orderReplyAt?:number, npc?:boolean, eatMs?:number, warned?:boolean, emote?:EmoteKind, emoteMs?:number, variant?:OrderVariant
 }
 export type Score = {id:string, username:string, points:number}
-export type SultanScore = {id:string, username:string, coins:number, title:string}
 export type TableState = {bowls:number, spilled:boolean}
 export type Restaurant = {
   chef:ChefSnapshot
@@ -23,9 +21,8 @@ export type Restaurant = {
   giftMenu?: {key?:string;icon?:string;gift:string;action:string;row?:1|2}[]
   quality:string
   tables: TableState[]
-  customers: Omit<Customer,'remaining'|'eatMs'|'warned'|'emoteMs'|'orderReplyAt'|'queueOrderId'>[]
+  customers: Omit<Customer,'remaining'|'eatMs'|'warned'|'emoteMs'|'orderReplyAt'>[]
   scores: Score[]
-  sultans?: SultanScore[]
   effects: {lamp:number,steam:number,rain:number,flower?:number,coffee?:number,party?:number,cheer?:number,turbo?:number}
   thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number,eventId?:string}
   giftReceipt?: {eventId:string,username:string,giftName:string,count:number,status:'playing'|'queued'|'compact'|'completed'}

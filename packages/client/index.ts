@@ -1,8 +1,6 @@
 import type {ChefSnapshot} from '../../games/warung-bakso/activity.ts'
 import type {Mix,Scene} from '../../games/warung-bakso/ambience.ts'
-import type {ChallengeSnapshot} from '../../games/warung-bakso/challenges.ts'
 import type {HypeSnapshot} from '../../games/warung-bakso/hype-tank.ts'
-import type {SultanScore} from '../../games/warung-bakso/types.ts'
 import type {SessionSnapshot} from '../game-sdk/index.ts'
 
 export type State = {
@@ -17,7 +15,6 @@ export type State = {
     emote?:'dance'|'jump'|'thumb'|'spicy',variant?:'spicy'|'jumbo'
   }[]
   scores: {id:string,username:string,points:number}[]
-  sultans?: SultanScore[]
   effects: {steam:number,lamp:number,rain:number,flower?:number,coffee?:number,party?:number,cheer?:number,turbo?:number}
   thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number,eventId?:string}
   giftReceipt?: {eventId:string,username:string,giftName:string,count:number,status:'playing'|'queued'|'compact'|'completed'}
@@ -42,7 +39,6 @@ export type State = {
   coinStats?: {totalCoins:number,verifiedCoins:number,giftCount:number,giftEvents:number,topGift?:{name:string,coins:number}}
   dialogue?: {id:number;text:string;reply?:string;category:string;eventId?:string}
   drama?: {id:number;kind:string;title:string;text:string;remainingMs:number;responded:boolean}
-  challenge?: ChallengeSnapshot
   egoTitles?: {id:string;title:string}[]
   director?: {roomBand:'quiet'|'normal'|'hype';eventsPerMin:number;overload:number;giftCtaCount:number;entertainmentCount:number}
   dramaStats?: {ended:number;responded:number}
