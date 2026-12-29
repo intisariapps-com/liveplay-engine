@@ -364,19 +364,8 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
             <option value="off">Mati</option>
           </select>
         </label>
-        <label>Suara ucapan (TTS)
-          <select key={'tts-'+String(preset.tts)} name="tts" defaultValue={preset.tts?'on':'off'}>
-            <option value="off">Mati</option>
-            <option value="on">Aktif</option>
-          </select>
-        </label>
-        <label>Mesin suara TTS
-          <select key={'engine-'+(preset.ttsEngine??'neural-edge')} name="ttsEngine" defaultValue={preset.ttsEngine??'neural-edge'}>
-            <option value="azure-tts" disabled={!azureReady}>{azureReady ? 'Azure AI Speech (API Key · Multi-Suara)' : 'Azure AI Speech (Pasang Key di tab Suasana)'}</option>
-            <option value="neural-edge">Neural Edge (Gratis · Ardi &amp; Gadis · 48kHz)</option>
-            <option value="browser">Browser bawaan (SAPI5)</option>
-          </select>
-        </label>
+        <input type="hidden" name="tts" value={preset.tts ? 'on' : 'off'}/>
+        <input type="hidden" name="ttsEngine" value={preset.ttsEngine ?? 'neural-edge'}/>
         <label>🎬 Auto-Cam (Auto-Director 13 dtk)
           <select key={'autocam-'+String(preset.autoCam??true)} name="autoCam" defaultValue={(preset.autoCam??true)?'on':'off'}>
             <option value="on">Aktif (otomatis)</option>

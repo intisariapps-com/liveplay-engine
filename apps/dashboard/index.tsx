@@ -107,7 +107,7 @@ function Dashboard() {
   const [copiedFlash, setCopiedFlash] = useState(false)
   const [selectedGameId, setSelectedGameId] = useState<string>('')
   const [pendingSwitchGame, setPendingSwitchGame] = useState<{gameId: string; title: string} | null>(null)
-  const [tab, setTab] = useState<'main' | 'live' | 'sound' | 'core'>('main')
+  const [tab, setTab] = useState<'main' | 'live' | 'sound' | 'broadcast' | 'core'>('main')
   const [autoRandom, setAutoRandom] = useState(true)
   const [previewSound, setPreviewSound] = useState(false)
   const [camMode, setCamMode] = useState<'default' | 'iso' | 'closeup' | 'orbit'>('default')
@@ -548,7 +548,7 @@ function Dashboard() {
     <main>
       <nav className="sidebar-nav" aria-label="Navigasi katalog game & menu">
         <div className="sb-section">
-          <div className="sb-title">Katalog Game</div>
+          <div className="sb-title">Pilih Game</div>
           <div className="sb-list">
             {gameMenu.map(entry => (
               <button
@@ -556,41 +556,63 @@ function Dashboard() {
                 type="button"
                 className={currentMenuEntry.gameId === entry.gameId ? 'sb-item active' : 'sb-item'}
                 aria-current={currentMenuEntry.gameId === entry.gameId ? 'page' : undefined}
+                title={entry.version ? `${entry.title} (v${entry.version})` : entry.title}
                 onClick={() => void selectGameFromSidebar(entry)}
               >
                 <span className="sb-ico">{entry.icon}</span>
                 <span className="sb-text">{entry.title}</span>
-                {entry.version && <small className="gs-pill">v{entry.version}</small>}
-                {entry.placeholder && <small className="gs-pill">Kosong</small>}
               </button>
             ))}
           </div>
         </div>
 
         {!isEmptySlot && (
-          <div className="sb-section" role="tablist" aria-label="Menu dashboard">
-            <div className="sb-title">Menu Game</div>
-            <div className="sb-list">
-              {([
-                ['main', '🎮', 'Utama'],
-                ['live', '⚙️', 'Aturan Live'],
-                ['sound', '🌦️', 'Suasana'],
-                ['core', '🔌', 'Sumber & pengaturan']
-              ] as const).map(([key, ico, lbl]) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === key}
-                  className={tab === key ? 'sb-item active' : 'sb-item'}
-                  onClick={() => setTab(key)}
-                >
-                  <span className="sb-ico">{ico}</span>
-                  <span className="sb-text">{lbl}</span>
-                </button>
-              ))}
+          <>
+            <div className="sb-section" role="tablist" aria-label="Menu game aktif">
+              <div className="sb-title">Menu Game</div>
+              <div className="sb-list">
+                {([
+                  ['main', '🎮', 'Interaksi'],
+                  ['live', '⚙️', 'Gameplay'],
+                  ['sound', '🔊', 'Audio & Cuaca']
+                ] as const).map(([key, ico, lbl]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === key}
+                    className={tab === key ? 'sb-item active' : 'sb-item'}
+                    onClick={() => setTab(key)}
+                  >
+                    <span className="sb-ico">{ico}</span>
+                    <span className="sb-text">{lbl}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+
+            <div className="sb-section" role="tablist" aria-label="Siaran dan sistem global">
+              <div className="sb-title">Siaran &amp; Sistem</div>
+              <div className="sb-list">
+                {([
+                  ['broadcast', '📡', 'Siaran LIVE'],
+                  ['core', '🔌', 'Sumber & Tunnel']
+                ] as const).map(([key, ico, lbl]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === key}
+                    className={tab === key ? 'sb-item active' : 'sb-item'}
+                    onClick={() => setTab(key)}
+                  >
+                    <span className="sb-ico">{ico}</span>
+                    <span className="sb-text">{lbl}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </>
         )}
       </nav>
 
@@ -632,69 +654,71 @@ function Dashboard() {
               </div>
             )}
 
-            <div className="session-meta-card">
-              <div className="schedule-row">
-                <label className="dur-inline" htmlFor="live-duration-select">
-                  ⏱ Durasi:
-                  <select id="live-duration-select" disabled={unavailable || !operator} value={liveDurationSec} onChange={e => void updateSessionControl({sessionDurationSec: Number(e.target.value)})}>
-                    {LIVE_DURATIONS.map(([sec, lbl]) => <option key={sec} value={sec}>{lbl}</option>)}
-                  </select>
-                </label>
-                <label className="sim-toggle">
-                  <input type="checkbox" disabled={unavailable || !operator} checked={autoKillLiveStudio} onChange={e => void updateSessionControl({autoKillLiveStudio: e.target.checked})}/>
-                  <span>Akhiri LIVE saat sesi tutup (Studio tetap terbuka)</span>
-                </label>
-              </div>
-
-              <LiveStudioPanel
-                studioStatus={studioStatus}
-                studioConfirm={studioConfirm}
-                setStudioConfirm={setStudioConfirm}
-                studioBusy={studioBusy}
-                unavailable={unavailable}
-                status={status}
-                sessionPhase={session?.state?.liveSession?.phase}
-                cycleStatus={cycleStatus}
-                cycleActive={cycleActive}
-                cycleBusy={cycleBusy}
-                onControlLiveStudio={controlLiveStudio}
-                onRefreshStudioStatus={refreshStudioStatus}
-                onOpenCyclePlanner={openCyclePlanner}
-                onOpenCycleStopConfirm={() => setCycleStopConfirm(true)}
-                killNote={killStatus || operator?.liveStudio?.detail}
-              />
-
-              <LiveCycleModals
-                cycleModalOpen={cycleModalOpen}
-                cycleStopConfirm={cycleStopConfirm}
-                cycleBusy={cycleBusy}
-                cycleSource={cycleSource}
-                setCycleSource={setCycleSource}
-                cycleDraft={cycleDraft}
-                setCycleDraft={setCycleDraft}
-                localHttpsEnabled={Boolean(operator?.localHttpsEnabled)}
-                onResizePlan={resizeCyclePlan}
-                onArm={armLiveCycle}
-                onStop={stopLiveCycle}
-                onCloseModal={() => setCycleModalOpen(false)}
-                onCloseStopConfirm={() => setCycleStopConfirm(false)}
-              />
-
-              <div className="coin-strip" aria-label="Ringkasan koin sesi live">
-                <div className="coin-pill">
-                  <span>🪙 {operator?.mode === 'tikfinity' ? 'Koin LIVE' : 'Koin Simulasi'}:</span>
-                  <strong>{(coinStats?.totalCoins ?? 0).toLocaleString('id-ID')} koin</strong>
+            <div className="tab-scroll-pane" hidden={tab !== 'broadcast'}>
+              <div className="session-meta-card">
+                <div className="schedule-row">
+                  <label className="dur-inline" htmlFor="live-duration-select">
+                    ⏱ Durasi:
+                    <select id="live-duration-select" disabled={unavailable || !operator} value={liveDurationSec} onChange={e => void updateSessionControl({sessionDurationSec: Number(e.target.value)})}>
+                      {LIVE_DURATIONS.map(([sec, lbl]) => <option key={sec} value={sec}>{lbl}</option>)}
+                    </select>
+                  </label>
+                  <label className="sim-toggle">
+                    <input type="checkbox" disabled={unavailable || !operator} checked={autoKillLiveStudio} onChange={e => void updateSessionControl({autoKillLiveStudio: e.target.checked})}/>
+                    <span>Akhiri LIVE saat sesi tutup (Studio tetap terbuka)</span>
+                  </label>
                 </div>
-                <div className="coin-pill">
-                  <span>🎁 Gift:</span>
-                  <strong>{coinStats?.giftCount ?? 0} item ({coinStats?.giftEvents ?? 0}×)</strong>
-                </div>
-                <div className="coin-pill">
-                  <span>🏆 Top Gift:</span>
-                  <strong>{coinStats?.topGift ? `${coinStats.topGift.name} (${coinStats.topGift.coins.toLocaleString('id-ID')})` : '—'}</strong>
+
+                <LiveStudioPanel
+                  studioStatus={studioStatus}
+                  studioConfirm={studioConfirm}
+                  setStudioConfirm={setStudioConfirm}
+                  studioBusy={studioBusy}
+                  unavailable={unavailable}
+                  status={status}
+                  sessionPhase={session?.state?.liveSession?.phase}
+                  cycleStatus={cycleStatus}
+                  cycleActive={cycleActive}
+                  cycleBusy={cycleBusy}
+                  onControlLiveStudio={controlLiveStudio}
+                  onRefreshStudioStatus={refreshStudioStatus}
+                  onOpenCyclePlanner={openCyclePlanner}
+                  onOpenCycleStopConfirm={() => setCycleStopConfirm(true)}
+                  killNote={killStatus || operator?.liveStudio?.detail}
+                />
+
+                <div className="coin-strip" aria-label="Ringkasan koin sesi live">
+                  <div className="coin-pill">
+                    <span>🪙 {operator?.mode === 'tikfinity' ? 'Koin LIVE' : 'Koin Simulasi'}:</span>
+                    <strong>{(coinStats?.totalCoins ?? 0).toLocaleString('id-ID')} koin</strong>
+                  </div>
+                  <div className="coin-pill">
+                    <span>🎁 Gift:</span>
+                    <strong>{coinStats?.giftCount ?? 0} item ({coinStats?.giftEvents ?? 0}×)</strong>
+                  </div>
+                  <div className="coin-pill">
+                    <span>🏆 Top Gift:</span>
+                    <strong>{coinStats?.topGift ? `${coinStats.topGift.name} (${coinStats.topGift.coins.toLocaleString('id-ID')})` : '—'}</strong>
+                  </div>
                 </div>
               </div>
             </div>
+
+            <LiveCycleModals
+              cycleModalOpen={cycleModalOpen}
+              cycleStopConfirm={cycleStopConfirm}
+              cycleBusy={cycleBusy}
+              cycleSource={cycleSource}
+              setCycleSource={setCycleSource}
+              cycleDraft={cycleDraft}
+              setCycleDraft={setCycleDraft}
+              localHttpsEnabled={Boolean(operator?.localHttpsEnabled)}
+              onResizePlan={resizeCyclePlan}
+              onArm={armLiveCycle}
+              onStop={stopLiveCycle}
+              onCloseModal={() => setCycleModalOpen(false)}
+              onCloseStopConfirm={() => setCycleStopConfirm(false)}
+            />
 
             {confirming && <p role="alert" className="compact-alert">Reset menghapus antrean dan skor sesi ini.</p>}
             {(!operator || issue) && <AccessPanel state={!hasToken ? (syncingToken ? 'checking' : 'missing') : issue ? issue : 'checking'}/>}

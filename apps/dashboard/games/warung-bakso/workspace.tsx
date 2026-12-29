@@ -17,7 +17,7 @@ import {
   type GiftCatalogItem
 } from '../../components/gift-sequence.ts'
 
-export type WarungWorkspaceTab = 'main' | 'live' | 'sound' | 'core'
+export type WarungWorkspaceTab = 'main' | 'live' | 'sound' | 'broadcast' | 'core'
 
 const quick = [
   ['LIKE', 'Suka ×100'],
@@ -306,6 +306,29 @@ export function WarungBaksoWorkspace({
 
       <div className="tab-scroll-pane" hidden={tab !== 'sound'}>
         <Ambience key={session?.sessionId} sound={session?.state?.ambience} disabled={unavailable} post={post}/>
+        {operator && !issue && (
+          <section className="settings panel">
+            <div className="row"><h2>Suara Ucapan (TTS) Warung</h2></div>
+            <label className="sim-toggle">
+              <input
+                type="checkbox"
+                disabled={unavailable}
+                checked={Boolean(operator.preset?.tts)}
+                onChange={e => void applyLive({
+                  cooldown: operator.preset.cooldown,
+                  npc: Boolean(operator.preset.npc),
+                  npcCount: operator.preset.npcCount ?? (operator.preset.npc ? 1 : 0),
+                  maxBowls: operator.preset.maxBowls ?? 3,
+                  autoCleanSec: operator.preset.autoCleanSec ?? 5,
+                  tts: e.target.checked,
+                  ttsEngine: operator.preset.ttsEngine ?? 'neural-edge',
+                  queueS08: Boolean(operator.preset.queueS08)
+                })}
+              />
+              <span>Aktifkan suara ucapan Koki &amp; Pelanggan (TTS)</span>
+            </label>
+          </section>
+        )}
         <TtsVoicePicker
           gameId="warung-bakso"
           ttsAudio={ttsAudio}
