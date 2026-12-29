@@ -2,7 +2,7 @@ import {normalizeViewerText} from '../../packages/game-sdk/index.ts'
 import type {DialogueCategory, DialogueEntry, DialogueFragment} from './dialogue-seed.ts'
 import {isSafeDialogueText, type DialogueStore} from './dialogue-store.ts'
 
-export type DialogueVars = Partial<Record<'name'|'gift'|'count'|'orders'|'menu'|'title'|'leader'|'rival'|'gap'|'energyLeft'|'freeSeats'|'dirtyBowls'|'servedTotal'|'nextMilestone'|'toMilestone'|'lastGuest'|'weatherNow'|'namesBatch',string|number>>
+export type DialogueVars = Partial<Record<'name'|'gift'|'count'|'orders'|'menu'|'title'|'leader'|'rival'|'gap'|'energyLeft'|'freeSeats'|'dirtyBowls'|'servedTotal'|'nextMilestone'|'toMilestone'|'lastGuest'|'weatherNow'|'namesBatch'|'totalLikes'|'userLikes'|'points'|'level'|'wave',string|number>>
 export type DialogueResult = {text:string; reply?:string; entryId:string; source:'template'|'fragments'; ctaIntent?: 'gift'|'follow'|'free'}
 type Candidate = DialogueResult & {weight:number; subIntent:string; cooldownSec:number; fragmentIds:readonly string[];tone:DialogueEntry['tone']}
 

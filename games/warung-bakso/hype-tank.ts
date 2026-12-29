@@ -36,6 +36,7 @@ export const HYPE_RULES_V41 = {
   followBowls: 2,
   chatEnergy: 6,
   chatBowls: 1,
+  likePerPoint: 50,
   likeBaseTarget: 50,
   likeWaveGrowth: 1.45,
   likeMaxTarget: 1000,

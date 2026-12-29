@@ -31,6 +31,7 @@ export type Restaurant = {
   reminder?: {id:string,username:string,text:string}
   weatherVote?: {scene:Scene,count:number,target:number}
   likeGoal?: {count:number,target:number}
+  totalLikes?: number
   likeParty?: boolean
   fever?: {pct:number,active:boolean,remainingSec:number}
   giftMode?: 'v4-hype' | 'v3-legacy'

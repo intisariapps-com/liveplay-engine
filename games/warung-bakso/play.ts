@@ -3,6 +3,7 @@ import {defaultMix, sceneAt, validMix, type Mix, type Scene} from './ambience.ts
 import {npcSpawner} from './npc.ts'
 import {resolveGift,giftMenu,estimateGiftCoins,giftPointsFor,giftDurationMs,giftFeverGain,isSignatureBypassKey,type GiftKind} from './gifts.ts'
 import {createHypeTank,HYPE_RULES_V41,type HypeBurst,type HypeSnapshot} from './hype-tank.ts'
+import {createHypeSpeechBridge,createLikeScoreTracker} from './hype-speech.ts'
 import {formatReminder, hasOrderQuantity, isBaksoOrder, mentionsBakso, parseCleanCommand, parseCrowdCheer, parseDebtCommand, parseEmote, parseLeaveCommand, parseMenuNumber, parseVariant, parseWeatherVote, type EmoteKind, type OrderVariant, type WeatherVote} from './phrases.ts'
 import {defaults, isLiveRules} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
@@ -160,40 +161,31 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const LIKE_TARGET = 500
   const FEVER_DURATION_MS = 15000
   const hype = createHypeTank()
-  let feverPct = 0
-  let feverRemainingMs = 0
-  let likeProgress = 0
-  let likePartyMs = 0
-  let currentLeaderId = ''
-  let currentLeaderName = ''
+  const likeTracker = createLikeScoreTracker(HYPE_RULES_V41.likePerPoint)
+  const hypeSpeech = createHypeSpeechBridge(say)
+  let feverPct = 0, feverRemainingMs = 0, likeProgress = 0, likePartyMs = 0
+  let currentLeaderId = '', currentLeaderName = '', crownCoupMs = 0, hypeEventSeq = 0
   let crownCoup: {username:string;prevLeader?:string;eventId:string} | undefined
-  let crownCoupMs = 0
-  let hypeEventSeq = 0
   function addFever(delta: number) {
     if (delta <= 0) return
-    if (feverRemainingMs > 0) {
-      if (delta >= 100) feverRemainingMs = FEVER_DURATION_MS
-      return
-    }
+    if (feverRemainingMs > 0) { if (delta >= 100) feverRemainingMs = FEVER_DURATION_MS; return }
     feverPct = Math.min(100, feverPct + delta)
-    if (feverPct >= 100) {
-      feverPct = 100
-      feverRemainingMs = FEVER_DURATION_MS
-    }
+    if (feverPct >= 100) { feverPct = 100; feverRemainingMs = FEVER_DURATION_MS; hypeSpeech.onFeverStarted(clock) }
   }
   function addScore(id: string, username: string, basePoints: number) {
     if (basePoints <= 0) return
     const mult = feverRemainingMs > 0 ? 2 : 1
-    scores.set(id, {id, username, points: (scores.get(id)?.points ?? 0) + basePoints * mult})
+    const nextPts = (scores.get(id)?.points ?? 0) + basePoints * mult
+    scores.set(id, {id, username, points: nextPts})
     updateEgo(id)
     const top = [...scores.values()].sort((a, b) => b.points - a.points)[0]
     if (top && top.id !== currentLeaderId) {
       if (currentLeaderId) {
         crownCoup = {username: top.username, prevLeader: currentLeaderName, eventId: `coup-${++hypeEventSeq}`}
         crownCoupMs = 4500
+        hypeSpeech.onCrownCoup(clock, top.username, currentLeaderName, top.points)
       }
-      currentLeaderId = top.id
-      currentLeaderName = top.username
+      currentLeaderId = top.id; currentLeaderName = top.username
     }
   }
   function enqueueGiftScene(scene: GiftScene) {
@@ -207,7 +199,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       if (giftReceipt) { giftReceipt.status = 'compact'; giftReceiptMs = 5000 }
     }
   }
-  function queueHypeBursts(bursts: HypeBurst[]) {
+  function queueHypeBursts(bursts: HypeBurst[], actor = 'Penonton') {
+    const keepCoup = dialogueNotice?.category === 'CROWN_COUP'
+    if (bursts.length) { if (!keepCoup || bursts.some(b => b.isFinale)) hypeSpeech.onHypeBursts(clock, bursts) }
+    else if (!keepCoup) hypeSpeech.onSnipingCheck(clock, hype.snapshot(), actor)
     for (const b of bursts) {
       if (b.isFinale) addFever(100)
       if (b.giftKey === 'coffee') effects.turbo = Math.max(effects.turbo, 5000)
@@ -794,42 +789,36 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           }
           egoFor(e.user.id)
           addFever(6)
-          if(activePreset.giftMode!=='v3-legacy') queueHypeBursts(hype.addChat(e.user.username))
+          if(activePreset.giftMode!=='v3-legacy') queueHypeBursts(hype.addChat(e.user.username), e.user.username)
           return 'accepted'
         }
-        case 'LIKE':
+        case 'LIKE': {
+          const liked = likeTracker.add(e.user.id, e.data.count)
           if(activePreset.v5Dialogue) dramas.react('LIKE')
           onChallenge({kind:'LIKE',count:e.data.count,username:e.user.username})
-          if(activePreset.v5Dialogue){egoFor(e.user.id).likes+=e.data.count;updateEgo(e.user.id)}
-          helper={id:e.user.id,username:e.user.username}
-          helperMs=7000
+          if(activePreset.v5Dialogue){egoFor(e.user.id).likes=liked.userTotal;updateEgo(e.user.id)}
+          if(liked.awardedPoints>0 && (activePreset.giftPoints ?? true)) addScore(e.user.id,e.user.username,liked.awardedPoints)
+          helper={id:e.user.id,username:e.user.username}; helperMs=7000
           effects.steam=Math.min(8000,effects.steam+1500+100*e.data.count)
           likeProgress+=e.data.count
-          if(likeProgress>=LIKE_TARGET){
-            likeProgress%=LIKE_TARGET
-            effects.party=Math.max(effects.party,15000)
-            effects.cheer=Math.max(effects.cheer,4000)
-            likePartyMs=4000
-          }
-          if(activePreset.giftMode!=='v3-legacy') queueHypeBursts(hype.addLikes(e.user.username,e.data.count))
+          if(likeProgress>=LIKE_TARGET){likeProgress%=LIKE_TARGET;effects.party=Math.max(effects.party,15000);effects.cheer=Math.max(effects.cheer,4000);likePartyMs=4000}
+          if(activePreset.giftMode!=='v3-legacy') queueHypeBursts(hype.addLikes(e.user.username,e.data.count), e.user.username)
           if(activePreset.v5Dialogue){
             if(clock>=routineAfter && !dialogueNotice && !giftActive && !reminder && !batchLikes && !batchOrders &&
-              say(egoFor(e.user.id).likes>=30?'LIKE_STREAK':'LIKE',{name:e.user.username,count:e.data.count},e.id)){
+              say(liked.userTotal>=30?'LIKE_STREAK':'LIKE',{name:e.user.username,count:e.data.count,totalLikes:liked.totalLikes,userLikes:liked.userTotal},e.id)){
               routineAfter=clock+ROUTINE_MS
             } else batchLikes=Math.min(999999,batchLikes+e.data.count)
           }
-          if(likeCooldown<=0){
-            showSocial({kind:'LIKE',username:e.user.username,count:e.data.count,...(activePreset.v5Dialogue?{eventId:e.id}:{})})
-            likeCooldown=6000
-          }
+          if(likeCooldown<=0){showSocial({kind:'LIKE',username:e.user.username,count:e.data.count,...(activePreset.v5Dialogue?{eventId:e.id}:{})});likeCooldown=6000}
           break
+        }
         case 'FOLLOW':
           if(activePreset.v5Dialogue) dramas.react('FOLLOW')
           if(activePreset.v5Dialogue){egoFor(e.user.id).follow=true;updateEgo(e.user.id);say('FOLLOW',{name:e.user.username},e.id)}
           effects.lamp=10000
           if(activePreset.giftMode!=='v3-legacy'){
             if(activePreset.giftPoints ?? true) addScore(e.user.id,e.user.username,HYPE_RULES_V41.followBowls)
-            queueHypeBursts(hype.addFollow(e.user.username))
+            queueHypeBursts(hype.addFollow(e.user.username), e.user.username)
           }
           showSocial({kind:'FOLLOW',username:e.user.username,...(activePreset.v5Dialogue?{eventId:e.id}:{})})
           break
@@ -955,6 +944,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         ...(effects.turbo>0?{turbo:effects.turbo}:{})
       },
       likeGoal:{count:likeProgress,target:LIKE_TARGET},
+      totalLikes:likeTracker.total(),
       ...(likePartyMs>0?{likeParty:true}:{}),
       fever:{pct:feverRemainingMs>0?100:Math.round(feverPct),active:feverRemainingMs>0,remainingSec:Math.ceil(feverRemainingMs/1000)},
       giftMode:activePreset.giftMode??'v4-hype',

@@ -154,7 +154,12 @@ const commandPromptEntries: readonly DialogueEntry[] = [
   {id:'gimmick_ngutang_009',category:'CHAT_GIMMICK',subIntent:'ngutang',template:'Walah Kak {name}, koki sampai melotot dengar kata hutang!',speaker:'chef',tone:'comedy',roomBand:'any',weight:12,cooldownSec:60,enabled:true,source:'seed'},
   {id:'gimmick_ngutang_010',category:'CHAT_GIMMICK',subIntent:'ngutang',template:'Kak {name} mau ngutang? Cukup tap layar biar warung rame!',speaker:'chef',tone:'warm',roomBand:'any',weight:12,cooldownSec:60,enabled:true,source:'seed'},
   {id:'gimmick_ngutang_011',category:'CHAT_GIMMICK',subIntent:'ngutang',template:'Wah Kak {name}, tukang bakso aja belum gajian nih!',replyTemplate:'Sabar Pak Koki, yang penting baksonya tetap enak!',speaker:'duet',tone:'comedy',roomBand:'any',weight:12,cooldownSec:60,enabled:true,source:'seed'},
-  {id:'gimmick_ngutang_012',category:'CHAT_GIMMICK',subIntent:'ngutang',template:'Boleh kasbon, Kak {name}, syaratnya bantu ketik bersih ya!',speaker:'chef',tone:'comedy',roomBand:'any',weight:12,cooldownSec:60,enabled:true,source:'seed'}
+  {id:'gimmick_ngutang_012',category:'CHAT_GIMMICK',subIntent:'ngutang',template:'Boleh kasbon, Kak {name}, syaratnya bantu ketik bersih ya!',speaker:'chef',tone:'comedy',roomBand:'any',weight:12,cooldownSec:60,enabled:true,source:'seed'},
+  {id:'hype_burst_001',category:'EGO_SPARK',subIntent:'hype_burst',template:'BOOM! Kak {name} meledakkan Lv.{level}! Warung langsung heboh!',speaker:'chef',tone:'hype',roomBand:'any',weight:16,cooldownSec:25,enabled:true,source:'seed'},
+  {id:'hype_burst_002',category:'EGO_SPARK',subIntent:'hype_burst',template:'Gokil Kak {name}! Tembus Lv.{level} Wave {wave}, semua sorak!',replyTemplate:'Wah keren banget Kak {name}, panggung langsung meriah!',speaker:'duet',tone:'hype',roomBand:'any',weight:16,cooldownSec:25,enabled:true,source:'seed'},
+  {id:'hype_burst_003',category:'EGO_SPARK',subIntent:'hype_burst',template:'Mantap Kak {name} jadi penentu ledakan Lv.{level} hari ini!',speaker:'chef',tone:'hype',roomBand:'any',weight:16,cooldownSec:25,enabled:true,source:'seed'},
+  {id:'fever_active_001',category:'EGO_SPARK',subIntent:'fever_active',template:'FEVER 2 kali aktif! Poin & masakan warung ngebut ganda!',speaker:'chef',tone:'hype',roomBand:'any',weight:16,cooldownSec:30,enabled:true,source:'seed'},
+  {id:'fever_active_002',category:'EGO_SPARK',subIntent:'fever_active',template:'Mode FEVER menyala! Poin jadi 2 kali lipat, gas terus!',replyTemplate:'Wih koki ngebut nih, ayo ramein terus!',speaker:'duet',tone:'hype',roomBand:'any',weight:16,cooldownSec:30,enabled:true,source:'seed'}
 ]
 export const seedDialogueEntries: readonly DialogueEntry[] = [
   ...specs.flatMap(spec =>
