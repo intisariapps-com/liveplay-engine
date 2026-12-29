@@ -2,6 +2,7 @@ import {existsSync, readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {DatabaseSync} from 'node:sqlite'
 import {createEvalStore} from '../apps/server/eval-store.ts'
+import {createViewerStore} from '../games/warung-bakso/viewer-store.ts'
 
 const gameId = (process.argv[2] || 'warung-bakso').replace(/[^a-z0-9-]/gi, '') || 'warung-bakso'
 const showAll = process.argv.includes('--all')
@@ -25,13 +26,16 @@ const allAnim = readJsonl(`anim-eval-${gameId}.jsonl`).filter(r => !modeFilter |
 // Deteksi sessionId terakhir dari SQLite atau log JSONL (default hanya sesi terakhir kecuali --all)
 let dbSummary = null
 let dbImpacts = []
+let audience = null
 const dbPath = join(process.cwd(), 'data', 'settings.db')
 if (existsSync(dbPath)) {
   try {
     const db = new DatabaseSync(dbPath)
     const store = createEvalStore(db)
+    const vStore = createViewerStore(db)
     dbSummary = store.latestSession(gameId, modeFilter ?? undefined)
     if (dbSummary) dbImpacts = store.speechImpactByCategory(dbSummary.sessionId)
+    audience = vStore.audienceBreakdown(gameId, modeFilter ?? 'tikfinity', showAll ? undefined : dbSummary?.sessionId)
     db.close()
   } catch { /* abaikan jika DB sedang terkunci */ }
 }
@@ -89,6 +93,9 @@ const scopeLabel = showAll ? 'semua sesi' : latestSessionId ? `sesi ${latestSess
 console.log(`\n=== RAPOR EVALUASI LIVEPLAY (${gameId} · ${modeFilter ?? 'semua mode'} · ${scopeLabel}) ===`)
 if (dbSummary && !showAll) {
   console.log(`Suka Resmi : Room TikTok ${dbSummary.totalLikesRoom.toLocaleString('id-ID')} | Diolah Game ${dbSummary.totalLikesSession.toLocaleString('id-ID')} | Rerata Aktif Penonton ${dbSummary.avgActiveSec} dtk`)
+}
+if (audience) {
+  console.log(`Audiens    : Baru ${audience.new} | Kembali ${audience.returning} | Setia ${audience.regular} | Sultan ${audience.sultan}`)
 }
 console.log(`Funnel     : Join ${joins} | Chat ${Object.values(outcomes).reduce((a, b) => a + b, 0)} (diterima ${outcomes.accepted || 0}, other ${outcomes.other || 0}) | Like ${likes.toLocaleString('id-ID')} | Follow ${follows} | Share ${shares} | Gift ${gifts}`)
 console.log(`TTS & Jenuh: Dipilih ${selected.length} | Klip siap ${clips.length} | Unik ${uniqueTexts.size} | Pengulangan ${repPct}%`)

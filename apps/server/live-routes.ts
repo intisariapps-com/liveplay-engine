@@ -105,3 +105,72 @@ export function registerLiveRoutes(app: FastifyInstance, deps: LiveRoutesDeps) {
     return {result: 'accepted', liveCycle: cycle.stop()}
   })
 }
+
+export function registerSessionApiRoutes(app: FastifyInstance, deps: {
+  controlSession: (action: 'start' | 'pause' | 'resume' | 'reset') => boolean
+  getGame: () => {
+    snapshot: () => {status: string; sessionId: string; state: unknown}
+    hostAction: (action: string, id: string, sessionId: string) => string
+  }
+  getMode: () => 'simulator' | 'tikfinity'
+  getGameId: () => string
+  dispatch: (event: unknown, sessionId: string) => string
+  mapTikFinity: (frame: unknown, now: number, source: 'simulator' | 'tikfinity') => unknown
+  isWebmBuffer: (body: unknown) => body is Buffer
+  saveEvaluationRecording: (dir: string, gameId: string, body: Buffer) => {relativePath: string; bytes: number}
+  recordingsDir: string
+  broadcast: () => void
+  report?: (line: string) => void
+}) {
+  for (const action of ['start', 'pause', 'resume', 'reset'] as const) {
+    app.post('/api/session/' + action, async (req, reply) => {
+      if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body) || Object.keys(req.body).length) {
+        return reply.code(400).send({result: 'invalid'})
+      }
+      if (!deps.controlSession(action)) return reply.code(409).send({result: deps.getGame().snapshot().status})
+      return {result: 'accepted'}
+    })
+  }
+  app.post('/api/session/close', async (req, reply) => {
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body) || Object.keys(req.body).length) {
+      return reply.code(400).send({result: 'invalid'})
+    }
+    const snap = deps.getGame().snapshot()
+    if (snap.status !== 'running') return reply.code(409).send({result: snap.status})
+    const outcome = deps.getGame().hostAction('close-soon', 'close-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8), snap.sessionId)
+    if (outcome !== 'accepted') return reply.code(409).send({result: outcome})
+    deps.report?.('[Sesi] Penutupan sesi dimulai (30 detik terakhir)')
+    deps.broadcast()
+    const nextState = deps.getGame().snapshot().state as {liveSession?: unknown} | null
+    return {result: 'accepted', liveSession: nextState?.liveSession}
+  })
+  app.post<{Body: {sessionId?: string; event?: unknown}}>('/api/simulate', async (req, reply) => {
+    const {sessionId, event} = req.body ?? {}
+    if (typeof sessionId !== 'string' || !event) return reply.code(400).send({result: 'invalid'})
+    if (deps.getMode() !== 'simulator') return reply.code(409).send({result: 'disabled'})
+    if ((event as {source?: string}).source !== 'simulator') return reply.code(400).send({result: 'invalid'})
+    const result = deps.dispatch(event, sessionId)
+    if (result === 'invalid') reply.code(400)
+    if (['stale', 'ready', 'paused', 'destroyed'].includes(result)) reply.code(409)
+    return {result}
+  })
+  app.post<{Body: {sessionId?: string; frame?: unknown}}>('/api/simulate/tikfinity-frame', async (req, reply) => {
+    const {sessionId, frame} = req.body ?? {}
+    if (typeof sessionId !== 'string' || frame === undefined) return reply.code(400).send({result: 'invalid'})
+    if (deps.getMode() !== 'simulator') return reply.code(409).send({result: 'disabled'})
+    const event = deps.mapTikFinity(frame, Date.now(), 'simulator')
+    if (!event) return reply.code(400).send({result: 'invalid'})
+    const result = deps.dispatch(event, sessionId)
+    if (result === 'invalid') reply.code(400)
+    if (['stale', 'ready', 'paused', 'destroyed'].includes(result)) reply.code(409)
+    return {result}
+  })
+  app.post('/api/recording', async (req, reply) => {
+    if (deps.getMode() !== 'simulator') return reply.code(409).send({result: 'disabled'})
+    if (!deps.isWebmBuffer(req.body)) return reply.code(400).send({result: 'invalid'})
+    const saved = deps.saveEvaluationRecording(deps.recordingsDir, deps.getGameId(), req.body)
+    deps.report?.('[Evaluasi] Rekaman tersimpan: ' + saved.relativePath + ' (' + Math.round(saved.bytes / 1024) + ' KB)')
+    return {result: 'accepted', path: saved.relativePath, bytes: saved.bytes}
+  })
+}
+

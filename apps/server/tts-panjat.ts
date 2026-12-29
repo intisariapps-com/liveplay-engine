@@ -235,13 +235,24 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
       }
     }
 
-    // P2.5: Soft-gift antre ke-2+, spam antre, & apresiasi Rose (di bawah P1/P2, di atas Idle)
+    // P2.5: Soft-gift antre ke-2+, spam antre, & apresiasi (berbasis SQLite S27 LRU)
     const qCue = st.queueVoiceCue
     if (qCue && qCue.eventId !== prevQueueCueId) {
       prevQueueCueId = qCue.eventId
       if (jobs.length === 0 && nowMs - lastQueueCueAt >= queueCueMs) {
         lastQueueCueAt = nowMs
-        jobs.push(emit(formatPanjatQueueVoiceCue(qCue.kind, qCue.username, qCue.attempt, variant++), 'chef', false, {category: 'QUEUE_CUE'}))
+        const cueCat: PanjatDialogueCategory = qCue.kind === 'soft-gift-2nd'
+          ? 'QUEUE_CUE_2ND'
+          : qCue.kind === 'soft-gift-3rd'
+            ? 'QUEUE_CUE_3RD'
+            : 'QUEUE_CUE_DUP'
+        const line = pickDbOr(
+          cueCat,
+          {username: qCue.username, attempt: Math.max(2, qCue.attempt)},
+          mcStyle,
+          formatPanjatQueueVoiceCue(qCue.kind, qCue.username, qCue.attempt, variant++)
+        )
+        jobs.push(emit(line.text, 'chef', false, line))
       }
     }
 

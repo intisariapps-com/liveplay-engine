@@ -13,6 +13,11 @@ export type PanjatDialogueCategory =
   | 'MC_FOMO_15S'
   | 'WARGA_SORAK'
   | 'SOFT_CTA'
+  | 'JOIN_NEW'
+  | 'JOIN_RETURNING'
+  | 'QUEUE_CUE_2ND'
+  | 'QUEUE_CUE_3RD'
+  | 'QUEUE_CUE_DUP'
 
 export type PanjatDialogueRow = {
   id: string
@@ -113,7 +118,19 @@ const SEED_ENTRIES: readonly PanjatDialogueRow[] = [
   {id: 'pp-warga-07', category: 'WARGA_SORAK', speaker: 'customer', tone: 'any', template: 'Seru banget lomba tahun ini, bikin deg-degan!', weight: 10},
   {id: 'pp-warga-08', category: 'WARGA_SORAK', speaker: 'customer', tone: 'any', template: 'Awas kepleset bang, pegangan yang erat ya!', weight: 10},
   {id: 'pp-warga-09', category: 'WARGA_SORAK', speaker: 'customer', tone: 'any', template: 'Warga sekampung ikut nonton nih, ayo buktikan bisa puncak!', weight: 10},
-  {id: 'pp-warga-10', category: 'WARGA_SORAK', speaker: 'customer', tone: 'any', template: 'Mantap jiwa, tiang pinangnya goyang-goyang seru!', weight: 10}
+  {id: 'pp-warga-10', category: 'WARGA_SORAK', speaker: 'customer', tone: 'any', template: 'Mantap jiwa, tiang pinangnya goyang-goyang seru!', weight: 10},
+
+  // S27: JOIN_NEW, JOIN_RETURNING & QUEUE_CUE (100% FYP-Safe, SQLite LRU)
+  {id: 'pp-join-new-01', category: 'JOIN_NEW', speaker: 'chef', tone: 'santai', template: 'Selamat datang {username} di arena tujuh belasan! Boleh langsung ketik PINANG buat ikut antre!', weight: 10},
+  {id: 'pp-join-new-02', category: 'JOIN_NEW', speaker: 'chef', tone: 'heboh', template: 'Halo {username} baru mampir! Yuk ikut seru-seruan, ketik NAIK buat bantu dorong atau LICIN buat jahil!', weight: 10},
+  {id: 'pp-join-ret-01', category: 'JOIN_RETURNING', speaker: 'chef', tone: 'heboh', template: 'Wah {username} balik lagi meramaikan lomba! Siap taklukkan puncak lima belas meter hari ini?', weight: 10},
+  {id: 'pp-join-ret-02', category: 'JOIN_RETURNING', speaker: 'chef', tone: 'santai', template: 'Halo sobat lama {username}, senang banget ketemu lagi di tiang pinang!', weight: 10},
+  {id: 'pp-qcue-2nd-01', category: 'QUEUE_CUE_2ND', speaker: 'chef', tone: 'heboh', template: 'Asyik {username} ikut antre lagi buat balas dendam di tiang! Semangat ronde ke {attempt}!', weight: 10},
+  {id: 'pp-qcue-2nd-02', category: 'QUEUE_CUE_2ND', speaker: 'chef', tone: 'santai', template: 'Mantap {username} masuk barisan lagi! Semoga giliran kali ini tembus puncak!', weight: 10},
+  {id: 'pp-qcue-3rd-01', category: 'QUEUE_CUE_3RD', speaker: 'chef', tone: 'heboh', template: 'Luar biasa semangatnya {username}, sudah antre ke {attempt}! Warga desa ikut sorak!', weight: 10},
+  {id: 'pp-qcue-3rd-02', category: 'QUEUE_CUE_3RD', speaker: 'chef', tone: 'kompor', template: 'Wih {username} pantang menyerah di ronde ke {attempt}! Jalur VIP bundaran juga selalu terbuka kalau mau salip!', weight: 10},
+  {id: 'pp-qcue-dup-01', category: 'QUEUE_CUE_DUP', speaker: 'chef', tone: 'santai', template: 'Sabar ya {username}, namamu sudah aman di daftar antrean pemanjat!', weight: 10},
+  {id: 'pp-qcue-dup-02', category: 'QUEUE_CUE_DUP', speaker: 'chef', tone: 'heboh', template: 'Tenang {username}, posisimu sudah tercatat di antrean! Sambil nunggu boleh bantu ketik NAIK!', weight: 10}
 ]
 
 function fillSlots(template: string, slots: Record<string, string | number | undefined>): string {
@@ -147,9 +164,16 @@ export function createPanjatDialogueStore(db: DatabaseSync) {
     VALUES (?, ?, ?, 'default', ?, ?, 'any', ?, NULL, ?, 12, 1, 'seed')
   `)
   const syncSeed = db.prepare(`UPDATE dialogue_entries SET template=?, tone=?, speaker=? WHERE game_id=? AND id=? AND source='seed'`)
-  for (const e of SEED_ENTRIES) {
-    insertSeed.run(GAME_ID, e.id, e.category, e.speaker, e.tone, e.template, e.weight)
-    syncSeed.run(e.template, e.tone, e.speaker, GAME_ID, e.id)
+  db.exec('BEGIN')
+  try {
+    for (const e of SEED_ENTRIES) {
+      insertSeed.run(GAME_ID, e.id, e.category, e.speaker, e.tone, e.template, e.weight)
+      syncSeed.run(e.template, e.tone, e.speaker, GAME_ID, e.id)
+    }
+    db.exec('COMMIT')
+  } catch (err) {
+    db.exec('ROLLBACK')
+    throw err
   }
 
   const recentByCat = new Map<PanjatDialogueCategory, string[]>()

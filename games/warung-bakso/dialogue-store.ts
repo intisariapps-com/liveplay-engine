@@ -60,23 +60,30 @@ export function createDialogueStore(db: DatabaseSync) {
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
   const addFragment = db.prepare(`INSERT OR IGNORE INTO dialogue_fragments
     (game_id,id,category,slot,text,compat_tag,enabled) VALUES (?,?,?,?,?,?,?)`)
-  for (const e of seedDialogueEntries) addSeed.run(GAME_ID,e.id,e.category,e.subIntent,e.ctaIntent ?? null,e.speaker,e.tone,e.roomBand,e.template,e.replyTemplate ?? null,e.weight,e.cooldownSec,1,'seed')
-  // Repair seed metadata only; preserve operator text, custom rows and enabled flags.
-  const readSeedTemplate=db.prepare("SELECT template FROM dialogue_entries WHERE game_id=? AND id=? AND source='seed'")
-  const repairIntent=db.prepare("UPDATE dialogue_entries SET cta_intent=? WHERE game_id=? AND id=? AND source='seed'")
-  for(const e of seedDialogueEntries) if(e.category==='SOFT_CTA') {
-    const row = readSeedTemplate.get(GAME_ID,e.id) as {template?:string}|undefined
-    const text = String(row?.template ?? e.template)
-    const inferred: DialogueEntry['ctaIntent'] = /\b(?:gift|mawar|sawer|hadiah|koin)\b/i.test(text) ? 'gift'
-      : /\b(?:ikuti|follow|langganan)\b/i.test(text) ? 'follow'
-      : e.ctaIntent!
-    repairIntent.run(inferred,GAME_ID,e.id)
+  db.exec('BEGIN')
+  try {
+    for (const e of seedDialogueEntries) addSeed.run(GAME_ID,e.id,e.category,e.subIntent,e.ctaIntent ?? null,e.speaker,e.tone,e.roomBand,e.template,e.replyTemplate ?? null,e.weight,e.cooldownSec,1,'seed')
+    // Repair seed metadata only; preserve operator text, custom rows and enabled flags.
+    const readSeedTemplate=db.prepare("SELECT template FROM dialogue_entries WHERE game_id=? AND id=? AND source='seed'")
+    const repairIntent=db.prepare("UPDATE dialogue_entries SET cta_intent=? WHERE game_id=? AND id=? AND source='seed'")
+    for(const e of seedDialogueEntries) if(e.category==='SOFT_CTA') {
+      const row = readSeedTemplate.get(GAME_ID,e.id) as {template?:string}|undefined
+      const text = String(row?.template ?? e.template)
+      const inferred: DialogueEntry['ctaIntent'] = /\b(?:gift|mawar|sawer|hadiah|koin)\b/i.test(text) ? 'gift'
+        : /\b(?:ikuti|follow|langganan)\b/i.test(text) ? 'follow'
+        : e.ctaIntent!
+      repairIntent.run(inferred,GAME_ID,e.id)
+    }
+    const disableFiller = db.prepare("UPDATE dialogue_entries SET enabled=0 WHERE game_id=? AND source='seed' AND id=? AND enabled=1")
+    const fillerRe = /yuk senyum dulu|temani kami lagi|panci menyapa|kalau berkenan|semoga harimu cerah/i
+    const seedRows = db.prepare("SELECT id, template FROM dialogue_entries WHERE game_id=? AND source='seed' AND category IN ('IDLE_FUN','SOFT_CTA')").all(GAME_ID) as {id:string;template:string}[]
+    for (const row of seedRows) if (fillerRe.test(row.template)) disableFiller.run(GAME_ID, row.id)
+    for (const f of seedDialogueFragments) addFragment.run(GAME_ID,f.id,f.category,f.slot,f.text,f.compatTag,1)
+    db.exec('COMMIT')
+  } catch (err) {
+    db.exec('ROLLBACK')
+    throw err
   }
-  const disableFiller = db.prepare("UPDATE dialogue_entries SET enabled=0 WHERE game_id=? AND source='seed' AND id=? AND enabled=1")
-  const fillerRe = /yuk senyum dulu|temani kami lagi|panci menyapa|kalau berkenan|semoga harimu cerah/i
-  const seedRows = db.prepare("SELECT id, template FROM dialogue_entries WHERE game_id=? AND source='seed' AND category IN ('IDLE_FUN','SOFT_CTA')").all(GAME_ID) as {id:string;template:string}[]
-  for (const row of seedRows) if (fillerRe.test(row.template)) disableFiller.run(GAME_ID, row.id)
-  for (const f of seedDialogueFragments) addFragment.run(GAME_ID,f.id,f.category,f.slot,f.text,f.compatTag,1)
 
   function list(category: DialogueCategory): DialogueEntry[] {
     const rows = db.prepare(`SELECT id,category,sub_intent,cta_intent,speaker,tone,room_band,template,reply_template,weight,cooldown_sec,enabled,source

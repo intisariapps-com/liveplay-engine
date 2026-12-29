@@ -8,7 +8,9 @@ import {createEvalStore} from './eval-store.ts'
 import {resolveTikTokGift} from '../../packages/game-sdk/gift-catalog.ts'
 import {createLiveStudioController, type LiveStudioController, type LiveStudioStopResult} from './live-studio.ts'
 import {createLiveCycle, type LiveCycleState} from './live-cycle.ts'
-import {registerLiveRoutes} from './live-routes.ts'
+import {registerLiveRoutes, registerSessionApiRoutes} from './live-routes.ts'
+import {createViewerBridge} from './viewer-bridge.ts'
+import {createVoiceRuleEngine} from './voice-rule-engine.ts'
 import {MAX_RECORDING_BYTES, isWebmBuffer, saveEvaluationRecording} from './recording.ts'
 import {createServerTts, type ServerTtsEngine, type TtsClip, type TtsProvider} from './tts.ts'
 import {createEdgeTtsProvider} from './tts-edge.ts'
@@ -127,6 +129,9 @@ export function buildServer({
   db.exec('CREATE TABLE IF NOT EXISTS presets(game TEXT PRIMARY KEY, config TEXT NOT NULL)')
   const dialogueStore=createDialogueStore(db)
   const viewerStore=createViewerStore(db)
+  const viewerBridge=createViewerBridge(viewerStore,report)
+  const voiceRuleEngine=createVoiceRuleEngine(db)
+  voiceRuleEngine.ensureGameSeeded(initialEntry.gameId)
   const dailyCoins=createDailyCoinStore(db)
   const evalStore=createEvalStore(db)
   const runtimeDir = secretsDir ?? (database === ':memory:' ? fileURLToPath(new URL('../../', import.meta.url)) : dirname(database))
@@ -221,11 +226,11 @@ export function buildServer({
     const uid=typeof userId==='string'?userId:undefined
     const after=evType==='COMMENT' && result==='accepted' && uid ? game.snapshot().state as {customers?:{id:string}[]}|null : null
     const newOrder=Boolean(evType==='COMMENT' && uid && !before?.customers?.some(c=>c.id===uid) && after?.customers?.some(c=>c.id===uid))
-    if(evalChatEnabled && entry.gameId===dialogueStore.gameId && reason!=='blocked' &&
+    if(evalChatEnabled && reason!=='blocked' &&
       (result==='accepted' || (evType==='COMMENT' && (result==='ignored'||result==='active'))) &&
       event && typeof event==='object'){
-      try {viewerStore.record(entry.gameId,event as Parameters<typeof viewerStore.record>[1],id,outcome,newOrder)}
-      catch {report?.('[Viewer] Penyimpanan riwayat gagal; periksa database lokal.')}
+      const gCoinsRaw = evType==='GIFT' ? Number((event as {data?:{coins?:unknown}})?.data?.coins ?? 0) : 0
+      viewerBridge.recordEvent(entry.gameId, event, id, outcome, newOrder, Number.isFinite(gCoinsRaw) ? gCoinsRaw : 0)
     }
     if(result==='accepted' && trackV5 && before?.director){
       if(uid) chatEval.recordV5({kind:evType==='GIFT'?'gift':newOrder?'order':'active',userId:uid})
@@ -938,53 +943,18 @@ export function buildServer({
     onChange:state=>report?.(`[Siklus LIVE] ${state.phase} — ${state.detail}`)
   })
 
-  for (const action of ['start','pause','resume','reset'] as const) {
-    app.post('/api/session/'+action,async (req,reply)=>{
-      if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)
-          || Object.keys(req.body).length) return reply.code(400).send({result:'invalid'})
-      if (!controlSession(action)) return reply.code(409).send({result:game.snapshot().status})
-      return {result:'accepted'}
-    })
-  }
-  app.post('/api/session/close',async (req,reply)=>{
-    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)
-        || Object.keys(req.body).length) return reply.code(400).send({result:'invalid'})
-    const snap = game.snapshot()
-    if (snap.status !== 'running') return reply.code(409).send({result:snap.status})
-    const outcome = game.hostAction('close-soon', 'close-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8), snap.sessionId)
-    if (outcome !== 'accepted') return reply.code(409).send({result:outcome})
-    report?.('[Sesi] Penutupan warung dimulai (30 detik terakhir)')
-    broadcast()
-    const nextState = game.snapshot().state as {liveSession?:unknown} | null
-    return {result:'accepted', liveSession: nextState?.liveSession}
-  })
-  app.post<{Body:{sessionId?:string,event?:unknown}}>('/api/simulate',async (req,reply)=>{
-    const {sessionId,event} = req.body ?? {}
-    if (typeof sessionId !== 'string' || !event) return reply.code(400).send({result:'invalid'})
-    if(mode!=='simulator') return reply.code(409).send({result:'disabled'})
-    if((event as {source?:string}).source!=='simulator') return reply.code(400).send({result:'invalid'})
-    const result = dispatch(event,sessionId)
-    if (result === 'invalid') reply.code(400)
-    if (['stale','ready','paused','destroyed'].includes(result)) reply.code(409)
-    return {result}
-  })
-  app.post<{Body:{sessionId?:string,frame?:unknown}}>('/api/simulate/tikfinity-frame',async (req,reply)=>{
-    const {sessionId,frame}=req.body??{}
-    if(typeof sessionId!=='string' || frame===undefined) return reply.code(400).send({result:'invalid'})
-    if(mode!=='simulator') return reply.code(409).send({result:'disabled'})
-    const event=mapTikFinity(frame,Date.now(),'simulator')
-    if(!event) return reply.code(400).send({result:'invalid'})
-    const result=dispatch(event,sessionId)
-    if(result==='invalid') reply.code(400)
-    if(['stale','ready','paused','destroyed'].includes(result)) reply.code(409)
-    return {result}
-  })
-  app.post('/api/recording',async (req,reply)=>{
-    if(mode!=='simulator') return reply.code(409).send({result:'disabled'})
-    if(!isWebmBuffer(req.body)) return reply.code(400).send({result:'invalid'})
-    const saved=saveEvaluationRecording(recordingsDir,entry.gameId,req.body)
-    report?.('[Evaluasi] Rekaman tersimpan: '+saved.relativePath+' ('+Math.round(saved.bytes/1024)+' KB)')
-    return {result:'accepted',path:saved.relativePath,bytes:saved.bytes}
+  registerSessionApiRoutes(app, {
+    controlSession,
+    getGame: () => game,
+    getMode: () => mode,
+    getGameId: () => entry.gameId,
+    dispatch,
+    mapTikFinity,
+    isWebmBuffer,
+    saveEvaluationRecording,
+    recordingsDir,
+    broadcast,
+    report
   })
   const timer = clock ? setInterval(()=>{ if(game.tick(100)) broadcast() },100).unref() : undefined
   let summary:ReturnType<typeof setInterval>|undefined

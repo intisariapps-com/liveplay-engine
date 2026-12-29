@@ -3,7 +3,50 @@ import type {LiveEvent} from '../../packages/game-sdk/index.ts'
 
 const RETENTION_MS=90*24*60*60*1000
 
-/** Identitas penonton lokal; sengaja terpisah dari bank kalimat dan log anonim. */
+export type ViewerSegment='new'|'returning'|'regular'|'sultan'
+export type ReputationStatus='TELADAN'|'NETRAL'|'BURONAN'
+
+export type ViewerSegmentInput={
+  visits:number
+  comments:number
+  orders:number
+  gifts:number
+  totalLikes?:number
+  totalCoins?:number
+}
+
+/** Klasifikasi segmen audiens standar S27 lintas-game: new | returning | regular | sultan. */
+export function classifyViewerSegment(p:ViewerSegmentInput):ViewerSegment{
+  const likes=Number(p.totalLikes??0)
+  const coins=Number(p.totalCoins??0)
+  if(p.gifts>=1 || coins>=10) return 'sultan'
+  if(p.visits>=5 || p.comments>=20 || likes>=200) return 'regular'
+  if(p.visits>=2 || p.orders>=2) return 'returning'
+  return 'new'
+}
+
+function localDateIso(nowMs:number):string{
+  const d=new Date(nowMs)
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
+}
+
+function ensureColumns(db:DatabaseSync, table:string, cols:readonly [string,string][]){
+  const existing=new Set(
+    (db.prepare(`PRAGMA table_info(${table})`).all() as Array<{name?:unknown}>).map(r=>String(r.name))
+  )
+  const missing=cols.filter(([name])=>!existing.has(name))
+  if(!missing.length) return
+  db.exec('BEGIN')
+  try {
+    for(const [name,ddl] of missing) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${ddl}`)
+    db.exec('COMMIT')
+  } catch (err) {
+    db.exec('ROLLBACK')
+    throw err
+  }
+}
+
+/** Identitas penonton lokal (Standar S27 + Blueprint v2 Universal); sengaja terpisah dari log anonim. */
 export function createViewerStore(db:DatabaseSync){
   db.exec(`
     CREATE TABLE IF NOT EXISTS viewer_profiles (
@@ -36,15 +79,54 @@ export function createViewerStore(db:DatabaseSync){
       stage TEXT NOT NULL, occurred_at INTEGER NOT NULL,
       PRIMARY KEY(game_id,source,utterance_id,stage)
     );
+    CREATE TABLE IF NOT EXISTS viewer_session_quota (
+      game_id TEXT NOT NULL, source TEXT NOT NULL, session_id TEXT NOT NULL, user_id TEXT NOT NULL,
+      free_actions_used INTEGER NOT NULL DEFAULT 0, unlocked_until INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL,
+      PRIMARY KEY(game_id,source,session_id,user_id)
+    );
+    CREATE TABLE IF NOT EXISTS voice_rules (
+      game_id TEXT NOT NULL, rule_code TEXT NOT NULL, threshold INTEGER NOT NULL DEFAULT 1,
+      cooldown_sec INTEGER NOT NULL DEFAULT 60, priority INTEGER NOT NULL DEFAULT 50,
+      enabled INTEGER NOT NULL DEFAULT 1, template TEXT NOT NULL,
+      PRIMARY KEY(game_id,rule_code)
+    );
     CREATE INDEX IF NOT EXISTS automatic_cta_export ON automatic_cta(game_id,source,occurred_at);
     CREATE INDEX IF NOT EXISTS viewer_events_user ON viewer_events(game_id,source,user_id,occurred_at);
     CREATE INDEX IF NOT EXISTS viewer_speech_user ON viewer_speech(game_id,source,user_id,occurred_at);
     CREATE INDEX IF NOT EXISTS viewer_profiles_seen ON viewer_profiles(last_seen);
   `)
+  ensureColumns(db, 'viewer_profiles', [
+    ['total_likes', 'INTEGER NOT NULL DEFAULT 0'],
+    ['total_coins', 'INTEGER NOT NULL DEFAULT 0'],
+    ['total_wins', 'INTEGER NOT NULL DEFAULT 0'],
+    ['last_cta_at', 'INTEGER NOT NULL DEFAULT 0'],
+    ['visit_days', 'INTEGER NOT NULL DEFAULT 1'],
+    ['last_visit_date', 'TEXT'],
+    ['rank_title', "TEXT NOT NULL DEFAULT 'Warga'"],
+    ['reputation_status', "TEXT NOT NULL DEFAULT 'NETRAL'"],
+    ['helper_count', 'INTEGER NOT NULL DEFAULT 0'],
+    ['troll_count', 'INTEGER NOT NULL DEFAULT 0'],
+    ['custom_nickname', 'TEXT']
+  ])
   const find=(gameId:string,source:LiveEvent['source'],userId:string)=>{
-    const row=db.prepare(`SELECT username,first_seen AS firstSeen,last_seen AS lastSeen,visits,comments,orders,follows,gifts,last_visit_session AS lastVisitSession
+    const row=db.prepare(`SELECT username,first_seen AS firstSeen,last_seen AS lastSeen,visits,comments,orders,follows,gifts,
+      last_visit_session AS lastVisitSession,total_likes AS totalLikes,total_coins AS totalCoins,total_wins AS totalWins,
+      last_cta_at AS lastCtaAt,visit_days AS visitDays,last_visit_date AS lastVisitDate,rank_title AS rankTitle,
+      reputation_status AS reputationStatus,helper_count AS helperCount,troll_count AS trollCount,custom_nickname AS customNickname
       FROM viewer_profiles WHERE game_id=? AND source=? AND user_id=?`).get(gameId,source,userId)
-    return row ? {username:String(row.username),firstSeen:Number(row.firstSeen),lastSeen:Number(row.lastSeen),visits:Number(row.visits),comments:Number(row.comments),orders:Number(row.orders),follows:Number(row.follows),gifts:Number(row.gifts),lastVisitSession:row.lastVisitSession==null?null:String(row.lastVisitSession)} : null
+    return row ? {
+      username:String(row.username),firstSeen:Number(row.firstSeen),lastSeen:Number(row.lastSeen),
+      visits:Number(row.visits),comments:Number(row.comments),orders:Number(row.orders),
+      follows:Number(row.follows),gifts:Number(row.gifts),
+      lastVisitSession:row.lastVisitSession==null?null:String(row.lastVisitSession),
+      totalLikes:Number(row.totalLikes??0),totalCoins:Number(row.totalCoins??0),totalWins:Number(row.totalWins??0),
+      lastCtaAt:Number(row.lastCtaAt??0),visitDays:Number(row.visitDays??1),
+      lastVisitDate:row.lastVisitDate==null?null:String(row.lastVisitDate),
+      rankTitle:String(row.rankTitle??'Warga'),
+      reputationStatus:(String(row.reputationStatus??'NETRAL') as ReputationStatus),
+      helperCount:Number(row.helperCount??0),trollCount:Number(row.trollCount??0),
+      customNickname:row.customNickname==null?null:String(row.customNickname)
+    } : null
   }
   const list=(gameId:string,source:LiveEvent['source'])=>db.prepare(`SELECT user_id AS userId,username,last_seen AS lastSeen,visits,comments,orders
     FROM viewer_profiles WHERE game_id=? AND source=? ORDER BY last_seen DESC LIMIT 20`).all(gameId,source)
@@ -59,15 +141,19 @@ export function createViewerStore(db:DatabaseSync){
     db.prepare('DELETE FROM automatic_cta_playback WHERE occurred_at<?').run(now-RETENTION_MS)
     db.prepare('DELETE FROM automatic_cta WHERE occurred_at<?').run(now-RETENTION_MS)
     db.prepare('DELETE FROM viewer_speech WHERE occurred_at<?').run(now-RETENTION_MS)
+    db.prepare('DELETE FROM viewer_session_quota WHERE updated_at<?').run(now-RETENTION_MS)
     db.prepare('DELETE FROM viewer_profiles WHERE last_seen<?').run(now-RETENTION_MS)
     lastPrune=now
   }
-  function record(gameId:string,event:LiveEvent,sessionId:string,outcome:string,orderAccepted=false){
+  function record(gameId:string,event:LiveEvent,sessionId:string,outcome:string,orderAccepted=false,coins=0){
     if(!/^[a-z0-9-]{1,48}$/.test(gameId) || !event.user.id.trim() || !event.user.username.trim() || !event.id.trim()) return false
     const now=Date.now()
+    const today=localDateIso(now)
     const username=event.user.username.replace(/[\r\n\t<>]/g,' ').trim().slice(0,64)
     if(!username) return false
     const comment=event.type==='COMMENT' ? event.data.message.replace(/@[a-zA-Z0-9_.]+/g,'@penonton').replace(/\s+/g,' ').trim().slice(0,200) : null
+    const likeInc=event.type==='LIKE' && outcome==='accepted' ? Math.max(0, Math.floor(Number((event.data as {count?:unknown})?.count ?? 1) || 0)) : 0
+    const coinInc=event.type==='GIFT' && outcome==='accepted' ? Math.max(0, Math.floor(coins || Number((event.data as {coins?:unknown})?.coins ?? 0) || 0)) : 0
     db.exec('BEGIN')
     try {
       const inserted=db.prepare(`INSERT OR IGNORE INTO viewer_events
@@ -76,24 +162,58 @@ export function createViewerStore(db:DatabaseSync){
       if(inserted.changes===0){db.exec('COMMIT');return false}
       const previous=find(gameId,event.source,event.user.id)
       const visit=previous?.lastVisitSession!==sessionId ? 1 : 0
+      const dayInc=previous && previous.lastVisitDate && previous.lastVisitDate!==today ? 1 : 0
       const order=orderAccepted ? 1 : 0
-      db.prepare(`INSERT INTO viewer_profiles(game_id,source,user_id,username,first_seen,last_seen,last_visit_session,visits,comments,orders,follows,gifts)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(game_id,source,user_id) DO UPDATE SET
+      db.prepare(`INSERT INTO viewer_profiles(game_id,source,user_id,username,first_seen,last_seen,last_visit_session,visits,comments,orders,follows,gifts,total_likes,total_coins,visit_days,last_visit_date)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?) ON CONFLICT(game_id,source,user_id) DO UPDATE SET
         username=excluded.username,last_seen=excluded.last_seen,
         last_visit_session=CASE WHEN excluded.visits>0 THEN excluded.last_visit_session ELSE viewer_profiles.last_visit_session END,
         visits=viewer_profiles.visits+excluded.visits,comments=viewer_profiles.comments+excluded.comments,
-        orders=viewer_profiles.orders+excluded.orders,follows=viewer_profiles.follows+excluded.follows,gifts=viewer_profiles.gifts+excluded.gifts`)
-        .run(gameId,event.source,event.user.id,username,now,now,visit?sessionId:null,visit,event.type==='COMMENT'?1:0,order,event.type==='FOLLOW'&&outcome==='accepted'?1:0,event.type==='GIFT'&&outcome==='accepted'?1:0)
+        orders=viewer_profiles.orders+excluded.orders,follows=viewer_profiles.follows+excluded.follows,gifts=viewer_profiles.gifts+excluded.gifts,
+        total_likes=viewer_profiles.total_likes+excluded.total_likes,total_coins=viewer_profiles.total_coins+excluded.total_coins,
+        visit_days=viewer_profiles.visit_days+?,last_visit_date=excluded.last_visit_date`)
+        .run(gameId,event.source,event.user.id,username,now,now,visit?sessionId:null,visit,event.type==='COMMENT'?1:0,order,
+          event.type==='FOLLOW'&&outcome==='accepted'?1:0,event.type==='GIFT'&&outcome==='accepted'?1:0,likeInc,coinInc,today,dayInc)
       db.exec('COMMIT')
     } catch (error){db.exec('ROLLBACK');throw error}
     prune(now)
     return true
+  }
+  function audienceBreakdown(gameId:string,source:LiveEvent['source'],sessionId?:string){
+    const rows=(sessionId
+      ? db.prepare(`SELECT visits,comments,orders,gifts,total_likes AS totalLikes,total_coins AS totalCoins
+          FROM viewer_profiles WHERE game_id=? AND source=? AND last_visit_session=?`).all(gameId,source,sessionId)
+      : db.prepare(`SELECT visits,comments,orders,gifts,total_likes AS totalLikes,total_coins AS totalCoins
+          FROM viewer_profiles WHERE game_id=? AND source=?`).all(gameId,source)
+    ) as Array<Record<string,unknown>>
+    const out={new:0,returning:0,regular:0,sultan:0,total:rows.length}
+    for(const r of rows){
+      const seg=classifyViewerSegment({
+        visits:Number(r.visits??0),comments:Number(r.comments??0),orders:Number(r.orders??0),
+        gifts:Number(r.gifts??0),totalLikes:Number(r.totalLikes??0),totalCoins:Number(r.totalCoins??0)
+      })
+      out[seg]++
+    }
+    return out
+  }
+  function touchSessionQuota(gameId:string,source:LiveEvent['source'],sessionId:string,userId:string,inc=1,unlockedUntil=0){
+    const now=Date.now()
+    db.prepare(`INSERT INTO viewer_session_quota(game_id,source,session_id,user_id,free_actions_used,unlocked_until,updated_at)
+      VALUES(?,?,?,?,?,?,?) ON CONFLICT(game_id,source,session_id,user_id) DO UPDATE SET
+      free_actions_used=viewer_session_quota.free_actions_used+excluded.free_actions_used,
+      unlocked_until=MAX(viewer_session_quota.unlocked_until,excluded.unlocked_until),updated_at=excluded.updated_at`)
+      .run(gameId,source,sessionId,userId,Math.max(0,inc),Math.max(0,unlockedUntil),now)
+  }
+  function resetSessionQuota(gameId:string,source:LiveEvent['source'],sessionId?:string){
+    if(sessionId) db.prepare('DELETE FROM viewer_session_quota WHERE game_id=? AND source=? AND session_id=?').run(gameId,source,sessionId)
+    else db.prepare('DELETE FROM viewer_session_quota WHERE game_id=? AND source=?').run(gameId,source)
   }
   function remove(gameId:string,source:LiveEvent['source'],userId:string){
     db.exec('BEGIN')
     try {
       db.prepare('DELETE FROM viewer_events WHERE game_id=? AND source=? AND user_id=?').run(gameId,source,userId)
       db.prepare('DELETE FROM viewer_speech WHERE game_id=? AND source=? AND user_id=?').run(gameId,source,userId)
+      db.prepare('DELETE FROM viewer_session_quota WHERE game_id=? AND source=? AND user_id=?').run(gameId,source,userId)
       const deleted=db.prepare('DELETE FROM viewer_profiles WHERE game_id=? AND source=? AND user_id=?').run(gameId,source,userId)
       db.exec('COMMIT')
       return deleted.changes>0
@@ -127,6 +247,10 @@ export function createViewerStore(db:DatabaseSync){
   function recordAutomaticCtaPlayback(gameId:string,source:LiveEvent['source'],utteranceId:string,stage:'playback_started'|'playback_finished'){
     insertPlayback.run(stage,Date.now(),gameId,source,utteranceId)
   }
-  return {find,list,history,speech,record,recordSpeechForEvent,recordAutomaticCta,markAutomaticCtaShown,recordAutomaticCtaPlayback,remove,prune,backup:saveBackup}
+  return {
+    find,list,history,speech,record,audienceBreakdown,touchSessionQuota,resetSessionQuota,
+    recordSpeechForEvent,recordAutomaticCta,markAutomaticCtaShown,recordAutomaticCtaPlayback,remove,prune,backup:saveBackup
+  }
 }
 export type ViewerStore=ReturnType<typeof createViewerStore>
+
