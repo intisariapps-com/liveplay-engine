@@ -20,3 +20,8 @@
 - **Ambience (`ambience.ts`):** Memutar `/angin.mp3` dan `/hujan.mp3` sinkron dengan cuaca aktif (`day/sunset/night/storm`) dan preset Dashboard (`3. Audio & Cuaca`).
 - **SFX Sintesis (`sfx.ts`, `sfx-synth.ts`):** Efek bunyi panjatan, tabur kapur, siram oli, detak jantung *Cliffhanger*, cipratan lumpur, dan kembang api puncak dengan *auto-ducking* saat TTS berbicara.
 - **Pelacakan Terminal & Evaluasi:** Setiap aksi animasi (`gift:<key>`, `panjat:<runState>`) tercatat pada `[Animasi]` + `logs/anim-eval-panjat-pinang.jsonl` dan `npm run eval:report panjat-pinang`.
+- **Database S.A.N.J.U.N.G. Panjat Pinang (`games/panjat-pinang/dialogue-store.ts` → SQLite `dialogue_entries`):**
+  - Menggunakan tabel `dialogue_entries` di `settings.db` terisolasi pada `game_id = 'panjat-pinang'`.
+  - Menyediakan bank kalimat 17-an untuk 7 kategori (`MC_CLIMB`, `MC_CLIFFHANGER`, `MC_FAIL`, `MC_WIN`, `MC_VIP_WELCOME`, `MC_FOMO_15S`, `WARGA_SORAK`, `SOFT_CTA`) dengan algoritma **anti-jenuh (LRU 6 kalimat terakhir)** dan dukungan gaya `heboh | santai | kompor`.
+  - Setiap klip TTS yang dihasilkan `apps/server/tts-panjat.ts` menyertakan metadata kategori & `entryId` pada log `[TTS]` terminal.
+- **Log Ringkasan 15 Detik Multi-Game (`apps/server/monitor.ts`):** Saat `gameId === 'panjat-pinang'`, terminal menampilkan metrik Panjat Pinang (`aksi diterima`, `tinggi`, `oli`, `antre`, `juara`) tanpa label `kursi` / `pelanggan aktif` milik Warung Bakso.
