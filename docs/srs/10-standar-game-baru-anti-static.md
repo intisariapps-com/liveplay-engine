@@ -1,0 +1,31 @@
+# SRS 10 · Standar Permanen Game Baru — Anti-Static, Blueprint Kode & Animasi (`S28`)
+
+> Bagian dari [Indeks Master SRS](../SRS.md) · **Cakupan:** Wajib dipatuhi oleh **setiap `gameId` baru** di `games/registry.ts` (dan seluruh game aktif `warung-bakso`, `panjat-pinang`)  
+> **Sumber Helper Bersama:** `packages/game-sdk/anti-static.ts`, `scripts/audit-interactions.mjs`
+
+---
+
+## 1. Tujuan & Latar Belakang
+
+Untuk menjamin setiap game baru LivePlay aman dari pembatasan visibilitas TikTok LIVE (*Kebijakan Integritas dan Keaslian* / anti-siaran rekaman loop statis), setiap plugin game **WAJIB** menerapkan 5 pilar **Anti-Static & FYP-Safe** sejak desain awal.
+
+## 2. 5 Pilar Wajib Game Baru (`ANTI_STATIC_CONTRACT`)
+
+1. **Auto-Cam Dinamis (`<= 15` detik per sudut):**
+   - Wajib memakai helper `pickAutoCamAngle(clockSec, modes, 14)` (atau rotasi kamera halus setara) saat `autoCam` aktif dan tidak ada override manual/gift. Kamera tidak boleh diam 100% pada satu sudut sepanjang sesi.
+2. **Ambient 3D Non-Statis & Siklus Langit/Fase:**
+   - Arena 3D wajib memiliki gerakan hidup kontinu pada setiap frame (karakter/warga bernapas/bergoyang, partikel/awan/bendera/lampu berkedip halus) serta rotasi suasana langit/cuaca otomatis (`day/sunset/night/storm` atau fase makro dinamis).
+3. **Filter Teks 100% FYP-Safe (`isFypSafeText`):**
+   - Seluruh HUD permanen, banner, dan template TTS dilarang memuat teks *engagement bait* berulang (`Follow / Share / Fast-Track`) maupun kalimat pemaksaan transaksional (`wajib gift`, `harus koin`, `harus sawer`).
+4. **Bank Kalimat TTS SQLite Anti-Loop (`>= 40` kalimat, `LRU >= 10`):**
+   - Seluruh dialog rutin & reaksi game wajib disimpan di SQLite `dialogue_entries(game_id, id)` dengan minimal **40 kalimat unik**, jendela anti-jenuh **LRU minimal 10 ID terakhir**, dan fallback lintas-tone agar tidak memicu pengulangan *audio fingerprint*.
+   - Pemanjat/karakter demo wajib memakai pool nama natural Indonesia tanpa nomor urut mesin, serta cooldown TTS ekstra saat hanya bot demo yang aktif.
+5. **Modularitas Kode & Isolasi Multi-Game (`< 1.000` baris/berkas):**
+   - Setiap berkas sumber wajib `< 1.000` baris; logika khusus game dilarang masuk ke `packages/core` atau `apps/server`; seluruh interaksi penonton wajib tercatat ke SQLite `viewer_profiles(game_id, source, user_id)` sesuai standar `S27`.
+
+## 3. Gerbang Pemeriksaan Otomatis (**Anti-Static Gate**)
+
+`scripts/audit-interactions.mjs` menjalankan pemeriksaan **Anti-Static Gate** otomatis pada kanvas `9:16`:
+- **Frame Diff 3D (`computeFrameByteDiffRatio`):** mengambil 2 tangkapan layar berjarak ~1,2 detik dan memastikan buffer PNG berubah (`diffRatio > 0`) — menolak layar 3D yang membeku/statis.
+- **Regex Anti-Hard-Sell & Engagement Bait (`isFypSafeText`):** memindai teks HUD yang tampil di DOM agar bebas kata paksaan gift/koin maupun teks bait statis.
+- **Variasi TTS (`evaluateTtsVariety`):** diuji otomatis lewat unit test `tests/anti-static-gate.test.ts` (minimal 40 entri SQLite dan rasio unik `>= 0.65` pada panggilan beruntun).

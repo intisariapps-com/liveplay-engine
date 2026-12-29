@@ -8,6 +8,7 @@ import {setTimeout as wait} from 'node:timers/promises'
 import {buildServer} from '../apps/server/index.ts'
 import {defaults as wbDefaults} from '../games/warung-bakso/preset.ts'
 import {panjatDefaults} from '../games/panjat-pinang/preset.ts'
+import {computeFrameByteDiffRatio, isFypSafeText} from '../packages/game-sdk/anti-static.ts'
 
 /**
  * Audit End-to-End Permanen (Mock TikFinity WS -> LivePlay Server -> Playwright Chromium 9:16).
@@ -329,6 +330,15 @@ try {
     mockTik.send('gift', {userId: 'pg1', uniqueId: 'SultanPP', giftId: 5655, giftName: 'Rose', giftType: 1, repeatCount: 1, repeatEnd: true, groupId: 'g-pp-1', diamondCount: 1})
     const giftOk = await until(() => (sub.last()?.state?.coinStats?.giftCount ?? 0) >= 1, 2000)
     record(report.panjatPinang, 'GIFT Rose (1 koin)', giftOk, giftOk, `giftCount=${sub.last()?.state?.coinStats?.giftCount}`)
+
+    // Anti-Static Gate (S28): pixel-diff 2 frame 3D (berjarak 1.2 dtk) & regex HUD FYP-Safe
+    const frameA = await page.screenshot({type: 'png'})
+    await wait(1200)
+    const frameB = await page.screenshot({type: 'png'})
+    const diffRatio = computeFrameByteDiffRatio(frameA, frameB)
+    const hudText = await page.locator('body').innerText().catch(() => '')
+    const fypSafeOk = isFypSafeText(hudText)
+    record(report.panjatPinang, 'Anti-Static Gate (3D Diff + FYP-Safe HUD)', diffRatio > 0 && fypSafeOk, fypSafeOk, `diff=${(diffRatio * 100).toFixed(2)}% fypSafe=${fypSafeOk}`)
 
     const ppLog = join(logsDir, 'chat-eval-panjat-pinang.jsonl')
     const ppRaw = existsSync(ppLog) ? readFileSync(ppLog, 'utf8') : ''

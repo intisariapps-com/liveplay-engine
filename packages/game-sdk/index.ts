@@ -95,3 +95,6 @@ export function shouldReloadOverlayForGame(
   if (params.get('preview') === '1') return false
   return true
 }
+
+export * from './anti-static.ts'
+
