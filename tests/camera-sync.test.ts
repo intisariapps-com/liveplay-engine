@@ -59,3 +59,38 @@ test('S25/CAM-SYNC: POST /api/camera broadcast cameraMode ke WebSocket LIVE Stud
     await server.close()
   }
 })
+
+test('S25/ANIM-LOG: terminal report mencatat ID [Animasi] dan mode kamera saat gift 3D aktif', async () => {
+  const token = randomUUID()
+  const logs: string[] = []
+  const server = buildServer({token, gameId: 'warung-bakso', autoStart: true, report: line => logs.push(line)})
+  const origin = await server.listen({host: '127.0.0.1', port: 0})
+  try {
+    const op = await fetch(`${origin}/api/operator`, {
+      method: 'POST',
+      headers: {authorization: `Bearer ${token}`, 'content-type': 'application/json'},
+      body: '{}'
+    }).then(r => r.json()) as {sessionId: string}
+
+    await fetch(`${origin}/api/camera`, {
+      method: 'POST',
+      headers: {authorization: `Bearer ${token}`, 'content-type': 'application/json'},
+      body: JSON.stringify({mode: 'orbit'})
+    })
+    await fetch(`${origin}/api/simulate`, {
+      method: 'POST',
+      headers: {authorization: `Bearer ${token}`, 'content-type': 'application/json'},
+      body: JSON.stringify({
+        sessionId: op.sessionId,
+        event: {
+          id: randomUUID(), source: 'simulator', timestamp: Date.now(), type: 'GIFT',
+          user: {id: 'u1', username: 'SultanLog'},
+          data: {giftId: 'corgi', giftName: 'Corgi', count: 1, coins: 299, streakId: 's1', final: true}
+        }
+      })
+    })
+    assert.ok(logs.some(l => l.includes('[Animasi] gift:corgi | cam=orbit')), `Log [Animasi] wajib mencatat gift:corgi & cam=orbit, aktual: ${logs.join('; ')}`)
+  } finally {
+    await server.close()
+  }
+})

@@ -43,6 +43,7 @@ Selaras kontrak permanen lintas game (`S25`), Warung Bakso menyediakan 4 tombol 
 | `orbit` | **Orbit** | Kamera mengorbit sinematik 360° mengelilingi warung. |
 
 - **Sinkronisasi Real-Time ke LIVE Studio (`POST /api/camera` → WebSocket `cameraMode`):** Setiap klik tombol `Auto | Wide 3D | Hero | Orbit` di Dashboard mengirim `POST /api/camera` ke server, disimpan di state server (`cameraMode`), lalu di-broadcast lewat WebSocket ke **seluruh klien aktif** (termasuk Browser Source TikTok LIVE Studio dan Pratinjau 9:16 untuk semua game). Klien yang baru dibuka/refresh langsung menerima `cameraMode` terbaru saat handshake WebSocket.
+- **Pelacakan ID Animasi di Terminal (`[Animasi]` & `[TTS]`):** Server mencatat `[Animasi] <id> | cam=<mode>` setiap kali aksi animasi dimulai (`gift:<key>`, `crown_coup:<eventId>`, `drama:<kind>#<id>`, `fever:2x`, `challenge:<status>`) serta melampirkan `anim=<id>` pada setiap baris log `[TTS] Klip neural siap` untuk pemetaan 1-ke-1 antara ucapan TTS dan animasi 3D.
 - Saat gift `drone` (Sutradara 360°) aktif, kamera otomatis melakukan sapuan orbit dramatis lalu kembali ke mode semula.
 
 ---

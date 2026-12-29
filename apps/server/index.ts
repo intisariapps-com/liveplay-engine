@@ -468,6 +468,28 @@ export function buildServer({
   })
 
   let lastSound=''
+  let lastAnimKey=''
+  function resolveAnimId(snap: ReturnType<typeof game.snapshot>): string {
+    const st = snap.state as {
+      giftScene?: {key:string;kind:string;eventId?:string}
+      activeGift?: {key:string;eventId?:string}
+      hype?: {crownCoup?:{eventId:string}}
+      fever?: {active:boolean}
+      drama?: {id:number;kind:string}
+      challenge?: {label:string;status:string}
+      chef?: {phase:string}
+      runState?: string
+    } | null
+    if (st?.giftScene?.key) return `gift:${st.giftScene.key}`
+    if (st?.activeGift?.key) return `gift:${st.activeGift.key}`
+    if (st?.hype?.crownCoup?.eventId) return `crown_coup:${st.hype.crownCoup.eventId}`
+    if (st?.drama?.kind) return `drama:${st.drama.kind}#${st.drama.id}`
+    if (st?.fever?.active) return 'fever:2x'
+    if (st?.challenge?.status === 'active' || st?.challenge?.status === 'won') return `challenge:${st.challenge.status}`
+    if (st?.runState) return `panjat:${st.runState.toLowerCase()}`
+    if (st?.chef?.phase && st.chef.phase !== 'idle') return `chef:${st.chef.phase}`
+    return 'idle'
+  }
   let autoKillTimer: ReturnType<typeof setTimeout> | undefined
   let autoKillSessionId = ''
   let lastLiveStudioResult: LiveStudioStopResult | undefined
@@ -505,11 +527,12 @@ export function buildServer({
       ownerDisplayId=activeGames[0].displayId
     }
     const meta = ttsClip.utteranceId ? recentSpeech.get(ttsClip.utteranceId) : undefined
+    const animTag = ` | anim=${resolveAnimId(current)}`
     const dbTag = meta
-      ? ` | ${meta.category}${meta.intent ? ':' + meta.intent : ''} | ${ttsClip.utteranceId}`
-      : ttsClip.utteranceId ? ` | ${ttsClip.utteranceId}` : ''
+      ? ` | ${meta.category}${meta.intent ? ':' + meta.intent : ''}${animTag} | ${ttsClip.utteranceId}`
+      : ttsClip.utteranceId ? `${animTag} | ${ttsClip.utteranceId}` : animTag
     report?.('[TTS] Klip neural siap ('+ttsClip.role+', 48kHz)'+dbTag)
-    sendWs({...current,ttsClip:ownerDisplayId?{...ttsClip,ownerDisplayId}:ttsClip})
+    sendWs({...withServerMeta(current),ttsClip:ownerDisplayId?{...ttsClip,ownerDisplayId}:ttsClip})
   }
   const serverTts=createServerTts(ttsRouter,{onClip:emitTtsClip})
   const panjatTts=createPanjatServerTts(ttsRouter,{onClip:emitTtsClip})
@@ -580,6 +603,16 @@ export function buildServer({
         ? sound.scene+' | volume '+sound.volume+'% | mode '+sound.mode : 'senyap'
       if(lastSound!==text) report('[Suasana] '+text)
       lastSound=text
+    }
+    if (report && snapshot.status === 'running') {
+      const animId = resolveAnimId(snapshot)
+      const isActionAnim = animId !== 'idle' && !animId.startsWith('chef:')
+      if (isActionAnim && animId !== lastAnimKey) {
+        lastAnimKey = animId
+        report(`[Animasi] ${animId} | cam=${cameraMode}`)
+      } else if (!isActionAnim && lastAnimKey) {
+        lastAnimKey = ''
+      }
     }
     if (
       state?.liveSession?.phase === 'closed' &&
