@@ -18,6 +18,7 @@
   2. **Drift Properti 3D (`apps/renderer-panjat/comedy-props.ts` & `effects.ts`)**: Masih memuat mesh makanan/hewan sisa Warung Bakso (`Es Krim` balok es, `Cabai` asap telinga, `Donat` glaze pink bermeises, `Parfum`, dan aktor `Corgi`).
   3. **Detail UI Frame**: Kartu `JUARA & SULTAN` membuat teks `(40 🏆 )` terpotong ke baris baru, dan area bundaran perlu pemetaan jelas agar karakter VIP tidak tertutup chat TikTok (kiri-bawah) maupun kartu `Antrian` (kanan-bawah).
   4. **Fitur Baru VIP Bundaran & Gelembung Komentar**: Penonton **VIP di antrean** wajib tampil langsung sebagai **karakter bersorak di bundaran lumpur** dengan **Mahkota 3D + Aura Emas + Label `👑 VIP #1 @Nama`**, dan **setiap kali VIP tersebut mengirim komentar**, muncul **gelembung teks (`💬`) tepat di atas kepala karakter VIP-nya**.
+  5. **Logika Baru Batasan Waktu Bermain Per Giliran (*Turn Countdown Timer & Sudden Death*)**: Saat ini batas keras giliran di `play.ts` adalah `120` detik tanpa penghitung mundur visual maupun peringatan MC TTS. Jika duel `NAIK` vs `LICIN` atau gift Helper vs Troll terlalu ketat, giliran tidak kunjung selesai dan antrean VIP menjadi macet. Perlu batas waktu bermain per giliran yang ketat dan seru (**default `60` detik**), lengkap dengan **HUD countdown**, **peringatan FOMO `15` detik terakhir**, **Sudden Death `10` detik terakhir**, dan **auto-handover `'Waktu Habis'`** saat `0` detik.
 
 ---
 
@@ -25,8 +26,9 @@
 
 | Berkas Target | Baris Saat Ini | Sisa Kuota (<1000) | Estimasi Dampak | Status Kepatuhan |
 | :--- | :---: | :---: | :---: | :--- |
-| `packages/client/panjat-pinang.ts` | 172 | 828 | +15 baris (`vipBubbles`, tipe `PanjatVipBubble`) | ✅ Aman |
-| `games/panjat-pinang/play.ts` | **864** | **136** | +18 baris (emit `vipBubbles` saat `COMMENT` dari user di antrean VIP) | ⚠️ `>= 850` baris — **Dilarang menumpuk logika baru di sini**; helper filter/trim gelembung ditaruh di modul terpisah atau fungsi super-ringkas agar tetap `< 890` baris |
+| `packages/client/panjat-pinang.ts` | 172 | 828 | +20 baris (`vipBubbles`, `PanjatVipBubble`, `turnRemainingSec`, `turnMaxSec`, `turnUrgency`) | ✅ Aman |
+| `games/panjat-pinang/config.ts` | ~95 | ~905 | +5 baris (`turnHardCapSec: 60`, `turnWarningSec: 15`, `turnSuddenDeathSec: 10`) | ✅ Aman |
+| `games/panjat-pinang/play.ts` | **864** | **136** | +24 baris (emit `vipBubbles` + `turnRemainingSec`/`turnUrgency` + trigger `'Waktu Habis'` & peringatan `15d`) | ⚠️ `>= 850` baris — **Dilarang menumpuk logika baru di sini**; jaga tetap `< 895` baris |
 | `apps/renderer-panjat/arena.ts` | 425 | 575 | +55 baris (mahkota 3D + cincin aura emas + `syncVipSlots()` + `getVipAnchorWorldPos()`) | ✅ Aman |
 | `apps/renderer-panjat/vip-crowd-hud.ts` *(Baru)* | 0 | 1000 | ~130 baris (proyeksi 3D→2D label `👑 VIP #N @Nama` + gelembung komentar `💬` + auto-fade) | ✅ Modular Proaktif |
 | `apps/renderer-panjat/comedy-props.ts` | 327 | 673 | ±0 baris (ganti prop makanan Es Krim/Cabai/Donat/Parfum → prop 17-an: Ember Oli, Obor/Petasan, Semprotan Lumpur, Kapur 3D, Pusaran Topi, Jetpack 17-an) | ✅ Aman |
@@ -84,28 +86,48 @@ sequenceDiagram
 | **T5** | `Kembang Api` (1088k) | **🚀 Roket Puncak 17-an** | **Jetpack Roket Merah-Putih 3D** + burst kembang api emas |
 | **T6** | `Bundaran HI` (2000k+) | **🏆 Juara Nusantara** | **Kembang Api Nusantara + Kilat Juara + Sorak Massal** |
 
+### D. Alur Batasan Waktu Bermain Per Giliran (*Turn Countdown & Sudden Death*)
+
+```mermaid
+flowchart LR
+    START["Mulai Giliran\n(⏱ 60d · normal)"] --> MID["45d -> 16d\nDuel NAIK vs LICIN"]
+    MID --> WARN["<= 15d (warning)\nTimer Kuning + TTS MC FOMO"]
+    WARN --> SD["<= 10d (sudden-death)\nTimer Merah Berkedip + Kelelahan Ekstra"]
+    SD -- "Tembus 15.0m" --> WIN["WIN_SUMMIT\n(Juara Puncak!)"]
+    SD -- "Waktu = 0d" --> TIMEOUT["FAIL_SPLASH ('Waktu Habis')\nBYUR! + Auto-Handover ke Antrean Berikutnya"]
+```
+
+- **Durasi Maksimal Giliran (`turnHardCapSec`):** **`60` detik** (menggantikan `120` detik agar rotasi antrean VIP & reguler tetap cepat dan tidak membosankan).
+- **Tampilan HUD (`hud.ts`):** Pil timer **`⏱ 45d`** tampil jelas di sisi meteran/pemanjat; berubah kuning saat `<= 15d` dan merah berkedip saat `<= 10d`.
+- **Pemicu TTS MC (`tts.ts`):** Saat menyentuh `15` detik terakhir, MC otomatis berseru memicu komentar `NAIK` / gift penolong; saat `0` detik, MC mengumumkan *"Waktu habis!"* dan memanggil pemanjat berikutnya.
+
 ---
 
 ## 4. TODO / Checklist Detail Bertingkat
 
 ### Fase 1: Pembaruan SRS & Kontrak (Auto-SRS)
+- [x] Perbarui `docs/srs/panjat-pinang/01-gameplay-tiang-oli-antrean-fase.md`: dokumentasikan logika **Batasan Waktu Bermain Per Giliran** (`60` dtk, peringatan `15` dtk, Sudden Death `10` dtk, auto-handover `'Waktu Habis'`, dan kontrak `turnRemainingSec`/`turnMaxSec`/`turnUrgency`).
 - [ ] Perbarui `docs/srs/panjat-pinang/03-gift-6tier-hype-dan-animasi-3d.md`: dokumentasikan 100% pemetaan prop 3D 17-an non-makanan (menghapus sisa Es Krim/Cabai/Donat/Parfum/Corgi) dan tampilan strip menu gift 17-an di HUD.
-- [ ] Perbarui `docs/srs/panjat-pinang/04-visual-3d-kamera-hud-dan-zona-aman.md`: dokumentasikan pemetaan 4 slot VIP di bundaran lumpur (`VIP #1..#4`), mahkota/aura 3D, label `👑 VIP #N @Nama` berbasis proyeksi 3D→2D, dan gelembung komentar live (`vipBubbles`, durasi 4.5 detik, maksimal 42 karakter).
-- [ ] Commit perubahan SRS (`docs(srs): perbarui spesifikasi vip bundaran & prop 3d 17an panjat pinang`) sebelum menyentuh kode.
+- [ ] Perbarui `docs/srs/panjat-pinang/04-visual-3d-kamera-hud-dan-zona-aman.md`: dokumentasikan pemetaan 4 slot VIP di bundaran lumpur (`VIP #1..#4`), mahkota/aura 3D, label `👑 VIP #N @Nama` berbasis proyeksi 3D→2D, gelembung komentar live (`vipBubbles`, durasi 4.5 detik, maksimal 42 karakter), serta pil HUD countdown giliran.
+- [ ] Commit perubahan SRS (`docs(srs): perbarui spesifikasi vip bundaran, batas waktu giliran & prop 3d 17an`) sebelum menyentuh kode.
 
 ### Fase 2: TDD Pre-Flight (Test-First)
 - [ ] Tambahkan unit test di `tests/panjat-pinang.test.ts`:
   - [ ] Verifikasi komentar dari penonton berstatus `vip: true` di `queue` memunculkan entri pada `state.vipBubbles` dengan `userId`, `username`, dan `text` terpotong rapi (`<= 42` char) serta otomatis kedaluwarsa setelah TTL.
   - [ ] Verifikasi komentar dari penonton **non-VIP** tidak memunculkan `vipBubbles`.
+  - [ ] Verifikasi **Batasan Waktu Giliran**: `turnRemainingSec` berkurang dari `60` → `turnUrgency === 'warning'` di `<= 15d` → `'sudden-death'` di `<= 10d` → otomatis `FAIL_SPLASH` (`reason/trollBy: 'Waktu Habis'`) dan berpindah ke pemanjat berikutnya saat `0d` meski pemain terus di-spam `NAIK`/`LICIN`.
   - [ ] Verifikasi `apps/renderer-panjat/hype-hud.ts` tidak mengandung label sisa makanan/hewan (`Corgi`, `Donat`, `Parfum`, `Es Krim`, `Cabai`) dan 100% memakai gift 17-an dari `games/panjat-pinang/gifts.ts`.
 - [ ] Jalankan tes terkait untuk memastikan gagal (*Red*) sebelum implementasi.
 
 ### Fase 3: Modifikasi Kode (Kontrak, Backend, 3D Arena, Prop 17-an & HUD)
 - [ ] **Kontrak (`packages/client/panjat-pinang.ts`)**:
   - [ ] Tambah tipe `PanjatVipBubble` (`{id: string; userId: string; username: string; text: string; createdAt: number; until: number}`) dan field `vipBubbles: PanjatVipBubble[]` pada `PanjatState`.
-- [ ] **Backend Game (`games/panjat-pinang/play.ts`)**:
+  - [ ] Tambah field `turnRemainingSec: number`, `turnMaxSec: number`, dan `turnUrgency: 'normal' | 'warning' | 'sudden-death'` pada `PanjatState`.
+- [ ] **Backend Game (`games/panjat-pinang/config.ts` & `games/panjat-pinang/play.ts`)**:
+  - [ ] Perbarui `config.ts`: `turnHardCapSec: 60`, `turnFatigueStartSec: 45`, `turnWarningSec: 15`, `turnSuddenDeathSec: 10`.
   - [ ] Saat event `COMMENT` diterima, cek apakah `ev.userId` berada di `queue` dengan `vip: true`; jika ya, masukkan ke `vipBubbles` (maksimal 4 aktif, 1 terbaru per `userId`, TTL `4500ms`) dan bersihkan otomatis pada `step()`.
-  - [ ] Jaga total baris `play.ts` tetap `< 890` baris (patuh batas `< 1000` baris).
+  - [ ] Hitung `turnRemainingSec`, `turnMaxSec`, `turnUrgency` di `snapshot()`, dan pastikan saat `turnElapsedMs >= turnHardCapSec * 1000` langsung masuk `enterFailSplash('Waktu Habis')` agar duel ketat pasti selesai tepat waktu.
+  - [ ] Jaga total baris `play.ts` tetap `< 895` baris (patuh batas `< 1000` baris).
 - [ ] **3D Bundaran VIP (`apps/renderer-panjat/arena.ts`)**:
   - [ ] Tambahkan mesh **Mahkota Emas 3D** dan **Cincin Aura Emas** (dialokasi sekali di init, *zero allocation* di loop) pada 4 slot warga bundaran prioritas VIP (`[4, 1, 3, 2]`).
   - [ ] Tambahkan `syncVipSlots(vips, activeBubbleUserIds)` untuk menyalakan mahkota, aura, aksen baju emas, dan loncatan sorak ekstra saat VIP berkomentar.

@@ -24,7 +24,13 @@ flowchart LR
 - **Hak Eksklusif VIP (`coins >= 10`, mis. `🍾 Botol Harapan` / Tier 2+):**
   - Langsung menyalip ke **Slot `#1–#2`** di atas antrean reguler.
   - Memulai panjatan dengan **Perisai Anti-Troll `4` detik (`vipShieldSec: 4`)** + bonus kapur cengkeraman.
-- **Anti-Stall Giliran:** Kelelahan mulai di `60` detik (`turnFatigueStartSec`), batas keras `120` detik (`turnHardCapSec`) agar antrean terus bergerak adil.
+- **Batasan Waktu Bermain Per Giliran (*Turn Countdown & Anti-Stall*):**
+  - **Tujuan:** Mencegah duel ketat (`NAIK` vs `LICIN` atau gift Helper vs Troll) membuat 1 pemanjat bertahan terlalu lama di tiang sehingga antrean VIP & reguler macet.
+  - **Batas Waktu Giliran (`turnMaxSec`):** Default **`60` detik** (menggantikan batas lama `120` detik yang terlalu lama; dapat disesuaikan lewat `config.ts`).
+  - **Peringatan FOMO (`turnWarningSec: 15` detik tersisa):** HUD menampilkan penghitung mundur kuning/oranye di dekat pemanjat + MC TTS mengumumkan *"15 detik terakhir buat @Nama! Ayo bantu NAIK atau kirim gift sebelum waktu habis!"*.
+  - **Sudden Death (`turnSuddenDeathSec: 10` detik tersisa):** Penghitung mundur berkedip merah + kelelahan ekstra (`fatigueExtraSlipPerSec`) meningkat tajam agar duel mencapai klimaks.
+  - **Waktu Habis (`remainingSec === 0`):** Pemanjat otomatis masuk `FAIL_SPLASH` dengan alasan `'Waktu Habis'`, melorot `BYUR!` ke kolam lumpur, skor ketinggian tercatat, dan giliran langsung berpindah (`HANDOVER`) ke pemanjat berikutnya (VIP `#1` / antrean terdepan).
+  - **Kontrak State (`PanjatState`):** Menyediakan `turnRemainingSec: number`, `turnMaxSec: number`, dan `turnUrgency: 'normal' | 'warning' | 'sudden-death'` untuk HUD 9:16 dan TTS MC.
 
 ## 3. Fisika Tiang Oli (`physics.ts`) & 4 Fase Lomba (`pacing.ts`)
 - **Tinggi Puncak:** `15.0` meter. Kadar oli `0%–100%` (Kesat → Licin → Ekstrem).
