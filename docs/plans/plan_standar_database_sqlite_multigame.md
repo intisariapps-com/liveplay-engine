@@ -24,7 +24,8 @@
 | :--- | :---: | :---: | :---: | :--- |
 | `games/warung-bakso/viewer-store.ts` | 132 | 868 | +45 baris (migrasi non-destruktif `total_likes`, `total_coins`, `total_wins`, `last_cta_at`, fungsi `classifyViewerSegment()` & `sessionAudienceStats()` untuk semua `gameId`) | ✅ Aman (`~177` baris) |
 | `apps/server/viewer-bridge.ts` *(Baru)* | 0 | 1000 | ~95 baris (jembatan universal server → `viewer_profiles` untuk **semua `gameId`**, termasuk `recordJoin`, `recordEvent`, `getSegment` — mencegah `apps/server/index.ts` melebihi 1.000 baris!) | ✅ Modular Proaktif |
-| **`apps/server/index.ts`** | **990** | **10** | **+4 baris (→ 994)** — *WAJIB ekstrak logika baru ke `viewer-bridge.ts` agar tidak pernah menyentuh 1.000 baris!* | ⚠️ Kritis `>= 980` baris — **Dilarang menambah logika inline di `index.ts`** |
+| **`apps/server/index.ts`** | **1.000** | **0** | **-40 baris (→ ~960)** — *WAJIB ekstrak sebagian helper ke `viewer-bridge.ts` agar turun jauh di bawah batas 1.000 baris!* | ⚠️ Kritis `= 1.000` baris — **Wajib ekstrak sebelum tambah baris** |
+| `apps/server/voice-rule-engine.ts` *(Baru)* | 0 | 1000 | ~130 baris (mesin evaluasi `voice_rules` universal lintas game: `WELCOME_BACK`, `COMEBACK >= 3 hari`, `RANK_UP`, `RIVALRY_ALERT`, `HAPPY_HOUR`, `TROLL_TAG`, `ANTI_SPAM`, `NIGHT_CONTEXT` 23:00–04:00 WIB — 100% FYP-Safe) | ✅ Modular Proaktif |
 | `games/panjat-pinang/dialogue-store.ts` | 181 | 819 | +35 baris (tambah kategori `JOIN_NEW`, `JOIN_RETURNING`, `QUEUE_CUE_2ND`, `QUEUE_CUE_3RD`, `QUEUE_CUE_DUP` di SQLite) | ✅ Aman |
 | `apps/server/tts-panjat.ts` | 288 | 712 | +18 baris (gunakan `dialogueStore` untuk `QUEUE_CUE` & sapaan `JOIN_NEW`/`JOIN_RETURNING` dengan cooldown anti-spam) | ✅ Aman |
 | `scripts/eval-report.mjs` | 101 | 899 | +20 baris (tampilkan metrik **Pengunjung Baru vs Lama (`new / returning / regular / sultan`)** dari SQLite) | ✅ Aman |
@@ -65,15 +66,16 @@ flowchart TD
   - [ ] Verifikasi `apps/server/index.ts` tetap `< 1.000` baris.
 - [ ] Jalankan tes baru untuk memastikan gagal (*Red*) sebelum implementasi.
 
-### Fase 3: Modifikasi Kode (Viewer Store, Universal Bridge, Panjat SQLite CTA & Eval Report)
+### Fase 3: Modifikasi Kode (Viewer Store, Universal Bridge, Voice Rule Engine Blueprint v2, Panjat SQLite CTA & Eval Report)
 - [ ] **`games/warung-bakso/viewer-store.ts`**:
-  - [ ] Tambah migrasi non-destruktif kolom `total_likes`, `total_coins`, `total_wins`, `last_cta_at` pada `viewer_profiles`.
+  - [ ] Tambah migrasi non-destruktif kolom `total_likes`, `total_coins`, `total_wins`, `last_cta_at`, serta kolom reputasi universal Blueprint v2 (`visit_days`, `last_visit_date`, `rank_title`, `reputation_status` `TELADAN|NETRAL|BURONAN`, `helper_count`, `troll_count`, `custom_nickname`) pada `viewer_profiles`.
+  - [ ] Tambah tabel universal `viewer_session_quota` (kuota aksi gratis per sesi + `unlocked_until` Happy Hour) dan `voice_rules` (aturan ambang batas, cooldown, prioritas per `game_id`).
   - [ ] Ekspor `classifyViewerSegment(profile)` (`'new' | 'returning' | 'regular' | 'sultan'`) & `recordGenericEvent(...)` & `audienceBreakdown(gameId, source, sessionId)`.
-- [ ] **`apps/server/viewer-bridge.ts` *(Baru)***:
-  - [ ] Bungkus pencatatan event universal untuk **semua `gameId`** (otomatis mencatat `JOIN`, `COMMENT`, `LIKE`, `FOLLOW`, `SHARE`, `GIFT` ke `viewer_profiles` tanpa perlu kode duplikat di tiap game!).
+- [ ] **`apps/server/viewer-bridge.ts` & `apps/server/voice-rule-engine.ts` *(Baru)***:
+  - [ ] Bungkus pencatatan event universal untuk **semua `gameId`** (`JOIN`, `COMMENT`, `LIKE`, `FOLLOW`, `SHARE`, `GIFT`) + evaluasi aturan suara universal (`WELCOME_BACK`, `COMEBACK >= 3 hari`, `RANK_UP`, `RIVALRY_ALERT`, `HAPPY_HOUR`, `TROLL_TAG`, `ANTI_SPAM`, `NIGHT_CONTEXT` 23:00–04:00 WIB) dengan filter **100% FYP-Safe**.
   - [ ] Sediakan lookup cepat `getViewerSegment(gameId, source, userId)` untuk `tts-panjat.ts` & game baru mendatang.
 - [ ] **`apps/server/index.ts` & `packaging/stage.ts`**:
-  - [ ] Sambungkan `viewerBridge` dengan hanya `<= +4` baris di `apps/server/index.ts` (jaga ketat `< 1.000` baris!) dan daftarkan `apps/server/viewer-bridge.ts` di `packaging/stage.ts`.
+  - [ ] Ekstrak helper lama dari `apps/server/index.ts` (`1.000 → ~960` baris) sebelum menyambungkan `viewerBridge` & `voiceRuleEngine`, lalu daftarkan keduanya di `packaging/stage.ts`.
 - [ ] **`games/panjat-pinang/dialogue-store.ts` & `apps/server/tts-panjat.ts`**:
   - [ ] Tambah bank kalimat SQLite `JOIN_NEW`, `JOIN_RETURNING`, `QUEUE_CUE_2ND`, `QUEUE_CUE_3RD`, `QUEUE_CUE_DUP`.
   - [ ] Alihkan `queueVoiceCue` di `tts-panjat.ts` agar mengambil kalimat dari SQLite `dialogueStore` (anti-jenuh LRU).
