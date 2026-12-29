@@ -21,11 +21,11 @@ Seluruh endpoint `/api/live-studio/{status,start,end,stop}` dan `/api/live-cycle
 - **Pratinjau 9:16 & Kamera 4-Mode Permanen:** Lebar panel kanan dihitung dari tinggi viewport (`clamp(290px, calc((100dvh - 200px) * 9 / 16 + 24px), 460px)`) agar iframe `9:16` pas atas–bawah. Bar kamera 4 mode (`Auto`, `Wide 3D`, `Hero`, `Orbit` via `postMessage({type:'liveplay:camera-mode'})`) tampil permanen di semua game; iframe pratinjau memakai `?preview=1` agar tidak self-reload ganda saat ganti game.
 - **Sinkronisasi Seketika (*Zero Polling Lag*):** Mutasi `linkMode` langsung memperbarui state `operator` sehingga tombol `Salin`, `Buka game` (`href={shareUrl}`), dan modal **Jadwal Siklus LIVE** berubah seketika.
 
-## `S26` · Alur Setup Dashboard 1→5 & Pencatatan Koin Hari Ini (*Daily Coin Ledger*)
+## `S26` · Alur Setup Dashboard 1→6, Tab Khusus S.A.N.J.U.N.G. & Koin Hari Ini (*Daily Coin Ledger*)
 - **Urutan Alur Sidebar (`Atas → Bawah = Setup → Siaran`):**
   1. **Pilih Game:** nama ringkas (`Warung Bakso`, `Panjat Pinang`, + game baru) tanpa terpotong.
-  2. **Persiapan:** `1. Koneksi & Link` (`●`), `2. Gameplay`, `3. Audio & Cuaca` (`●`).
-  3. **Operasional:** `4. Siaran LIVE` (badge `LIVE`/`LOOP`/`OFF` + Bar Preflight 3 Langkah interaktif `① Sumber · ② Tautan · ③ Studio`) dan `5. Simulator & Pantau`.
+  2. **Persiapan:** `1. Koneksi & Link` (`●`), `2. Gameplay` (judul kartu seragam **`Aturan Gameplay (tanpa reset)`** di semua `gameId`; isi opsi menyesuaikan game aktif, termasuk 9 opsi live Panjat Pinang), `3. Interaksi & S.A.N.J.U.N.G.` (tab khusus dialog host/MC, drama acak, sambut penonton, bank komentar & slot integrasi LLM API Key mendatang), dan `4. Audio & Cuaca` (`●`).
+  3. **Operasional:** `5. Siaran LIVE` (badge `LIVE`/`LOOP`/`OFF` + Bar Preflight 3 Langkah interaktif `① Sumber · ② Tautan · ③ Studio`) dan `6. Simulator & Pantau`.
 - **Penyimpanan Permanen Koin Hari Ini (`apps/server/daily-coins.ts` → `settings.db`):**
   - Tabel SQLite `daily_coin_ledger(date_local, source, game_id, ...)` dan deduplikasi `daily_coin_events` (retensi 30 hari).
   - Memakai tanggal lokal komputer (`YYYY-MM-DD`); memisahkan mutlak `tikfinity` (LIVE nyata) vs `simulator`; 100% anonim; tahan `Reset`, `switchGame`, ganti ronde Siklus LIVE, dan restart server.
