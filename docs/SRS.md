@@ -333,3 +333,11 @@ Pemetaan aktual seluruh event pada `games/warung-bakso/play.ts` & `apps/renderer
 
 ## Target pengujian penerimaan penuh (`U09` 60 menit & beban)
 Uji 60 menit penuh bersama TikTok LIVE Studio (`U09`: pantau RAM dan FPS, target minimal 30 FPS pada PC target). Batas saat ini 30 pelanggan nyata + sampai 15 NPC; kualitas tidak menaikkan kapasitas. Target High 60 FPS dengan 40–60 karakter adalah aspirasi, belum bukti kemampuan beta. `E1` mengukur p95 < 250 ms pada 100/500/1000 kiriman dalam 60 detik, bukan pelanggan atau koneksi serentak; penolakan `full` tetap dicatat. Lihat [PERFORMANCE.md](PERFORMANCE.md). Bukti U09 lama 37 menit belum meluluskan kandidat integrasi.
+
+## S20 — HTTPS Lokal 1× Setup (`mkcert`) & Alias `/game.html`
+
+- **Tujuan:** Menyediakan opsi URL lokal tepercaya (`https://127.0.0.1:3210/game` atau `/game.html`) dengan `wss://` otomatis agar Browser Source lokal di TikTok LIVE Studio tidak bergantung pada ketersediaan internet atau Cloudflare Tunnel.
+- **Konfigurasi:** `LIVEPLAY_LOCAL_HTTPS` mendukung mode `auto` (bawaan: aktif otomatis hanya bila pasangan `certs/localhost.pem` dan `certs/localhost-key.pem` valid) dan `0`/`false` (paksa HTTP, juga tersedia via flag CLI `--http`). Bila berkas sertifikat belum ada atau tidak valid, server **wajib fallback aman ke HTTP** tanpa error fatal.
+- **Alias Route Overlay:** `/game.html` ditambahkan ke `overlayPaths` dan dilayani setara dengan `/game` pada kedua mode (HTTP maupun HTTPS, lokal maupun tunnel). Route `/game` tetap dipertahankan demi kompatibilitas mundur.
+- **Origin & WebSocket:** Pemeriksaan `origin` lokal dan `/api/auth/sync` menerima `https://<host>` ketika HTTPS aktif dan `http://<host>` ketika HTTP aktif, sambil tetap menolak origin asing. Klien WebSocket memakai skema dinamis dari `location.href` (`http` → `ws`, `https` → `wss`).
+- **Keamanan & Batas UAC:** Folder `certs/` wajib diabaikan oleh `.gitignore` agar kunci privat lokal tidak pernah masuk repositori Git. Perintah 1× setup (`npm run setup:https` → `scripts/setup-local-https.mjs`) menjalankan `mkcert -install` yang memerlukan **1× persetujuan Admin Windows (UAC)** oleh pengguna; aplikasi dilarang melewati UAC. Kompatibilitas trust store CEF TikTok LIVE Studio tetap memerlukan 1× UAT manual perangkat pemilik.
