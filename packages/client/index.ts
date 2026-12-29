@@ -39,6 +39,7 @@ export type State = {
   coinStats?: {totalCoins:number,verifiedCoins:number,giftCount:number,giftEvents:number,topGift?:{name:string,coins:number}}
   dialogue?: {id:number;text:string;reply?:string;category:string;eventId?:string}
   drama?: {id:number;kind:string;title:string;text:string;remainingMs:number;responded:boolean}
+  challenge?: {id:number;kind:string;label:string;text:string;progress:number;goal:number;remainingMs:number;status:'active'|'won'|'expired'}
   egoTitles?: {id:string;title:string}[]
   director?: {roomBand:'quiet'|'normal'|'hype';eventsPerMin:number;overload:number;giftCtaCount:number;entertainmentCount:number}
   dramaStats?: {ended:number;responded:number}

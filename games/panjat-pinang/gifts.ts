@@ -1,4 +1,14 @@
 import type {PanjatGiftMenuItem} from '../../packages/client/panjat-pinang.ts'
+import {curatedGiftMenu, resolveTikTokGift, type GiftTierId} from '../../packages/game-sdk/gift-catalog.ts'
+
+const PANJAT_TIER_FX: Record<GiftTierId, string> = {
+  T1: 'Antre / +0.8m',
+  T2: 'VIP #1 / +3m',
+  T3: 'Oli +30% -2.8m',
+  T4: 'Corgi -4.8m',
+  T5: 'Roket Puncak',
+  T6: 'Juara Legenda'
+}
 
 export type PanjatGiftSide = 'helper' | 'troll'
 
@@ -76,18 +86,20 @@ export function simulatorPanjatGift(key: PanjatGiftKey): {giftId: string; giftNa
   return {giftId: entry.simulatorId, giftName: entry.label}
 }
 
-export function resolvePanjatGift(giftId: string, giftName?: string): PanjatGiftEntry {
+export function resolvePanjatGift(giftId: string, giftName?: string, explicitCoins?: number): PanjatGiftEntry {
   const id = norm(giftId)
   const name = giftName ? norm(giftName) : ''
   const matched = findById(id) ?? (name ? findByName(name) : undefined) ?? findByName(id)
   if (matched) return matched
+  const resolved = resolveTikTokGift(giftId, giftName, explicitCoins)
+  const side: PanjatGiftSide = resolved.tier === 'T3' || resolved.tier === 'T4' ? 'troll' : 'helper'
   return {
-    key: 'unknown',
-    icon: '🎁',
-    label: giftName?.trim() || `Hadiah ${giftId}`,
-    fxShort: 'Dorong +0.5m',
-    side: 'helper',
-    coins: 1,
+    key: resolved.known ? resolved.key : 'unknown',
+    icon: resolved.icon,
+    label: giftName?.trim() || resolved.name,
+    fxShort: PANJAT_TIER_FX[resolved.tier],
+    side,
+    coins: resolved.coins,
     simulatorId: id || 'unknown'
   }
 }
@@ -97,12 +109,12 @@ export function panjatGiftMenu(filter = ''): PanjatGiftMenuItem[] {
     const g = resolvePanjatGift(filter)
     return [{key: g.key, icon: g.icon, gift: g.label, action: g.fxShort, side: g.side, coins: g.coins}]
   }
-  return PANJAT_GIFTS.map(g => ({
-    key: g.key,
-    icon: g.icon,
-    gift: g.label,
-    action: g.fxShort,
-    side: g.side,
-    coins: g.coins
+  return curatedGiftMenu(PANJAT_TIER_FX).map(item => ({
+    key: item.key,
+    icon: item.icon,
+    gift: item.gift,
+    action: item.action,
+    side: item.tier === 'T3' || item.tier === 'T4' ? 'troll' : 'helper',
+    coins: item.coins
   }))
 }

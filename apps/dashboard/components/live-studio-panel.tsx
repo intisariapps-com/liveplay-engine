@@ -1,0 +1,177 @@
+/**
+ * Panel permanen Kontrol TikTok LIVE & Siklus LIVE (berlaku untuk seluruh gameId).
+ */
+export type CycleSource = 'tunnel' | 'local-https'
+
+export type CycleStatus = {
+  phase: string
+  round: number
+  total: number
+  source?: CycleSource
+  startAt?: string
+  liveMinutes?: number
+  minimumRestMinutes?: number
+  remainingMs?: number
+  stopAfterRound: boolean
+  detail: string
+}
+
+export type StudioStatus = {
+  available: boolean
+  label: 'offline' | 'paused' | 'live' | 'unknown'
+  detail?: string
+}
+
+function formatDuration(sec: number) {
+  const s = Math.max(0, Math.floor(sec))
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const r = s % 60
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return h > 0 ? `${pad(h)}:${pad(m)}:${pad(r)}` : `${pad(m)}:${pad(r)}`
+}
+
+export function LiveStudioPanel({
+  studioStatus,
+  studioConfirm,
+  setStudioConfirm,
+  studioBusy,
+  unavailable,
+  status,
+  sessionPhase,
+  cycleStatus,
+  cycleActive,
+  cycleBusy,
+  onControlLiveStudio,
+  onRefreshStudioStatus,
+  onOpenCyclePlanner,
+  onOpenCycleStopConfirm,
+  killNote
+}: {
+  studioStatus?: StudioStatus
+  studioConfirm: 'start' | 'end' | null
+  setStudioConfirm: (v: 'start' | 'end' | null) => void
+  studioBusy: boolean
+  unavailable: boolean
+  status: string
+  sessionPhase?: string
+  cycleStatus?: CycleStatus
+  cycleActive: boolean
+  cycleBusy: boolean
+  onControlLiveStudio: (action: 'start' | 'end') => Promise<void>
+  onRefreshStudioStatus: () => Promise<void>
+  onOpenCyclePlanner: () => void
+  onOpenCycleStopConfirm: () => void
+  killNote?: string
+}) {
+  return (
+    <section className="live-cycle-card" aria-label="Kontrol siaran TikTok LIVE">
+      <div className="live-cycle-heading">
+        <div>
+          <strong>Kontrol TikTok LIVE</strong>
+          <small>LIVE Studio tetap terbuka saat siaran diakhiri</small>
+        </div>
+        <span className={`live-status-pill ${studioStatus?.label ?? 'unknown'}`} role="status">
+          {studioStatus?.label === 'live' ? 'LIVE terdeteksi' : studioStatus?.label === 'offline' ? 'Offline' : studioStatus?.label === 'paused' ? 'Paused' : 'Status tidak diketahui'}
+        </span>
+      </div>
+      <p>{studioStatus?.detail ?? 'Membaca status Stream Deck lokal…'}</p>
+      <div className="live-cycle-actions">
+        {studioStatus?.label === 'offline' && (
+          <button
+            type="button"
+            className="live-start-btn"
+            disabled={unavailable || studioBusy || cycleActive || status !== 'running' || sessionPhase === 'closing' || sessionPhase === 'closed'}
+            onClick={() => setStudioConfirm('start')}
+          >
+            Mulai LIVE
+          </button>
+        )}
+        {studioStatus?.label === 'live' && (
+          <button
+            type="button"
+            className="live-end-btn"
+            disabled={unavailable || studioBusy || cycleActive}
+            onClick={() => setStudioConfirm('end')}
+          >
+            Akhiri LIVE saja
+          </button>
+        )}
+        <button type="button" className="live-refresh-btn" disabled={studioBusy} onClick={() => void onRefreshStudioStatus()}>
+          Perbarui status
+        </button>
+        {studioStatus?.label === 'offline' && status !== 'running' && <span role="note">Mulai sesi game terlebih dahulu.</span>}
+        {studioStatus?.label === 'offline' && (sessionPhase === 'closing' || sessionPhase === 'closed') && (
+          <span role="note">Tunggu sesi game yang menutup selesai sebelum memulai LIVE.</span>
+        )}
+        {studioStatus?.label === 'paused' && <span role="note">Pulihkan status dari LIVE Studio; tombol toggle otomatis dinonaktifkan.</span>}
+      </div>
+
+      {studioConfirm && (
+        <div className="live-action-confirm" role="alertdialog" aria-modal="false" aria-label="Konfirmasi tindakan LIVE">
+          <span>
+            {studioConfirm === 'start'
+              ? 'Pastikan Browser Source aktif menampilkan game /game dan audio sudah benar sebelum siaran dimulai.'
+              : 'Siaran akan diakhiri setelah status LIVE terverifikasi. Aplikasi Studio dan tunnel dibiarkan terbuka.'}
+          </span>
+          <div>
+            <button
+              type="button"
+              className={studioConfirm === 'end' ? 'live-end-btn' : 'live-start-btn'}
+              disabled={unavailable || studioBusy}
+              onClick={() => void onControlLiveStudio(studioConfirm)}
+            >
+              {studioBusy ? 'Memeriksa…' : studioConfirm === 'start' ? 'Konfirmasi mulai' : 'Konfirmasi akhiri'}
+            </button>
+            <button type="button" disabled={studioBusy} onClick={() => setStudioConfirm(null)}>Batal</button>
+          </div>
+        </div>
+      )}
+
+      <div className="cycle-control">
+        <div className="cycle-summary">
+          <strong>
+            Siklus LIVE:{' '}
+            {!cycleStatus || cycleStatus.phase === 'idle'
+              ? 'OFF'
+              : cycleStatus.phase === 'scheduled'
+                ? 'TERJADWAL'
+                : cycleStatus.phase === 'live' || cycleStatus.phase === 'closing' || cycleStatus.phase === 'ending'
+                  ? 'AKTIF'
+                  : cycleStatus.phase === 'preparing_game'
+                    ? 'MENYIAPKAN'
+                    : cycleStatus.phase === 'completed'
+                      ? 'SELESAI'
+                      : cycleStatus.phase === 'stopped'
+                        ? 'DIHENTIKAN'
+                        : 'PERLU CEK'}
+          </strong>
+          {cycleActive && (
+            <span>
+              Sesi {cycleStatus?.round}/{cycleStatus?.total} · {cycleStatus?.source === 'local-https' ? 'HTTPS lokal' : 'Tunnel'}
+              {cycleStatus?.startAt ? ` · slot ${cycleStatus.startAt}` : ''}
+              {cycleStatus?.remainingMs !== undefined ? ` · ${formatDuration(Math.ceil(cycleStatus.remainingMs / 1000))} menuju slot` : ''}
+            </span>
+          )}
+        </div>
+        <p>{cycleStatus?.detail ?? 'Loop tidak aktif. Atur jadwal sesi terbatas dengan jam mulai lokal.'}</p>
+        {cycleActive ? (
+          <button type="button" className="cycle-stop-btn" disabled={cycleBusy} onClick={onOpenCycleStopConfirm}>
+            Hentikan loop
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="cycle-plan-btn"
+            disabled={cycleBusy || studioStatus?.label === 'live' || studioStatus?.label === 'paused' || studioStatus?.label === 'unknown'}
+            onClick={onOpenCyclePlanner}
+          >
+            Atur jadwal loop…
+          </button>
+        )}
+      </div>
+
+      {killNote && <div className="kill-note">{killNote}</div>}
+    </section>
+  )
+}

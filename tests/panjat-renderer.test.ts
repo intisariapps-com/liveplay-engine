@@ -310,7 +310,7 @@ test('v0.7.0-beta hud: merender 14 chip gift Helper/Troll + sorotan .is-active, 
       n.children.forEach(walk)
     }
     walk(stage)
-    assert.equal(allChips.length, 14, 'HUD wajib menampilkan 14 chip gift Panjat Pinang')
+    assert.equal(allChips.length, 6, 'HUD wajib menampilkan 6 chip gift 6-Tier Panjat Pinang')
     assert.equal(allChips.filter(c => c.className.includes('is-active')).length, 1, 'chip gift aktif wajib menyala .is-active')
 
     hud.dispose()

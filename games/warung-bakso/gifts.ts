@@ -1,6 +1,21 @@
+import {
+  curatedGiftMenu,
+  resolveTikTokGift,
+  type GiftTierId
+} from '../../packages/game-sdk/gift-catalog.ts'
+
 export type GiftKind = 'flower' | 'coffee' | 'party' | 'rain'
-export type GiftMapping = {key:string;kind:GiftKind;label:string;action:string}
-export type GiftMenuItem = {key?:string;icon?:string;gift:string;action:string;row?:1|2}
+export type GiftMapping = {key:string;kind:GiftKind;label:string;action:string;tier?:GiftTierId;coins?:number}
+export type GiftMenuItem = {key?:string;icon?:string;gift:string;action:string;row?:1|2;tier?:GiftTierId;coins?:number}
+
+const WARUNG_TIER_FX: Record<GiftTierId, string> = {
+  T1: 'Hujan Mawar',
+  T2: 'Bakso Jumbo',
+  T3: 'Topan Bakso',
+  T4: 'Corgi Maling',
+  T5: 'Nebula & Salto',
+  T6: 'Sultan Legenda'
+}
 
 type GiftEntry = {
   key:string
@@ -79,42 +94,54 @@ export function simulatorGift(key:SimulatorGiftKey):{giftId:string;giftName:stri
   return {giftId:entry.simulatorId,giftName:entry.label}
 }
 
-export function resolveGift(giftId:string,giftName?:string):GiftMapping {
+export function resolveGift(giftId:string,giftName?:string,explicitCoins?:number):GiftMapping {
   const id=norm(giftId)
   const name=giftName?norm(giftName):''
   const exact=byId(id)
-  if(legacyParty.has(id)) return {key:'legacy-party',kind:'party',label:giftName?.trim()||`Hadiah ${giftId}`,action:ACTION.party}
-  const named=exact??(name?byName(name):undefined)??byName(id)
-  if(named) return {key:named.key,kind:named.kind,label:exact?.label??giftName?.trim()??named.label,action:ACTION[named.kind]}
-  if(name && legacyParty.has(name)) {
-    return {key:'legacy-party',kind:'party',label:giftName?.trim()||`Hadiah ${giftId}`,action:ACTION.party}
+  if(legacyParty.has(id)) {
+    const resolved=resolveTikTokGift(giftId,giftName,explicitCoins)
+    return {key:'legacy-party',kind:'party',label:giftName?.trim()||resolved.name,action:ACTION.party,tier:resolved.tier,coins:resolved.coins}
   }
-  return {key:'unknown',kind:'rain',label:giftName?.trim()||`Hadiah ${giftId}`,action:ACTION.rain}
+  const named=exact??(name?byName(name):undefined)??byName(id)
+  if(named) {
+    const resolved=resolveTikTokGift(giftId,giftName??named.label,explicitCoins)
+    return {key:named.key,kind:named.kind,label:exact?.label??giftName?.trim()??named.label,action:ACTION[named.kind],tier:resolved.tier,coins:resolved.coins}
+  }
+  if(name && legacyParty.has(name)) {
+    const resolved=resolveTikTokGift(giftId,giftName,explicitCoins)
+    return {key:'legacy-party',kind:'party',label:giftName?.trim()||resolved.name,action:ACTION.party,tier:resolved.tier,coins:resolved.coins}
+  }
+  const resolved=resolveTikTokGift(giftId,giftName,explicitCoins)
+  const kind:GiftKind = resolved.tier==='T5'||resolved.tier==='T6' ? 'party' : resolved.key==='rose' ? 'flower' : resolved.key==='kopi' ? 'coffee' : 'rain'
+  return {key:resolved.known?resolved.key:'unknown',kind,label:giftName?.trim()||resolved.name,action:ACTION[kind],tier:resolved.tier,coins:resolved.coins}
 }
 
 export function estimateGiftCoins(key:string):number {
   const entry = V3_GIFTS.find(g => g.key === key)
-  return entry?.estimateCoins ?? 1
+  if (entry?.estimateCoins) return entry.estimateCoins
+  return resolveTikTokGift(key).coins
 }
 
 export function giftPointsFor(key:string):number {
   const entry = V3_GIFTS.find(g => g.key === key)
-  return entry?.points ?? 2
+  if (entry?.points) return entry.points
+  return resolveTikTokGift(key).points
 }
 
 export function giftDurationMs(key:string, count = 1):number {
   const entry = V3_GIFTS.find(g => g.key === key)
-  const base = entry?.durationMs ?? 3500
+  const base = entry?.durationMs ?? resolveTikTokGift(key).durationMs
   const scaled = 2000 + 500 * Math.max(1, count)
   return Math.max(base, Math.min(10000, scaled))
 }
 
 export function giftFeverGain(key:string):number {
   const entry = V3_GIFTS.find(g => g.key === key)
-  return entry?.feverGain ?? 8
+  if (entry?.feverGain) return entry.feverGain
+  return resolveTikTokGift(key).feverGain
 }
 
-/** Menampilkan daftar 13 trigger Gift terpetakan (2 baris marquee) sesuai filter operator. */
+/** Menu Gift Kurasi 6-Tier Psikologi Saweran (FYP-Safe, berbasis daftar-gift-tiktok-koin.md). */
 export function giftMenu(filter='',_mode:'simulator'|'tikfinity'='simulator'):GiftMenuItem[] {
   if(filter){
     const mapped=resolveGift(filter)
@@ -122,5 +149,13 @@ export function giftMenu(filter='',_mode:'simulator'|'tikfinity'='simulator'):Gi
     if(entry) return [{key:entry.key,icon:entry.icon,gift:entry.marqueeGift,action:entry.fxShort,row:entry.row}]
     return [{icon:'🎁',gift:mapped.key==='unknown'?'Gift '+filter:mapped.label,action:mapped.action,row:1}]
   }
-  return V3_GIFTS.map(g=>({key:g.key,icon:g.icon,gift:g.marqueeGift,action:g.fxShort,row:g.row}))
+  return curatedGiftMenu(WARUNG_TIER_FX).map(item => ({
+    key: item.key,
+    icon: item.icon,
+    gift: item.gift,
+    action: item.action,
+    row: item.row,
+    tier: item.tier,
+    coins: item.coins
+  }))
 }

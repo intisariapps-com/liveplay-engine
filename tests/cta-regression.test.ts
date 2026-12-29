@@ -12,7 +12,7 @@ test('CTA intent matches text, all random choices, and existing database rows',(
   try {
     let store=createDialogueStore(db)
     for(const e of store.list('SOFT_CTA')) {
-      assert.equal(e.ctaIntent,e.template.includes('Mawar')?'gift':e.template.includes('ikuti')?'follow':'free')
+      assert.equal(e.ctaIntent,/mawar/i.test(e.template)?'gift':/ikuti/i.test(e.template)?'follow':'free')
     }
     db.exec("UPDATE dialogue_entries SET cta_intent=NULL WHERE source='seed'")
     store=createDialogueStore(db)

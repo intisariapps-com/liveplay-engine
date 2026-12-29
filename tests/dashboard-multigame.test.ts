@@ -12,16 +12,22 @@ import {
 } from '../apps/dashboard/components/gift-sequence.ts'
 import {pickRandomGift} from '../apps/dashboard/simulator.ts'
 
-test('Dashboard multi-game registry memetakan warung-bakso ke workspace khusus dan game lain ke slot kosong', () => {
+test('Dashboard multi-game registry memetakan warung-bakso/panjat-pinang ke workspace khusus dan gameId baru ke generic permanen', () => {
   assert.equal(resolveGameWorkspaceKind('warung-bakso'), 'warung-bakso')
-  assert.equal(resolveGameWorkspaceKind('game-baru'), 'empty')
-  assert.equal(resolveGameWorkspaceKind('slot-kosong'), 'empty')
+  assert.equal(resolveGameWorkspaceKind('panjat-pinang'), 'panjat-pinang')
+  assert.equal(resolveGameWorkspaceKind('balap-karung'), 'generic')
+  assert.equal(resolveGameWorkspaceKind('__slot-game-baru__'), 'empty')
 
-  const entries = buildGameMenuEntries([{gameId: 'warung-bakso', title: 'Warung Bakso Nusantara'}])
-  assert.equal(entries.length, 2)
+  const entries = buildGameMenuEntries([
+    {gameId: 'warung-bakso', title: 'Warung Bakso Nusantara'},
+    {gameId: 'balap-karung', title: 'Balap Karung 17-an'}
+  ])
+  assert.equal(entries.length, 3)
   assert.equal(entries[0].gameId, 'warung-bakso')
   assert.equal(entries[0].kind, 'warung-bakso')
-  assert.equal(entries[1].kind, 'empty')
+  assert.equal(entries[1].gameId, 'balap-karung')
+  assert.equal(entries[1].kind, 'generic')
+  assert.equal(entries[2].kind, 'empty')
 })
 
 test('createGiftSequenceRunner mengirim seluruh 13 gift secara berurutan tanpa duplikasi dan berhenti aman saat stop()', async () => {

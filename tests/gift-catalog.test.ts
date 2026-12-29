@@ -57,11 +57,11 @@ test('V3-1 pemetaan ID & alias Blueprint V3 (Es Krim->snow, Parfum->giantbakso, 
   assert.equal(resolveGift('5269').key,'galaxy')
 })
 
-test('Blueprint V3 giftMenu mengembalikan 13 item terstruktur (2 baris) untuk simulator & tikfinity serta menghormati filter', () => {
+test('S25 giftMenu mengembalikan 6 item kurasi 6-Tier (2 baris) untuk simulator & tikfinity serta menghormati filter', () => {
   const menu=giftMenu('', 'simulator')
-  assert.equal(menu.length,13)
-  assert.equal(menu.filter(x=>x.row===1).length,7)
-  assert.equal(menu.filter(x=>x.row===2).length,6)
+  assert.equal(menu.length,6)
+  assert.equal(menu.filter(x=>x.row===1).length,3)
+  assert.equal(menu.filter(x=>x.row===2).length,3)
   for(const item of menu){
     assert.ok(item.icon && item.gift && item.action, 'setiap item menu harus punya icon, gift, dan action')
   }
@@ -71,6 +71,6 @@ test('Blueprint V3 giftMenu mengembalikan 13 item terstruktur (2 baris) untuk si
   assert.equal(filtered[0].gift,'Rose')
 
   const liveMenu=giftMenu('', 'tikfinity')
-  assert.equal(liveMenu.length,13)
-  assert.equal(restaurant(defaults,undefined,defaultMix,'tikfinity').snapshot().giftMenu?.length,13)
+  assert.equal(liveMenu.length,6)
+  assert.equal(restaurant(defaults,undefined,defaultMix,'tikfinity').snapshot().giftMenu?.length,6)
 })

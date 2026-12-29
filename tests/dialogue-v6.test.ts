@@ -59,7 +59,7 @@ test('WB-DIALOG-V6: ruang sepi menghasilkan ucapan state-aware dengan jeda berva
     const seenAt: number[] = []
     let lastId = 0
     for (let t = 0; t < 180_000; t += 1000) {
-      game.tick(1000)
+      game.tick!(1000)
       const d = game.snapshot().dialogue
       if (d && d.id !== lastId) {
         lastId = d.id

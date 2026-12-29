@@ -8,10 +8,13 @@ import {AccessPanel, CoreSettingsPanel, TunnelPanel, useOperator} from './settin
 import {
   buildGameMenuEntries,
   EmptyGameWorkspace,
+  GenericGameWorkspace,
   PanjatPinangWorkspace,
   resolveGameWorkspaceKind,
   WarungBaksoWorkspace
 } from './games/registry.tsx'
+import {LiveStudioPanel, type CycleSource, type CycleStatus, type StudioStatus} from './components/live-studio-panel.tsx'
+import {defaultCyclePlan, LiveCycleModals, localDateTimeInput, type CycleRoundDraft} from './components/live-cycle-modal.tsx'
 import type {PanjatSnapshot} from '../../packages/client/panjat-pinang.ts'
 import type {TtsAudioStatusDto, TtsEngineChoice} from './config.ts'
 import {TtsSetupModal, type AudioApiCall} from './tts-setup-modal.tsx'
@@ -37,26 +40,6 @@ const LIVE_DURATIONS = [
   [7200, '2 jam'],
   [10800, '3 jam']
 ] as const
-
-type CycleRoundDraft = {startAt:string;liveMinutes:number;minimumRestMinutes:number}
-type CycleSource = 'tunnel' | 'local-https'
-type CycleStatus = {phase:string;round:number;total:number;source?:CycleSource;startAt?:string;liveMinutes?:number;minimumRestMinutes?:number;remainingMs?:number;stopAfterRound:boolean;detail:string}
-
-function localDateTimeInput(date:Date) {
-  const pad=(n:number)=>String(n).padStart(2,'0')
-  return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
-
-function defaultCyclePlan():CycleRoundDraft[] {
-  const first=new Date()
-  first.setSeconds(0,0)
-  first.setHours(first.getHours()+1)
-  const second=new Date(first.getTime()+90*60_000)
-  return [
-    {startAt:localDateTimeInput(first),liveMinutes:60,minimumRestMinutes:30},
-    {startAt:localDateTimeInput(second),liveMinutes:60,minimumRestMinutes:60}
-  ]
-}
 
 function formatDuration(sec: number) {
   const s = Math.max(0, Math.floor(sec))
@@ -110,9 +93,8 @@ function Dashboard() {
   const [message, write] = useState('bakso 1')
   const [busy, lock] = useState(false)
   const [confirming, confirm] = useState(false)
-  const [confirmKill, setConfirmKill] = useState(false)
   const [killStatus, setKillStatus] = useState('')
-  const [studioStatus, setStudioStatus] = useState<{available: boolean; label: 'offline' | 'paused' | 'live' | 'unknown'; detail?: string}>()
+  const [studioStatus, setStudioStatus] = useState<StudioStatus>()
   const [studioConfirm, setStudioConfirm] = useState<'start' | 'end' | null>(null)
   const [studioBusy, setStudioBusy] = useState(false)
   const [cycleStatus, setCycleStatus] = useState<CycleStatus>()
@@ -206,12 +188,12 @@ function Dashboard() {
   const isEmptySlot = workspaceKind === 'empty'
   const cycleActive=['scheduled','preparing_game','live','closing','ending'].includes(cycleStatus?.phase ?? '')
   useEffect(() => {
-    if (!operator || workspaceKind !== 'warung-bakso') return
+    if (!operator || isEmptySlot) return
     void refreshStudioStatus()
     void refreshCycleStatus()
     const timer = setInterval(() => {void refreshStudioStatus();void refreshCycleStatus()}, 3000)
     return () => clearInterval(timer)
-  }, [operator?.gameId, workspaceKind, refreshStudioStatus, refreshCycleStatus])
+  }, [operator?.gameId, isEmptySlot, refreshStudioStatus, refreshCycleStatus])
 
   async function selectGameFromSidebar(entry: (typeof gameMenu)[number]) {
     setPendingSwitchGame(null)
@@ -375,12 +357,8 @@ function Dashboard() {
     const p = operator.preset
     const nextDur = patch.sessionDurationSec ?? (p.sessionDurationSec ?? 0)
     const nextKill = patch.autoKillLiveStudio ?? Boolean(p.autoKillLiveStudio)
-    const note = workspaceKind === 'panjat-pinang'
+    const note = workspaceKind === 'warung-bakso'
       ? await applyLive({
-          sessionDurationSec: nextDur,
-          autoKillLiveStudio: nextKill
-        })
-      : await applyLive({
           cooldown: p.cooldown,
           npc: Boolean(p.npc),
           npcCount: p.npcCount ?? (p.npc ? 1 : 0),
@@ -389,6 +367,10 @@ function Dashboard() {
           tts: Boolean(p.tts),
           ttsEngine: p.ttsEngine ?? 'neural-edge',
           queueS08: Boolean(p.queueS08),
+          sessionDurationSec: nextDur,
+          autoKillLiveStudio: nextKill
+        })
+      : await applyLive({
           sessionDurationSec: nextDur,
           autoKillLiveStudio: nextKill
         })
@@ -435,9 +417,8 @@ function Dashboard() {
   async function switchTtsEngine(nextEngine: TtsEngineChoice) {
     if (!operator) return
     const p = operator.preset
-    const note = workspaceKind === 'panjat-pinang'
-      ? await applyLive({tts: p.tts ?? true, ttsEngine: nextEngine})
-      : await applyLive({
+    const note = workspaceKind === 'warung-bakso'
+      ? await applyLive({
           cooldown: p.cooldown,
           npc: Boolean(p.npc),
           npcCount: p.npcCount ?? (p.npc ? 1 : 0),
@@ -447,6 +428,7 @@ function Dashboard() {
           ttsEngine: nextEngine,
           queueS08: Boolean(p.queueS08)
         })
+      : await applyLive({tts: p.tts ?? true, ttsEngine: nextEngine})
     tell(note)
   }
 
@@ -516,20 +498,6 @@ function Dashboard() {
       setCycleStopConfirm(false)
     } catch {setKillStatus('Gagal menghubungi server lokal; periksa status loop.')}
     finally {setCycleBusy(false)}
-  }
-
-  async function stopLiveStudioNow() {
-    lock(true)
-    try {
-      const response = await request('live-studio/stop', {confirm: true})
-      const body = await response.json() as {liveStudio?: {detail?: string}}
-      setConfirmKill(false)
-      setKillStatus(body.liveStudio?.detail ?? (response.ok ? 'Perintah penutupan aplikasi dikirim.' : 'Gagal menutup LIVE Studio.'))
-    } catch {
-      setKillStatus('Gagal menghubungi server lokal.')
-    } finally {
-      lock(false)
-    }
   }
 
   async function change(act: string) {
@@ -673,115 +641,43 @@ function Dashboard() {
                 </label>
                 <label className="sim-toggle">
                   <input type="checkbox" disabled={unavailable || !operator} checked={autoKillLiveStudio} onChange={e => void updateSessionControl({autoKillLiveStudio: e.target.checked})}/>
-                  <span>{workspaceKind === 'warung-bakso' ? 'Akhiri LIVE saat sesi tutup (Studio tetap terbuka)' : 'Auto-tutup LIVE Studio (+5d)'}</span>
+                  <span>Akhiri LIVE saat sesi tutup (Studio tetap terbuka)</span>
                 </label>
-                {workspaceKind === 'panjat-pinang' && confirmKill ? (
-                  <div className="kill-confirm">
-                    <button type="button" className="close-live-btn" disabled={unavailable} onClick={() => void stopLiveStudioNow()}>Ya, matikan</button>
-                    <button type="button" onClick={() => setConfirmKill(false)}>Batal</button>
-                  </div>
-                ) : workspaceKind === 'panjat-pinang' ? (
-                  <button type="button" className="kill-manual-btn" disabled={unavailable} onClick={() => setConfirmKill(true)}>
-                    Matikan LIVE Studio
-                  </button>
-                ) : null}
               </div>
 
-              {workspaceKind === 'warung-bakso' && (
-                <section className="live-cycle-card" aria-label="Kontrol siaran TikTok LIVE">
-                  <div className="live-cycle-heading">
-                    <div><strong>Kontrol TikTok LIVE</strong><small>LIVE Studio tetap terbuka saat siaran diakhiri</small></div>
-                    <span className={`live-status-pill ${studioStatus?.label ?? 'unknown'}`} role="status">
-                      {studioStatus?.label === 'live' ? 'LIVE terdeteksi' : studioStatus?.label === 'offline' ? 'Offline' : studioStatus?.label === 'paused' ? 'Paused' : 'Status tidak diketahui'}
-                    </span>
-                  </div>
-                  <p>{studioStatus?.detail ?? 'Membaca status Stream Deck lokal…'}</p>
-                  <div className="live-cycle-actions">
-                    {studioStatus?.label === 'offline' && (
-                      <button type="button" className="live-start-btn" disabled={unavailable || studioBusy || cycleActive || status !== 'running' || session?.state?.liveSession?.phase === 'closing' || session?.state?.liveSession?.phase === 'closed'} onClick={() => setStudioConfirm('start')}>
-                        Mulai LIVE
-                      </button>
-                    )}
-                    {studioStatus?.label === 'live' && (
-                      <button type="button" className="live-end-btn" disabled={unavailable || studioBusy || cycleActive} onClick={() => setStudioConfirm('end')}>
-                        Akhiri LIVE saja
-                      </button>
-                    )}
-                    <button type="button" className="live-refresh-btn" disabled={studioBusy} onClick={() => void refreshStudioStatus()}>
-                      Perbarui status
-                    </button>
-                    {studioStatus?.label === 'offline' && status !== 'running' && <span role="note">Mulai sesi game terlebih dahulu.</span>}
-                    {studioStatus?.label === 'offline' && (session?.state?.liveSession?.phase === 'closing' || session?.state?.liveSession?.phase === 'closed') && <span role="note">Tunggu sesi game yang menutup selesai sebelum memulai LIVE.</span>}
-                    {studioStatus?.label === 'paused' && <span role="note">Pulihkan status dari LIVE Studio; tombol toggle otomatis dinonaktifkan.</span>}
-                  </div>
-                  {studioConfirm && (
-                    <div className="live-action-confirm" role="alertdialog" aria-modal="false" aria-label="Konfirmasi tindakan LIVE">
-                      <span>{studioConfirm === 'start'
-                        ? 'Pastikan Browser Source aktif menampilkan game /game dan audio sudah benar sebelum siaran dimulai.'
-                        : 'Siaran akan diakhiri setelah status LIVE terverifikasi. Aplikasi Studio dan tunnel dibiarkan terbuka.'}</span>
-                      <div>
-                        <button type="button" className={studioConfirm === 'end' ? 'live-end-btn' : 'live-start-btn'} disabled={unavailable || studioBusy} onClick={() => void controlLiveStudio(studioConfirm)}>
-                          {studioBusy ? 'Memeriksa…' : studioConfirm === 'start' ? 'Konfirmasi mulai' : 'Konfirmasi akhiri'}
-                        </button>
-                        <button type="button" disabled={studioBusy} onClick={() => setStudioConfirm(null)}>Batal</button>
-                      </div>
-                    </div>
-                  )}
-                  <div className="cycle-control">
-                    <div className="cycle-summary">
-                      <strong>Siklus LIVE: {!cycleStatus || cycleStatus.phase === 'idle' ? 'OFF' : cycleStatus.phase === 'scheduled' ? 'TERJADWAL' : cycleStatus.phase === 'live' || cycleStatus.phase === 'closing' || cycleStatus.phase === 'ending' ? 'AKTIF' : cycleStatus.phase === 'preparing_game' ? 'MENYIAPKAN' : cycleStatus.phase === 'completed' ? 'SELESAI' : cycleStatus.phase === 'stopped' ? 'DIHENTIKAN' : 'PERLU CEK'}</strong>
-                      {cycleActive && <span>Sesi {cycleStatus?.round}/{cycleStatus?.total} · {cycleStatus?.source==='local-https'?'HTTPS lokal':'Tunnel'}{cycleStatus?.startAt ? ` · slot ${cycleStatus.startAt}` : ''}{cycleStatus?.remainingMs!==undefined ? ` · ${formatDuration(Math.ceil(cycleStatus.remainingMs/1000))} menuju slot` : ''}</span>}
-                    </div>
-                    <p>{cycleStatus?.detail ?? 'Loop tidak aktif. Atur jadwal sesi terbatas dengan jam mulai lokal.'}</p>
-                    {cycleActive
-                      ? <button type="button" className="cycle-stop-btn" disabled={cycleBusy} onClick={() => setCycleStopConfirm(true)}>Hentikan loop</button>
-                      : <button type="button" className="cycle-plan-btn" disabled={cycleBusy || studioStatus?.label==='live' || studioStatus?.label==='paused' || studioStatus?.label==='unknown'} onClick={openCyclePlanner}>Atur jadwal loop…</button>}
-                  </div>
-                  {cycleStopConfirm && (
-                    <div className="cycle-modal-backdrop">
-                      <section className="cycle-modal cycle-stop-modal" role="alertdialog" aria-modal="true" aria-label="Konfirmasi hentikan loop">
-                        <h3>Hentikan siklus LIVE?</h3>
-                        <p>Jika sedang menunggu slot, jadwal dibatalkan dan LIVE tetap offline. Jika LIVE sedang berjalan, game menyelesaikan closing lalu LIVE diakhiri; sesi berikutnya tidak dimulai.</p>
-                        <div className="cycle-modal-actions"><button type="button" disabled={cycleBusy} onClick={() => setCycleStopConfirm(false)}>Kembali</button><button type="button" className="cycle-stop-btn" disabled={cycleBusy} onClick={() => void stopLiveCycle()}>{cycleBusy?'Memproses…':'Konfirmasi hentikan'}</button></div>
-                      </section>
-                    </div>
-                  )}
-                  {cycleModalOpen && (
-                    <div className="cycle-modal-backdrop">
-                      <section className="cycle-modal" role="dialog" aria-modal="true" aria-labelledby="cycle-modal-title">
-                        <div className="cycle-modal-heading"><div><h3 id="cycle-modal-title">Jadwalkan sesi LIVE</h3><p>Jam komputer lokal: {Intl.DateTimeFormat().resolvedOptions().timeZone}</p></div><button type="button" aria-label="Tutup jadwal loop" onClick={() => setCycleModalOpen(false)}>×</button></div>
-                        <label className="cycle-count-label">Sumber tampilan
-                          <select aria-label="Sumber tampilan" value={cycleSource} onChange={event => setCycleSource(event.target.value === 'local-https' ? 'local-https' : 'tunnel')}>
-                            <option value="local-https" disabled={!operator?.localHttpsEnabled}>HTTPS Lokal (127.0.0.1){operator?.localHttpsEnabled ? '' : ' — jalankan setup:https'}</option>
-                            <option value="tunnel">Cloudflare Tunnel</option>
-                          </select>
-                        </label>
-                        <label className="cycle-count-label">Jumlah sesi LIVE
-                          <select aria-label="Jumlah sesi LIVE" value={cycleDraft.length} onChange={event => resizeCyclePlan(Number(event.target.value))}>
-                            {Array.from({length:11},(_,index)=>index+2).map(count=><option key={count} value={count}>{count} sesi</option>)}
-                          </select>
-                        </label>
-                        <div className="cycle-round-list">
-                          {cycleDraft.map((round,index)=>(
-                            <fieldset className="cycle-round" key={index}>
-                              <legend>LIVE sesi {index+1}</legend>
-                              <label>Jam mulai<input aria-label={`Jam mulai sesi ${index+1}`} type="datetime-local" value={round.startAt} onChange={event=>setCycleDraft(current=>current.map((item,i)=>i===index?{...item,startAt:event.target.value}:item))}/></label>
-                              <label>Durasi LIVE (menit)<input aria-label={`Durasi LIVE sesi ${index+1}`} type="number" min="1" max="720" step="1" value={round.liveMinutes} onChange={event=>setCycleDraft(current=>current.map((item,i)=>i===index?{...item,liveMinutes:Number(event.target.value)}:item))}/></label>
-                              <label>Jeda minimum setelah sesi (menit)<input aria-label={`Jeda minimum sesi ${index+1}`} type="number" min="1" max="720" step="1" value={round.minimumRestMinutes} disabled={index===cycleDraft.length-1} onChange={event=>setCycleDraft(current=>current.map((item,i)=>i===index?{...item,minimumRestMinutes:Number(event.target.value)}:item))}/></label>
-                              {index===cycleDraft.length-1&&<small>Sesi terakhir mengakhiri loop; jeda setelahnya tidak dipakai.</small>}
-                            </fieldset>
-                          ))}
-                        </div>
-                        <p className="cycle-safety-copy">{cycleSource === 'local-https'
-                          ? 'Mode HTTPS lokal tidak membutuhkan tunnel. Pastikan Browser Source TikTok LIVE Studio memakai https://127.0.0.1:3210/game.html.'
-                          : 'Loop mulai hanya pada slot waktu yang dipilih. Game menjalankan closing sebelum LIVE diakhiri. Kalau slot terlewat, status LIVE tidak pasti, atau tunnel berubah, loop berhenti dan tidak start ulang.'}</p>
-                        <div className="cycle-modal-actions"><button type="button" disabled={cycleBusy} onClick={() => setCycleModalOpen(false)}>Batal</button><button type="button" className="cycle-plan-btn" disabled={cycleBusy} onClick={() => void armLiveCycle()}>{cycleBusy?'Memeriksa…':'Arm jadwal terbatas'}</button></div>
-                      </section>
-                    </div>
-                  )}
-                  {(killStatus || operator?.liveStudio?.detail) && <div className="kill-note">{killStatus || operator?.liveStudio?.detail}</div>}
-                </section>
-              )}
+              <LiveStudioPanel
+                studioStatus={studioStatus}
+                studioConfirm={studioConfirm}
+                setStudioConfirm={setStudioConfirm}
+                studioBusy={studioBusy}
+                unavailable={unavailable}
+                status={status}
+                sessionPhase={session?.state?.liveSession?.phase}
+                cycleStatus={cycleStatus}
+                cycleActive={cycleActive}
+                cycleBusy={cycleBusy}
+                onControlLiveStudio={controlLiveStudio}
+                onRefreshStudioStatus={refreshStudioStatus}
+                onOpenCyclePlanner={openCyclePlanner}
+                onOpenCycleStopConfirm={() => setCycleStopConfirm(true)}
+                killNote={killStatus || operator?.liveStudio?.detail}
+              />
+
+              <LiveCycleModals
+                cycleModalOpen={cycleModalOpen}
+                cycleStopConfirm={cycleStopConfirm}
+                cycleBusy={cycleBusy}
+                cycleSource={cycleSource}
+                setCycleSource={setCycleSource}
+                cycleDraft={cycleDraft}
+                setCycleDraft={setCycleDraft}
+                localHttpsEnabled={Boolean(operator?.localHttpsEnabled)}
+                onResizePlan={resizeCyclePlan}
+                onArm={armLiveCycle}
+                onStop={stopLiveCycle}
+                onCloseModal={() => setCycleModalOpen(false)}
+                onCloseStopConfirm={() => setCycleStopConfirm(false)}
+              />
 
               <div className="coin-strip" aria-label="Ringkasan koin sesi live">
                 <div className="coin-pill">
@@ -797,9 +693,6 @@ function Dashboard() {
                   <strong>{coinStats?.topGift ? `${coinStats.topGift.name} (${coinStats.topGift.coins.toLocaleString('id-ID')})` : '—'}</strong>
                 </div>
               </div>
-              {workspaceKind !== 'warung-bakso' && (killStatus || operator?.liveStudio?.detail) && (
-                <div className="kill-note">{killStatus || operator?.liveStudio?.detail}</div>
-              )}
             </div>
 
             {confirming && <p role="alert" className="compact-alert">Reset menghapus antrean dan skor sesi ini.</p>}
@@ -824,6 +717,27 @@ function Dashboard() {
                 rename={rename}
                 send={send}
                 applyLive={applyLive}
+                ttsAudio={resolvedTtsAudio}
+                onOpenAzureModal={() => setAzureModalOpen(true)}
+                onAudioApi={callAudioApi}
+                onChangeTtsEngine={switchTtsEngine}
+              />
+            ) : workspaceKind === 'generic' ? (
+              <GenericGameWorkspace
+                tab={tab}
+                gameId={currentMenuEntry.gameId}
+                gameTitle={currentMenuEntry.title}
+                operator={operator}
+                status={status}
+                simulator={simulator}
+                unavailable={unavailable}
+                feedback={feedback}
+                autoRandom={autoRandom}
+                setAutoRandom={setAutoRandom}
+                rollViewer={() => rollViewer()}
+                name={name}
+                rename={rename}
+                send={send}
                 ttsAudio={resolvedTtsAudio}
                 onOpenAzureModal={() => setAzureModalOpen(true)}
                 onAudioApi={callAudioApi}

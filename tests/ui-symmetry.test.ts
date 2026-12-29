@@ -9,7 +9,7 @@ import type {Snapshot} from '../packages/client/index.ts'
 
 test('menu menjelaskan efek aktif dan mengikuti filter gift operator', () => {
   const all=createSession({gameId:'warung-bakso',create:restaurant}).snapshot() as Snapshot
-  assert.equal(all.state?.giftMenu?.length,13)
+  assert.equal(all.state?.giftMenu?.length,6)
   const filtered=createSession({gameId:'warung-bakso',create:()=>restaurant({...defaults,giftId:'5655'})}).snapshot() as Snapshot
   assert.equal(filtered.state?.giftMenu?.length,1)
   assert.match(filtered.state!.giftMenu![0].action,/Mawar|Bunga/)
