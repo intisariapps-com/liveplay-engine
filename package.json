@@ -25,6 +25,7 @@
     "record:eval": "node scripts/record-eval.mjs",
     "viewer:data": "node scripts/viewer-data.mjs",
     "audit:interactions": "node scripts/audit-interactions.mjs",
+    "eval:report": "node scripts/eval-report.mjs",
     "e2e": "node scripts/browser.mjs"
   },
   "devDependencies": {

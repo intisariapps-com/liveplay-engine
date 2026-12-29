@@ -37,13 +37,28 @@ const CHALLENGE_DURATION_MS = 30_000
 const CHALLENGE_RESULT_MS = 4_000
 const DEFAULT_INTERVAL_MS = 65_000
 
+const CLEAN_OPENS = [
+  (n: number) => `Waduh, ${n} mangkuk kotor numpuk! Siapa pahlawan pertama ketik bersih?`,
+  (n: number) => `Meja mulai penuh ${n} mangkuk nih! Bantu koki ketik 5 atau bersih yuk!`,
+  (n: number) => `Eh ada ${n} mangkuk belum dicuci! Siapa cepat ketik bersih dapat jempol!`,
+  (n: number) => `Tolongin koki dong, ${n} mangkuk kotor nunggu! Ketik bersih sekarang!`
+] as const
+const CLEAN_EXPIRES = [
+  'Koki turun tangan sendiri dulu deh beresin mangkuknya!',
+  'Oke koki lap meja sendiri dulu ya, lanjut makan santai!',
+  'Siap, koki langsung beresin mangkuknya biar kinclong lagi!',
+  'Koki bereskan kilat dulu nih, habis ini pesan lagi ya!'
+] as const
+let cleanOpenIdx = 0
+let cleanExpireIdx = 0
+
 const specs: Record<ChallengeKind, {
   label: string
   goal: number
   open: (ctx: ChallengeContext) => string
   progress: (name: string, left: number) => string
   win: (winners: string) => string
-  expire: string
+  expire: () => string
 }> = {
   'challenge-joget': {
     label: 'KETIK JOGET',
@@ -51,7 +66,7 @@ const specs: Record<ChallengeKind, {
     open: () => 'Warung sepi nih! Butuh 2 orang ketik joget dalam 30 detik biar koki goyang!',
     progress: (name, left) => `Satu lagi! Makasih ${name}, kurang ${left} orang lagi ketik joget!`,
     win: winners => `Asyik! ${winners} bikin koki dan semua meja joget bareng!`,
-    expire: 'Yah belum ada yang berani, koki lanjut aduk kuah dulu deh!'
+    expire: () => 'Yah belum ada yang berani, koki lanjut aduk kuah dulu deh!'
   },
   'challenge-pedas': {
     label: 'BAKSO PEDAS',
@@ -59,15 +74,15 @@ const specs: Record<ChallengeKind, {
     open: () => 'Tantangan pedas! 2 orang pertama ketik bakso pedas atau jumbo dapat efek ekstra!',
     progress: (name, left) => `Mantap ${name}! Tinggal ${left} porsi pedas atau jumbo lagi!`,
     win: winners => `Gokil! Tantangan pedas tembus berkat ${winners}!`,
-    expire: 'Belum ada yang kuat pedas nih? Koki simpan sambalnya dulu ya!'
+    expire: () => 'Belum ada yang kuat pedas nih? Koki simpan sambalnya dulu ya!'
   },
   'challenge-clean': {
     label: 'KETIK BERSIH',
     goal: 1,
-    open: ctx => `Waduh, ${ctx.dirtyBowls} mangkuk kotor numpuk! Siapa pahlawan pertama ketik bersih?`,
+    open: ctx => CLEAN_OPENS[cleanOpenIdx++ % CLEAN_OPENS.length](ctx.dirtyBowls),
     progress: (name, left) => `Makasih ${name}, tinggal ${left} lagi!`,
     win: winners => `Kinclong! Makasih ${winners} sudah bantu beresin warung!`,
-    expire: 'Koki turun tangan sendiri dulu deh beresin mangkuknya!'
+    expire: () => CLEAN_EXPIRES[cleanExpireIdx++ % CLEAN_EXPIRES.length]
   },
   'challenge-weather': {
     label: 'KETIK HUJAN/MALAM',
@@ -75,7 +90,7 @@ const specs: Record<ChallengeKind, {
     open: () => 'Bosan cuaca begini? Ketik hujan atau malam sekarang, langsung berubah!',
     progress: (name, left) => `Makasih ${name}, tinggal ${left} lagi!`,
     win: winners => `Keren ${winners}! Suasana warung langsung berubah sesuai request!`,
-    expire: 'Cuacanya belum jadi diganti nih, kapan-kapan request lagi ya!'
+    expire: () => 'Cuacanya belum jadi diganti nih, kapan-kapan request lagi ya!'
   },
   'challenge-tap-wake': {
     label: 'TAP / KOMENTAR',
@@ -83,7 +98,7 @@ const specs: Record<ChallengeKind, {
     open: () => 'Koki hampir ketiduran nih! Tap-tap layar atau ketik bakso biar koki melek!',
     progress: (name, left) => `Ayo ${name}, kurang ${left} lagi biar koki bangun!`,
     win: winners => `Koki kaget dan melek lagi! Makasih ${winners}!`,
-    expire: 'Koki nguap dulu ya, tetap temani warung!'
+    expire: () => 'Koki nguap dulu ya, tetap temani warung!'
   }
 }
 
@@ -113,8 +128,9 @@ export function createMicroChallenges(intervalMs = DEFAULT_INTERVAL_MS) {
       if (active.status === 'active') {
         const expiredKind = active.kind
         const spec = specs[expiredKind]
-        active = {...active, status: 'expired', remainingMs: CHALLENGE_RESULT_MS, text: spec.expire}
-        return {changed: true, speech: spec.expire, expiredKind}
+        const expireText = spec.expire()
+        active = {...active, status: 'expired', remainingMs: CHALLENGE_RESULT_MS, text: expireText}
+        return {changed: true, speech: expireText, expiredKind}
       }
       active = undefined
       winners = []

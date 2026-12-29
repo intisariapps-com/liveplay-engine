@@ -91,6 +91,7 @@ export function createChatEvaluator({
   const safeId = gameId.replace(/[^a-z0-9-]/gi, '') || 'default'
   const logFile = join(logsDir, `chat-eval-${safeId}.jsonl`)
   const speechFile = join(logsDir, `speech-eval-${safeId}.jsonl`)
+  const animFile = join(logsDir, `anim-eval-${safeId}.jsonl`)
 
   function appendJsonl(payload: Record<string, unknown>) {
     if (!logging) return
@@ -191,6 +192,16 @@ export function createChatEvaluator({
     record,
     recordGift,
     recordInteraction,
+    recordAnim(input:{sessionId:string;mode:'simulator'|'tikfinity';animId:string;cameraMode:string}){
+      if(!logging) return
+      const row={ts:new Date().toISOString(),gameId:safeId,sessionId:input.sessionId,mode:input.mode,animId:input.animId,cameraMode:input.cameraMode}
+      try {
+        mkdirSync(logsDir,{recursive:true})
+        const line=JSON.stringify(row)+'\n'
+        if((statSync(animFile,{throwIfNoEntry:false})?.size??0)+Buffer.byteLength(line)>MAX_LOG_BYTES) return
+        appendFileSync(animFile,line,'utf8')
+      } catch { /* Logging never interrupts the live session. */ }
+    },
     recordSpeech(input:{stage:'selected'|'shown'|'clip_ready'|'playback_started'|'playback_finished';mode:'simulator'|'tikfinity';role:'chef'|'customer';text:string;category?:string;utteranceId?:string;intent?:string;context?:string}){
       if(!logging) return
       const text=sanitizeCommentText(input.text)

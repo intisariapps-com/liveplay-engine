@@ -168,8 +168,18 @@ export function formatThanks(t: ThanksBanner, variant = 0): string {
       return fill(sharePhrases[idx], {name: t.username})
     case 'LIKE':
       return fill(likePhrases[idx], {name: t.username, count: t.count ?? 1})
-    case 'GIFT':
-      return fill(giftPhrases[idx], {name: t.username, count: t.count ?? 1, gift: t.giftName || 'Hadiah'})
+    case 'GIFT': {
+      const rawGift = (t.giftName || 'Hadiah').replace(/\blv\.?\s*\d+\s*[·•-]?\s*/gi, '').replace(/[·•]+/g, ' ').trim() || 'Hadiah'
+      if (t.eventId?.startsWith('hype-')) {
+        const hypeLines = [
+          'Boom! {name} meledakkan efek {gift}, warung langsung heboh!',
+          'Gokil {name}! Warung meledak {gift}, semua bersorak!',
+          'Mantap {name} jadi penentu ledakan {gift} hari ini!'
+        ]
+        return fill(hypeLines[idx % hypeLines.length], {name: t.username, gift: rawGift})
+      }
+      return fill(giftPhrases[idx], {name: t.username, count: t.count ?? 1, gift: rawGift})
+    }
   }
 }
 
@@ -224,7 +234,7 @@ export function normalizeChatText(message: string): string {
 export function parseLeaveCommand(message: string): boolean {
   const text = normalizeChatText(message).toLowerCase()
   if (!text || text.length > 40) return false
-  return /^(?:(?:udah|sudah|mau|izin|aku|saya|kenyang)\s+)*(?:keluar+|cabut|selesai\s+makan)(?:\s+(?:bang|pak|mang|kak|min|ya|dong|dulu|nih))*$/.test(text)
+  return /^(?:(?:udah|sudah|mau|izin|aku|saya|kenyang)\s+)*(?:ke?luar+|cabut|selesai\s+makan)(?:\s+(?:bang|pak|mang|kak|min|ya|dong|dulu|nih))*$/.test(text)
 }
 
 export function parseEmote(message: string): EmoteKind | null {
@@ -271,11 +281,21 @@ export function parseMenuNumber(message: string): MenuNumberAction | undefined {
   return {kind: 'emote', emote: 'dance'}
 }
 
+export type ChatGimmickKind = 'ngutang' | 'mie_ayam' | 'tanya_menu'
+
+/** Mendeteksi gimmick chat (ngutang, mie ayam, tanya menu) untuk memicu kategori S.A.N.J.U.N.G. CHAT_GIMMICK. */
+export function parseChatGimmick(message: string): ChatGimmickKind | undefined {
+  const text = normalizeChatText(message).toLowerCase()
+  if (!text) return undefined
+  if (/\b(?:ngutang|hutang|utang|kasbon|bon\s+dulu|bayar\s+besok)\b/.test(text)) return 'ngutang'
+  if (/\b(?:mie|mi)\s*ayam\b/.test(text)) return 'mie_ayam'
+  if (/\b(?:menu(?:nya)?\s+(?:ada\s+)?apa|ada\s+(?:apa\s+)?menu(?:\s*nya)?)\b/.test(text)) return 'tanya_menu'
+  return undefined
+}
+
 /** Mendeteksi gimmick chat hutang/ngutang/kasbon untuk memicu kategori S.A.N.J.U.N.G. CHAT_GIMMICK. */
 export function parseDebtCommand(message: string): boolean {
-  const text = normalizeChatText(message).toLowerCase()
-  if (!text) return false
-  return /\b(?:ngutang|hutang|utang|kasbon|bon\s+dulu|bayar\s+besok)\b/.test(text)
+  return parseChatGimmick(message) === 'ngutang'
 }
 
 const WEATHER_PREFIX = '(?:(?:bikin|ubah|ganti|vote|kasih|mau)\\s+)?'
@@ -294,7 +314,8 @@ export function parseWeatherVote(message: string): WeatherVote | null {
 }
 
 const orderWord = /(?:bak+s+o+|bas+o+|\bbakdo\b)/i
-const shortVariantOrder = /^\s*(?:mau\s+|beli\s+|pesan\s+|bang\s+|pak\s+|mang\s+)*(?:jumbo+|mercon|pedas+|pedes+)(?:\s+(?:\d+|bang|pak|mang|porsi|bungkus|dong|ya))*\s*$/i
+const shortVariantOrder = /^\s*(?:mau\s+|beli\s+|pesan\s+|pesen\s+|bang\s+|pak\s+|mang\s+)*(?:jumbo+|mercon|pedas+|pedes+)(?:\s+(?:\d+|bang|pak|mang|porsi|bungkus|dong|ya))*\s*$/i
+const intentOrder = /^\s*(?:(?:bang|pak|mang|kak|mas)\s+)?(?:(?:aku|saya)\s+mau(?:\s+(?:beli|pesan|pesen))?|beli\s+\d+|mau\s+(?:pesan|pesen|beli))(?:\s+(?:dong|ya|bang|pak|kak|mas|1|satu))*\s*$/i
 
 export function mentionsBakso(message: string): boolean {
   return orderWord.test(normalizeChatText(message))
@@ -304,8 +325,8 @@ export function hasOrderQuantity(message: string): boolean {
   return /\b(?:bak+s+o+|bas+o+|bakdo)(?:\s+(?:jumbo|mercon|pedas|pedes|urat))?\s+\d+\b/i.test(normalizeChatText(message))
 }
 
-/** S19: menerima variasi bakso/baso/bakdo (termasuk angka berapa pun) & varian singkat sebagai 1 pesanan adil. */
+/** S19: menerima variasi bakso/baso/bakdo (termasuk angka berapa pun), varian singkat, & niat pesan alami. */
 export function isBaksoOrder(message: string): boolean {
   const text = normalizeChatText(message)
-  return orderWord.test(text) || shortVariantOrder.test(text)
+  return orderWord.test(text) || shortVariantOrder.test(text) || intentOrder.test(text)
 }

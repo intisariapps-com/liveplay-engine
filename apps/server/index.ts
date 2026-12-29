@@ -516,6 +516,7 @@ export function buildServer({
     if(ttsClip.utteranceId && !ttsClip.utteranceId.startsWith(current.sessionId+'-')) return
     if(ttsClip.text && ttsClip.role==='chef'){
       const evidence=ttsClip.utteranceId?recentSpeech.get(ttsClip.utteranceId):undefined
+      if(evidence && evidence.category!=='SOFT_CTA') game.acknowledgeDialogue(evidence.id)
       chatEval.recordSpeech({stage:'clip_ready',mode,role:'chef',text:ttsClip.text,utteranceId:ttsClip.utteranceId,
         category:evidence?.category,intent:evidence?.intent,context:evidence?.context})
     }
@@ -604,12 +605,13 @@ export function buildServer({
       if(lastSound!==text) report('[Suasana] '+text)
       lastSound=text
     }
-    if (report && snapshot.status === 'running') {
+    if (snapshot.status === 'running') {
       const animId = resolveAnimId(snapshot)
       const isActionAnim = animId !== 'idle' && !animId.startsWith('chef:')
       if (isActionAnim && animId !== lastAnimKey) {
         lastAnimKey = animId
-        report(`[Animasi] ${animId} | cam=${cameraMode}`)
+        report?.(`[Animasi] ${animId} | cam=${cameraMode}`)
+        chatEval.recordAnim({sessionId: snapshot.sessionId, mode, animId, cameraMode})
       } else if (!isActionAnim && lastAnimKey) {
         lastAnimKey = ''
       }

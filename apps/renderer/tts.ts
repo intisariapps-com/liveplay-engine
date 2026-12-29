@@ -60,6 +60,7 @@ export function normalizeSpeechText(text: string): string {
   return text
     .replace(/_/g, ' ')
     .replace(/\blv\.?\s*\d+\b/gi, '')
+    .replace(/[·•|]+/g, ' ')
     .replace(/\b1x\b/gi, '')
     .replace(/\b(\d+)x\b/gi, '$1')
     .replace(/\b[A-Z]{2,}\b/g, word => word.toLowerCase())

@@ -4,7 +4,7 @@ import {npcSpawner} from './npc.ts'
 import {resolveGift,giftMenu,estimateGiftCoins,giftPointsFor,giftDurationMs,giftFeverGain,isSignatureBypassKey,type GiftKind} from './gifts.ts'
 import {createHypeTank,HYPE_RULES_V41,type HypeBurst,type HypeSnapshot} from './hype-tank.ts'
 import {createHypeSpeechBridge,createLikeScoreTracker} from './hype-speech.ts'
-import {formatReminder, hasOrderQuantity, isBaksoOrder, mentionsBakso, parseCleanCommand, parseCrowdCheer, parseDebtCommand, parseEmote, parseLeaveCommand, parseMenuNumber, parseVariant, parseWeatherVote, type EmoteKind, type OrderVariant, type WeatherVote} from './phrases.ts'
+import {formatReminder, hasOrderQuantity, isBaksoOrder, mentionsBakso, parseChatGimmick, parseCleanCommand, parseCrowdCheer, parseEmote, parseLeaveCommand, parseMenuNumber, parseVariant, parseWeatherVote, type EmoteKind, type OrderVariant, type WeatherVote} from './phrases.ts'
 import {defaults, isLiveRules} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 import {createInteractionDirector, type DirectorMetrics} from './director.ts'
@@ -73,7 +73,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       : e.follow || e.orders>=2 ? 1 : 0
     e.tier=Math.max(e.tier,next)
   }
-  const ROUTINE_MS=28000
+  const ROUTINE_MS=55000
   const S08_COOLDOWN_MS=20000
   let routineAfter=0
   let lastReminderAt=-Infinity
@@ -681,10 +681,11 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           }
           return 'accepted'
         case 'COMMENT': {
-          if(parseDebtCommand(e.data.message)){
+          const gimmick = parseChatGimmick(e.data.message)
+          if(gimmick){
             if(clock - lastDebtAt < 8000) return 'ignored'
             lastDebtAt = clock
-            say('CHAT_GIMMICK',{name:e.user.username},e.id,undefined,undefined,'ngutang')
+            say('CHAT_GIMMICK',{name:e.user.username},e.id,undefined,undefined,gimmick)
             return 'accepted'
           }
           const menuNum=parseMenuNumber(e.data.message)
