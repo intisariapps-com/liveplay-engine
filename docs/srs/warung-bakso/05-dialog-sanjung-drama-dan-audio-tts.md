@@ -15,7 +15,12 @@
   - `hangat-ramah` → tone `flattery`
   - `tenang` → tone `warm`
 - **Duet 2 Peran (`duetEnabled`):** Bila kalimat terpilih memiliki `reply`, Koki (Suara 1) dan Pelanggan/Gadis Warung (Suara 2) saling bersahutan di gelembung dialog & TTS.
-- **Anti-Repetisi & Variasi Variabel:** `dialogue-engine.ts` mengisi variabel dinamis (`freeSeats`, `dirtyBowls`, `servedTotal`, `nextMilestone`, `lastGuest`, `weatherNow`) dan melacak tingkat kejenuhan (*saturation*) agar kalimat tidak monoton.
+- **Anti-Repetisi & Variasi Variabel:** `dialogue-engine.ts` mengisi variabel dinamis (`freeSeats`, `dirtyBowls`, `servedTotal`, `nextMilestone`, `toMilestone`, `lastGuest`, `weatherNow`, `totalLikes`, `userLikes`, `points`, `level`, `wave`) dan melacak tingkat kejenuhan (*saturation*) agar kalimat tidak monoton.
+- **Integrasi 4 Pemicu Hype V4.1 & Akurasi Like (`hype-speech.ts`):**
+  1. **`CROWN_COUP` (`TAKHTA BARU`):** Dipicu otomatis saat pemimpin `#1 Sultan Bakso` berganti (`cooldown 15 dtk`) menyebut nama & skor akurat pemimpin baru.
+  2. **`SNIPING` (`≥ 85%` ambang level):** Dipicu saat energi Hype masuk zona sniping (`cooldown 35 dtk` / 1× per level) agar penonton mendengar eskalasi meski overlay `.hype-hud` tidak ditampilkan.
+  3. **`HYPE_BURST` (`Lv.1 → Lv.5` / Wave Rollover):** Dipicu untuk burst tertinggi per batch (baik dari Like, Follow, Chat, Gift, maupun `overflowBank`) dengan `subIntent: 'hype_burst'`.
+  4. **`FEVER 2×` Aktif:** Dipicu 1× saat `feverRemainingMs` bertransisi `0 → 15.000 ms` dengan `subIntent: 'fever_active'`.
 
 ---
 

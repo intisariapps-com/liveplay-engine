@@ -41,6 +41,7 @@ Tangki Hype tetap aktif **100% di backend** (`hype-tank.ts` & `play.ts`), mengga
 | Konversi Koin → Energi | `1 koin = 15⚡` | Sekaligus `+2` mangkuk/koin |
 | Follow → Energi | `+40⚡` | Sekaligus `+2` mangkuk |
 | Chat → Energi | `+6⚡` | Sekaligus `+1` mangkuk |
+| Konversi Like → Poin Skor | `50` Like = `+1` poin dasar (`likePerPoint: 50`) | Menggunakan **akumulator sisa (*carry*) per penonton** (`hype-speech.ts`) agar tap kecil (`15+20+15`) tidak hangus; otomatis `×2` saat `FEVER 2×`. Total kumulatif sesi disimpan utuh di `snapshot.totalLikes` |
 | Target Like Wave 1 | `50` Like (`+25⚡`) | Tumbuh `×1.45` per Wave (maks `1.000`) |
 | Ambang 5 Level (Wave 1) | `[100, 300, 700, 1500, 3000]` | Tumbuh `+12%` per Wave (maks `2×`) |
 | Zona Sniping | `>= 85%` ambang berikutnya | Memicu indikator `sniping: true` di HUD |
