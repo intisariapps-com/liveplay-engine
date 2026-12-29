@@ -413,8 +413,8 @@ export function buildServer({
   app.get('/dashboard',async (_req,reply)=>reply.sendFile('dashboard.html'))
   app.get('/dashboard.js',async (_req,reply)=>reply.sendFile('dashboard.js'))
   app.get('/dashboard.css',async (_req,reply)=>reply.sendFile('dashboard.css'))
-  app.get('/game',async (_req,reply)=>{reply.header('Cache-Control','no-store');return reply.sendFile(gameBundle+'.html')})
-  app.get('/game.html',async (_req,reply)=>{reply.header('Cache-Control','no-store');return reply.sendFile(gameBundle+'.html')})
+  app.get('/game',async (_req,reply)=>{reply.header('Cache-Control','no-store');return reply.sendFile(gameBundle+'.html',{cacheControl:false})})
+  app.get('/game.html',async (_req,reply)=>{reply.header('Cache-Control','no-store');return reply.sendFile(gameBundle+'.html',{cacheControl:false})})
   for (const b of registeredBundles) {
     app.get('/'+b+'.js',async (_req,reply)=>reply.sendFile(b+'.js'))
     app.get('/'+b+'.css',async (_req,reply)=>reply.sendFile(b+'.css'))
