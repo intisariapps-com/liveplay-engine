@@ -151,7 +151,10 @@ export function useOperator(
       save(false)
     }
   }
-  return {operator,issue,saving,apply,applyLive,controlTunnel,switchGame} as const
+  function setLinkModeLocal(mode: 'local-https' | 'quick' | 'named') {
+    set(prev => prev ? {...prev, linkMode: mode} : prev)
+  }
+  return {operator,issue,saving,apply,applyLive,controlTunnel,switchGame,setLinkModeLocal} as const
 }
 
 export function TunnelPanel({
@@ -159,13 +162,15 @@ export function TunnelPanel({
   localUrl,
   externalGameActive,
   onControl,
-  request
+  request,
+  onLinkModeSaved
 }: {
   operator: Operator
   localUrl: string
   externalGameActive: boolean
   onControl: (action: 'start' | 'stop') => Promise<string>
   request?: (route: string, body?: unknown) => Promise<Response>
+  onLinkModeSaved?: (mode: 'local-https' | 'quick' | 'named') => void
 }) {
   const [copied, setCopied] = useState<'' | 'tunnel' | 'local'>('')
   const [busy, setBusy] = useState(false)
@@ -180,9 +185,12 @@ export function TunnelPanel({
     if (!request) return {ok: false, data: {error: 'Request tidak tersedia'}}
     const res = await request(route, body)
     const data = await res.json().catch(() => ({})) as {tunnelConfig?: {mode:'local-https'|'quick'|'named';url:string;hasToken:boolean;maskedToken:string;source:'dashboard'|'env'|'none'}; error?: string}
-    if (res.ok && data.tunnelConfig?.mode) setSelectedMode(data.tunnelConfig.mode)
+    if (res.ok && data.tunnelConfig?.mode) {
+      setSelectedMode(data.tunnelConfig.mode)
+      onLinkModeSaved?.(data.tunnelConfig.mode)
+    }
     return {ok: res.ok, data}
-  }, [request])
+  }, [request, onLinkModeSaved])
   const tunnel = operator.tunnel ?? {status: 'off' as const}
   const active = tunnel.status === 'ready' || tunnel.status === 'connecting'
   const localGameUrl = operator.localHttpsEnabled ? localUrl.replace(/\/game$/, '/game.html') : localUrl

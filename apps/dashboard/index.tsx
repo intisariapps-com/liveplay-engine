@@ -157,7 +157,7 @@ function Dashboard() {
     return ok
   }, [])
 
-  const {operator, issue, saving, apply, applyLive, controlTunnel, switchGame} = useOperator(request, hasToken, onAuthExpired)
+  const {operator, issue, saving, apply, applyLive, controlTunnel, switchGame, setLinkModeLocal} = useOperator(request, hasToken, onAuthExpired)
   const refreshStudioStatus = useCallback(async () => {
     try {
       let response = await request('live-studio/status', {})
@@ -807,7 +807,7 @@ function Dashboard() {
 
             <div className="tab-scroll-pane" hidden={tab !== 'core'}>
               {operator && !issue && <>
-                <TunnelPanel operator={operator} localUrl={url} externalGameActive={externalGameActive} onControl={controlTunnel} request={request}/>
+                <TunnelPanel operator={operator} localUrl={url} externalGameActive={externalGameActive} onControl={controlTunnel} request={request} onLinkModeSaved={setLinkModeLocal}/>
                 <CoreSettingsPanel key={activeServerGameId} operator={operator} disabled={unavailable || status !== 'ready'} apply={apply}/>
               </>}
             </div>
@@ -860,7 +860,7 @@ function Dashboard() {
                 try { await navigator.clipboard.writeText(shareUrl); setCopiedFlash(true) }
                 catch { setCopiedFlash(false) }
               }}><Icon path="M9 9h12v12H9z M15 6V3H3v12h3"/>{copyLabel}</button>
-              <a href="/game" target="_blank" rel="noopener">Buka game<Icon path="M6 18 19 5M8 5h11v11"/></a>
+              <a href={shareUrl} target="_blank" rel="noopener">Buka game<Icon path="M6 18 19 5M8 5h11v11"/></a>
               <button type="button" className={previewSound ? 'tool-on' : ''} disabled={!previewVisible} aria-pressed={previewSound} onClick={togglePreviewSound}>
                 <Icon path={previewSound ? 'M11 5 6 9H2v6h4l5 4V5zM16 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12' : 'M11 5 6 9H2v6h4l5 4V5zM22 9l-6 6M16 9l6 6'}/>
                 {previewSound ? 'Suara: Aktif' : 'Suara: Mati'}
