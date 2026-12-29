@@ -20,8 +20,8 @@ export function PanjatSanjungPanel({
   const mcEnabled = interaction?.mcEnabled ?? true
   const turnWarningTts = interaction?.turnWarningTts ?? true
   const mcStyle: PanjatMcStyle = interaction?.mcStyle ?? 'heboh'
-  const idleCallSec = interaction?.idleCallSec ?? 18
-  const queueCueCooldownSec = interaction?.queueCueCooldownSec ?? 15
+  const idleCallSec = interaction?.idleCallSec ?? 12
+  const queueCueCooldownSec = interaction?.queueCueCooldownSec ?? 8
 
   return (
     <section className="settings panel">
@@ -36,8 +36,8 @@ export function PanjatSanjungPanel({
           mcEnabled: fd.get('mcEnabled') === 'on',
           turnWarningTts: fd.get('turnWarningTts') === 'on',
           mcStyle: String(fd.get('mcStyle') ?? 'heboh') as PanjatMcStyle,
-          idleCallSec: Math.max(10, Math.min(60, Number(fd.get('idleCallSec') ?? 18))),
-          queueCueCooldownSec: Math.max(5, Math.min(60, Number(fd.get('queueCueCooldownSec') ?? 15)))
+          idleCallSec: Math.max(6, Math.min(60, Number(fd.get('idleCallSec') ?? 12))),
+          queueCueCooldownSec: Math.max(5, Math.min(60, Number(fd.get('queueCueCooldownSec') ?? 8)))
         }
         setNote(await applyLive({interaction: next}))
       }}>
@@ -57,8 +57,8 @@ export function PanjatSanjungPanel({
               <option value="kompor">Kompor Duel (NAIK vs LICIN)</option>
             </select>
           </label>
-          <label>Jeda ajakan antre &amp; kapur (detik, 10–60)
-            <input key={'mc-idle-' + idleCallSec} type="number" name="idleCallSec" min={10} max={60} defaultValue={idleCallSec}/>
+          <label>Jeda ajakan antre &amp; kapur (detik, 6–60)
+            <input key={'mc-idle-' + idleCallSec} type="number" name="idleCallSec" min={6} max={60} defaultValue={idleCallSec}/>
           </label>
           <label>Cooldown sambut VIP / antre (detik, 5–60)
             <input key={'mc-qcd-' + queueCueCooldownSec} type="number" name="queueCueCooldownSec" min={5} max={60} defaultValue={queueCueCooldownSec}/>

@@ -888,7 +888,7 @@ export function panjatPinang(
           mcEnabled: activePreset.interaction?.mcEnabled ?? true,
           turnWarningTts: activePreset.interaction?.turnWarningTts ?? true,
           mcStyle: activePreset.interaction?.mcStyle ?? 'heboh',
-          idleCallSec: activePreset.interaction?.idleCallSec ?? 18,
+          idleCallSec: activePreset.interaction?.idleCallSec ?? 12,
           queueCueCooldownSec: activePreset.interaction?.queueCueCooldownSec ?? 8
         },
         vipBubbles: (activePreset.vipBubblesEnabled ?? true)

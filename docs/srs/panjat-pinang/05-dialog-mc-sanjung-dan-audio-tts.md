@@ -13,8 +13,9 @@
   - `mcEnabled` (boolean, default `true`): mengaktifkan/jeda komentar reaktif MC & Warga 17-an secara live tanpa reset.
   - `turnWarningTts` (boolean, default `true`): seruan FOMO MC otomatis saat timer giliran menyentuh `<= 15` detik terakhir.
   - `mcStyle` (`'heboh' | 'santai' | 'kompor'`, default `'heboh'`): gaya pembawaan MC 17-an.
-  - `idleCallSec` (`10–60` detik, default `18`): jeda ajakan antre & kapur otomatis saat sepi.
-  - `queueCueCooldownSec` (`5–60` detik, default `15`): cooldown sapaan antrean/VIP.
+  - `idleCallSec` (`6–60` detik, default `12`): jeda ajakan antre & fokus pemanjat otomatis.
+  - `queueCueCooldownSec` (`5–60` detik, default `8`): cooldown sapaan antrean/VIP.
+  - **Kecepatan Bicara (`ratePct`):** slider di `4. Audio & Cuaca` mendukung **`-20%` s/d `+44%`** (backend clamp `-25%..+45%`) serta profil cepat **`🎙️ Komentator 17-an Ngebut` (`+22%` MC, `+18%` Warga)**.
 
 ## 2. Ambience Sinkron & SFX 17-an
 - **Ambience (`ambience.ts`):** Memutar `/angin.mp3` dan `/hujan.mp3` sinkron dengan cuaca aktif (`day/sunset/night/storm`) dan preset Dashboard (`3. Audio & Cuaca`).

@@ -261,7 +261,7 @@ export function TtsVoicePicker({
                   <input
                     type="range"
                     min={-20}
-                    max={20}
+                    max={44}
                     step={2}
                     value={val.ratePct}
                     disabled={disabled || busy}

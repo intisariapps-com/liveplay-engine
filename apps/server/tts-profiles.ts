@@ -29,6 +29,13 @@ export type VoicePresetSpec = {
 
 export const VOICE_PRESETS: readonly VoicePresetSpec[] = [
   {
+    id: 'mc-17an-ngebut',
+    label: '🎙️ Komentator 17-an Ngebut',
+    description: 'Super cepat (+22%), enerjik & responsif untuk lomba live',
+    primary: {voice: 'id-ID-ArdiNeural', ratePct: 22, pitchPct: 5},
+    secondary: {voice: 'id-ID-GadisNeural', ratePct: 18, pitchPct: 6}
+  },
+  {
     id: 'heboh-sultan',
     label: '🔥 Heboh Sultan',
     description: 'Cepat, cerah, antusias & penuh sanjungan',
@@ -100,7 +107,7 @@ function sanitizeRoleSetting(raw: unknown, fallbackVoice: string): RoleVoiceSett
   }
   const r = raw as Partial<RoleVoiceSetting>
   const voice = typeof r.voice === 'string' && isValidVoiceName(r.voice) ? r.voice.trim() : fallbackVoice
-  const ratePct = clampPct(r.ratePct, -25, 25)
+  const ratePct = clampPct(r.ratePct, -25, 45)
   const pitchPct = clampPct(r.pitchPct, -20, 20)
   const style = typeof r.style === 'string' && /^[a-z-]{2,32}$/.test(r.style.trim()) ? r.style.trim() : undefined
   return {voice, ratePct, pitchPct, ...(style ? {style} : {})}

@@ -108,7 +108,7 @@ export const panjatDefaults: PanjatPreset = {
   vipShieldSec: 4,
   vipBubblesEnabled: true,
   autoCam: true,
-  interaction: {mcEnabled: true, turnWarningTts: true, mcStyle: 'heboh', idleCallSec: 18, queueCueCooldownSec: 8},
+  interaction: {mcEnabled: true, turnWarningTts: true, mcStyle: 'heboh', idleCallSec: 12, queueCueCooldownSec: 8},
   tts: true,
   ttsEngine: 'neural-edge',
   sfxVolume: 80,
@@ -155,7 +155,7 @@ const validInteraction = (v: unknown): boolean => {
     (i.mcEnabled === undefined || typeof i.mcEnabled === 'boolean') &&
     (i.turnWarningTts === undefined || typeof i.turnWarningTts === 'boolean') &&
     (i.mcStyle === undefined || VALID_MC_STYLES.has(i.mcStyle)) &&
-    (i.idleCallSec === undefined || (Number.isInteger(i.idleCallSec) && i.idleCallSec >= 10 && i.idleCallSec <= 60)) &&
+    (i.idleCallSec === undefined || (Number.isInteger(i.idleCallSec) && i.idleCallSec >= 6 && i.idleCallSec <= 60)) &&
     (i.queueCueCooldownSec === undefined || (Number.isInteger(i.queueCueCooldownSec) && i.queueCueCooldownSec >= 5 && i.queueCueCooldownSec <= 60))
 }
 

@@ -78,8 +78,8 @@ export function clampPct(value: number | undefined, min = -25, max = 25): number
   return Math.max(min, Math.min(max, Math.round(value)))
 }
 
-export function formatSignedPct(pct: number): string {
-  const safe = clampPct(pct)
+export function formatSignedPct(pct: number, min = -25, max = 45): string {
+  const safe = clampPct(pct, min, max)
   return `${safe >= 0 ? '+' : ''}${safe}%`
 }
 
@@ -89,8 +89,8 @@ export function isValidVoiceName(voice: string): boolean {
 
 export function buildAzureSsml(params: AzureSynthesizeParams): string {
   const voice = isValidVoiceName(params.voice) ? params.voice.trim() : 'id-ID-ArdiNeural'
-  const rate = formatSignedPct(params.ratePct ?? 0)
-  const pitch = formatSignedPct(params.pitchPct ?? 0)
+  const rate = formatSignedPct(params.ratePct ?? 0, -25, 45)
+  const pitch = formatSignedPct(params.pitchPct ?? 0, -20, 20)
   const safeText = escapeXml(params.text.trim())
   const isNativeId = voice.toLowerCase().startsWith('id-id-')
   let inner = `<prosody rate="${rate}" pitch="${pitch}">${safeText}</prosody>`

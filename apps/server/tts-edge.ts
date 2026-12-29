@@ -110,7 +110,7 @@ function runEdgeTtsCli(
     `--write-media=${outFile}`
   ]
   const ratePct = typeof context?.ratePct === 'number' && Number.isFinite(context.ratePct)
-    ? Math.max(-25, Math.min(25, Math.round(context.ratePct)))
+    ? Math.max(-25, Math.min(45, Math.round(context.ratePct)))
     : 0
   if (ratePct !== 0) {
     args.push(`--rate=${ratePct > 0 ? '+' : ''}${ratePct}%`)

@@ -123,8 +123,10 @@ export function createPanjatDialogueStore(db: DatabaseSync) {
       (game_id, id, category, sub_intent, speaker, tone, room_band, template, reply_template, weight, cooldown_sec, enabled, source)
     VALUES (?, ?, ?, 'default', ?, ?, 'any', ?, NULL, ?, 12, 1, 'seed')
   `)
+  const syncSeed = db.prepare(`UPDATE dialogue_entries SET template=?, tone=?, speaker=? WHERE game_id=? AND id=? AND source='seed'`)
   for (const e of SEED_ENTRIES) {
     insertSeed.run(GAME_ID, e.id, e.category, e.speaker, e.tone, e.template, e.weight)
+    syncSeed.run(e.template, e.tone, e.speaker, GAME_ID, e.id)
   }
 
   const recentByCat = new Map<PanjatDialogueCategory, string[]>()

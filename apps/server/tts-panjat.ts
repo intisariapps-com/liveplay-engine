@@ -20,12 +20,12 @@ export type PanjatServerTtsOptions = ServerTtsOptions & {
 
 const MAX_CACHE_ENTRIES = 64
 const MAX_CLIPS = 32
-const P1_COOLDOWN_MS = 3000
-const GIFT_COOLDOWN_MS = 4500
-const CLIFF_COOLDOWN_MS = 6000
+const P1_COOLDOWN_MS = 2200
+const GIFT_COOLDOWN_MS = 3200
+const CLIFF_COOLDOWN_MS = 4500
 const QUEUE_CUE_COOLDOWN_MS = 8500
-const CROWD_COOLDOWN_MS = 14000
-const IDLE_COOLDOWN_MS = 18000
+const CROWD_COOLDOWN_MS = 10000
+const IDLE_COOLDOWN_MS = 12000
 
 /**
  * Inspektor Server Neural TTS khusus Panjat Pinang 3D (v3.1.0):
@@ -161,7 +161,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
 
     const jobs: Promise<void>[] = []
     const mcStyle = st.interaction?.mcStyle ?? 'heboh'
-    const idleMs = Math.max(10, Math.min(60, st.interaction?.idleCallSec ?? 18)) * 1000
+    const idleMs = Math.max(6, Math.min(60, st.interaction?.idleCallSec ?? 12)) * 1000
     const queueCueMs = st.interaction?.queueCueCooldownSec && st.interaction.queueCueCooldownSec !== 8
       ? Math.max(5, Math.min(60, st.interaction.queueCueCooldownSec)) * 1000
       : QUEUE_CUE_COOLDOWN_MS
