@@ -4,6 +4,7 @@ import {createDisplayDiagnostics} from './display-diag.ts'
 import type {TunnelConfigStore, SaveTunnelConfigInput} from './tunnel-config.ts'
 import {createChatEvaluator} from './chat-eval.ts'
 import {createDailyCoinStore} from './daily-coins.ts'
+import {createEvalStore} from './eval-store.ts'
 import {resolveTikTokGift} from '../../packages/game-sdk/gift-catalog.ts'
 import {createLiveStudioController, type LiveStudioController, type LiveStudioStopResult} from './live-studio.ts'
 import {createLiveCycle, type LiveCycleState} from './live-cycle.ts'
@@ -126,6 +127,7 @@ export function buildServer({
   const dialogueStore=createDialogueStore(db)
   const viewerStore=createViewerStore(db)
   const dailyCoins=createDailyCoinStore(db)
+  const evalStore=createEvalStore(db)
   const runtimeDir = secretsDir ?? (database === ':memory:' ? fileURLToPath(new URL('../../', import.meta.url)) : dirname(database))
   const resolvedCacheDir = cacheDir ?? join(runtimeDir, 'cache', 'tts')
   const secretStore = createAzureSecretStore(runtimeDir)
@@ -227,10 +229,12 @@ export function buildServer({
     if(result==='accepted' && trackV5 && before?.director){
       if(uid) chatEval.recordV5({kind:evType==='GIFT'?'gift':newOrder?'order':'active',userId:uid})
     }
+    const activeSid=game.snapshot().sessionId
     if(evType==='COMMENT'){
       log?.comment(outcome)
       const msg=(event as {data?:{message?:unknown}})?.data?.message
-      if(typeof msg==='string') chatEval.record({mode,outcome,text:msg})
+      if(typeof msg==='string') chatEval.record({sessionId:activeSid,mode,outcome,text:msg})
+      evalStore.recordChat(activeSid,entry.gameId,mode,uid,outcome)
     } else {
       log?.event(event,outcome)
       if(evType==='GIFT'){
@@ -253,23 +257,14 @@ export function buildServer({
             count: gCount,
             giftName: gName?.trim() || resolved.name
           })
+          evalStore.recordInteraction(activeSid,entry.gameId,mode,uid,'GIFT',gCount)
         }
-        chatEval.recordGift({
-          mode,
-          outcome,
-          giftId:gId||undefined,
-          giftName:gName,
-          count:typeof d?.count==='number'?d.count:undefined,
-          coins:gCoins
-        })
+        chatEval.recordGift({sessionId:activeSid,mode,outcome,giftId:gId||undefined,giftName:gName,count:typeof d?.count==='number'?d.count:undefined,coins:gCoins})
       } else if(evType==='LIKE' || evType==='FOLLOW' || evType==='SHARE' || evType==='JOIN'){
         const countRaw=(event as {data?:{count?:unknown}})?.data?.count
-        chatEval.recordInteraction({
-          mode,
-          type:evType,
-          outcome,
-          count:evType==='LIKE' && typeof countRaw==='number' ? countRaw : 1
-        })
+        const cNum=evType==='LIKE' && typeof countRaw==='number' ? countRaw : 1
+        chatEval.recordInteraction({sessionId:activeSid,mode,type:evType,outcome,count:cNum})
+        evalStore.recordInteraction(activeSid,entry.gameId,mode,uid,evType,cNum)
       }
     }
     if(result==='accepted' || result==='active') broadcast()
@@ -293,6 +288,7 @@ export function buildServer({
     },
     onTotalLikeCount:count=>{
       tikfinityDiagnostics={...tikfinityDiagnostics,totalLikeCount:count,lastLikeAt:Date.now()}
+      evalStore.recordRoomLikes(game.snapshot().sessionId,entry.gameId,mode,count)
     },
     onStatus:status=>{connection=status;log?.connection(status)},
     onEvent:event=>{
@@ -517,8 +513,9 @@ export function buildServer({
     if(ttsClip.text && ttsClip.role==='chef'){
       const evidence=ttsClip.utteranceId?recentSpeech.get(ttsClip.utteranceId):undefined
       if(evidence && evidence.category!=='SOFT_CTA') game.acknowledgeDialogue(evidence.id)
-      chatEval.recordSpeech({stage:'clip_ready',mode,role:'chef',text:ttsClip.text,utteranceId:ttsClip.utteranceId,
+      chatEval.recordSpeech({sessionId:current.sessionId,stage:'clip_ready',mode,role:'chef',text:ttsClip.text,utteranceId:ttsClip.utteranceId,
         category:evidence?.category,intent:evidence?.intent,context:evidence?.context})
+      evalStore.recordSpeech(current.sessionId,entry.gameId,mode,evidence?.category)
     }
     const activeGames=displays.read(performance.now())
       .filter(d=>d.kind==='game' && (d.status==='healthy' || d.status==='waiting'))
@@ -575,7 +572,7 @@ export function buildServer({
         const utteranceId=snapshot.sessionId+'-'+v5.dialogue.id
         recentSpeech.set(utteranceId,{id:v5.dialogue.id,text,category,intent:ctaIntent,context:ctaContext,selectedAt:performance.now()})
         if(recentSpeech.size>128) recentSpeech.delete(recentSpeech.keys().next().value!)
-        chatEval.recordSpeech({stage:'selected',mode,role:'chef',text,category,utteranceId,intent:ctaIntent,context:ctaContext})
+        chatEval.recordSpeech({sessionId:snapshot.sessionId,stage:'selected',mode,role:'chef',text,category,utteranceId,intent:ctaIntent,context:ctaContext})
         if(evalChatEnabled && category==='SOFT_CTA' && ctaIntent && ctaContext && !v5.dialogue.eventId){
           try {viewerStore.recordAutomaticCta(entry.gameId,mode,utteranceId,ctaIntent,ctaContext,text)}
           catch {report?.('[Viewer] Penyimpanan ajakan otomatis gagal.')}
@@ -612,6 +609,7 @@ export function buildServer({
         lastAnimKey = animId
         report?.(`[Animasi] ${animId} | cam=${cameraMode}`)
         chatEval.recordAnim({sessionId: snapshot.sessionId, mode, animId, cameraMode})
+        evalStore.recordAnim(snapshot.sessionId, entry.gameId, mode)
       } else if (!isActionAnim && lastAnimKey) {
         lastAnimKey = ''
       }
@@ -742,6 +740,7 @@ export function buildServer({
       localHttpsEnabled:httpsCfg.enabled,
       linkMode:tunnelConfig?(tunnelConfig.publicStatus().source!=='none'?tunnelConfig.publicStatus().mode:(httpsCfg.enabled?'local-https':'quick')):(httpsCfg.enabled?'local-https':'quick'),
       dailyCoins:dailyCoins.todaySummary(mode),
+      totalLikesRoom:tikfinityDiagnostics.totalLikeCount,
       cameraMode,
       ...(tunnelConfig?{tunnelConfig:tunnelConfig.publicStatus()}:{}),
       ttsAudio:ttsRouter.getStatus(entry.gameId),

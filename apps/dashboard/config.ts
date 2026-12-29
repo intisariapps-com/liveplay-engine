@@ -90,6 +90,7 @@ export type Operator = Configuration & DisplayState & {
     lastInvalidFrame:{at:number;detail:string}|null
   }
   engineVersion?:string
+  totalLikesRoom?:number|null
   gameId?:string
   gameTitle?:string
   gameVersion?:string

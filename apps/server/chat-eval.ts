@@ -104,7 +104,7 @@ export function createChatEvaluator({
     }
   }
 
-  function record(entry: {mode: 'simulator' | 'tikfinity'; outcome: string; text: string}): void {
+  function record(entry: {sessionId?: string; mode: 'simulator' | 'tikfinity'; outcome: string; text: string}): void {
     const text = sanitizeCommentText(entry.text)
     if (!text) return
     totals.total++
@@ -119,6 +119,7 @@ export function createChatEvaluator({
     }
     appendJsonl({
       ts: new Date().toISOString(),
+      ...(entry.sessionId ? {sessionId: entry.sessionId} : {}),
       gameId: safeId,
       mode: entry.mode,
       outcome: entry.outcome,
@@ -128,6 +129,7 @@ export function createChatEvaluator({
 
   /** S19: Mencatat metadata gift secara 100% anonim (tanpa username/userId) untuk pemetaan gift LIVE nyata. */
   function recordGift(entry: {
+    sessionId?: string
     mode: 'simulator' | 'tikfinity'
     outcome: string
     giftId?: string
@@ -150,6 +152,7 @@ export function createChatEvaluator({
     }
     appendJsonl({
       ts: new Date().toISOString(),
+      ...(entry.sessionId ? {sessionId: entry.sessionId} : {}),
       kind: 'gift',
       gameId: safeId,
       mode: entry.mode,
@@ -163,6 +166,7 @@ export function createChatEvaluator({
 
   /** Mencatat event interaksi sosial (LIKE/FOLLOW/SHARE/JOIN) secara 100% anonim lintas semua game. */
   function recordInteraction(entry: {
+    sessionId?: string
     mode: 'simulator' | 'tikfinity'
     type: InteractionKind
     outcome: string
@@ -179,6 +183,7 @@ export function createChatEvaluator({
     bucket.count += count
     appendJsonl({
       ts: new Date().toISOString(),
+      ...(entry.sessionId ? {sessionId: entry.sessionId} : {}),
       kind: 'interaction',
       gameId: safeId,
       mode: entry.mode,
@@ -202,11 +207,11 @@ export function createChatEvaluator({
         appendFileSync(animFile,line,'utf8')
       } catch { /* Logging never interrupts the live session. */ }
     },
-    recordSpeech(input:{stage:'selected'|'shown'|'clip_ready'|'playback_started'|'playback_finished';mode:'simulator'|'tikfinity';role:'chef'|'customer';text:string;category?:string;utteranceId?:string;intent?:string;context?:string}){
+    recordSpeech(input:{sessionId?:string;stage:'selected'|'shown'|'clip_ready'|'playback_started'|'playback_finished';mode:'simulator'|'tikfinity';role:'chef'|'customer';text:string;category?:string;utteranceId?:string;intent?:string;context?:string}){
       if(!logging) return
       const text=sanitizeCommentText(input.text)
       if(!text) return
-      const row={ts:new Date().toISOString(),gameId:safeId,mode:input.mode,stage:input.stage,role:input.role,text,
+      const row={ts:new Date().toISOString(),...(input.sessionId?{sessionId:input.sessionId}:{}),gameId:safeId,mode:input.mode,stage:input.stage,role:input.role,text,
         ...(input.category?{category:input.category}:{}),
         ...(input.utteranceId?{utterance_id:input.utteranceId}:{}),
         ...(input.intent?{intent:input.intent}:{}),...(input.context?{context:input.context}:{})}
