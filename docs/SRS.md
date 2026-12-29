@@ -1,7 +1,7 @@
 # LivePlay • SRS dan blueprint v0.9.0-beta.7.17
 Bagian I mendeskripsikan kontrak implementasi terintegrasi; Bagian II menyimpan target mendatang. Status aktif tidak berarti UAT lulus. Lihat [STATUS.md](STATUS.md) untuk bukti pengujian aktual.
 
-Spesifikasi per-game: [Panjat Pinang 3D — tujuan, gameplay, interaksi, gift, visual, dan audio](srs/panjat-pinang/README.md) (P19). Berkas modular memisahkan **aktif di `origin/main`** dari **target standardisasi**; [SRS Panjat Pinang lama](SRS-PANJAT-PINANG.md) tetap arsip historis, bukan bukti semua angka/fitur saat ini.
+Spesifikasi per-game: [Panjat Pinang 3D — tujuan, gameplay, interaksi, gift, visual, dan audio](srs/panjat-pinang/README.md) (P19), termasuk [menu gift dan jalur VIP](srs/panjat-pinang/03-gift-6tier-hype-dan-animasi-3d.md) serta [tata HUD dua jalur](srs/panjat-pinang/04-visual-3d-kamera-hud-dan-zona-aman.md). Berkas modular memisahkan **aktif di `origin/main`** dari **target standardisasi**; [SRS Panjat Pinang lama](SRS-PANJAT-PINANG.md) tetap arsip historis, bukan bukti semua angka/fitur saat ini.
 
 ### Revisi UI Beta 7.4 (P09–P10)
 

@@ -96,6 +96,29 @@ fieldset{border:0;padding:0;min-width:0}
 .chip-strip{display:flex;flex-wrap:wrap;gap:5px}
 .mini-chip{height:27px;padding:0 8px;border-radius:7px;font-size:11.5px;font-weight:700;background:#fbfbf6;border:1px solid #dcdcd2;color:var(--teal);gap:4px}
 .mini-chip:enabled:hover{background:#e7f0ea}
+.pp-section-title{margin:0 0 3px;color:#123b2f;font-size:13px}
+.pp-menu-note{margin:0 0 7px;color:#48635b;font-size:11.5px;line-height:1.4}
+.pp-menu-catalog{padding:12px;border:1px solid #9ac0a5;border-radius:12px;background:#f4f8f0;display:grid;gap:10px}
+.pp-menu-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pp-menu-heading h3{margin:0;color:#123b2f;font-size:15px}
+.pp-menu-heading p{margin:0;color:#52695b;font-size:11px;line-height:1.4}
+.pp-menu-lane{border-left:4px solid #2b8065;padding-left:9px}
+.pp-menu-lane.troll{border-color:#b43b32}
+.pp-menu-lane h4{margin:0 0 5px;color:#123b2f;font-size:12.5px}
+.pp-menu-lane.troll h4{color:#862b27}
+.pp-menu-lane h4 span{color:#63796b;font-size:10.5px;font-weight:600}
+.pp-menu-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px}
+.pp-menu-gift{min-width:0;padding:7px 8px;border:1px solid #b5cfba;border-radius:8px;background:#fffef9;color:#123b2f;text-align:left;display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.pp-menu-lane.troll .pp-menu-gift{border-color:#e5b6ad}
+.pp-menu-gift:enabled:hover,.pp-menu-gift:focus-visible{outline:2px solid #f4c84b;outline-offset:1px;background:#fff8dc}
+.pp-menu-gift-name{font-size:12px;font-weight:800}
+.pp-menu-gift-action{font-size:10.5px;line-height:1.25;color:#52695b}
+.pp-menu-vip-badge{font-size:10px;font-weight:800;color:#674617;background:#fae6a0;border-radius:5px;padding:1px 5px}
+.pp-menu-vip-rule{padding:8px 10px;border-radius:8px;background:#123b2f;color:#f6f0d9;font-size:11px;line-height:1.4}
+.pp-menu-vip-rule strong{color:#f4c84b}
+.pp-test-sequence{padding:8px;border:1px dashed #9ac0a5;border-radius:10px;background:#fffef9}
+.pp-test-sequence summary{cursor:pointer;color:#123b2f;font-size:12px;font-weight:800}
+.pp-test-sequence .gift-catalog{margin-top:8px}
 .gift-catalog{padding:9px 10px;border:1px solid #d9ba8e;border-radius:12px;background:#fff8e8;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
 .gift-seq-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .gift-seq-title{display:flex;align-items:center;gap:7px;flex-wrap:wrap}

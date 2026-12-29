@@ -28,9 +28,9 @@ export function pickPanjatCallHint(timeSec: number, cliffhanger: boolean, isV2 =
 /**
  * HUD Mobile-First 9:16 Panjat Pinang 3D:
  * - Daftar 14 Gift V1 dalam 4 baris kolom rapi (3+3 Helper + 4+4 Troll) + sorotan `.is-active`
- * - HUD V2 Akumulasi Energi + daftar opsi gift 3 baris × 3 kolom rapi
+ * - HUD V2 menampilkan energi bersama tanpa grid gift pada overlay bawaan
  * - Kartu Juara & Sultan #1 terpisah di kiri-tengah (`.pp-hof-card`, aman di atas zona chat)
- * - Kartu Antrian diperpanjang di kanan-bawah (`.pp-queue`, tampilkan hingga 8 antrian vertikal)
+ * - Kartu giliran kanan-bawah memisahkan prioritas VIP dan reguler tanpa menutup tiang
  * - Bar Fase Makro, Meteran Oli 0-100%, Meteran Vertikal 0-15m kanan, Banner Dinamis, CTA rotasi
  */
 export function createPanjatHud(stage: HTMLElement) {
@@ -87,7 +87,7 @@ export function createPanjatHud(stage: HTMLElement) {
   hofRows.className = 'pp-hof-rows'
   hofCard.append(hofTitle, hofLine, hofRows)
 
-  // Kartu Antrian diperpanjang di kanan bawah (hingga 8 slot vertikal)
+  // Papan giliran dua jalur, tanpa janji VIP menang atau langsung naik.
   const queueCard = document.createElement('div')
   queueCard.className = 'pp-queue'
   const queueTitle = document.createElement('div')
@@ -95,7 +95,7 @@ export function createPanjatHud(stage: HTMLElement) {
   const queueList = document.createElement('div')
   queueList.className = 'pp-q-body'
   const queueRows = document.createElement('div')
-  queueRows.className = 'pp-q-rows'
+  queueRows.className = 'pp-q-lanes'
   queueCard.append(queueTitle, queueList, queueRows)
 
   stage.append(phaseBar, giftBoard, oilBar, banner, meter, hofCard, callEl, queueCard)
@@ -261,44 +261,47 @@ export function createPanjatHud(stage: HTMLElement) {
       else callEl.textContent = nextCall
     }
 
-    // Widget Antrian Diperpanjang (kanan bawah, tampilkan hingga 8 baris vertikal)
+    // Dua jalur antrean; angka pool tetap dibedakan dari slot aktif.
     const climberLabel = st.climber ? `${st.climber.vip ? '👑 ' : ''}@${st.climber.username}` : 'Ketik PINANG / Follow'
     const bufTag = st.giftBufferCount > 0 ? ` · ⏳ Buffer ${st.giftBufferCount}` : ''
     queueTitle.textContent = `🧗 ${climberLabel}${bufTag}`
-    if (st.queue.length === 0) {
-      queueList.textContent = isV2
-        ? '📋 Antrian 0/8 — ketik PINANG / Follow!'
-        : '📋 Antrian kosong — ketik PINANG!'
-      if (lastQueueRowsKey !== 'empty') {
-        lastQueueRowsKey = 'empty'
-        queueRows.replaceChildren()
-      }
-    } else {
-      if (isV2 && st.queueMeta) {
-        const poolTag = st.queueMeta.poolCount > 0 ? ` (+${st.queueMeta.poolCount} Pool)` : ''
-        queueList.textContent = `📋 Antrian ${st.queueMeta.activeCount}/${st.queueMeta.maxSlots} · ⏳ ~${st.queueMeta.estWaitMin} mnt${poolTag}`
-      } else {
-        queueList.textContent = `📋 Antrian (${st.queue.length} pemanjat)`
-      }
-      const visibleQ = st.queue.slice(0, 8)
-      const extraCount = Math.max(0, st.queue.length - visibleQ.length)
-      const qKey = visibleQ.map(c => `${c.vip ? 'V' : ''}${c.username}`).join('|') + `|${extraCount}`
-      if (qKey !== lastQueueRowsKey) {
-        lastQueueRowsKey = qKey
-        const els: HTMLElement[] = visibleQ.map((c, i) => {
-          const item = document.createElement('div')
-          item.className = c.vip ? 'pp-q-item is-vip' : 'pp-q-item'
-          item.textContent = `${i + 1}. ${c.vip ? '👑 ' : ''}@${c.username}`
-          return item
-        })
-        if (extraCount > 0) {
-          const moreEl = document.createElement('div')
-          moreEl.className = 'pp-q-more'
-          moreEl.textContent = `+${extraCount} lainnya di Waiting Pool`
-          els.push(moreEl)
+    const vipQueue = st.queue.filter(c => c.vip)
+    const regularQueue = st.queue.filter(c => !c.vip)
+    const maxSlots = st.queueMeta?.maxSlots ?? 8
+    const poolCount = st.queueMeta?.poolCount ?? 0
+    queueList.textContent = `Antrian ${st.queueMeta?.activeCount ?? st.queue.length}/${maxSlots}${poolCount ? ` · +${poolCount} menunggu` : ''}`
+    const qKey = st.queue.map(c => `${c.vip ? 'V' : 'R'}:${c.id}:${c.username}`).join('|') + `|${poolCount}`
+    if (qKey !== lastQueueRowsKey) {
+      lastQueueRowsKey = qKey
+      const makeLane = (title: string, people: typeof st.queue, vip: boolean) => {
+        const lane = document.createElement('div')
+        lane.className = vip ? 'pp-q-lane is-vip' : 'pp-q-lane'
+        const label = document.createElement('div')
+        label.className = 'pp-q-lane-label'
+        label.textContent = `${title} ${people.length}`
+        lane.append(label)
+        if (people.length === 0) {
+          const empty = document.createElement('div')
+          empty.className = 'pp-q-lane-empty'
+          empty.textContent = vip ? 'Belum ada' : 'Ketik PINANG'
+          lane.append(empty)
+        } else {
+          for (const person of people.slice(0, 2)) {
+            const item = document.createElement('div')
+            item.className = 'pp-q-item'
+            item.textContent = `@${person.username}`
+            lane.append(item)
+          }
+          if (people.length > 2) {
+            const more = document.createElement('div')
+            more.className = 'pp-q-more'
+            more.textContent = `+${people.length - 2} lagi`
+            lane.append(more)
+          }
         }
-        queueRows.replaceChildren(...els)
+        return lane
       }
+      queueRows.replaceChildren(makeLane('Jalur VIP', vipQueue, true), makeLane('Reguler', regularQueue, false))
     }
 
     // Kartu Juara & Sultan #1 khusus di kiri-tengah

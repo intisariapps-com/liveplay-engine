@@ -9,7 +9,7 @@ import type {ClimberComedyTint} from './climber.ts'
  * - Donat: Donat glaze pink bermeises raksasa nyangkut goyang di tubuh pemanjat
  * - Petir: 3 kilatan zap kuning berkedip cepat di sekeliling tubuh
  * - Topi/Topan: 3 cincin pusaran angin kartun berputar
- * - Parfum (VIP #1): Kabut kilau pink-emas melingkar
+ * - Parfum (prioritas VIP): Kabut kilau pink-emas melingkar
  * - Jari Hati: lingkar kapur putih 3D berputar saat oli berkurang
  * - Galaxy / Money Gun: Jetpack roket 17-an merah-emas di punggung pemanjat
  * - Bebek Karet Kuning 3D: mengapung di kolam lumpur, terpental berputar lucu saat BYUR!

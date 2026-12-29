@@ -1,4 +1,5 @@
 import type {PanjatGiftMenuItem} from '../../packages/client/panjat-pinang.ts'
+import {PANJAT_PINANG_V3_CONFIG} from './config.ts'
 
 export type PanjatGiftSide = 'helper' | 'troll'
 
@@ -16,13 +17,13 @@ export type PanjatGiftEntry = {
   queueTicket?: 'regular' | 'vip'
 }
 
-/** Katalog resmi 14 Gift Murni Panjat Pinang V2 (6 Helper/Tiket + 8 Troll/Chaos). */
+/** Empat belas konsep gift simulator Panjat Pinang; bukan katalog/harga resmi TikTok akun. */
 export const PANJAT_GIFTS = [
   // Baris 1 — Tiket Antrian & Kubu Helper
   {key: 'rose', icon: '🌹', label: 'Rose', fxShort: 'Antre / +0.8m', side: 'helper', coins: 1, simulatorId: '5655', aliases: ['mawar', 'flower'], queueTicket: 'regular'},
   {key: 'coffee', icon: '☕', label: 'Coffee', fxShort: 'Jamu +0.9m', side: 'helper', coins: 1, simulatorId: 'coffee', aliases: ['kopi', 'jamu']},
   {key: 'jarihati', icon: '🫰', label: 'Jari Hati', fxShort: 'Kapur -18% Oli', side: 'helper', coins: 5, simulatorId: 'jarihati', ids: ['5487'], aliases: ['jari hati', 'finger heart', 'heart me']},
-  {key: 'parfum', icon: '🧴', label: 'Parfum', fxShort: 'VIP #1 / +3m', side: 'helper', coins: 20, simulatorId: 'parfum', aliases: ['perfume', 'little crown', 'vip'], queueTicket: 'vip'},
+  {key: 'parfum', icon: '🧴', label: 'Parfum', fxShort: 'Prioritas VIP / +3m', side: 'helper', coins: 20, simulatorId: 'parfum', aliases: ['perfume', 'little crown', 'vip'], queueTicket: 'vip'},
   {key: 'moneygun', icon: '💵', label: 'Money Gun', fxShort: 'Tangga +6m', side: 'helper', coins: 500, simulatorId: 'moneygun', aliases: ['money gun', 'money']},
   {key: 'galaxy', icon: '🌌', label: 'Galaxy', fxShort: 'Roket Puncak', side: 'helper', coins: 1000, simulatorId: '5269', ids: ['11046'], aliases: ['universe']},
   // Baris 2 — Kubu Troll & Chaos Kamera
@@ -37,6 +38,33 @@ export const PANJAT_GIFTS = [
 ] as const satisfies readonly PanjatGiftEntry[]
 
 export type PanjatGiftKey = typeof PANJAT_GIFTS[number]['key']
+
+export function panjatGiftGroups() {
+  return {
+    helper: PANJAT_GIFTS.filter(g => g.side === 'helper'),
+    troll: PANJAT_GIFTS.filter(g => g.side === 'troll')
+  }
+}
+
+/** Keterangan UI untuk mode aktif; angka koin di katalog hanya fixture simulator. */
+export function panjatGiftDisplayAction(gift: PanjatGiftEntry, mode: 'v1-legacy' | 'v2-hype'): string {
+  if (mode === 'v1-legacy') return gift.fxShort
+  if (gift.key === 'cabai') return 'Pedas langsung + energi bersama'
+  if (gift.key === 'donat') return 'Oli langsung + energi bersama'
+  if (gift.key === 'corgi') return 'Tabrak langsung + energi bersama'
+  if (gift.key === 'petir') return 'Kaget visual + dorong kecil + energi'
+  if (gift.key === 'eskrim') return 'Beku visual + dorong kecil + energi'
+  if (gift.coins < PANJAT_PINANG_V3_CONFIG.queue.vipMinCoins) return 'Antre + dorong kecil + energi'
+  const action: Record<string, string> = {
+    parfum: 'Jalur VIP + kabut kilau',
+    moneygun: 'Jalur VIP + tangga uang',
+    galaxy: 'Jalur VIP + roket puncak',
+    topi: 'Jalur VIP + topan',
+    kacamata: 'Jalur VIP + kamera 360°',
+    confetti: 'Jalur VIP + pesta cuaca'
+  }
+  return `${action[gift.key] ?? 'Jalur VIP + aksi'} + energi`
+}
 
 /** 4 Tier Dampak Koin Universal Panjat Pinang V3 (selaras Warung Bakso V4.1). */
 export const PANJAT_V2_TIERS = [

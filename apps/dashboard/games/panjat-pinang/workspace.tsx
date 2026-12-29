@@ -1,6 +1,7 @@
 import {useEffect, useMemo, useRef, useState} from 'react'
 import type {PanjatSnapshot} from '../../../../packages/client/panjat-pinang.ts'
-import {PANJAT_GIFTS, PANJAT_V2_TIERS, simulatorPanjatGift} from '../../../../games/panjat-pinang/gifts.ts'
+import {PANJAT_GIFTS, panjatGiftDisplayAction, panjatGiftGroups, simulatorPanjatGift} from '../../../../games/panjat-pinang/gifts.ts'
+import {PANJAT_PINANG_V3_CONFIG} from '../../../../games/panjat-pinang/config.ts'
 import {createPanjatSfx, type PanjatSfxKind} from '../../../renderer-panjat/sfx.ts'
 import type {Operator, TtsAudioStatusDto, TtsEngineChoice} from '../../config.ts'
 import {simulate, simulateCustomGift} from '../../simulator.ts'
@@ -93,6 +94,8 @@ export function PanjatPinangWorkspace({
   }, [session?.sessionId])
 
   const st = session?.state
+  const displayedGiftMode = st?.giftMode === 'v1-legacy' ? 'v1-legacy' : 'v2-hype'
+  const giftGroups = panjatGiftGroups()
   const isMismatch = activeServerGameId !== 'panjat-pinang'
   const isClosed = st?.liveSession?.phase === 'closed'
   const empty = !name.trim()
@@ -105,11 +108,11 @@ export function PanjatPinangWorkspace({
       icon: g.icon,
       label: g.label,
       triggerName: g.label,
-      fxShort: g.fxShort,
+      fxShort: panjatGiftDisplayAction(g, displayedGiftMode),
       estimateCoins: g.coins,
       ids: [g.simulatorId, ...('ids' in g ? g.ids : [])]
     })),
-    []
+    [displayedGiftMode]
   )
 
   async function sendGiftAt(index: number) {
@@ -193,47 +196,60 @@ export function PanjatPinangWorkspace({
               <button className="send" disabled={empty || !command.trim()}>Kirim</button>
             </div>
 
+            <h3 className="pp-section-title">Aksi gratis</h3>
+            <p className="pp-menu-note">Semua penonton bisa ikut lomba tanpa gift. PINANG masuk antrean; NAIK membantu; LICIN mengganggu.</p>
             <div className="chip-strip">
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'PINANG')], autoRandom)}>💬 PINANG</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'NAIK')], autoRandom)}>⬆️ NAIK</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'LICIN')], autoRandom)}>🛢️ LICIN</button>
-              <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('LIKE', name.trim())], autoRandom)}>❤️ Like +100</button>
+              <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('LIKE', name.trim())], autoRandom)}>❤️ Like</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('FOLLOW', name.trim())], autoRandom)}>➕ Follow</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('SHARE', name.trim())], autoRandom)}>↗️ Share</button>
-              <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendGiftAt(6)}>🌶️ Cabai</button>
-              <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendGiftAt(9)}>🍩 Donat</button>
-              {PANJAT_V2_TIERS.map(tier => (
-                <button
-                  key={tier.key}
-                  type="button"
-                  className="mini-chip"
-                  disabled={empty}
-                  title={`${tier.label} (${tier.range}) → ${tier.fxShort}`}
-                  onClick={() => {
-                    const {giftId, giftName} = simulatorPanjatGift(tier.sampleGiftKey)
-                    void send([simulateCustomGift(name.trim(), giftId, giftName, 1)], autoRandom)
-                  }}
-                >
-                  {tier.icon} {tier.label.split(' ')[0]}
-                </button>
-              ))}
             </div>
           </fieldset>
         </form>
 
-        <GiftSequencePanel
-          catalog={giftCatalog}
-          nextIndex={nextGiftIdx}
-          testedKeys={testedGifts}
-          disabled={!canSimulate || empty || busy}
-          canRunSequence={canRunSequence}
-          onSendGiftAt={sendGiftAt}
-          onSendNextSequential={() => sendGiftAt(nextGiftIdx)}
-          onResetTested={() => {
-            setTestedGifts(new Set())
-            setNextGiftIdx(0)
-          }}
-        />
+        <section className="pp-menu-catalog" aria-label="Konsep gift simulator Panjat Pinang">
+          <div className="pp-menu-heading">
+            <h3>Gift Panjat Pinang</h3>
+            <p>Konsep simulator, bukan daftar atau harga resmi akun TikTok. Gift sukarela; hasil lomba tidak dijamin. Ledakan energi dapat mengganti adegan gift.</p>
+          </div>
+          {([['helper', 'Bantu pendakian'], ['troll', 'Gimik & ganggu']] as const).map(([side, title]) => (
+            <div className={`pp-menu-lane ${side}`} key={side}>
+              <h4>{title} <span>{giftGroups[side].length} aksi</span></h4>
+              <div className="pp-menu-items">
+                {giftGroups[side].map(g => {
+                  const idx = PANJAT_GIFTS.findIndex(item => item.key === g.key)
+                  return <button key={g.key} type="button" className="pp-menu-gift" disabled={!canSimulate || empty || busy} onClick={() => void sendGiftAt(idx)}>
+                    <span className="pp-menu-gift-name">{g.icon} {g.label}</span>
+                    <span className="pp-menu-gift-action">{panjatGiftDisplayAction(g, displayedGiftMode)}</span>
+                    {displayedGiftMode === 'v2-hype' && g.coins >= PANJAT_PINANG_V3_CONFIG.queue.vipMinCoins && <span className="pp-menu-vip-badge">Prioritas VIP</span>}
+                  </button>
+                })}
+              </div>
+            </div>
+          ))}
+          <aside className="pp-menu-vip-rule">
+            <strong>Jalur VIP</strong> · Pada mode bawaan, event gift ≥{PANJAT_PINANG_V3_CONFIG.queue.vipMinCoins} koin masuk prioritas VIP (maks. {PANJAT_PINANG_V3_CONFIG.queue.vipSlots} slot dari {PANJAT_PINANG_V3_CONFIG.queue.maxActiveSlots}). Fast-track gratis tetap di jalur reguler. VIP bukan jaminan menang; koin aktual mengikuti event TikTok, bukan angka contoh simulator.
+          </aside>
+        </section>
+
+        <details className="pp-test-sequence">
+          <summary>Alat tes: kirim semua gift berurutan · {testedGifts.size}/{PANJAT_GIFTS.length} dicoba</summary>
+          <GiftSequencePanel
+            catalog={giftCatalog}
+            nextIndex={nextGiftIdx}
+            testedKeys={testedGifts}
+            disabled={!canSimulate || empty || busy}
+            canRunSequence={canRunSequence}
+            onSendGiftAt={sendGiftAt}
+            onSendNextSequential={() => sendGiftAt(nextGiftIdx)}
+            onResetTested={() => {
+              setTestedGifts(new Set())
+              setNextGiftIdx(0)
+            }}
+          />
+        </details>
 
         <div className="live-footer-bar">
           {st?.hype && st?.giftMode !== 'v1-legacy' && (
@@ -282,10 +298,10 @@ export function PanjatPinangWorkspace({
           setLiveNote(await applyLive({durationMinutes, autoDemo, giftMode}))
         }}>
           <fieldset disabled={unavailable || isMismatch}>
-            <label>Mode Ekonomi &amp; Gift
+            <label>Aturan gift &amp; energi
               <select key={'pp-gm-' + presetGiftMode} name="giftMode" defaultValue={presetGiftMode}>
-                <option value="v2-hype">V3 Universal Akumulatif (Bawaan)</option>
-                <option value="v1-legacy">V1 Klasik (14 Gift)</option>
+                <option value="v2-hype">Lomba bersama · efek + energi (bawaan)</option>
+                <option value="v1-legacy">Klasik · efek gift langsung</option>
               </select>
             </label>
             <label>Preset Durasi &amp; 4 Fase Makro
