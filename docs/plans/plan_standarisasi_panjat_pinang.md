@@ -16,7 +16,7 @@
 
 ### Temuan Audit Awal Celah pada `panjat-pinang`
 1. **Belum Ada Folder SRS Modular (`docs/srs/panjat-pinang/`):** Spesifikasi masih menyatu di 1 berkas lama `docs/SRS-PANJAT-PINANG.md`.
-2. **Gift 6-Tier Non-14 Belum Dipetakan ke Visual 3D (`games/panjat-pinang/gifts.ts`):** `resolvePanjatGift()` masih mengembalikan key mentah untuk gift 6-Tier baru (`nasi-uduk`, `tumpeng`, `jet`, `bundaran-hi`, `singa`, `universe`), sehingga animasi 3D/kamera/SFX di `apps/renderer-panjat/` tidak terpanggil penuh.
+2. **Terlalu ATM Warung Bakso pada Nama & Efek Gift (`games/panjat-pinang/gifts.ts`):** Daftar gift unggulan Panjat Pinang masih menjiplak nama/tema Warung Bakso (`Cabai`, `Donat`, `Corgi`, `Parfum`, `Kacamata`, `Topi`, `Es Krim`). **WAJIB diganti total menjadi identitas 100% orisinal Lomba Panjat Pinang 17-an** (memakai gift resmi dari Katalog 46 Gift TikTok yang selaras 17-an: **Es Teh / Kerupuk → Kapur Tangan**, **Es Cendol → Jalur VIP #1–#2 + Perisai**, **Martabak → Ember Oli Licin**, **Tumpeng → Panggung 17-an 360°**, **Paus/Mahkota → Tangga Bambu Sultan**, **Bundaran HI / Singa / Universe → Pesta Kembang Api Puncak**), sambil tetap menerima seluruh 46 gift berdasarkan tier koin (*zero lost coins*).
 3. **Safe Zone HP `9:19.5` Belum Terkalibrasi (`apps/renderer-panjat/style.css`):**
    - Margin kiri-kanan masih `2%–2.4%` (rawan terpotong crop `6%` di layar HP panjang `9:19.5` / `9:20`).
    - `.pp-queue` berada di `bottom: 8.6%; right: 2.4%` (terlalu rendah, tertabrak bar `Ketik...` & tombol Gift bawah HP `0%–12%`).
