@@ -6,7 +6,7 @@ Pertahankan **dua lapis yang sudah aktif**: efek gift yang dikenali terjadi lang
 
 ## Aktif di dasar branch
 
-`gifts.ts` berisi 14 key (6 Helper, 8 Troll), resolver ID/alias dan fallback `unknown`; `play.ts` mengisi hype, mengatur antrean/skor/fisika, dan menyiarkan `activeGift`. `hype-tank.ts` memiliki lima ambang, `overflowBank`, lock finale, dan `likeCount` **sisa menuju milestone**, belum `totalLikes` kumulatif. `apps/renderer-panjat/index.ts` memicu prop komedi, partikel, kamera, dan SFX per key. Katalog bersama 46 gift/6 tier belum ada pada `origin/main`; klaim cakupan 46/46 tidak sah di branch ini.
+`gifts.ts` berisi 14 key (6 Helper, 8 Troll), resolver ID/alias dan fallback `unknown`; `play.ts` mengisi hype, mengatur antrean/skor/fisika, dan menyiarkan `activeGift`. `hype-tank.ts` memiliki lima ambang, `overflowBank`, lock finale, `likeCount` **sisa menuju milestone**, dan sejak `3.2.1` `totalLikes` **kumulatif sesi** yang tidak di-reset saat milestone/wave. `totalLikes` ditambahkan pada snapshot hype tanpa mengubah envelope WS v1; Dashboard menampilkannya terpisah. Carry poin Like per penonton **belum aktif**. `apps/renderer-panjat/index.ts` memicu prop komedi, partikel, kamera, dan SFX per key; Jari Hati kini memiliki lingkar kapur 3D sementara yang berputar dan hilang. Katalog bersama 46 gift/6 tier belum ada pada `origin/main`; klaim cakupan 46/46 tidak sah di branch ini.
 
 ## Storyboard respons yang harus tetap terbaca tanpa suara
 
@@ -22,4 +22,4 @@ Sebagian prop/partikel/SFX sudah aktif, tetapi **kesepadanan penuh storyboard be
 
 ## Gap yang dikerjakan kemudian
 
-Petakan katalog 46 gift ke 14 adegan hanya setelah katalog dan ID/alias sumber tersedia di branch ini; tes harus memverifikasi setiap entri, termasuk unknown. Tambahkan `totalLikes` kumulatif terpisah dari `likeCount` sisa, dan carry poin per penonton (`15+20+15=50` like → satu poin) tanpa mengubah aturan gift secara diam-diam. Katalog/harga akun target memerlukan verifikasi operator; jangan menyebutnya resmi sebelum itu.
+Petakan katalog 46 gift ke 14 adegan hanya setelah katalog dan ID/alias sumber tersedia di branch ini; tes harus memverifikasi setiap entri, termasuk unknown. Tambahkan carry poin per penonton (`15+20+15=50` like → satu poin) pada fase terpisah tanpa mengubah aturan gift secara diam-diam. Katalog/harga akun target memerlukan verifikasi operator; jangan menyebutnya resmi sebelum itu.

@@ -158,7 +158,7 @@ const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof resta
 const panjatPinangGame: RegisteredGame<PanjatPreset, ReturnType<ReturnType<typeof panjatPinang>['snapshot']>> = {
   gameId: 'panjat-pinang',
   title: 'Panjat Pinang 3D',
-  version: '3.2.0',
+  version: '3.2.1',
   ttsRoles: PANJAT_TTS_ROLES,
   defaultPreset: panjatDefaults,
   isPreset: isPanjatPreset,

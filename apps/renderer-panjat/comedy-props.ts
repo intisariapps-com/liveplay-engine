@@ -10,6 +10,7 @@ import type {ClimberComedyTint} from './climber.ts'
  * - Petir: 3 kilatan zap kuning berkedip cepat di sekeliling tubuh
  * - Topi/Topan: 3 cincin pusaran angin kartun berputar
  * - Parfum (VIP #1): Kabut kilau pink-emas melingkar
+ * - Jari Hati: lingkar kapur putih 3D berputar saat oli berkurang
  * - Galaxy / Money Gun: Jetpack roket 17-an merah-emas di punggung pemanjat
  * - Bebek Karet Kuning 3D: mengapung di kolam lumpur, terpental berputar lucu saat BYUR!
  */
@@ -145,6 +146,19 @@ export function createPanjatComedyProps(
   perfumeMist.visible = false
   climberAttach.add(perfumeMist)
 
+  // Kapur Jari Hati: tiga cincin putih muncul di sekitar badan, tidak memakai partikel baru per gift.
+  const chalkHalo = new T.Group()
+  chalkHalo.name = 'comedy-chalk-halo'
+  const chalkMat = new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.82})
+  for (let i = 0; i < 3; i++) {
+    const ring = new T.Mesh(new T.TorusGeometry(0.55 + i * 0.13, 0.035, 6, 24), chalkMat)
+    ring.rotation.x = Math.PI / 2
+    ring.position.y = 0.4 + i * 0.4
+    chalkHalo.add(ring)
+  }
+  chalkHalo.visible = false
+  climberAttach.add(chalkHalo)
+
   // 7. Jetpack Roket 17-an (Galaxy / Money Gun)
   const jetpack = new T.Group()
   jetpack.name = 'comedy-jetpack'
@@ -192,7 +206,7 @@ export function createPanjatComedyProps(
   duck.rotation.y = -2.3
   scene.add(duck)
 
-  let activeProp: 'none' | 'eskrim' | 'cabai' | 'donat' | 'petir' | 'topi' | 'parfum' | 'jetpack' = 'none'
+  let activeProp: 'none' | 'eskrim' | 'cabai' | 'donat' | 'petir' | 'topi' | 'parfum' | 'chalk' | 'jetpack' = 'none'
   let propRemaining = 0
   let duckBounce = -1
 
@@ -203,6 +217,9 @@ export function createPanjatComedyProps(
     } else if (key === 'galaxy' || key === 'moneygun') {
       activeProp = 'jetpack'
       propRemaining = 3.0
+    } else if (key === 'jarihati') {
+      activeProp = 'chalk'
+      propRemaining = 2.6
     }
   }
 
@@ -230,6 +247,7 @@ export function createPanjatComedyProps(
     zapGroup.visible = activeProp === 'petir'
     windGroup.visible = activeProp === 'topi'
     perfumeMist.visible = activeProp === 'parfum'
+    chalkHalo.visible = activeProp === 'chalk'
     jetpack.visible = activeProp === 'jetpack'
 
     if (spicySteam.visible) {
@@ -260,6 +278,7 @@ export function createPanjatComedyProps(
         o.scale.setScalar(s)
       })
     }
+    if (chalkHalo.visible) chalkHalo.rotation.y = time * 4.5
     if (jetpack.visible) {
       const flScale = 0.8 + Math.abs(Math.sin(time * 28)) * 0.75
       for (const fl of jetFlames) fl.scale.set(1, flScale, 1)

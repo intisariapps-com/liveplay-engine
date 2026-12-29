@@ -2,10 +2,10 @@
 
 ## Aktif
 
-`parsePanjatChatCommand()` di `phrases.ts` mengenali `PINANG`, `NAIK`, `LICIN`, `KAPUR`, `KELUAR`. Parser terpisah menangani emote kerumunan dan vote cuaca. `play.ts` menjalankan efeknya: daftar, dorong, tambah oli, kurangi oli dengan cooldown, keluar antrean/giliran, serta vote cuaca tiga orang. Like, follow, share diproses sebagai event tersendiri. Tidak ada pintasan angka `1–6` atau gimmick `PROTES/CURANG` pada dasar branch.
+`parsePanjatChatCommand()` di `phrases.ts` mengenali `PINANG`, `NAIK`, `LICIN`, `KAPUR`, `KELUAR`. Parser terpisah menangani emote kerumunan dan vote cuaca. `play.ts` menjalankan efeknya: daftar, dorong, tambah oli, kurangi oli dengan cooldown, keluar antrean/giliran, serta vote cuaca tiga orang. Like, follow, share diproses sebagai event tersendiri. Sejak `3.2.1`, komentar **angka tunggal** `1–4` memetakan empat perintah pertama, `5` memicu joget warga 3D, dan `6` menjadi vote hujan yang tetap tunduk pada ambang tiga penonton/cooldown. `12` dan angka dalam kalimat tidak tertangkap. `PROTES/CURANG` belum aktif.
 
 ## Target papan instruksi ringkas
 
-Papan dua kelompok: **Ikut lomba** `1 PINANG`, `2 NAIK`, `4 KAPUR`; **Bikin heboh** `3 LICIN`, `5 JOGET`, `6 HUJAN`. Angka harus berdiri sendiri sebagai komentar, bukan cocok sebagian (`12`, nomor telepon, atau kalimat biasa tidak boleh tertangkap). `5` memicu emote visual tanpa mengubah skor; `6` mengikuti aturan vote cuaca/cooldown yang ada, bukan mengganti cuaca instan. `PROTES/CURANG` hanya dialog komedi yang dibatasi cooldown, bukan tuduhan terhadap orang nyata atau pintu belakang untuk mengubah skor.
+CTA rotasi sekarang menampilkan `1 PINANG · 2 NAIK · 3 LICIN` dan `4 KAPUR · 5 JOGET · 6 HUJAN`. Papan dua kelompok permanen masih target evaluasi UI, bukan fitur aktif. `PROTES/CURANG` bila ditambahkan hanya dialog komedi yang dibatasi cooldown, bukan tuduhan terhadap orang nyata atau pintu belakang untuk mengubah skor.
 
 Tes harus membuktikan sinonim angka dan kata memberi hasil setara, teks lain aman diabaikan, dan menu yang terlihat sama dengan parser aktif. Jangan memajang pintasan di HUD sebelum parser serta tesnya lulus.

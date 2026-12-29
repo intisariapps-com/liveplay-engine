@@ -9,9 +9,9 @@ Tujuan produk adalah P19: lomba 17-an 15 m yang dapat dimainkan gratis, punya ko
 ## Selisih dari asumsi plan awal
 
 - `origin/main` memiliki 14 gift, bukan katalog bersama 46 gift/6 tier. Tidak ada `packages/game-sdk/gift-catalog.ts` pada dasar branch. Pemetaan 46→14 menunggu katalog dan ID/alias sumber yang diverifikasi.
-- `totalLikes` kumulatif, parser angka `1–6`, dan debug `?safezone=1` belum aktif.
+- Pada dasar branch `totalLikes` kumulatif, parser angka `1–6`, dan debug `?safezone=1` belum aktif; fase implementasi `3.2.1` telah menambahkan ketiganya, tetapi carry poin per penonton masih target.
 - Panjat belum memiliki folder SRS modular. CSS HUD belum memenuhi margin ponsel yang diusulkan plan.
-- Baseline `pnpm check` dan `tests/packaging.test.ts` sudah gagal di dasar branch; ini harus dibedakan dari regresi pekerjaan Panjat.
+- Baseline `pnpm check` dan `tests/packaging.test.ts` gagal di dasar branch. Manifest packaging kini diperbaiki; error TypeScript Warung masih terpisah dari Panjat.
 
 ## Urutan kerja dan syarat lulus
 

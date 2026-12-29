@@ -12,7 +12,8 @@ export function pickPanjatCallHint(timeSec: number, cliffhanger: boolean, isV2 =
   if (cliffhanger) return '⚠️ SELAMATKAN! Ketik <b>NAIK</b> (3×) rame-rame sekarang!'
   const hints = isV2
     ? [
-        'Ketik <b>PINANG</b> ikut antre · <b>NAIK</b> / <b>LICIN</b> duel tiang!',
+        '1 <b>PINANG</b> · 2 <b>NAIK</b> · 3 <b>LICIN</b>',
+        '4 <b>KAPUR</b> · 5 <b>JOGET</b> · 6 <b>HUJAN</b>',
         'Tap <b>❤️ Like</b> lap kapur tiang · <b>➕ Follow</b> / <b>↗️ Share</b> Fast-Track!',
         'Ayo ketik <b>NAIK</b> bareng biar pemanjat tembus puncak 15m!'
       ]
@@ -36,8 +37,10 @@ export function createPanjatHud(stage: HTMLElement) {
   const params = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null
   const showGiftGrid = params?.get('showGiftGrid') === '1'
   const facecamSafe = params?.get('facecam') === '1'
+  const debugSafezone = params?.get('safezone') === '1'
   stage.classList?.toggle?.('pp-safe-fyp', !showGiftGrid)
   stage.classList?.toggle?.('pp-facecam-safe', facecamSafe)
+  stage.classList?.toggle?.('pp-debug-safezone', debugSafezone)
 
   const phaseBar = document.createElement('div')
   phaseBar.className = 'pp-phase'

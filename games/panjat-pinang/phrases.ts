@@ -115,6 +115,8 @@ export type PanjatChatCommand = 'pinang' | 'naik' | 'licin' | 'kapur' | 'keluar'
 export function parsePanjatChatCommand(message: string): PanjatChatCommand | null {
   const text = normalizeViewerText(message).toLowerCase()
   if (!text) return null
+  const shortcut: Record<string, PanjatChatCommand> = {1: 'pinang', 2: 'naik', 3: 'licin', 4: 'kapur'}
+  if (shortcut[text]) return shortcut[text]
   if (/\b(?:pina+ng+|pina+g+|pinnag+|pijang+|panjat+|antre|antri|daftar|ikut\s+panjat)\b/.test(text)) return 'pinang'
   if (/\b(?:nai+k+|naek+|nayk+|dorong+|gas+)\b/.test(text)) return 'naik'
   if (/\b(?:kapur+|bersih|berish|lap)\b/.test(text)) return 'kapur'
@@ -127,6 +129,7 @@ export function parsePanjatChatCommand(message: string): PanjatChatCommand | nul
 export function parsePanjatWeatherVote(message: string): PanjatWeatherKind | null {
   const text = normalizeViewerText(message).toLowerCase()
   if (!text || text.length > 40) return null
+  if (text === '6') return 'storm'
   const prefix = '(?:(?:bikin|ubah|ganti|vote|kasih|mau)\\s+)?'
   const suffix = '(?:\\s+(?:bang|pak|mang|kak|min|dong|ya|yuk|pls))*'
   if (new RegExp(`^${prefix}mala+m(?:\\s+mala+m)*${suffix}$`).test(text)) return 'night'
@@ -140,6 +143,7 @@ export function parsePanjatWeatherVote(message: string): PanjatWeatherKind | nul
 export function parsePanjatCrowdEmote(message: string): PanjatCrowdEmoteKind | null {
   const text = normalizeViewerText(message).toLowerCase()
   if (!text) return null
+  if (text === '5') return 'dance'
   if (/\b(?:joget|goyang|nari)\b/.test(text)) return 'dance'
   if (/\b(?:lompat|loncat)\b/.test(text)) return 'jump'
   if (/\b(?:haha+|wkwk+|ngakak|kocak|lucu)\b/.test(text)) return 'laugh'

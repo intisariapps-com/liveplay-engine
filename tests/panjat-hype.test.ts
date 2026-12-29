@@ -89,7 +89,7 @@ test('Panjat V3 Fase 3: Dual-Layer play.ts (PINANG/Follow/Share/Like Lap Kapur, 
   const s = createSession({gameId: 'panjat-pinang', create: () => panjatPinang()})
   s.start()
   const sid = s.snapshot().sessionId
-  assert.equal(s.snapshot().state?.versionTag, 'v3.0.0')
+  assert.equal(s.snapshot().state?.versionTag, 'v3.2.1')
   assert.equal(s.snapshot().state?.giftMode, 'v2-hype')
 
   // 1. Follow Dimas (+40⚡, +2🏆, Ikat Kepala +15% stamina -> naik ke tiang)

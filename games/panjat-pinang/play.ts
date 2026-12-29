@@ -797,7 +797,7 @@ export function panjatPinang(
       const overrideTod = weatherOverride && weatherOverride.kind !== 'storm' ? weatherOverride.kind : undefined
       const timeOfDay = liveSession.phase === 'closing' || liveSession.phase === 'closed' ? 'night' : (overrideTod ?? phase.timeOfDay)
       return {
-        versionTag: 'v3.0.0',
+        versionTag: 'v3.2.1',
         quality: activePreset.quality,
         runState,
         stateRemainingSec: Number((stateRemainingMs / 1000).toFixed(1)),

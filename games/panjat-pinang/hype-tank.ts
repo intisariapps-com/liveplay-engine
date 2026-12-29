@@ -29,6 +29,7 @@ export type PanjatHypeSnapshot = {
   finaleLockSec: number
   sniping: boolean
   likeCount: number
+  totalLikes: number
   likeTarget: number
   lastFinisher?: {level: PanjatHypeLevel; label: string; username: string; wave: number}
 }
@@ -86,6 +87,7 @@ export function createPanjatHypeTank() {
   let overflowBank = 0
   let finaleLockMs = 0
   let likeCount = 0
+  let totalLikes = 0
   let likeTarget = panjatLikeTargetForWave(1)
   let lastLikeMilestones = 0
   let idleMs = 0
@@ -161,6 +163,7 @@ export function createPanjatHypeTank() {
       const safe = Math.max(0, Math.floor(count))
       lastLikeMilestones = 0
       if (!safe) return []
+      totalLikes += safe
       likeCount += safe
       let rewards = 0
       while (likeCount >= likeTarget) {
@@ -252,6 +255,7 @@ export function createPanjatHypeTank() {
         finaleLockSec: Math.ceil(finaleLockMs / 1000),
         sniping,
         likeCount,
+        totalLikes,
         likeTarget,
         ...(lastFinisher ? {lastFinisher} : {})
       }

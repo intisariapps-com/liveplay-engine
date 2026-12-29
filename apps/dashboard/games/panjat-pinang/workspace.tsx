@@ -243,6 +243,7 @@ export function PanjatPinangWorkspace({
                 <span className="lf-score">{st.hype.energy}/{st.hype.nextThreshold}⚡</span>
                 {st.hype.overflowBank > 0 && <span className="lf-score">+{st.hype.overflowBank}⚡</span>}
                 <span className="lf-score">❤️ {st.hype.likeCount}/{st.hype.likeTarget}</span>
+                <span className="lf-score">Total ❤️ {st.hype.totalLikes}</span>
               </div>
             </div>
           )}
