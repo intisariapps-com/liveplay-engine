@@ -18,3 +18,15 @@
 - **Bukti Tampil & Playback CTA (`SOFT_CTA`):** setiap ajakan memiliki `utteranceId` dan mencatat tahap `selected`, `shown`, `playback_started`, dan `playback_finished` (divalidasi sesi & layar aktif, mengabaikan preview/duplikat). Rasio Director 3:1 dihitung dari bukti pertama (`shown` atau `playback_started`).
 - **Mitigasi Pacing LIVE:** like & sajian berbagi 1 jatah ucapan rutin per 12 dtk (diringkas sebagai `ROUTINE_SUMMARY`); teguran S08 memotong antrean rutin; kartu HUD `SOFT_CTA` tampil 8 dtk (batas total 20 dtk bila tertahan gift/teguran).
 - `logs/speech-eval-warung-bakso.jsonl` & `logs/chat-eval-*.jsonl` dibatasi 5 MB dan diabaikan Git.
+
+## `S27` · Ketetapan Logika Database S.A.N.J.U.N.G. Lintas-Game
+1. **Wajib Masuk Database `dialogue_entries` (Per-`game_id`):**
+   - **Sosial Universal:** `JOIN`, `JOIN_RETURN`, `LIKE`, `LIKE_STREAK`, `FOLLOW`, `SHARE`.
+   - **Ekonomi & Gift 6-Tier:** `GIFT_SMALL` (`T1–T2`), `GIFT_MID` (`T3–T4`), `GIFT_SULTAN` (`T5–T6`), `CROWN_COUP`, `SNIPING`.
+   - **Pacing & Pengisi Ruangan:** `IDLE_FUN`, `PANTUN`, `ROUTINE_SUMMARY`, `SOFT_CTA` (rasio 3:1).
+   - **Aksi Gameplay Inti:** `ORDER_ACTIVE`, `ORDER_ONE`, `SERVE`, `SERVE_LOYAL` (dan padanan aksi inti game lain).
+   - **Trigger Humor / Gimmick Chat (`CHAT_GIMMICK`):** dipisahkan via `subIntent` (mis. `ngutang` di `warung-bakso`, `licin`/`curang` di `panjat-pinang`).
+   - **Drama Spontan:** `RANDOM_EVENT`.
+2. **Tidak Masuk Database (Tetap di Kode):** aturan regex parser (`phrases.ts`), label status teknis HUD, serta rumus ekonomi/fisika.
+3. **Gate Validasi Mutlak:** isolasi `(game_id, id)`, panjang hasil substitusi `<= 78` karakter (`reply <= 68`), bebas HTML/kata tekanan gift (`banned`), metadata lengkap (`speaker`, `tone`, `roomBand`, `weight`, `cooldownSec`, `source: 'seed'|'custom'`).
+4. **Status Paritas Multi-Game:** saat ini aktif penuh pada `warung-bakso`; migrasi mesin bersama ke `panjat-pinang` dijadwalkan pada fase berikutnya (saat ini `panjat-pinang` masih memakai array statis di `games/panjat-pinang/phrases.ts`).

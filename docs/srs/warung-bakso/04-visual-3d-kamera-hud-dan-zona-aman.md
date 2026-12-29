@@ -48,11 +48,15 @@ Selaras kontrak permanen lintas game (`S25`), Warung Bakso menyediakan 4 tombol 
 
 ## 4. HUD 9:16, Zona Aman TikTok & Batas Teks Kanopi (`safe-zone.ts`, `shop-text-bounds.ts`)
 
-1. **Peta Zona Vertikal 9:16 (`safe-zone.ts`):**
-   - **Zona Atas (`0%–12%`):** Dikosongkan untuk UI profil & jumlah penonton TikTok LIVE.
-   - **Zona HUD Utama (`12%–24%`):** Timer `LIVE HH:MM:SS`, Tangki Hype V4.1 (`hype-hud.ts`), dan banner Micro-Challenge / Status Baru Matang.
-   - **Zona Panggung 3D (`24%–72%`):** Kanopi Warung Bakso, Koki, antrean, 4 meja, dan efek 3D Gift.
-   - **Zona Bawah Aman (`72%–86%`):** Pil CTA singkat (`Main gratis: ketik BAKSO!`) & kartu mini **👑 Sultan Bakso** (`board.ts`), diletakkan di kanan-bawah agar tidak bertabrakan dengan kolom chat TikTok kiri-bawah.
+1. **Peta Zona Vertikal 9:16 & Template Buku Menu 2-Halaman (`menu-book.ts`, `safe-zone.ts`):**
+   - **Zona Atas (`0%–10%`):** Dikosongkan untuk UI profil & jumlah penonton TikTok LIVE.
+   - **Zona Buku Menu Nusantara (`10%–34%`):**
+     - **Header Pill Merah Marun:** Menampilkan status masak real-time (`🍲 Meracik Bakso Mercon · @Raka`) atau timer `LIVE HH:MM:SS` / `FEVER 2×`.
+     - **Halaman Kiri (`📖 BUKU MENU`):** Daftar menu bernomor `1–6` (`Bakso Urat`, `Bakso Mercon`, `Bakso Jumbo`, `Bakso Komplit`, `Bersih Meja`, `Joget Warung`) + baris lucu `🗯️ NGUTANG = Koki ngomel!`.
+     - **Halaman Kanan (`🎁 MENU GIFT`):** 6-Tier Gift terpadu (`Rose`, `Parfum`, `Donat`, `Corgi`, `Galaxy`, `Universe`) format `Efek — Nama Gift` + `❤️ Tap = Hype` & `➕ Follow = +40⚡`.
+     - **Footer 1 Baris:** `Ketik angka 1–6 / nama bakso · 👆 Tap layar isi Hype!`.
+   - **Zona Panggung 3D (`34%–76%`):** Kanopi Warung Bakso, Koki, Gelembung Dialog Koki berbingkai di tengah atas meja, antrean, 4 meja, dan efek 3D Gift.
+   - **Zona Bawah Simetris (`76%–88%`):** **Mini-Bar Tangki Hype** (`hype-hud.ts`, kiri-bawah) berdampingan simetris dengan kartu **👑 Sultan Bakso** (`board.ts`, kanan-bawah).
 2. **Batas Teks Kanopi (`S20` — `shop-text-bounds.ts`):**
    - Menjamin teks papan nama dan *running banner* kanopi tidak pernah meluber keluar lebar bingkai 3D (`fitTextToCanvas`).
 3. **Sinkronisasi Pratinjau Dashboard:**

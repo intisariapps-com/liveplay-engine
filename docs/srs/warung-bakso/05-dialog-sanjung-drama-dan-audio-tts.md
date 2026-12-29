@@ -7,7 +7,8 @@
 
 ## 1. Bank Dialog S.A.N.J.U.N.G. V5/V6 (`S22`, `S23`)
 
-- **Bank Awal:** `312+` kalimat terkurasi di `dialogue-seed.ts`, disimpan di SQLite (`dialogue-store.ts`) dengan dukungan tambah, nonaktifkan, impor, dan ekspor langsung dari Dashboard (`2. Gameplay` → panel `Interaksi S.A.N.J.U.N.G. V5`).
+- **Bank Awal:** `324+` kalimat terkurasi di `dialogue-seed.ts` (termasuk kategori `CHAT_GIMMICK` dengan `subIntent: 'ngutang'` untuk trigger `hutang/ngutang/kasbon`), disimpan di SQLite (`dialogue-store.ts`) dengan dukungan tambah, nonaktifkan, impor, dan ekspor langsung dari Dashboard (`2. Gameplay` → panel `Interaksi S.A.N.J.U.N.G. V5`).
+- **Ketetapan Logika Database:** Mengikuti spesifikasi lintas-game `S27` di [07-sanjung-dialogue-viewer-history.md](../07-sanjung-dialogue-viewer-history.md).
 - **4 Gaya Koki (`dialogueStyle`):**
   - `heboh-sultan` → tone `hype`
   - `lucu-tongkrongan` → tone `comedy`
