@@ -26,7 +26,7 @@
 
 - **Blueprint Sistem 6 Lapisan (`CHANGE-IMPACT-GATE`):** [SRS-SYSTEM-BLUEPRINT.md](SRS-SYSTEM-BLUEPRINT.md)
 - **Batas Permanen Engine Core vs Game Plugin:** [ARCHITECTURE-PERMANENT-BOUNDARIES.md](ARCHITECTURE-PERMANENT-BOUNDARIES.md)
-- **Game Kedua (Panjat Pinang 3D):** [SRS-PANJAT-PINANG.md](SRS-PANJAT-PINANG.md)
+- **Game Kedua (Panjat Pinang 3D — SRS 5 Bagian):** [panjat-pinang/README.md](srs/panjat-pinang/README.md) · [Arsip Lama](SRS-PANJAT-PINANG.md)
 - **Konektor TikFinity & Paritas Simulator:** [SRS-TIKFINITY.md](SRS-TIKFINITY.md) · [SIMULATOR-LIVE-PARITY.md](SIMULATOR-LIVE-PARITY.md)
 - **Lampiran Warung Bakso:** [SRS-HUD-WARUNG.md](SRS-HUD-WARUNG.md) · [SRS-ANIMASI-HIDUP.md](SRS-ANIMASI-HIDUP.md) · [SRS-ANTREAN.md](SRS-ANTREAN.md) · [SRS-SUASANA-OTOMATIS.md](SRS-SUASANA-OTOMATIS.md)
 - **Cloud VM & Performa:** [SRS-CLOUD-VM.md](SRS-CLOUD-VM.md) · [PERFORMANCE.md](PERFORMANCE.md) · [UI-UX.md](UI-UX.md)

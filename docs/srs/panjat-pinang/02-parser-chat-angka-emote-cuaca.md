@@ -1,0 +1,23 @@
+# Panjat Pinang 02 — Parser Chat, Angka Cepat `1–6`, Gimmick 17-an & Vote Cuaca
+
+> **Sumber Kode:** `games/panjat-pinang/phrases.ts`, `games/panjat-pinang/play.ts`  
+> **ID Spesifikasi:** `PP-PARSER`, `PP-MENU-1-6`, `PP-GIMMICK`
+
+---
+
+## 1. Normalisasi & Pintasan Angka Cepat `1–6` (`parsePanjatMenuNumber`)
+
+Seluruh teks komentar penonton dinormalkan melalui `normalizeViewerText()` (menangani font bergaya Unicode TikTok) dan mendukung pintasan 1 digit angka untuk layar HP:
+
+| Angka | Aksi Terpetakan | Padanan Kata Kunci Chat | Efek di Arena 17-an |
+| :---: | :--- | :--- | :--- |
+| **`1`** | Daftar Antre | `PINANG`, `IKUT`, `DAFTAR`, `GAS` | Mendaftar ke antrean pemanjat reguler (`+6⚡`, `+1` poin). |
+| **`2`** | Dorong Naik (Helper) | `NAIK`, `DORONG`, `SEMANGAT` | Mendorong pemanjat aktif `+0.65m` & bantu selamatkan dari Cliffhanger. |
+| **`3`** | Siram Oli (Troll) | `LICIN`, `OLI`, `JATUH`, `TURUN` | Menaikkan kadar oli tiang `+5%` & bikin pemanjat merosot `-0.45m`. |
+| **`4`** | Tabur Kapur (Helper) | `KAPUR`, `LAP`, `KESAT` | Mengurangi oli tiang & memicu animasi **Kapur 3D** (`comedy-props.ts`). |
+| **`5`** | Sorak / Joget 17-an | `JOGET`, `LOMPAT`, `HORE`, `WKWK` | Memicu emote warga desa 3D di sekeliling kolam lumpur. |
+| **`6`** | Vote Cuaca Hujan/Badai | `HUJAN`, `BADAI`, `MALAM`, `SORE`, `PAGI` | Mencatat vote cuaca (3 voter unik mengubah suasana arena + audio `/hujan.mp3`). |
+
+## 2. Gimmick Khas Lomba 17-an (`parsePanjatGimmick`)
+- Kata kunci **`protes`, `curang`, `licik`, `wasit`, `diskualifikasi`** memicu balasan kocak MC Panjat Pinang (`cooldown 8` detik) tanpa mengganggu antrean — menjaga keseruan obrolan khas Agustusan.
+- Perintah **`keluar` / `kluar` / `batal`** melepaskan penonton dari antrean secara tertib.

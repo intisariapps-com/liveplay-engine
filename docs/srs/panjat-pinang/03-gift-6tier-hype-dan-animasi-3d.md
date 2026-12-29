@@ -1,0 +1,28 @@
+# Panjat Pinang 03 — Gift 6-Tier 17-an (Non-Makanan), Hype V3 & Akurasi Like
+
+> **Sumber Kode:** `packages/game-sdk/gift-catalog.ts`, `games/panjat-pinang/gifts.ts`, `games/panjat-pinang/hype-tank.ts`, `games/panjat-pinang/hype-speech.ts`  
+> **ID Spesifikasi:** `S25`, `PP-GIFT-17AN`, `PP-LIKE-ACCURACY`
+
+---
+
+## 1. Identitas Gift Unggulan 100% Non-Makanan Khas Lomba 17-an
+
+Panjat Pinang **tidak menggunakan nama/tema gift makanan atau ATM Warung Bakso** pada menu unggulannya. Seluruh 6 Tier unggulan memakai gift non-makanan resmi dari `packages/game-sdk/gift-catalog.ts`, sementara seluruh 46 gift TikTok tetap diterima otomatis berdasarkan tier koin (*zero lost coins*) dan dipetakan deterministik ke adegan 3D aktif melalui `visualKeyForPanjatResolved()`:
+
+| Tier | Rentang Koin | Gift Resmi TikTok (Non-Makanan) | Kubu | Efek Khas Panjat Pinang 17-an | Visual 3D Target |
+| :---: | :---: | :--- | :---: | :--- | :--- |
+| **T1** | `1` | `🪙 Nusantara Coin` / `⚡ Petir` | Helper / Troll | **Kapur Tangan & Antre (`+0.8m`)** / **Angin Kencang (`-1.0m`)** | `rose` / `petir` |
+| **T2** | `2–29` | `🍾 Botol Harapan` (`9k`) / `🫰 Jari Hati` (`5k`) | Helper (VIP) | **Jalur VIP #1–#2 + Perisai 4 dtk** (salip antrean & kebal awal) | `parfum` / `jarihati` |
+| **T3** | `30–99` | `🧢 Topi` (`99k`) | Troll | **Topan & Siram Ember Oli (`+35%` Oli → Cliffhanger!)** | `topi` / `donat` |
+| **T4** | `100–499` | `🎉 Konfeti` (`100k`) / `🔥 Api Unggun` (`388k`) | Panggung / Helper | **Panggung 17-an 360°** / **Obor Bakar Oli 0% + Dorong `+4m`** | `kacamata` / `confetti` |
+| **T5** | `500–9.999` | `🎆 Kembang Api` (`1.088k`) / `🏆 Juara` (`1.500k`) | Helper Sultan | **Tangga Bambu Sultan (`+6m`) & Roket Puncak** | `moneygun` / `galaxy` |
+| **T6** | `10.000–44.999` | `🏛️ Bundaran HI` (`16.999k`) / `🪐 TikTok Universe` | Legenda 17-an | **Pesta Kemerdekaan Puncak (`15m` seketika + Hall of Fame!)** | `galaxy` |
+
+---
+
+## 2. Tangki Hype V3 & Akurasi `totalLikes` + Carry Poin (`hype-speech.ts`)
+- **Konversi Universal:** `1 koin = +15⚡` & `+2` skor Sultan; `Follow = +40⚡`; `Chat = +6⚡`; `Like` per milestone (`50`→`73`→maks `1.000`) = `+25⚡` + kurangi oli `-8%` + dorong `+0.5m`.
+- **Akurasi `totalLikes` & Carry Poin Like (`likePerPoint = 50`):**
+  - `totalLikes` kumulatif sesi disimpan utuh di `state.totalLikes` (tidak pernah ter-reset oleh milestone).
+  - Setiap penonton memiliki akumulator sisa (*carry*): tap kecil `15 + 20 + 15 = 50` menghasilkan **tepat `+1` poin** ke papan Sultan (`×2` saat fase bonus), tanpa hangus.
+- **`Poin Gift` Tunggal:** Mengikuti toggle permanen lintas-game di Dashboard (`2. Gameplay`).
