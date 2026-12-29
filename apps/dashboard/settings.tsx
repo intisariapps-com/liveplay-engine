@@ -383,15 +383,10 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
             <option value="off">Mati (kunci Front Hero)</option>
           </select>
         </label>
-        <label>⚡ Mode Logika Gift &amp; HUD
-          <select key={'giftmode-'+(preset.giftMode??'v4-hype')} name="giftMode" defaultValue={preset.giftMode??'v4-hype'}>
-            <option value="v4-hype">V4.1 Akumulasi Energi (Tangki 5 Lv + Wave)</option>
-            <option value="v3-legacy">V3 Klasik (Papan 13 Gift Langsung)</option>
-          </select>
-        </label>
-        <label>👑 Poin Gift (Sultan Bakso)
+        <input type="hidden" name="giftMode" value="v4-hype"/>
+        <label>👑 Poin Gift (Sultan · 6-Tier)
           <select key={'giftpts-'+String(preset.giftPoints??true)} name="giftPoints" defaultValue={(preset.giftPoints??true)?'on':'off'}>
-            <option value="on">Aktif (+2 s/d +150 poin)</option>
+            <option value="on">Aktif (+2 s/d +500 poin · T1–T6)</option>
             <option value="off">Mati (hanya porsi BAKSO)</option>
           </select>
         </label>
