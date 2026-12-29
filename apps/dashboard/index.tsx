@@ -15,6 +15,8 @@ import {
 } from './games/registry.tsx'
 import {LiveStudioPanel, type CycleSource, type CycleStatus, type StudioStatus} from './components/live-studio-panel.tsx'
 import {defaultCyclePlan, LiveCycleModals, localDateTimeInput, type CycleRoundDraft} from './components/live-cycle-modal.tsx'
+import {CoinBanner} from './components/coin-banner.tsx'
+import {PreviewAside} from './components/preview-aside.tsx'
 import type {PanjatSnapshot} from '../../packages/client/panjat-pinang.ts'
 import type {TtsAudioStatusDto, TtsEngineChoice} from './config.ts'
 import {TtsSetupModal, type AudioApiCall} from './tts-setup-modal.tsx'
@@ -107,7 +109,7 @@ function Dashboard() {
   const [copiedFlash, setCopiedFlash] = useState(false)
   const [selectedGameId, setSelectedGameId] = useState<string>('')
   const [pendingSwitchGame, setPendingSwitchGame] = useState<{gameId: string; title: string} | null>(null)
-  const [tab, setTab] = useState<'main' | 'live' | 'sound' | 'broadcast' | 'core'>('main')
+  const [tab, setTab] = useState<'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core'>('main')
   const [autoRandom, setAutoRandom] = useState(true)
   const [previewSound, setPreviewSound] = useState(false)
   const [camMode, setCamMode] = useState<'default' | 'iso' | 'closeup' | 'orbit'>('default')
@@ -571,13 +573,17 @@ function Dashboard() {
                   <span className="sb-text">1. Koneksi &amp; Link</span>
                   <span className={'sb-dot ' + (sourceReady && linkReady ? 'ok' : '')} title={sourceReady && linkReady ? 'Koneksi & Tautan siap' : 'Perlu cek koneksi/tautan'}/>
                 </button>
-                <button type="button" role="tab" aria-selected={tab === 'live'} className={tab === 'live' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('live')}>
+                <button type="button" role="tab" aria-selected={tab === 'live'} className={tab === 'live' ? 'sb-item active' : 'sb-item'} title="Aturan Gameplay (tanpa reset)" onClick={() => setTab('live')}>
                   <span className="sb-ico">⚙️</span>
                   <span className="sb-text">2. Gameplay</span>
                 </button>
+                <button type="button" role="tab" aria-selected={tab === 'sanjung'} className={tab === 'sanjung' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('sanjung')}>
+                  <span className="sb-ico">💬</span>
+                  <span className="sb-text">3. Interaksi &amp; S.A.N.J.U.N.G.</span>
+                </button>
                 <button type="button" role="tab" aria-selected={tab === 'sound'} className={tab === 'sound' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('sound')}>
                   <span className="sb-ico">🔊</span>
-                  <span className="sb-text">3. Audio &amp; Cuaca</span>
+                  <span className="sb-text">4. Audio &amp; Cuaca</span>
                   <span className={'sb-dot ' + (ttsReady ? 'ok' : '')} title={ttsReady ? 'Suara TTS aktif' : 'Suara TTS mati'}/>
                 </button>
               </div>
@@ -588,14 +594,14 @@ function Dashboard() {
               <div className="sb-list">
                 <button type="button" role="tab" aria-selected={tab === 'broadcast'} className={tab === 'broadcast' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('broadcast')}>
                   <span className="sb-ico">📡</span>
-                  <span className="sb-text">4. Siaran LIVE</span>
+                  <span className="sb-text">5. Siaran LIVE</span>
                   <span className={'sb-badge ' + (studioStatus?.label === 'live' ? 'live' : cycleActive ? 'loop' : '')}>
                     {studioStatus?.label === 'live' ? 'LIVE' : cycleActive ? 'LOOP' : 'OFF'}
                   </span>
                 </button>
                 <button type="button" role="tab" aria-selected={tab === 'main'} className={tab === 'main' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('main')}>
                   <span className="sb-ico">🎮</span>
-                  <span className="sb-text">5. Simulator &amp; Pantau</span>
+                  <span className="sb-text">6. Simulator &amp; Pantau</span>
                 </button>
               </div>
             </div>
@@ -608,34 +614,12 @@ function Dashboard() {
           <EmptyGameWorkspace title={currentMenuEntry.title} gameId={currentMenuEntry.gameId}/>
         ) : (
           <>
-            <section className="coin-banner-top" aria-label="Akumulasi koin sesi dan hari ini">
-              <div className="coin-strip">
-                <div className="coin-pill">
-                  <span>🪙 {operator?.mode === 'tikfinity' ? 'Sesi LIVE' : 'Sesi Simulasi'}:</span>
-                  <strong>{(coinStats?.totalCoins ?? 0).toLocaleString('id-ID')} koin</strong>
-                </div>
-                <div className="coin-pill">
-                  <span>🎁 Gift Sesi:</span>
-                  <strong>{coinStats?.giftCount ?? 0} item ({coinStats?.giftEvents ?? 0}×)</strong>
-                </div>
-                <div className="coin-pill">
-                  <span>🏆 Top Sesi:</span>
-                  <strong>{coinStats?.topGift ? `${coinStats.topGift.name} (${coinStats.topGift.coins.toLocaleString('id-ID')})` : '—'}</strong>
-                </div>
-              </div>
-              <div className="coin-daily-card">
-                <div className="coin-daily-head">
-                  <strong>📅 Total Hari Ini ({dailyCoins?.date ?? 'Hari ini'} · {operator?.mode === 'tikfinity' ? 'LIVE Nyata' : 'Simulasi'} · SQLite)</strong>
-                  <strong>{displayTodayCoins.toLocaleString('id-ID')} koin · {dailyCoins?.giftCount ?? 0} gift</strong>
-                </div>
-                <div className="coin-daily-games">
-                  <span>🏆 Top Hari Ini: {dailyCoins?.topGift ? `${dailyCoins.topGift.name} (${dailyCoins.topGift.coins.toLocaleString('id-ID')} koin)` : '—'}</span>
-                  {(dailyCoins?.byGame ?? []).map(g => (
-                    <span key={g.gameId}>{g.gameId}: {g.totalCoins.toLocaleString('id-ID')} koin ({g.giftCount} gift)</span>
-                  ))}
-                </div>
-              </div>
-            </section>
+            <CoinBanner
+              operator={operator}
+              coinStats={coinStats}
+              dailyCoins={dailyCoins}
+              displayTodayCoins={displayTodayCoins}
+            />
 
             <section className="session">
               <span>
@@ -822,79 +806,28 @@ function Dashboard() {
         )}
       </article>
 
-      <aside>
-        <div className="row preview-top">
-          <h2>Pratinjau 9:16</h2>
-          <button type="button" className="preview-toggle" aria-pressed={!previewVisible} onClick={togglePreviewVisible}>
-            {previewVisible ? 'Sembunyikan' : 'Tampilkan'}
-          </button>
-        </div>
-
-        <div className="preview-stage">
-          {isEmptySlot ? (
-            <div className="preview-off">
-              <p>Slot game baru belum memiliki layar pratinjau 9:16.</p>
-              <button type="button" onClick={() => setSelectedGameId(activeServerGameId)}>Kembali ke game aktif</button>
-            </div>
-          ) : previewVisible ? (
-            <iframe
-              key={`preview-${activeServerGameId}`}
-              ref={iframeRef}
-              name={previewName}
-              title={operator?.gameTitle ?? 'LivePlay 3D'}
-              src={`/game?g=${encodeURIComponent(activeServerGameId)}&preview=1`}
-              onLoad={() => {
-                if (previewSound) {
-                  iframeRef.current?.contentWindow?.postMessage({type: 'liveplay:preview-audio', enabled: true}, location.origin)
-                }
-                if (camMode !== 'default') {
-                  iframeRef.current?.contentWindow?.postMessage({type: 'liveplay:camera-mode', mode: camMode}, location.origin)
-                }
-              }}
-            />
-          ) : (
-            <div className="preview-off">
-              <p>Pratinjau 3D disembunyikan (hemat CPU/GPU).</p>
-              <button type="button" onClick={togglePreviewVisible}>Tampilkan pratinjau</button>
-            </div>
-          )}
-        </div>
-
-        {!isEmptySlot && (
-          <div className="aside-controls">
-            <div className="tools">
-              <button type="button" onClick={async () => {
-                try { await navigator.clipboard.writeText(shareUrl); setCopiedFlash(true) }
-                catch { setCopiedFlash(false) }
-              }}><Icon path="M9 9h12v12H9z M15 6V3H3v12h3"/>{copyLabel}</button>
-              <a href={shareUrl} target="_blank" rel="noopener">Buka game<Icon path="M6 18 19 5M8 5h11v11"/></a>
-              <button type="button" className={previewSound ? 'tool-on' : ''} disabled={!previewVisible} aria-pressed={previewSound} onClick={togglePreviewSound}>
-                <Icon path={previewSound ? 'M11 5 6 9H2v6h4l5 4V5zM16 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12' : 'M11 5 6 9H2v6h4l5 4V5zM22 9l-6 6M16 9l6 6'}/>
-                {previewSound ? 'Suara: Aktif' : 'Suara: Mati'}
-              </button>
-              <button type="button" className={recRemaining !== null ? 'tool-rec' : ''} disabled={!previewVisible || recPreparing || (!simulator && recRemaining === null)}
-                title={simulator ? 'Rekam kotak 9:16 untuk evaluasi AI' : 'Rekam evaluasi hanya tersedia pada mode Simulator'}
-                onClick={() => void toggleRecording()}>
-                <Icon path={recRemaining !== null ? 'M6 6h12v12H6z' : 'M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z'}/>
-                {recPreparing ? 'Menyiapkan…' : recRemaining !== null ? `Stop (${recRemaining}d)` : 'Rekam (AI)'}
-              </button>
-            </div>
-            {previewVisible && (
-              <div className="cam-bar" aria-label="Sudut kamera pratinjau">
-                {([['default', 'Auto'], ['iso', 'Wide 3D'], ['closeup', 'Hero'], ['orbit', 'Orbit']] as const).map(([m, lbl]) => (
-                  <button key={m} type="button" className={camMode === m ? 'tool-on' : ''} aria-pressed={camMode === m} onClick={() => selectCamMode(m)}>{lbl}</button>
-                ))}
-              </div>
-            )}
-            {recInfo && (
-              <p className="aside-note">
-                {recInfo.text}
-                {recInfo.downloadUrl && <> · <a href={recInfo.downloadUrl} download={`eval-${operator?.gameId ?? 'warung-bakso'}.webm`}>Unduh .webm</a></>}
-              </p>
-            )}
-          </div>
-        )}
-      </aside>
+      <PreviewAside
+        isEmptySlot={isEmptySlot}
+        activeServerGameId={activeServerGameId}
+        operator={operator}
+        previewVisible={previewVisible}
+        togglePreviewVisible={togglePreviewVisible}
+        previewName={previewName}
+        iframeRef={iframeRef}
+        previewSound={previewSound}
+        togglePreviewSound={togglePreviewSound}
+        camMode={camMode}
+        selectCamMode={selectCamMode}
+        shareUrl={shareUrl}
+        copyLabel={copyLabel}
+        setCopiedFlash={setCopiedFlash}
+        recRemaining={recRemaining}
+        recPreparing={recPreparing}
+        simulator={simulator}
+        toggleRecording={toggleRecording}
+        recInfo={recInfo}
+        onBackToActive={() => setSelectedGameId(activeServerGameId)}
+      />
     </main>
     <TtsSetupModal
       open={azureModalOpen}

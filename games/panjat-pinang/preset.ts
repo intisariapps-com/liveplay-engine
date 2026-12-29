@@ -23,6 +23,15 @@ export type PanjatGiftMode = 'v2-hype' | 'v1-legacy'
 export type PanjatGiftBoardStyle = 'book-17an' | 'ticker-compact' | 'minimal-fyp'
 export type PanjatTtsEngine = 'neural-edge' | 'azure-tts' | 'browser'
 export type PanjatAmbienceMode = 'auto' | 'calm' | 'storm' | 'off'
+export type PanjatMcStyle = 'heboh' | 'santai' | 'kompor'
+
+export type PanjatInteractionPreset = {
+  mcEnabled?: boolean
+  turnWarningTts?: boolean
+  mcStyle?: PanjatMcStyle
+  idleCallSec?: number
+  queueCueCooldownSec?: number
+}
 
 export type PanjatPreset = {
   quality: 'low' | 'medium' | 'high'
@@ -36,6 +45,12 @@ export type PanjatPreset = {
   giftMode?: PanjatGiftMode
   giftBoardStyle?: PanjatGiftBoardStyle
   giftPoints?: boolean
+  turnLimitSec?: number
+  oilScale?: number
+  vipShieldSec?: number
+  vipBubblesEnabled?: boolean
+  autoCam?: boolean
+  interaction?: PanjatInteractionPreset
   tts?: boolean
   ttsEngine?: PanjatTtsEngine
   sfxVolume?: number
@@ -52,6 +67,12 @@ export type PanjatLiveRules = {
   giftMode?: PanjatGiftMode
   giftBoardStyle?: PanjatGiftBoardStyle
   giftPoints?: boolean
+  turnLimitSec?: number
+  oilScale?: number
+  vipShieldSec?: number
+  vipBubblesEnabled?: boolean
+  autoCam?: boolean
+  interaction?: PanjatInteractionPreset
   tts?: boolean
   ttsEngine?: PanjatTtsEngine
   sfxVolume?: number
@@ -62,6 +83,8 @@ export type PanjatLiveRules = {
 const VALID_DURATIONS = new Set([4, 30, 60, 120])
 const VALID_AMBIENCE = new Set(['auto', 'calm', 'storm', 'off'])
 const VALID_BOARD_STYLES = new Set<PanjatGiftBoardStyle>(['book-17an', 'ticker-compact', 'minimal-fyp'])
+const VALID_OIL_SCALES = new Set([0.7, 1, 1.4])
+const VALID_MC_STYLES = new Set<PanjatMcStyle>(['heboh', 'santai', 'kompor'])
 
 export const panjatDefaults: PanjatPreset = {
   quality: 'medium',
@@ -75,6 +98,12 @@ export const panjatDefaults: PanjatPreset = {
   giftMode: 'v2-hype',
   giftBoardStyle: 'book-17an',
   giftPoints: true,
+  turnLimitSec: 60,
+  oilScale: 1,
+  vipShieldSec: 4,
+  vipBubblesEnabled: true,
+  autoCam: true,
+  interaction: {mcEnabled: true, turnWarningTts: true, mcStyle: 'heboh', idleCallSec: 18, queueCueCooldownSec: 15},
   tts: true,
   ttsEngine: 'neural-edge',
   sfxVolume: 80,
@@ -102,12 +131,36 @@ export function buildSessionConfig(totalMinutes: number): LiveSessionConfig {
 const presetKeys = new Set([
   'quality', 'blocked', 'giftId', 'durationMinutes', 'autoDemo', 'cooldown',
   'sessionDurationSec', 'autoKillLiveStudio', 'giftMode', 'giftBoardStyle', 'giftPoints',
+  'turnLimitSec', 'oilScale', 'vipShieldSec', 'vipBubblesEnabled', 'autoCam', 'interaction',
   'tts', 'ttsEngine', 'sfxVolume', 'ambienceMode', 'ambienceVolume'
 ])
 const liveKeys = new Set([
   'durationMinutes', 'autoDemo', 'cooldown', 'sessionDurationSec', 'autoKillLiveStudio', 'giftMode', 'giftBoardStyle', 'giftPoints',
+  'turnLimitSec', 'oilScale', 'vipShieldSec', 'vipBubblesEnabled', 'autoCam', 'interaction',
   'tts', 'ttsEngine', 'sfxVolume', 'ambienceMode', 'ambienceVolume'
 ])
+
+const validInteraction = (v: unknown): boolean => {
+  if (v === undefined) return true
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false
+  const i = v as PanjatInteractionPreset
+  const ks = Object.keys(i)
+  const okKeys = new Set(['mcEnabled', 'turnWarningTts', 'mcStyle', 'idleCallSec', 'queueCueCooldownSec'])
+  return ks.every(k => okKeys.has(k)) &&
+    (i.mcEnabled === undefined || typeof i.mcEnabled === 'boolean') &&
+    (i.turnWarningTts === undefined || typeof i.turnWarningTts === 'boolean') &&
+    (i.mcStyle === undefined || VALID_MC_STYLES.has(i.mcStyle)) &&
+    (i.idleCallSec === undefined || (Number.isInteger(i.idleCallSec) && i.idleCallSec >= 10 && i.idleCallSec <= 60)) &&
+    (i.queueCueCooldownSec === undefined || (Number.isInteger(i.queueCueCooldownSec) && i.queueCueCooldownSec >= 5 && i.queueCueCooldownSec <= 60))
+}
+
+const validExtendedRules = (o: PanjatLiveRules) =>
+  (o.turnLimitSec === undefined || (Number.isInteger(o.turnLimitSec) && o.turnLimitSec >= 30 && o.turnLimitSec <= 120)) &&
+  (o.oilScale === undefined || (typeof o.oilScale === 'number' && VALID_OIL_SCALES.has(o.oilScale))) &&
+  (o.vipShieldSec === undefined || (Number.isInteger(o.vipShieldSec) && o.vipShieldSec >= 0 && o.vipShieldSec <= 10)) &&
+  (o.vipBubblesEnabled === undefined || typeof o.vipBubblesEnabled === 'boolean') &&
+  (o.autoCam === undefined || typeof o.autoCam === 'boolean') &&
+  validInteraction(o.interaction)
 
 const validAudioFields = (o: PanjatLiveRules) =>
   (o.tts === undefined || typeof o.tts === 'boolean') &&
@@ -132,6 +185,7 @@ export function isPanjatPreset(input: unknown): input is PanjatPreset {
     (p.giftMode === undefined || p.giftMode === 'v2-hype' || p.giftMode === 'v1-legacy') &&
     (p.giftBoardStyle === undefined || VALID_BOARD_STYLES.has(p.giftBoardStyle)) &&
     (p.giftPoints === undefined || typeof p.giftPoints === 'boolean') &&
+    validExtendedRules(p) &&
     validAudioFields(p)
 }
 
@@ -148,5 +202,6 @@ export function isPanjatLiveRules(input: unknown): input is PanjatLiveRules {
     (r.giftMode === undefined || r.giftMode === 'v2-hype' || r.giftMode === 'v1-legacy') &&
     (r.giftBoardStyle === undefined || VALID_BOARD_STYLES.has(r.giftBoardStyle)) &&
     (r.giftPoints === undefined || typeof r.giftPoints === 'boolean') &&
+    validExtendedRules(r) &&
     validAudioFields(r)
 }

@@ -131,7 +131,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
     const st = snapshot.state
     const audio = st?.audio
     const engine = audio?.ttsEngine ?? 'neural-edge'
-    if (snapshot.status !== 'running' || !st || !audio?.tts || engine === 'browser') {
+    if (snapshot.status !== 'running' || !st || !audio?.tts || engine === 'browser' || st.interaction?.mcEnabled === false) {
       return
     }
     activeEngine = engine
@@ -139,7 +139,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
     const jobs: Promise<void>[] = []
 
     // P1: FAIL_SPLASH (Jatuh ke lumpur) & WIN_SUMMIT (Juara puncak 15m)
-    if (st.runState === 'CLIMBING' && st.turnUrgency === 'warning' && !wasTurnWarn && st.climber) {
+    if (st.interaction?.turnWarningTts !== false && st.runState === 'CLIMBING' && st.turnUrgency === 'warning' && !wasTurnWarn && st.climber) {
       wasTurnWarn = true
       jobs.push(emit(`15 detik terakhir buat ${st.climber.username}! Ayo ketik NAIK atau kirim gift sebelum waktu habis!`, 'chef'))
     } else if (st.runState !== 'CLIMBING' || st.turnUrgency === 'normal') {

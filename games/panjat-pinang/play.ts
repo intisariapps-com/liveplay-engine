@@ -143,6 +143,7 @@ export function panjatPinang(
   let vipBubbles: {id: string; userId: string; username: string; text: string; remainingMs: number}[] = []
   let vipBubbleSeq = 0
   const recordVipBubble = (userId: string, username: string, rawMsg: string) => {
+    if (activePreset.vipBubblesEnabled === false) return
     const clean = rawMsg.replace(/\s+/g, ' ').trim()
     if (!clean || !queue.list().some(q => q.id === userId && q.vip)) return
     const text = clean.length > 42 ? `${clean.slice(0, 41)}…` : clean
@@ -683,6 +684,12 @@ export function panjatPinang(
         ...(value.giftMode !== undefined ? {giftMode: value.giftMode} : {}),
         ...(value.giftBoardStyle !== undefined ? {giftBoardStyle: value.giftBoardStyle} : {}),
         ...(value.giftPoints !== undefined ? {giftPoints: value.giftPoints} : {}),
+        ...(value.turnLimitSec !== undefined ? {turnLimitSec: value.turnLimitSec} : {}),
+        ...(value.oilScale !== undefined ? {oilScale: value.oilScale} : {}),
+        ...(value.vipShieldSec !== undefined ? {vipShieldSec: value.vipShieldSec} : {}),
+        ...(value.vipBubblesEnabled !== undefined ? {vipBubblesEnabled: value.vipBubblesEnabled} : {}),
+        ...(value.autoCam !== undefined ? {autoCam: value.autoCam} : {}),
+        ...(value.interaction !== undefined ? {interaction: {...activePreset.interaction, ...value.interaction}} : {}),
         ...(value.tts !== undefined ? {tts: value.tts} : {}),
         ...(value.ttsEngine !== undefined ? {ttsEngine: value.ttsEngine} : {}),
         ...(value.sfxVolume !== undefined ? {sfxVolume: value.sfxVolume} : {}),
@@ -810,26 +817,29 @@ export function panjatPinang(
         return changed
       }
 
-      // Anti-Macet Fatigue & Turn Limit Timer V3 (45 dtk lelah, 15 dtk warning, 10 dtk sudden death, 60 dtk Waktu Habis)
+      // Anti-Macet Fatigue & Turn Limit Timer V3 (default 60 dtk, bisa diatur live 30-120 dtk)
       const isV3 = activePreset.giftMode !== 'v1-legacy'
+      const turnCapSec = activePreset.turnLimitSec ?? C.queue.turnHardCapSec
       if (climber && isV3) {
-        const prevRem = Math.max(0, Math.ceil(C.queue.turnHardCapSec - turnElapsedMs / 1000))
+        const prevRem = Math.max(0, Math.ceil(turnCapSec - turnElapsedMs / 1000))
         turnElapsedMs += ms
-        const nextRem = Math.max(0, Math.ceil(C.queue.turnHardCapSec - turnElapsedMs / 1000))
+        const nextRem = Math.max(0, Math.ceil(turnCapSec - turnElapsedMs / 1000))
         if (nextRem !== prevRem) changed = true
-        if (turnElapsedMs >= C.queue.turnHardCapSec * 1000) {
+        if (turnElapsedMs >= turnCapSec * 1000) {
           enterFailSplash('Waktu Habis')
           return true
         }
       }
 
-      // Melorot alami sesuai Kadar Oli + stamina awal + Fatigue Timer V3
+      // Melorot alami sesuai Kadar Oli * oilScale + stamina awal + Fatigue Timer V3
       if (climber && shieldMs <= 0) {
         const staminaFactor = isV3 ? Math.max(0.5, 1 - climber.chalkBonusPct / 100) : 1
+        const oilScale = activePreset.oilScale ?? 1
+        const fatigueStart = Math.round(turnCapSec * 0.75)
         const fatigueSlip = isV3
-          ? fatigueExtraSlipPerSec(turnElapsedMs / 1000, C.queue.turnFatigueStartSec, C.queue.turnHardCapSec)
+          ? fatigueExtraSlipPerSec(turnElapsedMs / 1000, fatigueStart, turnCapSec)
           : 0
-        const slip = (oilSlipRatePerSec(oilLevel) * staminaFactor + fatigueSlip) * (ms / 1000)
+        const slip = (oilSlipRatePerSec(oilLevel) * oilScale * staminaFactor + fatigueSlip) * (ms / 1000)
         const nextH = clampHeight(heightM - slip)
         if (nextH !== heightM) {
           heightM = nextH
@@ -862,13 +872,25 @@ export function panjatPinang(
         queue: queue.list(),
         queueMeta: queue.meta(),
         turnElapsedSec: Math.floor(turnElapsedMs / 1000),
-        turnMaxSec: C.queue.turnHardCapSec,
-        turnRemainingSec: Math.max(0, Math.ceil(C.queue.turnHardCapSec - turnElapsedMs / 1000)),
+        turnMaxSec: activePreset.turnLimitSec ?? C.queue.turnHardCapSec,
+        turnRemainingSec: Math.max(0, Math.ceil((activePreset.turnLimitSec ?? C.queue.turnHardCapSec) - turnElapsedMs / 1000)),
         turnUrgency: (() => {
-          const rem = Math.max(0, Math.ceil(C.queue.turnHardCapSec - turnElapsedMs / 1000))
+          const cap = activePreset.turnLimitSec ?? C.queue.turnHardCapSec
+          const rem = Math.max(0, Math.ceil(cap - turnElapsedMs / 1000))
           return rem <= C.queue.turnSuddenDeathSec ? 'sudden-death' as const : rem <= C.queue.turnWarningSec ? 'warning' as const : 'normal' as const
         })(),
-        vipBubbles: vipBubbles.map(b => ({id: b.id, userId: b.userId, username: b.username, text: b.text, remainingSec: Number((b.remainingMs / 1000).toFixed(1))})),
+        vipBubblesEnabled: activePreset.vipBubblesEnabled ?? true,
+        autoCam: activePreset.autoCam ?? true,
+        interaction: {
+          mcEnabled: activePreset.interaction?.mcEnabled ?? true,
+          turnWarningTts: activePreset.interaction?.turnWarningTts ?? true,
+          mcStyle: activePreset.interaction?.mcStyle ?? 'heboh',
+          idleCallSec: activePreset.interaction?.idleCallSec ?? 18,
+          queueCueCooldownSec: activePreset.interaction?.queueCueCooldownSec ?? 15
+        },
+        vipBubbles: (activePreset.vipBubblesEnabled ?? true)
+          ? vipBubbles.map(b => ({id: b.id, userId: b.userId, username: b.username, text: b.text, remainingSec: Number((b.remainingMs / 1000).toFixed(1))}))
+          : [],
         giftBufferCount: giftBuffer.size(),
         phase: {
           id: phase.id,

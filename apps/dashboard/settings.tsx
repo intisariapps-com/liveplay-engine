@@ -394,7 +394,7 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
   const {preset} = operator
   const azureReady = Boolean(operator.ttsAudio?.azure.configured)
   return <section className="settings panel">
-    <div className="row"><h2>Aturan langsung (tanpa reset)</h2></div>
+    <div className="row"><h2>Aturan Gameplay (tanpa reset)</h2></div>
     <p>Pengaturan di bawah ini dapat diubah kapan saja saat sesi sedang berjalan atau dijeda.</p>
     <form onChange={()=>notifyLive('')} onSubmit={async e=>{
       e.preventDefault()

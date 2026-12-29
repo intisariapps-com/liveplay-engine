@@ -8,6 +8,8 @@ import {simulate, simulateCustomGift} from '../../simulator.ts'
 import {TtsVoicePicker} from '../../tts-voice-picker.tsx'
 import type {AudioApiCall} from '../../tts-setup-modal.tsx'
 import {GiftSequencePanel} from '../../components/gift-sequence-panel.tsx'
+import {PanjatSanjungPanel} from '../../components/panjat-sanjung-panel.tsx'
+import type {PanjatGiftBoardStyle, PanjatMcStyle} from '../../../../games/panjat-pinang/preset.ts'
 import {
   advanceGiftCursor,
   markGiftTested,
@@ -15,7 +17,7 @@ import {
   type GiftCatalogItem
 } from '../../components/gift-sequence.ts'
 
-export type PanjatWorkspaceTab = 'main' | 'live' | 'sound' | 'broadcast' | 'core'
+export type PanjatWorkspaceTab = 'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core'
 
 const DURATION_OPTIONS = [
   [4, '4 menit (Uji Cepat)'],
@@ -258,13 +260,22 @@ export function PanjatPinangWorkspace({
 
     <div className="tab-scroll-pane" hidden={tab !== 'live'}>
       <section className="settings panel">
-        <div className="row"><h2>Aturan Live Panjat Pinang (tanpa reset)</h2></div>
+        <div className="row"><h2>Aturan Gameplay (tanpa reset)</h2></div>
         <form onSubmit={async e => {
           e.preventDefault()
           const fd = new FormData(e.currentTarget)
           const durationMinutes = Number(fd.get('durationMinutes') ?? 60)
           const autoDemo = fd.get('autoDemo') === 'on'
-          setLiveNote(await applyLive({durationMinutes, autoDemo, giftMode: 'v2-hype', giftPoints: true}))
+          const autoCam = fd.get('autoCam') === 'on'
+          const turnLimitSec = Math.max(30, Math.min(120, Number(fd.get('turnLimitSec') ?? 60)))
+          const oilScale = Number(fd.get('oilScale') ?? 1)
+          const vipShieldSec = Math.max(0, Math.min(10, Number(fd.get('vipShieldSec') ?? 4)))
+          const vipBubblesEnabled = fd.get('vipBubblesEnabled') === 'on'
+          const giftBoardStyle = String(fd.get('giftBoardStyle') ?? 'book-17an') as PanjatGiftBoardStyle
+          setLiveNote(await applyLive({
+            durationMinutes, autoDemo, autoCam, turnLimitSec, oilScale, vipShieldSec, vipBubblesEnabled, giftBoardStyle,
+            giftMode: 'v2-hype', giftPoints: true
+          }))
         }}>
           <fieldset disabled={unavailable || isMismatch}>
             <label>👑 Poin Gift
@@ -272,22 +283,62 @@ export function PanjatPinangWorkspace({
                 <option value="on">Aktif (+2 s/d +500 poin · 6-Tier T1–T6)</option>
               </select>
             </label>
-            <label>Preset Durasi &amp; 4 Fase Makro
+            <label>🎬 Auto-Cam (Auto-Director)
+              <select key={'pp-cam-' + String(st?.autoCam ?? true)} name="autoCam" defaultValue={(st?.autoCam ?? true) ? 'on' : 'off'}>
+                <option value="on">Aktif (otomatis)</option>
+                <option value="off">Manual (ikuti tombol kamera)</option>
+              </select>
+            </label>
+            <label>⏱️ Batas Waktu Giliran (detik, 30–120)
+              <input key={'pp-tl-' + (st?.turnMaxSec ?? 60)} type="number" name="turnLimitSec" min={30} max={120} defaultValue={st?.turnMaxSec ?? 60}/>
+            </label>
+            <label>🛢️ Tingkat Licin Oli Tiang
+              <select key={'pp-oil-' + String((operator?.preset as {oilScale?: number} | undefined)?.oilScale ?? 1)} name="oilScale" defaultValue={String((operator?.preset as {oilScale?: number} | undefined)?.oilScale ?? 1)}>
+                <option value="0.7">Santai (0.7×)</option>
+                <option value="1">Normal (1.0×)</option>
+                <option value="1.4">Chaos Ekstrem (1.4×)</option>
+              </select>
+            </label>
+            <label>🛡️ Perisai VIP Awal (detik, 0–10)
+              <input key={'pp-vs-' + ((operator?.preset as {vipShieldSec?: number} | undefined)?.vipShieldSec ?? 4)} type="number" name="vipShieldSec" min={0} max={10} defaultValue={(operator?.preset as {vipShieldSec?: number} | undefined)?.vipShieldSec ?? 4}/>
+            </label>
+            <label>🎨 Gaya Daftar Menu
+              <select key={'pp-bs-' + (st?.giftBoardStyle ?? 'book-17an')} name="giftBoardStyle" defaultValue={st?.giftBoardStyle ?? 'book-17an'}>
+                <option value="book-17an">Buku Menu 2-Kolom 17-an (Gaya A)</option>
+                <option value="ticker-compact">Pita Kartu Ringkas (Gaya B)</option>
+                <option value="minimal-fyp">Minimal FYP / Hype Saja (Gaya C)</option>
+              </select>
+            </label>
+            <label>📅 Preset Durasi &amp; 4 Fase Makro
               <select key={'pp-dur-' + presetDur} name="durationMinutes" defaultValue={String(presetDur)}>
                 {DURATION_OPTIONS.map(([m, label]) => <option key={m} value={m}>{label}</option>)}
               </select>
             </label>
-            <label>Peserta Demo Lokal (Anti-Tiang Kosong)
+            <label>🤖 Peserta Demo Lokal (Anti-Tiang Kosong)
               <select key={'pp-demo-' + String(presetDemo)} name="autoDemo" defaultValue={presetDemo ? 'on' : 'off'}>
-                <option value="off">Mati (tunggu Rose / NAIK)</option>
+                <option value="off">Mati (tunggu PINANG / Gift)</option>
                 <option value="on">Aktif (isi otomatis saat kosong)</option>
               </select>
             </label>
-            <button className="send">Simpan aturan live</button>
+            <label>👑 VIP Bundaran &amp; Gelembung Chat
+              <select key={'pp-vb-' + String(st?.vipBubblesEnabled ?? true)} name="vipBubblesEnabled" defaultValue={(st?.vipBubblesEnabled ?? true) ? 'on' : 'off'}>
+                <option value="on">Aktif (Mahkota 3D + Gelembung Chat)</option>
+                <option value="off">Label VIP Saja (Tanpa Gelembung)</option>
+              </select>
+            </label>
+            <button className="send">Simpan aturan gameplay</button>
           </fieldset>
           {liveNote && <span role="status">{liveNote}</span>}
         </form>
       </section>
+    </div>
+
+    <div className="tab-scroll-pane" hidden={tab !== 'sanjung'}>
+      <PanjatSanjungPanel
+        interaction={st?.interaction ?? (operator?.preset as {interaction?: {mcEnabled?: boolean; turnWarningTts?: boolean; mcStyle?: PanjatMcStyle; idleCallSec?: number; queueCueCooldownSec?: number}} | undefined)?.interaction}
+        disabled={unavailable || isMismatch}
+        applyLive={applyLive}
+      />
     </div>
 
     <div className="tab-scroll-pane" hidden={tab !== 'sound'}>

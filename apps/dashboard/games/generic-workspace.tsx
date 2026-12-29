@@ -5,7 +5,7 @@ import {simulate, simulateCustomGift} from '../simulator.ts'
 import {TtsVoicePicker} from '../tts-voice-picker.tsx'
 import type {AudioApiCall} from '../tts-setup-modal.tsx'
 
-export type GenericWorkspaceTab = 'main' | 'live' | 'sound' | 'broadcast' | 'core'
+export type GenericWorkspaceTab = 'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core'
 
 /**
  * Workspace permanen otomatis untuk setiap gameId baru yang didaftarkan di games/registry.ts
@@ -125,7 +125,7 @@ export function GenericGameWorkspace({
 
       <div className="tab-scroll-pane" hidden={tab !== 'live'}>
         <section className="panel settings">
-          <h2>Aturan Live · {gameTitle}</h2>
+          <h2>Aturan Gameplay (tanpa reset)</h2>
           <p>Kontrol sesi, durasi, TikTok LIVE Studio, dan Siklus LIVE sudah aktif otomatis di panel atas.</p>
           <fieldset>
             <label>👑 Poin Gift
@@ -134,6 +134,13 @@ export function GenericGameWorkspace({
               </select>
             </label>
           </fieldset>
+        </section>
+      </div>
+
+      <div className="tab-scroll-pane" hidden={tab !== 'sanjung'}>
+        <section className="panel">
+          <h2>Interaksi S.A.N.J.U.N.G. · {gameTitle}</h2>
+          <p className="hint">Tab khusus pengaturan komentar reaktif, sambutan penonton, dan integrasi S.A.N.J.U.N.G. untuk game ini.</p>
         </section>
       </div>
 

@@ -17,7 +17,7 @@ import {
   type GiftCatalogItem
 } from '../../components/gift-sequence.ts'
 
-export type WarungWorkspaceTab = 'main' | 'live' | 'sound' | 'broadcast' | 'core'
+export type WarungWorkspaceTab = 'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core'
 
 const quick = [
   ['LIKE', 'Suka ×100'],
@@ -322,6 +322,9 @@ export function WarungBaksoWorkspace({
 
       <div className="tab-scroll-pane" hidden={tab !== 'live'}>
         {operator && !issue && <LiveRulesPanel operator={operator} liveDisabled={unavailable} applyLive={applyLive}/>}
+      </div>
+
+      <div className="tab-scroll-pane" hidden={tab !== 'sanjung'}>
         {operator && !issue && <SanjungPanel operator={operator} disabled={unavailable} applyLive={applyLive} request={request} session={session}/>}
       </div>
 

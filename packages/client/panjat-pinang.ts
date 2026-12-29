@@ -28,6 +28,13 @@ export type PanjatVipBubble = {
 
 export type PanjatTurnUrgency = 'normal' | 'warning' | 'sudden-death'
 export type PanjatGiftBoardStyle = 'book-17an' | 'ticker-compact' | 'minimal-fyp'
+export type PanjatInteractionConfig = {
+  mcEnabled: boolean
+  turnWarningTts: boolean
+  mcStyle: 'heboh' | 'santai' | 'kompor'
+  idleCallSec: number
+  queueCueCooldownSec: number
+}
 
 export type PanjatCrowdEmoteKind = 'dance' | 'jump' | 'cheer' | 'laugh'
 export type PanjatChatCueKind = 'pinang' | 'naik' | 'licin' | 'kapur' | 'keluar' | 'weather' | 'emote'
@@ -76,6 +83,9 @@ export type PanjatState = {
   turnMaxSec?: number
   turnUrgency?: PanjatTurnUrgency
   vipBubbles?: PanjatVipBubble[]
+  vipBubblesEnabled?: boolean
+  autoCam?: boolean
+  interaction?: PanjatInteractionConfig
   giftBufferCount: number
   phase: {
     id: PanjatMacroPhaseId

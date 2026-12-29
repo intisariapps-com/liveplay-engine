@@ -176,3 +176,25 @@ test('PP-MULTI-MENU-STYLE: giftBoardStyle mendukung book-17an (default), ticker-
   game.configure?.({giftBoardStyle: 'minimal-fyp'})
   assert.equal(game.snapshot().giftBoardStyle, 'minimal-fyp')
 })
+
+test('PP-LIVE-RULES-EXTENDED: turnLimitSec, oilScale, vipShieldSec, vipBubblesEnabled, autoCam & interaction berlaku live tanpa reset', async () => {
+  const {isPanjatLiveRules} = await import('../games/panjat-pinang/preset.ts')
+  assert.equal(isPanjatLiveRules({turnLimitSec: 45, oilScale: 1.4, vipShieldSec: 6, vipBubblesEnabled: false, autoCam: false}), true)
+  assert.equal(isPanjatLiveRules({interaction: {mcEnabled: false, turnWarningTts: false, mcStyle: 'kompor', idleCallSec: 25, queueCueCooldownSec: 12}}), true)
+  assert.equal(isPanjatLiveRules({turnLimitSec: 10}), false, 'turnLimitSec < 30 wajib ditolak')
+  assert.equal(isPanjatLiveRules({oilScale: 5}), false, 'oilScale di luar rentang wajib ditolak')
+
+  const game = panjatPinang({...panjatDefaults, giftMode: 'v2-hype'})
+  game.onEvent({id: 'p1', source: 'simulator', timestamp: 1000, type: 'COMMENT', user: {id: 'u1', username: 'Raka17'}, data: {message: 'PINANG'}})
+  game.tick?.(100)
+  game.onEvent({id: 'g1', source: 'simulator', timestamp: 1100, type: 'GIFT', user: {id: 'vip1', username: 'SultanVIP1'}, data: {giftId: 'botol-harapan', giftName: 'Botol Harapan', count: 1, coins: 10, streakId: 's1', final: true}})
+
+  // Ubah live tanpa reset: turnLimitSec=45 & vipBubblesEnabled=false
+  assert.equal(game.configure?.({turnLimitSec: 45, oilScale: 1.4, vipShieldSec: 6, vipBubblesEnabled: false}), true)
+  assert.equal(game.snapshot().turnMaxSec, 45)
+  assert.equal(game.snapshot().vipBubblesEnabled, false)
+
+  // Saat vipBubblesEnabled=false, komentar VIP tidak memunculkan gelembung chat
+  game.onEvent({id: 'm1', source: 'simulator', timestamp: 1200, type: 'COMMENT', user: {id: 'vip1', username: 'SultanVIP1'}, data: {message: 'Halo semua!'}})
+  assert.equal((game.snapshot().vipBubbles ?? []).length, 0)
+})
