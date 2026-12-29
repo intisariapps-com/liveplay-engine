@@ -95,12 +95,12 @@ export function monitor(write:(line:string)=>void){
       switch(e?.type){
         case 'LIKE':
           label='Like x'+n
-          effect='Uap bertambah'
+          effect=activeGameId==='panjat-pinang'?'Kapur & dorong mikro':'Uap bertambah'
           if(ok) likes+=n
           // S19: Saat TikFinity LIVE, Like dirangkum di [15 dtk] agar tidak membanjiri ribuan baris terminal.
           if(mode==='TikFinity' && ok) return
           break
-        case 'FOLLOW': label='Follow'; effect='Lampu menyala'; if(ok) follows++; break
+        case 'FOLLOW': label='Follow'; effect=activeGameId==='panjat-pinang'?'Fast-track antre':'Lampu menyala'; if(ok) follows++; break
         case 'GIFT': {
           label='Gift x'+n
           const rawName=ok && typeof e?.data?.giftName==='string' ? e.data.giftName.replace(/\s+/g,' ').trim().slice(0,22) : ''
@@ -146,7 +146,13 @@ export function monitor(write:(line:string)=>void){
     comment(result:string){
       if(mode==='Simulator lokal') chats++
       if(result==='accepted') accepted++
-      detail('['+mode+'] Chat | '+(outcomes[result]??'Diabaikan'))
+      const isPanjat=activeGameId==='panjat-pinang'
+      const msg=result==='accepted'
+        ? (isPanjat?'Aksi diterima':'Pesanan diterima')
+        : result==='other'
+          ? (isPanjat?'Bukan perintah panjat':'Bukan perintah bakso')
+          : (outcomes[result]??'Diabaikan')
+      detail('['+mode+'] Chat | '+msg)
     },
     summary(){
       if(frames || chats || events || skipped) stats(false)

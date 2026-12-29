@@ -526,11 +526,21 @@ export function buildServer({
       ownerDisplayId=activeGames[0].displayId
     }
     const meta = ttsClip.utteranceId ? recentSpeech.get(ttsClip.utteranceId) : undefined
+    const clipCategory = meta?.category ?? (ttsClip as TtsClip & {category?: string}).category
     const animTag = ` | anim=${resolveAnimId(current)}`
-    const dbTag = meta
-      ? ` | ${meta.category}${meta.intent ? ':' + meta.intent : ''}${animTag} | ${ttsClip.utteranceId}`
-      : ttsClip.utteranceId ? `${animTag} | ${ttsClip.utteranceId}` : animTag
-    report?.('[TTS] Klip neural siap ('+ttsClip.role+', 48kHz)'+dbTag)
+    const roleLabel = entry.gameId === 'panjat-pinang'
+      ? (ttsClip.role === 'chef' ? 'MC 17-an' : 'Warga')
+      : (ttsClip.role === 'chef' ? 'Koki' : 'Pelanggan')
+    const shortUid = ttsClip.utteranceId?.startsWith(current.sessionId + '-')
+      ? ttsClip.utteranceId.slice(current.sessionId.length + 1)
+      : ttsClip.utteranceId
+    const dbTag = clipCategory
+      ? ` | ${clipCategory}${meta?.intent ? ':' + meta.intent : ''}${animTag}${shortUid ? ' | ' + shortUid : ''}`
+      : shortUid ? `${animTag} | ${shortUid}` : animTag
+    report?.('[TTS] Klip neural siap ('+roleLabel+', 48kHz)'+dbTag)
+    if(ttsClip.text && entry.gameId==='panjat-pinang' && ttsClip.role==='chef'){
+      evalStore.recordSpeech(current.sessionId,entry.gameId,mode,clipCategory)
+    }
     sendWs({...withServerMeta(current),ttsClip:ownerDisplayId?{...ttsClip,ownerDisplayId}:ttsClip})
   }
   const serverTts=createServerTts(ttsRouter,{onClip:emitTtsClip})

@@ -79,7 +79,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
       role,
       text,
       ...(meta?.category ? {category: meta.category} : {}),
-      ...(meta?.entryId ? {utteranceId: meta.entryId} : {})
+      ...(meta?.entryId && sessionId ? {utteranceId: `${sessionId}-${meta.entryId}`} : {})
     }
   }
 

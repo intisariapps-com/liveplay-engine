@@ -233,4 +233,6 @@ test('PP-MONITOR-15S: monitor.ts menampilkan metrik Panjat Pinang (tinggi/oli/an
   assert.ok(joined.includes('oli 25%'), `Status Panjat Pinang wajib menampilkan oli: ${joined}`)
   assert.ok(joined.includes('antre 3'), `Status Panjat Pinang wajib menampilkan antre: ${joined}`)
   assert.ok(!joined.includes('kursi 0'), `Status Panjat Pinang tidak boleh menampilkan 'kursi 0': ${joined}`)
+  m.comment('accepted')
+  assert.ok(lines[lines.length - 1].includes('Aksi diterima'), `Chat Panjat Pinang wajib mencetak 'Aksi diterima', aktual: ${lines[lines.length - 1]}`)
 })
