@@ -264,14 +264,12 @@ export function PanjatPinangWorkspace({
           const fd = new FormData(e.currentTarget)
           const durationMinutes = Number(fd.get('durationMinutes') ?? 60)
           const autoDemo = fd.get('autoDemo') === 'on'
-          const giftMode = fd.get('giftMode') === 'v1-legacy' ? 'v1-legacy' : 'v2-hype'
-          setLiveNote(await applyLive({durationMinutes, autoDemo, giftMode}))
+          setLiveNote(await applyLive({durationMinutes, autoDemo, giftMode: 'v2-hype', giftPoints: true}))
         }}>
           <fieldset disabled={unavailable || isMismatch}>
-            <label>Mode Ekonomi &amp; Gift
-              <select key={'pp-gm-' + presetGiftMode} name="giftMode" defaultValue={presetGiftMode}>
-                <option value="v2-hype">V3 Universal Akumulatif (Bawaan)</option>
-                <option value="v1-legacy">V1 Klasik (14 Gift)</option>
+            <label>👑 Poin Gift
+              <select name="giftPoints" value="on" onChange={() => {}}>
+                <option value="on">Aktif (+2 s/d +500 poin · 6-Tier T1–T6)</option>
               </select>
             </label>
             <label>Preset Durasi &amp; 4 Fase Makro

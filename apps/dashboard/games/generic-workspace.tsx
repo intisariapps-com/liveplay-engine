@@ -117,9 +117,16 @@ export function GenericGameWorkspace({
       </div>
 
       <div className="tab-scroll-pane" hidden={tab !== 'live'}>
-        <section className="panel">
+        <section className="panel settings">
           <h2>Aturan Live · {gameTitle}</h2>
           <p>Kontrol sesi, durasi, TikTok LIVE Studio, dan Siklus LIVE sudah aktif otomatis di panel atas.</p>
+          <fieldset>
+            <label>👑 Poin Gift
+              <select name="giftPoints" value="on" onChange={() => {}}>
+                <option value="on">Aktif (+2 s/d +500 poin · 6-Tier T1–T6)</option>
+              </select>
+            </label>
+          </fieldset>
         </section>
       </div>
 

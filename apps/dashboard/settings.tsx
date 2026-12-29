@@ -384,10 +384,9 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
           </select>
         </label>
         <input type="hidden" name="giftMode" value="v4-hype"/>
-        <label>👑 Poin Gift (Sultan · 6-Tier)
-          <select key={'giftpts-'+String(preset.giftPoints??true)} name="giftPoints" defaultValue={(preset.giftPoints??true)?'on':'off'}>
-            <option value="on">Aktif (+2 s/d +500 poin · T1–T6)</option>
-            <option value="off">Mati (hanya porsi BAKSO)</option>
+        <label>👑 Poin Gift
+          <select name="giftPoints" value="on" onChange={() => {}}>
+            <option value="on">Aktif (+2 s/d +500 poin · 6-Tier T1–T6)</option>
           </select>
         </label>
         <label>Teguran &amp; jam makan S08 (8d/15d)

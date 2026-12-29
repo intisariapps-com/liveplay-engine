@@ -33,6 +33,7 @@ export type PanjatPreset = {
   sessionDurationSec?: number
   autoKillLiveStudio?: boolean
   giftMode?: PanjatGiftMode
+  giftPoints?: boolean
   tts?: boolean
   ttsEngine?: PanjatTtsEngine
   sfxVolume?: number
@@ -47,6 +48,7 @@ export type PanjatLiveRules = {
   sessionDurationSec?: number
   autoKillLiveStudio?: boolean
   giftMode?: PanjatGiftMode
+  giftPoints?: boolean
   tts?: boolean
   ttsEngine?: PanjatTtsEngine
   sfxVolume?: number
@@ -67,6 +69,7 @@ export const panjatDefaults: PanjatPreset = {
   sessionDurationSec: 0,
   autoKillLiveStudio: false,
   giftMode: 'v2-hype',
+  giftPoints: true,
   tts: true,
   ttsEngine: 'neural-edge',
   sfxVolume: 80,
@@ -93,11 +96,11 @@ export function buildSessionConfig(totalMinutes: number): LiveSessionConfig {
 
 const presetKeys = new Set([
   'quality', 'blocked', 'giftId', 'durationMinutes', 'autoDemo', 'cooldown',
-  'sessionDurationSec', 'autoKillLiveStudio', 'giftMode',
+  'sessionDurationSec', 'autoKillLiveStudio', 'giftMode', 'giftPoints',
   'tts', 'ttsEngine', 'sfxVolume', 'ambienceMode', 'ambienceVolume'
 ])
 const liveKeys = new Set([
-  'durationMinutes', 'autoDemo', 'cooldown', 'sessionDurationSec', 'autoKillLiveStudio', 'giftMode',
+  'durationMinutes', 'autoDemo', 'cooldown', 'sessionDurationSec', 'autoKillLiveStudio', 'giftMode', 'giftPoints',
   'tts', 'ttsEngine', 'sfxVolume', 'ambienceMode', 'ambienceVolume'
 ])
 
@@ -122,6 +125,7 @@ export function isPanjatPreset(input: unknown): input is PanjatPreset {
     (p.sessionDurationSec === undefined || (Number.isInteger(p.sessionDurationSec) && p.sessionDurationSec >= 0 && p.sessionDurationSec <= 43200)) &&
     (p.autoKillLiveStudio === undefined || typeof p.autoKillLiveStudio === 'boolean') &&
     (p.giftMode === undefined || p.giftMode === 'v2-hype' || p.giftMode === 'v1-legacy') &&
+    (p.giftPoints === undefined || typeof p.giftPoints === 'boolean') &&
     validAudioFields(p)
 }
 
@@ -136,5 +140,6 @@ export function isPanjatLiveRules(input: unknown): input is PanjatLiveRules {
     (r.sessionDurationSec === undefined || (Number.isInteger(r.sessionDurationSec) && r.sessionDurationSec >= 0 && r.sessionDurationSec <= 43200)) &&
     (r.autoKillLiveStudio === undefined || typeof r.autoKillLiveStudio === 'boolean') &&
     (r.giftMode === undefined || r.giftMode === 'v2-hype' || r.giftMode === 'v1-legacy') &&
+    (r.giftPoints === undefined || typeof r.giftPoints === 'boolean') &&
     validAudioFields(r)
 }

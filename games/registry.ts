@@ -173,6 +173,7 @@ const panjatPinangGame: RegisteredGame<PanjatPreset, ReturnType<ReturnType<typeo
       ...(rules.sessionDurationSec !== undefined ? {sessionDurationSec: rules.sessionDurationSec} : {}),
       ...(rules.autoKillLiveStudio !== undefined ? {autoKillLiveStudio: rules.autoKillLiveStudio} : {}),
       ...(rules.giftMode !== undefined ? {giftMode: rules.giftMode} : {}),
+      ...(rules.giftPoints !== undefined ? {giftPoints: rules.giftPoints} : {}),
       ...(rules.tts !== undefined ? {tts: rules.tts} : {}),
       ...(rules.ttsEngine !== undefined ? {ttsEngine: rules.ttsEngine} : {}),
       ...(rules.sfxVolume !== undefined ? {sfxVolume: rules.sfxVolume} : {}),
