@@ -4,6 +4,7 @@ export type CycleRoundDraft = {
   startAt: string
   liveMinutes: number
   minimumRestMinutes: number
+  gameId?: string
 }
 
 export function localDateTimeInput(date: Date) {
@@ -31,6 +32,7 @@ export function LiveCycleModals({
   cycleDraft,
   setCycleDraft,
   localHttpsEnabled,
+  games,
   onResizePlan,
   onArm,
   onStop,
@@ -45,6 +47,7 @@ export function LiveCycleModals({
   cycleDraft: CycleRoundDraft[]
   setCycleDraft: (updater: (current: CycleRoundDraft[]) => CycleRoundDraft[]) => void
   localHttpsEnabled: boolean
+  games?: {gameId: string; title: string}[]
   onResizePlan: (count: number) => void
   onArm: () => Promise<void>
   onStop: () => Promise<void>
@@ -109,6 +112,24 @@ export function LiveCycleModals({
               {cycleDraft.map((round, index) => (
                 <fieldset className="cycle-round" key={index}>
                   <legend>LIVE sesi {index + 1}</legend>
+                  {games && games.length > 0 && (
+                    <label>
+                      Game sesi {index + 1}
+                      <select
+                        aria-label={`Game sesi ${index + 1}`}
+                        value={round.gameId ?? ''}
+                        onChange={event => {
+                          const val = event.target.value || undefined
+                          setCycleDraft(current => current.map((item, i) => (i === index ? {...item, gameId: val} : item)))
+                        }}
+                      >
+                        <option value="">Ikuti game aktif saat ini</option>
+                        {games.map(g => (
+                          <option key={g.gameId} value={g.gameId}>{g.title} ({g.gameId})</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                   <label>
                     Jam mulai
                     <input

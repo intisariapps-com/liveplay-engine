@@ -710,6 +710,7 @@ function Dashboard() {
               cycleDraft={cycleDraft}
               setCycleDraft={setCycleDraft}
               localHttpsEnabled={Boolean(operator?.localHttpsEnabled)}
+              games={operator?.games}
               onResizePlan={resizeCyclePlan}
               onArm={armLiveCycle}
               onStop={stopLiveCycle}

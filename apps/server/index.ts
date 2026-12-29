@@ -838,19 +838,10 @@ export function buildServer({
   app.post('/api/eval-chat',async()=>{
     return {result:'accepted',...chatEval.insights()}
   })
-  app.post<{Body:{gameId?:unknown,force?:unknown}}>('/api/game/switch',async(req,reply)=>{
-    if (liveCycle?.isActive()) return reply.code(409).send({result:'cycle_active',message:'Hentikan siklus LIVE terlebih dahulu sebelum mengganti game.'})
-    const targetId = req.body?.gameId
-    const force = req.body?.force === true
-    if (typeof targetId !== 'string') return reply.code(400).send({result:'invalid'})
+  function performGameSwitch(targetId: string): boolean {
     const nextEntry = registry.getGame(targetId)
-    if (!nextEntry) return reply.code(400).send({result:'invalid'})
-    if (nextEntry.gameId === entry.gameId) {
-      return {result:'accepted', gameId:entry.gameId, gameTitle:entry.title, switched:false}
-    }
-    if (game.snapshot().status === 'running' && !force) {
-      return reply.code(409).send({result:'busy', gameId:entry.gameId})
-    }
+    if (!nextEntry) return false
+    if (nextEntry.gameId === entry.gameId) return true
     cancelAutoKill()
     autoKillSessionId = ''
     bridge.stop()
@@ -859,11 +850,24 @@ export function buildServer({
     displays.clear()
     game.destroy()
     loadActiveGame(nextEntry)
+    voiceRuleEngine.ensureGameSeeded(entry.gameId)
     log?.game?.(entry.gameId)
     log?.session('ready')
-    report?.(`[Game] Beralih ke ${entry.title} (${entry.gameId}) | Sumber: ${mode} — klik Mulai untuk menerima interaksi`)
+    report?.(`[Game] Beralih ke ${entry.title} (${entry.gameId}) | Sumber: ${mode}`)
     if (mode === 'tikfinity') bridge.start()
     broadcast()
+    return true
+  }
+  app.post<{Body:{gameId?:unknown,force?:unknown}}>('/api/game/switch',async(req,reply)=>{
+    if (liveCycle?.isActive()) return reply.code(409).send({result:'cycle_active',message:'Hentikan siklus LIVE terlebih dahulu sebelum mengganti game.'})
+    const targetId = req.body?.gameId
+    const force = req.body?.force === true
+    if (typeof targetId !== 'string') return reply.code(400).send({result:'invalid'})
+    const nextEntry = registry.getGame(targetId)
+    if (!nextEntry) return reply.code(400).send({result:'invalid'})
+    if (nextEntry.gameId === entry.gameId) return {result:'accepted', gameId:entry.gameId, gameTitle:entry.title, switched:false}
+    if (game.snapshot().status === 'running' && !force) return reply.code(409).send({result:'busy', gameId:entry.gameId})
+    performGameSwitch(nextEntry.gameId)
     return {result:'accepted', gameId:entry.gameId, gameTitle:entry.title, switched:true}
   })
   app.post<{Body:{mode?:string,tikPort?:unknown,preset?:unknown}}>('/api/config',async(req,reply)=>{
@@ -918,8 +922,10 @@ export function buildServer({
     getGame:()=>{
       const snapshot=game.snapshot()
       const state=snapshot.state as {liveSession?:{phase?:'open'|'closing'|'closed'}}|null
-      return {status:snapshot.status,sessionId:snapshot.sessionId,livePhase:state?.liveSession?.phase}
+      return {status:snapshot.status,sessionId:snapshot.sessionId,livePhase:state?.liveSession?.phase,gameId:entry.gameId}
     },
+    hasGame:id=>Boolean(registry.getGame(id)),
+    switchGame:id=>performGameSwitch(id),
     resetGame:()=>{
       cycleInternalControl=true
       try{return controlSession('reset')}finally{cycleInternalControl=false}

@@ -1,4 +1,4 @@
-export type LiveCycleRound = {startAt:string;liveMinutes:number;minimumRestMinutes:number}
+export type LiveCycleRound = {startAt:string;liveMinutes:number;minimumRestMinutes:number;gameId?:string}
 export type LiveCyclePlan = readonly LiveCycleRound[]
 export type LiveCyclePhase = 'idle'|'scheduled'|'preparing_game'|'live'|'closing'|'ending'|'stopped'|'completed'|'fault'
 export type LiveCycleSource = 'tunnel'|'local-https'
@@ -6,6 +6,7 @@ export type LiveCycleState = {
   phase:LiveCyclePhase
   round:number
   total:number
+  gameId?:string
   source?:LiveCycleSource
   startAt?:string
   liveMinutes?:number
@@ -14,8 +15,9 @@ export type LiveCycleState = {
   stopAfterRound:boolean
   detail:string
 }
-export type LiveCycleGame = {status:'ready'|'running'|'paused'|'destroyed';sessionId:string;livePhase?:'open'|'closing'|'closed'}
+export type LiveCycleGame = {status:'ready'|'running'|'paused'|'destroyed';sessionId:string;livePhase?:'open'|'closing'|'closed';gameId?:string}
 type Timer = ReturnType<typeof setTimeout>
+const GAME_ID_RE = /^[a-z0-9-]+$/
 
 function parseLocalDateTime(value:string):number|undefined {
   if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return undefined
@@ -36,6 +38,7 @@ export function isValidLiveCyclePlan(value:unknown):value is LiveCyclePlan {
   for(const item of value){
     if(!item||typeof item!=='object') return false
     const round=item as LiveCycleRound
+    if(round.gameId!==undefined && (typeof round.gameId!=='string' || !GAME_ID_RE.test(round.gameId))) return false
     const startAt=typeof round.startAt==='string'?parseLocalDateTime(round.startAt):undefined
     if(startAt===undefined||!Number.isInteger(round.liveMinutes)||round.liveMinutes<1||round.liveMinutes>720||
       !Number.isInteger(round.minimumRestMinutes)||round.minimumRestMinutes<1||round.minimumRestMinutes>720) return false
@@ -50,6 +53,8 @@ export function isValidLiveCyclePlan(value:unknown):value is LiveCyclePlan {
 
 export function createLiveCycle(deps:{
   getGame:()=>LiveCycleGame
+  hasGame?:(gameId:string)=>boolean
+  switchGame?:(gameId:string)=>boolean
   resetGame:()=>boolean
   configureGame:(liveMinutes:number)=>boolean
   startGame:()=>boolean
@@ -93,8 +98,9 @@ export function createLiveCycle(deps:{
     const waitMs=effectiveTarget-now()
     if(waitMs<0){fault(`Slot sesi ${index+1} (${round.startAt}) sudah lewat; LIVE tidak dimulai terlambat.`);return}
     deadline=effectiveTarget
-    set({phase:'scheduled',round:index+1,total:plan.length,startAt:round.startAt,liveMinutes:round.liveMinutes,
-      minimumRestMinutes:round.minimumRestMinutes,remainingMs:waitMs,detail:`Menunggu jam mulai lokal ${round.startAt} untuk LIVE sesi ${index+1}/${plan.length}.`})
+    const slotGame=round.gameId??deps.getGame().gameId
+    set({phase:'scheduled',round:index+1,total:plan.length,gameId:slotGame,startAt:round.startAt,liveMinutes:round.liveMinutes,
+      minimumRestMinutes:round.minimumRestMinutes,remainingMs:waitMs,detail:`Menunggu jam mulai lokal ${round.startAt} untuk LIVE sesi ${index+1}/${plan.length}${slotGame?` (${slotGame})`:''}.`})
     timer=setTimer(()=>{
       timer=undefined;deadline=0
       if(token!==generation) return
@@ -107,9 +113,19 @@ export function createLiveCycle(deps:{
   async function prepareRound(token:number,index:number):Promise<void> {
     if(token!==generation) return
     const round=plan[index]
-    set({phase:'preparing_game',round:index+1,total:plan.length,liveMinutes:round.liveMinutes,
-      minimumRestMinutes:round.minimumRestMinutes,remainingMs:undefined,detail:`Menyiapkan game untuk slot ${round.startAt}…`})
-    if(!deps.resetGame()){fault('Reset game gagal; LIVE tidak dimulai.');return}
+    const currentBefore=deps.getGame()
+    const targetGameId=round.gameId??currentBefore.gameId
+    set({phase:'preparing_game',round:index+1,total:plan.length,gameId:targetGameId,liveMinutes:round.liveMinutes,
+      minimumRestMinutes:round.minimumRestMinutes,remainingMs:undefined,detail:`Menyiapkan game${targetGameId?` ${targetGameId}`:''} untuk slot ${round.startAt}…`})
+    let switched=false
+    if(round.gameId && currentBefore.gameId && round.gameId!==currentBefore.gameId){
+      if(!deps.switchGame || !deps.switchGame(round.gameId)){
+        fault(`Gagal beralih ke game ${round.gameId}; LIVE tidak dimulai.`)
+        return
+      }
+      switched=true
+    }
+    if(!switched && !deps.resetGame()){fault('Reset game gagal; LIVE tidak dimulai.');return}
     const gameAfterReset=deps.getGame()
     managedSessionIds.add(gameAfterReset.sessionId)
     if(!deps.configureGame(round.liveMinutes)){fault('Durasi sesi game gagal diterapkan; LIVE tidak dimulai.');return}
@@ -135,7 +151,7 @@ export function createLiveCycle(deps:{
     const verified=await deps.getStreamStatus()
     if(token!==generation) return
     if(verified.label!=='live'){fault(`LIVE setelah start tidak terverifikasi (terbaca: ${verified.label}); tidak akan mencoba toggle lagi.`);return}
-    set({phase:'live',detail:`LIVE sesi ${index+1}/${plan.length} terverifikasi aktif; game mengatur ${round.liveMinutes} menit dan animasi closing.`})
+    set({phase:'live',gameId:game.gameId??targetGameId,detail:`LIVE sesi ${index+1}/${plan.length}${targetGameId?` (${targetGameId})`:''} terverifikasi aktif; game mengatur ${round.liveMinutes} menit dan animasi closing.`})
   }
 
   async function finishRound(token:number):Promise<void> {
@@ -165,6 +181,10 @@ export function createLiveCycle(deps:{
     if(!isTerminal()) return set({detail:'Siklus sedang berjalan; hentikan siklus sebelum mengganti jadwal.'})
     const source:LiveCycleSource=options?.source==='local-https'?'local-https':'tunnel'
     if(!isValidLiveCyclePlan(nextPlan)) return set({phase:'fault',source,detail:'Plan tidak valid: pilih 2–12 slot berurutan, durasi LIVE 1–720 menit, jeda minimum 1–720 menit, total LIVE maksimal 24 jam.'})
+    if(deps.hasGame){
+      const invalidRound=nextPlan.find(r=>r.gameId!==undefined && !deps.hasGame!(r.gameId))
+      if(invalidRound) return set({phase:'fault',source,detail:`Arm ditolak: gameId '${invalidRound.gameId}' tidak terdaftar di registry.`})
+    }
     clear();generation++;finishing=false;plan=nextPlan.map(round=>({...round}));managedSessionIds=new Set()
     cycleSource=source
     cycleTunnelUrl=''

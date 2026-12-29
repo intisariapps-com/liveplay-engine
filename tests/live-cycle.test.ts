@@ -227,3 +227,81 @@ test('S20 mode local-https menolak arm ketika HTTPS lokal belum aktif', async ()
   assert.equal(rejected.phase, 'fault')
   assert.match(rejected.detail, /HTTPS lokal/i)
 })
+
+test('Tahap 4: rotasi jadwal Siklus LIVE multi-game beda gameId menjalankan switchGame -> configureGame -> startGame -> startLive', async () => {
+  const multiPlan = [
+    {startAt: twoRounds[0].startAt, liveMinutes: 60, minimumRestMinutes: 30, gameId: 'warung-bakso'},
+    {startAt: twoRounds[1].startAt, liveMinutes: 45, minimumRestMinutes: 30, gameId: 'panjat-pinang'}
+  ]
+  assert.equal(isValidLiveCyclePlan(multiPlan), true)
+  assert.equal(isValidLiveCyclePlan([
+    {startAt: twoRounds[0].startAt, liveMinutes: 60, minimumRestMinutes: 30, gameId: 'INVALID GAME!'},
+    {startAt: twoRounds[1].startAt, liveMinutes: 45, minimumRestMinutes: 30}
+  ]), false)
+
+  let now = 0
+  let timerId = 0
+  const timers = new Map<number, () => void>()
+  let activeGameId = 'warung-bakso'
+  let sessionSeq = 0
+  let status: 'ready' | 'running' = 'ready'
+  let livePhase: 'open' | 'closing' | 'closed' = 'open'
+  let stream: 'offline' | 'live' = 'offline'
+  const log: string[] = []
+
+  const controller = createLiveCycle({
+    getGame: () => ({status, sessionId: `${activeGameId}-${sessionSeq}`, livePhase, gameId: activeGameId}),
+    hasGame: id => id === 'warung-bakso' || id === 'panjat-pinang',
+    switchGame: id => {
+      log.push(`switch:${id}`)
+      activeGameId = id
+      sessionSeq++
+      status = 'ready'
+      livePhase = 'open'
+      return true
+    },
+    resetGame: () => { log.push('reset'); sessionSeq++; status = 'ready'; livePhase = 'open'; return true },
+    configureGame: m => { log.push(`cfg:${activeGameId}:${m}`); return true },
+    startGame: () => { log.push(`startGame:${activeGameId}`); status = 'running'; livePhase = 'open'; return true },
+    getTunnel: () => ({status: 'ready', url: 'https://same.example/game'}),
+    getStreamStatus: async () => ({label: stream}),
+    startLive: async () => { log.push(`startLive:${activeGameId}`); stream = 'live'; return {ok: true, streamStatus: 2, detail: 'live'} },
+    endLive: async () => { log.push(`endLive:${activeGameId}`); stream = 'offline'; return {ok: true, streamStatus: 0, detail: 'offline'} },
+    now: () => now,
+    setTimer: cb => { const id = ++timerId; timers.set(id, cb); return id },
+    clearTimer: id => { timers.delete(id as number) }
+  })
+
+  const armed = await controller.arm(multiPlan)
+  assert.equal(armed.phase, 'scheduled')
+  assert.equal(armed.gameId, 'warung-bakso')
+
+  // Slot 1: warung-bakso (sudah aktif -> tidak perlu switchGame)
+  now += 60_000
+  for (const cb of [...timers.values()]) cb()
+  timers.clear()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(controller.status().phase, 'live')
+  assert.equal(controller.status().gameId, 'warung-bakso')
+
+  // Tutup Slot 1 -> masuk jeda -> mulai Slot 2 (panjat-pinang -> wajib switchGame!)
+  livePhase = 'closing'
+  controller.observe({status, sessionId: `${activeGameId}-${sessionSeq}`, livePhase, gameId: activeGameId})
+  livePhase = 'closed'
+  controller.observe({status, sessionId: `${activeGameId}-${sessionSeq}`, livePhase, gameId: activeGameId})
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(controller.status().phase, 'scheduled')
+  assert.equal(controller.status().gameId, 'panjat-pinang')
+
+  now += 90 * 60_000
+  for (const cb of [...timers.values()]) cb()
+  timers.clear()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(controller.status().phase, 'live')
+  assert.equal(controller.status().gameId, 'panjat-pinang')
+  assert.ok(log.includes('switch:panjat-pinang'), `Slot 2 wajib memanggil switchGame('panjat-pinang'): ${log.join(',')}`)
+  assert.ok(log.indexOf('switch:panjat-pinang') < log.indexOf('cfg:panjat-pinang:45'))
+  assert.ok(log.indexOf('cfg:panjat-pinang:45') < log.indexOf('startGame:panjat-pinang'))
+  assert.ok(log.indexOf('startGame:panjat-pinang') < log.indexOf('startLive:panjat-pinang'))
+})
+
