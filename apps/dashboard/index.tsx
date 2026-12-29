@@ -607,6 +607,35 @@ function Dashboard() {
           <EmptyGameWorkspace title={currentMenuEntry.title} gameId={currentMenuEntry.gameId}/>
         ) : (
           <>
+            <section className="coin-banner-top" aria-label="Akumulasi koin sesi dan hari ini">
+              <div className="coin-strip">
+                <div className="coin-pill">
+                  <span>🪙 {operator?.mode === 'tikfinity' ? 'Sesi LIVE' : 'Sesi Simulasi'}:</span>
+                  <strong>{(coinStats?.totalCoins ?? 0).toLocaleString('id-ID')} koin</strong>
+                </div>
+                <div className="coin-pill">
+                  <span>🎁 Gift Sesi:</span>
+                  <strong>{coinStats?.giftCount ?? 0} item ({coinStats?.giftEvents ?? 0}×)</strong>
+                </div>
+                <div className="coin-pill">
+                  <span>🏆 Top Sesi:</span>
+                  <strong>{coinStats?.topGift ? `${coinStats.topGift.name} (${coinStats.topGift.coins.toLocaleString('id-ID')})` : '—'}</strong>
+                </div>
+              </div>
+              <div className="coin-daily-card">
+                <div className="coin-daily-head">
+                  <strong>📅 Total Hari Ini ({dailyCoins?.date ?? 'Hari ini'} · {operator?.mode === 'tikfinity' ? 'LIVE Nyata' : 'Simulasi'} · SQLite)</strong>
+                  <strong>{displayTodayCoins.toLocaleString('id-ID')} koin · {dailyCoins?.giftCount ?? 0} gift</strong>
+                </div>
+                <div className="coin-daily-games">
+                  <span>🏆 Top Hari Ini: {dailyCoins?.topGift ? `${dailyCoins.topGift.name} (${dailyCoins.topGift.coins.toLocaleString('id-ID')} koin)` : '—'}</span>
+                  {(dailyCoins?.byGame ?? []).map(g => (
+                    <span key={g.gameId}>{g.gameId}: {g.totalCoins.toLocaleString('id-ID')} koin ({g.giftCount} gift)</span>
+                  ))}
+                </div>
+              </div>
+            </section>
+
             <section className="session">
               <span>
                 <b className={liveSession?.phase === 'closed' ? 'paused' : status}/>
@@ -684,34 +713,6 @@ function Dashboard() {
                   onOpenCycleStopConfirm={() => setCycleStopConfirm(true)}
                   killNote={killStatus || operator?.liveStudio?.detail}
                 />
-
-                <div className="coin-strip" aria-label="Ringkasan koin sesi live">
-                  <div className="coin-pill">
-                    <span>🪙 {operator?.mode === 'tikfinity' ? 'Sesi LIVE' : 'Sesi Simulasi'}:</span>
-                    <strong>{(coinStats?.totalCoins ?? 0).toLocaleString('id-ID')} koin</strong>
-                  </div>
-                  <div className="coin-pill">
-                    <span>🎁 Gift Sesi:</span>
-                    <strong>{coinStats?.giftCount ?? 0} item ({coinStats?.giftEvents ?? 0}×)</strong>
-                  </div>
-                  <div className="coin-pill">
-                    <span>🏆 Top Sesi:</span>
-                    <strong>{coinStats?.topGift ? `${coinStats.topGift.name} (${coinStats.topGift.coins.toLocaleString('id-ID')})` : '—'}</strong>
-                  </div>
-                </div>
-
-                <div className="coin-daily-card" aria-label="Total koin hari ini tersimpan SQLite">
-                  <div className="coin-daily-head">
-                    <strong>📅 Total Koin Hari Ini ({dailyCoins?.date ?? 'Hari ini'} · {operator?.mode === 'tikfinity' ? 'LIVE Nyata' : 'Simulasi'} · Tersimpan di SQLite)</strong>
-                    <strong>{displayTodayCoins.toLocaleString('id-ID')} koin · {dailyCoins?.giftCount ?? 0} gift</strong>
-                  </div>
-                  <div className="coin-daily-games">
-                    <span>🏆 Top Hari Ini: {dailyCoins?.topGift ? `${dailyCoins.topGift.name} (${dailyCoins.topGift.coins.toLocaleString('id-ID')} koin)` : '—'}</span>
-                    {(dailyCoins?.byGame ?? []).map(g => (
-                      <span key={g.gameId}>{g.gameId}: {g.totalCoins.toLocaleString('id-ID')} koin ({g.giftCount} gift)</span>
-                    ))}
-                  </div>
-                </div>
               </div>
             </div>
 

@@ -29,6 +29,6 @@ Seluruh endpoint `/api/live-studio/{status,start,end,stop}` dan `/api/live-cycle
 - **Penyimpanan Permanen Koin Hari Ini (`apps/server/daily-coins.ts` → `settings.db`):**
   - Tabel SQLite `daily_coin_ledger(date_local, source, game_id, ...)` dan deduplikasi `daily_coin_events` (retensi 30 hari).
   - Memakai tanggal lokal komputer (`YYYY-MM-DD`); memisahkan mutlak `tikfinity` (LIVE nyata) vs `simulator`; 100% anonim; tahan `Reset`, `switchGame`, ganti ronde Siklus LIVE, dan restart server.
-- **Posisi Tampil Koin:**
-  - **Header Atas (Global Permanen di Semua Tab):** pil emas `🪙 Hari ini: X koin` (LIVE) atau `🪙 Simulasi hari ini: Y koin` (Simulator); klik langsung menuju `4. Siaran LIVE`.
-  - **Tab `4. Siaran LIVE`:** menampilkan **Koin Sesi Ini** berdampingan dengan **Total Koin Hari Ini (SQLite · `YYYY-MM-DD`)** beserta rincian per game.
+- **Posisi Tampil Koin (Permanen di Semua Tab):**
+  - **Posisi Utama — Di Atas Bar Kontrol Sesi (`Mulai / Jeda / Tutup 30d / Reset`):** kartu `.coin-banner-top` menampilkan **Koin Sesi Ini** (koin, gift, top sesi) sekaligus **Total Koin Hari Ini (SQLite · `YYYY-MM-DD`)** beserta rincian per game secara permanen di semua tab `1→5`.
+  - **Header Navigasi Atas:** pil emas `🪙 Hari ini: X koin` (LIVE) atau `🪙 Simulasi hari ini: Y koin` (Simulator) sebagai indikator cepat global; klik langsung menuju `4. Siaran LIVE`.

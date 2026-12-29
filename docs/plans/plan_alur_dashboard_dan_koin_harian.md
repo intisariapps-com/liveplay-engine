@@ -71,13 +71,11 @@ flowchart LR
    - **Zona Waktu:** `date_local` memakai tanggal lokal komputer (`YYYY-MM-DD`) sehingga angka otomatis mulai baru setiap pergantian hari pukul `00:00` lokal.
    - **Isolasi Mutlak Sumber:** Koin **`tikfinity` (LIVE nyata)** dipisahkan secara mutlak dari koin **`simulator` (uji coba)** — tidak pernah bercampur.
    - **Anonimitas:** Tidak menyimpan `user_id` atau `username` penonton; hanya agregat koin, jumlah gift, dan nama gift tertinggi.
-2. **2 Posisi Tampil Koin yang Selalu Jelas:**
-   - **Posisi 1 — Header Navigasi Atas (Global Permanen, Terlihat di SEMUA Tab 1→5):**
-     - Menampilkan **`🪙 Hari ini: 1.250 koin`** (saat mode `tikfinity`) atau **`🪙 Simulasi hari ini: 450 koin`** (saat mode `simulator`).
-     - Bisa diklik dari tab mana pun untuk langsung membuka rincian lengkap di tab `📡 4. Siaran LIVE`.
-   - **Posisi 2 — Tab `📡 4. Siaran LIVE` (Kartu Rincian 2-Baris):**
-     - **Baris Sesi Aktif:** Koin Sesi Ini · Gift Sesi · Top Gift Sesi.
-     - **Baris Hari Ini (SQLite · `YYYY-MM-DD`):** Total Koin Hari Ini (semua game) · Total Gift Hari Ini · Top Gift Hari Ini + rincian singkat per game (`Warung Bakso` / `Panjat Pinang`).
+2. **2 Posisi Tampil Koin yang Selalu Jelas (Permanen di Semua Tab 1→5):**
+   - **Posisi 1 (Utama) — Tepat di Atas Bar `Mulai / Jeda / Tutup 30d / Reset` (`.coin-banner-top`):**
+     - Selalu terlihat permanen di semua tab `1→5`, menampilkan **Baris Sesi Aktif** (Koin Sesi · Gift Sesi · Top Sesi) berdampingan dengan **Total Hari Ini (SQLite · `YYYY-MM-DD`)** + rincian per game.
+   - **Posisi 2 — Header Navigasi Atas (Global Permanen):**
+     - Menampilkan **`🪙 Hari ini: 1.250 koin`** (saat mode `tikfinity`) atau **`🪙 Simulasi hari ini: 450 koin`** (saat mode `simulator`), bisa diklik untuk langsung membuka tab `4. Siaran LIVE`.
 3. **Bar Preflight 3 Langkah di Tab `📡 4. Siaran LIVE`:**
    - Menampilkan 3 pil status interaktif tepat di atas `Kontrol TikTok LIVE`:
      1. `① Sumber` (`Simulator` / `TikFinity :21213 Terhubung` / `Belum terhubung`) → klik loncat ke tab `1. Koneksi & Link`.
