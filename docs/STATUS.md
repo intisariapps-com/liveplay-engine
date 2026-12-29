@@ -54,3 +54,13 @@ Item berikut **belum** dinyatakan lulus produksi hingga diuji langsung oleh pemi
 - **Pemeriksaan:** inspeksi statis source, SRS/PRD, dan inventaris tes terkait; perintah runtime/test tidak dijalankan dalam audit ini. Tidak ada perubahan kode atau kontrak.
 - **Keterbatasan:** Belum ada reproduksi dinamis untuk payload gift ekstrem atau fault injection SQLite; koneksi TikFinity/LIVE Studio dan UAT Windows tidak termasuk.
 - **Langkah berikutnya:** Kerjakan F-01 laporan tersebut; syarat lulus: count di luar batas tidak mengubah gameplay/ledger, count maksimum sah tersimpan satu kali, dispatch tidak menghentikan proses, dan check/tes interaksi Windows lulus.
+
+---
+
+## 6. TODO / Backlog Terjadwal (Panjat Pinang & Lintas-Game)
+
+- [ ] **Database S.A.N.J.U.N.G. Multi-Game (SQLite) untuk Panjat Pinang:** hubungkan `apps/server/tts-panjat.ts` ke `dialogue_bank` SQLite terisolasi `game_id = 'panjat-pinang'` (anti-jenuh, kategori `MC_CLIMB`, `MC_CLIFFHANGER`, `MC_VIP_WELCOME`, `MC_FOMO_15S`, `WARGA_SORAK`, `SOFT_CTA`, + editor di tab `3. Interaksi & S.A.N.J.U.N.G.`).
+- [ ] **Opsi LLM API Key pada S.A.N.J.U.N.G.:** dukungan opsional API Key (mis. OpenRouter/Groq) sebagai pengganti/pelengkap bank kalimat SQLite.
+- [ ] **Perbaikan Mapping Simulator Lokal Panjat Pinang:** ganti tombol simulator gift lama (`Parfum` → `gift:eskrim`) menjadi 6 gift 17-an resmi dengan key visual tepat.
+- [ ] **Log Ringkasan 15 Detik Terminal Multi-Game:** ubah label `pesanan diterima / pelanggan aktif / kursi` menjadi metrik sesuai `gameId` aktif (`antrean / tinggi / oli / juara` saat di Panjat Pinang).
+- [ ] **Perubahan Gaya Daftar Gift & Perluasan Logika Panjat Pinang:** ubah tampilan daftar gift di layar + perluas logika "Semua Ikut Main Tanpa Menunggu" (Like bahan bakar mikro + Komentar bahan bakar menengah dua sisi + Gift turbo/dominasi).
