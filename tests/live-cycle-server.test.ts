@@ -71,3 +71,37 @@ test('P18 API loop menolak jumlah dan jadwal yang tidak aman', async()=>{
     assert.equal(badSource.status,400)
   }finally{await app.close()}
 })
+
+
+test('S25 Kontrol LIVE Studio & Siklus LIVE bekerja seragam pada gameId non-warung (panjat-pinang)', async () => {
+  let starts = 0
+  let ends = 0
+  const app = buildServer({
+    gameId: 'panjat-pinang',
+    token: 'panjat-live-cycle-token',
+    clock: false,
+    autoStart: true,
+    evalChat: false,
+    tunnel: {status: () => ({status: 'ready', url: 'https://panjat.example/game'}), control: () => true},
+    liveStudio: {
+      async status() { return {available: true, streamStatus: 0, label: 'offline'} },
+      async start() { starts++; return {ok: true, available: true, alreadyLive: false, streamStatus: 2, detail: 'live'} },
+      async endStream() { ends++; return {ok: true, available: true, alreadyOffline: false, streamStatus: 0, detail: 'offline'} },
+      async stop() { return {ok: true, status: 'stopped', detail: 'legacy'} }
+    }
+  })
+  try {
+    const origin = await app.listen({host: '127.0.0.1', port: 0})
+    const headers = {authorization: 'Bearer panjat-live-cycle-token', 'content-type': 'application/json'}
+    const cycleRes = await fetch(`${origin}/api/live-cycle/status`, {method: 'POST', headers, body: '{}'})
+    assert.equal(cycleRes.status, 200)
+    const startRes = await fetch(`${origin}/api/live-studio/start`, {method: 'POST', headers, body: '{"confirm":true}'})
+    assert.equal(startRes.status, 200)
+    assert.equal(starts, 1)
+    const endRes = await fetch(`${origin}/api/live-studio/end`, {method: 'POST', headers, body: '{"confirm":true}'})
+    assert.equal(endRes.status, 200)
+    assert.equal(ends, 1)
+  } finally {
+    await app.close()
+  }
+})

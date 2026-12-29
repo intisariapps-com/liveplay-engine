@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFileSync} from 'node:fs'
+import {curatedGiftMenu} from '../packages/game-sdk/gift-catalog.ts'
 import {V3_GIFTS} from '../games/warung-bakso/gifts.ts'
 import {resolveGameWorkspaceKind, buildGameMenuEntries} from '../apps/dashboard/games/registry-meta.ts'
 import {
@@ -68,8 +69,8 @@ test('createGiftSequenceRunner mengirim seluruh 13 gift secara berurutan tanpa d
 })
 
 
-test('pickRandomGift mengembalikan salah satu dari 13 V3_GIFTS dan menghindari duplikasi beruntun', () => {
-  const validKeys = new Set<string>(V3_GIFTS.map(g => g.key))
+test('pickRandomGift mengembalikan salah satu dari 6-Tier curatedGiftMenu dan menghindari duplikasi beruntun', () => {
+  const validKeys = new Set<string>(curatedGiftMenu().map(g => g.key))
   let prev = 'rose'
   for (let i = 0; i < 30; i++) {
     const next = pickRandomGift(prev)

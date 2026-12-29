@@ -25,7 +25,7 @@
 
 - `tsc --noEmit` → **0 error**
 - `node scripts/build.mjs` → **lulus (EXIT 0)**
-- `node --test tests/*.test.ts` → **428/428 lulus (100%)**
+- `node --test tests/*.test.ts` → **431/431 lulus (100%)**
 
 ---
 

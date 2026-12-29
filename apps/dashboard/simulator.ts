@@ -1,6 +1,6 @@
 export type Action = 'COMMENT' | 'LIKE' | 'FOLLOW' | 'GIFT' | 'JOIN' | 'SHARE'
-import {V3_GIFTS, simulatorGift, type SimulatorGiftKey, type V3GiftKey} from '../../games/warung-bakso/gifts.ts'
-export type GiftPreset = SimulatorGiftKey
+import {curatedGiftMenu, simulatorCatalogGift} from '../../packages/game-sdk/gift-catalog.ts'
+export type GiftPreset = string
 
 export const VIEWER_NAMES = [
   'RakaPratama', 'SitiAulia', 'DimasKurnia', 'NabilaPutri', 'FajarSidik', 'CitraLestari',
@@ -57,8 +57,8 @@ export function pickRandomOrder(lastMessage?: string): string {
   return pool[Math.floor(Math.random() * pool.length)]
 }
 
-export function pickRandomGift(excludeKey?: string): V3GiftKey {
-  const keys = V3_GIFTS.map(g => g.key)
+export function pickRandomGift(excludeKey?: string): string {
+  const keys = curatedGiftMenu().map(g => g.key)
   const pool = keys.filter(k => k !== excludeKey)
   return pool[Math.floor(Math.random() * pool.length)] ?? keys[0]
 }
@@ -77,7 +77,7 @@ export function simulate(type: Action, name: string, message = 'bakso') {
 }
 
 export function simulateGift(name: string, kind: GiftPreset, count = 1) {
-  const g = simulatorGift(kind)
+  const g = simulatorCatalogGift(kind)
   return simulateCustomGift(name, g.giftId, g.giftName, count)
 }
 

@@ -5,6 +5,7 @@ import type {TunnelConfigStore, SaveTunnelConfigInput} from './tunnel-config.ts'
 import {createChatEvaluator} from './chat-eval.ts'
 import {createLiveStudioController, type LiveStudioController, type LiveStudioStopResult} from './live-studio.ts'
 import {createLiveCycle, type LiveCycleState} from './live-cycle.ts'
+import {registerLiveRoutes} from './live-routes.ts'
 import {MAX_RECORDING_BYTES, isWebmBuffer, saveEvaluationRecording} from './recording.ts'
 import {createServerTts, type ServerTtsEngine, type TtsClip, type TtsProvider} from './tts.ts'
 import {createEdgeTtsProvider} from './tts-edge.ts'
@@ -721,70 +722,13 @@ export function buildServer({
       return reply.code(400).send({result:'invalid'})
     }
   })
-  app.post('/api/live-studio/status',async()=>{
-    const status = liveStudio.status
-      ? await liveStudio.status()
-      : {available: false, label: 'unknown', detail: 'Pemeriksaan status LIVE Studio tidak tersedia.'}
-    return {result:'accepted', liveStudioStatus: status}
-  })
-  app.post<{Body:{confirm?:unknown}}>('/api/live-studio/stop',async(req,reply)=>{
-    if(req.body?.confirm !== true) return reply.code(400).send({result:'invalid'})
-    if(liveCycle?.isActive()) return reply.code(409).send({result:'cycle_active',message:'Hentikan siklus LIVE terlebih dahulu sebelum memakai close-app legacy.'})
-    cancelAutoKill()
-    const outcome = await liveStudio.stop()
-    lastLiveStudioResult = outcome
-    report?.('[LIVE Studio] ' + outcome.detail)
-    return {result:'accepted', liveStudio: outcome}
-  })
-  app.post<{Body:{confirm?:unknown}}>('/api/live-studio/end',async(req,reply)=>{
-    if(req.body?.confirm !== true) return reply.code(400).send({result:'invalid'})
-    if (entry.gameId !== 'warung-bakso') return reply.code(409).send({result:'unsupported', message:'Kontrol end-only P18 saat ini hanya untuk Warung Bakso.'})
-    if(liveCycle?.isActive()) return reply.code(409).send({result:'cycle_active',message:'Hentikan siklus dan tunggu sesi aktif berakhir sebelum End LIVE manual.'})
-    cancelAutoKill()
-    const outcome = await liveStudio.endStream?.()
-    if (!outcome) return reply.code(503).send({result:'unavailable', message:'End LIVE saja tidak tersedia; aplikasi Studio tidak disentuh.'})
-    lastLiveStudioResult = {
-      ok: outcome.ok,
-      status: outcome.ok ? 'stopped' : 'error',
-      method: 'streamdeck-only',
-      streamStatus: outcome.streamStatus,
-      detail: outcome.detail
-    }
-    report?.('[LIVE Studio] ' + outcome.detail)
-    return {result:'accepted', liveStudio: outcome}
-  })
-  app.post<{Body:{confirm?:unknown}}>('/api/live-studio/start',async(req,reply)=>{
-    if(req.body?.confirm !== true) return reply.code(400).send({result:'invalid'})
-    if (entry.gameId !== 'warung-bakso') return reply.code(409).send({result:'unsupported', message:'Kontrol LIVE P18 saat ini hanya untuk Warung Bakso.'})
-    if(liveCycle?.isActive()) return reply.code(409).send({result:'cycle_active',message:'Kontrol LIVE manual dikunci selama siklus berjalan.'})
-    const snapshot = game.snapshot()
-    const gameState = snapshot.state as {liveSession?: {phase?: string}} | undefined
-    if (snapshot.status !== 'running' || gameState?.liveSession?.phase === 'closing' || gameState?.liveSession?.phase === 'closed') {
-      return reply.code(409).send({result:'not_ready', message:'Jalankan game dan pastikan belum dalam fase penutupan sebelum memulai LIVE.'})
-    }
-    const outcome = await liveStudio.start?.()
-    if (!outcome) return reply.code(503).send({result:'unavailable', message:'Start LIVE tidak tersedia; Studio tidak diluncurkan.'})
-    if (outcome.ok) cancelAutoKill()
-    report?.('[LIVE Studio] ' + outcome.detail)
-    return {result:'accepted', liveStudio: outcome}
-  })
-  app.post('/api/live-cycle/status',async(req,reply)=>{
-    if(entry.gameId!=='warung-bakso'||!liveCycle) return reply.code(409).send({result:'unsupported'})
-    return {result:'accepted',liveCycle:liveCycle.status()}
-  })
-  app.post<{Body:{confirm?:unknown;plan?:unknown;source?:unknown}}>('/api/live-cycle/arm',async(req,reply)=>{
-    if(req.body?.confirm!==true) return reply.code(400).send({result:'invalid'})
-    if(entry.gameId!=='warung-bakso'||!liveCycle) return reply.code(409).send({result:'unsupported'})
-    const rawSource=req.body.source
-    if(rawSource!==undefined && rawSource!=='tunnel' && rawSource!=='local-https') return reply.code(400).send({result:'invalid'})
-    const state=await liveCycle.arm(req.body.plan as Parameters<typeof liveCycle.arm>[0],rawSource?{source:rawSource}:undefined)
-    if(state.phase==='fault') return reply.code(409).send({result:'rejected',liveCycle:state})
-    return {result:'accepted',liveCycle:state}
-  })
-  app.post<{Body:{confirm?:unknown}}>('/api/live-cycle/stop',async(req,reply)=>{
-    if(req.body?.confirm!==true) return reply.code(400).send({result:'invalid'})
-    if(entry.gameId!=='warung-bakso'||!liveCycle) return reply.code(409).send({result:'unsupported'})
-    return {result:'accepted',liveCycle:liveCycle.stop()}
+  registerLiveRoutes(app, {
+    getLiveCycle: () => liveCycle,
+    liveStudio,
+    getSessionSnapshot: () => game.snapshot(),
+    cancelAutoKill,
+    setLastResult: result => { lastLiveStudioResult = result },
+    report
   })
   app.post<{Body:{action?:unknown;mode?:unknown;url?:unknown;token?:unknown}}>('/api/tunnel/config',async(req,reply)=>{
     if(!tunnelConfig) return reply.code(404).send({result:'unavailable'})
@@ -881,7 +825,7 @@ export function buildServer({
   }
   app.decorate('controlSession',controlSession)
 
-  if(entry.gameId==='warung-bakso') liveCycle=createLiveCycle({
+  liveCycle=createLiveCycle({
     getGame:()=>{
       const snapshot=game.snapshot()
       const state=snapshot.state as {liveSession?:{phase?:'open'|'closing'|'closed'}}|null

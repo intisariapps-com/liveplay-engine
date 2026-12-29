@@ -1,0 +1,107 @@
+import type {FastifyInstance} from 'fastify'
+import type {createLiveCycle} from './live-cycle.ts'
+import type {LiveStudioController, LiveStudioStopResult} from './live-studio.ts'
+
+export type LiveCycleInstance = ReturnType<typeof createLiveCycle>
+
+export type LiveRoutesDeps = {
+  getLiveCycle: () => LiveCycleInstance | undefined
+  liveStudio: LiveStudioController
+  getSessionSnapshot: () => {status: string; state: unknown}
+  cancelAutoKill: () => void
+  setLastResult: (result: LiveStudioStopResult) => void
+  report?: (line: string) => void
+}
+
+/**
+ * Mendaftarkan seluruh route permanen Kontrol TikTok LIVE & Siklus LIVE
+ * untuk semua gameId (warung-bakso, panjat-pinang, dan gameId mendatang).
+ */
+export function registerLiveRoutes(app: FastifyInstance, deps: LiveRoutesDeps) {
+  const {getLiveCycle, liveStudio, getSessionSnapshot, cancelAutoKill, setLastResult, report} = deps
+
+  app.post('/api/live-studio/status', async () => {
+    const status = liveStudio.status
+      ? await liveStudio.status()
+      : {available: false, label: 'unknown', detail: 'Pemeriksaan status LIVE Studio tidak tersedia.'}
+    return {result: 'accepted', liveStudioStatus: status}
+  })
+
+  app.post<{Body: {confirm?: unknown}}>('/api/live-studio/stop', async (req, reply) => {
+    if (req.body?.confirm !== true) return reply.code(400).send({result: 'invalid'})
+    if (getLiveCycle()?.isActive()) {
+      return reply.code(409).send({result: 'cycle_active', message: 'Hentikan siklus LIVE terlebih dahulu sebelum memakai close-app legacy.'})
+    }
+    cancelAutoKill()
+    const outcome = await liveStudio.stop()
+    setLastResult(outcome)
+    report?.('[LIVE Studio] ' + outcome.detail)
+    return {result: 'accepted', liveStudio: outcome}
+  })
+
+  app.post<{Body: {confirm?: unknown}}>('/api/live-studio/end', async (req, reply) => {
+    if (req.body?.confirm !== true) return reply.code(400).send({result: 'invalid'})
+    if (getLiveCycle()?.isActive()) {
+      return reply.code(409).send({result: 'cycle_active', message: 'Hentikan siklus dan tunggu sesi aktif berakhir sebelum End LIVE manual.'})
+    }
+    cancelAutoKill()
+    const outcome = await liveStudio.endStream?.()
+    if (!outcome) {
+      return reply.code(503).send({result: 'unavailable', message: 'End LIVE saja tidak tersedia; aplikasi Studio tidak disentuh.'})
+    }
+    setLastResult({
+      ok: outcome.ok,
+      status: outcome.ok ? 'stopped' : 'error',
+      method: 'streamdeck-only',
+      streamStatus: outcome.streamStatus,
+      detail: outcome.detail
+    })
+    report?.('[LIVE Studio] ' + outcome.detail)
+    return {result: 'accepted', liveStudio: outcome}
+  })
+
+  app.post<{Body: {confirm?: unknown}}>('/api/live-studio/start', async (req, reply) => {
+    if (req.body?.confirm !== true) return reply.code(400).send({result: 'invalid'})
+    if (getLiveCycle()?.isActive()) {
+      return reply.code(409).send({result: 'cycle_active', message: 'Kontrol LIVE manual dikunci selama siklus berjalan.'})
+    }
+    const snapshot = getSessionSnapshot()
+    const gameState = snapshot.state as {liveSession?: {phase?: string}} | undefined
+    if (snapshot.status !== 'running' || gameState?.liveSession?.phase === 'closing' || gameState?.liveSession?.phase === 'closed') {
+      return reply.code(409).send({result: 'not_ready', message: 'Jalankan game dan pastikan belum dalam fase penutupan sebelum memulai LIVE.'})
+    }
+    const outcome = await liveStudio.start?.()
+    if (!outcome) {
+      return reply.code(503).send({result: 'unavailable', message: 'Start LIVE tidak tersedia; Studio tidak diluncurkan.'})
+    }
+    if (outcome.ok) cancelAutoKill()
+    report?.('[LIVE Studio] ' + outcome.detail)
+    return {result: 'accepted', liveStudio: outcome}
+  })
+
+  app.post('/api/live-cycle/status', async (_req, reply) => {
+    const cycle = getLiveCycle()
+    if (!cycle) return reply.code(409).send({result: 'unsupported'})
+    return {result: 'accepted', liveCycle: cycle.status()}
+  })
+
+  app.post<{Body: {confirm?: unknown; plan?: unknown; source?: unknown}}>('/api/live-cycle/arm', async (req, reply) => {
+    if (req.body?.confirm !== true) return reply.code(400).send({result: 'invalid'})
+    const cycle = getLiveCycle()
+    if (!cycle) return reply.code(409).send({result: 'unsupported'})
+    const rawSource = req.body.source
+    if (rawSource !== undefined && rawSource !== 'tunnel' && rawSource !== 'local-https') {
+      return reply.code(400).send({result: 'invalid'})
+    }
+    const state = await cycle.arm(req.body.plan as Parameters<LiveCycleInstance['arm']>[0], rawSource ? {source: rawSource} : undefined)
+    if (state.phase === 'fault') return reply.code(409).send({result: 'rejected', liveCycle: state})
+    return {result: 'accepted', liveCycle: state}
+  })
+
+  app.post<{Body: {confirm?: unknown}}>('/api/live-cycle/stop', async (req, reply) => {
+    if (req.body?.confirm !== true) return reply.code(400).send({result: 'invalid'})
+    const cycle = getLiveCycle()
+    if (!cycle) return reply.code(409).send({result: 'unsupported'})
+    return {result: 'accepted', liveCycle: cycle.stop()}
+  })
+}

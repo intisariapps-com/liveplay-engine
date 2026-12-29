@@ -19,11 +19,18 @@ export type GameTtsRoleSpec = {
   sampleText: string
 }
 
+export type GameDashboardCapabilities = {
+  closedLabel?: string
+  cameraModes?: boolean
+  coreLimitField?: boolean
+}
+
 export type RegisteredGame<TPreset = unknown, TState = unknown> = {
   gameId: string
   title: string
   version?: string
   ttsRoles?: readonly GameTtsRoleSpec[]
+  capabilities?: GameDashboardCapabilities
   defaultPreset: TPreset
   isPreset(value: unknown): value is TPreset
   isLiveRules(value: unknown): boolean
@@ -36,6 +43,7 @@ export type GameSummary = {
   title: string
   version?: string
   ttsRoles?: readonly GameTtsRoleSpec[]
+  capabilities?: GameDashboardCapabilities
 }
 
 export type GameRegistry = {
@@ -66,11 +74,12 @@ export function createGameRegistry(entries: readonly RegisteredGame<any, any>[])
       return map.get(gameId)
     },
     listGames() {
-      return Array.from(map.values(), ({gameId, title, version, ttsRoles}) => ({
+      return Array.from(map.values(), ({gameId, title, version, ttsRoles, capabilities}) => ({
         gameId,
         title,
         ...(version ? {version} : {}),
-        ...(ttsRoles && ttsRoles.length > 0 ? {ttsRoles} : {})
+        ...(ttsRoles && ttsRoles.length > 0 ? {ttsRoles} : {}),
+        ...(capabilities ? {capabilities} : {})
       }))
     },
     has(gameId: string) {
@@ -122,6 +131,7 @@ const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof resta
   title: 'Warung Bakso Nusantara',
   version: '5.0.0-beta.2',
   ttsRoles: WARUNG_TTS_ROLES,
+  capabilities: {closedLabel: 'Warung tutup', cameraModes: true, coreLimitField: true},
   defaultPreset: defaults,
   isPreset,
   isLiveRules,
@@ -160,6 +170,7 @@ const panjatPinangGame: RegisteredGame<PanjatPreset, ReturnType<ReturnType<typeo
   title: 'Panjat Pinang 3D',
   version: '3.2.0',
   ttsRoles: PANJAT_TTS_ROLES,
+  capabilities: {closedLabel: 'Arena tutup', cameraModes: false, coreLimitField: false},
   defaultPreset: panjatDefaults,
   isPreset: isPanjatPreset,
   isLiveRules: isPanjatLiveRules,

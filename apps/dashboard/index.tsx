@@ -346,8 +346,9 @@ function Dashboard() {
   const coinStats = session?.state?.coinStats
   const liveDurationSec = operator?.preset?.sessionDurationSec ?? liveSession?.durationSec ?? 0
   const autoKillLiveStudio = Boolean(operator?.preset?.autoKillLiveStudio)
+  const activeGameMeta = operator?.games?.find(g => g.gameId === currentMenuEntry.gameId)
   const sessionStatusLabel = liveSession?.phase === 'closed'
-    ? (workspaceKind === 'panjat-pinang' ? 'Arena tutup' : 'Warung tutup')
+    ? (activeGameMeta?.capabilities?.closedLabel ?? 'Sesi tutup')
     : liveSession?.phase === 'closing'
       ? `Menutup (${liveSession.remainingSec}d)`
       : {ready: 'Siap', paused: 'Dijeda', running: 'Berjalan', destroyed: 'Selesai'}[status]
@@ -841,7 +842,7 @@ function Dashboard() {
                 {recPreparing ? 'Menyiapkan…' : recRemaining !== null ? `Stop (${recRemaining}d)` : 'Rekam (AI)'}
               </button>
             </div>
-            {previewVisible && workspaceKind === 'warung-bakso' && (
+            {previewVisible && Boolean(activeGameMeta?.capabilities?.cameraModes) && (
               <div className="cam-bar" aria-label="Sudut kamera pratinjau">
                 {([['default', 'Auto'], ['iso', 'Iso 3D'], ['closeup', 'Koki'], ['orbit', 'Orbit']] as const).map(([m, lbl]) => (
                   <button key={m} type="button" className={camMode === m ? 'tool-on' : ''} aria-pressed={camMode === m} onClick={() => selectCamMode(m)}>{lbl}</button>

@@ -93,7 +93,7 @@ export type Operator = Configuration & DisplayState & {
   gameId?:string
   gameTitle?:string
   gameVersion?:string
-  games?:{gameId:string; title:string; version?:string; ttsRoles?:GameTtsRoleSpec[]}[]
+  games?:{gameId:string; title:string; version?:string; ttsRoles?:GameTtsRoleSpec[]; capabilities?:{closedLabel?:string; cameraModes?:boolean; coreLimitField?:boolean}}[]
   tunnel?:TunnelState
   localHttpsEnabled?:boolean
   ttsAudio?:TtsAudioStatusDto

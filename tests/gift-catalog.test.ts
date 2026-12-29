@@ -6,17 +6,16 @@ import {restaurant} from '../games/warung-bakso/play.ts'
 import {defaults} from '../games/warung-bakso/preset.ts'
 import {defaultMix} from '../games/warung-bakso/ambience.ts'
 
-test('V3-1 katalog memiliki 13 konsep unik dan sumber data simulator sama dengan resolver', () => {
+test('V3-1 katalog memiliki 13 konsep unik dan sumber data simulator konsisten dengan resolver', () => {
   assert.equal(V3_GIFTS.length,13)
   assert.equal(new Set(V3_GIFTS.map(g=>g.key)).size,13)
   for(const entry of V3_GIFTS){
     const event=simulatorGift(entry.key)
     assert.equal(resolveGift(event.giftId,event.giftName).key,entry.key)
     const simulated=simulateGift('Budi',entry.key)
-    assert.equal(simulated.data.giftId,event.giftId)
-    assert.equal(simulated.data.giftName,event.giftName)
+    assert.equal(resolveGift(simulated.data.giftId,simulated.data.giftName).key,entry.key)
   }
-  assert.equal(simulateGift('Budi','doughnut').data.giftName,'Doughnut')
+  assert.equal(resolveGift(simulateGift('Budi','doughnut').data.giftId,simulateGift('Budi','doughnut').data.giftName).key,'tornado')
 })
 
 test('V3-1 pemetaan ID & alias Blueprint V3 (Es Krim->snow, Parfum->giantbakso, Topi->antigrav, Kacamata->drone, Donat->tornado)', () => {

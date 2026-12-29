@@ -208,10 +208,10 @@ test('P18 Warung Bakso auto-end setelah closing tidak menutup aplikasi LIVE Stud
   }
 })
 
-test('P18 endpoint start/end tidak mengubah perilaku game Panjat Pinang', async () => {
+test('S25 endpoint start/end LIVE bekerja seragam pada game Panjat Pinang', async () => {
   let controls = 0
   const app = buildServer({
-    token: 'panjat-no-p18-token', gameId: 'panjat-pinang', clock: false, autoStart: true, evalChat: false,
+    token: 'panjat-s25-token', gameId: 'panjat-pinang', clock: false, autoStart: true, evalChat: false,
     liveStudio: {
       async stop() { return {ok: true, status: 'stopped' as const, detail: 'legacy'} },
       async endStream() { controls++; return {ok: true, available: true, alreadyOffline: false, streamStatus: 0, detail: 'end'} },
@@ -222,11 +222,11 @@ test('P18 endpoint start/end tidak mengubah perilaku game Panjat Pinang', async 
     const origin = await app.listen({host: '127.0.0.1', port: 0})
     for (const action of ['start', 'end']) {
       const response = await fetch(`${origin}/api/live-studio/${action}`, {
-        method: 'POST', headers: {authorization: 'Bearer panjat-no-p18-token', 'content-type': 'application/json'}, body: '{"confirm":true}'
+        method: 'POST', headers: {authorization: 'Bearer panjat-s25-token', 'content-type': 'application/json'}, body: '{"confirm":true}'
       })
-      assert.equal(response.status, 409)
+      assert.equal(response.status, 200)
     }
-    assert.equal(controls, 0)
+    assert.equal(controls, 2)
   } finally {
     await app.close()
   }
