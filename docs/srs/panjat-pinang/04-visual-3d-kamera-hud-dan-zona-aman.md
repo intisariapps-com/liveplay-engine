@@ -19,8 +19,11 @@
   - **`ticker-compact` (Gaya B):** Bar Hype `WAVE 1` + pita ringkas 3 kartu gift bergilir setiap 5 detik.
   - **`minimal-fyp` (Gaya C):** Hanya bar Hype `WAVE 1` + `Lv.1..Lv.5` (tanpa daftar gift).
 
-## 2. Kamera 4-Mode Sinkron Real-Time ke LIVE Studio (`POST /api/camera`)
+## 2. Kamera 4-Mode & Auto-Director 14 Detik (`POST /api/camera`, `PP-AUTOCAM-DIRECTOR`)
 - Mendukung 4 mode permanen (`Auto | Wide 3D | Hero | Orbit`) via `POST /api/camera` → WebSocket `cameraMode` ke **Pratinjau Dashboard maupun Browser Source TikTok LIVE Studio**.
+- **Auto-Director 14 Detik (`camera.ts`):** Saat `autoCam` aktif dan tidak ada override manual/gift, kamera otomatis berotasi halus setiap `14` detik (`climberFollow → widePole → orbit360 → climberFollow`) agar frame siaran selalu dinamis dan tidak terbaca statis oleh AI moderasi TikTok LIVE.
+- **Aturan Zero Engagement-Bait (`PP-NO-ENGAGEMENT-BAIT`):** Footer Papan Buku Menu (`.pp-book-foot`) dan pita ajakan bawah (`.pp-call` / `pickPanjatCallHint`) dilarang menampilkan teks eksplisit `Follow / Share / Tap Like / Fast-Track` berulang; seluruh teks wajib berupa narasi lomba 17-an yang natural & FYP-Safe.
+
 
 ## 3. Standar Kanvas `1080×1920` & Safe Zone HP `9:19.5` (`style.css`)
 - **Pemasangan LIVE Studio:** Browser Source penuh **`1080 × 1920`** (`X: 0, Y: 0`, Non-Admin); mendukung garis bantu visual sementara via `?safezone=1` (`mountSafeZoneGuideIfRequested`).

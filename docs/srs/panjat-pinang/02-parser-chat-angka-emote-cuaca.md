@@ -18,6 +18,8 @@ Seluruh teks komentar penonton dinormalkan melalui `normalizeViewerText()` (mena
 | **`5`** | Sorak / Joget 17-an | `JOGET`, `LOMPAT`, `HORE`, `WKWK` | Memicu emote warga desa 3D di sekeliling kolam lumpur. |
 | **`6`** | Vote Cuaca Hujan/Badai | `HUJAN`, `BADAI`, `MALAM`, `SORE`, `PAGI` | Mencatat vote cuaca (3 voter unik mengubah suasana arena + audio `/hujan.mp3`). |
 
-## 2. Gimmick Khas Lomba 17-an (`parsePanjatGimmick`)
+## 2. Gimmick Khas Lomba 17-an & Alias Typo Alami (`parsePanjatGimmick`, `PP-NATURAL-TYPO`)
 - Kata kunci **`protes`, `curang`, `licik`, `wasit`, `diskualifikasi`** memicu balasan kocak MC Panjat Pinang (`cooldown 8` detik) tanpa mengganggu antrean — menjaga keseruan obrolan khas Agustusan.
 - Perintah **`keluar` / `kluar` / `batal`** melepaskan penonton dari antrean secara tertib.
+- **Alias Typo & Frasa Alami Penonton (`PP-NATURAL-TYPO`):** parser otomatis menerima frasa/typo organik dari papan ketik HP agar komentar penonton tidak ditolak: `ikut` / `mau ikut` → `pinang`; `baik` / `nail` / `aik` / `nalk` / `alnaik` → `naik`; `kicin` → `licin`; `kapu` → `kapur`.
+
