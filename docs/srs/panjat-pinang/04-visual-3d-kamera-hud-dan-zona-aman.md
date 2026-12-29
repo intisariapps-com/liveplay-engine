@@ -5,9 +5,15 @@
 
 ---
 
-## 1. Arena 3D 17-an & Efek Kapur 3D
+## 1. Arena 3D 17-an, Efek Kapur 3D & Bundaran VIP Bersorak
 - **Tiang Pinang `15m` (`pole.ts`):** Dilengkapi bendera merah-putih, lingkaran hadiah puncak, dan efek kilau oli sesuai `oilLevel`.
-- **Pemanjat & Warga Desa (`climber.ts`, `arena.ts`):** Animasi memanjat, bergelantung 1 tangan (*Cliffhanger*), cipratan lumpur (`FAIL_SPLASH`), perayaan puncak (`WIN_SUMMIT`), dan efek **Kapur 3D** (`comedy-props.ts`).
+- **Pemanjat & Warga Desa (`climber.ts`, `arena.ts`):** Animasi memanjat, bergelantung 1 tangan (*Cliffhanger*), cipratan lumpur (`FAIL_SPLASH`), perayaan puncak (`WIN_SUMMIT`), dan efek 100% 17-an (`comedy-props.ts`: Kapur Putih 3D, Ember Oli Hitam, Obor/Petasan 17-an, Pusaran Topi, Jetpack Merah-Putih).
+- **VIP di Bundaran Bersorak & Gelembung Komentar Live (`arena.ts`, `vip-crowd-hud.ts`):**
+  - Penonton berstatus `vip: true` di `state.queue` (maksimal 4 slot: `VIP #1..#4`) otomatis menempati 4 karakter warga paling bersih di sekeliling bundaran lumpur (urutan slot `arena.ts`: `[4, 1, 3, 2]` — menghindari 2 slot depan yang dekat kolom chat TikTok & kartu Antrian).
+  - Karakter VIP di bundaran mengenakan **Mahkota Emas 3D + Cincin Aura Emas** (dialokasi sekali di init, *zero allocation* di loop) serta melompat sorak ekstra saat berkomentar.
+  - **Label VIP Antrean (`3D → 2D Projection`):** Proyeksi koordinat kepala VIP ke layar 2D menampilkan kapsul **`👑 VIP #1 @Nama`** secara persisten selama VIP menunggu giliran di bundaran.
+  - **Gelembung Komentar VIP (`vipBubbles`):** Setiap komentar chat (`COMMENT`) dari penonton yang sedang berada di antrean VIP memunculkan gelembung komik **`💬 <pesan>`** (maksimal `42` karakter, durasi `4,5` detik) tepat di atas kepala karakter VIP tersebut.
+- **Timer Mundur Giliran di Tiang (`hud.ts`):** Menampilkan pil hitung mundur `⏱ 60d` di dekat meteran/pemanjat dengan warna otomatis (`normal` → kuning `warning <= 15d` → merah berkedip `sudden-death <= 10d`).
 
 ## 2. Kamera 4-Mode Sinkron Real-Time ke LIVE Studio (`POST /api/camera`)
 - Mendukung 4 mode permanen (`Auto | Wide 3D | Hero | Orbit`) via `POST /api/camera` → WebSocket `cameraMode` ke **Pratinjau Dashboard maupun Browser Source TikTok LIVE Studio**.

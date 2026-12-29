@@ -18,6 +18,10 @@ Panjat Pinang **tidak menggunakan nama/tema gift makanan atau ATM Warung Bakso**
 | **T5** | `500–9.999` | `🎆 Kembang Api` (`1.088k`) / `🏆 Juara` (`1.500k`) | Helper Sultan | **Tangga Bambu Sultan (`+6m`) & Roket Puncak** | `moneygun` / `galaxy` |
 | **T6** | `10.000–44.999` | `🏛️ Bundaran HI` (`16.999k`) / `🪐 TikTok Universe` | Legenda 17-an | **Pesta Kemerdekaan Puncak (`15m` seketika + Hall of Fame!)** | `galaxy` |
 
+### Sinkronisasi Properti 3D & HUD Menu Gift (`comedy-props.ts`, `effects.ts`, `hype-hud.ts`)
+- **Zero Aset Makanan/Hewan:** Seluruh properti 3D di `comedy-props.ts` dan `effects.ts` wajib bertema 17-an (Cincin **Kapur Putih 3D**, **Aura & Mahkota VIP**, **Ember Oli Hitam 3D**, **Obor/Petasan 17-an 3D**, **Kilat Zap**, **Pusaran Angin Topi 3D**, **Jetpack Roket Merah-Putih 3D**, serta **Bebek Karet Kolam Lumpur**). Dilarang menyisakan label atau mesh `Donat`, `Es Krim`, `Cabai`, `Parfum`, atau `Corgi`.
+- **HUD Menu Gift 17-an (`hype-hud.ts`):** Mengambil langsung 6 gift unggulan dari `panjatGiftMenu()` / `PANJAT_CURATED_GIFTS` dan menampilkan baris aksi 17-an secara ringkas dan terbaca jelas di bawah tangki Hype (`Lv.1 🪙`, `Lv.2 🍾`, `Lv.3 🛢️`, `Lv.4 🧨`, `Lv.5 🎆`).
+
 ---
 
 ## 2. Tangki Hype V3 & Akurasi `totalLikes` + Carry Poin (`hype-speech.ts`)
