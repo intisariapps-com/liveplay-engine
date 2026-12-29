@@ -15,8 +15,8 @@ const PANJAT_V2_OPTIONS: ReadonlyArray<readonly {kind: 'free' | 'helper' | 'trol
     {kind: 'free', name: '➕/↗️ Fol·Shr', fx: 'Fast-Track'}
   ],
   [
-    {kind: 'helper', name: '🌹 Rose 1k', fx: '+15⚡ Naik'},
-    {kind: 'helper', name: '🧴 Parfum 20k', fx: 'VIP #1 Antre'},
+    {kind: 'helper', name: '🌹 Mawar', fx: 'Dorong +⚡'},
+    {kind: 'helper', name: '🧴 Parfum', fx: 'VIP #1 Antre'},
     {kind: 'helper', name: '🔫/🌌 Turbo', fx: 'Roket +⚡'}
   ],
   [
@@ -87,7 +87,7 @@ export function createPanjatHypeHud(stage: HTMLElement) {
   queueSpan.textContent = '💬 PINANG · ➕/↗️ Fast'
   const giftSpan = document.createElement('span')
   giftSpan.className = 'pphs-gift'
-  giftSpan.textContent = '🎁 Gift 1k=+15⚡'
+  giftSpan.textContent = '✨ Energi +⚡'
   const goldenSpan = document.createElement('span')
   goldenSpan.className = 'pphs-golden'
   goldenSpan.hidden = true
