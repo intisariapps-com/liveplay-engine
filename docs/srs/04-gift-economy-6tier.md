@@ -22,7 +22,12 @@ Ucapan ditampilkan melalui `state.thanks` (`{kind, username, giftName?, count?, 
 ## `S16` · Tangki Akumulasi Energi, Wave Rollover & Overflow Bank
 - **Konversi Energi (`hype-tank.ts`):** `❤️ Tap Like` → `+25⚡` tiap target adaptif (`50..1.000`), `➕ Follow` → `+40⚡`, `💬 Komentar` → `+6⚡`, `🎁 Gift` (`N` koin) → `N × 15⚡`.
 - **Tangga Eskalasi 5 Level & Wave Scaling:** Ambang dasar `100 / 300 / 700 / 1.500 / 3.000 ⚡` naik `+12%` per Wave (maks `2×`). Zona `85%–99%` menandai `sniping: true`; pengirim terakhir mendapat kredit `⚡ Penentu Ledakan`.
-- **Zero Lost Coins (`FINALE_LOCK` 6 dtk & `overflowBank`):** Kelebihan energi selama Grand Finale disimpan di `overflowBank` lalu mengalir `160 ⚡/detik` pada Wave berikutnya tanpa mereset skor/peringkat. Pergantian peringkat `#1` memicu banner `👑 TAKHTA BARU!`.
+- **Zero Lost Coins & Proteksi Anti-Infinite-Loop (`FINALE_LOCK` 6 dtk & `hypeOverflowCap`):**
+  - Seluruh koin gift tetap dicatat **100% utuh** ke `sultanBoard`, `totalCoins`, dan SQLite `daily_coin_ledger` tanpa pemotongan apa pun.
+  - Agar 1 gift Sultan (mis. `Bundaran HI` `16.999k = 254.985⚡` atau `TikTok Universe` `44.999k = 674.985⚡`) tidak menyebabkan *perma-chaos* & spam TTS selama 26–70 menit di LIVE nyata, `overflowBank` mendukung 3 mode **opsional live (tanpa reset)** lewat `hypeOverflowCap`:
+    1. **`cap-1-wave` *(Default — Aman LIVE)*:** Membatasi `overflowBank <= 1× nextWaveCap` (maks 1 Wave cadangan pasca Grand Finale), lalu arena kembali segar.
+    2. **`no-overflow` *(Sekali Ledak)*:** Setelah Grand Finale selesai, `overflowBank` disetel `0` (langsung reset bersih untuk Wave baru).
+    3. **`unlimited` *(Mode Pesta / Demo)*:** Tanpa batas atas `overflowBank` (perilaku legacy untuk uji/pamer Simulator).
 
 ## `S18` · Peta Zona Vertikal `9:16` & Upgrade Visual 13 Animasi Gift
 Menjamin **0% tumpang tindih** antar elemen HUD pada layar vertikal `9:16` (`apps/renderer/safe-zone.ts`):
