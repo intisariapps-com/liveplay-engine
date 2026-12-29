@@ -239,6 +239,7 @@ function refresh(s:Snapshot){
     lastServed=nextServed
     lastScoreTotal=nextScoreTotal
   }
+  if (s.cameraMode) cameraRig.setManualMode(s.cameraMode)
   action=state?.chef
   leadMs=0
   stage.dataset.chef=action?.phase??'idle'

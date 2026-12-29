@@ -278,6 +278,7 @@ function onSnapshot(s: PanjatSnapshot) {
 
   prevHeight = st.heightM
   prevRunState = st.runState
+  if (s.cameraMode) manualCamMode = s.cameraMode
   hud.update(s, online, Math.floor(time))
   closingOverlay.update(s)
 }

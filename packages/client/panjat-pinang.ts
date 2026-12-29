@@ -120,6 +120,7 @@ export type PanjatState = {
 }
 
 export type PanjatSnapshot = SessionSnapshot<PanjatState> & {
+  cameraMode?: 'default' | 'iso' | 'closeup' | 'orbit'
   ttsClip?: {id: string; url: string; role: 'chef' | 'customer'; text?: string; ownerDisplayId?: string}
 }
 
@@ -133,6 +134,7 @@ export function subscribePanjat(
   let delay = 300
   let lastSession = ''
   let lastSeq = -1
+  let lastCameraMode: PanjatSnapshot['cameraMode']
   function connect() {
     socket = new WebSocket(new URL('/ws', location.href.replace(/^http/, 'ws')))
     socket.onmessage = ({data}) => {
@@ -145,10 +147,11 @@ export function subscribePanjat(
         location.reload()
         return
       }
-      if (lastSession === next.sessionId && (next.seq < lastSeq || (next.seq === lastSeq && !next.ttsClip))) return
+      if (lastSession === next.sessionId && (next.seq < lastSeq || (next.seq === lastSeq && !next.ttsClip && next.cameraMode === lastCameraMode))) return
       if (!lastSession) onConnected(true)
       lastSession = next.sessionId
       lastSeq = next.seq
+      lastCameraMode = next.cameraMode
       delay = 300
       onSnapshot(next)
     }

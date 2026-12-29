@@ -45,12 +45,13 @@ export type State = {
   dramaStats?: {ended:number;responded:number}
 }
 export type Snapshot = SessionSnapshot<State> & {
+  cameraMode?: 'default'|'iso'|'closeup'|'orbit'
   ttsClip?: {id:string,url:string,role:'chef'|'customer',text?:string,utteranceId?:string,reminderKey?:string,ownerDisplayId?:string}
 }
-type Cursor = Pick<Snapshot,'sessionId'|'seq'|'ttsClip'>
+type Cursor = Pick<Snapshot,'sessionId'|'seq'|'ttsClip'|'cameraMode'>
 export function acceptSnapshot(last:Cursor|undefined, next:Cursor) {
   return !last || last.sessionId !== next.sessionId || next.seq > last.seq ||
-    (next.seq === last.seq && Boolean(next.ttsClip) && next.ttsClip?.id !== last.ttsClip?.id)
+    (next.seq === last.seq && ((Boolean(next.ttsClip) && next.ttsClip?.id !== last.ttsClip?.id) || next.cameraMode !== last.cameraMode))
 }
 
 // Only one connection is active. WebSocket preserves order across a session reset.

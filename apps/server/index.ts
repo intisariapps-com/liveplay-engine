@@ -431,6 +431,14 @@ export function buildServer({
     return {result:'accepted'}
   })
   app.post('/api/auth/sync',async ()=>({result:'accepted',token:currentToken}))
+  app.post<{Body:{mode?:unknown}}>('/api/camera',async (req,reply)=>{
+    const m=req.body?.mode
+    if(m!=='default' && m!=='iso' && m!=='closeup' && m!=='orbit') return reply.code(400).send({result:'invalid'})
+    cameraMode=m
+    sendWs(withServerMeta(game.snapshot()))
+    report?.('[Kamera] Mode '+m)
+    return {result:'accepted',cameraMode}
+  })
   app.get('/health',async ()=>({result:'ok'}))
   app.get('/',async (req,reply)=>reply.redirect('/dashboard'))
   app.get('/dashboard',async (_req,reply)=>reply.sendFile('dashboard.html'))
@@ -447,13 +455,15 @@ export function buildServer({
     return reply.sendFile(gameBundle+'.html')
   })
 
+  let cameraMode: 'default'|'iso'|'closeup'|'orbit' = 'default'
+  const withServerMeta = <T extends object>(snap:T)=>({...snap,cameraMode})
   app.register(websocket,{options:{maxPayload:1024}})
   app.register(async routes=>{
     routes.get('/ws',{websocket:true},socket=>{
       log?.viewer(true)
       socket.once('close',()=>log?.viewer(false))
       socket.on('message',()=>socket.close(1008,'Read only'))
-      socket.send(JSON.stringify(game.snapshot()))
+      socket.send(JSON.stringify(withServerMeta(game.snapshot())))
     })
   })
 
@@ -606,7 +616,7 @@ export function buildServer({
       livePhase:state.liveSession.phase
     })
     log?.activity(state?.customers??[])
-    sendWs(snapshot)
+    sendWs(withServerMeta(snapshot))
     if (snapshot.gameId === 'panjat-pinang') {
       void panjatTts.inspect(snapshot as Parameters<typeof panjatTts.inspect>[0])
     } else {
@@ -697,6 +707,7 @@ export function buildServer({
       localHttpsEnabled:httpsCfg.enabled,
       linkMode:tunnelConfig?(tunnelConfig.publicStatus().source!=='none'?tunnelConfig.publicStatus().mode:(httpsCfg.enabled?'local-https':'quick')):(httpsCfg.enabled?'local-https':'quick'),
       dailyCoins:dailyCoins.todaySummary(mode),
+      cameraMode,
       ...(tunnelConfig?{tunnelConfig:tunnelConfig.publicStatus()}:{}),
       ttsAudio:ttsRouter.getStatus(entry.gameId),
       ...(lastLiveStudioResult ? {liveStudio: lastLiveStudioResult} : {})

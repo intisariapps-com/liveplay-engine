@@ -276,6 +276,7 @@ function Dashboard() {
   function selectCamMode(mode: 'default' | 'iso' | 'closeup' | 'orbit') {
     setCamMode(mode)
     iframeRef.current?.contentWindow?.postMessage({type: 'liveplay:camera-mode', mode}, location.origin)
+    void post('camera', {mode}).catch(() => {})
   }
 
   function togglePreviewSound() {
