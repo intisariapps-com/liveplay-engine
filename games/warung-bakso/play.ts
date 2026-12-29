@@ -3,7 +3,7 @@ import {defaultMix, sceneAt, validMix, type Mix, type Scene} from './ambience.ts
 import {npcSpawner} from './npc.ts'
 import {resolveGift,giftMenu,estimateGiftCoins,giftPointsFor,giftDurationMs,giftFeverGain,isSignatureBypassKey,type GiftKind} from './gifts.ts'
 import {createHypeTank,HYPE_RULES_V41,type HypeBurst,type HypeSnapshot} from './hype-tank.ts'
-import {formatReminder, hasOrderQuantity, isBaksoOrder, mentionsBakso, parseCleanCommand, parseCrowdCheer, parseEmote, parseLeaveCommand, parseVariant, parseWeatherVote, type EmoteKind, type OrderVariant, type WeatherVote} from './phrases.ts'
+import {formatReminder, hasOrderQuantity, isBaksoOrder, mentionsBakso, parseCleanCommand, parseCrowdCheer, parseDebtCommand, parseEmote, parseLeaveCommand, parseMenuNumber, parseVariant, parseWeatherVote, type EmoteKind, type OrderVariant, type WeatherVote} from './phrases.ts'
 import {defaults, isLiveRules} from './preset.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 import {createInteractionDirector, type DirectorMetrics} from './director.ts'
@@ -80,14 +80,15 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   let batchLikes=0,batchOrders=0
   let ctaExpires=0
   let nextNonGiftCta:'follow'|'free'='follow'
-  function say(category:DialogueCategory, vars:Parameters<NonNullable<typeof dialogueEngine>['next']>[1],eventId?:string, ctaIntent?:'gift'|'follow'|'free', ctaContext?:NonNullable<Restaurant['dialogue']>['ctaContext']){
+  let lastDebtAt=-Infinity
+  function say(category:DialogueCategory, vars:Parameters<NonNullable<typeof dialogueEngine>['next']>[1],eventId?:string, ctaIntent?:'gift'|'follow'|'free', ctaContext?:NonNullable<Restaurant['dialogue']>['ctaContext'], subIntent?:string){
     if(!activePreset.v5Dialogue || !dialogueEngine) return false
     if(category!=='SOFT_CTA' && dialogueNotice?.category==='SOFT_CTA') return false
     const tone = activePreset.dialogueStyle==='tenang' ? 'warm'
       : activePreset.dialogueStyle==='hangat-ramah' ? 'flattery'
       : activePreset.dialogueStyle==='lucu-tongkrongan' ? 'comedy' : 'hype'
     const band=director.metrics(clock).roomBand
-    const selected:DialogueResult|null=dialogueEngine.next(category,vars,band,tone,band==='hype'?55:78,ctaIntent)
+    const selected:DialogueResult|null=dialogueEngine.next(category,vars,band,tone,band==='hype'?55:78,ctaIntent,subIntent)
     if(!selected || !director.speech(category,category==='SOFT_CTA',clock,selected.ctaIntent,dialogueSeq+1)) return false
     dialogueNotice={id:++dialogueSeq,text:selected.text,category,
       ...(selected.ctaIntent && ctaContext?{ctaIntent:selected.ctaIntent,ctaContext}:{}),
@@ -684,12 +685,19 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             say(returning?'JOIN_RETURN':'JOIN',{name:e.user.username},e.id)
           }
           return 'accepted'
-        case 'COMMENT':
+        case 'COMMENT': {
+          if(parseDebtCommand(e.data.message)){
+            if(clock - lastDebtAt < 8000) return 'ignored'
+            lastDebtAt = clock
+            say('CHAT_GIMMICK',{name:e.user.username},e.id,undefined,undefined,'ngutang')
+            return 'accepted'
+          }
+          const menuNum=parseMenuNumber(e.data.message)
           if(parseLeaveCommand(e.data.message)){
             const eating=customers.find(p=>p.id===e.user.id && !p.npc && p.phase==='EATING')
             return eating && finishEating(eating) ? 'accepted' : 'ignored'
           }
-          if(parseCleanCommand(e.data.message)){
+          if(menuNum?.kind==='clean' || parseCleanCommand(e.data.message)){
             const dirty=dirtyTable()
             if(dirty<0) return 'ignored'
             const started=chef.start('clean',dirty)
@@ -705,7 +713,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             }
             return 'ignored'
           }
-          const emote=parseEmote(e.data.message)
+          const emote=menuNum?.kind==='emote' ? menuNum.emote : parseEmote(e.data.message)
           if(emote && !(activePreset.v5Dialogue && emote==='spicy' && mentionsBakso(e.data.message))){
             const activeCustomer=customers.find(p=>p.id===e.user.id && !p.npc)
             if(activeCustomer){
@@ -741,7 +749,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             }
             return 'accepted'
           }
-          if(!isBaksoOrder(e.data.message)) {
+          if(menuNum?.kind!=='order' && !isBaksoOrder(e.data.message)) {
             if(challenges.snapshot()?.kind==='challenge-tap-wake' && challenges.snapshot()?.status==='active'){
               onChallenge({kind:'COMMENT',username:e.user.username})
             }
@@ -774,13 +782,13 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(activePreset.cooldown) nextOrder.set(e.user.id,clock+activePreset.cooldown*1000)
           if(!customers.some(p=>!p.npc)) startedAtMs=clock
           npc.onRealOrder()
-          const variant=parseVariant(e.data.message)
+          const variant=menuNum?.kind==='order' ? menuNum.variant : parseVariant(e.data.message)
           customers.push({
             id:e.user.id,username:e.user.username,source:e.source,phase:'SPAWN',remaining:1000,seat:null,
             ...(variant?{variant}:{})
           })
           if(activePreset.v5Dialogue) dramas.react('COMMENT')
-          onChallenge({kind:'ORDER',variant:parseVariant(e.data.message),username:e.user.username})
+          onChallenge({kind:'ORDER',variant,username:e.user.username})
           if(!giftActive && !dialogueNotice && hasOrderQuantity(e.data.message)){
             say('ORDER_ONE',{name:e.user.username},e.id)
           }
@@ -788,6 +796,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           addFever(6)
           if(activePreset.giftMode!=='v3-legacy') queueHypeBursts(hype.addChat(e.user.username))
           return 'accepted'
+        }
         case 'LIKE':
           if(activePreset.v5Dialogue) dramas.react('LIKE')
           onChallenge({kind:'LIKE',count:e.data.count,username:e.user.username})

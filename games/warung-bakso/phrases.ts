@@ -255,6 +255,29 @@ export function parseCleanCommand(message: string): boolean {
   return /\b(?:bersih|berish)\b/.test(text)
 }
 
+export type MenuNumberAction =
+  | {kind: 'order'; variant: OrderVariant | undefined}
+  | {kind: 'clean'}
+  | {kind: 'emote'; emote: EmoteKind}
+
+/** Memetakan ketikan angka tunggal 1..6 sesuai Buku Menu 2-Halaman Warung Bakso Nusantara. */
+export function parseMenuNumber(message: string): MenuNumberAction | undefined {
+  const text = normalizeChatText(message).trim()
+  if (!/^[1-6]$/.test(text)) return undefined
+  if (text === '1') return {kind: 'order', variant: undefined}
+  if (text === '2') return {kind: 'order', variant: 'spicy'}
+  if (text === '3' || text === '4') return {kind: 'order', variant: 'jumbo'}
+  if (text === '5') return {kind: 'clean'}
+  return {kind: 'emote', emote: 'dance'}
+}
+
+/** Mendeteksi gimmick chat hutang/ngutang/kasbon untuk memicu kategori S.A.N.J.U.N.G. CHAT_GIMMICK. */
+export function parseDebtCommand(message: string): boolean {
+  const text = normalizeChatText(message).toLowerCase()
+  if (!text) return false
+  return /\b(?:ngutang|hutang|utang|kasbon|bon\s+dulu|bayar\s+besok)\b/.test(text)
+}
+
 const WEATHER_PREFIX = '(?:(?:bikin|ubah|ganti|vote|kasih|mau)\\s+)?'
 const WEATHER_SUFFIX = '(?:\\s+(?:bang|pak|mang|kak|min|dong|ya|yuk|pls))*'
 

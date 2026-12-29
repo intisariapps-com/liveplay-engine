@@ -56,9 +56,9 @@ export function createDialogueEngine(store: DialogueStore, options: {
     recentFragments.length = 0
     usedAt.clear()
   }
-  function next(category: DialogueCategory, vars: DialogueVars = {}, roomBand: DialogueEntry['roomBand'] = 'normal', tone?: DialogueEntry['tone'], maxLength=78, ctaIntent?: 'gift'|'follow'|'free'): DialogueResult | null {
+  function next(category: DialogueCategory, vars: DialogueVars = {}, roomBand: DialogueEntry['roomBand'] = 'normal', tone?: DialogueEntry['tone'], maxLength=78, ctaIntent?: 'gift'|'follow'|'free', subIntent?: string): DialogueResult | null {
     const blocked = (options.blocked ?? []).map(word => normalizeViewerText(word).toLowerCase()).filter(Boolean)
-    const entries = store.list(category).filter(e => e.enabled && (e.roomBand === 'any' || e.roomBand === roomBand) && (!ctaIntent || e.ctaIntent===ctaIntent) && (e.subIntent !== 'dirty_bowls' || Number(vars.dirtyBowls ?? 0) > 0))
+    const entries = store.list(category).filter(e => e.enabled && (e.roomBand === 'any' || e.roomBand === roomBand) && (!ctaIntent || e.ctaIntent===ctaIntent) && (!subIntent || e.subIntent===subIntent) && (e.subIntent !== 'dirty_bowls' || Number(vars.dirtyBowls ?? 0) > 0))
     const templateCandidates = entries.map(e => candidateFromEntry(e,vars)).filter((e):e is Candidate => Boolean(e))
     const useFragments = !ctaIntent && !(category==='IDLE_FUN' && templateCandidates.length>0)
     const candidates = [...templateCandidates,

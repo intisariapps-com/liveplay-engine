@@ -2,7 +2,7 @@
 export const dialogueCategories = [
   'JOIN', 'JOIN_RETURN', 'ROUTINE_SUMMARY', 'ORDER_ACTIVE', 'ORDER_ONE', 'LIKE', 'LIKE_STREAK', 'SERVE', 'SERVE_LOYAL',
   'FOLLOW', 'SHARE', 'GIFT_SMALL', 'GIFT_MID', 'GIFT_SULTAN',
-  'EGO_SPARK','CROWN_COUP','SNIPING','RANDOM_EVENT','IDLE_FUN','SOFT_CTA','PANTUN'
+  'EGO_SPARK','CROWN_COUP','SNIPING','RANDOM_EVENT','IDLE_FUN','SOFT_CTA','PANTUN','CHAT_GIMMICK'
 ] as const
 export type DialogueCategory = typeof dialogueCategories[number]
 export type DialogueSlot = 'A' | 'B' | 'C' | 'D'
@@ -142,7 +142,19 @@ const commandPromptEntries: readonly DialogueEntry[] = [
   {id:'idle_fun_cmd_002',category:'IDLE_FUN',subIntent:'cmd_weather',template:'Lagi {weatherNow}! Mau ganti? Ketik hujan atau malam!',speaker:'chef',tone:'comedy',roomBand:'any',weight:14,cooldownSec:80,enabled:true,source:'seed'},
   {id:'idle_fun_cmd_003',category:'IDLE_FUN',subIntent:'milestone_chase',template:'Tinggal {toMilestone} porsi tembus {nextMilestone}! Ketik bakso!',speaker:'chef',tone:'hype',roomBand:'any',weight:14,cooldownSec:80,enabled:true,source:'seed'},
   {id:'idle_fun_cmd_004',category:'IDLE_FUN',subIntent:'dirty_bowls',template:'Ada {dirtyBowls} mangkuk kotor! Siapa cepat ketik bersih?',speaker:'chef',tone:'warm',roomBand:'any',weight:14,cooldownSec:75,enabled:true,source:'seed'},
-  {id:'idle_fun_cmd_005',category:'IDLE_FUN',subIntent:'last_guest',template:'Habis {lastGuest}, giliran siapa? Ketik bakso ya!',speaker:'chef',tone:'warm',roomBand:'any',weight:12,cooldownSec:90,enabled:true,source:'seed'}
+  {id:'idle_fun_cmd_005',category:'IDLE_FUN',subIntent:'last_guest',template:'Habis {lastGuest}, giliran siapa? Ketik bakso ya!',speaker:'chef',tone:'warm',roomBand:'any',weight:12,cooldownSec:90,enabled:true,source:'seed'},
+  {id:'gimmick_ngutang_001',category:'CHAT_GIMMICK',subIntent:'ngutang',template:'Waduh Kak {name}, kasbon lagi? Kuah belum balik modal nih!',replyTemplate:'Haha bayar pakai tap layar dulu deh Kak {name}!',speaker:'duet',tone:'comedy',roomBand:'any',weight:12,cooldownSec:60,enabled:true,source:'seed'},
+  {id:'gimmick_ngutang_002',category:'CHAT_GIMMICK',subIntent:'ngutang',template:'Eh Kak {name}, buku kasbon sudah penuh sampai plafon!',replyTemplate:'Tenang Pak Koki, nanti Kak {name} bantu tap layar!',speaker:'duet',tone:'comedy',roomBand:'any',weight:12,cooldownSec:60,enabled:true,source:'seed'},
+  {id:'gimmick_ngutang_003',category:'CHAT_GIMMICK',subIntent:'ngutang',template:'Aduh Kak {name}, mau ngutang? Sini bantu cuci piring dulu!',speaker:'chef',tone:'comedy',roomBand:'any',weight:12,cooldownSec:60,enabled:true,source:'seed'},
+  {id:'gimmick_ngutang_004',category:'CHAT_GIMMICK',subIntent:'ngutang',template:'Wah Kak {name} minta bon! Panci langsung bunyi protes tuh!',speaker:'chef',tone:'comedy',roomBand:'any',weight:12,cooldownSec:60,enabled:true,source:'seed'},
+  {id:'gimmick_ngutang_005',category:'CHAT_GIMMICK',subIntent:'ngutang',template:'Kak {name}, bayar besok? Besoknya koki lupa lagi deh!',replyTemplate:'Hahaha koki bisa aja, kasih senyum dulu Kak {name}!',speaker:'duet',tone:'comedy',roomBand:'any',weight:12,cooldownSec:60,enabled:true,source:'seed'},
+  {id:'gimmick_ngutang_006',category:'CHAT_GIMMICK',subIntent:'ngutang',template:'Eits Kak {name}, warung ini gratis kok! Ketik angka 1-4 aja!',speaker:'chef',tone:'warm',roomBand:'any',weight:12,cooldownSec:60,enabled:true,source:'seed'},
+  {id:'gimmick_ngutang_007',category:'CHAT_GIMMICK',subIntent:'ngutang',template:'Hayo Kak {name}, ketahuan mau kabur sebelum makan ya?',replyTemplate:'Ampun Pak Koki, Kak {name} cuma bercanda kok!',speaker:'duet',tone:'comedy',roomBand:'any',weight:12,cooldownSec:60,enabled:true,source:'seed'},
+  {id:'gimmick_ngutang_008',category:'CHAT_GIMMICK',subIntent:'ngutang',template:'Kasbon ditolak manis, Kak {name}! Mending ketik 6 buat joget!',speaker:'chef',tone:'comedy',roomBand:'any',weight:12,cooldownSec:60,enabled:true,source:'seed'},
+  {id:'gimmick_ngutang_009',category:'CHAT_GIMMICK',subIntent:'ngutang',template:'Walah Kak {name}, koki sampai melotot dengar kata hutang!',speaker:'chef',tone:'comedy',roomBand:'any',weight:12,cooldownSec:60,enabled:true,source:'seed'},
+  {id:'gimmick_ngutang_010',category:'CHAT_GIMMICK',subIntent:'ngutang',template:'Kak {name} mau ngutang? Cukup tap layar biar warung rame!',speaker:'chef',tone:'warm',roomBand:'any',weight:12,cooldownSec:60,enabled:true,source:'seed'},
+  {id:'gimmick_ngutang_011',category:'CHAT_GIMMICK',subIntent:'ngutang',template:'Wah Kak {name}, tukang bakso aja belum gajian nih!',replyTemplate:'Sabar Pak Koki, yang penting baksonya tetap enak!',speaker:'duet',tone:'comedy',roomBand:'any',weight:12,cooldownSec:60,enabled:true,source:'seed'},
+  {id:'gimmick_ngutang_012',category:'CHAT_GIMMICK',subIntent:'ngutang',template:'Boleh kasbon, Kak {name}, syaratnya bantu ketik bersih ya!',speaker:'chef',tone:'comedy',roomBand:'any',weight:12,cooldownSec:60,enabled:true,source:'seed'}
 ]
 export const seedDialogueEntries: readonly DialogueEntry[] = [
   ...specs.flatMap(spec =>

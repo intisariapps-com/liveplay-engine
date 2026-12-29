@@ -151,7 +151,7 @@ export function GiftSequencePanel({
       </div>
 
       <p className="gift-note-line">
-        Klik ⏭ untuk kirim urut #01→#{catalog.length} (atau ketik <code>#1</code>–<code>#{catalog.length}</code> di kolom perintah). Nama &amp; harga koin LIVE belum diverifikasi.
+        Katalog 6-Tier Psikologi Saweran resmi (<code>1–44.999</code> koin). Klik ⏭ untuk kirim urut #01→#{catalog.length} atau ketik <code>#1</code>–<code>#{catalog.length}</code>.
       </p>
 
       {progress.running && (
@@ -190,7 +190,7 @@ export function GiftSequencePanel({
                 <span className="gi-name">{g.icon} {g.label}</span>
                 {isTested && <span className="gi-done" aria-label="Sudah dicoba">✓</span>}
               </span>
-              <span className="gi-sub">{g.fxShort}</span>
+              <span className="gi-sub">{g.fxShort} · {g.estimateCoins.toLocaleString('id-ID')} koin</span>
             </button>
           )
         })}

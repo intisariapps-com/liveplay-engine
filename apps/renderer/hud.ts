@@ -2,6 +2,7 @@ import type {Snapshot} from '../../packages/client/index.ts'
 import {CHEF_CALLS, callToAction, formatServeSpeech} from '../../games/warung-bakso/phrases.ts'
 import type {SpeechCaption} from './tts.ts'
 import {createHypeHud} from './hype-hud.ts'
+import {createMenuBook} from './menu-book.ts'
 
 const QUEUE_PHASES = new Set(['WAITING', 'SPAWN', 'WALK_TO_QUEUE', 'ORDERING', 'RECEIVING'])
 
@@ -271,6 +272,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   boards.append(rankCard)
   stage.append(giftBoard, feverBar, boards)
   const hypeHud = createHypeHud(stage)
+  const menuBook = createMenuBook(stage)
 
   let lastMenu = ''
   let lastActiveGiftKey = ''
@@ -332,6 +334,11 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
         )
       } else if (menu.length <= 4) {
         giftBoard.replaceChildren(makeGiftRow(menu, 'cols-auto'))
+      } else if (menu.length === 6) {
+        giftBoard.replaceChildren(
+          makeGiftRow(menu.slice(0, 3), 'cols-3'),
+          makeGiftRow(menu.slice(3, 6), 'cols-3')
+        )
       } else {
         const mid = Math.ceil(menu.length / 2)
         giftBoard.replaceChildren(
@@ -340,7 +347,9 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
         )
       }
     }
-    const activeKey = online && snapshot.status === 'running' ? (snapshot.state?.giftScene?.key ?? '') : ''
+    const rawActiveKey = online && snapshot.status === 'running' ? (snapshot.state?.giftScene?.key ?? '') : ''
+    const visualToMenuAlias: Record<string, string> = {giantbakso: 'parfum', tornado: 'donat'}
+    const activeKey = chipEls.has(rawActiveKey) ? rawActiveKey : (visualToMenuAlias[rawActiveKey] ?? rawActiveKey)
     if (activeKey !== lastActiveGiftKey) {
       if (lastActiveGiftKey) {
         const prev = chipEls.get(lastActiveGiftKey)
@@ -488,6 +497,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
     giftBoard.hidden = isV4
     feverBar.hidden = isV4
     hypeHud.update(snapshot, online)
+    menuBook.update(snapshot, online)
     if (!isV4) syncMenu(snapshot,online,timeSec)
     if(previousSession!==snapshot.sessionId || !online || snapshot.status!=='running') {caption=null;heldServe=null;lastSpokenKey=''}
     previousSession=snapshot.sessionId
@@ -542,6 +552,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
 
   function dispose() {
     hypeHud.dispose()
+    menuBook.dispose()
     giftBoard.remove()
     feverBar.remove()
     boards.remove()

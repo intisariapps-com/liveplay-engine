@@ -1,6 +1,6 @@
 import {useEffect, useMemo, useState} from 'react'
 import type {Snapshot} from '../../../../packages/client/index.ts'
-import {giftMenu} from '../../../../games/warung-bakso/gifts.ts'
+import {giftMenu, V3_GIFTS} from '../../../../games/warung-bakso/gifts.ts'
 import {simulatorCatalogGift} from '../../../../packages/game-sdk/gift-catalog.ts'
 import type {Operator, TtsAudioStatusDto, TtsEngineChoice} from '../../config.ts'
 import {burst, simulate, simulateCustomGift, voteBurst} from '../../simulator.ts'
@@ -224,6 +224,7 @@ export function WarungBaksoWorkspace({
                 ))}
                 <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name, 'bakso pedas')])}>Pedas 🌶️</button>
                 <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name, 'bakso jumbo')])}>Jumbo</button>
+                <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name, 'ngutang bang')])}>Ngutang 🗯️</button>
                 <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void send([simulate('COMMENT', targetFor('emote'), 'joget')], false)}>Joget 💃</button>
                 <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void send([simulate('COMMENT', targetFor('emote'), 'lompat')], false)}>Lompat 🦘</button>
                 <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void send([simulate('COMMENT', targetFor('emote'), 'mantap')], false)}>Mantap 👍</button>
@@ -254,6 +255,26 @@ export function WarungBaksoWorkspace({
             }}
             onResetTested={() => { setNextGiftIdx(0); setTestedGifts(new Set()) }}
           />
+
+          <details className="v3-test-drawer" style={{marginTop: '10px'}}>
+            <summary style={{cursor: 'pointer', fontSize: '12px', fontWeight: 700, color: '#0f4c45'}}>
+              🎬 Tes Cepat 13 Animasi 3D Warung Bakso (Simulator)
+            </summary>
+            <div className="chip-strip" style={{marginTop: '8px'}}>
+              {V3_GIFTS.map(g => (
+                <button
+                  key={g.key}
+                  type="button"
+                  className="mini-chip"
+                  disabled={empty || !canSimulate || busy}
+                  title={`${g.label} → ${g.fxShort}`}
+                  onClick={() => void send([simulateCustomGift(name, g.simulatorId, g.label, 1)])}
+                >
+                  {g.icon} {g.marqueeGift}
+                </button>
+              ))}
+            </div>
+          </details>
 
           <div className="live-footer-bar">
             {session?.state?.hype && session?.state?.giftMode !== 'v3-legacy' && (

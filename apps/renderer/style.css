@@ -10,6 +10,7 @@ body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;f
 .gift-board{box-sizing:border-box;position:absolute;top:13.3%;left:var(--shop-text-center,50%);transform:translateX(-50%);width:var(--shop-text-width,70%);display:flex;flex-direction:column;gap:.4cqw;z-index:6;pointer-events:none;transition:opacity .25s ease}
 .gift-board.is-paused{opacity:.72}
 .gift-row{display:grid;gap:.45cqw;width:100%}
+.gift-row.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .gift-row.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .gift-row.cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .gift-row.cols-auto{grid-template-columns:repeat(auto-fit,minmax(22cqw,1fr))}
@@ -24,31 +25,51 @@ body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;f
 .fever-text{position:relative;z-index:1;color:#fffbe8;font-size:clamp(7px,1.9cqw,20px);font-weight:900;letter-spacing:.05cqw;text-shadow:0 .18cqw rgba(0,0,0,.75);white-space:nowrap}
 .fever-bar.is-fever{border-color:#fef08a;animation:feverPulse .85s ease-in-out infinite}
 .fever-bar.is-fever .fever-fill{background:linear-gradient(90deg,#facc15,#f97316,#ef4444,#facc15)}
-/* === HUD V4.1 Akumulasi Energi (Zona 1 Ketat: 13.3%-22.2%, Anti-Tumpuk S18) === */
+/* === HUD V4.1 Mini-Bar Tangki Hype (Kiri-Bawah Simetris dengan Sultan Bakso Kanan-Bawah) === */
 @keyframes hypeSnipe{0%,100%{border-color:#facc15;box-shadow:0 0 1.2cqw rgba(250,204,21,.75)}50%{border-color:#fb7185;box-shadow:0 0 2.4cqw rgba(244,63,94,.95)}}
-.hype-hud{box-sizing:border-box;position:absolute;top:13.3%;left:var(--shop-text-center,50%);transform:translateX(-50%);width:var(--shop-text-width,70%);display:flex;flex-direction:column;gap:.42cqw;z-index:6;pointer-events:none;transition:opacity .25s ease}
+.hype-hud{box-sizing:border-box;position:absolute;bottom:11.2%;left:4%;width:48%;display:flex;flex-direction:column;gap:.35cqw;z-index:6;pointer-events:none;transition:opacity .25s ease}
 .hype-hud.is-paused{opacity:.72}
-.hype-tank{box-sizing:border-box;display:flex;flex-direction:column;gap:.15cqw;padding:.3cqw 1.25cqw;border-radius:1.6cqw;background:rgba(10,33,29,.92);border:.28cqw solid rgba(250,204,21,.84);box-shadow:0 .4cqw rgba(0,0,0,.32)}
+.hype-tank{box-sizing:border-box;display:flex;flex-direction:column;gap:.25cqw;padding:.6cqw 1cqw;border-radius:1.6cqw;background:rgba(16,24,32,.9);border:.28cqw solid rgba(250,204,21,.84);box-shadow:0 .4cqw rgba(0,0,0,.35)}
 .hype-tank.is-sniping{animation:hypeSnipe .65s ease-in-out infinite}
 .hype-tank.is-finale{border-color:#f0abfc;box-shadow:0 0 2.2cqw rgba(217,70,239,.9);background:linear-gradient(135deg,rgba(88,28,135,.94),rgba(15,23,42,.94))}
-.hype-head{display:flex;align-items:center;justify-content:space-between;gap:.5cqw;min-width:0}
-.hype-left{display:flex;align-items:center;gap:.4cqw;min-width:0;overflow:hidden}
-.hype-wave{flex:none;padding:.18cqw .5cqw;border-radius:999px;background:rgba(250,204,21,.22);border:.2cqw solid #facc15;color:#fef08a;font-size:clamp(8px,1.65cqw,18px);font-weight:950;letter-spacing:.04cqw}
-.hype-target{font-size:clamp(8px,1.85cqw,20px);font-weight:900;color:#fffbe8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hype-head{display:flex;align-items:center;justify-content:space-between;gap:.4cqw;min-width:0}
+.hype-left{display:flex;align-items:center;gap:.35cqw;min-width:0;overflow:hidden}
+.hype-wave{flex:none;padding:.14cqw .45cqw;border-radius:999px;background:rgba(250,204,21,.22);border:.18cqw solid #facc15;color:#fef08a;font-size:clamp(7px,1.5cqw,16px);font-weight:950;letter-spacing:.03cqw}
+.hype-target{font-size:clamp(7px,1.55cqw,16px);font-weight:900;color:#fffbe8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hype-right{display:flex;align-items:center;gap:.25cqw;flex:none}
-.hype-overflow{padding:.18cqw .35cqw;border-radius:.8cqw;background:rgba(14,165,233,.28);border:.2cqw solid #38bdf8;color:#bae6fd;font-size:clamp(8px,1.6cqw,17px);font-weight:900;white-space:nowrap}
-.hype-energy{font-size:clamp(9px,1.9cqw,21px);font-weight:950;color:#fde047;white-space:nowrap}
-.hype-track{height:1.85cqw;border-radius:999px;background:rgba(255,255,255,.14);border:.18cqw solid rgba(255,255,255,.18);overflow:hidden}
-.hype-fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#10b981,#facc15,#f43f5e);transition:width .3s ease}
-.hype-milestones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.4cqw;text-align:center}
-.hype-ms{padding:.18cqw .26cqw;border-radius:.75cqw;background:rgba(255,255,255,.08);border:.18cqw solid rgba(255,255,255,.16);color:#cbd5e1;font-size:clamp(7px,1.55cqw,17px);font-weight:850;white-space:nowrap}
-.hype-ms.is-next{background:rgba(250,204,21,.2);border-color:#facc15;color:#fef08a}
+.hype-overflow{padding:.14cqw .32cqw;border-radius:.8cqw;background:rgba(14,165,233,.28);border:.18cqw solid #38bdf8;color:#bae6fd;font-size:clamp(7px,1.45cqw,15px);font-weight:900;white-space:nowrap}
+.hype-energy{font-size:clamp(8px,1.65cqw,18px);font-weight:950;color:#fde047;white-space:nowrap}
+.hype-track{height:1.5cqw;border-radius:999px;background:rgba(255,255,255,.16);border:.16cqw solid rgba(255,255,255,.2);overflow:hidden}
+.hype-fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#facc15,#f97316,#f43f5e);transition:width .3s ease}
+.hype-milestones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.25cqw;text-align:center}
+.hype-ms{padding:.14cqw .16cqw;border-radius:.6cqw;background:rgba(255,255,255,.08);border:.14cqw solid rgba(255,255,255,.16);color:#cbd5e1;font-size:clamp(6px,1.35cqw,14px);font-weight:850;white-space:nowrap;overflow:hidden}
+.hype-ms.is-next{background:rgba(250,204,21,.22);border-color:#facc15;color:#fef08a}
 .hype-ms.is-done{background:rgba(16,185,129,.28);border-color:#4ade80;color:#bbf7d0}
-.hype-strip{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:.35cqw;padding:.2cqw .6cqw;border-radius:1.1cqw;background:rgba(10,33,29,.88);border:.22cqw solid rgba(255,232,153,.45);color:#fffbe8;font-size:clamp(8px,1.7cqw,18px);font-weight:850;white-space:nowrap}
+.hype-strip{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:.25cqw;padding:.24cqw .55cqw;border-radius:1cqw;background:rgba(16,24,32,.88);border:.2cqw solid rgba(255,232,153,.4);color:#fffbe8;font-size:clamp(7px,1.45cqw,15px);font-weight:850;white-space:nowrap;overflow:hidden}
 .hs-like{color:#fecdd3}
 .hs-follow{color:#a7f3d0}
-.hs-gift{color:#fde047}
-.hs-fever{padding:.15cqw .9cqw;border-radius:999px;background:#c026d3;color:#fff;font-weight:950}
+.hs-gift{display:none}
+.hs-fever{padding:.12cqw .65cqw;border-radius:999px;background:#c026d3;color:#fff;font-weight:950}
+/* === Template Buku Menu 2-Halaman Warung Bakso Nusantara === */
+.menu-book-wrap{box-sizing:border-box;position:absolute;top:9.4%;left:50%;transform:translateX(-50%);width:88%;display:flex;flex-direction:column;align-items:center;z-index:6;pointer-events:none;transition:opacity .25s ease}
+.menu-book-wrap.is-paused{opacity:.78}
+.mb-header{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.8cqw;padding:.55cqw 2.4cqw;margin-bottom:-.45cqw;border-radius:999px;background:linear-gradient(180deg,#8b1e24,#6b141a);border:.28cqw solid #f6d38b;color:#fffbe8;font-size:clamp(10px,2.35cqw,24px);font-weight:900;box-shadow:0 .4cqw rgba(0,0,0,.32);z-index:2;max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb-h-text{overflow:hidden;text-overflow:ellipsis}
+.mb-book{box-sizing:border-box;width:100%;display:grid;grid-template-columns:1fr 1fr;border-radius:2cqw 2cqw 0 0;background:linear-gradient(90deg,#fbf2dc 0%,#fff9eb 46%,#e8d6b2 50%,#fff9eb 54%,#fbf2dc 100%);border:.45cqw solid #7a3e1d;border-bottom:none;box-shadow:0 .6cqw 1.4cqw rgba(0,0,0,.35);overflow:hidden}
+.mb-page{box-sizing:border-box;padding:1cqw 1.25cqw .75cqw;display:flex;flex-direction:column;gap:.35cqw;min-width:0}
+.mb-page-left{border-right:.2cqw solid rgba(122,62,29,.22)}
+.mb-title{text-align:center;font-size:clamp(9px,2.05cqw,21px);font-weight:950;color:#7a2e16;letter-spacing:.04em;padding-bottom:.32cqw;border-bottom:.22cqw dashed #c49563}
+.mb-list{display:flex;flex-direction:column;gap:.24cqw}
+.mb-row{display:flex;align-items:center;gap:.45cqw;font-size:clamp(8px,1.85cqw,19px);font-weight:800;color:#3d1d10;line-height:1.18;white-space:nowrap;overflow:hidden}
+.mb-num{color:#8b3a1a;font-weight:950;width:2.3cqw;flex:none}
+.mb-ico{flex:none}
+.mb-lbl{overflow:hidden;text-overflow:ellipsis}
+.mb-debt{margin-top:.2cqw;padding-top:.32cqw;border-top:.22cqw dashed #c49563;font-size:clamp(8px,1.72cqw,17px);font-weight:900;color:#b91c1c;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb-gift-row{display:flex;align-items:center;justify-content:space-between;gap:.45cqw;font-size:clamp(8px,1.8cqw,18px);line-height:1.18;white-space:nowrap;overflow:hidden}
+.mb-g-fx{font-weight:850;color:#3d1d10;overflow:hidden;text-overflow:ellipsis}
+.mb-g-name{font-weight:750;color:#7a4b2a;font-size:clamp(7px,1.62cqw,16px);flex:none}
+.mb-free{margin-top:.2cqw;padding-top:.32cqw;border-top:.22cqw dashed #c49563;font-size:clamp(7px,1.62cqw,16px);font-weight:850;color:#0f5132;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb-footer{box-sizing:border-box;width:100%;padding:.48cqw 1.2cqw;border-radius:0 0 1.8cqw 1.8cqw;background:#5c2d16;border:.45cqw solid #7a3e1d;border-top:none;color:#fff5d6;font-size:clamp(8px,1.75cqw,18px);font-weight:850;text-align:center;box-shadow:0 .5cqw 1cqw rgba(0,0,0,.3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .boards{position:absolute;bottom:11.2%;right:calc(100% - var(--shop-text-right,85%));width:min(42%,var(--shop-text-width,70%));display:block}
 .card{box-sizing:border-box;border-radius:1.8cqw;padding:.75cqw 1.4cqw;border:.35cqw solid #b26a36;height:22.4cqw;display:flex;flex-direction:column;gap:.35cqw;background:rgba(255,251,232,.94);color:#4a2218;box-shadow:0 .5cqw #6e322233;min-width:0}
 .card.rank{background:rgba(255,251,232,.94);color:#4a2218}
@@ -58,7 +79,7 @@ body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;f
 .rank-name{overflow:hidden;text-overflow:ellipsis}
 .rank-empty{text-align:center;margin:auto;opacity:.85;font-size:3.4cqw}
 /* === Zona 2 (25.5%-30.8%): Satu Slot Tunggal Banner Aksi (z-index: 5) === */
-.spotlight{box-sizing:border-box;position:absolute;top:23.4%;left:var(--shop-text-center,50%);transform:translateX(-50%);width:var(--shop-text-width,70%);min-height:3.8%;border-radius:1.6cqw;padding:.25cqw 1.4cqw;display:flex;align-items:center;justify-content:center;gap:1cqw;border:.3cqw solid #b26a36;z-index:5;background:#fffbe8;color:#4a2218;box-shadow:0 .45cqw rgba(0,0,0,.22)}
+.spotlight{box-sizing:border-box;position:absolute;top:37.5%;left:var(--shop-text-center,50%);transform:translateX(-50%);width:min(86%,var(--shop-text-width,78%));min-height:3.8%;border-radius:1.8cqw;padding:.5cqw 1.6cqw;display:flex;align-items:center;justify-content:center;gap:1cqw;border:.35cqw solid #8b1e24;z-index:5;background:rgba(255,253,245,.97);color:#3d1d10;box-shadow:0 .55cqw 1.2cqw rgba(0,0,0,.28)}
 .spotlight.is-gift-compact{min-height:3.8%;padding:.3cqw 1.4cqw;border-radius:999px;gap:.9cqw;background:rgba(10,33,29,.9);color:#fffbe8;border-color:rgba(250,204,21,.75)}
 .spotlight.is-gift-compact .sp-icon{font-size:3.2cqw}
 .spotlight.is-gift-compact .sp-text{flex-direction:row;align-items:center;gap:.8cqw}
@@ -81,12 +102,12 @@ body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;f
 .label.hot{background:#ffedd5;color:#9a3412;box-shadow:0 .5cqw #c2410c;border:.3cqw solid #f97316}
 .label.star{background:#e0f2fe;color:#075985;box-shadow:0 .5cqw #0369a1;border:.3cqw solid #38bdf8}
 .helper-tag{background:#ffedd5;color:#9a3412;box-shadow:0 .45cqw #c2410c;border:.32cqw solid #f97316;transform:translate(-50%,-50%);padding:.32cqw 1.6cqw;font-size:2.35cqw;max-width:36%;z-index:2;pointer-events:none}
-.cook-pill{box-sizing:border-box;position:absolute;top:23.4%;left:var(--shop-text-center,50%);transform:translateX(-50%);width:var(--shop-text-width,70%);min-height:3.8%;display:flex;flex-direction:row;justify-content:center;align-items:center;gap:1cqw;background:rgba(255,251,232,.95);color:#4a2218;border:.3cqw solid #b26a36;border-radius:999px;padding:.35cqw 1.5cqw;font-size:clamp(11px,2.5cqw,27px);font-weight:750;z-index:5;pointer-events:none;white-space:nowrap}
+.cook-pill{box-sizing:border-box;position:absolute;top:37.5%;left:var(--shop-text-center,50%);transform:translateX(-50%);width:var(--shop-text-width,70%);min-height:3.8%;display:flex;flex-direction:row;justify-content:center;align-items:center;gap:1cqw;background:rgba(255,251,232,.95);color:#4a2218;border:.3cqw solid #b26a36;border-radius:999px;padding:.35cqw 1.5cqw;font-size:clamp(11px,2.5cqw,27px);font-weight:750;z-index:5;pointer-events:none;white-space:nowrap}
 .cook-pill b{font-size:2.6cqw;border-radius:999px;padding:.22cqw 1cqw;color:white;flex:none}
 .cook-pill.cooking b{background:#d97706}
 .cook-pill.ready b{background:#15803d}
 .cook-pill span{overflow:hidden;text-overflow:ellipsis}
-.chef-bubble{box-sizing:border-box;position:absolute;top:23.4%;left:var(--shop-text-center,50%);transform:translateX(-50%);width:var(--shop-text-width,70%);min-height:3.8%;background:rgba(255,251,232,.95);color:#4a2218;border:.3cqw solid #b26a36;border-radius:999px;padding:.35cqw 1.6cqw;font-size:clamp(11px,2.5cqw,27px);line-height:1.18;font-weight:700;text-align:center;display:grid;place-items:center;z-index:5;pointer-events:none}
+.chef-bubble{box-sizing:border-box;position:absolute;top:37.5%;left:var(--shop-text-center,50%);transform:translateX(-50%);width:min(86%,var(--shop-text-width,78%));min-height:4.2%;background:rgba(255,253,245,.97);color:#3d1d10;border:.35cqw solid #8b1e24;border-radius:1.8cqw;padding:.65cqw 1.8cqw;font-size:clamp(11px,2.55cqw,27px);line-height:1.22;font-weight:800;text-align:center;display:grid;place-items:center;z-index:5;pointer-events:none;box-shadow:0 .55cqw 1.2cqw rgba(0,0,0,.28)}
 /* Viewfinder kamera Drone 360° di sudut aman bawah-kiri (tidak pernah menabrak Header Poin) */
 @keyframes recBlink{0%,100%{opacity:1}50%{opacity:.28}}
 .drone-rec-frame{position:absolute;inset:31% 3.5% 27.5% 3.5%;z-index:4;pointer-events:none;border:.28cqw solid rgba(56,189,248,.42);border-radius:2cqw;box-shadow:inset 0 0 2.4cqw rgba(14,165,233,.22)}
@@ -116,4 +137,4 @@ body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;f
 .closed-top{width:100%;display:flex;flex-direction:column;gap:1.1cqw;margin-top:.5cqw}
 .closed-rank-row{padding:1.1cqw 2.4cqw;border-radius:1.4cqw;background:rgba(255,251,232,.1);border:.22cqw solid rgba(255,232,153,.3);font-size:3.5cqw;font-weight:800;color:#fffbe8}
 .shutter-rail{box-sizing:border-box;position:relative;left:calc(var(--shop-text-center,50%) - 50%);z-index:2;width:var(--shop-text-width,70%);max-width:calc(100% - 24px);padding:1.4cqw 2cqw;background:#facc15;color:#113e39;font-size:clamp(10px,2.5cqw,27px);font-weight:950;text-align:center;letter-spacing:.04cqw;border-top:.45cqw solid #78350f;box-shadow:0 -.6cqw 1.6cqw rgba(0,0,0,.4)}
-@container (max-width:320px){.gift-chip{padding:.1cqw .2cqw}.gift-chip .gc-act{display:none}.gift-chip .gc-gift{font-size:8px}.hype-hud{top:12.2%}}
+@container (max-width:320px){.gift-chip{padding:.1cqw .2cqw}.gift-chip .gc-act{display:none}.gift-chip .gc-gift{font-size:8px}.mb-page{padding:.75cqw .85cqw}}
