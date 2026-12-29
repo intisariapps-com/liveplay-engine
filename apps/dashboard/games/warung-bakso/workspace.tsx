@@ -78,7 +78,7 @@ export function WarungBaksoWorkspace({
   post: (path: string, body: unknown) => Promise<string>
   request: (path: string, body: unknown) => Promise<Response>
   applyLive: (rules: {
-    cooldown: number; npc?: boolean; npcCount?: number; maxBowls?: number; autoCleanSec?: number;
+    cooldown?: number; npc?: boolean; npcCount?: number; maxBowls?: number; autoCleanSec?: number;
     tts?: boolean; ttsEngine?: TtsEngineChoice; queueS08?: boolean;
     sessionDurationSec?: number; autoKillLiveStudio?: boolean; autoCam?: boolean; giftPoints?: boolean;
     giftMode?: 'v4-hype' | 'v3-legacy',v5Dialogue?:boolean,dialogueStyle?:'heboh-sultan'|'hangat-ramah'|'lucu-tongkrongan'|'tenang',dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number
@@ -305,25 +305,15 @@ export function WarungBaksoWorkspace({
       </div>
 
       <div className="tab-scroll-pane" hidden={tab !== 'sound'}>
-        <Ambience key={session?.sessionId} sound={session?.state?.ambience} disabled={unavailable} post={post}/>
         {operator && !issue && (
           <section className="settings panel">
-            <div className="row"><h2>Suara Ucapan (TTS) Warung</h2></div>
+            <div className="row"><h2>Suara Ucapan (TTS)</h2></div>
             <label className="sim-toggle">
               <input
                 type="checkbox"
                 disabled={unavailable}
                 checked={Boolean(operator.preset?.tts)}
-                onChange={e => void applyLive({
-                  cooldown: operator.preset.cooldown,
-                  npc: Boolean(operator.preset.npc),
-                  npcCount: operator.preset.npcCount ?? (operator.preset.npc ? 1 : 0),
-                  maxBowls: operator.preset.maxBowls ?? 3,
-                  autoCleanSec: operator.preset.autoCleanSec ?? 5,
-                  tts: e.target.checked,
-                  ttsEngine: operator.preset.ttsEngine ?? 'neural-edge',
-                  queueS08: Boolean(operator.preset.queueS08)
-                })}
+                onChange={e => void applyLive({tts: e.target.checked})}
               />
               <span>Aktifkan suara ucapan Koki &amp; Pelanggan (TTS)</span>
             </label>
@@ -339,6 +329,7 @@ export function WarungBaksoWorkspace({
           onOpenAzureModal={onOpenAzureModal}
           onApi={onAudioApi}
         />
+        <Ambience key={session?.sessionId} sound={session?.state?.ambience} disabled={unavailable} post={post}/>
       </div>
     </>
   )

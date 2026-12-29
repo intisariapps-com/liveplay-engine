@@ -292,34 +292,38 @@ export function PanjatPinangWorkspace({
 
     <div className="tab-scroll-pane" hidden={tab !== 'sound'}>
       <section className="settings panel">
-        <div className="row"><h2>Audio SFX, Cuaca &amp; TTS Komentator 17-an (tanpa reset)</h2></div>
+        <div className="row"><h2>Suara Ucapan (TTS)</h2></div>
+        <label className="sim-toggle">
+          <input
+            type="checkbox"
+            disabled={unavailable || isMismatch}
+            checked={presetTts}
+            onChange={e => void applyLive({tts: e.target.checked})}
+          />
+          <span>Aktifkan suara komentator MC &amp; Warga 17-an (TTS)</span>
+        </label>
+      </section>
+      <TtsVoicePicker
+        gameId="panjat-pinang"
+        ttsAudio={ttsAudio}
+        ttsEnabled={presetTts}
+        ttsEngine={presetTtsEngine}
+        disabled={unavailable || isMismatch}
+        onChangeEngine={onChangeTtsEngine}
+        onOpenAzureModal={onOpenAzureModal}
+        onApi={onAudioApi}
+      />
+      <section className="settings panel">
+        <div className="row"><h2>Suasana Latar, Cuaca &amp; SFX 17-an (tanpa reset)</h2></div>
         <form onSubmit={async e => {
           e.preventDefault()
           const fd = new FormData(e.currentTarget)
-          const tts = fd.get('tts') === 'on'
-          const rawEngine = String(fd.get('ttsEngine') ?? 'neural-edge')
-          const ttsEngine: TtsEngineChoice = rawEngine === 'browser' ? 'browser' : rawEngine === 'azure-tts' ? 'azure-tts' : 'neural-edge'
           const sfxVolume = Math.max(0, Math.min(100, Math.round(Number(fd.get('sfxVolume') ?? 80))))
           const ambienceMode = String(fd.get('ambienceMode') ?? 'auto')
           const ambienceVolume = Math.max(0, Math.min(100, Math.round(Number(fd.get('ambienceVolume') ?? 45))))
-          setAudioNote(await applyLive({tts, ttsEngine, sfxVolume, ambienceMode, ambienceVolume}))
+          setAudioNote(await applyLive({sfxVolume, ambienceMode, ambienceVolume}))
         }}>
           <fieldset disabled={unavailable || isMismatch}>
-            <label>Suara Komentator 17-an (TTS)
-              <select key={'pp-tts-' + String(presetTts)} name="tts" defaultValue={presetTts ? 'on' : 'off'}>
-                <option value="on">Aktif (MC Ardi + Warga Gadis)</option>
-                <option value="off">Mati</option>
-              </select>
-            </label>
-            <label>Mesin Suara TTS
-              <select key={'pp-ttse-' + presetTtsEngine} name="ttsEngine" defaultValue={presetTtsEngine}>
-                <option value="azure-tts" disabled={!ttsAudio?.azure.configured}>
-                  {ttsAudio?.azure.configured ? `Azure AI Speech (${ttsAudio.azure.region})` : 'Azure AI Speech (Pasang API Key dulu)'}
-                </option>
-                <option value="neural-edge">Neural Edge 48kHz (Natural · Ardi/Gadis)</option>
-                <option value="browser">Browser Speech (Offline fallback)</option>
-              </select>
-            </label>
             <label>Volume Efek Suara SFX ({presetSfxVol}%)
               <input key={'pp-sfxv-' + presetSfxVol} name="sfxVolume" type="range" min="0" max="100" step="5" defaultValue={presetSfxVol}/>
             </label>
@@ -334,7 +338,7 @@ export function PanjatPinangWorkspace({
             <label>Volume Suasana Cuaca ({presetAmbVol}%)
               <input key={'pp-ambv-' + presetAmbVol} name="ambienceVolume" type="range" min="0" max="100" step="5" defaultValue={presetAmbVol}/>
             </label>
-            <button className="send">Simpan audio &amp; TTS</button>
+            <button className="send">Simpan suasana &amp; SFX</button>
           </fieldset>
           {audioNote && <span role="status">{audioNote}</span>}
         </form>
@@ -347,16 +351,6 @@ export function PanjatPinangWorkspace({
           <button type="button" className="mini-chip" onClick={() => playTestCue(['corgi_bonk'])}>🐶 Corgi</button>
         </div>
       </section>
-      <TtsVoicePicker
-        gameId="panjat-pinang"
-        ttsAudio={ttsAudio}
-        ttsEnabled={presetTts}
-        ttsEngine={presetTtsEngine}
-        disabled={unavailable || isMismatch}
-        onChangeEngine={onChangeTtsEngine}
-        onOpenAzureModal={onOpenAzureModal}
-        onApi={onAudioApi}
-      />
     </div>
   </>
 }

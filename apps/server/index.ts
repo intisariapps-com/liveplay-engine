@@ -522,9 +522,7 @@ export function buildServer({
           preset = nextPreset
           db.prepare('INSERT OR REPLACE INTO presets VALUES(?,?)').run(presetKey, JSON.stringify(preset))
         }
-        const livePatch = entry.gameId === 'warung-bakso'
-          ? {cooldown: (preset as {cooldown?: number}).cooldown ?? 0, ttsEngine: 'neural-edge'}
-          : {ttsEngine: 'neural-edge'}
+        const livePatch = {ttsEngine: 'neural-edge'}
         if (entry.isLiveRules(livePatch)) game.configure(livePatch)
         broadcast()
       }

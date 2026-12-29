@@ -7,8 +7,12 @@
 
 Browser `/game` menyelaraskan pencahayaan 3D, warna langit, lampu warung otomatis (`malam`/`hujan`/`petir`), rintik hujan, dan kilat singkat dengan `state.ambience.scene` sambil memutar klip audio lokal dengan transisi 1,2 detik (`pagi`/`warung` → `warung.mp3`, `angin`/`malam` → `angin.mp3`, `hujan`/`petir` → `hujan.mp3`).
 
-## `S06` · TTS Browser & Backend Neural TTS Modular
-`state.tts` dan `state.ttsEngine` (`'azure-tts' | 'neural-edge' | 'browser'`) mengikuti preset dan dapat diubah langsung tanpa reset di tab **`3. Audio & Cuaca`** pada semua game.
+## `S06` · TTS Browser & Backend Neural TTS Modular (Seragam Lintas Game)
+`state.tts` dan `state.ttsEngine` (`'azure-tts' | 'neural-edge' | 'browser'`) mengikuti preset dan dapat diubah langsung tanpa reset di tab **`3. Audio & Cuaca`** dengan tata letak seragam pada `warung-bakso`, `panjat-pinang`, dan `GenericGameWorkspace`:
+1. **Kartu Suara Ucapan (TTS):** toggle 1-klik aktif/mati (`POST /api/live {tts}`).
+2. **Panel `TtsVoicePicker`:** pemilih mesin suara (`Azure` / `Edge` / `Browser`), mode Manual/Acak, kolom peran dinamis `ttsRoles`, tes suara & duet, serta pengaturan API Key Azure.
+3. **Kartu Suasana Latar & Cuaca (SFX/Ambience):** kontrol suasana & volume sesuai tema game.
+- **Fallback Hapus Kunci Azure:** `onAzureKeyDeleted` di `apps/server/index.ts` beralih seragam ke `{ttsEngine: 'neural-edge'}` untuk seluruh `gameId`.
 - **Mode `'neural-edge'` (`apps/server/tts.ts` & `apps/server/tts-edge.ts`)**: sintesis 2 peran (**Ardi** & **Gadis**) dinormalisasi ke `48.000 Hz, Stereo, 128 kbps` MP3 via `ffmpeg` bila tersedia, dilengkapi timeout `10.000 ms`, LRU cache (64 entri), dan store `/tts/<uuid>.mp3` (maks 32 klip). Saat `>= 2` layar `game` aktif, server menetapkan satu `ownerDisplayId` untuk mencegah *comb-filtering*.
 - **Mode `'browser'` (`apps/renderer/tts.ts`)**: Web Speech API `id-ID` sebagai fallback offline; otomatis dihentikan saat beralih ke mesin Neural/Azure agar tidak berbunyi ganda.
 
