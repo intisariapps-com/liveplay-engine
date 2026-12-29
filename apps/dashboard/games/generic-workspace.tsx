@@ -58,35 +58,40 @@ export function GenericGameWorkspace({
   return (
     <>
       <div className="tab-scroll-pane" hidden={tab !== 'main'}>
-        <section className="panel">
-          <div className="row">
+        <section className="panel interact-panel">
+          <div className="interact-head">
             <h2>Simulator Interaksi · {gameTitle}</h2>
-            <small>{gameId}</small>
+            <label className="sim-toggle">
+              <input type="checkbox" checked={autoRandom} onChange={e => setAutoRandom(e.target.checked)}/>
+              <span>🎲 Auto-ganti penonton</span>
+            </label>
+            <button type="button" className="sim-roll" onClick={rollViewer}>Acak nama</button>
+            <output>{feedback}</output>
           </div>
-          <div className="sim-row">
-            <input value={name} onChange={e => rename(e.target.value)} placeholder="Username penonton" aria-label="Username penonton"/>
-            <input value={command} onChange={e => setCommand(e.target.value)} placeholder="Komentar / perintah chat" aria-label="Komentar"/>
+          <div className="unified-cmd">
+            <label className="uc-name">
+              Nama penonton
+              <input value={name} onChange={e => rename(e.target.value)} placeholder="Username penonton" aria-label="Username penonton"/>
+            </label>
+            <label className="uc-input">
+              Perintah / komentar
+              <input value={command} onChange={e => setCommand(e.target.value)} placeholder="Komentar / perintah chat" aria-label="Komentar"/>
+            </label>
             <button
               type="button"
               className="send"
               disabled={!canSimulate || empty || !command.trim()}
               onClick={() => void send([simulate('COMMENT', name, command)], autoRandom)}
             >
-              Kirim Chat
+              Kirim
             </button>
-            <button type="button" onClick={rollViewer}>🎲 Acak</button>
           </div>
-          <label className="sim-toggle">
-            <input type="checkbox" checked={autoRandom} onChange={e => setAutoRandom(e.target.checked)}/>
-            <span>Acak nama penonton otomatis setelah kirim</span>
-          </label>
-          <div className="quick-grid">
-            <button type="button" disabled={!canSimulate || empty} onClick={() => void send([simulate('LIKE', name)], autoRandom)}>❤️ Suka ×100</button>
-            <button type="button" disabled={!canSimulate || empty} onClick={() => void send([simulate('FOLLOW', name)], autoRandom)}>➕ Ikuti</button>
-            <button type="button" disabled={!canSimulate || empty} onClick={() => void send([simulate('SHARE', name)], autoRandom)}>↗️ Bagikan</button>
-            <button type="button" disabled={!canSimulate || empty} onClick={() => void send([simulate('JOIN', name)], autoRandom)}>👋 Gabung</button>
+          <div className="chip-strip">
+            <button type="button" className="mini-chip" disabled={!canSimulate || empty} onClick={() => void send([simulate('LIKE', name)], autoRandom)}>❤️ Suka ×100</button>
+            <button type="button" className="mini-chip" disabled={!canSimulate || empty} onClick={() => void send([simulate('FOLLOW', name)], autoRandom)}>➕ Ikuti</button>
+            <button type="button" className="mini-chip" disabled={!canSimulate || empty} onClick={() => void send([simulate('SHARE', name)], autoRandom)}>↗️ Bagikan</button>
+            <button type="button" className="mini-chip" disabled={!canSimulate || empty} onClick={() => void send([simulate('JOIN', name)], autoRandom)}>👋 Gabung</button>
           </div>
-          {feedback && <p role="status">{feedback}</p>}
         </section>
 
         <section className="panel">
@@ -94,13 +99,14 @@ export function GenericGameWorkspace({
             <h2>Katalog Gift 6-Tier Psikologi Saweran</h2>
             <small>1 – 44.999 koin</small>
           </div>
-          <div className="quick-grid">
+          <div className="gift-grid">
             {menu.map(item => {
               const tierSpec = GIFT_PSYCHOLOGY_TIERS.find(t => t.id === item.tier)
               return (
                 <button
                   key={item.key}
                   type="button"
+                  className="gift-item"
                   disabled={!canSimulate || empty}
                   title={`${tierSpec?.name ?? item.tier} · ${item.coins.toLocaleString('id-ID')} koin`}
                   onClick={() => {
@@ -108,7 +114,8 @@ export function GenericGameWorkspace({
                     void send([simulateCustomGift(name, g.giftId, g.giftName, 1)], autoRandom)
                   }}
                 >
-                  {item.icon} {item.gift} ({item.tier})
+                  <span>{item.icon} {item.gift} ({item.tier})</span>
+                  <small>{item.action}</small>
                 </button>
               )
             })}

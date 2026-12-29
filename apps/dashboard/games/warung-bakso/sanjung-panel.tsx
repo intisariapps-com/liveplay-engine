@@ -57,33 +57,49 @@ export function SanjungPanel({operator,disabled,applyLive,request,session}:{
     setTimeout(()=>URL.revokeObjectURL(url),1000)
   }
   const shown=entries.filter(e=>e.category===category)
-  return <section className="panel" aria-label="Interaksi SANJUNG V5">
-    <h2>Interaksi S.A.N.J.U.N.G. V5</h2>
-    <p>Bank {entries.length} kalimat · {session?.state?.director?.roomBand??'belum aktif'} · kejenuhan {Math.round((session?.state?.director?.overload??0)*100)}%</p>
-    <fieldset disabled={disabled||busy}>
-      <label><input type="checkbox" checked={Boolean(preset.v5Dialogue)} onChange={e=>void live({v5Dialogue:e.target.checked})}/> Aktifkan dialog V5</label>
-      <label>Gaya koki <select value={preset.dialogueStyle??'heboh-sultan'} onChange={e=>void live({dialogueStyle:e.target.value})}>{styles.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
-      <label><input type="checkbox" checked={preset.dramaEnabled??true} onChange={e=>void live({dramaEnabled:e.target.checked})}/> Drama warung acak</label>
-      <label><input type="checkbox" checked={Boolean(preset.joinEnabled)} onChange={e=>void live({joinEnabled:e.target.checked})}/> Sambut penonton masuk</label>
-      <label><input type="checkbox" checked={preset.duetEnabled??true} onChange={e=>void live({duetEnabled:e.target.checked})}/> Duet Gadis</label>
-      <label>Jeda drama (detik) <input type="number" min="60" max="600" defaultValue={preset.dramaIntervalSec??120} onBlur={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>=60&&n<=600) void live({dramaIntervalSec:n})}}/></label>
-      <label>Cooldown JOIN (detik) <input type="number" min="5" max="120" defaultValue={preset.joinCooldownSec??20} onBlur={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>=5&&n<=120) void live({joinCooldownSec:n})}}/></label>
+  return <section className="settings panel sanjung-panel" aria-label="Interaksi SANJUNG V5">
+    <div className="row">
+      <h2>Interaksi S.A.N.J.U.N.G. V5</h2>
+      <em>Bank {entries.length} kalimat · {session?.state?.director?.roomBand??'belum aktif'} · kejenuhan {Math.round((session?.state?.director?.overload??0)*100)}%</em>
+    </div>
+    <fieldset className="sanjung-group" disabled={disabled||busy}>
+      <div className="sanjung-toggles">
+        <label className="sim-toggle"><input type="checkbox" checked={Boolean(preset.v5Dialogue)} onChange={e=>void live({v5Dialogue:e.target.checked})}/><span>Aktifkan dialog V5</span></label>
+        <label className="sim-toggle"><input type="checkbox" checked={preset.dramaEnabled??true} onChange={e=>void live({dramaEnabled:e.target.checked})}/><span>Drama warung acak</span></label>
+        <label className="sim-toggle"><input type="checkbox" checked={Boolean(preset.joinEnabled)} onChange={e=>void live({joinEnabled:e.target.checked})}/><span>Sambut penonton masuk</span></label>
+        <label className="sim-toggle"><input type="checkbox" checked={preset.duetEnabled??true} onChange={e=>void live({duetEnabled:e.target.checked})}/><span>Duet Gadis</span></label>
+      </div>
+      <div className="sanjung-fields">
+        <label>Gaya koki
+          <select value={preset.dialogueStyle??'heboh-sultan'} onChange={e=>void live({dialogueStyle:e.target.value})}>{styles.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select>
+        </label>
+        <label>Jeda drama (detik)
+          <input type="number" min="60" max="600" defaultValue={preset.dramaIntervalSec??120} onBlur={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>=60&&n<=600) void live({dramaIntervalSec:n})}}/>
+        </label>
+        <label>Cooldown JOIN (detik)
+          <input type="number" min="5" max="120" defaultValue={preset.joinCooldownSec??20} onBlur={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>=5&&n<=120) void live({joinCooldownSec:n})}}/>
+        </label>
+      </div>
     </fieldset>
-    <details><summary>Bank Komentar · tambah, nonaktifkan, impor/ekspor</summary>
-      <label>Kategori <select value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
-      <p>{shown.length} kalimat dalam kategori {category}</p>
-      <div style={{maxHeight:200,overflowY:'auto'}}>{shown.map(e=><label key={e.id} style={{display:'block'}}>
-        <input type="checkbox" checked={e.enabled} disabled={busy||disabled} onChange={event=>void mutate({action:'toggle',id:e.id,enabled:event.target.checked})}/>
-        {e.template} <small>({e.id}{e.ctaIntent ? ` · ${e.ctaIntent}` : ''})</small>
-      </label>)}</div>
-      <form onSubmit={event=>{event.preventDefault();void mutate({action:'add',entry:{id:`custom_${Date.now().toString(36)}`,category,subIntent:'operator',template,replyTemplate:reply||undefined,weight:10,...(category==='SOFT_CTA'?{ctaIntent}:{})}});setTemplate('');setReply('')}}>
-        {category==='SOFT_CTA' && <label>Tujuan ajakan <select value={ctaIntent} onChange={e=>setCtaIntent(e.target.value as typeof ctaIntent)}><option value="free">Interaksi gratis</option><option value="follow">Follow</option><option value="gift">Gift</option></select></label>}
-        <label>Ucapan koki <input maxLength={78} value={template} onChange={e=>setTemplate(e.target.value)} placeholder="Halo Kak {name}, senang kamu datang!" required/></label>
-        <label>Balasan Gadis (opsional) <input maxLength={68} value={reply} onChange={e=>setReply(e.target.value)}/></label>
-        <button type="submit" disabled={busy||disabled}>Tambah kalimat</button>
-      </form>
-      <button type="button" onClick={exportPack}>Ekspor JSON custom</button>
-      <label>Impor JSON custom <input type="file" accept=".json,application/json" onChange={e=>{const file=e.target.files?.[0];if(file)void importPack(file)}}/></label>
+    <details className="sanjung-bank"><summary>Bank Komentar · tambah, nonaktifkan, impor/ekspor</summary>
+      <div className="sanjung-bank-body">
+        <label>Kategori <select value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
+        <p>{shown.length} kalimat dalam kategori {category}</p>
+        <div className="sanjung-list">{shown.map(e=><label key={e.id} className="sim-toggle">
+          <input type="checkbox" checked={e.enabled} disabled={busy||disabled} onChange={event=>void mutate({action:'toggle',id:e.id,enabled:event.target.checked})}/>
+          <span>{e.template} <small>({e.id}{e.ctaIntent ? ` · ${e.ctaIntent}` : ''})</small></span>
+        </label>)}</div>
+        <form className="sanjung-form" onSubmit={event=>{event.preventDefault();void mutate({action:'add',entry:{id:`custom_${Date.now().toString(36)}`,category,subIntent:'operator',template,replyTemplate:reply||undefined,weight:10,...(category==='SOFT_CTA'?{ctaIntent}:{})}});setTemplate('');setReply('')}}>
+          {category==='SOFT_CTA' && <label>Tujuan ajakan <select value={ctaIntent} onChange={e=>setCtaIntent(e.target.value as typeof ctaIntent)}><option value="free">Interaksi gratis</option><option value="follow">Follow</option><option value="gift">Gift</option></select></label>}
+          <label>Ucapan koki <input maxLength={78} value={template} onChange={e=>setTemplate(e.target.value)} placeholder="Halo Kak {name}, senang kamu datang!" required/></label>
+          <label>Balasan Gadis (opsional) <input maxLength={68} value={reply} onChange={e=>setReply(e.target.value)}/></label>
+          <button type="submit" className="send" disabled={busy||disabled}>Tambah kalimat</button>
+        </form>
+        <div className="sanjung-io">
+          <button type="button" onClick={exportPack}>Ekspor JSON custom</button>
+          <label>Impor JSON custom <input type="file" accept=".json,application/json" onChange={e=>{const file=e.target.files?.[0];if(file)void importPack(file)}}/></label>
+        </div>
+      </div>
     </details>
     {notice && <output role="status">{notice}</output>}
   </section>
