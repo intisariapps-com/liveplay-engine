@@ -124,3 +124,10 @@ test('CSS Dashboard menerapkan zero-scroll 100dvh di desktop >= 1120px', () => {
   const css = readFileSync('apps/dashboard/theme.css', 'utf8')
   assert.match(css, /@media\(min-width:1120px\)\{[^}]*height:100dvh;overflow:hidden/, 'desktop >= 1120px wajib zero-scroll 100dvh')
 })
+
+
+test('CSS Dashboard melindungi checkbox di dalam .settings agar tidak terkena width:100% dari selektor input generik', () => {
+  const css = readFileSync('apps/dashboard/theme.css', 'utf8')
+  assert.match(css, /\.settings input:not\(\[type=checkbox\]\)/, '.settings input wajib mengecualikan checkbox')
+  assert.match(css, /\.settings input\[type=checkbox\]\{[^}]*width:17px;height:17px/, 'checkbox di .settings wajib memiliki ukuran eksplisit 17x17px')
+})
