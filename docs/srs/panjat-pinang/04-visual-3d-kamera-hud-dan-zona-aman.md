@@ -14,6 +14,10 @@
   - **Label VIP Antrean (`3D → 2D Projection`):** Proyeksi koordinat kepala VIP ke layar 2D menampilkan kapsul **`👑 VIP #1 @Nama`** secara persisten selama VIP menunggu giliran di bundaran.
   - **Gelembung Komentar VIP (`vipBubbles`):** Setiap komentar chat (`COMMENT`) dari penonton yang sedang berada di antrean VIP memunculkan gelembung komik **`💬 <pesan>`** (maksimal `42` karakter, durasi `4,5` detik) tepat di atas kepala karakter VIP tersebut.
 - **Timer Mundur Giliran di Tiang (`hud.ts`):** Menampilkan pil hitung mundur `⏱ 60d` di dekat meteran/pemanjat dengan warna otomatis (`normal` → kuning `warning <= 15d` → merah berkedip `sudden-death <= 10d`).
+- **Arsitektur Multi-Gaya Daftar Menu (`menu-book.ts`, `giftBoardStyle`):** Mendukung pergantian gaya daftar menu secara live tanpa reset:
+  - **`book-17an` (Default — Gaya A):** Papan **Buku Menu 2-Kolom 17-an** (Merah-Putih/Emas) di dalam zona aman `left: 6%; right: 6%`: Kolom Kiri `AKSI GRATIS (1–6)` (`PINANG`, `NAIK`, `LICIN`, `KAPUR`, `JOGET`, `HUJAN`) & Kolom Kanan `MENU GIFT 17-AN` (6 gift unggulan non-makanan).
+  - **`ticker-compact` (Gaya B):** Bar Hype `WAVE 1` + pita ringkas 3 kartu gift bergilir setiap 5 detik.
+  - **`minimal-fyp` (Gaya C):** Hanya bar Hype `WAVE 1` + `Lv.1..Lv.5` (tanpa daftar gift).
 
 ## 2. Kamera 4-Mode Sinkron Real-Time ke LIVE Studio (`POST /api/camera`)
 - Mendukung 4 mode permanen (`Auto | Wide 3D | Hero | Orbit`) via `POST /api/camera` → WebSocket `cameraMode` ke **Pratinjau Dashboard maupun Browser Source TikTok LIVE Studio**.

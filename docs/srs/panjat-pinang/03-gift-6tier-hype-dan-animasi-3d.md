@@ -24,7 +24,11 @@ Panjat Pinang **tidak menggunakan nama/tema gift makanan atau ATM Warung Bakso**
 
 ---
 
-## 2. Tangki Hype V3 & Akurasi `totalLikes` + Carry Poin (`hype-speech.ts`)
+## 2. Formula 3-Lapis Bahan Bakar, Tangki Hype V3 & Akurasi `totalLikes` (`like-fuel.ts`, `hype-speech.ts`)
+- **Formula 3-Lapis Bahan Bakar (*Everyone Plays Instantly — Zero Waiting*):**
+  1. **❤️ Tap Like — Bahan Bakar Mikro Instan (`like-fuel.ts`):** Setiap akumulasi `5` tap like langsung memicu dorongan mikro **`+0.06m`** + percikan kapur halus (`likeFuelPulse`) saat `CLIMBING`, dengan batas anti-spam **`<= +0.36m/detik`** agar jari penonton tetap menempel di layar tanpa mengalahkan Komentar atau Gift.
+  2. **💬 Komentar — Bahan Bakar Menengah Dua Sisi:** `NAIK`/`KAPUR` (`+0.65m`) vs `LICIN` (`-0.45m` & `+5%` oli) + `PINANG` (daftar antre).
+  3. **🎁 Gift (T1–T6) — Bahan Bakar Turbo & Status VIP:** Dominasi instan (`+2m` s/d puncak `15m` / Oli `+35%` Cliffhanger) + karakter VIP bermahkota & gelembung komentar di bundaran.
 - **Konversi Universal:** `1 koin = +15⚡` & `+2` skor Sultan; `Follow = +40⚡`; `Chat = +6⚡`; `Like` per milestone (`50`→`73`→maks `1.000`) = `+25⚡` + kurangi oli `-8%` + dorong `+0.5m`.
 - **Akurasi `totalLikes` & Carry Poin Like (`likePerPoint = 50`):**
   - `totalLikes` kumulatif sesi disimpan utuh di `state.totalLikes` (tidak pernah ter-reset oleh milestone).
