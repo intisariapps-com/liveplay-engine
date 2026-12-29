@@ -345,6 +345,12 @@ function Dashboard() {
 
   const liveSession = session?.state?.liveSession
   const coinStats = session?.state?.coinStats
+  const dailyCoins = operator?.dailyCoins
+  const displayTodayCoins = Math.max(dailyCoins?.totalCoins ?? 0, coinStats?.totalCoins ?? 0)
+  const sourceReady = operator?.mode === 'simulator' || operator?.connection === 'connected'
+  const linkReady = operator?.linkMode === 'local-https' ? Boolean(operator?.localHttpsEnabled) : operator?.tunnel?.status === 'ready'
+  const studioReady = studioStatus?.label === 'offline' || studioStatus?.label === 'live'
+  const ttsReady = Boolean(operator?.preset?.tts)
   const liveDurationSec = operator?.preset?.sessionDurationSec ?? liveSession?.durationSec ?? 0
   const autoKillLiveStudio = Boolean(operator?.preset?.autoKillLiveStudio)
   const activeGameMeta = operator?.games?.find(g => g.gameId === currentMenuEntry.gameId)
@@ -518,6 +524,14 @@ function Dashboard() {
         {currentMenuEntry.version && <small className="nav-ver-pill">v{currentMenuEntry.version}</small>}
       </div>
       <div className="nav-pills">
+        <button
+          type="button"
+          className="nav-coin-pill"
+          title={dailyCoins?.date ? `Total koin tersimpan hari ini (${dailyCoins.date} · ${operator?.mode === 'tikfinity' ? 'LIVE' : 'Simulasi'}) — klik untuk rincian` : 'Total koin hari ini'}
+          onClick={() => setTab('broadcast')}
+        >
+          🪙 {operator?.mode === 'tikfinity' ? 'Hari ini' : 'Simulasi hari ini'}: {displayTodayCoins.toLocaleString('id-ID')} koin
+        </button>
         {operator?.tunnel?.status === 'ready' && <span className="status-pill ok">Tunnel aktif</span>}
         {operator?.tunnel?.status === 'connecting' && <span className="status-pill warn">Tunnel…</span>}
         {externalGameActive && <span className="status-pill ok">LIVE Studio aktif</span>}
@@ -540,7 +554,7 @@ function Dashboard() {
                 onClick={() => void selectGameFromSidebar(entry)}
               >
                 <span className="sb-ico">{entry.icon}</span>
-                <span className="sb-text">{entry.title}</span>
+                <span className="sb-text">{entry.shortTitle}</span>
               </button>
             ))}
           </div>
@@ -548,48 +562,40 @@ function Dashboard() {
 
         {!isEmptySlot && (
           <>
-            <div className="sb-section" role="tablist" aria-label="Menu game aktif">
-              <div className="sb-title">Menu Game</div>
+            <div className="sb-section" role="tablist" aria-label="Persiapan sebelum mulai">
+              <div className="sb-title">Persiapan</div>
               <div className="sb-list">
-                {([
-                  ['main', '🎮', 'Interaksi'],
-                  ['live', '⚙️', 'Gameplay'],
-                  ['sound', '🔊', 'Audio & Cuaca']
-                ] as const).map(([key, ico, lbl]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === key}
-                    className={tab === key ? 'sb-item active' : 'sb-item'}
-                    onClick={() => setTab(key)}
-                  >
-                    <span className="sb-ico">{ico}</span>
-                    <span className="sb-text">{lbl}</span>
-                  </button>
-                ))}
+                <button type="button" role="tab" aria-selected={tab === 'core'} className={tab === 'core' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('core')}>
+                  <span className="sb-ico">🔌</span>
+                  <span className="sb-text">1. Koneksi &amp; Link</span>
+                  <span className={'sb-dot ' + (sourceReady && linkReady ? 'ok' : '')} title={sourceReady && linkReady ? 'Koneksi & Tautan siap' : 'Perlu cek koneksi/tautan'}/>
+                </button>
+                <button type="button" role="tab" aria-selected={tab === 'live'} className={tab === 'live' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('live')}>
+                  <span className="sb-ico">⚙️</span>
+                  <span className="sb-text">2. Gameplay</span>
+                </button>
+                <button type="button" role="tab" aria-selected={tab === 'sound'} className={tab === 'sound' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('sound')}>
+                  <span className="sb-ico">🔊</span>
+                  <span className="sb-text">3. Audio &amp; Cuaca</span>
+                  <span className={'sb-dot ' + (ttsReady ? 'ok' : '')} title={ttsReady ? 'Suara TTS aktif' : 'Suara TTS mati'}/>
+                </button>
               </div>
             </div>
 
-            <div className="sb-section" role="tablist" aria-label="Siaran dan sistem global">
-              <div className="sb-title">Siaran &amp; Sistem</div>
+            <div className="sb-section" role="tablist" aria-label="Operasional siaran">
+              <div className="sb-title">Operasional</div>
               <div className="sb-list">
-                {([
-                  ['broadcast', '📡', 'Siaran LIVE'],
-                  ['core', '🔌', 'Sumber & Tunnel']
-                ] as const).map(([key, ico, lbl]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === key}
-                    className={tab === key ? 'sb-item active' : 'sb-item'}
-                    onClick={() => setTab(key)}
-                  >
-                    <span className="sb-ico">{ico}</span>
-                    <span className="sb-text">{lbl}</span>
-                  </button>
-                ))}
+                <button type="button" role="tab" aria-selected={tab === 'broadcast'} className={tab === 'broadcast' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('broadcast')}>
+                  <span className="sb-ico">📡</span>
+                  <span className="sb-text">4. Siaran LIVE</span>
+                  <span className={'sb-badge ' + (studioStatus?.label === 'live' ? 'live' : cycleActive ? 'loop' : '')}>
+                    {studioStatus?.label === 'live' ? 'LIVE' : cycleActive ? 'LOOP' : 'OFF'}
+                  </span>
+                </button>
+                <button type="button" role="tab" aria-selected={tab === 'main'} className={tab === 'main' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('main')}>
+                  <span className="sb-ico">🎮</span>
+                  <span className="sb-text">5. Simulator &amp; Pantau</span>
+                </button>
               </div>
             </div>
           </>
@@ -636,6 +642,18 @@ function Dashboard() {
 
             <div className="tab-scroll-pane" hidden={tab !== 'broadcast'}>
               <div className="session-meta-card">
+                <div className="preflight-bar" aria-label="Checklist kesiapan 3 langkah">
+                  <button type="button" className={'preflight-pill ' + (sourceReady ? '' : 'warn')} onClick={() => setTab('core')}>
+                    <span>① Sumber: {operator?.mode === 'tikfinity' ? (operator.connection === 'connected' ? 'TikFinity ✓' : 'Menghubungkan…') : 'Simulator ✓'}</span>
+                  </button>
+                  <button type="button" className={'preflight-pill ' + (linkReady ? '' : 'warn')} onClick={() => setTab('core')}>
+                    <span>② Tautan: {operator?.linkMode === 'local-https' ? (operator.localHttpsEnabled ? 'HTTPS Lokal ✓' : 'Perlu setup') : (operator?.tunnel?.status === 'ready' ? 'Tunnel ✓' : 'Tunnel mati')}</span>
+                  </button>
+                  <button type="button" className={'preflight-pill ' + (studioReady ? '' : 'warn')} onClick={() => void refreshStudioStatus()}>
+                    <span>③ Studio: {studioStatus?.label === 'live' ? 'LIVE ✓' : studioStatus?.label === 'offline' ? 'Siap ✓' : 'Belum terdeteksi'}</span>
+                  </button>
+                </div>
+
                 <div className="schedule-row">
                   <label className="dur-inline" htmlFor="live-duration-select">
                     ⏱ Durasi:
@@ -669,16 +687,29 @@ function Dashboard() {
 
                 <div className="coin-strip" aria-label="Ringkasan koin sesi live">
                   <div className="coin-pill">
-                    <span>🪙 {operator?.mode === 'tikfinity' ? 'Koin LIVE' : 'Koin Simulasi'}:</span>
+                    <span>🪙 {operator?.mode === 'tikfinity' ? 'Sesi LIVE' : 'Sesi Simulasi'}:</span>
                     <strong>{(coinStats?.totalCoins ?? 0).toLocaleString('id-ID')} koin</strong>
                   </div>
                   <div className="coin-pill">
-                    <span>🎁 Gift:</span>
+                    <span>🎁 Gift Sesi:</span>
                     <strong>{coinStats?.giftCount ?? 0} item ({coinStats?.giftEvents ?? 0}×)</strong>
                   </div>
                   <div className="coin-pill">
-                    <span>🏆 Top Gift:</span>
+                    <span>🏆 Top Sesi:</span>
                     <strong>{coinStats?.topGift ? `${coinStats.topGift.name} (${coinStats.topGift.coins.toLocaleString('id-ID')})` : '—'}</strong>
+                  </div>
+                </div>
+
+                <div className="coin-daily-card" aria-label="Total koin hari ini tersimpan SQLite">
+                  <div className="coin-daily-head">
+                    <strong>📅 Total Koin Hari Ini ({dailyCoins?.date ?? 'Hari ini'} · {operator?.mode === 'tikfinity' ? 'LIVE Nyata' : 'Simulasi'} · Tersimpan di SQLite)</strong>
+                    <strong>{displayTodayCoins.toLocaleString('id-ID')} koin · {dailyCoins?.giftCount ?? 0} gift</strong>
+                  </div>
+                  <div className="coin-daily-games">
+                    <span>🏆 Top Hari Ini: {dailyCoins?.topGift ? `${dailyCoins.topGift.name} (${dailyCoins.topGift.coins.toLocaleString('id-ID')} koin)` : '—'}</span>
+                    {(dailyCoins?.byGame ?? []).map(g => (
+                      <span key={g.gameId}>{g.gameId}: {g.totalCoins.toLocaleString('id-ID')} koin ({g.giftCount} gift)</span>
+                    ))}
                   </div>
                 </div>
               </div>

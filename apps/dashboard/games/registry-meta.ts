@@ -3,6 +3,7 @@ export type WorkspaceKind = 'warung-bakso' | 'panjat-pinang' | 'generic' | 'empt
 export type GameMenuEntry = {
   gameId: string
   title: string
+  shortTitle: string
   version?: string
   icon: string
   kind: WorkspaceKind
@@ -12,6 +13,11 @@ export type GameMenuEntry = {
 const KNOWN_ICONS: Record<string, string> = {
   'warung-bakso': '🍜',
   'panjat-pinang': '🎋'
+}
+
+const SHORT_TITLES: Record<string, string> = {
+  'warung-bakso': 'Warung Bakso',
+  'panjat-pinang': 'Panjat Pinang'
 }
 
 export function resolveGameWorkspaceKind(gameId: string | undefined): WorkspaceKind {
@@ -35,6 +41,7 @@ export function buildGameMenuEntries(
   return base.map(g => ({
     gameId: g.gameId,
     title: g.title,
+    shortTitle: SHORT_TITLES[g.gameId] ?? g.title,
     ...(g.version ? {version: g.version} : {}),
     icon: KNOWN_ICONS[g.gameId] ?? '🎮',
     kind: resolveGameWorkspaceKind(g.gameId)

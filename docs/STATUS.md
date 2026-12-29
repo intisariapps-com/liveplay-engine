@@ -10,7 +10,8 @@
 | ID | Fitur / Subsistem | Berkas Utama | Bukti Verifikasi Terakhir |
 | :--- | :--- | :--- | :--- |
 | **Core / Multi-Game** | Registry multi-game (`warung-bakso`, `panjat-pinang`, + dukungan `gameId` baru otomatis) | `games/registry.ts`, `packages/core/index.ts`, `apps/server/index.ts` | `tests/registry.test.ts`, `tests/game-switcher.test.ts` |
-| **S25 · Dashboard Permanen** | Shell Dashboard permanen untuk semua `gameId`: Kontrol TikTok LIVE, Siklus LIVE Terjadwal, Coin Strip, Tunnel/HTTPS, TTS, & `GenericGameWorkspace` untuk game baru | `apps/dashboard/index.tsx`, `apps/dashboard/components/live-studio-panel.tsx`, `apps/dashboard/components/live-cycle-modal.tsx`, `apps/dashboard/games/generic-workspace.tsx`, `apps/dashboard/games/registry-meta.ts` | `tests/dashboard-multigame.test.ts`, `tests/dashboard.test.ts`, `node scripts/build.mjs` |
+| **S26 · Alur 1→5 & Koin Hari Ini** | Urutan sidebar `Persiapan (1–3)` → `Operasional (4–5)`, Bar Preflight 3 langkah, Pil Koin Hari Ini di Header Atas, & penyimpanan permanen SQLite `daily_coin_ledger` (terisolasi LIVE vs Simulator) | `apps/server/daily-coins.ts`, `apps/server/index.ts`, `apps/dashboard/index.tsx`, `apps/dashboard/games/registry-meta.ts` | `tests/daily-coins.test.ts`, `tests/dashboard-multigame.test.ts`, `tests/packaging.test.ts` |
+| **S25 · Dashboard Permanen** | Shell Dashboard permanen untuk semua `gameId`: Kontrol TikTok LIVE, Siklus LIVE Terjadwal, 3 mode tautan tersimpan, kamera 4-mode, & `GenericGameWorkspace` untuk game baru | `apps/dashboard/index.tsx`, `apps/dashboard/components/live-studio-panel.tsx`, `apps/dashboard/components/live-cycle-modal.tsx`, `apps/dashboard/games/generic-workspace.tsx`, `apps/server/live-routes.ts` | `tests/dashboard-multigame.test.ts`, `tests/dashboard.test.ts`, `node scripts/build.mjs` |
 | **S25 · Katalog Gift 6-Tier** | Katalog tunggal berbasis `daftar-gift-tiktok-koin.md` (1 s/d 44.999 koin, lokal RI + Sultan), klasifikasi 6 Tier Psikologi (`T1`–`T6`), menu HUD ringkas 6 kartu FYP-Safe | `packages/game-sdk/gift-catalog.ts`, `games/warung-bakso/gifts.ts`, `games/panjat-pinang/gifts.ts` | `tests/gift-catalog-v2.test.ts`, `tests/gift-catalog.test.ts`, `tests/ui-symmetry.test.ts`, `tests/panjat-renderer.test.ts` |
 | **S20 / S20.1 · HTTPS Lokal & Siklus LIVE** | Auto-HTTPS lokal `mkcert` + fallback HTTP aman, alias `/game.html`, `wss://`, serta pilihan sumber `local-https` / `tunnel` pada jadwal Siklus LIVE | `apps/server/local-https.ts`, `apps/server/live-cycle.ts`, `scripts/setup-local-https.mjs` | `tests/local-https.test.ts`, `tests/live-cycle.test.ts`, `tests/live-cycle-server.test.ts` |
 | **S19.8 · Tunnel & Diagnostik TikFinity** | Verifikasi kesiapan URL Quick Tunnel sebelum `ready`, pengaturan Named Tunnel terenkripsi, & diagnostik frame/event TikFinity anonim | `apps/server/tunnel.ts`, `apps/server/tunnel-config.ts`, `packages/connectors/tikfinity/index.ts` | `tests/tunnel.test.ts`, `tests/tunnel-config.test.ts`, `tests/tikfinity.test.ts` |
@@ -25,7 +26,7 @@
 
 - `tsc --noEmit` → **0 error**
 - `node scripts/build.mjs` → **lulus (EXIT 0)**
-- `node --test tests/*.test.ts` → **433/433 lulus (100%)**
+- `node --test tests/*.test.ts` → **435/435 lulus (100%)**
 
 ---
 

@@ -3,6 +3,8 @@ import {displayRegistry} from './displays.ts'
 import {createDisplayDiagnostics} from './display-diag.ts'
 import type {TunnelConfigStore, SaveTunnelConfigInput} from './tunnel-config.ts'
 import {createChatEvaluator} from './chat-eval.ts'
+import {createDailyCoinStore} from './daily-coins.ts'
+import {resolveTikTokGift} from '../../packages/game-sdk/gift-catalog.ts'
 import {createLiveStudioController, type LiveStudioController, type LiveStudioStopResult} from './live-studio.ts'
 import {createLiveCycle, type LiveCycleState} from './live-cycle.ts'
 import {registerLiveRoutes} from './live-routes.ts'
@@ -123,6 +125,7 @@ export function buildServer({
   db.exec('CREATE TABLE IF NOT EXISTS presets(game TEXT PRIMARY KEY, config TEXT NOT NULL)')
   const dialogueStore=createDialogueStore(db)
   const viewerStore=createViewerStore(db)
+  const dailyCoins=createDailyCoinStore(db)
   const runtimeDir = secretsDir ?? (database === ':memory:' ? fileURLToPath(new URL('../../', import.meta.url)) : dirname(database))
   const resolvedCacheDir = cacheDir ?? join(runtimeDir, 'cache', 'tts')
   const secretStore = createAzureSecretStore(runtimeDir)
@@ -231,14 +234,33 @@ export function buildServer({
     } else {
       log?.event(event,outcome)
       if(evType==='GIFT'){
-        const d=(event as {data?:{giftId?:unknown;giftName?:unknown;count?:unknown;coins?:unknown}})?.data
+        const ev=(event as {id?:unknown;source?:unknown;data?:{giftId?:unknown;giftName?:unknown;count?:unknown;coins?:unknown}})
+        const d=ev?.data
+        const gId=typeof d?.giftId==='string'?d.giftId:''
+        const gName=typeof d?.giftName==='string'?d.giftName:undefined
+        const gCount=typeof d?.count==='number' && Number.isFinite(d.count) ? Math.max(1, Math.floor(d.count)) : 1
+        const gCoins=typeof d?.coins==='number' && Number.isFinite(d.coins) ? d.coins : undefined
+        if (result==='accepted') {
+          const resolved=resolveTikTokGift(gId, gName, gCoins)
+          const src=ev?.source==='tikfinity'?'tikfinity':'simulator'
+          const evId=typeof ev?.id==='string' && ev.id ? ev.id : `${Date.now()}-${Math.random().toString(36).slice(2,8)}`
+          dailyCoins.record({
+            gameId: entry.gameId,
+            source: src,
+            eventId: evId,
+            coins: resolved.coins * gCount,
+            verified: src==='tikfinity' && gCoins!==undefined,
+            count: gCount,
+            giftName: gName?.trim() || resolved.name
+          })
+        }
         chatEval.recordGift({
           mode,
           outcome,
-          giftId:typeof d?.giftId==='string'?d.giftId:undefined,
-          giftName:typeof d?.giftName==='string'?d.giftName:undefined,
+          giftId:gId||undefined,
+          giftName:gName,
           count:typeof d?.count==='number'?d.count:undefined,
-          coins:typeof d?.coins==='number'?d.coins:undefined
+          coins:gCoins
         })
       } else if(evType==='LIKE' || evType==='FOLLOW' || evType==='SHARE' || evType==='JOIN'){
         const countRaw=(event as {data?:{count?:unknown}})?.data?.count
@@ -676,6 +698,7 @@ export function buildServer({
       tunnel:tunnel.status(),
       localHttpsEnabled:httpsCfg.enabled,
       linkMode:tunnelConfig?(tunnelConfig.publicStatus().source!=='none'?tunnelConfig.publicStatus().mode:(httpsCfg.enabled?'local-https':'quick')):(httpsCfg.enabled?'local-https':'quick'),
+      dailyCoins:dailyCoins.todaySummary(mode),
       ...(tunnelConfig?{tunnelConfig:tunnelConfig.publicStatus()}:{}),
       ttsAudio:ttsRouter.getStatus(entry.gameId),
       ...(lastLiveStudioResult ? {liveStudio: lastLiveStudioResult} : {})

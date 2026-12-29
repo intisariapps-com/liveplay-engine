@@ -97,6 +97,16 @@ export type Operator = Configuration & DisplayState & {
   tunnel?:TunnelState
   localHttpsEnabled?:boolean
   linkMode?:'local-https'|'quick'|'named'
+  dailyCoins?:{
+    date:string
+    source:'tikfinity'|'simulator'
+    totalCoins:number
+    verifiedCoins:number
+    giftCount:number
+    giftEvents:number
+    topGift?:{name:string;coins:number}
+    byGame:{gameId:string;totalCoins:number;giftCount:number}[]
+  }
   ttsAudio?:TtsAudioStatusDto
   liveStudio?:{ok:boolean; status:string; detail:string}
 }
