@@ -49,6 +49,18 @@ const SOURCE_RANK: Record<QueueSource, number> = {
   pinang: 1
 }
 
+const NATURAL_DEMO_NAMES = [
+  'Budi', 'Siti', 'Agus', 'Dewi', 'Raka', 'Putri', 'Hendra', 'Rina', 'Fajar',
+  'Nadia', 'Dimas', 'Ayu', 'Bagas', 'Tari', 'Ilham', 'Sari', 'Wawan', 'Lia',
+  'Dedi', 'Mega', 'Eko', 'Yuni', 'Taufik', 'Fitri', 'Reza', 'Wulan', 'Bayu',
+  'Indah', 'Galih', 'Ratna', 'Arif', 'Nisa', 'Joko', 'Maya', 'Rizky', 'Tiara'
+] as const
+
+function pickNaturalDemoName(seq: number): string {
+  const idx = Math.abs(seq - 1) % NATURAL_DEMO_NAMES.length
+  return NATURAL_DEMO_NAMES[idx]
+}
+
 function colorFromUser(id: string, username: string): number {
   const seed = (id + ':' + username)
   let h = 0
@@ -252,7 +264,8 @@ export function createClimberQueue() {
     if (nextFree) return makeClimber(nextFree, false)
     if (autoDemo) {
       demoCounter += 1
-      return makeClimber({id: `demo-${demoCounter}`, username: `Warga17an-${demoCounter}`}, false)
+      const name = pickNaturalDemoName(demoCounter)
+      return makeClimber({id: `demo-${demoCounter}`, username: name}, false)
     }
     return null
   }

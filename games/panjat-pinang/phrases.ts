@@ -45,10 +45,10 @@ const COUP_LINES = [
 ] as const
 
 const IDLE_LINES = [
-  'Ayo ketik pinang buat ikut antre manjat, tap like biar kapur makin lengket!',
-  'Siapa berani taklukkan tiang lima belas meter? Ketik pinang atau follow biar salip antrean!',
-  'Ketik naik buat bantu dorong, atau ketik licin buat bikin tiang makin kocak!',
-  'Share live ini buat dapat perisai anti oli dua detik pas giliranmu naik!'
+  'Ayo ketik pinang buat ikut antre manjat puncak lima belas meter!',
+  'Siapa berani taklukkan tiang tujuh belasan? Ketik pinang atau angka satu di komentar!',
+  'Ketik naik buat bantu dorong, atau ketik licin buat bikin tiang makin seru!',
+  'Tiang mulai licin nih, ketik kapur buat bantu lap oli pemanjat aktif!'
 ] as const
 
 const CROWD_FAIL = [
@@ -115,10 +115,10 @@ export type PanjatChatCommand = 'pinang' | 'naik' | 'licin' | 'kapur' | 'keluar'
 export function parsePanjatChatCommand(message: string): PanjatChatCommand | null {
   const text = normalizeViewerText(message).toLowerCase()
   if (!text) return null
-  if (/\b(?:pina+ng+|pina+g+|pinnag+|pijang+|panjat+|antre|antri|daftar|ikut\s+panjat)\b/.test(text)) return 'pinang'
-  if (/\b(?:nai+k+|naek+|nayk+|dorong+|gas+)\b/.test(text)) return 'naik'
-  if (/\b(?:kapur+|bersih|berish|lap)\b/.test(text)) return 'kapur'
-  if (/\b(?:lici+n+|licn+|oli+|siram|pleset+)\b/.test(text)) return 'licin'
+  if (/\b(?:pina+ng+|pina+g+|pinnag+|pijang+|panjat+|antre|antri|daftar|mau\s+ikut|ikut)\b/.test(text)) return 'pinang'
+  if (/^baik+$/.test(text) || /\b(?:nai+k+|naek+|nayk+|nail|nalk|alnaik|aik|dorong+|gas+)\b/.test(text)) return 'naik'
+  if (/\b(?:kapur+|kapu|bersih|berish|lap)\b/.test(text)) return 'kapur'
+  if (/\b(?:lici+n+|licn+|kicin|oli+|siram|pleset+)\b/.test(text)) return 'licin'
   if (/\b(?:keluar+|turun+|mundur|nyerah)\b/.test(text)) return 'keluar'
   return null
 }

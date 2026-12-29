@@ -274,3 +274,80 @@ test('PP-MODERATOR-FOCUS: context-aware MC memilih MC_CLIMB_NEAR (>=10m), MC_CLI
     db.close()
   }
 })
+
+test('PP-ANTI-LOOP-TTS: bank kalimat Panjat Pinang >= 55 entri & 8 panggilan MC_FAIL(heboh) hasilkan >= 6 ID unik', async () => {
+  const {DatabaseSync} = await import('node:sqlite')
+  const {createPanjatDialogueStore} = await import('../games/panjat-pinang/dialogue-store.ts')
+  const db = new DatabaseSync(':memory:')
+  try {
+    const store = createPanjatDialogueStore(db)
+    const total = store.count()
+    assert.ok(total >= 55, `Bank kalimat Panjat Pinang wajib >= 55 entri, aktual: ${total}`)
+    const ids = new Set<string>()
+    for (let i = 0; i < 8; i++) {
+      const picked = store.pick('MC_FAIL', {climber: `Pemain${i}`, by: 'Oli'}, 'heboh')
+      assert.ok(picked, 'pick MC_FAIL wajib mengembalikan hasil')
+      ids.add(picked.id)
+    }
+    assert.ok(ids.size >= 6, `8 panggilan MC_FAIL(heboh) wajib hasilkan >= 6 ID unik, aktual: ${ids.size}`)
+  } finally {
+    db.close()
+  }
+})
+
+test('PP-NATURAL-BOT: pemanjat demo queue.ts memakai nama natural Indonesia tanpa Warga17an-*', async () => {
+  const {createClimberQueue} = await import('../games/panjat-pinang/queue.ts')
+  const q = createClimberQueue()
+  const names = new Set<string>()
+  for (let i = 0; i < 12; i++) {
+    const c = q.popNext(true)
+    assert.ok(c, 'popNext(true) wajib mengembalikan pemanjat demo')
+    assert.ok(c.id.startsWith('demo-'), `ID demo wajib diawali demo-, aktual: ${c.id}`)
+    assert.ok(!/^Warga17an-\d+$/i.test(c.username), `Nama bot demo tidak boleh Warga17an-N: ${c.username}`)
+    assert.ok(!/\d/.test(c.username), `Nama bot demo wajib natural tanpa angka: ${c.username}`)
+    names.add(c.username)
+  }
+  assert.ok(names.size >= 8, `Pool nama demo wajib variatif, aktual unik: ${names.size}`)
+})
+
+test('PP-NATURAL-TYPO: parsePanjatChatCommand menerima ikut, mau ikut, baik, nail, aik, nalk, alnaik, kicin, kapu', async () => {
+  const {parsePanjatChatCommand} = await import('../games/panjat-pinang/phrases.ts')
+  assert.equal(parsePanjatChatCommand('ikut'), 'pinang')
+  assert.equal(parsePanjatChatCommand('mau ikut'), 'pinang')
+  assert.equal(parsePanjatChatCommand('baik'), 'naik')
+  assert.equal(parsePanjatChatCommand('nail'), 'naik')
+  assert.equal(parsePanjatChatCommand('aik'), 'naik')
+  assert.equal(parsePanjatChatCommand('nalk'), 'naik')
+  assert.equal(parsePanjatChatCommand('alnaik'), 'naik')
+  assert.equal(parsePanjatChatCommand('kicin'), 'licin')
+  assert.equal(parsePanjatChatCommand('kapu'), 'kapur')
+})
+
+test('PP-NO-ENGAGEMENT-BAIT: menu-book.ts & pickPanjatCallHint bebas teks eksplisit Follow/Share/Fast-Track', async () => {
+  const {readFileSync} = await import('node:fs')
+  const {pickPanjatCallHint} = await import('../apps/renderer-panjat/hud.ts')
+  const menuBookSrc = readFileSync(new URL('../apps/renderer-panjat/menu-book.ts', import.meta.url), 'utf8')
+  const baitRe = /\b(?:follow|share|fast-?track)\b/i
+  assert.ok(!baitRe.test(menuBookSrc), 'menu-book.ts tidak boleh memuat teks engagement bait Follow/Share/Fast-Track')
+  for (let t = 0; t < 36; t += 6) {
+    const hV2 = pickPanjatCallHint(t, false, true)
+    const hV1 = pickPanjatCallHint(t, false, false)
+    assert.ok(!baitRe.test(hV2), `pickPanjatCallHint(v2) bebas bait: ${hV2}`)
+    assert.ok(!baitRe.test(hV1), `pickPanjatCallHint(v1) bebas bait: ${hV1}`)
+  }
+})
+
+test('PP-AUTOCAM-DIRECTOR: createPanjatCameraRig merotasi sudut kamera halus >14 detik saat autoCam=true', async () => {
+  const T = await import('three')
+  const {createPanjatCameraRig} = await import('../apps/renderer-panjat/camera.ts')
+  const cam = new T.PerspectiveCamera(44, 9 / 16, 0.1, 200)
+  const rig = createPanjatCameraRig(cam)
+  // 0..10s -> fase climberFollow (z ~ 21.5)
+  for (let i = 0; i < 20; i++) rig.step(0.5, 5, 'CLIMBING', null, false, undefined, true)
+  const zFollow = cam.position.z
+  // 10..20s -> melewati 14 detik masuk fase widePole (z mendekati 25.2)
+  for (let i = 0; i < 20; i++) rig.step(0.5, 5, 'CLIMBING', null, false, undefined, true)
+  const zWide = cam.position.z
+  assert.ok(zWide - zFollow >= 2.0, `Auto-Director wajib pindah sudut dari climberFollow (z=${zFollow.toFixed(2)}) ke widePole (z=${zWide.toFixed(2)}) setelah 14 dtk`)
+})
+

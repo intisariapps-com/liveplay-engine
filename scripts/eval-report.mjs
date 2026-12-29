@@ -64,11 +64,12 @@ for (const c of chatRows) {
 
 const selected = speechRows.filter(r => r.stage === 'selected')
 const clips = speechRows.filter(r => r.stage === 'clip_ready')
-const uniqueTexts = new Set(selected.map(r => r.text))
-const repPct = selected.length ? ((1 - uniqueTexts.size / selected.length) * 100).toFixed(1) : '0.0'
+const speechBasis = selected.length ? selected : clips
+const uniqueTexts = new Set(speechBasis.map(r => r.text))
+const repPct = speechBasis.length ? ((1 - uniqueTexts.size / speechBasis.length) * 100).toFixed(1) : '0.0'
 const byCat = {}
 const byIntent = {}
-for (const r of selected) {
+for (const r of speechBasis) {
   byCat[r.category || 'NONE'] = (byCat[r.category || 'NONE'] || 0) + 1
   if (r.intent) byIntent[r.intent] = (byIntent[r.intent] || 0) + 1
 }

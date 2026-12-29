@@ -176,12 +176,14 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
     }
 
     if (st.runState === 'FAIL_SPLASH' && prevRunState !== 'FAIL_SPLASH') {
-      if (nowMs - lastP1At >= P1_COOLDOWN_MS) {
+      const isDemoBot = Boolean(st.climber?.id?.startsWith('demo-'))
+      const failCooldown = isDemoBot ? 25000 : P1_COOLDOWN_MS
+      if (nowMs - lastP1At >= failCooldown) {
         lastP1At = nowMs
         const climber = st.lastOutcome?.climber ?? st.climber?.username ?? 'Pemanjat'
         const line = pickDbOr('MC_FAIL', {climber, by: st.lastOutcome?.by ?? 'oli tiang'}, mcStyle, formatPanjatFailSplash(climber, st.lastOutcome?.by, variant++))
         jobs.push(emit(line.text, 'chef', false, line))
-        if (nowMs - lastCrowdAt >= CROWD_COOLDOWN_MS) {
+        if (!isDemoBot && nowMs - lastCrowdAt >= CROWD_COOLDOWN_MS) {
           lastCrowdAt = nowMs
           const w = pickDbOr('WARGA_SORAK', {climber}, mcStyle, formatPanjatCrowdReaction('fail', variant++))
           jobs.push(emit(w.text, 'customer', false, w))

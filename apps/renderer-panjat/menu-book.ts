@@ -68,7 +68,7 @@ export function createPanjatMenuBook(stage: HTMLElement) {
   cols.append(leftCol, rightCol)
   const foot = document.createElement('div')
   foot.className = 'pp-book-foot'
-  foot.textContent = '❤️ Tap Layar = Bahan Bakar Naik · ➕ Follow = Fast-Track!'
+  foot.textContent = '🎋 Lomba 17-an Interaktif · Ketik 1–6 atau nama aksi di kolom komentar!'
   book.append(cols, foot)
 
   // Gaya B: Pita Ringkas 3 Kartu Gift Bergilir

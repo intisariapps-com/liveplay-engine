@@ -14,13 +14,13 @@ export function pickPanjatCallHint(timeSec: number, cliffhanger: boolean, isV2 =
   const hints = isV2
     ? [
         'Ketik <b>PINANG</b> ikut antre · <b>NAIK</b> / <b>LICIN</b> duel tiang!',
-        'Tap <b>❤️ Like</b> lap kapur tiang · <b>➕ Follow</b> / <b>↗️ Share</b> Fast-Track!',
+        '🎋 Lomba 17-an Interaktif · Ketik <b>1–6</b> atau <b>KAPUR</b> bantu lap oli!',
         'Ayo ketik <b>NAIK</b> bareng biar pemanjat tembus puncak 15m!'
       ]
     : [
         'Ketik <b>NAIK</b> bantu dorong · <b>LICIN</b> bikin tiang licin!',
         'Ketik <b>PINANG</b> untuk ikut antre manjat puncak 15m!',
-        'Tap layar & ketik <b>NAIK</b> rame-rame biar juara tujuh belasan!'
+        'Ketik <b>KAPUR</b> atau <b>NAIK</b> rame-rame biar juara tujuh belasan!'
       ]
   return hints[Math.floor(Math.max(0, timeSec) / 6) % hints.length]
 }

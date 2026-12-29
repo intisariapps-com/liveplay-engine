@@ -47,9 +47,9 @@ test('v0.1.0-beta ClimberQueue: fallback komentar NAIK & opsional autoDemo saat 
   assert.equal(q.popNext(false)?.username, 'LinaGratis')
   assert.equal(q.popNext(false), null)
 
-  // Jika autoDemo aktif, sediakan peserta demo lokal agar tiang tidak kosong
+  // Jika autoDemo aktif, sediakan peserta demo lokal dengan nama natural Indonesia (PP-NATURAL-BOT)
   const demo = q.popNext(true)
-  assert.ok(demo && demo.username.startsWith('Warga17an'))
+  assert.ok(demo && demo.id.startsWith('demo-') && demo.username.length > 0 && !/^Warga17an/i.test(demo.username))
 })
 
 test('v0.1.0-beta GiftBuffer: menampung gift saat penutup dan mengeluarkan berjeda 0.65 dtk saat CLIMBING', () => {

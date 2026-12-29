@@ -330,7 +330,7 @@ function frame(now: number) {
       : manualCamMode === 'orbit'
         ? 'orbit360'
         : st?.activeGift?.cameraMode
-  cameraRig.step(adv || 0.016, heightM, runState, giftKey, lowQ, resolvedCamMode)
+  cameraRig.step(adv || 0.016, heightM, runState, giftKey, lowQ, resolvedCamMode, st?.autoCam ?? true)
   const emoteKind = st?.crowdEmote?.kind ?? null
   const arenaStorm = giftKey === 'topi' || st?.weatherOverride?.kind === 'storm' || st?.phase.id === 'chaos'
   const vipQueue = st?.queue.filter(q => q.vip) ?? []
