@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.17 • Serah terima
 
+## 29 Desember 2026 · `P19` — Analisis tujuan Panjat Pinang 3D (branch `panjat-pinang`)
+
+- **Tujuan/keputusan:** lomba 17-an gratis di tiang 15 m dengan konflik Helper/Troll, cliffhanger, hasil dan giliran baru yang jelas. Gift adalah adegan hiburan sukarela, bukan syarat menang. Dua lapis aktif—efek gift langsung dan tangki energi bersama—dipertahankan; aturan gift tidak diubah bersamaan dengan menu. Dampak: P19 dan lima spesifikasi Panjat kini membedakan kondisi aktif dari target animasi.
+- **Berkas:** `docs/PRD.md`, `docs/SRS.md`, `docs/srs/panjat-pinang/README.md` dan `01`–`05`, `docs/plans/plan_standarisasi_panjat_pinang.md`, `docs/STATUS.md`. Plan asal berada pada `dev`; worktree ini dibuat dari `origin/main` tanpa menggabungkan pekerjaan `dev`.
+- **Selisih:** dasar branch hanya memiliki 14 gift, bukan katalog bersama 46 gift/6 tier; parser angka `1–6`, `totalLikes` kumulatif, dan `?safezone=1` belum aktif. Koreografi 3D sudah ada untuk 14 key, tetapi keterbacaan sebab-akibat tanpa suara dan crop ponsel belum dibuktikan. Nilai dalam SRS monolitik tidak semuanya mengikuti kode terbaru.
+- **Tes:** `pnpm install --frozen-lockfile` lulus; `pnpm build` lulus. `node --test tests/panjat-physics.test.ts tests/panjat-hype.test.ts tests/panjat-renderer.test.ts tests/packaging.test.ts`: **18/19 lulus**, satu gagal karena `apps/server/local-https.ts` belum masuk manifest packaging pada dasar branch. `pnpm check` gagal pada lima error lama `apps/renderer/hud.ts`, `tests/dialogue-v6.test.ts`, dan `tests/hud.test.ts`; tidak ada pada berkas Panjat yang diubah (fase ini hanya dokumentasi). `git diff --check` lulus.
+- **Keterbatasan:** belum ada kode animasi/menu baru atau uji browser/UAT; target 46 gift tidak dapat dinyatakan lulus dari dasar branch ini. Kegagalan baseline check/packaging perlu diselesaikan terpisah sebelum gate integrasi hijau.
+- **Satu langkah berikutnya:** tulis tes gagal untuk pintasan komentar `1–6` dan `totalLikes`/carry poin pada Panjat, lalu implementasikan tanpa mengubah aturan gift. Lulus bila tes baru dan regresi Panjat relevan hijau, menu yang terlihat cocok dengan parser, dan perubahan SRS/STATUS serta commit/push terverifikasi.
+
 ## 29 Desember 2026 · `[WB-NPC-RANDOM]` — Nama Username Acak & Variasi Warna NPC
 
 - **Masalah:** sebelumnya `npcLabels` hanya berisi 3 nama statis berulang (`Tamu Warung`, `Pelanggan Tetap`, `Pembeli Lokal`) dan semua NPC memakai 1 rig abu-abu (`0x64748b`).

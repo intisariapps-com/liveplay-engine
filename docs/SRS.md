@@ -1,6 +1,8 @@
 # LivePlay • SRS dan blueprint v0.9.0-beta.7.17
 Bagian I mendeskripsikan kontrak implementasi terintegrasi; Bagian II menyimpan target mendatang. Status aktif tidak berarti UAT lulus. Lihat [STATUS.md](STATUS.md) untuk bukti pengujian aktual.
 
+Spesifikasi per-game: [Panjat Pinang 3D — tujuan, gameplay, interaksi, gift, visual, dan audio](srs/panjat-pinang/README.md) (P19). Berkas modular memisahkan **aktif di `origin/main`** dari **target standardisasi**; [SRS Panjat Pinang lama](SRS-PANJAT-PINANG.md) tetap arsip historis, bukan bukti semua angka/fitur saat ini.
+
 ### Revisi UI Beta 7.4 (P09–P10)
 
 Dashboard simulator memakai `V3_GIFTS` yang sama dengan resolver untuk 13 tombol uji; label panel menegaskan aksi khusus V3 dan harga LIVE belum terverifikasi. Overlay menampilkan paling banyak tiga baris menu per halaman. Halaman berganti tiap 8 detik waktu renderer hanya saat sesi berjalan tanpa gift/ucapan aktif, antrean gift atau subtitle; halaman berhenti saat adegan aktif. Bidang spotlight gift menampilkan jumlah `giftQueue.pending` tanpa membuat panel ketiga. Dua kartu menu–porsi tetap sejajar pada 270×480 dan 1080×1920. Mode TikFinity memakai label generik `Gift LIVE · Reaksi warung`, bukan klaim semua gift menghasilkan hujan bakso. Bentuk snapshot tidak berubah dari Beta 7.3; katalog gift akun/harga tetap belum lulus verifikasi.
