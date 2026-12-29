@@ -352,3 +352,16 @@ Uji 60 menit penuh bersama TikTok LIVE Studio (`U09`: pantau RAM dan FPS, target
 - **Menu HUD Ringkas FYP-Safe:** Overlay publik `/game` menampilkan menu kurasi ringkas (6 kartu ikonik, 1 per tier) tanpa harga Rupiah/USD dan tanpa kalimat memaksa gift. Gift lain di luar 6 kartu ikonik tetap di-resolve ke nilai koin dan tier yang tepat secara otomatis.
 - **Kebijakan `docs/STATUS.md` Teruji-Saja:** `docs/STATUS.md` hanya boleh memuat fitur yang lulus bukti verifikasi otomatis terbaru, dengan pemisahan eksplisit terhadap item yang masih menunggu UAT perangkat nyata.
 - **Blueprint SRS Sistem Terpadu (`CHANGE-IMPACT-GATE`):** Peta lengkap 8 bagian logika aktual lintas 6 lapisan beserta register audit ketidaksinkronan terukur (`DRIFT-01` s/d `DRIFT-08`) didokumentasikan secara kanonik di [SRS-SYSTEM-BLUEPRINT.md](SRS-SYSTEM-BLUEPRINT.md).
+
+## `S26` · Alur Setup Dashboard 1→5 & Pencatatan Koin Hari Ini (*Daily Coin Ledger*)
+
+- **Urutan Alur Sidebar (`Atas → Bawah = Setup → Siaran`):**
+  1. **Pilih Game:** daftar game terdaftar dengan nama ringkas (`Warung Bakso`, `Panjat Pinang`, dan `gameId` baru) tanpa terpotong.
+  2. **Persiapan:** `1. Koneksi & Link` (sumber TikFinity/Simulator + 3 mode tautan siaran, dengan indikator titik kesiapan `●`), `2. Gameplay`, `3. Audio & Cuaca` (dengan indikator status TTS `●`).
+  3. **Operasional:** `4. Siaran LIVE` (badge `LIVE`/`LOOP`/`OFF` + Bar Preflight 3 Langkah interaktif + Kontrol TikTok LIVE + Jadwal Siklus LIVE + Kartu Koin) dan `5. Simulator & Pantau`.
+- **Penyimpanan Permanen Koin Hari Ini (`apps/server/daily-coins.ts` → `settings.db`):**
+  - Tabel SQLite `daily_coin_ledger(date_local, source, game_id, total_coins, verified_coins, gift_count, gift_events, top_gift_name, top_gift_coins, updated_at)` dan tabel deduplikasi `daily_coin_events(date_local, source, game_id, event_id)` (retensi 30 hari).
+  - Memakai tanggal lokal komputer (`YYYY-MM-DD`); memisahkan mutlak sumber `tikfinity` (LIVE nyata) dari `simulator` (uji coba); tanpa identitas penonton (100% anonim); tahan `Reset`, `switchGame`, pergantian ronde Siklus LIVE, dan restart server.
+- **Posisi Tampil Koin Hari Ini (Selalu Terlihat Jelas):**
+  - **Header Navigasi Atas (Global Permanen di Semua Tab):** pil emas `🪙 Hari ini: X koin` (mode LIVE) atau `🪙 Simulasi hari ini: Y koin` (mode Simulator); klik pil langsung menuju tab `4. Siaran LIVE`.
+  - **Tab `4. Siaran LIVE`:** menampilkan ringkasan **Koin Sesi Ini** berdampingan dengan **Total Koin Hari Ini (SQLite · `YYYY-MM-DD`)** beserta rincian per game. Detail rencana eksekusi ada di [plan S26](plans/plan_alur_dashboard_dan_koin_harian.md).
