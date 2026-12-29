@@ -32,3 +32,12 @@ Seluruh endpoint `/api/live-studio/{status,start,end,stop}` dan `/api/live-cycle
 - **Posisi Tampil Koin (Permanen di Semua Tab):**
   - **Posisi Utama — Di Atas Bar Kontrol Sesi (`Mulai / Jeda / Tutup 30d / Reset`):** kartu `.coin-banner-top` menampilkan **Koin Sesi Ini** (koin, gift, top sesi) sekaligus **Total Koin Hari Ini (SQLite · `YYYY-MM-DD`)** beserta rincian per game secara permanen di semua tab `1→5`.
   - **Header Navigasi Atas:** pil emas `🪙 Hari ini: X koin` (LIVE) atau `🪙 Simulasi hari ini: Y koin` (Simulator) sebagai indikator cepat global; klik langsung menuju `4. Siaran LIVE`.
+
+## Akurasi Total Suka Resmi (`totalLikesRoom`) & Database Evaluasi (`apps/server/eval-store.ts`)
+- **Pemisahan Sumber Suka:**
+  - `totalLikesRoom` (Resmi TikTok): diambil dari `mapTikFinityTotalLikeCount(frame)` (`frame.data.totalLikeCount`, monotonik naik per sesi) agar 100% identik dengan TikTok LIVE Center meski server di-restart di tengah LIVE; diekspos di `POST /api/operator` dan disimpan ke SQLite.
+  - `totalLikesSession`: akumulasi `likeCount` per penonton untuk perhitungan *carry* poin Sultan & Tangki Hype.
+- **Database Evaluasi Anonim (`settings.db` · Retensi 30 Hari):**
+  - `eval_session_summary(session_id, game_id, mode, ...)` — menyimpan funnel `Join/Chat/Follow/Share/Gift`, `total_likes_room`, `total_likes_session`, jumlah klip TTS/animasi, dan **rerata durasi aktif penonton** (agregat anonim dari memori sesi).
+  - `eval_speech_impact(session_id, game_id, category, emitted_at, likes_20s, chats_20s, follows_20s)` — menghitung otomatis lonjakan interaksi dalam jendela `+20` detik pasca setiap ucapan TTS.
+- **Isolasi Per Sesi pada Log & `npm run eval:report`:** Seluruh berkas `logs/{chat,speech,anim}-eval-<gameId>.jsonl` menyertakan `sessionId`; perintah `npm run eval:report [gameId]` default menampilkan **sesi terakhir** (gunakan `--all` untuk agregat semua sesi).

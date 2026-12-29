@@ -18,7 +18,7 @@
 
 ## Rencana Jangka Panjang & TODO Backlog (Belum Diimplementasikan)
 - [ ] **`S28` Peningkatan Logika S.A.N.J.U.N.G. + Opsional LLM API Key (Lintas-Game):** Integrasi opsional OpenRouter (`:free`) / Groq / Gemini API dalam mode *Hybrid Spontan + Fallback DB* (`timeout 1.8s`, budget RPM, filter `isSafeDialogueText()`) dan *Auto-Refill Bank Kalimat Harian* ke SQLite ([detail di SRS 07](07-sanjung-dialogue-viewer-history.md)).
-- [ ] **Akurasi Total Suka Resmi TikTok (`totalLikesRoom` vs `totalLikesSession`):** Pisahkan tampilan **Total Suka Resmi Room** (diambil langsung dari `mapTikFinityTotalLikeCount(frame)` / `frame.data.totalLikeCount` agar 100% identik dengan TikTok LIVE Center meski server restart di tengah LIVE) dari **`totalLikesSession`** (akumulasi `likeCount` per penonton untuk hitung *carry* poin Sultan & Tangki Hype).
+- [x] **Akurasi Total Suka Resmi TikTok (`totalLikesRoom` vs `totalLikesSession`) & Database Evaluasi (`eval-store.ts`):** Diimplementasikan pada `apps/server/eval-store.ts`, `chat-eval.ts`, dan `scripts/eval-report.mjs` (filter sesi terakhir, dampak TTS `+20` dtk, retensi durasi aktif anonim).
 - [ ] **Standarisasi `panjat-pinang` (`plan_standarisasi_panjat_pinang.md`):** SRS 5 bagian, sinkronisasi 46 gift → 14 adegan 3D, Safe Zone HP `9:19.5` (`1080×1920`), dan akurasi `totalLikes` + *carry* poin.
 - [ ] **`S05` (Penuh):** Migrasi ke skema Prisma lintas sesi (`players`, `games`, `sessions`, `orders`, `player_game_stats`, `rewards`).
 - [ ] **`S07` & Fase 9:** Hiburan penonton tambahan ([GDD-BACKLOG.md](../GDD-BACKLOG.md)) dan perluasan katalog game ke-3+ melalui `GenericGameWorkspace` + `games/registry.ts`.
