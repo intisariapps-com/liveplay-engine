@@ -1,8 +1,9 @@
 import {useEffect, useMemo, useState} from 'react'
 import type {Snapshot} from '../../../../packages/client/index.ts'
-import {V3_GIFTS, V4_COIN_TIERS} from '../../../../games/warung-bakso/gifts.ts'
+import {giftMenu} from '../../../../games/warung-bakso/gifts.ts'
+import {simulatorCatalogGift} from '../../../../packages/game-sdk/gift-catalog.ts'
 import type {Operator, TtsAudioStatusDto, TtsEngineChoice} from '../../config.ts'
-import {burst, simulate, simulateGift, voteBurst, type GiftPreset} from '../../simulator.ts'
+import {burst, simulate, simulateCustomGift, voteBurst} from '../../simulator.ts'
 import {LiveRulesPanel} from '../../settings.tsx'
 import {Ambience} from '../../ambience.tsx'
 import {TtsVoicePicker} from '../../tts-voice-picker.tsx'
@@ -107,15 +108,18 @@ export function WarungBaksoWorkspace({
   const canRunSequence = simulator && Boolean(operator) && !issue && status === 'running' && !isClosed && !empty
 
   const giftCatalog = useMemo<GiftCatalogItem[]>(
-    () => V3_GIFTS.map(g => ({
-      key: g.key,
-      icon: g.icon,
-      label: g.label,
-      triggerName: g.marqueeGift,
-      fxShort: g.fxShort,
-      estimateCoins: g.estimateCoins,
-      ids: [g.simulatorId, ...('ids' in g ? g.ids : [])]
-    })),
+    () => giftMenu().map(g => {
+      const sim = simulatorCatalogGift(g.key ?? 'rose')
+      return {
+        key: g.key ?? sim.giftId,
+        icon: g.icon ?? '🎁',
+        label: `${g.gift} (${g.tier ?? 'T1'})`,
+        triggerName: g.gift,
+        fxShort: g.action,
+        estimateCoins: g.coins ?? sim.coins,
+        ids: [sim.giftId, g.key ?? '']
+      }
+    }),
     []
   )
 
@@ -138,7 +142,8 @@ export function WarungBaksoWorkspace({
     if (!entry) return
     setTestedGifts(prev => markGiftTested(prev, entry.key))
     setNextGiftIdx(advanceGiftCursor(idx, giftCatalog.length))
-    await send([simulateGift(name, entry.key as GiftPreset, 1)])
+    const g = simulatorCatalogGift(entry.key)
+    await send([simulateCustomGift(name, g.giftId, g.giftName, 1)])
   }
 
   async function handleUnifiedSubmit() {
@@ -193,11 +198,11 @@ export function WarungBaksoWorkspace({
                   <input maxLength={64} value={name} onChange={e => rename(e.target.value)} required/>
                 </label>
                 <label className="uc-input">
-                  Perintah (Komentar atau Gift #1–#13)
+                  Perintah (Komentar atau Gift #1–#6)
                   <input
                     maxLength={280}
                     value={message}
-                    placeholder="bakso pedas, joget, atau #1..#13 / galaxy"
+                    placeholder="bakso pedas, joget, atau #1..#6 / galaxy"
                     onChange={e => write(e.target.value)}
                     required
                   />
@@ -226,18 +231,6 @@ export function WarungBaksoWorkspace({
                 <button type="button" className="mini-chip" onClick={() => void send(voteBurst('hujan'))}>Hujan 3×</button>
                 <button type="button" className="mini-chip" onClick={() => void send(voteBurst('malam'))}>Malam 3×</button>
                 <button type="button" className="mini-chip" onClick={() => void send(voteBurst('pagi'))}>Pagi 3×</button>
-                {V4_COIN_TIERS.map(tier => (
-                  <button
-                    key={tier.key}
-                    type="button"
-                    className="mini-chip"
-                    disabled={empty}
-                    title={`${tier.label} (${tier.range}) → ${tier.fxShort}`}
-                    onClick={() => void send([simulateGift(name, tier.sampleGiftKey, 1)])}
-                  >
-                    {tier.icon} {tier.label.split(' ')[0]}
-                  </button>
-                ))}
               </div>
             </fieldset>
           </form>

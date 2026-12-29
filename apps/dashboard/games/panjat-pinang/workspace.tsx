@@ -1,6 +1,7 @@
 import {useEffect, useMemo, useRef, useState} from 'react'
 import type {PanjatSnapshot} from '../../../../packages/client/panjat-pinang.ts'
-import {PANJAT_GIFTS, PANJAT_V2_TIERS, simulatorPanjatGift} from '../../../../games/panjat-pinang/gifts.ts'
+import {panjatGiftMenu} from '../../../../games/panjat-pinang/gifts.ts'
+import {simulatorCatalogGift} from '../../../../packages/game-sdk/gift-catalog.ts'
 import {createPanjatSfx, type PanjatSfxKind} from '../../../renderer-panjat/sfx.ts'
 import type {Operator, TtsAudioStatusDto, TtsEngineChoice} from '../../config.ts'
 import {simulate, simulateCustomGift} from '../../simulator.ts'
@@ -100,26 +101,29 @@ export function PanjatPinangWorkspace({
   const canRunSequence = !isMismatch && simulator && Boolean(operator) && !issue && status === 'running' && !isClosed && !empty
 
   const giftCatalog = useMemo<GiftCatalogItem[]>(
-    () => PANJAT_GIFTS.map(g => ({
-      key: g.key,
-      icon: g.icon,
-      label: g.label,
-      triggerName: g.label,
-      fxShort: g.fxShort,
-      estimateCoins: g.coins,
-      ids: [g.simulatorId, ...('ids' in g ? g.ids : [])]
-    })),
+    () => panjatGiftMenu().map(g => {
+      const sim = simulatorCatalogGift(g.key)
+      return {
+        key: g.key,
+        icon: g.icon,
+        label: `${g.gift} (${sim.tier})`,
+        triggerName: g.gift,
+        fxShort: g.action,
+        estimateCoins: g.coins ?? sim.coins,
+        ids: [sim.giftId, g.key]
+      }
+    }),
     []
   )
 
   async function sendGiftAt(index: number) {
-    const entry = PANJAT_GIFTS[index]
+    const entry = giftCatalog[index]
     if (!entry || empty) return
-    const {giftId, giftName} = simulatorPanjatGift(entry.key)
+    const {giftId, giftName} = simulatorCatalogGift(entry.key)
     const ev = simulateCustomGift(name.trim(), giftId, giftName, 1)
     await send([ev], autoRandom)
     setTestedGifts(prev => markGiftTested(prev, entry.key))
-    setNextGiftIdx(advanceGiftCursor(index, PANJAT_GIFTS.length))
+    setNextGiftIdx(advanceGiftCursor(index, giftCatalog.length))
   }
 
   async function submitUnified(e: React.FormEvent) {
@@ -127,7 +131,7 @@ export function PanjatPinangWorkspace({
     if (!canSimulate || empty) return
     const resolved = resolveUnifiedCommand(command, giftCatalog)
     if (resolved.kind === 'gift') {
-      const idx = PANJAT_GIFTS.findIndex(g => g.key === resolved.giftKey)
+      const idx = giftCatalog.findIndex(g => g.key === resolved.giftKey)
       if (idx >= 0) await sendGiftAt(idx)
       return
     }
@@ -187,8 +191,8 @@ export function PanjatPinangWorkspace({
                 <input value={name} onChange={e => rename(e.target.value)} maxLength={24} placeholder="Penonton" required/>
               </label>
               <label className="uc-input">
-                Perintah (PINANG / NAIK / LICIN atau Gift #1–#14)
-                <input value={command} onChange={e => setCommand(e.target.value)} maxLength={120} placeholder="PINANG, NAIK, LICIN, #1..#14, corgi, galaxy" required/>
+                Perintah (PINANG / NAIK / LICIN atau Gift #1–#6)
+                <input value={command} onChange={e => setCommand(e.target.value)} maxLength={120} placeholder="PINANG, NAIK, LICIN, #1..#6, corgi, galaxy" required/>
               </label>
               <button className="send" disabled={empty || !command.trim()}>Kirim</button>
             </div>
@@ -200,23 +204,6 @@ export function PanjatPinangWorkspace({
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('LIKE', name.trim())], autoRandom)}>❤️ Like +100</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('FOLLOW', name.trim())], autoRandom)}>➕ Follow</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('SHARE', name.trim())], autoRandom)}>↗️ Share</button>
-              <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendGiftAt(6)}>🌶️ Cabai</button>
-              <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendGiftAt(9)}>🍩 Donat</button>
-              {PANJAT_V2_TIERS.map(tier => (
-                <button
-                  key={tier.key}
-                  type="button"
-                  className="mini-chip"
-                  disabled={empty}
-                  title={`${tier.label} (${tier.range}) → ${tier.fxShort}`}
-                  onClick={() => {
-                    const {giftId, giftName} = simulatorPanjatGift(tier.sampleGiftKey)
-                    void send([simulateCustomGift(name.trim(), giftId, giftName, 1)], autoRandom)
-                  }}
-                >
-                  {tier.icon} {tier.label.split(' ')[0]}
-                </button>
-              ))}
             </div>
           </fieldset>
         </form>
