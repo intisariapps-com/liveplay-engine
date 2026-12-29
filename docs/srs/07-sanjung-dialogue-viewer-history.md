@@ -30,3 +30,13 @@
 2. **Tidak Masuk Database (Tetap di Kode):** aturan regex parser (`phrases.ts`), label status teknis HUD, serta rumus ekonomi/fisika.
 3. **Gate Validasi Mutlak:** isolasi `(game_id, id)`, panjang hasil substitusi `<= 78` karakter (`reply <= 68`), bebas HTML/kata tekanan gift (`banned`), metadata lengkap (`speaker`, `tone`, `roomBand`, `weight`, `cooldownSec`, `source: 'seed'|'custom'`).
 4. **Status Paritas Multi-Game:** saat ini aktif penuh pada `warung-bakso`; migrasi mesin bersama ke `panjat-pinang` dijadwalkan pada fase berikutnya (saat ini `panjat-pinang` masih memakai array statis di `games/panjat-pinang/phrases.ts`).
+
+---
+
+## TODO Peningkatan Mendatang — `S28` Opsional LLM API Key untuk S.A.N.J.U.N.G. (Lintas-Game)
+- [ ] **Mode Mesin Dialog Opsional di Dashboard (`S.A.N.J.U.N.G.`):**
+  - `Database Lokal (Default · 0 ms)` — tanpa API key.
+  - `Hybrid: LLM Spontan + Fallback DB` — LLM menjawab chat bebas (`other`), `GIFT_SULTAN`, `CROWN_COUP`, dan `IDLE` dengan timeout keras `1.800 ms` + otomatis jatuh ke Database jika lambat/`429`.
+  - `LLM Auto-Refill Bank Harian` — LLM menyusun 20–40 kalimat segar secara berkala di background dari tren `chat-eval` lalu menyimpannya ke SQLite S.A.N.J.U.N.G.
+- [ ] **Dukungan Provider API Key Gratis/OpenAI-Compatible:** Groq (tercepat), Google Gemini API, OpenRouter (`:free`), dan Custom Endpoint.
+- [ ] **Keamanan & Guardrail FYP:** Simpan API Key di secret store lokal terenkripsi (serupa Azure TTS, dilarang masuk Git), batas budget RPM/menit, dan seluruh output LLM wajib lolos `isSafeDialogueText()` (`<= 78` karakter, bebas kata blokir) sebelum masuk TTS.
