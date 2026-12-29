@@ -27,7 +27,9 @@
 ## 2. Interaction Director & Rasio CTA 3:1 (`director.ts`)
 
 - **Deteksi Suasana Ruangan (`roomBand`):** Mengklasifikasikan aktivitas ruangan ke `quiet`, `active`, atau `hype` berdasarkan laju chat, pesanan, like, dan gift.
-- **Disiplin Rasio CTA 3:1:** Ajakan (`SOFT_CTA`) diseimbangkan ketat antara CTA gratis (`follow` / `free` seperti ketik `BAKSO` atau tap layar) dan CTA `gift`, berbasis bukti playback aktual sehingga suara koki tidak terasa seperti jualan terus-menerus.
+- **Disiplin Rasio CTA 3:1:** Ajakan (`SOFT_CTA`) diseimbangkan ketat antara CTA gratis (`follow` / `free` seperti ketik `BAKSO` atau tap layar) dan CTA `gift`, dengan bukti pengiriman `shown`/`playback` serta fallback terukur saat klip neural `clip_ready` terkirim ke LIVE Studio (mencegah `SOFT_CTA:gift` terkunci `0×`).
+- **Jeda Anti-Jenuh `ROUTINE_SUMMARY`:** Interval rekap rutin dinaikkan ke `55` detik (`ROUTINE_MS = 55000`) dan teks `challenges.ts` menggunakan pool variasi rotatif agar tidak repetitif.
+- **Pembersihan Teks TTS & Evaluasi Permanen:** `normalizeSpeechText()` menghapus artefak `·`, pengumuman Hype Burst memakai kalimat natural tanpa kata `"kirim/atas"`, server menyimpan `logs/anim-eval-<gameId>.jsonl` + `sessionId` + `totalLikesRoom`, dan rapor sesi dapat dicetak kapan saja lewat `npm run eval:report [gameId]`.
 - **Sapaan Penonton Masuk (`joinGreetEnabled`, `joinCooldownSec` default `20` dtk):** Menyambut penonton baru atau *returning viewer* tanpa menabrak dialog prioritas tinggi (`SOFT_CTA` / `RANDOM_EVENT` / `closingSpeech`).
 
 ---

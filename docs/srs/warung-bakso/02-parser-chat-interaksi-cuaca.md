@@ -36,13 +36,13 @@ flowchart TD
 | Kategori | Fungsi Parser (`phrases.ts`) | Kata Kunci / Pola Utama | Efek di Warung Bakso |
 | :--- | :--- | :--- | :--- |
 | **Menu Angka `1–6`** | `parseMenuNumber` | `1` (Bakso Urat), `2` (Bakso Mercon/Pedas), `3` (Bakso Jumbo), `4` (Bakso Komplit), `5` (Bersih Meja), `6` (Joget Warung) | Mempermudah penonton memesan atau beraksi cukup mengetik 1 digit angka sesuai **Buku Menu 2-Halaman**. |
-| **Gimmick `NGUTANG`** | `parseDebtCommand` | `hutang`, `ngutang`, `utang`, `kasbon`, `bon dulu`, `bayar besok` | Memicu kategori database S.A.N.J.U.N.G. `CHAT_GIMMICK` (`subIntent: 'ngutang'`) dengan cooldown 8 detik (Koki ngomel kocak + sahutan duet). |
-| **Pesan Bakso** | `isBaksoOrder`, `mentionsBakso`, `hasOrderQuantity` | `bakso`, `baso`, `pesan`, `mau`, angka porsi (`2 bakso`, `bakso 3`) | Memasukkan penonton ke antrean `SPAWN`, menambah `+1` mangkuk & `+6⚡` ke Tangki Hype. |
+| **Gimmick Chat (`NGUTANG`, `MIE_AYAM`, `TANYA_MENU`)** | `parseChatGimmick` (`parseDebtCommand`) | `hutang`/`ngutang`/`kasbon`, `mie ayam`/`mi ayam`, `menu apa`/`ada menu apa` | Memicu kategori database S.A.N.J.U.N.G. `CHAT_GIMMICK` (`subIntent`: `ngutang` / `mie_ayam` / `tanya_menu`) dengan cooldown 8 detik. |
+| **Pesan Bakso** | `isBaksoOrder`, `mentionsBakso`, `hasOrderQuantity` | `bakso`, `baso`, `pesan`, `mau`, angka porsi (`2 bakso`, `bakso 3`), serta niat pesan cepat (`aku mau`, `beli 1`, `mau pesen`) | Memasukkan penonton ke antrean `SPAWN`, menambah `+1` mangkuk & `+6⚡` ke Tangki Hype. |
 | **Varian Rasa** | `parseVariant` | `pedas`/`mercon`/`cabai`, `jumbo`/`besar`, `komplit`/`spesial` | Mengubah badge & animasi pesanan (`biasa/pedas/jumbo/komplit`). |
 | **Emote Karakter** | `parseEmote` | `joget`, `lompat`, `mantap`, `pedas` | Karakter pelanggan yang aktif di warung langsung berjoget/melompat/ekspresi + progres Micro-Challenge. |
 | **Sorak Non-Aktif** | `parseCrowdCheer` | `rame`, `semangat`, `gas`, `mantul`, `enak` | Memicu sorakan ringan / gelembung dukungan meski penonton belum duduk di meja. |
 | **Bersihkan Meja** | `parseCleanCommand` | `bersih`, `lap`, `sapu`, `beresin` | Memicu aksi bersih meja kotor/tumpah + menyelesaikan Micro-Challenge `challenge-clean`. |
-| **Keluar Warung** | `parseLeaveCommand` | `keluar`, `cabut`, `pulang`, `batal` | Melepas pelanggan dari antrean/kursi dengan tertib agar slot kursi terbuka kembali. |
+| **Keluar Warung** | `parseLeaveCommand` | `keluar`, `kluar`, `cabut`, `pulang`, `batal` | Melepas pelanggan dari antrean/kursi dengan tertib agar slot kursi terbuka kembali. |
 
 ---
 
