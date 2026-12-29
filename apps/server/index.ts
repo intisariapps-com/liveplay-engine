@@ -1,3 +1,4 @@
+import {isAllowedLocalOrigin, resolveLocalHttps} from './local-https.ts'
 import {displayRegistry} from './displays.ts'
 import {createDisplayDiagnostics} from './display-diag.ts'
 import type {TunnelConfigStore, SaveTunnelConfigInput} from './tunnel-config.ts'
@@ -22,7 +23,7 @@ import {DEFAULT_GAME_ID, defaultRegistry, type GameRegistry} from '../../games/r
 import {createDialogueStore, type CustomDialogue} from '../../games/warung-bakso/dialogue-store.ts'
 import {DatabaseSync} from 'node:sqlite'
 import {createViewerStore} from '../../games/warung-bakso/viewer-store.ts'
-import Fastify from 'fastify'
+import Fastify, {type FastifyInstance} from 'fastify'
 import websocket from '@fastify/websocket'
 import staticFiles from '@fastify/static'
 import {readFileSync} from 'node:fs'
@@ -73,6 +74,7 @@ interface ServerOptions {
   tunnelConfig?: TunnelConfigStore
   liveStudio?: LiveStudioController
   liveStudioGraceMs?: number
+  localHttps?: boolean
 }
 
 export function buildServer({
@@ -97,14 +99,23 @@ export function buildServer({
   tunnel = {status: () => ({status: 'off'}), control: () => false},
   tunnelConfig,
   liveStudio = createLiveStudioController(),
-  liveStudioGraceMs = 5000
+  liveStudioGraceMs = 5000,
+  localHttps
 }: ServerOptions) {
   if (!token.trim()) throw new Error('Operator token required')
   let currentToken = token
   const initialEntry = registry.getGame(gameId)
   if (!initialEntry) throw new Error('Unknown gameId: ' + gameId)
   const bundleNameFor = (id: string) => id === DEFAULT_GAME_ID ? 'game' : `game-${id}`
-  const app = Fastify({bodyLimit:8192})
+  const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
+  const httpsCfg = localHttps === false
+    ? {enabled: false, certPath: '', keyPath: ''}
+    : resolveLocalHttps(repoRoot)
+  const app = (httpsCfg.enabled && httpsCfg.key && httpsCfg.cert
+    ? Fastify({bodyLimit: 8192, https: {key: httpsCfg.key, cert: httpsCfg.cert}})
+    : Fastify({bodyLimit: 8192})) as unknown as FastifyInstance
+  if (httpsCfg.enabled) report?.('[HTTPS] Sertifikat lokal aktif (wss:// & https://127.0.0.1)')
+  else if (httpsCfg.reason && localHttps !== false) report?.('[HTTPS] ' + httpsCfg.reason)
   // Local database also stores viewer history when evaluation is enabled.
   const db=new DatabaseSync(database)
   db.exec('CREATE TABLE IF NOT EXISTS presets(game TEXT PRIMARY KEY, config TEXT NOT NULL)')
@@ -276,7 +287,7 @@ export function buildServer({
   let accessReported=false
 
   const registeredBundles = new Set<string>(['game'])
-  const overlayPaths=new Set(['/game','/game.js','/game.css','/warung.mp3','/angin.mp3','/hujan.mp3','/ws'])
+  const overlayPaths=new Set(['/game','/game.html','/game.js','/game.css','/warung.mp3','/angin.mp3','/hujan.mp3','/ws'])
   for (const g of registry.listGames()) {
     const b = bundleNameFor(g.gameId)
     registeredBundles.add(b)
@@ -296,7 +307,7 @@ export function buildServer({
     const tunnelOverlay = !!host && req.headers['x-forwarded-proto'] === 'https' &&
       (req.method === 'GET' && (overlayPaths.has(path) || isTtsClipPath(path)) || (req.method === 'POST' && path === '/api/display'))
     if ((!localHost && !tunnelOverlay)
-      || (origin !== undefined && origin !== 'http://'+host && !(tunnelOverlay && origin === 'https://'+host))) {
+      || (origin !== undefined && !isAllowedLocalOrigin(origin, host, httpsCfg.enabled) && !(tunnelOverlay && origin === 'https://'+host))) {
       if (req.method === 'POST' && path === '/api/display') {
         const reason = !host ? 'host' : (!localHost && req.headers['x-forwarded-proto'] !== 'https') ? 'proto' : 'origin'
         displayDiag.rejected(403, reason)
@@ -327,7 +338,7 @@ export function buildServer({
         !localHost ||
         req.headers['x-forwarded-proto'] ||
         !origin ||
-        origin !== 'http://' + host ||
+        !isAllowedLocalOrigin(origin, host, httpsCfg.enabled) ||
         secFetchSite !== 'same-origin'
       ) {
         return reply.code(403).send({result:'forbidden'})
@@ -402,6 +413,7 @@ export function buildServer({
   app.get('/dashboard.js',async (_req,reply)=>reply.sendFile('dashboard.js'))
   app.get('/dashboard.css',async (_req,reply)=>reply.sendFile('dashboard.css'))
   app.get('/game',async (_req,reply)=>reply.sendFile(gameBundle+'.html'))
+  app.get('/game.html',async (_req,reply)=>reply.sendFile(gameBundle+'.html'))
   for (const b of registeredBundles) {
     app.get('/'+b+'.js',async (_req,reply)=>reply.sendFile(b+'.js'))
     app.get('/'+b+'.css',async (_req,reply)=>reply.sendFile(b+'.css'))

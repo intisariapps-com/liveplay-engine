@@ -21,6 +21,7 @@
     "start": "node apps/server/cli.ts",
     "start:tunnel": "node apps/server/cli.ts --tunnel",
     "start:live": "node apps/server/cli.ts --tunnel startGame open copy",
+    "setup:https": "node scripts/setup-local-https.mjs",
     "record:eval": "node scripts/record-eval.mjs",
     "viewer:data": "node scripts/viewer-data.mjs",
     "audit:interactions": "node scripts/audit-interactions.mjs",

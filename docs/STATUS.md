@@ -1,5 +1,19 @@
 # LivePlay v0.9.0-beta.7.17 • Serah terima
 
+## 29 Desember 2026 · `S20` — HTTPS Lokal 1× Setup (`mkcert`), `wss://`, dan Alias `/game.html`
+
+- **Latar belakang:** pengguna membutuhkan overlay lokal tepercaya (`https://127.0.0.1:3210/game.html`) agar Browser Source TikTok LIVE Studio tidak ikut terputus/stuck saat Cloudflare Tunnel dimatikan. Sebelumnya pada branch yang sama, patch `[TUNNEL-UI-FIX]` (`c60e0fa`) sudah diterapkan dan terverifikasi (`tests/tunnel-config.test.ts` 5/5).
+- **Perubahan:** menambah `apps/server/local-https.ts` (`resolveLocalHttps`, `isAllowedLocalOrigin`), skrip 1× setup `scripts/setup-local-https.mjs` (`npm run setup:https`), mengabaikan `certs/` di `.gitignore`, menambah alias route `GET /game.html` setara `/game` di `apps/server/index.ts`, mendukung opsi `https` Fastify otomatis saat `certs/localhost.pem` & `certs/localhost-key.pem` valid (fallback aman ke HTTP jika belum ada), serta flag CLI `--http` di `apps/server/cli.ts`. Kedua klien WebSocket (`packages/client/index.ts` & `panjat-pinang.ts`) sudah memakai `location.href.replace(/^http/, 'ws')` sehingga otomatis naik ke `wss://`.
+- **Berkas utama:** `apps/server/local-https.ts`, `apps/server/index.ts`, `apps/server/cli.ts`, `scripts/setup-local-https.mjs`, `tests/local-https.test.ts`, `package.json`, `.gitignore`, `docs/SRS.md`, `docs/plans/plan_https_lokal_mkcert.md`.
+- **Tes & validasi:**
+  - TDD `tests/local-https.test.ts` gagal dulu (`ERR_MODULE_NOT_FOUND` sebelum modul dibuat), lalu **5/5 lulus** (fallback HTTP, cert kosong/tidak lengkap, `LIVEPLAY_LOCAL_HTTPS=0`, cek origin `http`/`https`, dan `GET /game.html` HTTP 200).
+  - `node --test tests/tunnel-config.test.ts`: **5/5 lulus**.
+  - `node scripts/build.mjs` (`npm run build`): **lulus** (`EXIT:0`).
+  - `npm run check` (`tsc --noEmit`): **0 error** pada seluruh berkas yang disentuh; error pre-existing tersisa pada `apps/renderer/hud.ts`, `tests/dialogue-v6.test.ts`, `tests/hud.test.ts`, dan `tests/panjat-queue-tts.test.ts`.
+  - Seluruh berkas tetap `< 1.000` baris (`apps/server/index.ts` 952 baris, `local-https.ts` 49, `cli.ts` 207, `setup-local-https.mjs` 47, `local-https.test.ts` 68).
+- **Keterbatasan:** `mkcert` belum terpasang di `PATH` mesin ini, dan `mkcert -install` memerlukan **1× persetujuan Admin Windows (UAC)** oleh pengguna. Kompatibilitas trust store CEF TikTok LIVE Studio belum di-UAT pada perangkat pemilik.
+- **Satu langkah berikutnya:** pemilik memasang `mkcert` (`winget install FiloSottile.mkcert`), menjalankan `npm run setup:https` (1× UAC), lalu membuka `https://127.0.0.1:3210/game.html` di TikTok LIVE Studio dan memverifikasi game tetap berjalan normal saat tunnel dimatikan.
+
 ## 28 Desember 2026 · `P18` / `S19.8` — Verifikasi kesiapan URL Quick Tunnel
 
 - **Masalah dan bukti:** server lokal `3210` menampilkan `/game` dan aset JS HTTP 200; rekaman browser lokal 9:16 menunjukkan WebGL/animasi hujan tanpa page error. Dua Quick Tunnel berbeda mencetak URL; tunnel kedua terverifikasi mendaftarkan koneksi Cloudflare, tetapi hostname keduanya sempat NXDOMAIN pada resolver publik; GET publik gagal sebelum HTML/JS/WS dapat dimuat. Host kedua baru ter-resolve setelah beberapa menit, membuktikan propagasi tertunda. Status `ready` lama diberikan hanya dari baris URL `cloudflared`, sehingga Dashboard memberi kesiapan palsu. Ini bukan bukti bahwa animasi renderer gagal dikirim.

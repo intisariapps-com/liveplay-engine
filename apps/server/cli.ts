@@ -11,7 +11,9 @@ import {startTunnel, type TunnelHandle} from './tunnel.ts'
 import {createTunnelConfigStore} from './tunnel-config.ts'
 import {listGames} from '../../games/registry.ts'
 
-const cli = parseCliArgs(process.argv.slice(2), listGames().map(g => g.gameId))
+const rawArgs = process.argv.slice(2)
+const forceHttp = rawArgs.includes('--http')
+const cli = parseCliArgs(rawArgs.filter(a => a !== '--http'), listGames().map(g => g.gameId))
 if (cli.errors.length > 0) {
   for (const err of cli.errors) console.error('[CLI] ' + err)
   process.exit(1)
@@ -99,6 +101,7 @@ const app=buildServer({
   initialMode:cli.mode,
   autoStart:cli.autoStart,
   evalChat:cli.evalChat,
+  ...(forceHttp ? {localHttps: false} : {}),
   tunnel:{status:()=>tunnelState,control:controlTunnel},
   tunnelConfig
 })
