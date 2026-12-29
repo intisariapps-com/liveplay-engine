@@ -54,7 +54,7 @@ Item berikut **belum** dinyatakan lulus produksi hingga diuji langsung oleh pemi
 - **File utama:** `packages/core/index.ts`, `packages/connectors/tikfinity/index.ts`, `apps/server/index.ts`, `apps/server/daily-coins.ts`, `games/warung-bakso/play.ts`, `games/panjat-pinang/play.ts`.
 - **Pemeriksaan:** inspeksi statis source, SRS/PRD, dan inventaris tes terkait; perintah runtime/test tidak dijalankan dalam audit ini. Tidak ada perubahan kode atau kontrak.
 - **Keterbatasan:** Belum ada reproduksi dinamis untuk payload gift ekstrem atau fault injection SQLite; koneksi TikFinity/LIVE Studio dan UAT Windows tidak termasuk.
-- **Langkah berikutnya:** Kerjakan F-01 laporan tersebut; syarat lulus: count di luar batas tidak mengubah gameplay/ledger, count maksimum sah tersimpan satu kali, dispatch tidak menghentikan proses, dan check/tes interaksi Windows lulus.
+- **Langkah berikutnya:** F-01 (`MAX_GIFT_COUNT = 10000` & cek overflow `coins * count`), F-02 (dedupe dicatat sesudah `onEvent` sukses + `try/catch` callback TikFinity), dan F-03 (transaksi atomik `BEGIN/COMMIT/ROLLBACK` di `daily-coins.ts`) sudah diselesaikan & terverifikasi di `dev-clone` melalui `tests/audit-f01-f03.test.ts` (3/3 lulus). Sisa UAT perangkat Windows nyata + TikFinity Desktop + LIVE Studio.
 
 ---
 

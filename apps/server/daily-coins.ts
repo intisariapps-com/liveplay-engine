@@ -93,26 +93,35 @@ export function createDailyCoinStore(db: DatabaseSync) {
   function record(input: DailyCoinRecordInput): boolean {
     const coins = Number.isFinite(input.coins) ? Math.max(0, Math.floor(input.coins)) : 0
     const count = Number.isFinite(input.count) ? Math.max(1, Math.floor(input.count)) : 1
-    if (coins <= 0 || !input.eventId.trim()) return false
+    if (coins <= 0 || !Number.isSafeInteger(coins) || coins > 1_000_000_000_000 || !input.eventId.trim()) return false
     const now = input.now ?? new Date()
     const nowMs = now.getTime()
     const dateLocal = localDateKey(now)
     const giftName = (input.giftName || 'Hadiah').trim().slice(0, 48)
 
-    const inserted = insertEvent.run(dateLocal, input.source, input.gameId, input.eventId, nowMs)
-    if (Number(inserted.changes ?? 0) === 0) return false
-
-    upsertLedger.run(
-      dateLocal,
-      input.source,
-      input.gameId,
-      coins,
-      input.verified ? coins : 0,
-      count,
-      giftName,
-      coins,
-      nowMs
-    )
+    db.exec('BEGIN')
+    try {
+      const inserted = insertEvent.run(dateLocal, input.source, input.gameId, input.eventId, nowMs)
+      if (Number(inserted.changes ?? 0) === 0) {
+        db.exec('COMMIT')
+        return false
+      }
+      upsertLedger.run(
+        dateLocal,
+        input.source,
+        input.gameId,
+        coins,
+        input.verified ? coins : 0,
+        count,
+        giftName,
+        coins,
+        nowMs
+      )
+      db.exec('COMMIT')
+    } catch (err) {
+      db.exec('ROLLBACK')
+      throw err
+    }
     if (nowMs - lastPruneMs > 6 * 3600_000) {
       lastPruneMs = nowMs
       pruneEvents.run(nowMs - 30 * 86_400_000)

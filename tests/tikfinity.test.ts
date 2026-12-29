@@ -180,6 +180,9 @@ test('D6 TikFinity chat keluar memetakan COMMENT dan memicu keluar pada queueS08
   assert.equal(session.snapshot().state!.customers[0]?.phase, 'EATING')
   const evLeave = mapTikFinity({event: 'chat', data: {...base, msgId: 'tk2', comment: 'keluar'}}, 200)!
   assert.equal(session.dispatch(evLeave, sid), 'accepted')
+  assert.equal(session.snapshot().state!.customers[0]?.phase, 'DINE_AND_DASH')
+  assert.equal(session.snapshot().state!.customers[0]?.seat, null)
+  for (let i = 0; i < 4; i++) session.tick(1000)
   assert.equal(session.snapshot().state!.customers[0]?.phase, 'LEAVING')
   assert.equal(session.snapshot().state!.scores[0]?.points, 1)
 })

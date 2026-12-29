@@ -2,6 +2,8 @@ import {randomUUID} from 'node:crypto'
 import type {GameDefinition, SessionSnapshot, SessionStatus} from '../game-sdk/index.ts'
 import type {GamePlugin, LiveEvent} from '../game-sdk/index.ts'
 
+export const MAX_GIFT_COUNT = 10000
+
 function validText(x:unknown, max:number) {
   return typeof x === 'string' && x.length <= max && x.trim().length > 0
 }
@@ -16,7 +18,9 @@ function valid(input:unknown): input is LiveEvent {
       if(e.data.giftName!==undefined && !validText(e.data.giftName,40)) return false
       if(e.data.coins!==undefined && !(Number.isSafeInteger(e.data.coins) && e.data.coins>=0 && e.data.coins<=1000000)) return false
       if(!validText(e.data.streakId,128)||!validText(e.data.giftId,128)||typeof e.data.final!=='boolean') return false
-      return Number.isSafeInteger(e.data.count) && e.data.count>0
+      if(!(Number.isSafeInteger(e.data.count) && e.data.count>0 && e.data.count<=MAX_GIFT_COUNT)) return false
+      if(e.data.coins!==undefined && !Number.isSafeInteger(e.data.coins * e.data.count)) return false
+      return true
     case 'LIKE': return Number.isSafeInteger(e.data.count) && e.data.count>0
     case 'FOLLOW': case 'JOIN': case 'SHARE': return !Object.keys(e.data).length
     default: return false
@@ -31,16 +35,24 @@ export function session<T>(game:GamePlugin<T>) {
       if (!valid(input)) return 'invalid'
       const key = JSON.stringify([input.source,input.id])
       if (seen.has(key)) return 'duplicate'
+      let streak: string | undefined
+      if(input.type==='GIFT'){
+        if(!input.data.final){
+          seen.add(key)
+          if (seen.size > 4096) seen.delete(seen.values().next().value!)
+          return 'ignored'
+        }
+        streak = JSON.stringify([input.source,input.user.id,input.data.streakId,input.data.giftId])
+        if(gifts.has(streak)) return 'duplicate'
+      }
+      const outcome = game.onEvent(input)
       seen.add(key)
       if (seen.size > 4096) seen.delete(seen.values().next().value!)
-      if(input.type==='GIFT'){
-        if(!input.data.final) return 'ignored'
-        const streak = JSON.stringify([input.source,input.user.id,input.data.streakId,input.data.giftId])
-        if(gifts.has(streak)) return 'duplicate'
+      if (streak) {
         gifts.add(streak)
-        if(gifts.size>4096) gifts.delete(gifts.values().next().value!)
+        if (gifts.size > 4096) gifts.delete(gifts.values().next().value!)
       }
-      return game.onEvent(input)
+      return outcome
     },
     snapshot: () => game.snapshot()
   }

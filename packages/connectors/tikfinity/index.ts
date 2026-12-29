@@ -45,7 +45,7 @@ export function mapTikFinity(frame: unknown, timestamp=Date.now(), source:'tikfi
       return {...base,type:'LIKE',data:{count:d.likeCount}}
     case 'gift': {
       const giftId = identifier(d.giftId)
-      if (!giftId || !positive(d.repeatCount) || !Number.isSafeInteger(d.giftType)) return null
+      if (!giftId || !positive(d.repeatCount) || d.repeatCount > 10000 || !Number.isSafeInteger(d.giftType)) return null
       const streak = d.giftType === 1
       if (streak && d.repeatEnd !== true) return null
       const streakId = streak ? identifier(d.groupId) : id
@@ -114,7 +114,10 @@ export function createTikFinity({onEvent,onStatus,onFrame,onViewerCount,onTotalL
         if(typeof d.comment!=='string'||!d.comment.trim()||d.comment.length>280) fields.push('comment')
         onFrame?.(true,'Periksa '+fields.join(', ')+(record(d.user)?' (user bertingkat)':''))
       }else onFrame?.(chat)
-      if (event) onEvent(event)
+      if (event) {
+        try { onEvent(event) }
+        catch { onFrame?.(false, 'Handler event gagal memproses payload') }
+      }
     }
     function disconnected() {
       if (socket!==ws) return
