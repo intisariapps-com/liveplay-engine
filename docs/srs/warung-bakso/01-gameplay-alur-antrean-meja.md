@@ -1,0 +1,78 @@
+# Warung Bakso 01 — Gameplay, Alur Antrean, Meja & Penutupan Sesi
+
+> **Sumber Kode:** `games/warung-bakso/play.ts`, `types.ts`, `preset.ts`, `activity.ts`, `npc.ts`, `apps/renderer/closing.ts`  
+> **ID Spesifikasi:** `S08`, `S11`, `S14`, `WB-NPC-RANDOM`, `WB-SESSION-CLOSE`
+
+---
+
+## 1. Alur Permainan Pelanggan (9 Fase State Machine)
+
+Setiap penonton atau NPC yang masuk warung melewati siklus hidup 9 fase deterministik:
+
+```mermaid
+flowchart LR
+  SPAWN["SPAWN\n(Muncul di pintu)"] --> WALK_Q["WALK_TO_QUEUE\n(Jalan ke antrean)"]
+  WALK_Q --> WAIT["WAITING\n(Antre di depan gerobak)"]
+  WAIT --> ORD["ORDERING\n(Koki masak & siap saji)"]
+  ORD --> RECV["RECEIVING\n(Terima mangkuk)"]
+  RECV --> WALK_S["WALK_TO_SEAT\n(Cari & jalan ke meja kosong)"]
+  WALK_S --> EAT["EATING\n(Makan + durasi S08)"]
+  EAT --> LEAVE["LEAVING\n(Tinggalkan meja & mangkuk kotor)"]
+  LEAVE --> DESP["DESPAWN\n(Keluar layar)"]
+```
+
+- **Kapasitas Pelanggan:** Dibatasi `activePreset.maxCustomers` (default `30`). Penonton yang sama tidak digandakan jika masih aktif di warung.
+- **Prioritas VIP:** Pengirim gift / jalur VIP diprioritaskan pada urutan layanan tanpa memutus pelanggan yang sedang `ORDERING` / `RECEIVING`.
+- **Variasi Pesanan (`OrderVariant`):** `biasa`, `pedas`, `jumbo`, `komplit` — diteruskan ke gelembung pesanan, animasi koki, serta dialog S.A.N.J.U.N.G.
+
+---
+
+## 2. Sistem 4 Meja, Tumpukan Mangkuk & Tumpah (`S11` & `S14`)
+
+1. **4 Meja Permanen (`tables[0..3]`):**
+   - Setiap pelanggan yang selesai `EATING` meninggalkan `+1` mangkuk kotor (`bowls`) pada kursinya.
+   - Meja dengan status `spilled = true` tidak dapat diduduki (`freeSeats` mengecualikan meja tumpah atau terisi).
+2. **Batas Tinggi Mangkuk (`maxBowlStack`, default `15`, `0 = mati`):**
+   - Jika `tables[i].bowls >= maxBowlStack`, meja menjadi **tumpah (`spilled`)**, memicu efek visual tumpahan 3D, reaksi koki, dan pemicu Micro-Challenge `bersih`.
+3. **Auto-Clean (`autoClean` & `autoCleanSec`, default `aktif`, `20` detik — `S14`):**
+   - Jika aktif, koki membersihkan meja kotor/tumpah secara otomatis setelah jeda `autoCleanSec` detik ketika tidak sedang sibuk melayani.
+   - Penonton juga dapat membersihkan seketika lewat chat `bersih` (bagian `02`), atau operator via aksi host `clean`.
+
+---
+
+## 3. Teguran & Jam Makan S08 (`8d/15d`)
+
+- Dikontrol oleh aturan langsung `remindersEnabled` (default `aktif`).
+- Saat pelanggan duduk makan terlalu lama (`8` detik peringatan ringan, `15` detik teguran ramah) atau antrean padat, koki mengeluarkan pengingat singkat (`formatReminder`) dengan cooldown `S08_COOLDOWN_MS = 20.000 ms` agar tidak spam.
+- Status pengingat dapat dinyalakan/dimatikan **tanpa reset sesi** dari Dashboard (`2. Gameplay`).
+
+---
+
+## 4. Tamu NPC Acak (`WB-NPC-RANDOM` — `games/warung-bakso/npc.ts`)
+
+- **Pengaturan:** `npcTarget` (`0 = mati`, default `2`, maksimal `15`) dapat diubah langsung tanpa reset.
+- **Kolam Identitas:** `36` nama lokal Indonesia × `8` palet warna baju.
+- **Anti-Duplikat:** Spawner memeriksa daftar nama pelanggan aktif agar tidak ada dua NPC bernama identik di layar pada saat bersamaan.
+- **Perilaku:** NPC mengikuti 9 fase penuh yang sama seperti penonton asli (memesan, duduk, makan, meninggalkan mangkuk) sehingga warung selalu hidup bahkan saat chat sepi.
+
+---
+
+## 5. Durasi Sesi & Penutupan Rolling Shutter 30 Detik (`liveSession`)
+
+| Fase `liveSession.phase` | Kondisi Waktu | Perilaku Sistem |
+| :--- | :--- | :--- |
+| `open` | `remainingMs > 30.000 ms` (atau `durationSec === 0`) | Warung menerima pesanan & gift normal. |
+| `closing` | `0 < remainingMs <= 30.000 ms` | `ordersClosed = true`; pesanan baru ditutup ramah (*Last Call*); di `<= 14` detik terakhir `farewell = true` dan koki mengucapkan pamitan (`closingSpeech`). |
+| `closed` | `remainingMs <= 0` | Rolling shutter 3D turun menutup warung (`apps/renderer/closing.ts`), timer berhenti di `00:00`, dan bila opsi TikTok LIVE aktif, sinyal akhir siaran dikirim ke LIVE Studio. |
+
+---
+
+## 6. Aturan Langsung Tanpa Reset (`isLiveRules` — `preset.ts`)
+
+Perubahan parameter berikut langsung berlaku di tengah sesi berjalan tanpa mengosongkan antrean, skor, atau koin:
+- `autoClean`, `autoCleanSec`, `maxBowlStack`
+- `remindersEnabled` (S08 `8d/15d`)
+- `npcTarget` (`0–15`), `orderCooldownSec`
+- `autoCam` (Auto-Director 13 detik)
+- `giftPointsEnabled` (`Poin Gift` tunggal aktif/nonaktif)
+- `v5Dialogue`, `dialogueStyle`, `dramaEnabled`, `joinGreetEnabled`, `duetEnabled`, `dramaIntervalSec`, `joinCooldownSec`

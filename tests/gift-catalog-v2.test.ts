@@ -85,3 +85,18 @@ test('S25 menu HUD kurasi ringkas 6 kartu FYP-Safe (tanpa harga IDR/USD dan tanp
     assert.doesNotMatch(combined, /Rp|\$|USD|IDR|wajib|harus/i, `menu publik dilarang memuat harga/hard-sell: ${combined}`)
   }
 })
+
+
+import {resolveGift} from '../games/warung-bakso/gifts.ts'
+
+test('S25 Warung Bakso memetakan gift 6-Tier baru (Nasi Uduk, Nasi Tumpeng, Bundaran HI, TikTok Universe) ke visual key 3D aktif', () => {
+  assert.equal(resolveGift('nasi-uduk', 'Nasi Uduk').key, 'rose')
+  assert.equal(resolveGift('es-teh', 'Es Teh').key, 'coffee')
+  assert.equal(resolveGift('tumpeng', 'Nasi Tumpeng').key, 'moneygun')
+  assert.equal(resolveGift('jet', 'Jet Pribadi').key, 'galaxy')
+  assert.equal(resolveGift('bundaran-hi', 'Bundaran HI').key, 'galaxy')
+  assert.equal(resolveGift('bundaran-hi', 'Bundaran HI').coins, 16999)
+  assert.equal(resolveGift('universe', 'TikTok Universe').key, 'galaxy')
+  assert.equal(resolveGift('universe', 'TikTok Universe').coins, 44999)
+  assert.equal(resolveGift('mystery-box', 'Hadiah Misteri').key, 'unknown')
+})

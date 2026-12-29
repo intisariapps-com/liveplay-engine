@@ -1,0 +1,59 @@
+# Warung Bakso 05 — Dialog S.A.N.J.U.N.G. V5/V6, Drama, Tantangan & Audio TTS
+
+> **Sumber Kode:** `games/warung-bakso/director.ts`, `dialogue-seed.ts`, `dialogue-store.ts`, `dialogue-engine.ts`, `random-events.ts`, `challenges.ts`, `viewer-store.ts`, `ambience.ts`, `apps/renderer/random-events-visual.ts`, `apps/renderer/ambience.ts`, `apps/renderer/tts.ts`, `apps/server/tts.ts`  
+> **ID Spesifikasi:** `S06`, `S21`, `S22`, `S23`, `S24`
+
+---
+
+## 1. Bank Dialog S.A.N.J.U.N.G. V5/V6 (`S22`, `S23`)
+
+- **Bank Awal:** `312+` kalimat terkurasi di `dialogue-seed.ts`, disimpan di SQLite (`dialogue-store.ts`) dengan dukungan tambah, nonaktifkan, impor, dan ekspor langsung dari Dashboard (`2. Gameplay` → panel `Interaksi S.A.N.J.U.N.G. V5`).
+- **4 Gaya Koki (`dialogueStyle`):**
+  - `heboh-sultan` → tone `hype`
+  - `lucu-tongkrongan` → tone `comedy`
+  - `hangat-ramah` → tone `flattery`
+  - `tenang` → tone `warm`
+- **Duet 2 Peran (`duetEnabled`):** Bila kalimat terpilih memiliki `reply`, Koki (Suara 1) dan Pelanggan/Gadis Warung (Suara 2) saling bersahutan di gelembung dialog & TTS.
+- **Anti-Repetisi & Variasi Variabel:** `dialogue-engine.ts` mengisi variabel dinamis (`freeSeats`, `dirtyBowls`, `servedTotal`, `nextMilestone`, `lastGuest`, `weatherNow`) dan melacak tingkat kejenuhan (*saturation*) agar kalimat tidak monoton.
+
+---
+
+## 2. Interaction Director & Rasio CTA 3:1 (`director.ts`)
+
+- **Deteksi Suasana Ruangan (`roomBand`):** Mengklasifikasikan aktivitas ruangan ke `quiet`, `active`, atau `hype` berdasarkan laju chat, pesanan, like, dan gift.
+- **Disiplin Rasio CTA 3:1:** Ajakan (`SOFT_CTA`) diseimbangkan ketat antara CTA gratis (`follow` / `free` seperti ketik `BAKSO` atau tap layar) dan CTA `gift`, berbasis bukti playback aktual sehingga suara koki tidak terasa seperti jualan terus-menerus.
+- **Sapaan Penonton Masuk (`joinGreetEnabled`, `joinCooldownSec` default `20` dtk):** Menyambut penonton baru atau *returning viewer* tanpa menabrak dialog prioritas tinggi (`SOFT_CTA` / `RANDOM_EVENT` / `closingSpeech`).
+
+---
+
+## 3. 6 Drama Warung Acak (`random-events.ts` & `random-events-visual.ts`)
+
+- Diaktifkan lewat `dramaEnabled` dengan interval `dramaIntervalSec` (default `120` detik, minimum `60` detik).
+- Menampilkan kejadian spontan khas warung bakso lengkap dengan dialog koki, aksen properti/animasi 3D di `random-events-visual.ts`, dan respons penonton.
+
+---
+
+## 4. Micro-Challenge Interaktif (`challenges.ts`)
+
+Tantangan singkat berdurasi terbatas (~30 detik) yang muncul sebagai banner di bawah Tangki Hype untuk memancing partisipasi chat/tap:
+- `challenge-clean`: Minta penonton mengetik `bersih` saat mangkuk kotor menumpuk (`>= 2` mangkuk).
+- `challenge-joget`: Minta penonton mengetik `joget` untuk pesta lampu & sorak.
+- `challenge-pedas`: Minta pesanan/emote `pedas` untuk bonus sorak koki.
+- `challenge-tap-wake`: Ajak penonton tap layar saat ruangan sunyi (`quiet`).
+
+---
+
+## 5. Profil Penonton Lokal & Privasi (`S24` — `viewer-store.ts`)
+
+- Menyimpan jejak interaksi ringan di SQLite lokal (`visits`, `orders`, `likes`, `coins`, `lastSeen`) untuk mengenali *returning viewer* dan menghitung gelar ego 6 tingkat (`Tamu Baru` → `Warga Warung` → `Jempol Sakti` → `Juragan Kuah` → `Bos Muda` → `Sultan Warung`).
+- Data penonton bersifat **lokal-only** dan dilarang di-commit ke repositori.
+
+---
+
+## 6. Ambience Sinkron & TTS 2-Peran (`S06`, `S21`)
+
+- **Ambience (`ambience.ts`):** Memutar audio latar `/angin.mp3` dan `/hujan.mp3` yang volumenya menyesuaikan suasana aktif (`tenang/angin/hujan/malam`) dan preset operator di `3. Audio & Cuaca`.
+- **TTS 2-Peran (`ttsRoles` pada `games/warung-bakso/index.ts`):**
+  - **Suara 1 (Koki Warung):** Narasi utama, sambutan, pengumuman gift, drama, dan pamitan 30d.
+  - **Suara 2 (Pelanggan / Gadis):** Sahutan duet (`reply`) & reaksi pelanggan.
+  - **Mesin Multi-Provider:** Mendukung `Azure AI Speech` (multi-suara & kuota terpantau) maupun fallback Web Speech / lokal melalui `apps/server/tts.ts` & `apps/renderer/tts.ts`, disinkronkan lewat kunci SQLite `warung-bakso/audio-v1`.

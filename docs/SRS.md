@@ -15,7 +15,7 @@
 | **03** | **Dashboard Permanen, Siaran LIVE, Alur 1→5 & Koin Harian** | `S09`, `S19.6–S19.7`, `S20.1`, `S25`, `S26` | [03-dashboard-live-cycle-coins.md](srs/03-dashboard-live-cycle-coins.md) |
 | **04** | **Ekonomi Gift, Psikologi Saweran 6-Tier & Visual 9:16** | `S12`, `S16`, `S18`, `S25` | [04-gift-economy-6tier.md](srs/04-gift-economy-6tier.md) |
 | **05** | **Audio, Ambience Sinkron & TTS Multi-Provider** | `S06`, `S21` (`ttsRoles`) | [05-audio-tts-ambience.md](srs/05-audio-tts-ambience.md) |
-| **06** | **Warung Bakso: Gameplay, NPC, Mangkuk, HUD & Parser** | `S08`, `S11`, `S13–S15`, `S19`, `S20` (Teks) | [06-warung-bakso-gameplay-hud.md](srs/06-warung-bakso-gameplay-hud.md) |
+| **06** | **Warung Bakso: SRS Khusus 5 Bagian (Gameplay, Parser, Gift 3D, Visual, Dialog)** | `S08`, `S11–S16`, `S18–S24` | [warung-bakso/README.md](srs/warung-bakso/README.md) · [Ringkasan](srs/06-warung-bakso-gameplay-hud.md) |
 | **07** | **Bank Dialog S.A.N.J.U.N.G. V5/V6 & Profil Penonton** | `S22`, `S23`, `S24` | [07-sanjung-dialogue-viewer-history.md](srs/07-sanjung-dialogue-viewer-history.md) |
 | **08** | **Peta Status, Revisi Historis Beta 7 & Roadmap** | `S05`, `S07`, `S10`, Fase 9 | [08-roadmap-and-revisions.md](srs/08-roadmap-and-revisions.md) |
 

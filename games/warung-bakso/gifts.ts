@@ -94,6 +94,23 @@ export function simulatorGift(key:SimulatorGiftKey):{giftId:string;giftName:stri
   return {giftId:entry.simulatorId,giftName:entry.label}
 }
 
+function visualKeyForResolved(resolved: ReturnType<typeof resolveTikTokGift>): V3GiftKey {
+  if (resolved.tier === 'T6') return 'galaxy'
+  if (resolved.tier === 'T5') return resolved.coins >= 1000 ? 'galaxy' : 'moneygun'
+  if (resolved.tier === 'T4') {
+    if (resolved.key === 'corgi') return 'corgi'
+    if (resolved.key === 'kacamata' || resolved.key === 'drone') return 'drone'
+    return 'moneygun'
+  }
+  if (resolved.tier === 'T3') return resolved.coins >= 50 ? 'antigrav' : 'tornado'
+  if (resolved.tier === 'T2') return resolved.coins >= 10 ? 'giantbakso' : 'nightparty'
+  if (resolved.key === 'kopi' || resolved.key === 'es-teh' || resolved.key === 'es-jeruk') return 'coffee'
+  if (resolved.key === 'cabai') return 'chili'
+  if (resolved.key === 'eskrim') return 'snow'
+  if (resolved.key === 'petir') return 'lightning'
+  return 'rose'
+}
+
 export function resolveGift(giftId:string,giftName?:string,explicitCoins?:number):GiftMapping {
   const id=norm(giftId)
   const name=giftName?norm(giftName):''
@@ -112,8 +129,12 @@ export function resolveGift(giftId:string,giftName?:string,explicitCoins?:number
     return {key:'legacy-party',kind:'party',label:giftName?.trim()||resolved.name,action:ACTION.party,tier:resolved.tier,coins:resolved.coins}
   }
   const resolved=resolveTikTokGift(giftId,giftName,explicitCoins)
-  const kind:GiftKind = resolved.tier==='T5'||resolved.tier==='T6' ? 'party' : resolved.key==='rose' ? 'flower' : resolved.key==='kopi' ? 'coffee' : 'rain'
-  return {key:resolved.known?resolved.key:'unknown',kind,label:giftName?.trim()||resolved.name,action:ACTION[kind],tier:resolved.tier,coins:resolved.coins}
+  if (!resolved.known && explicitCoins === undefined) {
+    return {key:'unknown',kind:'rain',label:giftName?.trim()||`Hadiah ${giftId}`,action:ACTION.rain,tier:resolved.tier,coins:resolved.coins}
+  }
+  const visualKey = visualKeyForResolved(resolved)
+  const v3 = V3_GIFTS.find(g => g.key === visualKey)!
+  return {key:v3.key,kind:v3.kind,label:giftName?.trim()||resolved.name,action:ACTION[v3.kind],tier:resolved.tier,coins:resolved.coins}
 }
 
 export function estimateGiftCoins(key:string):number {

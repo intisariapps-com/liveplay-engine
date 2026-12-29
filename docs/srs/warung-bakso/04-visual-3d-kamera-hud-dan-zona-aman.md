@@ -1,0 +1,59 @@
+# Warung Bakso 04 — Visual 3D, Kamera 4-Mode, HUD 9:16 & Zona Aman
+
+> **Sumber Kode:** `apps/renderer/index.ts`, `art.ts`, `tables.ts`, `chef.ts`, `sky-props.ts`, `weather.ts`, `stage-life.ts`, `camera.ts`, `hud.ts`, `hype-hud.ts`, `board.ts`, `layout.ts`, `safe-zone.ts`, `shop-text-bounds.ts`, `style.css`  
+> **ID Spesifikasi:** `S15.0–S15.7`, `S20`, `S25-CAM-4MODE`, `WB-SAFE-ZONE`
+
+---
+
+## 1. Dunia 3D Warung Bakso (`art.ts`, `tables.ts`, `chef.ts`, `sky-props.ts`)
+
+- **Rasio Kanvas Permanen:** Vertikal `9:16` (*portrait*) dioptimalkan untuk TikTok LIVE Studio Browser Source maupun pratinjau Dashboard.
+- **Struktur Adegan:**
+  - Gerobak & kanopi strip merah-putih **WARUNG BAKSO NUSANTARA** dengan papan nama 3D dan banner bawah kanopi (`shop-text-bounds.ts`).
+  - Koki utama di balik gerobak (`chef.ts`) dengan panci kuah mengepul, mangkuk, dan botol saus/kecap.
+  - 4 meja bundar pelanggan (`tables.ts`) dengan piring/mangkuk dinamis (tumpukan bertingkat sesuai `bowls` + efek tumpah `spilled`).
+  - Langit, awan, matahari/bulan, bintang, dan pepohonan tepi (`sky-props.ts`, `weather.ts`).
+
+---
+
+## 2. Animasi Hidup (`S15.0–S15.7` — `stage-life.ts`, `chef.ts`)
+
+| Kode | Elemen Hidup | Perilaku Visual |
+| :---: | :--- | :--- |
+| `S15.0` | Pernapasan & idle koki | Bobbing halus, kedipan, dan gerakan tangan saat mengaduk kuah |
+| `S15.1` | Uap kuah panci | Partikel uap naik kontinu dari dandang bakso |
+| `S15.2` | Gerak pelanggan | Ayunan jalan (`WALK_TO_QUEUE` / `WALK_TO_SEAT`), anggukan makan (`EATING`), lompat/joget emote |
+| `S15.3` | Reaksi porsi pedas/jumbo | Efek uap merah/api & ukuran mangkuk jumbo |
+| `S15.4` | Lingkungan & langit | Awan melayang, pepohonan bergoyang saat berangin, tetes hujan & kilat |
+| `S15.5` | Lampu warung malam | Lampion/lampu menyala hangat otomatis saat suasana `malam` atau `nightparty` |
+| `S15.6` | Aksen panggung | Properti hidup tepi warung agar sudut kanan-kiri tidak terasa statis |
+| `S15.7` | Reaksi gift & FEVER | Koki salto saat Galaxy, sembur api saat Cabai, lampu berkedip saat FEVER 2× |
+
+---
+
+## 3. Sistem Kamera Permanen 4-Mode & Auto-Director (`camera.ts`)
+
+Selaras kontrak permanen lintas game (`S25`), Warung Bakso menyediakan 4 tombol mode kamera di panel Pratinjau 9:16 + API `/api/camera`:
+
+| Mode | Label UI | Perilaku Kamera |
+| :--- | :--- | :--- |
+| `auto` | **Auto** | **Auto-Director 3-Lapis** (berputar halus setiap ~13 detik bila `autoCam` aktif, dan otomatis *override* fokus ke momen gift/drama/closing). |
+| `iso` | **Wide 3D** | Sudut isometrik penuh menampakkan seluruh kanopi, koki, antrean, dan 4 meja. |
+| `chef` | **Hero** | *Close-up* ekspresif ke koki & dandang bakso di depan gerobak. |
+| `orbit` | **Orbit** | Kamera mengorbit sinematik 360° mengelilingi warung. |
+
+- Saat gift `drone` (Sutradara 360°) aktif, kamera otomatis melakukan sapuan orbit dramatis lalu kembali ke mode semula.
+
+---
+
+## 4. HUD 9:16, Zona Aman TikTok & Batas Teks Kanopi (`safe-zone.ts`, `shop-text-bounds.ts`)
+
+1. **Peta Zona Vertikal 9:16 (`safe-zone.ts`):**
+   - **Zona Atas (`0%–12%`):** Dikosongkan untuk UI profil & jumlah penonton TikTok LIVE.
+   - **Zona HUD Utama (`12%–24%`):** Timer `LIVE HH:MM:SS`, Tangki Hype V4.1 (`hype-hud.ts`), dan banner Micro-Challenge / Status Baru Matang.
+   - **Zona Panggung 3D (`24%–72%`):** Kanopi Warung Bakso, Koki, antrean, 4 meja, dan efek 3D Gift.
+   - **Zona Bawah Aman (`72%–86%`):** Pil CTA singkat (`Main gratis: ketik BAKSO!`) & kartu mini **👑 Sultan Bakso** (`board.ts`), diletakkan di kanan-bawah agar tidak bertabrakan dengan kolom chat TikTok kiri-bawah.
+2. **Batas Teks Kanopi (`S20` — `shop-text-bounds.ts`):**
+   - Menjamin teks papan nama dan *running banner* kanopi tidak pernah meluber keluar lebar bingkai 3D (`fitTextToCanvas`).
+3. **Sinkronisasi Pratinjau Dashboard:**
+   - Iframe pratinjau Dashboard memuat `/game.html?preview=1` dengan `Cache-Control: no-store`, rasio pas 9:16 atas-bawah, tombol `Salin` yang selalu sinkron dengan `linkMode` aktif, dan toggle suara/rekam AI.
