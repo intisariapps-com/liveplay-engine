@@ -21,7 +21,25 @@ type ChibiSpectator = {
   armR: T.Group
   head: T.Group
   seed: number
+  shirtMat: T.MeshLambertMaterial
+  baseColor: number
+  crown: T.Group
+  aura: T.Mesh
+  vipUserId: string
+  vipRank: number
+  vipUsername: string
+  vipTalking: boolean
 }
+
+export type VipCrowdAnchor = {
+  rank: number
+  userId: string
+  username: string
+  headWorldPos: T.Vector3
+}
+
+/** Urutan slot bundaran paling bersih & bebas overlap chat TikTok kiri-bawah / kartu Antrian kanan-bawah */
+const VIP_SLOT_ORDER = [4, 1, 3, 2] as const
 
 const RAIN_COUNT = 60
 
@@ -161,10 +179,17 @@ export function createPanjatArena(
   const armGeo = new T.CylinderGeometry(0.065, 0.06, 0.34, 6)
   const eyeGeo = new T.SphereGeometry(0.048, 6, 6)
   const blushGeo = new T.SphereGeometry(0.045, 6, 6)
+  const crownBaseGeo = new T.CylinderGeometry(0.22, 0.18, 0.14, 7)
+  const crownTipGeo = new T.ConeGeometry(0.065, 0.14, 5)
+  const crownMat = new T.MeshStandardMaterial({color: 0xfacc15, emissive: 0xb45309, emissiveIntensity: 0.45, roughness: 0.25, metalness: 0.55})
+  const auraGeo = new T.RingGeometry(0.46, 0.64, 20)
+  const auraMat = new T.MeshBasicMaterial({color: 0xfde047, side: T.DoubleSide, transparent: true, opacity: 0.85, depthWrite: false})
 
   const spectators: ChibiSpectator[] = crowdBase.map(([x, z], i) => {
     const sp = new T.Group()
-    const shirt = new T.Mesh(bodyGeo, new T.MeshLambertMaterial({color: crowdPalette[i % crowdPalette.length]}))
+    const baseColor = crowdPalette[i % crowdPalette.length]
+    const shirtMat = new T.MeshLambertMaterial({color: baseColor})
+    const shirt = new T.Mesh(bodyGeo, shirtMat)
     shirt.scale.set(1, 1.2, 0.9)
     shirt.position.y = 0.42
 
@@ -179,7 +204,18 @@ export function createPanjatArena(
     bL.position.set(-0.19, -0.05, 0.24)
     const bR = new T.Mesh(blushGeo, blushMat)
     bR.position.set(0.19, -0.05, 0.24)
-    head.add(hMesh, eL, eR, bL, bR)
+    const crown = new T.Group()
+    crown.position.y = 0.34
+    const cBase = new T.Mesh(crownBaseGeo, crownMat)
+    crown.add(cBase)
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2
+      const tip = new T.Mesh(crownTipGeo, crownMat)
+      tip.position.set(Math.cos(a) * 0.14, 0.11, Math.sin(a) * 0.14)
+      crown.add(tip)
+    }
+    crown.visible = false
+    head.add(hMesh, eL, eR, bL, bR, crown)
 
     const armL = new T.Group()
     armL.position.set(-0.30, 0.60, 0)
@@ -215,7 +251,30 @@ export function createPanjatArena(
     sh.position.set(x, 0.015, z)
     crowdGroup.add(sh)
 
-    return {root: sp, baseX: x, baseZ: z, armL, armR, head, seed: i * 1.15}
+    // Cincin aura emas khusus VIP antrean di bundaran
+    const aura = new T.Mesh(auraGeo, auraMat)
+    aura.rotation.x = -Math.PI / 2
+    aura.position.set(x, 0.03, z)
+    aura.visible = false
+    crowdGroup.add(aura)
+
+    return {
+      root: sp,
+      baseX: x,
+      baseZ: z,
+      armL,
+      armR,
+      head,
+      seed: i * 1.15,
+      shirtMat,
+      baseColor,
+      crown,
+      aura,
+      vipUserId: '',
+      vipRank: 0,
+      vipUsername: '',
+      vipTalking: false
+    }
   })
   group.add(crowdGroup)
 
@@ -369,19 +428,27 @@ export function createPanjatArena(
       }
     }
 
-    // 6 Penonton Chibi bereaksi hidup (sorak / joget / lompat / ketawa goyang / melambai)
+    // 6 Penonton Chibi bereaksi hidup (sorak / joget / lompat / ketawa goyang / VIP bersorak)
     const hopAmp = emoteKind === 'jump' ? 0.58 : cheering ? 0.42 : laughing ? 0.18 : 0.10
     const hopFreq = emoteKind === 'jump' ? 12 : cheering ? 10.5 : laughing ? 13 : 3.8
     for (const sp of spectators) {
-      const hop = Math.abs(Math.sin(time * hopFreq + sp.seed)) * hopAmp
+      const isVip = Boolean(sp.vipUserId)
+      const localAmp = sp.vipTalking ? Math.max(hopAmp, 0.46) : isVip ? Math.max(hopAmp, 0.22) : hopAmp
+      const localFreq = sp.vipTalking ? 12 : isVip ? Math.max(hopFreq, 6.2) : hopFreq
+      const hop = Math.abs(Math.sin(time * localFreq + sp.seed)) * localAmp
       sp.root.position.y = hop
       sp.root.rotation.z = emoteKind === 'dance'
         ? Math.sin(time * 12 + sp.seed) * 0.34
         : laughing ? Math.sin(time * 13 + sp.seed) * 0.22 : Math.sin(time * 3 + sp.seed) * 0.06
       sp.head.rotation.x = laughing ? -0.25 + Math.sin(time * 16 + sp.seed) * 0.16 : Math.sin(time * 4 + sp.seed) * 0.08
-      const wave = Math.sin(time * (cheering ? 14 : 6) + sp.seed)
-      sp.armL.rotation.z = 0.4 + wave * (cheering ? 0.65 : 0.3)
-      sp.armR.rotation.z = -0.4 - wave * (cheering ? 0.65 : 0.35)
+      const wave = Math.sin(time * (cheering || sp.vipTalking ? 14 : isVip ? 9 : 6) + sp.seed)
+      sp.armL.rotation.z = 0.4 + wave * (cheering || sp.vipTalking ? 0.65 : 0.3)
+      sp.armR.rotation.z = -0.4 - wave * (cheering || sp.vipTalking ? 0.65 : 0.35)
+      if (isVip) {
+        sp.aura.rotation.z = time * 1.8 + sp.seed
+        const pulse = sp.vipTalking ? 1.15 + Math.sin(time * 14) * 0.14 : 1 + Math.sin(time * 4 + sp.seed) * 0.06
+        sp.aura.scale.setScalar(pulse)
+      }
     }
 
     if (splashClock >= 0) {
@@ -420,6 +487,44 @@ export function createPanjatArena(
     stars.dispose()
   }
 
+  function syncVipSlots(vips: readonly {id: string; username: string}[], talkingUserIds: ReadonlySet<string>) {
+    for (const sp of spectators) {
+      sp.vipUserId = ''
+      sp.vipRank = 0
+      sp.vipUsername = ''
+      sp.vipTalking = false
+      sp.crown.visible = false
+      sp.aura.visible = false
+      sp.shirtMat.color.setHex(sp.baseColor)
+      sp.root.scale.setScalar(1)
+    }
+    const maxVips = Math.min(vips.length, VIP_SLOT_ORDER.length)
+    for (let i = 0; i < maxVips; i++) {
+      const sp = spectators[VIP_SLOT_ORDER[i]]
+      const vip = vips[i]
+      if (!sp || !vip) continue
+      sp.vipUserId = vip.id
+      sp.vipRank = i + 1
+      sp.vipUsername = vip.username
+      sp.vipTalking = talkingUserIds.has(vip.id)
+      sp.crown.visible = true
+      sp.aura.visible = true
+      sp.shirtMat.color.setHex(i === 0 ? 0xd97706 : 0xdc2626)
+      sp.root.scale.setScalar(1.12)
+    }
+  }
+
+  function getVipAnchors(): VipCrowdAnchor[] {
+    const out: VipCrowdAnchor[] = []
+    for (const idx of VIP_SLOT_ORDER) {
+      const sp = spectators[idx]
+      if (!sp?.vipUserId) continue
+      const pos = new T.Vector3(sp.root.position.x, sp.root.position.y + 1.65, sp.root.position.z)
+      out.push({rank: sp.vipRank, userId: sp.vipUserId, username: sp.vipUsername, headWorldPos: pos})
+    }
+    return out
+  }
+
   setTimeOfDay('day')
-  return {group, setTimeOfDay, triggerSplash, step, dispose}
+  return {group, setTimeOfDay, triggerSplash, syncVipSlots, getVipAnchors, step, dispose}
 }

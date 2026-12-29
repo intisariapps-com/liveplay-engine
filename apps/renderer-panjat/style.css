@@ -68,18 +68,21 @@ body{margin:0;background:#0d2922;height:100dvh;display:grid;place-items:center;f
 /* === Papan Juara & Sultan #1 khusus di Kiri-Tengah (seimbang dgn Meteran Kanan, aman di atas chat) === */
 .pp-hof-card{box-sizing:border-box;position:absolute;left:6%;top:46.0%;width:30.5%;padding:.85cqw 1.15cqw;border-radius:1.5cqw;background:rgba(12,36,32,.9);border:.24cqw solid #facc15;color:#fffbe8;z-index:4;pointer-events:none;display:flex;flex-direction:column;gap:.35cqw;box-shadow:0 .45cqw rgba(0,0,0,.3)}
 .pp-hof-head{font-size:1.95cqw;font-weight:950;color:#fef08a;letter-spacing:.04cqw;border-bottom:.16cqw solid rgba(250,204,21,.35);padding-bottom:.25cqw;white-space:nowrap}
-.pp-q-hof{font-size:1.82cqw;font-weight:850;color:#86efac;line-height:1.2;white-space:normal;word-break:break-word}
+.pp-q-hof{font-size:1.78cqw;font-weight:850;color:#86efac;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pp-hof-rows{display:flex;flex-direction:column;gap:.24cqw;border-top:.14cqw solid rgba(255,255,255,.15);padding-top:.26cqw}
 .pp-hof-item{font-size:1.85cqw;font-weight:800;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pp-hof-item.is-first{color:#fde047;font-weight:900}
 .pp-hof-empty{font-size:1.75cqw;font-weight:700;color:#94a3b8}
-/* === Meteran Vertikal 0-15m Kanan-Tengah === */
-.pp-meter{position:absolute;right:6%;top:39.5%;height:24.5%;display:flex;flex-direction:column;align-items:center;gap:.7cqw;z-index:4;pointer-events:none}
+/* === Meteran Vertikal 0-15m & Timer Mundur Giliran Kanan-Tengah === */
+.pp-meter{position:absolute;right:6%;top:37.5%;height:26.5%;display:flex;flex-direction:column;align-items:center;gap:.55cqw;z-index:4;pointer-events:none}
+.pp-turn-timer{padding:.28cqw .9cqw;border-radius:999px;background:rgba(15,23,42,.92);border:.2cqw solid #38bdf8;color:#bae6fd;font-size:2.05cqw;font-weight:950;white-space:nowrap;box-shadow:0 .22cqw rgba(0,0,0,.35)}
+.pp-turn-timer.is-warning{background:rgba(146,64,14,.95);border-color:#fde047;color:#fef08a}
+.pp-turn-timer.is-danger{background:rgba(153,27,27,.96);border-color:#fef08a;color:#fff;animation:ppPulse .55s ease-in-out infinite}
 .pp-meter-val{padding:.32cqw .95cqw;border-radius:.95cqw;background:rgba(12,36,32,.92);border:.2cqw solid #facc15;color:#fde047;font-size:2.2cqw;font-weight:900}
 .pp-meter-track{position:relative;flex:1;width:1.7cqw;border-radius:100px;background:rgba(12,36,32,.82);border:.2cqw solid rgba(250,204,21,.75)}
 .pp-meter-pin{position:absolute;left:50%;transform:translate(-50%,50%);width:3.0cqw;height:3.0cqw;border-radius:50%;background:#facc15;border:.28cqw solid #fff;box-shadow:0 0 1cqw rgba(250,204,21,.95);transition:bottom .25s ease}
 /* === CTA Rotasi & Subtitle TTS (aman di atas zona chat kiri-bawah dan antrian kanan-bawah) === */
-.pp-call{box-sizing:border-box;position:absolute;left:3.5%;right:3.5%;margin:0 auto;width:fit-content;max-width:93%;bottom:33.2%;padding:.52cqw 1.8cqw;border-radius:100px;background:#134a43;border:.26cqw solid #ffe899;color:#fffbe8;font-size:2.6cqw;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:4;pointer-events:none}
+.pp-call{box-sizing:border-box;position:absolute;left:3.5%;right:3.5%;margin:0 auto;width:fit-content;max-width:93%;bottom:29.5%;padding:.52cqw 1.8cqw;border-radius:100px;background:#134a43;border:.26cqw solid #ffe899;color:#fffbe8;font-size:2.6cqw;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:4;pointer-events:none}
 .pp-call b{color:#ffca46;font-weight:950}
 .pp-call.danger{background:#991b1b;border-color:#fef08a}
 .pp-call.warn{background:#92400e;border-color:#fde68a}
@@ -125,6 +128,15 @@ body{margin:0;background:#0d2922;height:100dvh;display:grid;place-items:center;f
 /* === Subtitle TTS Komentator 17-an & Tombol Unlock Audio === */
 .pp-tts-caption{box-sizing:border-box;position:absolute;left:5%;right:5%;margin:0 auto;width:fit-content;max-width:90%;bottom:37.2%;padding:.52cqw 1.7cqw;border-radius:1.3cqw;background:rgba(15,23,42,.92);border:.22cqw solid #fde047;color:#fffbe8;font-size:2.35cqw;font-weight:800;text-align:center;line-height:1.22;z-index:7;pointer-events:none;box-shadow:0 .4cqw 1.4cqw rgba(0,0,0,.4)}
 #enable-sound{position:absolute;bottom:2.2%;left:50%;transform:translateX(-50%);cursor:pointer;font:800 3cqw system-ui;color:#fffbe8;background:#134a43;border:.28cqw solid #fde047;border-radius:999px;padding:1cqw 2.8cqw;z-index:22}
+
+/* === Overlay VIP Bundaran Bersorak & Gelembung Komentar Live (3D -> 2D Projection) === */
+@keyframes ppVipPop{0%{opacity:0;transform:scale(.75) translateY(1.2cqw)}100%{opacity:1;transform:scale(1) translateY(0)}}
+.pp-vip-crowd-layer{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
+.pp-vip-anchor{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:.45cqw;max-width:34cqw;will-change:left,top}
+.pp-vip-tag{padding:.26cqw 1.05cqw;border-radius:999px;background:linear-gradient(135deg,rgba(146,64,14,.94),rgba(180,83,9,.94));border:.22cqw solid #fde047;color:#fef08a;font-size:1.85cqw;font-weight:950;white-space:nowrap;box-shadow:0 .28cqw .9cqw rgba(0,0,0,.45);text-shadow:0 .12cqw rgba(0,0,0,.6)}
+.pp-vip-bubble{position:relative;padding:.45cqw 1.15cqw;border-radius:1.25cqw;background:rgba(255,251,232,.97);border:.22cqw solid #f59e0b;color:#0f172a;font-size:1.88cqw;font-weight:850;line-height:1.18;text-align:center;max-width:32cqw;word-break:break-word;box-shadow:0 .4cqw 1.2cqw rgba(0,0,0,.38)}
+.pp-vip-bubble::after{content:'';position:absolute;left:50%;bottom:-.72cqw;transform:translateX(-50%);border-left:.6cqw solid transparent;border-right:.6cqw solid transparent;border-top:.75cqw solid #f59e0b}
+.pp-vip-bubble.is-pop{animation:ppVipPop .24s cubic-bezier(.22,1,.36,1) both}
 
 /* === Mode Aman FYP (PP-SAFE-FYP): sembunyikan grid gift padat secara default (?showGiftGrid=1 untuk tampilkan) === */
 .pp-safe-fyp .pp-gifts,

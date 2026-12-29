@@ -18,6 +18,16 @@ export type PanjatQueueVoiceCue = {
   coins?: number
 }
 
+export type PanjatVipBubble = {
+  id: string
+  userId: string
+  username: string
+  text: string
+  remainingSec: number
+}
+
+export type PanjatTurnUrgency = 'normal' | 'warning' | 'sudden-death'
+
 export type PanjatCrowdEmoteKind = 'dance' | 'jump' | 'cheer' | 'laugh'
 export type PanjatChatCueKind = 'pinang' | 'naik' | 'licin' | 'kapur' | 'keluar' | 'weather' | 'emote'
 export type PanjatMacroPhaseId = 'warmup' | 'rivalry' | 'chaos' | 'final_push'
@@ -61,6 +71,10 @@ export type PanjatState = {
     estWaitMin: number
   }
   turnElapsedSec?: number
+  turnRemainingSec?: number
+  turnMaxSec?: number
+  turnUrgency?: PanjatTurnUrgency
+  vipBubbles?: PanjatVipBubble[]
   giftBufferCount: number
   phase: {
     id: PanjatMacroPhaseId

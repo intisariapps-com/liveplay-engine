@@ -60,6 +60,9 @@ export function createPanjatHud(stage: HTMLElement) {
 
   const meter = document.createElement('div')
   meter.className = 'pp-meter'
+  const turnTimerEl = document.createElement('span')
+  turnTimerEl.className = 'pp-turn-timer'
+  turnTimerEl.hidden = true
   const meterTrack = document.createElement('div')
   meterTrack.className = 'pp-meter-track'
   const meterPin = document.createElement('div')
@@ -67,7 +70,7 @@ export function createPanjatHud(stage: HTMLElement) {
   const meterVal = document.createElement('span')
   meterVal.className = 'pp-meter-val'
   meterTrack.append(meterPin)
-  meter.append(meterVal, meterTrack)
+  meter.append(turnTimerEl, meterVal, meterTrack)
 
   const callEl = document.createElement('div')
   callEl.className = 'pp-call'
@@ -310,12 +313,25 @@ export function createPanjatHud(stage: HTMLElement) {
       }
     }
 
+    // Timer Mundur Giliran Pemanjat (Anti-Stall 60d + Warning 15d + Sudden Death 10d)
+    if (live && st.runState === 'CLIMBING' && st.climber && typeof st.turnRemainingSec === 'number') {
+      turnTimerEl.hidden = false
+      turnTimerEl.textContent = `⏱ ${st.turnRemainingSec}d`
+      turnTimerEl.className = st.turnUrgency === 'sudden-death'
+        ? 'pp-turn-timer is-danger'
+        : st.turnUrgency === 'warning'
+          ? 'pp-turn-timer is-warning'
+          : 'pp-turn-timer'
+    } else {
+      turnTimerEl.hidden = true
+    }
+
     // Kartu Juara & Sultan #1 khusus di kiri-tengah
     const topSultan = st.sultanBoard?.[0]
     if (isV2 && topSultan) {
-      hofLine.textContent = `👑 Sultan #1: @${topSultan.username} (${topSultan.score}🏆)`
+      hofLine.textContent = `👑 Sultan #1: @${topSultan.username} · ${topSultan.score}🏆`
     } else if (st.hallOfFame.length > 0) {
-      hofLine.textContent = `👑 Juara #1: @${st.hallOfFame[0].username} (${st.hallOfFame[0].wins}×)`
+      hofLine.textContent = `👑 Juara #1: @${st.hallOfFame[0].username} · ${st.hallOfFame[0].wins}×`
     } else {
       hofLine.textContent = isV2 ? '👑 Sultan #1: Menunggu skor' : '👑 Juara #1: Belum ada'
     }

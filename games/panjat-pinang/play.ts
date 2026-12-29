@@ -136,6 +136,17 @@ export function panjatPinang(
   let crowdEmote: PanjatState['crowdEmote']
   let crowdEmoteMs = 0
   let crowdEmoteCooldownMs = 0
+  let vipBubbles: {id: string; userId: string; username: string; text: string; remainingMs: number}[] = []
+  let vipBubbleSeq = 0
+  const recordVipBubble = (userId: string, username: string, rawMsg: string) => {
+    const clean = rawMsg.replace(/\s+/g, ' ').trim()
+    if (!clean || !queue.list().some(q => q.id === userId && q.vip)) return
+    const text = clean.length > 42 ? `${clean.slice(0, 41)}…` : clean
+    vipBubbles = [
+      ...vipBubbles.filter(b => b.userId !== userId),
+      {id: `vb-${++vipBubbleSeq}`, userId, username, text, remainingMs: 4500}
+    ].slice(-4)
+  }
   const SOFT_PROMPT_USER_COOLDOWN_MS = 45000
   const viewerSession = new Map<string, {attempts: number; fails: number; paidCoins: number; lastSoftPromptMs: number}>()
   let queueVoiceCue: PanjatQueueVoiceCue | undefined
@@ -422,6 +433,7 @@ export function panjatPinang(
         return 'accepted'
       }
       if (e.type === 'COMMENT') {
+        recordVipBubble(e.user.id, e.user.username, e.data.message)
         const menuNum = parsePanjatMenuNumber(e.data.message)
         if (parsePanjatGimmick(e.data.message) === 'protes') {
           emitChatCue('emote', e.user.username, likeTracker.nextProtesDetail())
@@ -721,6 +733,14 @@ export function panjatPinang(
         crownCoupMs = Math.max(0, crownCoupMs - ms)
         if (crownCoupMs === 0) { crownCoup = undefined; changed = true }
       }
+      if (vipBubbles.length) {
+        const prevLen = vipBubbles.length
+        const vipIds = new Set(queue.list().filter(q => q.vip).map(q => q.id))
+        vipBubbles = vipBubbles
+          .map(b => ({...b, remainingMs: Math.max(0, b.remainingMs - ms)}))
+          .filter(b => b.remainingMs > 0 && vipIds.has(b.userId))
+        if (vipBubbles.length !== prevLen) changed = true
+      }
       if (activePreset.giftMode !== 'v1-legacy') {
         const prevH = hype.snapshot()
         const hBursts = hype.tick(ms, runState === 'CLIMBING')
@@ -776,12 +796,15 @@ export function panjatPinang(
         return changed
       }
 
-      // Anti-Macet Fatigue Timer V3 (60 dtk mulai melorot ekstra, 120 dtk hard cap)
+      // Anti-Macet Fatigue & Turn Limit Timer V3 (45 dtk lelah, 15 dtk warning, 10 dtk sudden death, 60 dtk Waktu Habis)
       const isV3 = activePreset.giftMode !== 'v1-legacy'
       if (climber && isV3) {
+        const prevRem = Math.max(0, Math.ceil(C.queue.turnHardCapSec - turnElapsedMs / 1000))
         turnElapsedMs += ms
+        const nextRem = Math.max(0, Math.ceil(C.queue.turnHardCapSec - turnElapsedMs / 1000))
+        if (nextRem !== prevRem) changed = true
         if (turnElapsedMs >= C.queue.turnHardCapSec * 1000) {
-          enterFailSplash('Kelelahan')
+          enterFailSplash('Waktu Habis')
           return true
         }
       }
@@ -825,6 +848,13 @@ export function panjatPinang(
         queue: queue.list(),
         queueMeta: queue.meta(),
         turnElapsedSec: Math.floor(turnElapsedMs / 1000),
+        turnMaxSec: C.queue.turnHardCapSec,
+        turnRemainingSec: Math.max(0, Math.ceil(C.queue.turnHardCapSec - turnElapsedMs / 1000)),
+        turnUrgency: (() => {
+          const rem = Math.max(0, Math.ceil(C.queue.turnHardCapSec - turnElapsedMs / 1000))
+          return rem <= C.queue.turnSuddenDeathSec ? 'sudden-death' as const : rem <= C.queue.turnWarningSec ? 'warning' as const : 'normal' as const
+        })(),
+        vipBubbles: vipBubbles.map(b => ({id: b.id, userId: b.userId, username: b.username, text: b.text, remainingSec: Number((b.remainingMs / 1000).toFixed(1))})),
         giftBufferCount: giftBuffer.size(),
         phase: {
           id: phase.id,

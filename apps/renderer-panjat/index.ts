@@ -11,6 +11,7 @@ import {createPanjatSfx} from './sfx.ts'
 import {createPanjatAmbience} from './ambience.ts'
 import {createPanjatClientTts} from './tts.ts'
 import {createPanjatHud} from './hud.ts'
+import {createPanjatVipCrowdHud} from './vip-crowd-hud.ts'
 import {createPanjatClosingOverlay} from './closing.ts'
 import {createPanjatComedyProps} from './comedy-props.ts'
 import './style.css'
@@ -78,6 +79,7 @@ soundBtn.addEventListener('click', () => {
 })
 
 const hud = createPanjatHud(stage)
+const vipCrowdHud = createPanjatVipCrowdHud(stage)
 const closingOverlay = createPanjatClosingOverlay(stage)
 
 let manualCamMode: 'default' | 'iso' | 'closeup' | 'orbit' = 'default'
@@ -325,6 +327,9 @@ function frame(now: number) {
   cameraRig.step(adv || 0.016, heightM, runState, giftKey, lowQ, resolvedCamMode)
   const emoteKind = st?.crowdEmote?.kind ?? null
   const arenaStorm = giftKey === 'topi' || st?.weatherOverride?.kind === 'storm' || st?.phase.id === 'chaos'
+  const vipQueue = st?.queue.filter(q => q.vip) ?? []
+  const talkingVipIds = new Set((st?.vipBubbles ?? []).map(b => b.userId))
+  arena.syncVipSlots(vipQueue, talkingVipIds)
   arena.step(time, adv, runState === 'WIN_SUMMIT' || emoteKind === 'cheer' || emoteKind === 'dance' || emoteKind === 'jump', arenaStorm, runState === 'FAIL_SPLASH' || emoteKind === 'laugh', emoteKind)
   pole.step(time, adv, runState === 'WIN_SUMMIT' ? st?.lastOutcome?.prize : undefined)
   comedy.step(time, adv || 0.016)
@@ -335,6 +340,7 @@ function frame(now: number) {
   nameplate.step(time, climber.root.position, runState === 'WIN_SUMMIT' ? 0.38 : 0)
 
   renderer.render(scene, view)
+  vipCrowdHud.step(arena.getVipAnchors(), view, st?.vipBubbles)
   if (!renderer.getContext().isContextLost()) display.rendered()
 }
 renderer.setAnimationLoop(frame)
@@ -358,6 +364,7 @@ window.addEventListener('pagehide', e => {
   soundBtn.remove()
   ttsCaption.remove()
   hud.dispose()
+  vipCrowdHud.dispose()
   closingOverlay.dispose()
   renderer.dispose()
 })

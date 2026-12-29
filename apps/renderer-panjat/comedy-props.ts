@@ -2,16 +2,16 @@ import * as T from 'three'
 import type {ClimberComedyTint} from './climber.ts'
 
 /**
- * Properti Komedi Slapstick 3D per Gift & Bebek Karet Kolam Lumpur:
+ * Properti Komedi Slapstick 3D 100% Tema 17-an (Zero Makanan/Hewan) & Bebek Karet Kolam Lumpur:
  * Seluruh mesh dialokasi sekali saat inisialisasi (zero `new THREE.Mesh()` di loop gift):
- * - Es Krim: Balok es kristal biru mengikuti badan pemanjat
- * - Cabai: 2 kepulan api/asap kartun menyembur pas dari telinga kanan & kiri (attached ke headGroup)
- * - Donat: Donat glaze pink bermeises raksasa nyangkut goyang di tubuh pemanjat
+ * - Kabut Embun Dingin (key `eskrim`): Balok embun biru dingin membekukan pemanjat
+ * - Obor & Petasan 17-an (key `cabai`): 2 semburan api obor menyembur di sisi kepala
+ * - Ember & Ring Oli Hitam 17-an (key `donat`): Ring oli hitam mengkilap + tetesan oli membelit pemanjat
  * - Petir: 3 kilatan zap kuning berkedip cepat di sekeliling tubuh
  * - Topi/Topan: 3 cincin pusaran angin kartun berputar
- * - Parfum (prioritas VIP): Kabut kilau pink-emas melingkar
- * - Jari Hati: lingkar kapur putih 3D berputar saat oli berkurang
- * - Galaxy / Money Gun: Jetpack roket 17-an merah-emas di punggung pemanjat
+ * - Aura VIP (key `parfum`): Kabut kilau emas-merah putih melingkar
+ * - Kapur Putih 3D (key `jarihati`): lingkar kapur putih 3D berputar saat oli berkurang
+ * - Roket / Kembang Api 17-an (key `galaxy`/`moneygun`): Jetpack roket merah-emas di punggung pemanjat
  * - Bebek Karet Kuning 3D: mengapung di kolam lumpur, terpental berputar lucu saat BYUR!
  */
 export function createPanjatComedyProps(
@@ -70,29 +70,29 @@ export function createPanjatComedyProps(
   spicySteam.visible = false
   ;(climberHead ?? climberAttach).add(spicySteam)
 
-  // 3. Donat Glaze Pink Bermeises Raksasa (Donat)
+  // 3. Ember & Cincin Oli Hitam 17-an (menggantikan aset makanan lama)
   const giantDonut = new T.Group()
-  giantDonut.name = 'comedy-giant-donut'
-  const dough = new T.Mesh(
-    new T.TorusGeometry(0.66, 0.24, 10, 22),
-    new T.MeshLambertMaterial({color: 0xd97706})
+  giantDonut.name = 'comedy-oil-ring'
+  const oilRing = new T.Mesh(
+    new T.TorusGeometry(0.64, 0.22, 10, 22),
+    new T.MeshStandardMaterial({color: 0x1c1917, roughness: 0.14, metalness: 0.65})
   )
-  dough.rotation.x = Math.PI / 2
-  const icing = new T.Mesh(
-    new T.TorusGeometry(0.66, 0.21, 8, 22),
-    new T.MeshLambertMaterial({color: 0xf472b6})
+  oilRing.rotation.x = Math.PI / 2
+  const oilGloss = new T.Mesh(
+    new T.TorusGeometry(0.64, 0.18, 8, 22),
+    new T.MeshStandardMaterial({color: 0x451a03, roughness: 0.1, metalness: 0.75})
   )
-  icing.rotation.x = Math.PI / 2
-  icing.position.y = 0.06
-  giantDonut.add(dough, icing)
-  const sprinklePalette = [0xfef08a, 0x38bdf8, 0x4ade80, 0xffffff]
-  const sprinkleGeo = new T.BoxGeometry(0.05, 0.04, 0.14)
+  oilGloss.rotation.x = Math.PI / 2
+  oilGloss.position.y = 0.06
+  giantDonut.add(oilRing, oilGloss)
+  const dropGeo = new T.SphereGeometry(0.08, 7, 6)
+  const dropMat = new T.MeshStandardMaterial({color: 0x0c0a09, roughness: 0.12, metalness: 0.7})
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2
-    const sp = new T.Mesh(sprinkleGeo, new T.MeshBasicMaterial({color: sprinklePalette[i % sprinklePalette.length]}))
-    sp.position.set(Math.cos(a) * 0.66, 0.26, Math.sin(a) * 0.66)
-    sp.rotation.y = a + 0.5
-    giantDonut.add(sp)
+    const dr = new T.Mesh(dropGeo, dropMat)
+    dr.scale.set(0.85, 1.45, 0.85)
+    dr.position.set(Math.cos(a) * 0.66, -0.16, Math.sin(a) * 0.66)
+    giantDonut.add(dr)
   }
   giantDonut.position.y = 0.78
   giantDonut.visible = false

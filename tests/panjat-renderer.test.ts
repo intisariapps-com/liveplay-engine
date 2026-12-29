@@ -134,7 +134,7 @@ test('v1.1.0 Fase B comedy-props.ts mengaktifkan Balok Es, Cabai, Donat, Petir, 
 
   comedy.triggerGift('donat')
   comedy.step(1.5, 0.1)
-  assert.equal(climber.root.getObjectByName('comedy-giant-donut')?.visible, true)
+  assert.equal(climber.root.getObjectByName('comedy-oil-ring')?.visible, true)
 
   comedy.triggerMudSplash()
   comedy.step(2.0, 0.65)

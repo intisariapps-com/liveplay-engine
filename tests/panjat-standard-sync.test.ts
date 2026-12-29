@@ -67,3 +67,77 @@ test('PP-SAFE-ZONE: CSS Panjat Pinang mematuhi standar HP 9:19.5 (margin 6%, ata
   assert.match(css, /\.pp-queue\{[^}]*bottom:13%;right:6%/, '.pp-queue wajib dipatok di kanan-bawah bottom 13% right 6% bebas bar bawah & chat kiri-bawah')
   assert.match(css, /\.pp-meter\{[^}]*right:6%/, '.pp-meter wajib margin kanan 6% anti-crop HP')
 })
+
+test('PP-VIP-BUBBLE: komentar VIP di antrean memunculkan vipBubbles (<=42 char & auto-expire), non-VIP tidak', () => {
+  const game = panjatPinang({...panjatDefaults, giftMode: 'v2-hype'})
+  // Mulai giliran pertama agar ada pemanjat aktif di tiang
+  game.onEvent({id: 'c0', source: 'simulator', timestamp: 1000, type: 'COMMENT', user: {id: 'u0', username: 'Pemanjat0'}, data: {message: 'PINANG'}})
+  game.tick?.(100)
+  // Masukkan 1 VIP ke antrean via Botol Harapan (10k+) dan 1 reguler via PINANG
+  game.onEvent({id: 'g1', source: 'simulator', timestamp: 1100, type: 'GIFT', user: {id: 'vip1', username: 'SultanVIP1'}, data: {giftId: 'botol-harapan', giftName: 'Botol Harapan', count: 1, coins: 10, streakId: 's1', final: true}})
+  game.onEvent({id: 'c-reg', source: 'simulator', timestamp: 1200, type: 'COMMENT', user: {id: 'reg1', username: 'WargaBiasa'}, data: {message: 'PINANG'}})
+
+  // Non-VIP berkomentar -> tidak boleh masuk vipBubbles
+  game.onEvent({id: 'm-reg', source: 'simulator', timestamp: 1300, type: 'COMMENT', user: {id: 'reg1', username: 'WargaBiasa'}, data: {message: 'Semangat bang!'}})
+  assert.equal((game.snapshot().vipBubbles ?? []).length, 0, 'Komentar non-VIP tidak boleh muncul di vipBubbles')
+
+  // VIP berkomentar panjang -> masuk vipBubbles & dipotong <= 42 karakter
+  const longMsg = 'Gass terus bang jangan sampai jatuh ke lumpur ya semangat!'
+  game.onEvent({id: 'm-vip', source: 'simulator', timestamp: 1400, type: 'COMMENT', user: {id: 'vip1', username: 'SultanVIP1'}, data: {message: longMsg}})
+  const bubbles = game.snapshot().vipBubbles ?? []
+  assert.equal(bubbles.length, 1, 'Komentar VIP di antrean wajib memunculkan 1 vipBubble')
+  assert.equal(bubbles[0].userId, 'vip1')
+  assert.equal(bubbles[0].username, 'SultanVIP1')
+  assert.ok(bubbles[0].text.length <= 42, `Teks gelembung VIP wajib <= 42 char, aktual: ${bubbles[0].text.length}`)
+
+  // Setelah 5 detik (> TTL 4.5s), gelembung VIP wajib hilang otomatis
+  game.tick?.(5000)
+  assert.equal((game.snapshot().vipBubbles ?? []).length, 0, 'vipBubbles wajib kedaluwarsa setelah TTL')
+})
+
+test('PP-TURN-LIMIT: batas waktu giliran 60d (warning <=15d, sudden-death <=10d, 0d -> FAIL_SPLASH Waktu Habis)', () => {
+  const game = panjatPinang({...panjatDefaults, giftMode: 'v2-hype'})
+  game.onEvent({id: 'p1', source: 'simulator', timestamp: 1000, type: 'COMMENT', user: {id: 'u1', username: 'Raka17'}, data: {message: 'PINANG'}})
+  game.onEvent({id: 'p2', source: 'simulator', timestamp: 1050, type: 'COMMENT', user: {id: 'u2', username: 'Budi17'}, data: {message: 'PINANG'}})
+  game.tick?.(100)
+
+  const s0 = game.snapshot()
+  assert.equal(s0.turnMaxSec, 60, 'Batas waktu giliran default wajib 60 detik')
+  assert.equal(s0.turnUrgency, 'normal')
+
+  // Simulasi duel ketat NAIK agar pemanjat bertahan di tengah tiang hingga sisa 14 detik (46s berlalu)
+  for (let i = 0; i < 46; i++) {
+    game.onEvent({id: `up-${i}`, source: 'simulator', timestamp: 2000 + i * 1000, type: 'COMMENT', user: {id: `h${i}`, username: `H${i}`}, data: {message: 'NAIK'}})
+    game.tick?.(1000)
+    if (game.snapshot().heightM > 11) {
+      game.onEvent({id: `dn-${i}`, source: 'simulator', timestamp: 2500 + i * 1000, type: 'COMMENT', user: {id: `t${i}`, username: `T${i}`}, data: {message: 'LICIN'}})
+    }
+  }
+  const sWarn = game.snapshot()
+  assert.equal(sWarn.runState, 'CLIMBING')
+  assert.equal(sWarn.turnUrgency, 'warning', `Sisa <=15d wajib warning, sisa: ${sWarn.turnRemainingSec}`)
+
+  // Lanjut 5 detik -> masuk sudden-death (<=10d)
+  for (let i = 0; i < 5; i++) {
+    game.onEvent({id: `up2-${i}`, source: 'simulator', timestamp: 60000 + i * 1000, type: 'COMMENT', user: {id: `h2${i}`, username: `H2${i}`}, data: {message: 'NAIK'}})
+    game.tick?.(1000)
+  }
+  assert.equal(game.snapshot().turnUrgency, 'sudden-death', 'Sisa <=10d wajib sudden-death')
+
+  // Lanjut hingga melewati 60 detik -> wajib selesai otomatis FAIL_SPLASH ('Waktu Habis')
+  for (let i = 0; i < 11; i++) {
+    if (game.snapshot().runState !== 'CLIMBING') break
+    game.onEvent({id: `up3-${i}`, source: 'simulator', timestamp: 80000 + i * 1000, type: 'COMMENT', user: {id: `h3${i}`, username: `H3${i}`}, data: {message: 'NAIK'}})
+    game.tick?.(1000)
+  }
+  const sEnd = game.snapshot()
+  assert.equal(sEnd.runState, 'FAIL_SPLASH', 'Saat waktu giliran habis (60d), wajib masuk FAIL_SPLASH agar antrean tidak macet')
+  assert.equal(sEnd.lastOutcome?.by, 'Waktu Habis')
+})
+
+test('PP-HUD-17AN-CLEAN: hype-hud.ts 100% bebas label makanan/hewan sisa Warung Bakso', () => {
+  const src = readFileSync('apps/renderer-panjat/hype-hud.ts', 'utf8')
+  for (const forbidden of ['Corgi', 'Donat', 'Parfum', 'Es Krim', 'Cabai', '🐶']) {
+    assert.ok(!src.includes(forbidden), `hype-hud.ts tidak boleh mengandung label sisa Warung Bakso: ${forbidden}`)
+  }
+})

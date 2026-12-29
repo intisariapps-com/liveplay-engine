@@ -1,22 +1,15 @@
 import type {PanjatSnapshot} from '../../packages/client/panjat-pinang.ts'
-import {curatedGiftMenu} from '../../packages/game-sdk/gift-catalog.ts'
+import {panjatGiftMenu} from '../../games/panjat-pinang/gifts.ts'
 
 const PANJAT_MILESTONES = [
-  [1, 'Lv.1 🫰'],
-  [2, 'Lv.2 🫧'],
+  [1, 'Lv.1 🪙'],
+  [2, 'Lv.2 🍾'],
   [3, 'Lv.3 🛢️'],
-  [4, 'Lv.4 🐶'],
-  [5, 'Lv.5 🌌']
+  [4, 'Lv.4 🧨'],
+  [5, 'Lv.5 🎆']
 ] as const
 
-const CURATED_PANJAT = curatedGiftMenu({
-  T1: 'Dorong +⚡',
-  T2: 'VIP #1 Antre',
-  T3: 'Oli +30%!',
-  T4: 'Corgi Tabrak',
-  T5: 'Roket Puncak',
-  T6: 'Juara Legenda'
-})
+const CURATED_PANJAT_17AN = panjatGiftMenu()
 
 const PANJAT_V2_OPTIONS: ReadonlyArray<readonly {kind: 'free' | 'helper' | 'troll'; name: string; fx: string}[]> = [
   [
@@ -24,13 +17,13 @@ const PANJAT_V2_OPTIONS: ReadonlyArray<readonly {kind: 'free' | 'helper' | 'trol
     {kind: 'free', name: '💬 PINANG', fx: 'Daftar Antre'},
     {kind: 'free', name: '➕/↗️ Fol·Shr', fx: 'Fast-Track'}
   ],
-  CURATED_PANJAT.slice(0, 3).map(g => ({
-    kind: g.tier === 'T3' ? 'troll' as const : 'helper' as const,
+  CURATED_PANJAT_17AN.slice(0, 3).map(g => ({
+    kind: g.side,
     name: `${g.icon} ${g.gift}`,
     fx: g.action
   })),
-  CURATED_PANJAT.slice(3, 6).map(g => ({
-    kind: g.tier === 'T4' ? 'troll' as const : 'helper' as const,
+  CURATED_PANJAT_17AN.slice(3, 6).map(g => ({
+    kind: g.side,
     name: `${g.icon} ${g.gift}`,
     fx: g.action
   }))

@@ -41,6 +41,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
   let prevGiftId = ''
   let prevQueueCueId = ''
   let wasCliff = false
+  let wasTurnWarn = false
   let lastP1At = -Infinity
   let lastGiftAt = -Infinity
   let lastQueueCueAt = -Infinity
@@ -75,6 +76,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
     prevGiftId = ''
     prevQueueCueId = ''
     wasCliff = false
+    wasTurnWarn = false
     lastP1At = -Infinity
     lastGiftAt = -Infinity
     lastQueueCueAt = -Infinity
@@ -137,6 +139,13 @@ export function createPanjatServerTts(provider: TtsProvider, options: ServerTtsO
     const jobs: Promise<void>[] = []
 
     // P1: FAIL_SPLASH (Jatuh ke lumpur) & WIN_SUMMIT (Juara puncak 15m)
+    if (st.runState === 'CLIMBING' && st.turnUrgency === 'warning' && !wasTurnWarn && st.climber) {
+      wasTurnWarn = true
+      jobs.push(emit(`15 detik terakhir buat ${st.climber.username}! Ayo ketik NAIK atau kirim gift sebelum waktu habis!`, 'chef'))
+    } else if (st.runState !== 'CLIMBING' || st.turnUrgency === 'normal') {
+      wasTurnWarn = false
+    }
+
     if (st.runState === 'FAIL_SPLASH' && prevRunState !== 'FAIL_SPLASH') {
       if (nowMs - lastP1At >= P1_COOLDOWN_MS) {
         lastP1At = nowMs

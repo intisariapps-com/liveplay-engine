@@ -25,8 +25,10 @@ export const PANJAT_PINANG_V3_CONFIG = {
     vipShieldSec: 4,
     tier1PushPerCoinM: 0.25,
     tier1MaxPushM: 2.25,
-    turnFatigueStartSec: 60,
-    turnHardCapSec: 120,
+    turnFatigueStartSec: 45,
+    turnHardCapSec: 60,
+    turnWarningSec: 15,
+    turnSuddenDeathSec: 10,
     estMinutesPerSlot: 1.1
   },
   freeInteractions: {
