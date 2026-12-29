@@ -15,6 +15,8 @@ import {shopTextBounds} from './shop-text-bounds.ts'
 import {projectSafeLabel, resolveLabelStack, type LabelPlacement} from './safe-zone.ts'
 import {disposeAssets} from './resources.ts'
 import * as T from 'three'
+import {applyPaymentOrDashPose} from './dash-animations.ts'
+import type {DashAnimKey} from '../../games/warung-bakso/payment-policy.ts'
 import {subscribe,type Snapshot} from '../../packages/client/index.ts'
 import {chefStation,type ChefState,type CounterServicePhase} from './chef.ts'
 import {createTableStacks, createTableFurniture} from './tables.ts'
@@ -470,6 +472,7 @@ function frame(now:number){
       rig.leftHand.position.set(-.34,.49-(v.walking?.05*stride:0),.112+(v.walking?.08*stride:0))
     }
     feet.forEach((f,i)=>f.position.set(i?.164:-.164,.19+hop*.85,.03+(i?1:-1)*stride*.2))
+    applyPaymentOrDashPose({group, body, rightHand: rig.rightHand, leftHand: rig.leftHand, feet}, v.phase, (v as {dashAnim?: DashAnimKey}).dashAnim, time, v.seed)
     const p=group.position.clone()
     p.y+=2.2+body.position.y
     const safe = group.visible

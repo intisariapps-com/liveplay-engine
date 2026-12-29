@@ -6,15 +6,19 @@ import type {DirectorMetrics} from './director.ts'
 import type {GiftKind} from './gifts.ts'
 import type {HypeSnapshot} from './hype-tank.ts'
 import type {EmoteKind, OrderVariant} from './phrases.ts'
+import type {AutoTimeoutMode, DashAnimKey} from './payment-policy.ts'
+import type {ReputationStatus} from './viewer-store.ts'
 
-export type Phase = 'SPAWN'|'WALK_TO_QUEUE'|'WAITING'|'ORDERING'|'RECEIVING'|'WALK_TO_SEAT'|'EATING'|'LEAVING'
+export type Phase = 'SPAWN'|'WALK_TO_QUEUE'|'WAITING'|'ORDERING'|'RECEIVING'|'WALK_TO_SEAT'|'EATING'|'PAYING'|'DINE_AND_DASH'|'LEAVING'
 export type Customer = {
   id:string, source:string, username:string, seat:number|null, phase:Phase, remaining:number,
-  orderReplyAt?:number, npc?:boolean, eatMs?:number, warned?:boolean, emote?:EmoteKind, emoteMs?:number, variant?:OrderVariant
+  orderReplyAt?:number, npc?:boolean, eatMs?:number, warned?:boolean, emote?:EmoteKind, emoteMs?:number, variant?:OrderVariant,
+  paid?:boolean, dashAnim?:DashAnimKey, reputationBadge?:ReputationStatus
 }
 export type Score = {id:string, username:string, points:number}
 export type TableState = {bowls:number, spilled:boolean}
 export type Restaurant = {
+  autoTimeoutMode?: AutoTimeoutMode
   chef:ChefSnapshot
   activity:{kind:'idle'|'serving',startedAtMs:number,durationMs:null}
   ambience:Mix & {scene:Scene}

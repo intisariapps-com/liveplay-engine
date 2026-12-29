@@ -90,6 +90,15 @@ export function createViewerStore(db:DatabaseSync){
       enabled INTEGER NOT NULL DEFAULT 1, template TEXT NOT NULL,
       PRIMARY KEY(game_id,rule_code)
     );
+    CREATE TABLE IF NOT EXISTS dash_animations (
+      anim_key TEXT PRIMARY KEY, weight INTEGER NOT NULL DEFAULT 10,
+      enabled INTEGER NOT NULL DEFAULT 1, last_played_at INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS payment_incidents (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, game_id TEXT NOT NULL, source TEXT NOT NULL,
+      session_id TEXT NOT NULL, user_id TEXT NOT NULL, incident_type TEXT NOT NULL,
+      anim_key TEXT, rescuer_user_id TEXT, occurred_at INTEGER NOT NULL
+    );
     CREATE INDEX IF NOT EXISTS automatic_cta_export ON automatic_cta(game_id,source,occurred_at);
     CREATE INDEX IF NOT EXISTS viewer_events_user ON viewer_events(game_id,source,user_id,occurred_at);
     CREATE INDEX IF NOT EXISTS viewer_speech_user ON viewer_speech(game_id,source,user_id,occurred_at);
@@ -106,8 +115,21 @@ export function createViewerStore(db:DatabaseSync){
     ['reputation_status', "TEXT NOT NULL DEFAULT 'NETRAL'"],
     ['helper_count', 'INTEGER NOT NULL DEFAULT 0'],
     ['troll_count', 'INTEGER NOT NULL DEFAULT 0'],
-    ['custom_nickname', 'TEXT']
+    ['custom_nickname', 'TEXT'],
+    ['honest_pay_count', 'INTEGER NOT NULL DEFAULT 0'],
+    ['dine_dash_count', 'INTEGER NOT NULL DEFAULT 0'],
+    ['unpaid_bowls', 'INTEGER NOT NULL DEFAULT 0']
   ])
+  const seedDash = db.prepare(`INSERT OR IGNORE INTO dash_animations(anim_key, weight, enabled, last_played_at) VALUES (?, 10, 1, 0)`)
+  const defaultDashKeys = ['CHEF_LADLE_CHASE','SLIP_FALL','DISHWASH_PENALTY','SNEAK_SPOTLIGHT','LEFT_SHOE_DASH','PET_CHASE']
+  const existingDashCount = Number((db.prepare(`SELECT COUNT(*) AS c FROM dash_animations`).get() as {c?:unknown})?.c ?? 0)
+  if (existingDashCount < defaultDashKeys.length) {
+    db.exec('BEGIN')
+    try {
+      for (const k of defaultDashKeys) seedDash.run(k)
+      db.exec('COMMIT')
+    } catch (err) { db.exec('ROLLBACK'); throw err }
+  }
   const find=(gameId:string,source:LiveEvent['source'],userId:string)=>{
     const row=db.prepare(`SELECT username,first_seen AS firstSeen,last_seen AS lastSeen,visits,comments,orders,follows,gifts,
       last_visit_session AS lastVisitSession,total_likes AS totalLikes,total_coins AS totalCoins,total_wins AS totalWins,
@@ -247,8 +269,62 @@ export function createViewerStore(db:DatabaseSync){
   function recordAutomaticCtaPlayback(gameId:string,source:LiveEvent['source'],utteranceId:string,stage:'playback_started'|'playback_finished'){
     insertPlayback.run(stage,Date.now(),gameId,source,utteranceId)
   }
+  function ensureProfileRow(gameId:string,source:LiveEvent['source'],userId:string,username:string,now:number){
+    const safeName=username.replace(/[\r\n\t<>]/g,' ').trim().slice(0,64) || 'Penonton'
+    db.prepare(`INSERT OR IGNORE INTO viewer_profiles(game_id,source,user_id,username,first_seen,last_seen,visits,last_visit_date)
+      VALUES(?,?,?,?,?,?,1,?)`).run(gameId,source,userId,safeName,now,now,localDateIso(now))
+  }
+  function listEnabledDashAnims():string[]{
+    return (db.prepare(`SELECT anim_key FROM dash_animations WHERE enabled=1 ORDER BY anim_key`).all() as Array<{anim_key:string}>).map(r=>String(r.anim_key))
+  }
+  function markDashAnimPlayed(animKey:string){
+    db.prepare(`UPDATE dash_animations SET last_played_at=? WHERE anim_key=?`).run(Date.now(),animKey)
+  }
+  function recordPaymentIncident(gameId:string,source:LiveEvent['source'],sessionId:string,userId:string,incidentType:string,animKey:string|null,rescuerUserId:string|null){
+    db.prepare(`INSERT INTO payment_incidents(game_id,source,session_id,user_id,incident_type,anim_key,rescuer_user_id,occurred_at)
+      VALUES(?,?,?,?,?,?,?,?)`).run(gameId,source,sessionId,userId,incidentType,animKey,rescuerUserId,Date.now())
+  }
+  function recordHonestPay(gameId:string,source:LiveEvent['source'],sessionId:string,userId:string,username:string){
+    const now=Date.now()
+    ensureProfileRow(gameId,source,userId,username,now)
+    db.prepare(`UPDATE viewer_profiles SET honest_pay_count=honest_pay_count+1, last_seen=? WHERE game_id=? AND source=? AND user_id=?`)
+      .run(now,gameId,source,userId)
+    const row=db.prepare(`SELECT honest_pay_count AS h, dine_dash_count AS d, unpaid_bowls AS u FROM viewer_profiles WHERE game_id=? AND source=? AND user_id=?`)
+      .get(gameId,source,userId) as {h?:number;d?:number;u?:number}|undefined
+    const honestPayCount=Number(row?.h??1)
+    const rep:ReputationStatus=Number(row?.u??0)>=3?'BURONAN':honestPayCount>=5?'TELADAN':'NETRAL'
+    db.prepare(`UPDATE viewer_profiles SET reputation_status=? WHERE game_id=? AND source=? AND user_id=?`).run(rep,gameId,source,userId)
+    recordPaymentIncident(gameId,source,sessionId,userId,'HONEST_PAY',null,null)
+    return {honestPayCount,reputationStatus:rep}
+  }
+  function recordDineDash(gameId:string,source:LiveEvent['source'],sessionId:string,userId:string,username:string,animKey:string){
+    const now=Date.now()
+    ensureProfileRow(gameId,source,userId,username,now)
+    db.prepare(`UPDATE viewer_profiles SET dine_dash_count=dine_dash_count+1, unpaid_bowls=unpaid_bowls+1, last_seen=? WHERE game_id=? AND source=? AND user_id=?`)
+      .run(now,gameId,source,userId)
+    const row=db.prepare(`SELECT honest_pay_count AS h, dine_dash_count AS d, unpaid_bowls AS u FROM viewer_profiles WHERE game_id=? AND source=? AND user_id=?`)
+      .get(gameId,source,userId) as {h?:number;d?:number;u?:number}|undefined
+    const dineDashCount=Number(row?.d??1)
+    const unpaidBowls=Number(row?.u??1)
+    const rep:ReputationStatus=dineDashCount>=3?'BURONAN':Number(row?.h??0)>=5?'TELADAN':'NETRAL'
+    db.prepare(`UPDATE viewer_profiles SET reputation_status=? WHERE game_id=? AND source=? AND user_id=?`).run(rep,gameId,source,userId)
+    recordPaymentIncident(gameId,source,sessionId,userId,'DINE_AND_DASH',animKey,null)
+    return {dineDashCount,unpaidBowls,reputationStatus:rep}
+  }
+  function recordCleanRecord(gameId:string,source:LiveEvent['source'],sessionId:string,userId:string,username:string){
+    const now=Date.now()
+    ensureProfileRow(gameId,source,userId,username,now)
+    const row=db.prepare(`SELECT honest_pay_count AS h FROM viewer_profiles WHERE game_id=? AND source=? AND user_id=?`)
+      .get(gameId,source,userId) as {h?:number}|undefined
+    const rep:ReputationStatus=Number(row?.h??0)>=5?'TELADAN':'NETRAL'
+    db.prepare(`UPDATE viewer_profiles SET unpaid_bowls=0, reputation_status=?, last_seen=? WHERE game_id=? AND source=? AND user_id=?`)
+      .run(rep,now,gameId,source,userId)
+    recordPaymentIncident(gameId,source,sessionId,userId,'CLEAN_RECORD',null,userId)
+    return {unpaidBowls:0,reputationStatus:rep}
+  }
   return {
     find,list,history,speech,record,audienceBreakdown,touchSessionQuota,resetSessionQuota,
+    listEnabledDashAnims,markDashAnimPlayed,recordPaymentIncident,recordHonestPay,recordDineDash,recordCleanRecord,
     recordSpeechForEvent,recordAutomaticCta,markAutomaticCtaShown,recordAutomaticCtaPlayback,remove,prune,backup:saveBackup
   }
 }
