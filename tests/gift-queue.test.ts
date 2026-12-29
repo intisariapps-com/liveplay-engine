@@ -2,9 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createSession} from '../packages/core/index.ts'
 import {restaurant} from '../games/warung-bakso/play.ts'
+import {defaults} from '../games/warung-bakso/preset.ts'
 
 function setup(){
-  const s=createSession({gameId:'warung-bakso',create:restaurant})
+  const s=createSession({gameId:'warung-bakso',create:()=>restaurant({...defaults,giftMode:'v3-legacy'})})
   s.start()
   const sid=s.snapshot().sessionId
   const send=(id:string,type:'GIFT'|'FOLLOW'|'LIKE'|'SHARE'='GIFT',name='Ayu',giftId='5655')=>s.dispatch({

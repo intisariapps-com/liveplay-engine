@@ -41,6 +41,34 @@ export const V3_GIFTS = [
 export type V3GiftKey = typeof V3_GIFTS[number]['key']
 export type SimulatorGiftKey = V3GiftKey | 'doughnut'
 
+/** Tangga Koin 7-Tier Langsung: memetakan seluruh 2.206 gift TikTok tanpa drop `unknown`. */
+export const COIN_LADDER_TIERS = [
+  {minCoins: 1, coinLabel: '1+', icon: '❄️', label: 'Salju', giftKey: 'snow' as V3GiftKey, kind: 'rain' as GiftKind},
+  {minCoins: 10, coinLabel: '10+', icon: '🌪️', label: 'Topan', giftKey: 'tornado' as V3GiftKey, kind: 'rain' as GiftKind},
+  {minCoins: 100, coinLabel: '100+', icon: '🛸', label: 'Anti-Grav', giftKey: 'antigrav' as V3GiftKey, kind: 'rain' as GiftKind},
+  {minCoins: 200, coinLabel: '200+', icon: '🎥', label: '360°', giftKey: 'drone' as V3GiftKey, kind: 'rain' as GiftKind},
+  {minCoins: 300, coinLabel: '300+', icon: '🐶', label: 'Corgi', giftKey: 'corgi' as V3GiftKey, kind: 'rain' as GiftKind},
+  {minCoins: 500, coinLabel: '500+', icon: '💵', label: 'Emas', giftKey: 'moneygun' as V3GiftKey, kind: 'party' as GiftKind},
+  {minCoins: 1000, coinLabel: '1k+', icon: '🌌', label: 'Galaxy', giftKey: 'galaxy' as V3GiftKey, kind: 'party' as GiftKind}
+] as const
+
+/** 5 Pangkat Para Sultan berbasis total koin gift. */
+export const SULTAN_COIN_RANKS = [
+  {minCoins: 1000, title: 'Maharaja Bakso'},
+  {minCoins: 500, title: 'Sultan Kuah'},
+  {minCoins: 200, title: 'Bangsawan Mie'},
+  {minCoins: 50, title: 'Panglima Pedas'},
+  {minCoins: 1, title: 'Ksatria Kecap'}
+] as const
+
+export function sultanCoinTitle(coins: number): string {
+  const safe = Math.max(0, Math.floor(Number.isFinite(coins) ? coins : 0))
+  for (const rank of SULTAN_COIN_RANKS) {
+    if (safe >= rank.minCoins) return rank.title
+  }
+  return ''
+}
+
 /** 4 Tier Dampak Koin V4.1 (menggantikan 13 kartu kaku pada mode Akumulasi Energi). */
 export const V4_COIN_TIERS = [
   {key: 'receh', icon: '🌹', label: 'Booster Receh', range: '1–9 koin', sampleCoins: 1, sampleGiftKey: 'rose' as V3GiftKey, fxShort: 'Sniping +15⚡'},
@@ -79,7 +107,29 @@ export function simulatorGift(key:SimulatorGiftKey):{giftId:string;giftName:stri
   return {giftId:entry.simulatorId,giftName:entry.label}
 }
 
-export function resolveGift(giftId:string,giftName?:string):GiftMapping {
+export function resolveGiftByCoins(coins: number, fallbackLabel?: string): GiftMapping {
+  const safe = Math.max(1, Math.round(Number.isFinite(coins) ? coins : 1))
+  let chosen: (typeof COIN_LADDER_TIERS)[number] = COIN_LADDER_TIERS[0]
+  for (const tier of COIN_LADDER_TIERS) {
+    if (safe >= tier.minCoins) chosen = tier
+  }
+  return {
+    key: chosen.giftKey,
+    kind: chosen.kind,
+    label: fallbackLabel?.trim() || chosen.label,
+    action: ACTION[chosen.kind]
+  }
+}
+
+export function coinLadderTierForKey(giftKey: string): string {
+  if (COIN_LADDER_TIERS.some(t => t.giftKey === giftKey)) return giftKey
+  if (giftKey === 'giantbakso') return 'tornado'
+  if (giftKey === 'legacy-party') return 'moneygun'
+  if (giftKey) return 'snow'
+  return ''
+}
+
+export function resolveGift(giftId:string,giftName?:string,coins?:number):GiftMapping {
   const id=norm(giftId)
   const name=giftName?norm(giftName):''
   const exact=byId(id)
@@ -88,6 +138,9 @@ export function resolveGift(giftId:string,giftName?:string):GiftMapping {
   if(named) return {key:named.key,kind:named.kind,label:exact?.label??giftName?.trim()??named.label,action:ACTION[named.kind]}
   if(name && legacyParty.has(name)) {
     return {key:'legacy-party',kind:'party',label:giftName?.trim()||`Hadiah ${giftId}`,action:ACTION.party}
+  }
+  if(typeof coins === 'number' && Number.isFinite(coins) && coins > 0) {
+    return resolveGiftByCoins(coins, giftName?.trim() || `Hadiah ${giftId}`)
   }
   return {key:'unknown',kind:'rain',label:giftName?.trim()||`Hadiah ${giftId}`,action:ACTION.rain}
 }

@@ -41,6 +41,15 @@ export function formatRankRows(snapshot: Snapshot): {name: string; score: string
   }))
 }
 
+export function formatSultanRows(snapshot: Snapshot): {name: string; score: string; title: string}[] {
+  const sultans = snapshot.state?.sultans ?? []
+  return sultans.slice(0, 3).map((s, idx) => ({
+    name: `${idx + 1}. ${clipName(s.username, 10)}`,
+    score: `${s.coins.toLocaleString('id-ID')}🪙`,
+    title: s.title
+  }))
+}
+
 export type PlayerBadge = {icon: string; tier: 'vip' | 'hot' | 'star'}
 
 export function playerBadge(id: string, scores: {id: string; points: number}[] = []): PlayerBadge | null {
@@ -260,21 +269,30 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   feverText.textContent = '🔥 FEVER 2× · 0%'
   feverBar.append(feverTrack, feverText)
 
+  const queueCard = document.createElement('div')
+  queueCard.className = 'card queue'
+  const queueTitle = document.createElement('h2')
+  queueTitle.textContent = '📋 ANTREAN BAKSO'
+  const queueBody = document.createElement('div')
+  queueBody.className = 'card-body'
+  queueCard.append(queueTitle, queueBody)
+
   const rankCard = document.createElement('div')
   rankCard.className = 'card rank'
   const rankTitle = document.createElement('h2')
-  rankTitle.textContent = '👑 Sultan Bakso'
+  rankTitle.textContent = '👑 PARA SULTAN'
   const rankBody = document.createElement('div')
   rankBody.className = 'card-body'
   rankCard.append(rankTitle, rankBody)
 
-  boards.append(rankCard)
+  boards.append(queueCard, rankCard)
   stage.append(giftBoard, feverBar, boards)
   const hypeHud = createHypeHud(stage)
 
   let lastMenu = ''
   let lastActiveGiftKey = ''
   let menuSource = ''
+  let lastQueue = ''
   let lastRank = ''
   let lastFever = ''
   let lastSpotlight = ''
@@ -510,25 +528,44 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
         : `🔥 FEVER 2× · ${fPct}%`
     }
 
-    const rRows = formatRankRows(snapshot)
-    const rKey = rRows.map(r => `${r.name}:${r.score}`).join('\n')
+    const qRows = formatQueueRows(snapshot, online)
+    const qKey = qRows.join('\n')
+    if (qKey !== lastQueue) {
+      lastQueue = qKey
+      queueBody.replaceChildren(...qRows.map(line => {
+        const row = document.createElement('div')
+        row.className = 'queue-row'
+        row.textContent = line
+        return row
+      }))
+    }
+
+    const sRows = formatSultanRows(snapshot)
+    const rKey = sRows.map(r => `${r.name}:${r.score}:${r.title}`).join('\n')
     if (rKey !== lastRank) {
       lastRank = rKey
-      if (rRows.length === 0) {
+      if (sRows.length === 0) {
         const empty = document.createElement('div')
         empty.className = 'rank-empty'
-        empty.textContent = 'Belum ada porsi selesai'
+        empty.textContent = 'Belum ada Sultan'
         rankBody.replaceChildren(empty)
       } else {
-        rankBody.replaceChildren(...rRows.map(r => {
+        rankBody.replaceChildren(...sRows.map(r => {
           const row = document.createElement('div')
           row.className = 'rank-row'
+          const left = document.createElement('div')
+          left.className = 'sultan-left'
           const name = document.createElement('span')
           name.className = 'rank-name'
           name.textContent = r.name
+          const title = document.createElement('span')
+          title.className = 'sultan-title'
+          title.textContent = r.title
+          left.append(name, title)
           const score = document.createElement('span')
-          score.textContent = r.score.replace(' porsi','')
-          row.append(name, score)
+          score.className = 'sultan-coins'
+          score.textContent = r.score
+          row.append(left, score)
           return row
         }))
       }

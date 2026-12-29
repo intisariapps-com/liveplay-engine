@@ -476,9 +476,9 @@ test('UI/UX 9:16: daftar gift, fever, banner dan peringkat mengikuti batas toko'
   assert.ok(feverTop >= 21.8 && feverTop <= 22.1, `.fever-bar harus rapi tepat di bawah daftar gift 3 baris (aktual: ${feverTop}%)`)
   const spotlightTop = Number(css.match(/\.spotlight\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
   assert.ok(spotlightTop >= 23.2 && spotlightTop <= 23.8, `.spotlight harus di bawah fever-bar tanpa menutup papan toko (aktual: ${spotlightTop}%)`)
-  assert.match(css, /#call\{[^}]*bottom:24\.5%/, '#call harus berada di bottom 24.5% di atas kartu Porsi Terbanyak')
-  assert.match(css, /\.boards\{[^}]*bottom:11\.2%/, '.boards (Sultan Bakso) harus diturunkan ke bawah #call pada bottom 11.2%')
-  assert.match(css, /\.boards\{[^}]*right:calc\(100% - var\(--shop-text-right/)
+  assert.match(css, /#call\{[^}]*bottom:31%/, '#call harus berada di bottom 31% di atas papan ganda Zona 5B')
+  assert.match(css, /\.boards\{[^}]*bottom:11\.5%/, '.boards (Antrean & Para Sultan) harus berada di Zona 5B pada bottom 11.5%')
+  assert.match(css, /\.card\{[^}]*width:44%[^}]*height:auto/, 'Kartu papan ganda harus lebar 44% dengan height:auto')
 
   // Badge khusus Sutradara 360° & Maling Bakso pada resolveSpotlight
   const droneSpot = resolveSpotlight(
