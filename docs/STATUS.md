@@ -1,5 +1,13 @@
 # LivePlay v0.9.0-beta.7.17 • Serah terima
 
+## 29 Desember 2026 · Perekaman evaluasi Panjat Pinang 3 menit
+
+- **Permintaan:** rekam Panjat tepat 3 menit dan pastikan seluruh animasi/interaksi utama tampil.
+- **Perubahan harness:** `scripts/eval-scenario.mjs` menerima durasi maksimal 180 detik dan membuat skenario sintetis Panjat: pintasan komentar 1–6, NAIK berulang, 250 Like, Follow, Share, vote hujan 3 orang, joget/keluar, dan masing-masing **14/14 gift aktif** satu kali dengan jeda 10,5 detik. `scripts/record-eval.mjs` memakai skenario ini khusus untuk `panjat-pinang`; perekaman tetap loopback simulator dan tidak menyambung TikFinity/LIVE. `tests/eval-scenario.test.ts` menguji cap durasi dan cakupan skenario.
+- **Bukti:** `node --test tests/eval-scenario.test.ts tests/panjat-standard-sync.test.ts tests/panjat-renderer.test.ts` **15/15**; `pnpm build` lulus. Rekam `npm run record:eval -- panjat-pinang --duration=180` lulus. `ffprobe` mengukur `recordings/panjat-pinang/eval-180s.webm` tepat **180.000 detik**, 26,650,672 byte, video 540×960 tanpa audio. Contact sheet dari frame tiap 10 detik diperiksa: semua 14 callout gift tampil, serta HUD, arena dan fase lomba terlihat.
+- **Keterbatasan:** frame sampel mengonfirmasi callout dan lintasan sesi; tidak membuktikan setiap frame transisi secara kontinu, kualitas TTS, crop 9:19.5, atau UAT perangkat/LIVE. Ini rekaman simulator sintetis. Semua berkas di bawah `recordings/` lokal dan diabaikan Git.
+- **Satu langkah berikutnya:** putar video penuh dan tandai transisi prop masing-masing gift (khususnya Jari Hati, Parfum, Galaxy/Money Gun, Corgi, serta efek Troll) dan momen menang/jatuh/cliffhanger. Lulus bila tiap aksi tampak jelas, selesai sebelum aksi berikutnya, dan area pemanjat tetap terlihat.
+
 ## 29 Desember 2026 · `P19` / Panjat `3.2.1` — Perintah cepat, metrik Like, zona aman, kapur 3D
 
 - **Keputusan/dampak:** efek gift langsung + hype bersama dan 14 pemetaan gift tetap; aturan koin/score gift tidak diubah. Komentar angka tunggal `1–6` menjalankan PINANG/NAIK/LICIN/KAPUR/JOGET/vote HUJAN, sehingga penonton gratis lebih cepat ikut lomba. `totalLikes` kumulatif kini terpisah dari `likeCount` sisa milestone; field snapshot hype bertambah secara kompatibel pada envelope v1 dan versi game menjadi `3.2.1` (`versionTag v3.2.1`). Gift Jari Hati memperlihatkan lingkar kapur 3D yang berputar 2,6 dtk; CSS memindahkan HUD ke margin ponsel dan `?safezone=1` menampilkan garis debug. Manifest paket memasukkan impor runtime `apps/server/local-https.ts` yang sebelumnya hilang.

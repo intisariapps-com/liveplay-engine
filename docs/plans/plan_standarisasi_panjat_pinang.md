@@ -22,3 +22,7 @@ Tujuan produk adalah P19: lomba 17-an 15 m yang dapat dimainkan gratis, punya ko
 5. **Integrasi**: audit enam lapisan, `pnpm check`, `pnpm test`, `pnpm build`, `tests/packaging.test.ts`, `npm run audit:interactions panjat-pinang -- --json`, rekaman simulator dan UAT pemilik terpisah. Bereskan kegagalan baseline secara terisolasi atau laporkan blocker; jangan merge ke `main` tanpa UAT dan perintah pemilik.
 
 Setiap fase yang mengubah repo ditinjau diff, dicatat di STATUS, di-commit, di-push ke `origin/panjat-pinang`, dan SHA lokal/remote dicocokkan.
+
+## Evaluasi 3 menit
+
+`scripts/eval-scenario.mjs` menyediakan skenario lokal Panjat 180 detik: perintah angka gratis, like/follow/share, vote hujan, emote, serta satu event untuk masing-masing 14 gift aktif. Perekam hanya mengirim event ke simulator lokal berport acak. Batas perekam 180 detik; output `recordings/panjat-pinang/eval-180s.webm` perlu diverifikasi dengan `ffprobe` dan ditinjau contact sheet. File media evaluasi berada di `recordings/` (diabaikan Git).

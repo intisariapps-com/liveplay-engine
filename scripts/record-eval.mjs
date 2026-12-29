@@ -7,39 +7,9 @@ import {join} from 'node:path'
 import {randomUUID} from 'node:crypto'
 import {spawnSync} from 'node:child_process'
 import {buildServer} from '../apps/server/index.ts'
-import {DEFAULT_GAME_ID, getGame, listGames} from '../games/registry.ts'
+import {getGame, listGames} from '../games/registry.ts'
 import {defaults as warungDefaults} from '../games/warung-bakso/preset.ts'
-
-function parseEvalArgs(argv) {
-  let gameId = DEFAULT_GAME_ID
-  let durationSec = 12
-  let mockTikfinity = false
-  let legacyGifts = false
-  let sanjungV5 = false
-  let compareV5 = false
-  for (const raw of argv) {
-    const arg = raw.trim()
-    if (!arg) continue
-    if (arg.startsWith('--game=')) {
-      gameId = arg.slice('--game='.length).trim()
-    } else if (arg.startsWith('--duration=')) {
-      const n = Number(arg.slice('--duration='.length))
-      if (Number.isFinite(n)) durationSec = Math.min(120, Math.max(5, Math.round(n)))
-    } else if (arg === '--mock-tikfinity') {
-      mockTikfinity = true
-    } else if (arg === '--legacy-gifts') {
-      legacyGifts = true
-    } else if (arg === '--sanjung-v5') {
-      sanjungV5 = true
-    } else if (arg === '--compare-v5') {
-      sanjungV5 = true
-      compareV5 = true
-    } else if (!arg.startsWith('-')) {
-      gameId = arg
-    }
-  }
-  return {gameId, durationSec, mockTikfinity, legacyGifts, sanjungV5,compareV5}
-}
+import {buildPanjatEvalScenario, parseEvalArgs} from './eval-scenario.mjs'
 
 const {gameId, durationSec, mockTikfinity, legacyGifts, sanjungV5,compareV5} = parseEvalArgs(process.argv.slice(2))
 if (!getGame(gameId)) {
@@ -187,7 +157,9 @@ try {
     [23500, 'follow', {userId: 'mf2', uniqueId: 'DewiMawar'}],
     [26500, 'gift', {userId: 'mg2', uniqueId: 'RizkyAdi', giftId: 5655, giftName: 'Rose', giftType: 1, repeatCount: 1, repeatEnd: true, groupId: 'video-rose-2', diamondCount: 1}]
   ]
-  const script = mock ? mockScript : simulatorScript
+  const script = mock ? mockScript : gameId === 'panjat-pinang'
+    ? buildPanjatEvalScenario(makeEvent)
+    : simulatorScript
 
   const startMs = Date.now()
   let idx = 0
