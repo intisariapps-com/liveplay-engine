@@ -1,0 +1,34 @@
+# SRS 03 · Dashboard Permanen, Kontrol Siaran LIVE, Alur 1→5 & Koin Hari Ini (`S09`, `S19.6–S19.7`, `S25`, `S26`)
+
+> Bagian dari [Indeks Master SRS](../SRS.md) · Lihat juga [SRS-SYSTEM-BLUEPRINT.md](../SRS-SYSTEM-BLUEPRINT.md)
+
+## Monitor Tampilan & Kendali Host (`Phase 10A–10C`, `S09`)
+- `POST /api/display` menerima `DisplayReport` per 2 detik (tanpa token/identitas penonton) untuk memantau kesehatan `game` vs `preview` secara terpisah (`healthy`, `waiting`, `hidden`, `stalled` >= 8 dtk, `stale` >= 8 dtk, `disconnected`).
+- `POST /api/host` menerima `{sessionId,requestId,action}` (`cook` atau `clean`, menyimpan 256 `requestId` terakhir).
+
+## Dashboard Evaluasi Simulator & Recorder 9:16 (`Beta 7`)
+- Simulator memakai 36 nama sintetis dan 12 variasi pesanan; burst 10 pemain unik menghindari pelanggan aktif dan mencakup reguler/pedas/jumbo.
+- Suara pratinjau menerima pesan `liveplay:preview-audio` hanya dari parent *same-origin* dengan koordinasi `BroadcastChannel('liveplay-audio-owner')` agar bebas gema/TTS ganda.
+- Rekam Dashboard (`POST /api/recording`) menerima `video/webm` maks 25 MiB (validasi signature EBML, khusus mode `simulator` + loopback, ditolak `403` dari tunnel), menyimpan `latest` dan maks 5 arsip lokal per game di `recordings/` (diabaikan Git).
+
+## Kontrol TikTok LIVE Studio & Siklus LIVE Terjadwal (`S19.6–S19.7`, `S20.1`, Multi-Game)
+Seluruh endpoint `/api/live-studio/{status,start,end,stop}` dan `/api/live-cycle/{status,arm,stop}` (`apps/server/live-routes.ts`, loopback + `Bearer`, ditolak `403` dari tunnel) aktif permanen untuk **semua `gameId`**:
+- **End-Only Aman:** `start` hanya toggle dari `offline` (`0`) → verifikasi `live` (`2`); `end` hanya toggle dari `live` (`2`) → verifikasi `offline` (`0`). Auto-end setelah sesi tutup (`autoKillLiveStudio`) memanggil `endStream()` (aplikasi LIVE Studio tetap terbuka) untuk semua game.
+- **Siklus LIVE Terjadwal (`apps/server/live-cycle.ts`):** State machine `idle → scheduled → preparing_game → live → closing → ending → scheduled/completed`, terminal `stopped/fault`. Mendukung 2–12 slot jam lokal komputer, total maks 24 jam, horizon 7 hari, sumber `'local-https' | 'tunnel'`. Selama siklus aktif, kontrol sesi manual, `/api/game/switch`, dan `/api/config` ditolak (`409 cycle_active`).
+
+## `S25` · Dashboard Permanen Multi-Game & Kamera 4-Mode
+- **Kontrak `GameDashboardCapabilities` (`games/registry.ts`):** Setiap game mendeklarasikan `closedLabel`, `cameraModes`, `coreLimitField`, dan `ttsRoles`. Game baru tanpa komponen UI khusus otomatis dilayani oleh `GenericGameWorkspace` (`apps/dashboard/games/generic-workspace.tsx`).
+- **Pratinjau 9:16 & Kamera 4-Mode Permanen:** Lebar panel kanan dihitung dari tinggi viewport (`clamp(290px, calc((100dvh - 200px) * 9 / 16 + 24px), 460px)`) agar iframe `9:16` pas atas–bawah. Bar kamera 4 mode (`Auto`, `Wide 3D`, `Hero`, `Orbit` via `postMessage({type:'liveplay:camera-mode'})`) tampil permanen di semua game; iframe pratinjau memakai `?preview=1` agar tidak self-reload ganda saat ganti game.
+- **Sinkronisasi Seketika (*Zero Polling Lag*):** Mutasi `linkMode` langsung memperbarui state `operator` sehingga tombol `Salin`, `Buka game` (`href={shareUrl}`), dan modal **Jadwal Siklus LIVE** berubah seketika.
+
+## `S26` · Alur Setup Dashboard 1→5 & Pencatatan Koin Hari Ini (*Daily Coin Ledger*)
+- **Urutan Alur Sidebar (`Atas → Bawah = Setup → Siaran`):**
+  1. **Pilih Game:** nama ringkas (`Warung Bakso`, `Panjat Pinang`, + game baru) tanpa terpotong.
+  2. **Persiapan:** `1. Koneksi & Link` (`●`), `2. Gameplay`, `3. Audio & Cuaca` (`●`).
+  3. **Operasional:** `4. Siaran LIVE` (badge `LIVE`/`LOOP`/`OFF` + Bar Preflight 3 Langkah interaktif `① Sumber · ② Tautan · ③ Studio`) dan `5. Simulator & Pantau`.
+- **Penyimpanan Permanen Koin Hari Ini (`apps/server/daily-coins.ts` → `settings.db`):**
+  - Tabel SQLite `daily_coin_ledger(date_local, source, game_id, ...)` dan deduplikasi `daily_coin_events` (retensi 30 hari).
+  - Memakai tanggal lokal komputer (`YYYY-MM-DD`); memisahkan mutlak `tikfinity` (LIVE nyata) vs `simulator`; 100% anonim; tahan `Reset`, `switchGame`, ganti ronde Siklus LIVE, dan restart server.
+- **Posisi Tampil Koin:**
+  - **Header Atas (Global Permanen di Semua Tab):** pil emas `🪙 Hari ini: X koin` (LIVE) atau `🪙 Simulasi hari ini: Y koin` (Simulator); klik langsung menuju `4. Siaran LIVE`.
+  - **Tab `4. Siaran LIVE`:** menampilkan **Koin Sesi Ini** berdampingan dengan **Total Koin Hari Ini (SQLite · `YYYY-MM-DD`)** beserta rincian per game.
