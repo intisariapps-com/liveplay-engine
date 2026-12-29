@@ -272,8 +272,9 @@ export function PanjatPinangWorkspace({
           const vipShieldSec = Math.max(0, Math.min(10, Number(fd.get('vipShieldSec') ?? 4)))
           const vipBubblesEnabled = fd.get('vipBubblesEnabled') === 'on'
           const giftBoardStyle = String(fd.get('giftBoardStyle') ?? 'book-17an') as PanjatGiftBoardStyle
+          const hypeOverflowCap = String(fd.get('hypeOverflowCap') ?? 'cap-1-wave')
           setLiveNote(await applyLive({
-            durationMinutes, autoDemo, autoCam, turnLimitSec, oilScale, vipShieldSec, vipBubblesEnabled, giftBoardStyle,
+            durationMinutes, autoDemo, autoCam, turnLimitSec, oilScale, vipShieldSec, vipBubblesEnabled, giftBoardStyle, hypeOverflowCap,
             giftMode: 'v2-hype', giftPoints: true
           }))
         }}>
@@ -324,6 +325,13 @@ export function PanjatPinangWorkspace({
               <select key={'pp-vb-' + String(st?.vipBubblesEnabled ?? true)} name="vipBubblesEnabled" defaultValue={(st?.vipBubblesEnabled ?? true) ? 'on' : 'off'}>
                 <option value="on">Aktif (Mahkota 3D + Gelembung Chat)</option>
                 <option value="off">Label VIP Saja (Tanpa Gelembung)</option>
+              </select>
+            </label>
+            <label>⚡ Batas Overflow Hype (Anti-Spam Sultan)
+              <select key={'pp-ov-' + String((operator?.preset as {hypeOverflowCap?: string} | undefined)?.hypeOverflowCap ?? 'cap-1-wave')} name="hypeOverflowCap" defaultValue={String((operator?.preset as {hypeOverflowCap?: string} | undefined)?.hypeOverflowCap ?? 'cap-1-wave')}>
+                <option value="cap-1-wave">Aman LIVE · Maks 1 Wave Cadangan</option>
+                <option value="no-overflow">Sekali Ledak · Tanpa Overflow</option>
+                <option value="unlimited">Tanpa Batas · Mode Pesta/Demo</option>
               </select>
             </label>
             <button className="send">Simpan aturan gameplay</button>

@@ -81,12 +81,13 @@ test('Panjat V2 Bagian 1: Overflow Bank (Zero Lost Coins), FINALE_LOCK 6 dtk, Wa
 test('Panjat V3 Fase 3: Dual-Layer play.ts (PINANG/Follow/Share/Like Lap Kapur, Universal Gift Queue, 3 Bypass, Sultan Board, Fatigue & Wave Rollover tanpa reset antrian)', async () => {
   const {createSession} = await import('../packages/core/index.ts')
   const {panjatPinang} = await import('../games/panjat-pinang/play.ts')
+  const {panjatDefaults} = await import('../games/panjat-pinang/preset.ts')
   const {PANJAT_V3_TIERS, PANJAT_SIGNATURE_BYPASS, simulatorPanjatGift} = await import('../games/panjat-pinang/gifts.ts')
 
   assert.equal(PANJAT_V3_TIERS.length, 4)
   assert.deepEqual(PANJAT_SIGNATURE_BYPASS.map(b => b.key), ['cabai', 'donat', 'corgi'])
 
-  const s = createSession({gameId: 'panjat-pinang', create: () => panjatPinang()})
+  const s = createSession({gameId: 'panjat-pinang', create: () => panjatPinang({...panjatDefaults, hypeOverflowCap: 'unlimited'})})
   s.start()
   const sid = s.snapshot().sessionId
   assert.equal(s.snapshot().state?.versionTag, 'v3.0.0')

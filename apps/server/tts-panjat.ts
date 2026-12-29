@@ -243,10 +243,25 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
       }
     }
 
-    // P3: Ajakan hangat saat arena sepi (mengikuti idleCallSec di tab S.A.N.J.U.N.G.)
+    // P3: Context-Aware Moderator Fokus Pemanjat (70% fokus pemanjat aktif {climber}, 30% rotasi SOFT_CTA umum)
     if (jobs.length === 0 && activeRequests === 0 && st.runState === 'CLIMBING' && nowMs - lastIdleAt >= idleMs) {
       lastIdleAt = nowMs
-      const line = pickDbOr('SOFT_CTA', {climber: st.climber?.username ?? 'Pemanjat', height: st.heightM.toFixed(1), oil: st.oilLevel}, mcStyle, formatPanjatIdleCall(variant++))
+      const activeClimber = st.climber?.username
+      const topVip = st.queue.find(q => q.vip)?.username
+      const cycle = variant++
+      let cat: PanjatDialogueCategory = 'SOFT_CTA'
+      if (activeClimber && cycle % 3 !== 2) {
+        if (st.heightM >= 10) cat = 'MC_CLIMB_NEAR'
+        else if (st.oilLevel >= 30) cat = 'MC_CLIMB_OIL'
+        else if (topVip && cycle % 2 === 1) cat = 'MC_CLIMB_RIVAL'
+        else cat = 'MC_CLIMB'
+      }
+      const line = pickDbOr(
+        cat,
+        {climber: activeClimber ?? 'Pemanjat', height: st.heightM.toFixed(1), oil: st.oilLevel, vipName: topVip},
+        mcStyle,
+        formatPanjatIdleCall(cycle)
+      )
       jobs.push(emit(line.text, 'chef', false, line))
     }
 

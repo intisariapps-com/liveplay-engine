@@ -3,6 +3,7 @@ import {PANJAT_PINANG_V3_CONFIG} from './config.ts'
 
 export type PanjatHypeLevel = 1 | 2 | 3 | 4 | 5
 export type PanjatCameraCue = 'climberFollow' | 'widePole' | 'closeupHero' | 'orbit360' | 'summitHero'
+export type HypeOverflowCapMode = 'cap-1-wave' | 'no-overflow' | 'unlimited'
 
 export type PanjatHypeBurst = {
   level: PanjatHypeLevel
@@ -84,7 +85,16 @@ export function createPanjatHypeTank() {
   let wave = 1
   let energy = 0
   let overflowBank = 0
+  let overflowMode: HypeOverflowCapMode = 'unlimited'
   let finaleLockMs = 0
+
+  function clampOverflow() {
+    if (overflowMode === 'no-overflow') overflowBank = 0
+    else if (overflowMode === 'cap-1-wave') {
+      const nextCap = panjatLevelThresholdsForWave(wave + 1)[4]
+      overflowBank = Math.min(overflowBank, nextCap)
+    }
+  }
   let likeCount = 0
   let likeTarget = panjatLikeTargetForWave(1)
   let lastLikeMilestones = 0
@@ -107,6 +117,7 @@ export function createPanjatHypeTank() {
 
     if (finaleLockMs > 0 || !allowTrigger) {
       overflowBank += amount
+      clampOverflow()
       return []
     }
 
@@ -141,6 +152,7 @@ export function createPanjatHypeTank() {
 
     if (unlocked.has(5)) {
       overflowBank += excess
+      clampOverflow()
       finaleLockMs = PANJAT_HYPE_RULES_V2.finaleLockMs
     }
 
@@ -157,6 +169,10 @@ export function createPanjatHypeTank() {
   }
 
   return {
+    setOverflowMode(mode: HypeOverflowCapMode) {
+      overflowMode = mode
+      clampOverflow()
+    },
     addLikes(username: string, count: number, allowTrigger = true): PanjatHypeBurst[] {
       const safe = Math.max(0, Math.floor(count))
       lastLikeMilestones = 0

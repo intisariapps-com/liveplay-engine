@@ -21,6 +21,7 @@ export type LiveSessionConfig = {
 
 export type PanjatGiftMode = 'v2-hype' | 'v1-legacy'
 export type PanjatGiftBoardStyle = 'book-17an' | 'ticker-compact' | 'minimal-fyp'
+export type PanjatOverflowCapMode = 'cap-1-wave' | 'no-overflow' | 'unlimited'
 export type PanjatTtsEngine = 'neural-edge' | 'azure-tts' | 'browser'
 export type PanjatAmbienceMode = 'auto' | 'calm' | 'storm' | 'off'
 export type PanjatMcStyle = 'heboh' | 'santai' | 'kompor'
@@ -44,6 +45,7 @@ export type PanjatPreset = {
   autoKillLiveStudio?: boolean
   giftMode?: PanjatGiftMode
   giftBoardStyle?: PanjatGiftBoardStyle
+  hypeOverflowCap?: PanjatOverflowCapMode
   giftPoints?: boolean
   turnLimitSec?: number
   oilScale?: number
@@ -66,6 +68,7 @@ export type PanjatLiveRules = {
   autoKillLiveStudio?: boolean
   giftMode?: PanjatGiftMode
   giftBoardStyle?: PanjatGiftBoardStyle
+  hypeOverflowCap?: PanjatOverflowCapMode
   giftPoints?: boolean
   turnLimitSec?: number
   oilScale?: number
@@ -85,6 +88,7 @@ const VALID_AMBIENCE = new Set(['auto', 'calm', 'storm', 'off'])
 const VALID_BOARD_STYLES = new Set<PanjatGiftBoardStyle>(['book-17an', 'ticker-compact', 'minimal-fyp'])
 const VALID_OIL_SCALES = new Set([0.7, 1, 1.4])
 const VALID_MC_STYLES = new Set<PanjatMcStyle>(['heboh', 'santai', 'kompor'])
+const VALID_OVERFLOW_CAPS = new Set<PanjatOverflowCapMode>(['cap-1-wave', 'no-overflow', 'unlimited'])
 
 export const panjatDefaults: PanjatPreset = {
   quality: 'medium',
@@ -97,6 +101,7 @@ export const panjatDefaults: PanjatPreset = {
   autoKillLiveStudio: false,
   giftMode: 'v2-hype',
   giftBoardStyle: 'book-17an',
+  hypeOverflowCap: 'cap-1-wave',
   giftPoints: true,
   turnLimitSec: 60,
   oilScale: 1,
@@ -130,12 +135,12 @@ export function buildSessionConfig(totalMinutes: number): LiveSessionConfig {
 
 const presetKeys = new Set([
   'quality', 'blocked', 'giftId', 'durationMinutes', 'autoDemo', 'cooldown',
-  'sessionDurationSec', 'autoKillLiveStudio', 'giftMode', 'giftBoardStyle', 'giftPoints',
+  'sessionDurationSec', 'autoKillLiveStudio', 'giftMode', 'giftBoardStyle', 'hypeOverflowCap', 'giftPoints',
   'turnLimitSec', 'oilScale', 'vipShieldSec', 'vipBubblesEnabled', 'autoCam', 'interaction',
   'tts', 'ttsEngine', 'sfxVolume', 'ambienceMode', 'ambienceVolume'
 ])
 const liveKeys = new Set([
-  'durationMinutes', 'autoDemo', 'cooldown', 'sessionDurationSec', 'autoKillLiveStudio', 'giftMode', 'giftBoardStyle', 'giftPoints',
+  'durationMinutes', 'autoDemo', 'cooldown', 'sessionDurationSec', 'autoKillLiveStudio', 'giftMode', 'giftBoardStyle', 'hypeOverflowCap', 'giftPoints',
   'turnLimitSec', 'oilScale', 'vipShieldSec', 'vipBubblesEnabled', 'autoCam', 'interaction',
   'tts', 'ttsEngine', 'sfxVolume', 'ambienceMode', 'ambienceVolume'
 ])
@@ -160,6 +165,7 @@ const validExtendedRules = (o: PanjatLiveRules) =>
   (o.vipShieldSec === undefined || (Number.isInteger(o.vipShieldSec) && o.vipShieldSec >= 0 && o.vipShieldSec <= 10)) &&
   (o.vipBubblesEnabled === undefined || typeof o.vipBubblesEnabled === 'boolean') &&
   (o.autoCam === undefined || typeof o.autoCam === 'boolean') &&
+  (o.hypeOverflowCap === undefined || VALID_OVERFLOW_CAPS.has(o.hypeOverflowCap)) &&
   validInteraction(o.interaction)
 
 const validAudioFields = (o: PanjatLiveRules) =>

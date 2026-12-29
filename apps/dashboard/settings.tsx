@@ -449,7 +449,14 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
         <label>Auto-bersih (detik)
           <input name="autoCleanSec" type="number" required min="0" max="60" defaultValue={preset.autoCleanSec??5}/>
         </label>
-        <button className="send">Simpan aturan langsung</button>
+        <label>⚡ Batas Overflow Hype (Anti-Spam Sultan)
+          <select name="hypeOverflowCap" defaultValue={(preset as {hypeOverflowCap?: string}).hypeOverflowCap ?? 'cap-1-wave'}>
+            <option value="cap-1-wave">Aman LIVE · Maks 1 Wave Cadangan</option>
+            <option value="no-overflow">Sekali Ledak · Tanpa Overflow</option>
+            <option value="unlimited">Tanpa Batas · Mode Pesta/Demo</option>
+          </select>
+        </label>
+        <button className="send">Simpan aturan gameplay</button>
       </fieldset>
       <span role="status">{liveInfo}</span>
     </form>

@@ -1,4 +1,5 @@
 export type HypeLevel = 1 | 2 | 3 | 4 | 5
+export type HypeOverflowCapMode = 'cap-1-wave' | 'no-overflow' | 'unlimited'
 
 export type HypeBurst = {
   level: HypeLevel
@@ -75,7 +76,16 @@ export function createHypeTank() {
   let wave = 1
   let energy = 0
   let overflowBank = 0
+  let overflowMode: HypeOverflowCapMode = 'unlimited'
   let finaleLockMs = 0
+
+  function clampOverflow() {
+    if (overflowMode === 'no-overflow') overflowBank = 0
+    else if (overflowMode === 'cap-1-wave') {
+      const nextCap = levelThresholdsForWave(wave + 1)[4]
+      overflowBank = Math.min(overflowBank, nextCap)
+    }
+  }
   let likeCount = 0
   let likeTarget = likeTargetForWave(1)
   let idleMs = 0
@@ -98,6 +108,7 @@ export function createHypeTank() {
     // Saat FINALE_LOCK: energi tidak hangus -> simpan ke overflowBank!
     if (finaleLockMs > 0) {
       overflowBank += amount
+      clampOverflow()
       return []
     }
 
@@ -132,6 +143,7 @@ export function createHypeTank() {
 
     if (unlocked.has(5)) {
       overflowBank += excess
+      clampOverflow()
       finaleLockMs = HYPE_RULES_V41.finaleLockMs
     }
 
@@ -148,6 +160,10 @@ export function createHypeTank() {
   }
 
   return {
+    setOverflowMode(mode: HypeOverflowCapMode) {
+      overflowMode = mode
+      clampOverflow()
+    },
     addLikes(username: string, count: number): HypeBurst[] {
       const safeCount = Math.max(0, Math.floor(count))
       if (!safeCount) return []

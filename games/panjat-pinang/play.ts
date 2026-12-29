@@ -61,6 +61,7 @@ export function panjatPinang(
   const hofMap = new Map<string, {username: string; wins: number; bestPrize: string}>()
   const sultanMap = new Map<string, {username: string; score: number}>()
   const hype = createPanjatHypeTank()
+  hype.setOverflowMode(activePreset.hypeOverflowCap ?? 'cap-1-wave')
   const likeTracker = createPanjatLikeTracker(50)
   const likeFuel = createPanjatLikeFuel()
   let likeFuelPulse: PanjatState['likeFuelPulse']
@@ -683,6 +684,7 @@ export function panjatPinang(
         ...(value.autoKillLiveStudio !== undefined ? {autoKillLiveStudio: value.autoKillLiveStudio} : {}),
         ...(value.giftMode !== undefined ? {giftMode: value.giftMode} : {}),
         ...(value.giftBoardStyle !== undefined ? {giftBoardStyle: value.giftBoardStyle} : {}),
+        ...(value.hypeOverflowCap !== undefined ? {hypeOverflowCap: value.hypeOverflowCap} : {}),
         ...(value.giftPoints !== undefined ? {giftPoints: value.giftPoints} : {}),
         ...(value.turnLimitSec !== undefined ? {turnLimitSec: value.turnLimitSec} : {}),
         ...(value.oilScale !== undefined ? {oilScale: value.oilScale} : {}),
@@ -699,6 +701,7 @@ export function panjatPinang(
       if (value.sessionDurationSec !== undefined) {
         sessionDurationMs = Math.max(0, value.sessionDurationSec * 1000)
       }
+      if (value.hypeOverflowCap !== undefined) hype.setOverflowMode(value.hypeOverflowCap)
       sessionCfg = buildSessionConfig(activePreset.durationMinutes)
       return true
     },

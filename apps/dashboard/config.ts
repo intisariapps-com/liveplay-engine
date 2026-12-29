@@ -188,7 +188,7 @@ export function readCoreConfig(
   }
 }
 
-export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:TtsEngineChoice,queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy'}|null {
+export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:TtsEngineChoice,queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy',hypeOverflowCap:'cap-1-wave'|'no-overflow'|'unlimited'}|null {
   const num=(key:string)=>{
     const raw=String(data.get(key)??'').trim()
     const val=Number(raw)
@@ -209,9 +209,11 @@ export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:n
   const giftPoints = giftPointsRaw!=='off'
   const giftModeRaw = String(data.get('giftMode')??'v4-hype').trim()
   const giftMode = giftModeRaw==='v3-legacy' ? 'v3-legacy' : 'v4-hype'
+  const ovRaw = String(data.get('hypeOverflowCap')??'cap-1-wave').trim()
+  const hypeOverflowCap = ovRaw==='no-overflow' ? 'no-overflow' : ovRaw==='unlimited' ? 'unlimited' : 'cap-1-wave'
   if (cooldown===null || cooldown<0 || cooldown>120) return null
   if (npcCount===null || npcCount<0 || npcCount>15) return null
   if (maxBowls===null || maxBowls<0 || maxBowls>15) return null
   if (autoCleanSec===null || autoCleanSec<0 || autoCleanSec>60) return null
-  return {cooldown,npc:npcCount>0,npcCount,maxBowls,autoCleanSec,tts,ttsEngine,queueS08,autoCam,giftPoints,giftMode}
+  return {cooldown,npc:npcCount>0,npcCount,maxBowls,autoCleanSec,tts,ttsEngine,queueS08,autoCam,giftPoints,giftMode,hypeOverflowCap}
 }

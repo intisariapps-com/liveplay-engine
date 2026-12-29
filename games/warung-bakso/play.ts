@@ -161,6 +161,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const LIKE_TARGET = 500
   const FEVER_DURATION_MS = 15000
   const hype = createHypeTank()
+  hype.setOverflowMode(activePreset.hypeOverflowCap ?? 'cap-1-wave')
   const likeTracker = createLikeScoreTracker(HYPE_RULES_V41.likePerPoint)
   const hypeSpeech = createHypeSpeechBridge(say)
   let feverPct = 0, feverRemainingMs = 0, likeProgress = 0, likePartyMs = 0
@@ -903,6 +904,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           ...(value.autoCam!==undefined?{autoCam:value.autoCam}:{}),
           ...(value.giftPoints!==undefined?{giftPoints:value.giftPoints}:{}),
           ...(value.giftMode!==undefined?{giftMode:value.giftMode}:{}),
+          ...(value.hypeOverflowCap!==undefined?{hypeOverflowCap:value.hypeOverflowCap}:{}),
           ...(value.v5Dialogue!==undefined?{v5Dialogue:value.v5Dialogue}:{}),
           ...(value.dialogueStyle!==undefined?{dialogueStyle:value.dialogueStyle}:{}),
           ...(value.dramaEnabled!==undefined?{dramaEnabled:value.dramaEnabled}:{}),
@@ -917,6 +919,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         if(!activePreset.cooldown) nextOrder.clear()
         if(!activePreset.maxBowls) for(const t of tables){t.bowls=0;t.spilled=false}
         if(!activePreset.autoCleanSec || !activePreset.maxBowls) autoCleanMs=0
+        if(value.hypeOverflowCap!==undefined) hype.setOverflowMode(value.hypeOverflowCap)
         return true
       }
       return false

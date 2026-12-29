@@ -236,3 +236,41 @@ test('PP-MONITOR-15S: monitor.ts menampilkan metrik Panjat Pinang (tinggi/oli/an
   m.comment('accepted')
   assert.ok(lines[lines.length - 1].includes('Aksi diterima'), `Chat Panjat Pinang wajib mencetak 'Aksi diterima', aktual: ${lines[lines.length - 1]}`)
 })
+
+test('PP-OVERFLOW-CAP: hypeOverflowCap opsional (cap-1-wave default aman LIVE, no-overflow, unlimited) tanpa kurangi totalCoins', () => {
+  const game = panjatPinang({...panjatDefaults, giftMode: 'v2-hype'})
+  game.onEvent({id: 'p1', source: 'simulator', timestamp: 1000, type: 'COMMENT', user: {id: 'u1', username: 'Budi17'}, data: {message: 'PINANG'}})
+  game.tick?.(100)
+
+  // Default cap-1-wave: Bundaran HI 16.999k -> totalCoins utuh 16.999, tapi overflowBank ter-clamp <= 1 wave (~3360)
+  game.onEvent({id: 'g-sultan', source: 'simulator', timestamp: 1100, type: 'GIFT', user: {id: 's1', username: 'SultanRI'}, data: {giftId: 'bundaran-hi', giftName: 'Bundaran HI', count: 1, coins: 16999, streakId: 'st1', final: true}})
+  const sCap = game.snapshot()
+  assert.equal(sCap.coinStats.totalCoins, 16999, 'totalCoins wajib tetap 100% utuh')
+  assert.ok((sCap.hype?.overflowBank ?? 0) <= 4000, `Mode cap-1-wave wajib batasi overflowBank <= 1 wave, aktual: ${sCap.hype?.overflowBank}`)
+
+  // Ubah live ke no-overflow -> overflowBank langsung 0
+  assert.equal(game.configure?.({hypeOverflowCap: 'no-overflow'}), true)
+  assert.equal(game.snapshot().hype?.overflowBank, 0, 'Mode no-overflow wajib kosongkan overflowBank')
+
+  // Ubah live ke unlimited -> gift besar masuk penuh tanpa cap
+  assert.equal(game.configure?.({hypeOverflowCap: 'unlimited'}), true)
+  game.onEvent({id: 'g-sultan2', source: 'simulator', timestamp: 1200, type: 'GIFT', user: {id: 's2', username: 'Sultan2'}, data: {giftId: 'bundaran-hi', giftName: 'Bundaran HI', count: 1, coins: 16999, streakId: 'st2', final: true}})
+  assert.ok((game.snapshot().hype?.overflowBank ?? 0) > 100000, 'Mode unlimited wajib izinkan overflow penuh untuk demo/pesta')
+})
+
+test('PP-MODERATOR-FOCUS: context-aware MC memilih MC_CLIMB_NEAR (>=10m), MC_CLIMB_OIL (>=30%), dan MC_CLIMB menyebut nama pemanjat', async () => {
+  const {DatabaseSync} = await import('node:sqlite')
+  const {createPanjatDialogueStore} = await import('../games/panjat-pinang/dialogue-store.ts')
+  const db = new DatabaseSync(':memory:')
+  try {
+    const store = createPanjatDialogueStore(db)
+    const near = store.pick('MC_CLIMB_NEAR', {climber: 'Budi', height: '12.4'}, 'heboh')
+    assert.ok(near && near.text.includes('Budi'), `MC_CLIMB_NEAR wajib menyebut nama pemanjat: ${near?.text}`)
+    const oil = store.pick('MC_CLIMB_OIL', {climber: 'Budi', oil: 45}, 'heboh')
+    assert.ok(oil && oil.text.includes('Budi'), `MC_CLIMB_OIL wajib menyebut nama pemanjat: ${oil?.text}`)
+    const rival = store.pick('MC_CLIMB_RIVAL', {climber: 'Budi', vipName: 'SultanVIP1'}, 'kompor')
+    assert.ok(rival && rival.text.includes('Budi') && rival.text.includes('SultanVIP1'), `MC_CLIMB_RIVAL wajib menyebut pemanjat & VIP: ${rival?.text}`)
+  } finally {
+    db.close()
+  }
+})

@@ -3,6 +3,9 @@ import type {PanjatMcStyle} from './preset.ts'
 
 export type PanjatDialogueCategory =
   | 'MC_CLIMB'
+  | 'MC_CLIMB_NEAR'
+  | 'MC_CLIMB_OIL'
+  | 'MC_CLIMB_RIVAL'
   | 'MC_CLIFFHANGER'
   | 'MC_FAIL'
   | 'MC_WIN'
@@ -61,10 +64,25 @@ const SEED_ENTRIES: readonly PanjatDialogueRow[] = [
   {id: 'pp-cta-04', category: 'SOFT_CTA', speaker: 'chef', tone: 'heboh', template: 'Tap-tap layar terus biar kapur makin lengket! Jangan kasih kendor menuju puncak 15 meter!', weight: 10},
   {id: 'pp-cta-05', category: 'SOFT_CTA', speaker: 'chef', tone: 'kompor', template: 'Tiang mulai licin nih! Ketik KAPUR buat bersihin oli atau kirim Botol Harapan biar langsung VIP di bundaran!', weight: 10},
   {id: 'pp-cta-06', category: 'SOFT_CTA', speaker: 'chef', tone: 'santai', template: 'Yang baru mampir boleh langsung tap layar dan ketik angka 1 sampai 6 sesuai papan menu!', weight: 10},
-  {id: 'pp-climb-01', category: 'MC_CLIMB', speaker: 'chef', tone: 'heboh', template: 'Terus naik {climber}! Sudah di ketinggian {height} meter, warga desa sorak semua!', weight: 10},
-  {id: 'pp-climb-02', category: 'MC_CLIMB', speaker: 'chef', tone: 'kompor', template: 'Hati-hati {climber}, kadar oli sudah {oil} persen! Jangan lengah di {height} meter!', weight: 10},
-  {id: 'pp-climb-03', category: 'MC_CLIMB', speaker: 'chef', tone: 'santai', template: 'Mantap langkah {climber} di {height} meter, ayo penonton bantu tap layar!', weight: 10},
-  {id: 'pp-climb-04', category: 'MC_CLIMB', speaker: 'chef', tone: 'heboh', template: 'Ayo dorong lagi! {climber} makin dekat ke hadiah puncak tujuh belasan!', weight: 10},
+  {id: 'pp-climb-01', category: 'MC_CLIMB', speaker: 'chef', tone: 'heboh', template: 'Ayo bantu {climber} yang lagi di {height} meter! Tap-tap layar buat bahan bakar naik atau ketik NAIK sekarang!', weight: 10},
+  {id: 'pp-climb-02', category: 'MC_CLIMB', speaker: 'chef', tone: 'kompor', template: 'Hati-hati {climber}, kadar oli sudah {oil} persen! Ayo bantu {climber} ketik NAIK atau kirim gift penolong!', weight: 10},
+  {id: 'pp-climb-03', category: 'MC_CLIMB', speaker: 'chef', tone: 'santai', template: 'Mantap langkah {climber} di {height} meter! Penonton yuk bantu {climber} dengan tap-tap layar!', weight: 10},
+  {id: 'pp-climb-04', category: 'MC_CLIMB', speaker: 'chef', tone: 'heboh', template: 'Ayo dorong {climber} lagi! Kirim tap layar, ketik NAIK, atau gift kapur biar {climber} makin ngebut!', weight: 10},
+
+  // MC_CLIMB_NEAR (Pemanjat >= 10m — Zona Near-Miss Puncak!)
+  {id: 'pp-near-01', category: 'MC_CLIMB_NEAR', speaker: 'chef', tone: 'heboh', template: 'Sedikit lagi {climber} sudah {height} meter! Ayo bantu {climber} tap-tap layar, ketik NAIK, atau kirim gift biar tembus puncak!', weight: 10},
+  {id: 'pp-near-02', category: 'MC_CLIMB_NEAR', speaker: 'chef', tone: 'kompor', template: 'Puncak 15 meter di depan mata {climber}! Pendukung {climber} ayo gas NAIK, atau tim jahil mau siram LICIN sekarang?', weight: 10},
+  {id: 'pp-near-03', category: 'MC_CLIMB_NEAR', speaker: 'chef', tone: 'santai', template: 'Keren banget {climber} tembus {height} meter! Bantu {climber} sedikit lagi tap layar supaya bawa pulang hadiah puncak!', weight: 10},
+
+  // MC_CLIMB_OIL (Kadar Oli >= 30% — Tiang Licin!)
+  {id: 'pp-oil-01', category: 'MC_CLIMB_OIL', speaker: 'chef', tone: 'heboh', template: 'Waduh tiang licin {oil} persen! Bantu {climber} ketik KAPUR atau tap-tap layar sebelum melorot ke lumpur!', weight: 10},
+  {id: 'pp-oil-02', category: 'MC_CLIMB_OIL', speaker: 'chef', tone: 'kompor', template: 'Oli makin tebal {oil} persen! Kasihan {climber} hampir kepleset, ayo bantu {climber} ketik KAPUR atau kirim gift kapur!', weight: 10},
+  {id: 'pp-oil-03', category: 'MC_CLIMB_OIL', speaker: 'chef', tone: 'santai', template: 'Tiang agak licin nih {oil} persen, yuk teman-teman bantu {climber} lap oli dengan ketik KAPUR atau tap layar!', weight: 10},
+
+  // MC_CLIMB_RIVAL (Ada VIP menunggu di bundaran!)
+  {id: 'pp-rival-01', category: 'MC_CLIMB_RIVAL', speaker: 'chef', tone: 'kompor', template: 'Ayo bantu {climber} bertahan! Di bawah sudah ada VIP {vipName} bermahkota siap ambil alih tiang!', weight: 10},
+  {id: 'pp-rival-02', category: 'MC_CLIMB_RIVAL', speaker: 'chef', tone: 'heboh', template: 'Sultan {vipName} sudah sorak di bundaran! Pendukung {climber} ayo bantu tap-tap dan ketik NAIK sebelum digeser!', weight: 10},
+  {id: 'pp-rival-03', category: 'MC_CLIMB_RIVAL', speaker: 'chef', tone: 'santai', template: 'Semangat {climber}, ada {vipName} di antrean VIP menunggu giliran! Yuk bantu {climber} sampai puncak!', weight: 10},
 
   // WARGA_SORAK (Suara 2 - Warga Desa)
   {id: 'pp-warga-01', category: 'WARGA_SORAK', speaker: 'customer', tone: 'any', template: 'Ayo bang naik terus! Jangan mau kalah sama oli!', weight: 10},

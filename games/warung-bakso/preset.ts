@@ -1,19 +1,21 @@
 export type TtsEngine = 'browser' | 'neural-edge' | 'azure-tts'
 export type GiftMode = 'v4-hype' | 'v3-legacy'
+export type HypeOverflowCap = 'cap-1-wave' | 'no-overflow' | 'unlimited'
 export type DialogueStyle = 'heboh-sultan'|'hangat-ramah'|'lucu-tongkrongan'|'tenang'
 export type Preset={
   limit:number,cooldown:number,blocked:string,giftId:string,quality:string,
   npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean,
-  sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:GiftMode,
+  sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:GiftMode,hypeOverflowCap?:HypeOverflowCap,
   v5Dialogue?:boolean,dialogueStyle?:DialogueStyle,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number
 }
-export type LiveRules={cooldown?:number,npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean,sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:GiftMode,v5Dialogue?:boolean,dialogueStyle?:DialogueStyle,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number}
-export const defaults:Preset={limit:30,cooldown:0,blocked:'',giftId:'',quality:'medium',npc:false,npcCount:0,maxBowls:3,autoCleanSec:5,tts:false,ttsEngine:'neural-edge',queueS08:false,sessionDurationSec:0,autoKillLiveStudio:false,autoCam:true,giftPoints:true,giftMode:'v4-hype',v5Dialogue:false,dialogueStyle:'heboh-sultan',dramaEnabled:true,joinEnabled:false,duetEnabled:true,dramaIntervalSec:70,joinCooldownSec:20}
+export type LiveRules={cooldown?:number,npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean,sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:GiftMode,hypeOverflowCap?:HypeOverflowCap,v5Dialogue?:boolean,dialogueStyle?:DialogueStyle,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number}
+export const defaults:Preset={limit:30,cooldown:0,blocked:'',giftId:'',quality:'medium',npc:false,npcCount:0,maxBowls:3,autoCleanSec:5,tts:false,ttsEngine:'neural-edge',queueS08:false,sessionDurationSec:0,autoKillLiveStudio:false,autoCam:true,giftPoints:true,giftMode:'v4-hype',hypeOverflowCap:'cap-1-wave',v5Dialogue:false,dialogueStyle:'heboh-sultan',dramaEnabled:true,joinEnabled:false,duetEnabled:true,dramaIntervalSec:70,joinCooldownSec:20}
 const v5Keys=['v5Dialogue','dialogueStyle','dramaEnabled','joinEnabled','duetEnabled','dramaIntervalSec','joinCooldownSec']
-const presetKeys=new Set(['limit','cooldown','blocked','giftId','quality','npc','npcCount','maxBowls','autoCleanSec','tts','ttsEngine','queueS08','sessionDurationSec','autoKillLiveStudio','autoCam','giftPoints','giftMode',...v5Keys])
-const liveKeys=new Set(['cooldown','npc','npcCount','maxBowls','autoCleanSec','tts','ttsEngine','queueS08','sessionDurationSec','autoKillLiveStudio','autoCam','giftPoints','giftMode',...v5Keys])
+const presetKeys=new Set(['limit','cooldown','blocked','giftId','quality','npc','npcCount','maxBowls','autoCleanSec','tts','ttsEngine','queueS08','sessionDurationSec','autoKillLiveStudio','autoCam','giftPoints','giftMode','hypeOverflowCap',...v5Keys])
+const liveKeys=new Set(['cooldown','npc','npcCount','maxBowls','autoCleanSec','tts','ttsEngine','queueS08','sessionDurationSec','autoKillLiveStudio','autoCam','giftPoints','giftMode','hypeOverflowCap',...v5Keys])
 
 const isValidTtsEngine = (v: unknown): boolean => v===undefined || v==='browser' || v==='neural-edge' || v==='azure-tts'
+const isValidOverflowCap = (v: unknown): boolean => v===undefined || v==='cap-1-wave' || v==='no-overflow' || v==='unlimited'
 const validV5 = (p:Preset):boolean =>
   (p.v5Dialogue===undefined || typeof p.v5Dialogue==='boolean') &&
   (p.dialogueStyle===undefined || ['heboh-sultan','hangat-ramah','lucu-tongkrongan','tenang'].includes(p.dialogueStyle)) &&
@@ -44,7 +46,7 @@ export function isPreset(input:unknown):input is Preset {
     (p.autoKillLiveStudio===undefined || typeof p.autoKillLiveStudio==='boolean') &&
     (p.autoCam===undefined || typeof p.autoCam==='boolean') &&
     (p.giftPoints===undefined || typeof p.giftPoints==='boolean') &&
-    (p.giftMode===undefined || p.giftMode==='v4-hype' || p.giftMode==='v3-legacy') && validV5(p)
+    (p.giftMode===undefined || p.giftMode==='v4-hype' || p.giftMode==='v3-legacy') && isValidOverflowCap(p.hypeOverflowCap) && validV5(p)
 }
 
 export function isLiveRules(input:unknown):input is LiveRules {
@@ -64,5 +66,5 @@ export function isLiveRules(input:unknown):input is LiveRules {
     (r.autoKillLiveStudio===undefined || typeof r.autoKillLiveStudio==='boolean') &&
     (r.autoCam===undefined || typeof r.autoCam==='boolean') &&
     (r.giftPoints===undefined || typeof r.giftPoints==='boolean') &&
-    (r.giftMode===undefined || r.giftMode==='v4-hype' || r.giftMode==='v3-legacy') && validV5(r as Preset)
+    (r.giftMode===undefined || r.giftMode==='v4-hype' || r.giftMode==='v3-legacy') && isValidOverflowCap(r.hypeOverflowCap) && validV5(r as Preset)
 }

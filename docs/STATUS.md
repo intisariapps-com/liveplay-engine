@@ -26,8 +26,9 @@
 
 - `tsc --noEmit` → **0 error**
 - `node scripts/build.mjs` → **lulus (EXIT 0)**
-- `node --experimental-strip-types --test tests/panjat-*.test.ts tests/dashboard-multigame.test.ts tests/dashboard.test.ts tests/packaging.test.ts` → **70/70 lulus (100%)**
+- `node --experimental-strip-types --test tests/panjat-*.test.ts tests/play.test.ts tests/dashboard-multigame.test.ts tests/dashboard.test.ts tests/packaging.test.ts` → **76/76 lulus (100%)**
 - `npm run audit:interactions -- panjat-pinang` → **15/15 lulus (`pageErrors=0`, `evalAnon=true`)**
+- Proteksi opsional **`⚡ Batas Overflow Hype`** (`cap-1-wave` default aman LIVE / `no-overflow` / `unlimited`) aktif di `panjat-pinang` & `warung-bakso`, ditambah **Context-Aware Moderator Fokus Pemanjat** (`MC_CLIMB`, `MC_CLIMB_NEAR`, `MC_CLIMB_OIL`, `MC_CLIMB_RIVAL`) di SQLite Panjat Pinang.
 - Verifikasi visual 1 frame 9:16 lokal (`recordings/panjat-pinang/eval-1frame.png`) → Papan Buku Menu 2-Kolom 17-an (Gaya A) + VIP #1/#2 bermahkota & gelembung komentar + timer `⏱ 59d` + 0% overlap pita CTA terkonfirmasi.
 
 ---
