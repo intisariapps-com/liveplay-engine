@@ -1,5 +1,5 @@
 import {createDisplayReporter} from './display.ts'
-import {reportIntervalMs} from '../../packages/game-sdk/index.ts'
+import {mountSafeZoneGuideIfRequested, reportIntervalMs} from '../../packages/game-sdk/index.ts'
 import type {Scene} from '../../games/warung-bakso/ambience.ts'
 import {callToAction} from '../../games/warung-bakso/phrases.ts'
 import {playback} from './ambience.ts'
@@ -31,6 +31,7 @@ import './style.css'
 
 const stage=document.getElementById('root')!
 stage.innerHTML=`<div id="call">${callToAction}</div>`
+mountSafeZoneGuideIfRequested(stage)
 const isPreview=window.top!==window.self
 const sound=playback(stage)
 const giftSfx=createGiftSfx({preview:isPreview})

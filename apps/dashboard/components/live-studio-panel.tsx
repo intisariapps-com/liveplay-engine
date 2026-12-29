@@ -1,6 +1,7 @@
 /**
  * Panel permanen Kontrol TikTok LIVE & Siklus LIVE (berlaku untuk seluruh gameId).
  */
+import {TIKTOK_STUDIO_STANDARD} from '../../../packages/game-sdk/index.ts'
 export type CycleSource = 'tunnel' | 'local-https'
 
 export type CycleStatus = {
@@ -169,6 +170,11 @@ export function LiveStudioPanel({
             Atur jadwal loop…
           </button>
         )}
+      </div>
+
+      <div className="kill-note" style={{background: '#f4f8f6', color: '#134a43', border: '1px solid #cce0d9'}}>
+        <strong>Standar Pasang LIVE Studio ({TIKTOK_STUDIO_STANDARD.canvasWidth}×{TIKTOK_STUDIO_STANDARD.canvasHeight} · {TIKTOK_STUDIO_STANDARD.aspectRatio} · Non-Admin):</strong>{' '}
+        Pasang Browser Source penuh <code>{TIKTOK_STUDIO_STANDARD.canvasWidth}×{TIKTOK_STUDIO_STANDARD.canvasHeight}</code> (X:{TIKTOK_STUDIO_STANDARD.browserSourceX}, Y:{TIKTOK_STUDIO_STANDARD.browserSourceY}, tanpa crop/zoom). Tambahkan <code>?{TIKTOK_STUDIO_STANDARD.safeZoneQueryParam}</code> saat cek batas aman layar HP (atas {TIKTOK_STUDIO_STANDARD.phoneSafeZone.topReservedPct}%, samping {TIKTOK_STUDIO_STANDARD.phoneSafeZone.sideMarginPct}%, chat kiri-bawah kosong).
       </div>
 
       {killNote && <div className="kill-note">{killNote}</div>}

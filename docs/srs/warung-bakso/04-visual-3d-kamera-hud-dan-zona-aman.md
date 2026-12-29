@@ -50,15 +50,13 @@ Selaras kontrak permanen lintas game (`S25`), Warung Bakso menyediakan 4 tombol 
 
 ## 4. HUD 9:16, Zona Aman TikTok & Batas Teks Kanopi (`safe-zone.ts`, `shop-text-bounds.ts`)
 
-1. **Peta Zona Vertikal 9:16 & Template Buku Menu 2-Halaman (`menu-book.ts`, `safe-zone.ts`):**
-   - **Zona Atas (`0%–10%`):** Dikosongkan untuk UI profil & jumlah penonton TikTok LIVE.
-   - **Zona Buku Menu Nusantara (`10%–34%`):**
-     - **Header Pill Merah Marun:** Menampilkan status masak real-time (`🍲 Meracik Bakso Mercon · @Raka`) atau timer `LIVE HH:MM:SS` / `FEVER 2×`.
-     - **Halaman Kiri (`📖 BUKU MENU`):** Daftar menu bernomor `1–6` (`Bakso Urat`, `Bakso Mercon`, `Bakso Jumbo`, `Bakso Komplit`, `Bersih Meja`, `Joget Warung`) + baris lucu `🗯️ NGUTANG = Koki ngomel!`.
-     - **Halaman Kanan (`🎁 MENU GIFT`):** 6-Tier Gift terpadu (`Rose`, `Parfum`, `Donat`, `Corgi`, `Galaxy`, `Universe`) format `Efek — Nama Gift` + `❤️ Tap = Hype` & `➕ Follow = +40⚡`.
-     - **Footer 1 Baris:** `Ketik angka 1–6 / nama bakso · 👆 Tap layar isi Hype!`.
-   - **Zona Panggung 3D (`34%–76%`):** Kanopi Warung Bakso, Koki, Gelembung Dialog Koki berbingkai di tengah atas meja, antrean, 4 meja, dan efek 3D Gift.
-   - **Zona Bawah Aman (`76%–89%`):** Pil CTA `#call` (`bottom: 24.5%`) & kartu **👑 Sultan Bakso** (`board.ts`, kanan-bawah `bottom: 11.2%`). Area kiri-bawah **100% bersih** (overlay `.hype-hud` dihapus) agar tidak pernah menabrak kartu `👑 Sultan Bakso` maupun kolom chat TikTok LIVE, sementara logika mesin Tangki Hype V4.1 di backend tetap aktif penuh.
+1. **Standar Kanvas TikTok LIVE Studio & Zona Aman HP `9:19.5` (`packages/game-sdk/tiktok-safe-zone.ts`, `safe-zone.ts`):**
+   - **Standar Pasang LIVE Studio:** Kanvas & Browser Source **`1080 × 1920` (9:16, X:0, Y:0, tanpa crop/zoom, Non-Admin)**; tersedia garis bantu visual sementara via parameter URL `?safezone=1`.
+   - **Zona Atas HP (`0%–13.5%`):** Dikosongkan penuh untuk profil host + bar `Peringkat Harian / Galeri` TikTok.
+   - **Timer `LIVE` (`top: 12.8%; right: 6%`):** Terpisah rapi di atas Buku Menu agar tidak pernah bertabrakan dengan Header Pill.
+   - **Zona Buku Menu Nusantara (`top: 15.8%; width: 88%`):** Margin aman kiri-kanan `6%` (anti-crop HP panjang), memuat Header Pill merah marun, Halaman Kiri (`1–6 + NGUTANG`), Halaman Kanan (`6-Tier Gift + Tap/Follow`), dan Footer.
+   - **Slot Banner Tunggal (`top: 40.5%`):** Spotlight / Cook Pill / Chef Bubble, berjarak ≥ 2% di atas Hologram 3D (`48%–54.5%`).
+   - **Zona Bawah Aman (`72%–89%`):** Pil CTA `#call` (`bottom: 27.5%`) & kartu **👑 Sultan Bakso** dipatok permanen di **KANAN-BAWAH (`right: 6%; bottom: 13%; width: 40%`)** — tidak ikut bergeser saat kamera Orbit, sehingga area komentar TikTok di **kiri-bawah 100% kosong**. Batas horizontal label pelanggan dibatasi `24%–72%` agar tidak terpotong tepi layar HP `9:19.5`.
 2. **Batas Teks Kanopi (`S20` — `shop-text-bounds.ts`):**
    - Menjamin teks papan nama dan *running banner* kanopi tidak pernah meluber keluar lebar bingkai 3D (`fitTextToCanvas`).
 3. **Sinkronisasi Pratinjau Dashboard:**

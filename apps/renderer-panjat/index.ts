@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {createDisplayReporter} from '../renderer/display.ts'
-import {reportIntervalMs} from '../../packages/game-sdk/index.ts'
+import {mountSafeZoneGuideIfRequested, reportIntervalMs} from '../../packages/game-sdk/index.ts'
 import {subscribePanjat, type PanjatSnapshot} from '../../packages/client/panjat-pinang.ts'
 import {createPanjatArena} from './arena.ts'
 import {createPinangPole} from './pole.ts'
@@ -17,6 +17,7 @@ import './style.css'
 
 const stage = document.getElementById('root')!
 stage.innerHTML = ''
+mountSafeZoneGuideIfRequested(stage)
 const isPreview = window.top !== window.self
 
 const scene = new T.Scene()

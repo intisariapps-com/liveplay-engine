@@ -15,18 +15,18 @@ export const SAFE_ZONES = {
   menuLeftPct: 6,
   menuRightPct: 94,
   menuWidthPct: 88,
-  headerTopPct: 9.4,
-  headerBottomPct: 33.4,
-  bannerTopPct: 34.8,
-  bannerBottomPct: 40.2,
-  hologramMinPct: 43.2,
-  hologramCenterPct: 46.8,
-  hologramMaxPct: 50.5,
-  labelMinIdlePct: 35.0,
-  labelMinWithHologramPct: 52.8,
-  labelMaxBottomPct: 74.5,
-  labelMinLeftPct: 14.0,
-  labelMaxLeftPct: 86.0
+  headerTopPct: 15.8,
+  headerBottomPct: 39.2,
+  bannerTopPct: 40.5,
+  bannerBottomPct: 45.8,
+  hologramMinPct: 48.0,
+  hologramCenterPct: 51.0,
+  hologramMaxPct: 54.5,
+  labelMinIdlePct: 41.0,
+  labelMinWithHologramPct: 55.5,
+  labelMaxBottomPct: 72.0,
+  labelMinLeftPct: 24.0,
+  labelMaxLeftPct: 72.0
 } as const
 
 /** Peta koordinat 3D & rasio layar seluruh animasi warung (referensi tunggal saat menambah animasi baru). */
