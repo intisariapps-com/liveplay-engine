@@ -175,3 +175,55 @@ test('P18 stop-loop pada jadwal membatalkan start berikutnya; stop saat LIVE men
   assert.equal(live.controller.status().phase, 'stopped')
   assert.equal(live.counts().ends, 1)
 })
+
+test('S20 mode local-https dapat arm dan mulai sesi tanpa tunnel ready', async () => {
+  let stream: 'offline' | 'live' = 'offline'
+  let sessionId = 'local-1'
+  let status: 'ready' | 'running' = 'ready'
+  let starts = 0
+  let now = 0
+  const timers = new Map<number, () => void>()
+  let timerId = 0
+  const controller = createLiveCycle({
+    getGame: () => ({status, sessionId, livePhase: 'open'}),
+    resetGame: () => { sessionId = 'local-2'; status = 'ready'; return true },
+    configureGame: () => true,
+    startGame: () => { status = 'running'; return true },
+    getTunnel: () => ({status: 'off'}),
+    getLocalHttps: () => ({enabled: true, url: 'https://127.0.0.1:3210/game.html'}),
+    getStreamStatus: async () => ({label: stream}),
+    startLive: async () => { starts++; stream = 'live'; return {ok: true, streamStatus: 2, detail: 'live'} },
+    endLive: async () => { stream = 'offline'; return {ok: true, streamStatus: 0, detail: 'offline'} },
+    now: () => now,
+    setTimer: cb => { const id = ++timerId; timers.set(id, cb); return id },
+    clearTimer: id => { timers.delete(id as number) }
+  })
+  const armed = await controller.arm(twoRounds, {source: 'local-https'})
+  assert.equal(armed.phase, 'scheduled')
+  assert.equal(armed.source, 'local-https')
+  now += 60_000
+  for (const cb of [...timers.values()]) cb()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(controller.status().phase, 'live')
+  assert.equal(starts, 1)
+})
+
+test('S20 mode local-https menolak arm ketika HTTPS lokal belum aktif', async () => {
+  const controller = createLiveCycle({
+    getGame: () => ({status: 'ready', sessionId: 'local-1', livePhase: 'open'}),
+    resetGame: () => true,
+    configureGame: () => true,
+    startGame: () => true,
+    getTunnel: () => ({status: 'ready', url: 'https://same.example/game'}),
+    getLocalHttps: () => ({enabled: false}),
+    getStreamStatus: async () => ({label: 'offline'}),
+    startLive: async () => ({ok: true, streamStatus: 2, detail: 'live'}),
+    endLive: async () => ({ok: true, streamStatus: 0, detail: 'offline'}),
+    now: () => 0,
+    setTimer: () => 1,
+    clearTimer: () => {}
+  })
+  const rejected = await controller.arm(twoRounds, {source: 'local-https'})
+  assert.equal(rejected.phase, 'fault')
+  assert.match(rejected.detail, /HTTPS lokal/i)
+})

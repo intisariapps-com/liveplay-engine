@@ -39,7 +39,8 @@ const LIVE_DURATIONS = [
 ] as const
 
 type CycleRoundDraft = {startAt:string;liveMinutes:number;minimumRestMinutes:number}
-type CycleStatus = {phase:string;round:number;total:number;startAt?:string;liveMinutes?:number;minimumRestMinutes?:number;remainingMs?:number;stopAfterRound:boolean;detail:string}
+type CycleSource = 'tunnel' | 'local-https'
+type CycleStatus = {phase:string;round:number;total:number;source?:CycleSource;startAt?:string;liveMinutes?:number;minimumRestMinutes?:number;remainingMs?:number;stopAfterRound:boolean;detail:string}
 
 function localDateTimeInput(date:Date) {
   const pad=(n:number)=>String(n).padStart(2,'0')
@@ -116,6 +117,7 @@ function Dashboard() {
   const [studioBusy, setStudioBusy] = useState(false)
   const [cycleStatus, setCycleStatus] = useState<CycleStatus>()
   const [cycleDraft, setCycleDraft] = useState<CycleRoundDraft[]>([])
+  const [cycleSource, setCycleSource] = useState<CycleSource>('tunnel')
   const [cycleModalOpen, setCycleModalOpen] = useState(false)
   const [cycleBusy, setCycleBusy] = useState(false)
   const [cycleStopConfirm, setCycleStopConfirm] = useState(false)
@@ -467,6 +469,7 @@ function Dashboard() {
 
   function openCyclePlanner() {
     setCycleDraft(defaultCyclePlan())
+    setCycleSource(operator?.localHttpsEnabled ? 'local-https' : 'tunnel')
     setCycleModalOpen(true)
   }
 
@@ -487,8 +490,8 @@ function Dashboard() {
     if(cycleBusy) return
     setCycleBusy(true)
     try {
-      let response=await request('live-cycle/arm',{confirm:true,plan:cycleDraft})
-      if(response.status===401&&await onAuthExpired()) response=await request('live-cycle/arm',{confirm:true,plan:cycleDraft})
+      let response=await request('live-cycle/arm',{confirm:true,plan:cycleDraft,source:cycleSource})
+      if(response.status===401&&await onAuthExpired()) response=await request('live-cycle/arm',{confirm:true,plan:cycleDraft,source:cycleSource})
       const body=await response.json() as {liveCycle?:CycleStatus;message?:string}
       if(body.liveCycle) setCycleStatus(body.liveCycle)
       if(!response.ok){
@@ -727,7 +730,7 @@ function Dashboard() {
                   <div className="cycle-control">
                     <div className="cycle-summary">
                       <strong>Siklus LIVE: {!cycleStatus || cycleStatus.phase === 'idle' ? 'OFF' : cycleStatus.phase === 'scheduled' ? 'TERJADWAL' : cycleStatus.phase === 'live' || cycleStatus.phase === 'closing' || cycleStatus.phase === 'ending' ? 'AKTIF' : cycleStatus.phase === 'preparing_game' ? 'MENYIAPKAN' : cycleStatus.phase === 'completed' ? 'SELESAI' : cycleStatus.phase === 'stopped' ? 'DIHENTIKAN' : 'PERLU CEK'}</strong>
-                      {cycleActive && <span>Sesi {cycleStatus?.round}/{cycleStatus?.total}{cycleStatus?.startAt ? ` · slot ${cycleStatus.startAt}` : ''}{cycleStatus?.remainingMs!==undefined ? ` · ${formatDuration(Math.ceil(cycleStatus.remainingMs/1000))} menuju slot` : ''}</span>}
+                      {cycleActive && <span>Sesi {cycleStatus?.round}/{cycleStatus?.total} · {cycleStatus?.source==='local-https'?'HTTPS lokal':'Tunnel'}{cycleStatus?.startAt ? ` · slot ${cycleStatus.startAt}` : ''}{cycleStatus?.remainingMs!==undefined ? ` · ${formatDuration(Math.ceil(cycleStatus.remainingMs/1000))} menuju slot` : ''}</span>}
                     </div>
                     <p>{cycleStatus?.detail ?? 'Loop tidak aktif. Atur jadwal sesi terbatas dengan jam mulai lokal.'}</p>
                     {cycleActive
@@ -747,6 +750,12 @@ function Dashboard() {
                     <div className="cycle-modal-backdrop">
                       <section className="cycle-modal" role="dialog" aria-modal="true" aria-labelledby="cycle-modal-title">
                         <div className="cycle-modal-heading"><div><h3 id="cycle-modal-title">Jadwalkan sesi LIVE</h3><p>Jam komputer lokal: {Intl.DateTimeFormat().resolvedOptions().timeZone}</p></div><button type="button" aria-label="Tutup jadwal loop" onClick={() => setCycleModalOpen(false)}>×</button></div>
+                        <label className="cycle-count-label">Sumber tampilan
+                          <select aria-label="Sumber tampilan" value={cycleSource} onChange={event => setCycleSource(event.target.value === 'local-https' ? 'local-https' : 'tunnel')}>
+                            <option value="local-https" disabled={!operator?.localHttpsEnabled}>HTTPS Lokal (127.0.0.1){operator?.localHttpsEnabled ? '' : ' — jalankan setup:https'}</option>
+                            <option value="tunnel">Cloudflare Tunnel</option>
+                          </select>
+                        </label>
                         <label className="cycle-count-label">Jumlah sesi LIVE
                           <select aria-label="Jumlah sesi LIVE" value={cycleDraft.length} onChange={event => resizeCyclePlan(Number(event.target.value))}>
                             {Array.from({length:11},(_,index)=>index+2).map(count=><option key={count} value={count}>{count} sesi</option>)}
@@ -763,7 +772,9 @@ function Dashboard() {
                             </fieldset>
                           ))}
                         </div>
-                        <p className="cycle-safety-copy">Loop mulai hanya pada slot waktu yang dipilih. Game menjalankan closing sebelum LIVE diakhiri. Kalau slot terlewat, status LIVE tidak pasti, atau tunnel berubah, loop berhenti dan tidak start ulang.</p>
+                        <p className="cycle-safety-copy">{cycleSource === 'local-https'
+                          ? 'Mode HTTPS lokal tidak membutuhkan tunnel. Pastikan Browser Source TikTok LIVE Studio memakai https://127.0.0.1:3210/game.html.'
+                          : 'Loop mulai hanya pada slot waktu yang dipilih. Game menjalankan closing sebelum LIVE diakhiri. Kalau slot terlewat, status LIVE tidak pasti, atau tunnel berubah, loop berhenti dan tidak start ulang.'}</p>
                         <div className="cycle-modal-actions"><button type="button" disabled={cycleBusy} onClick={() => setCycleModalOpen(false)}>Batal</button><button type="button" className="cycle-plan-btn" disabled={cycleBusy} onClick={() => void armLiveCycle()}>{cycleBusy?'Memeriksa…':'Arm jadwal terbatas'}</button></div>
                       </section>
                     </div>

@@ -108,7 +108,8 @@ export function buildServer({
   if (!initialEntry) throw new Error('Unknown gameId: ' + gameId)
   const bundleNameFor = (id: string) => id === DEFAULT_GAME_ID ? 'game' : `game-${id}`
   const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
-  const httpsCfg = localHttps === false
+  const shouldAutoHttps = localHttps ?? database !== ':memory:'
+  const httpsCfg = !shouldAutoHttps
     ? {enabled: false, certPath: '', keyPath: ''}
     : resolveLocalHttps(repoRoot)
   const app = (httpsCfg.enabled && httpsCfg.key && httpsCfg.cert
@@ -682,6 +683,7 @@ export function buildServer({
       displays:displays.read(performance.now()),
       displayReports:displayDiag.read(),
       tunnel:tunnel.status(),
+      localHttpsEnabled:httpsCfg.enabled,
       ...(tunnelConfig?{tunnelConfig:tunnelConfig.publicStatus()}:{}),
       ttsAudio:ttsRouter.getStatus(entry.gameId),
       ...(lastLiveStudioResult ? {liveStudio: lastLiveStudioResult} : {})
@@ -770,10 +772,12 @@ export function buildServer({
     if(entry.gameId!=='warung-bakso'||!liveCycle) return reply.code(409).send({result:'unsupported'})
     return {result:'accepted',liveCycle:liveCycle.status()}
   })
-  app.post<{Body:{confirm?:unknown;plan?:unknown}}>('/api/live-cycle/arm',async(req,reply)=>{
+  app.post<{Body:{confirm?:unknown;plan?:unknown;source?:unknown}}>('/api/live-cycle/arm',async(req,reply)=>{
     if(req.body?.confirm!==true) return reply.code(400).send({result:'invalid'})
     if(entry.gameId!=='warung-bakso'||!liveCycle) return reply.code(409).send({result:'unsupported'})
-    const state=await liveCycle.arm(req.body.plan as Parameters<typeof liveCycle.arm>[0])
+    const rawSource=req.body.source
+    if(rawSource!==undefined && rawSource!=='tunnel' && rawSource!=='local-https') return reply.code(400).send({result:'invalid'})
+    const state=await liveCycle.arm(req.body.plan as Parameters<typeof liveCycle.arm>[0],rawSource?{source:rawSource}:undefined)
     if(state.phase==='fault') return reply.code(409).send({result:'rejected',liveCycle:state})
     return {result:'accepted',liveCycle:state}
   })
@@ -896,6 +900,7 @@ export function buildServer({
       try{return controlSession('start')}finally{cycleInternalControl=false}
     },
     getTunnel:()=>tunnel.status(),
+    getLocalHttps:()=>({enabled:httpsCfg.enabled,url:httpsCfg.enabled?'https://127.0.0.1:'+((app.server.address() as {port?:number}|null)?.port??3210)+'/game.html':undefined}),
     getStreamStatus:async()=>{
       const current=await liveStudio.status?.()
       return {label:current?.available?current.label:'unknown'}

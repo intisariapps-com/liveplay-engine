@@ -95,6 +95,7 @@ export type Operator = Configuration & DisplayState & {
   gameVersion?:string
   games?:{gameId:string; title:string; version?:string; ttsRoles?:GameTtsRoleSpec[]}[]
   tunnel?:TunnelState
+  localHttpsEnabled?:boolean
   ttsAudio?:TtsAudioStatusDto
   liveStudio?:{ok:boolean; status:string; detail:string}
 }

@@ -67,5 +67,7 @@ test('P18 API loop menolak jumlah dan jadwal yang tidak aman', async()=>{
     ]
     const horizon=await fetch(`${origin}/api/live-cycle/arm`,{method:'POST',headers:{authorization:'Bearer live-cycle-invalid-token','content-type':'application/json'},body:JSON.stringify({confirm:true,plan:latePlan})})
     assert.equal(horizon.status,409)
+    const badSource=await fetch(`${origin}/api/live-cycle/arm`,{method:'POST',headers:{authorization:'Bearer live-cycle-invalid-token','content-type':'application/json'},body:JSON.stringify({confirm:true,plan:latePlan,source:'ftp'})})
+    assert.equal(badSource.status,400)
   }finally{await app.close()}
 })

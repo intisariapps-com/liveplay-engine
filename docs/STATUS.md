@@ -1,5 +1,19 @@
 # LivePlay v0.9.0-beta.7.17 • Serah terima
 
+## 29 Desember 2026 · `S20.1` — Pilihan Sumber `local-https` / `tunnel` pada Jadwal Siklus LIVE
+
+- **Perubahan:**
+  - `apps/server/live-cycle.ts` (201 baris): `arm(plan, {source})` mendukung `'tunnel' | 'local-https'` (bawaan `'tunnel'` agar kompatibel mundur). Mode `'local-https'` memvalidasi `getLocalHttps().enabled` saat `arm()` & `prepareRound()` tanpa mewajibkan Cloudflare Tunnel.
+  - `apps/server/index.ts` (956 baris): meneruskan `getLocalHttps` ke `createLiveCycle`, menerima `source` opsional pada `POST /api/live-cycle/arm` (menolak nilai invalid dengan `400`), mengekspos `localHttpsEnabled` di `/api/operator`, serta membatasi auto-enable HTTPS hanya pada `database !== ':memory:'` agar tes in-memory tidak gagal verifikasi CA sistem.
+  - `apps/dashboard/config.ts` (195 baris) & `apps/dashboard/index.tsx` (912 baris): menambah dropdown **Sumber tampilan** (`HTTPS Lokal (127.0.0.1)` / `Cloudflare Tunnel`) di modal jadwal Siklus LIVE, default ke `local-https` bila `localHttpsEnabled === true`, dan menampilkan label sumber pada ringkasan status siklus.
+- **Catatan pemeriksaan TikTok LIVE Studio (`%APPDATA%\TikTok LIVE Studio`):** file JSON top-level yang ditemukan hanya konfigurasi runtime (`deviceinfo.json`, `perf_monitor_cfg.json`, `ttnet.json`, `ttwebview_server.json`, dll.) dan aset overlay/tema (`overlay/*/manifest.json`), bukan file scene Browser Source publik resmi. Maka validasi tetap mengandalkan heartbeat real-time `POST /api/display`.
+- **Tes & validasi:**
+  - TDD `tests/live-cycle.test.ts`: 2 tes baru `local-https` gagal dulu, lalu lulus bersama seluruh suite (**8/8**).
+  - `node --test tests/live-cycle.test.ts tests/live-cycle-server.test.ts tests/local-https.test.ts tests/tunnel-config.test.ts`: **20/20 lulus**.
+  - `npm run build`: **lulus** (`EXIT:0`).
+  - `npm run check`: **0 error** pada seluruh berkas yang disentuh (error pre-existing tetap di `apps/renderer/hud.ts`, `tests/dialogue-v6.test.ts`, `tests/hud.test.ts`, `tests/panjat-queue-tts.test.ts`).
+- **Satu langkah berikutnya:** restart server LivePlay (`node apps/server/cli.ts open`), buka modal **Atur jadwal loop…** di Dashboard, pastikan default sumber terpilih **`HTTPS Lokal (127.0.0.1)`**, dan lakukan 1× uji jadwal di TikTok LIVE Studio tanpa menyalakan tunnel.
+
 ## 29 Desember 2026 · `S20` — HTTPS Lokal 1× Setup (`mkcert`), `wss://`, dan Alias `/game.html`
 
 - **Latar belakang:** pengguna membutuhkan overlay lokal tepercaya (`https://127.0.0.1:3210/game.html`) agar Browser Source TikTok LIVE Studio tidak ikut terputus/stuck saat Cloudflare Tunnel dimatikan. Sebelumnya pada branch yang sama, patch `[TUNNEL-UI-FIX]` (`c60e0fa`) sudah diterapkan dan terverifikasi (`tests/tunnel-config.test.ts` 5/5).

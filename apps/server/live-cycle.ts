@@ -1,10 +1,12 @@
 export type LiveCycleRound = {startAt:string;liveMinutes:number;minimumRestMinutes:number}
 export type LiveCyclePlan = readonly LiveCycleRound[]
 export type LiveCyclePhase = 'idle'|'scheduled'|'preparing_game'|'live'|'closing'|'ending'|'stopped'|'completed'|'fault'
+export type LiveCycleSource = 'tunnel'|'local-https'
 export type LiveCycleState = {
   phase:LiveCyclePhase
   round:number
   total:number
+  source?:LiveCycleSource
   startAt?:string
   liveMinutes?:number
   minimumRestMinutes?:number
@@ -52,6 +54,7 @@ export function createLiveCycle(deps:{
   configureGame:(liveMinutes:number)=>boolean
   startGame:()=>boolean
   getTunnel:()=>{status:string;url?:string}
+  getLocalHttps?:()=>{enabled:boolean;url?:string}
   getStreamStatus:()=>Promise<{label:string}>
   startLive:()=>Promise<{ok:boolean;streamStatus?:number;detail:string}>
   endLive:()=>Promise<{ok:boolean;streamStatus?:number;detail:string}>
@@ -69,6 +72,7 @@ export function createLiveCycle(deps:{
   let deadline=0
   let generation=0
   let finishing=false
+  let cycleSource:LiveCycleSource='tunnel'
   let cycleTunnelUrl=''
   let managedSessionIds=new Set<string>()
 
@@ -112,8 +116,13 @@ export function createLiveCycle(deps:{
     if(!deps.startGame()){fault('Game gagal dijalankan; LIVE tidak dimulai.');return}
     const game=deps.getGame()
     if(game.status!=='running'||game.livePhase!=='open'){fault('Game belum terverifikasi running/open; LIVE tidak dimulai.');return}
-    const tunnel=deps.getTunnel()
-    if(tunnel.status!=='ready'||!tunnel.url||tunnel.url!==cycleTunnelUrl){fault('Tunnel berubah atau tidak siap; LIVE tidak dimulai.');return}
+    if(cycleSource==='local-https'){
+      const local=deps.getLocalHttps?.()
+      if(!local?.enabled){fault('HTTPS lokal tidak aktif; LIVE tidak dimulai.');return}
+    } else {
+      const tunnel=deps.getTunnel()
+      if(tunnel.status!=='ready'||!tunnel.url||tunnel.url!==cycleTunnelUrl){fault('Tunnel berubah atau tidak siap; LIVE tidak dimulai.');return}
+    }
     const stream=await deps.getStreamStatus()
     if(token!==generation) return
     if(stream.label!=='offline'){fault(`Status LIVE harus offline sebelum start (terbaca: ${stream.label}).`);return}
@@ -152,20 +161,28 @@ export function createLiveCycle(deps:{
     } finally {finishing=false}
   }
 
-  async function arm(nextPlan:LiveCyclePlan):Promise<LiveCycleState> {
+  async function arm(nextPlan:LiveCyclePlan,options?:{source?:LiveCycleSource}):Promise<LiveCycleState> {
     if(!isTerminal()) return set({detail:'Siklus sedang berjalan; hentikan siklus sebelum mengganti jadwal.'})
-    if(!isValidLiveCyclePlan(nextPlan)) return set({phase:'fault',detail:'Plan tidak valid: pilih 2–12 slot berurutan, durasi LIVE 1–720 menit, jeda minimum 1–720 menit, total LIVE maksimal 24 jam.'})
+    const source:LiveCycleSource=options?.source==='local-https'?'local-https':'tunnel'
+    if(!isValidLiveCyclePlan(nextPlan)) return set({phase:'fault',source,detail:'Plan tidak valid: pilih 2–12 slot berurutan, durasi LIVE 1–720 menit, jeda minimum 1–720 menit, total LIVE maksimal 24 jam.'})
     clear();generation++;finishing=false;plan=nextPlan.map(round=>({...round}));managedSessionIds=new Set()
+    cycleSource=source
     cycleTunnelUrl=''
     const firstTarget=parseLocalDateTime(plan[0].startAt)!
     const latestTarget=parseLocalDateTime(plan.at(-1)!.startAt)!
-    if(firstTarget<=now()) return set({phase:'fault',round:0,total:plan.length,stopAfterRound:false,detail:'Slot pertama harus berada di masa depan menurut jam lokal komputer.'})
-    if(latestTarget>now()+7*24*60*60_000) return set({phase:'fault',round:0,total:plan.length,stopAfterRound:false,detail:'Jadwal dibatasi paling jauh 7 hari agar loop tetap finite dan mudah diawasi.'})
+    if(firstTarget<=now()) return set({phase:'fault',source,round:0,total:plan.length,stopAfterRound:false,detail:'Slot pertama harus berada di masa depan menurut jam lokal komputer.'})
+    if(latestTarget>now()+7*24*60*60_000) return set({phase:'fault',source,round:0,total:plan.length,stopAfterRound:false,detail:'Jadwal dibatasi paling jauh 7 hari agar loop tetap finite dan mudah diawasi.'})
     const stream=await deps.getStreamStatus()
-    if(stream.label!=='offline') return set({phase:'fault',round:0,total:plan.length,stopAfterRound:false,detail:`Arm ditolak: status LIVE harus offline (terbaca: ${stream.label}).`})
-    const tunnel=deps.getTunnel()
-    if(tunnel.status!=='ready'||!tunnel.url) return set({phase:'fault',round:0,total:plan.length,stopAfterRound:false,detail:'Arm ditolak: tunnel /game belum ready.'})
-    cycleTunnelUrl=tunnel.url
+    if(stream.label!=='offline') return set({phase:'fault',source,round:0,total:plan.length,stopAfterRound:false,detail:`Arm ditolak: status LIVE harus offline (terbaca: ${stream.label}).`})
+    if(source==='local-https'){
+      const local=deps.getLocalHttps?.()
+      if(!local?.enabled) return set({phase:'fault',source,round:0,total:plan.length,stopAfterRound:false,detail:'Arm ditolak: HTTPS lokal belum aktif (jalankan npm run setup:https).'})
+    } else {
+      const tunnel=deps.getTunnel()
+      if(tunnel.status!=='ready'||!tunnel.url) return set({phase:'fault',source,round:0,total:plan.length,stopAfterRound:false,detail:'Arm ditolak: tunnel /game belum ready.'})
+      cycleTunnelUrl=tunnel.url
+    }
+    state={...state,source}
     scheduleRound(generation,0)
     return status()
   }
