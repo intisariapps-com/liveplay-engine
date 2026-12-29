@@ -43,3 +43,12 @@ Item berikut **belum** dinyatakan lulus produksi hingga diuji langsung oleh pemi
 ## 4. Satu Langkah Berikutnya
 
 - Jalankan UAT lokal pada `dev`: buka Dashboard untuk `warung-bakso` dan `panjat-pinang`, verifikasi panel **Kontrol TikTok LIVE & Siklus LIVE** tampil seragam di kedua game serta menu gift 6-Tier tampil ringkas di pratinjau 9:16; syarat lulus: tidak ada error konsol/layout dan seluruh tombol simulasi gift T1–T6 merespons sesuai tier.
+
+## 5. Serah Terima Audit Branch `dev` (29 Desember 2026)
+
+- **Selesai:** Analisis statis lintas fitur global dan pemetaan domain; temuan beserta akar sebab, dampak, perbaikan, kebutuhan dan bukti kode dicatat di [DEV-BRANCH-DEEP-REVIEW.md](audits/DEV-BRANCH-DEEP-REVIEW.md).
+- **Kebutuhan terkait:** `S01–S04`, `S26`, `P06`, `P17`; backlog terpisah `totalLikesRoom`.
+- **File utama:** `packages/core/index.ts`, `packages/connectors/tikfinity/index.ts`, `apps/server/index.ts`, `apps/server/daily-coins.ts`, `games/warung-bakso/play.ts`, `games/panjat-pinang/play.ts`.
+- **Pemeriksaan:** inspeksi statis source, SRS/PRD, dan inventaris tes terkait; perintah runtime/test tidak dijalankan dalam audit ini. Tidak ada perubahan kode atau kontrak.
+- **Keterbatasan:** Belum ada reproduksi dinamis untuk payload gift ekstrem atau fault injection SQLite; koneksi TikFinity/LIVE Studio dan UAT Windows tidak termasuk.
+- **Langkah berikutnya:** Kerjakan F-01 laporan tersebut; syarat lulus: count di luar batas tidak mengubah gameplay/ledger, count maksimum sah tersimpan satu kali, dispatch tidak menghentikan proses, dan check/tes interaksi Windows lulus.
