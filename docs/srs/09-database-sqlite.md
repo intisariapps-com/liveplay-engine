@@ -190,6 +190,7 @@ Mulai `S27`, **setiap `gameId` yang terdaftar di `games/registry.ts`** (`warung-
    - **Tabel Universal Tambahan (`S27` + Blueprint v2):**
      - `viewer_session_quota(game_id, source, session_id, user_id)` — kuota aksi gratis per sesi (`free_actions_used`) dan jendela *Happy Hour* (`unlocked_until`).
      - `voice_rules(game_id, rule_code)` — aturan ambang batas, cooldown, dan prioritas pemicu suara universal (`WELCOME_BACK`, `COMEBACK`, `RANK_UP`, `RIVALRY_ALERT`, `HAPPY_HOUR`, `TROLL_TAG`, `ANTI_SPAM`, `NIGHT_CONTEXT` 23:00–04:00 WIB) yang wajib lulus filter **100% FYP-Safe**.
+   - **Tabel Khusus Modul 8 Warung Bakso:** `dash_animations(anim_key PK, weight, enabled, last_played_at)` dan `payment_incidents(id PK, game_id, source, session_id, user_id, incident_type, anim_key, rescuer_user_id, occurred_at)`, serta kolom `honest_pay_count`, `dine_dash_count`, `unpaid_bowls` pada `viewer_profiles`.
    - **Klasifikasi Segmen Otomatis (`classifyViewerSegment`):**
      - **`new` (Pengunjung Baru):** `visits <= 1` dan `orders + comments <= 1` → sambutan orientasi ramah, **0 tekanan gift** (*Foot-in-the-Door*).
      - **`returning` (Pengunjung Kembali):** `visits >= 2` (lintas sesi) atau `orders >= 2` → sapaan personal (*"Wah balik lagi!"*) + ajakan halus manfaat VIP/fitur (cooldown personal `>= 45` dtk).
