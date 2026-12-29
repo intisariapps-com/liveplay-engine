@@ -231,6 +231,15 @@ export function buildServer({
       event && typeof event==='object'){
       const gCoinsRaw = evType==='GIFT' ? Number((event as {data?:{coins?:unknown}})?.data?.coins ?? 0) : 0
       viewerBridge.recordEvent(entry.gameId, event, id, outcome, newOrder, Number.isFinite(gCoinsRaw) ? gCoinsRaw : 0)
+      if(uid && result==='accepted'){
+        const prof=viewerStore.find(entry.gameId,mode,uid)
+        const ruleHit=prof ? voiceRuleEngine.evaluate({
+          gameId:entry.gameId,userId:uid,username:prof.username,visits:prof.visits,
+          daysSinceLastVisit:Math.floor((Date.now()-prof.lastSeen)/86_400_000),
+          reputationStatus:prof.reputationStatus,trollCount:prof.trollCount
+        }) : null
+        if(ruleHit) report?.(`[VoiceRule] ${ruleHit.ruleCode}: ${ruleHit.text}`)
+      }
     }
     if(result==='accepted' && trackV5 && before?.director){
       if(uid) chatEval.recordV5({kind:evType==='GIFT'?'gift':newOrder?'order':'active',userId:uid})
@@ -326,7 +335,7 @@ export function buildServer({
     const {origin, host, authorization} = req.headers
     const port = req.raw.socket.localPort
     const path = req.url.split('?')[0]
-    if((path==='/api/recording' || path.startsWith('/api/live-studio/') || path.startsWith('/api/live-cycle/') || path==='/api/game/switch' || path.startsWith('/api/audio/') || path==='/api/tunnel/config') && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
+    if((path==='/api/recording' || path.startsWith('/api/live-studio/') || path.startsWith('/api/live-cycle/') || path==='/api/game/switch' || path.startsWith('/api/audio/') || path==='/api/tunnel/config' || path==='/api/viewer/quota/reset') && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
       return reply.code(403).send({result:'forbidden'})
     }
     const localHost = host === '127.0.0.1:'+port || host === 'localhost:'+port
@@ -960,7 +969,8 @@ export function buildServer({
     saveEvaluationRecording,
     recordingsDir,
     broadcast,
-    report
+    report,
+    resetViewerQuota: () => viewerStore.resetSessionQuota(entry.gameId, mode)
   })
   const timer = clock ? setInterval(()=>{ if(game.tick(100)) broadcast() },100).unref() : undefined
   let summary:ReturnType<typeof setInterval>|undefined

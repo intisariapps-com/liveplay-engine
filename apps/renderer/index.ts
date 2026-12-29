@@ -15,7 +15,7 @@ import {shopTextBounds} from './shop-text-bounds.ts'
 import {projectSafeLabel, resolveLabelStack, type LabelPlacement} from './safe-zone.ts'
 import {disposeAssets} from './resources.ts'
 import * as T from 'three'
-import {applyPaymentOrDashPose} from './dash-animations.ts'
+import {applyPaymentOrDashPose, formatReputationBadgeLabel} from './dash-animations.ts'
 import type {DashAnimKey} from '../../games/warung-bakso/payment-policy.ts'
 import {subscribe,type Snapshot} from '../../packages/client/index.ts'
 import {chefStation,type ChefState,type CounterServicePhase} from './chef.ts'
@@ -270,7 +270,7 @@ function refresh(s:Snapshot){
     }
     let v=visitors.get(p.id)
     if(p.seat!==null && v) v.lastSeat=p.seat
-    const seatForPos=p.phase==='LEAVING' ? (v?.lastSeat ?? p.seat) : p.seat
+    const seatForPos=(p.phase==='LEAVING'||p.phase==='PAYING'||p.phase==='DINE_AND_DASH') ? (v?.lastSeat ?? p.seat) : p.seat
     const [x,z]=position(p.phase,seatForPos,queue)
     if(['WAITING','SPAWN','WALK_TO_QUEUE'].includes(p.phase)) queue++
     const isNpc=Boolean((p as {npc?:boolean}).npc)
@@ -281,9 +281,10 @@ function refresh(s:Snapshot){
       v.group.position.set(x,0,z)
     }
     const badge=!isNpc ? playerBadge(p.id,state?.scores) : null
+    const repLabel=!isNpc ? formatReputationBadgeLabel((p as {reputationBadge?:'TELADAN'|'NETRAL'|'BURONAN'}).reputationBadge) : ''
     const emoteIcon=p.emote==='dance'?' 💃':p.emote==='jump'?' 🦘':p.emote==='thumb'?' 👍':p.emote==='spicy'?' 🌶️':''
     const variantIcon=p.variant==='spicy' && !emoteIcon?' 🌶️':''
-    const nextLabel=`${badge?badge.icon+' ':''}${p.username}${variantIcon}${emoteIcon}`
+    const nextLabel=`${repLabel?repLabel+' ':''}${badge?badge.icon+' ':''}${p.username}${variantIcon}${emoteIcon}`
     if(v.label.textContent!==nextLabel) v.label.textContent=nextLabel
     const egoTitle=state?.egoTitles?.find(item=>item.id===p.id)?.title
     if(egoTitle) v.label.dataset.title=egoTitle
@@ -292,6 +293,7 @@ function refresh(s:Snapshot){
     v.crown.visible=!isNpc && badge?.tier==='vip'
     v.emote=p.emote
     v.variant=p.variant
+    ;(v as {dashAnim?: DashAnimKey}).dashAnim=(p as {dashAnim?: DashAnimKey}).dashAnim
     v.bowl.scale.setScalar(p.variant==='jumbo'?1.35:1)
     v.group.visible=visible
     v.label.hidden=!visible

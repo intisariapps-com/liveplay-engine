@@ -346,6 +346,15 @@ export function WarungBaksoWorkspace({
               />
               <span>Aktifkan 6 Animasi 3D Komedi DINE_AND_DASH (Centong, Terpeleset, Cuci Mangkuk, Sorot, Sandal, Kucing)</span>
             </label>
+            <div className="row">
+              <button
+                type="button"
+                disabled={unavailable}
+                onClick={() => void post('viewer/quota/reset', {})}
+              >
+                🔄 Reset Kuota Sesi Penonton
+              </button>
+            </div>
           </section>
         )}
       </div>

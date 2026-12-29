@@ -192,8 +192,8 @@ const panjatPinangGame: RegisteredGame<PanjatPreset, ReturnType<ReturnType<typeo
       ...(rules.ambienceVolume !== undefined ? {ambienceVolume: rules.ambienceVolume} : {})
     }
   },
-  create(preset, explain) {
-    return panjatPinang(preset, explain)
+  create(preset, explain, _mix, sourceMode, _dialogueStore, viewerStore) {
+    return panjatPinang(preset, explain, sourceMode, viewerStore)
   }
 }
 

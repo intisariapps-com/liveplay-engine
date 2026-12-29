@@ -154,4 +154,29 @@ export function findDirtyTable(
   return best
 }
 
+export const REPEAT_ORDER_CTA_COOLDOWN_MS = 90_000
+
+/**
+ * Tangga Konversi Repeat Order -> Soft CTA Gift Personal (100% FYP-Safe):
+ * - Beli ke-1 & ke-2: 0 CTA Gift (fokus pelayanan & sapaan loyal).
+ * - Beli ke-3+ & belum pernah gift (gifts===0, totalCoins<10): picu Soft CTA Gift personal
+ *   hanya jika director.canGiftCta (rasio 3:1) lolos & di luar cooldown personal >= 90 dtk.
+ * - Segmen Sultan (gifts>=1 atau totalCoins>=10): 0 spam CTA Gift personal.
+ */
+export function shouldTriggerRepeatOrderGiftCta(input: {
+  totalOrders: number
+  gifts: number
+  totalCoins: number
+  lastCtaAt: number
+  nowMs: number
+  canGiftCta: boolean
+}): boolean {
+  if (!input.canGiftCta) return false
+  if (input.gifts >= 1 || input.totalCoins >= 10) return false
+  if (input.totalOrders < 3) return false
+  if (input.lastCtaAt > 0 && input.nowMs - input.lastCtaAt < REPEAT_ORDER_CTA_COOLDOWN_MS) return false
+  return true
+}
+
+
 

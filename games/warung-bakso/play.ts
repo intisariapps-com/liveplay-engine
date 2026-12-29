@@ -14,7 +14,7 @@ import {createDialogueEngine, type DialogueResult} from './dialogue-engine.ts'
 import type {DialogueCategory} from './dialogue-seed.ts'
 import type {DialogueStore} from './dialogue-store.ts'
 import type {ViewerStore} from './viewer-store.ts'
-import {buildWarungFarewellText, computeLiveSessionState, createPaymentPolicy, findDirtyTable, formatMod8Reminder, parseDashCommand, parsePayCommand, shouldTimeoutDash} from './payment-policy.ts'
+import {buildWarungFarewellText, computeLiveSessionState, createPaymentPolicy, findDirtyTable, formatMod8Reminder, parseDashCommand, parsePayCommand, shouldTimeoutDash, shouldTriggerRepeatOrderGiftCta} from './payment-policy.ts'
 import type {Customer, Phase, Restaurant, Score, TableState} from './types.ts'
 
 const EGO_TITLES = ['Tamu Baru','Warga Warung','Jempol Sakti','Juragan Kuah','Bos Muda','Sultan Warung'] as const
@@ -45,7 +45,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     if(r.changed) speakChallenge(r.speech,r.wonKind,Boolean(r.wonKind))
   }
   const dialogueEngine=dialogueStore?createDialogueEngine(dialogueStore,{blocked}):undefined
-  const ego=new Map<string,{likes:number;orders:number;coins:number;follow:boolean;tier:number}>()
+  const ego=new Map<string,{likes:number;orders:number;coins:number;gifts:number;lastCtaAt:number;follow:boolean;tier:number}>()
   const returningViewers=new Map<string,boolean>()
   const greetedViewers=new Set<string>()
   let dialogueNotice:Restaurant['dialogue'], dialogueSeq=0, dialogueMs=0
@@ -61,7 +61,12 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   }
   function egoFor(id:string){
     let stats=ego.get(id)
-    if(!stats){stats={likes:0,orders:0,coins:0,follow:false,tier:0};ego.set(id,stats)}
+    if(!stats){
+      let p: ReturnType<ViewerStore['find']> = null
+      try { p = viewerStore?.find('warung-bakso', sourceMode, id) ?? null } catch { /* abaikan error baca DB */ }
+      stats={likes:p?.totalLikes??0,orders:p?.orders??0,coins:p?.totalCoins??0,gifts:p?.gifts??0,lastCtaAt:p?.lastCtaAt??0,follow:(p?.follows??0)>0,tier:0}
+      ego.set(id,stats)
+    }
     return stats
   }
   function updateEgo(id:string){
@@ -455,14 +460,15 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           nextSeat=(seat+1)%4
           if(!c.npc) servedTotal+=1
           if(!c.npc){
-            egoFor(c.id).orders++
-            updateEgo(c.id)
-            lastServedName=c.username
+            const st=egoFor(c.id); st.orders++; updateEgo(c.id); lastServedName=c.username
+            try { viewerStore?.touchSessionQuota?.('warung-bakso', sourceMode, 'live', c.id, 1) } catch {}
             if(!recentServedNames.includes(c.username)) recentServedNames.push(c.username)
             if(recentServedNames.length>4) recentServedNames.shift()
             if(activePreset.v5Dialogue){
-              if(clock>=routineAfter && !dialogueNotice && !giftActive && !reminder && !batchLikes && !batchOrders &&
-                say(egoFor(c.id).orders>=2?'SERVE_LOYAL':'SERVE',{name:c.username,menu:c.variant||'Bakso'})){
+              const nowMs=Date.now()
+              if(shouldTriggerRepeatOrderGiftCta({totalOrders:st.orders,gifts:st.gifts,totalCoins:st.coins,lastCtaAt:st.lastCtaAt,nowMs,canGiftCta:director.canGiftCta(clock)}) && say('SOFT_CTA',{name:c.username,orders:st.orders},undefined,'gift','interaction')){
+                st.lastCtaAt=nowMs; routineAfter=clock+ROUTINE_MS; try { viewerStore?.markViewerCtaAt?.('warung-bakso',sourceMode,c.id,nowMs) } catch {}
+              } else if(clock>=routineAfter && !dialogueNotice && !giftActive && !reminder && !batchLikes && !batchOrders && say(st.orders>=2?'SERVE_LOYAL':'SERVE',{name:c.username,menu:c.variant||'Bakso'})){
                 routineAfter=clock+ROUTINE_MS
               } else batchOrders=Math.min(999,batchOrders+1)
             }
@@ -766,29 +772,21 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         case 'GIFT': {
           if(activePreset.giftId && activePreset.giftId!==e.data.giftId) return 'ignored'
           const dashingTarget=customers.find(p=>p.phase==='DINE_AND_DASH' && !p.npc && p.id!==e.user.id)
-          if(dashingTarget){
-            dashingTarget.paid=true
-            paymentPolicy.recordGiftRescue(sourceMode,'live',dashingTarget.id,e.user.id)
-            advance(dashingTarget,'LEAVING',2000)
-          }
+          if(dashingTarget){ dashingTarget.paid=true; paymentPolicy.recordGiftRescue(sourceMode,'live',dashingTarget.id,e.user.id); advance(dashingTarget,'LEAVING',2000) }
           const selfEating=customers.find(p=>p.id===e.user.id && !p.npc && p.phase==='EATING')
           if(selfEating) selfEating.paid=true
-          if(viewerStore?.find('warung-bakso',sourceMode,e.user.id)?.reputationStatus==='BURONAN'){
-            paymentPolicy.recordCleanRecord(sourceMode,'live',e.user.id,e.user.username)
-          }
+          if(viewerStore?.find('warung-bakso',sourceMode,e.user.id)?.reputationStatus==='BURONAN') paymentPolicy.recordCleanRecord(sourceMode,'live',e.user.id,e.user.username)
           const mapped=resolveGift(e.data.giftId,e.data.giftName,e.data.coins)
           if(activePreset.v5Dialogue) dramas.react('GIFT')
-          const unitCoins = typeof e.data.coins === 'number' ? e.data.coins : estimateGiftCoins(mapped.key)
-          const eventCoins = unitCoins * e.data.count
-          if(activePreset.v5Dialogue){egoFor(e.user.id).coins+=eventCoins;updateEgo(e.user.id);say(eventCoins>=100?'GIFT_SULTAN':eventCoins>=10?'GIFT_MID':'GIFT_SMALL',{name:e.user.username,gift:e.data.giftName??mapped.label},e.id)}
+          const eventCoins = (typeof e.data.coins === 'number' ? e.data.coins : estimateGiftCoins(mapped.key)) * e.data.count
+          const gSt=egoFor(e.user.id); gSt.coins+=eventCoins; gSt.gifts+=e.data.count
+          if(activePreset.v5Dialogue){updateEgo(e.user.id);say(eventCoins>=100?'GIFT_SULTAN':eventCoins>=10?'GIFT_MID':'GIFT_SMALL',{name:e.user.username,gift:e.data.giftName??mapped.label},e.id)}
           if(activePreset.v5Dialogue && activePreset.duetEnabled && Math.random()<0.30 && dialogueNotice?.eventId===e.id && dialogueEngine){
             const bonus=dialogueEngine.next('PANTUN',{name:e.user.username},director.metrics(clock).roomBand,undefined,68)
             if(bonus) dialogueNotice.reply=bonus.text
           }
-          totalCoins += eventCoins
+          totalCoins += eventCoins; giftCount += e.data.count; giftEvents += 1
           if(e.source === 'tikfinity' && typeof e.data.coins === 'number') verifiedCoins += eventCoins
-          giftCount += e.data.count
-          giftEvents += 1
           const displayGiftName = e.data.giftName?.trim() || mapped.label
           if(!topGift || eventCoins > topGift.coins) topGift = {name: displayGiftName, coins: eventCoins}
           const durationMs=giftDurationMs(mapped.key,e.data.count)
@@ -797,10 +795,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             if(activePreset.giftPoints ?? true) addScore(e.user.id,e.user.username,giftPointsFor(mapped.key)*e.data.count)
             addFever(giftFeverGain(mapped.key))
             const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}),count:e.data.count},key:mapped.key,kind:mapped.kind,durationMs,remainingMs:durationMs}
-            giftReceipt={eventId:e.id,username:e.user.username,giftName:e.data.giftName??mapped.label,count:e.data.count,status:giftActive?'queued':'playing'}
-            giftReceiptMs=0
-            enqueueGiftScene(scene)
-            break
+            giftReceipt={eventId:e.id,username:e.user.username,giftName:e.data.giftName??mapped.label,count:e.data.count,status:giftActive?'queued':'playing'}; giftReceiptMs=0
+            enqueueGiftScene(scene); break
           }
           // Mode V4.1 Akumulasi Energi: 1 koin = +15⚡ & +2🍜 (x2 saat FEVER) + 3 Signature Bypass
           if(activePreset.giftPoints ?? true) addScore(e.user.id,e.user.username,eventCoins*HYPE_RULES_V41.coinToBowls)

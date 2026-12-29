@@ -118,6 +118,7 @@ export function registerSessionApiRoutes(app: FastifyInstance, deps: {
   mapTikFinity: (frame: unknown, now: number, source: 'simulator' | 'tikfinity') => unknown
   isWebmBuffer: (body: unknown) => body is Buffer
   saveEvaluationRecording: (dir: string, gameId: string, body: Buffer) => {relativePath: string; bytes: number}
+  resetViewerQuota?: () => void
   recordingsDir: string
   broadcast: () => void
   report?: (line: string) => void
@@ -171,6 +172,11 @@ export function registerSessionApiRoutes(app: FastifyInstance, deps: {
     const saved = deps.saveEvaluationRecording(deps.recordingsDir, deps.getGameId(), req.body)
     deps.report?.('[Evaluasi] Rekaman tersimpan: ' + saved.relativePath + ' (' + Math.round(saved.bytes / 1024) + ' KB)')
     return {result: 'accepted', path: saved.relativePath, bytes: saved.bytes}
+  })
+  app.post('/api/viewer/quota/reset', async () => {
+    deps.resetViewerQuota?.()
+    deps.report?.(`[Viewer] Kuota sesi penonton direset (${deps.getGameId()})`)
+    return {result: 'accepted'}
   })
 }
 

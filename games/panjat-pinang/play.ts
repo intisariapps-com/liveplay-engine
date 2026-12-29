@@ -50,7 +50,9 @@ type BufferedGift = {
  */
 export function panjatPinang(
   preset: PanjatPreset = panjatDefaults,
-  explain?: (reason: 'blocked' | 'other' | 'cooldown') => void
+  explain?: (reason: 'blocked' | 'other' | 'cooldown') => void,
+  sourceMode: 'simulator' | 'tikfinity' = 'simulator',
+  viewerStore?: {find: (gameId: string, source: 'simulator' | 'tikfinity', userId: string) => {orders: number; visits: number; gifts: number; totalCoins: number} | null | undefined; touchSessionQuota?: (gameId: string, source: 'simulator' | 'tikfinity', sessionKey: string, userId: string, deltaFree?: number) => unknown}
 ): GamePlugin<PanjatState> & {hostAction(action: 'close-soon'): boolean} {
   let activePreset = {...preset}
   let sessionCfg = buildSessionConfig(activePreset.durationMinutes)
@@ -162,7 +164,15 @@ export function panjatPinang(
   function getViewerStat(userId: string) {
     let stat = viewerSession.get(userId)
     if (!stat) {
-      stat = {attempts: 0, fails: 0, paidCoins: 0, lastSoftPromptMs: -Infinity}
+      let attempts = 0, paidCoins = 0
+      try {
+        const prof = viewerStore?.find('panjat-pinang', sourceMode, userId)
+        if (prof) {
+          attempts = Math.max(prof.orders, prof.visits > 0 ? prof.visits : 0)
+          paidCoins = prof.totalCoins + (prof.gifts > 0 ? 1 : 0)
+        }
+      } catch {}
+      stat = {attempts, fails: 0, paidCoins, lastSoftPromptMs: -Infinity}
       viewerSession.set(userId, stat)
     }
     return stat

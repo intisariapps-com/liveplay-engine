@@ -322,8 +322,12 @@ export function createViewerStore(db:DatabaseSync){
     recordPaymentIncident(gameId,source,sessionId,userId,'CLEAN_RECORD',null,userId)
     return {unpaidBowls:0,reputationStatus:rep}
   }
+  function markViewerCtaAt(gameId:string,source:LiveEvent['source'],userId:string,nowMs=Date.now()){
+    db.prepare(`UPDATE viewer_profiles SET last_cta_at=? WHERE game_id=? AND source=? AND user_id=?`)
+      .run(nowMs,gameId,source,userId)
+  }
   return {
-    find,list,history,speech,record,audienceBreakdown,touchSessionQuota,resetSessionQuota,
+    find,list,history,speech,record,audienceBreakdown,touchSessionQuota,resetSessionQuota,markViewerCtaAt,
     listEnabledDashAnims,markDashAnimPlayed,recordPaymentIncident,recordHonestPay,recordDineDash,recordCleanRecord,
     recordSpeechForEvent,recordAutomaticCta,markAutomaticCtaShown,recordAutomaticCtaPlayback,remove,prune,backup:saveBackup
   }
