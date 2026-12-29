@@ -18,6 +18,7 @@
 | **06** | **Warung Bakso: SRS Khusus 5 Bagian (Gameplay, Parser, Gift 3D, Visual, Dialog)** | `S08`, `S11–S16`, `S18–S24` | [warung-bakso/README.md](srs/warung-bakso/README.md) · [Ringkasan](srs/06-warung-bakso-gameplay-hud.md) |
 | **07** | **Bank Dialog S.A.N.J.U.N.G. V5/V6 & Profil Penonton** | `S22`, `S23`, `S24` | [07-sanjung-dialogue-viewer-history.md](srs/07-sanjung-dialogue-viewer-history.md) |
 | **08** | **Peta Status, Revisi Historis Beta 7 & Roadmap** | `S05`, `S07`, `S10`, Fase 9 | [08-roadmap-and-revisions.md](srs/08-roadmap-and-revisions.md) |
+| **09** | **Arsitektur & Skema Database SQLite Lokal (`12` Tabel)** | `S22–S26`, `eval-store`, `settings.db` | [09-database-sqlite.md](srs/09-database-sqlite.md) |
 
 ---
 

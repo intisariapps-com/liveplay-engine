@@ -1,0 +1,179 @@
+# SRS 09 · Arsitektur & Skema Database SQLite Lokal (`settings.db`)
+
+> Bagian dari [Indeks Master SRS](../SRS.md) · **Mesin:** `node:sqlite` (`DatabaseSync` bawaan Node.js 24, tanpa ORM eksternal)  
+> **Lokasi Berkas Produksi:** `<dataDir>/settings.db` (lokal-only, diabaikan oleh `.gitignore`, dilarang di-commit ke Git)
+
+---
+
+## 1. Gambaran Umum & Prinsip Arsitektur
+
+LivePlay menggunakan satu basis data SQLite lokal (`settings.db`) yang terdiri atas **12 tabel** terkelompok dalam **5 domain fungsional**:
+
+```mermaid
+erDiagram
+  presets {
+    TEXT game PK
+    TEXT config
+  }
+  daily_coin_ledger {
+    TEXT date_local PK
+    TEXT source PK
+    TEXT game_id PK
+    INTEGER total_coins
+    INTEGER verified_coins
+    INTEGER gift_count
+    INTEGER gift_events
+    TEXT top_gift_name
+    INTEGER top_gift_coins
+    INTEGER updated_at
+  }
+  daily_coin_events {
+    TEXT date_local PK
+    TEXT source PK
+    TEXT game_id PK
+    TEXT event_id PK
+    INTEGER recorded_at
+  }
+  eval_session_summary {
+    TEXT session_id PK
+    TEXT game_id
+    TEXT mode
+    INTEGER total_likes_room
+    INTEGER total_likes_session
+    INTEGER total_chats
+    INTEGER joins
+    INTEGER follows
+    INTEGER gifts
+    INTEGER tts_clips
+    INTEGER anim_events
+    REAL avg_active_sec
+  }
+  eval_speech_impact {
+    INTEGER id PK
+    TEXT session_id FK
+    TEXT game_id
+    TEXT category
+    INTEGER emitted_at
+    INTEGER likes_20s
+    INTEGER chats_20s
+    INTEGER follows_20s
+  }
+  dialogue_entries {
+    TEXT game_id PK
+    TEXT id PK
+    TEXT category
+    TEXT sub_intent
+    TEXT cta_intent
+    TEXT template
+    INTEGER enabled
+    TEXT source
+  }
+  dialogue_fragments {
+    TEXT game_id PK
+    TEXT id PK
+    TEXT category
+    TEXT slot
+    TEXT text
+    TEXT compat_tag
+  }
+  viewer_profiles {
+    TEXT game_id PK
+    TEXT source PK
+    TEXT user_id PK
+    TEXT username
+    INTEGER visits
+    INTEGER orders
+    INTEGER follows
+    INTEGER gifts
+  }
+  eval_session_summary ||--o{ eval_speech_impact : "session_id"
+  daily_coin_ledger ||--o{ daily_coin_events : "date_local, source, game_id"
+```
+
+### Prinsip Wajib Database LivePlay
+1. **Isolasi Mutlak `tikfinity` vs `simulator`:** Seluruh tabel metrik, koin, evaluasi, dan penonton memiliki kolom `source` atau `mode` sehingga uji coba simulator tidak pernah mencemari angka LIVE nyata.
+2. **Privasi & Anonimitas Ketat:** Tabel `daily_coin_*`, `eval_*`, `automatic_cta*`, serta seluruh log JSONL di `logs/` **100% bebas `user_id` dan `username` penonton**. Data identitas ringan hanya hidup di `viewer_*` (lokal-only, tidak pernah diunggah/di-commit).
+3. **Multi-Game Ready (`game_id`):** Semua tabel data bisnis memakai kunci `game_id` (`warung-bakso`, `panjat-pinang`, dan game ke-3+ mendatang).
+4. **Migrasi Non-Destruktif (`CREATE TABLE IF NOT EXISTS`):** Seluruh modul menginisialisasi tabel & indeks secara idempoten saat startup, serta menjaga data kustom operator saat pembaruan seed.
+
+---
+
+## 2. Rincian Skema 12 Tabel SQLite
+
+### Domain A — Konfigurasi & Preset (`apps/server/index.ts`)
+
+| Tabel | Primary Key | Kolom | Kegunaan & Kunci Konvensi |
+| :--- | :--- | :--- | :--- |
+| **`presets`** | `game` | `game TEXT`, `config TEXT NOT NULL` | Menyimpan JSON konfigurasi per kunci: `<gameId>/v1` (preset gameplay), `<gameId>/audio-v1` (profil suara TTS 2-peran & volume), serta konfigurasi tunnel/linkMode. |
+
+---
+
+### Domain B — Koin Harian (`S26` · `apps/server/daily-coins.ts`)
+
+- **Retensi:** `30` hari (auto-pruning berdasarkan `date_local` / `recorded_at`).
+- **Sifat:** `100%` anonim, tahan Reset sesi, Switch Game, ganti ronde Siklus LIVE, dan restart server.
+
+| Tabel | Primary Key | Kolom Utama | Kegunaan |
+| :--- | :--- | :--- | :--- |
+| **`daily_coin_ledger`** | `(date_local, source, game_id)` | `total_coins`, `verified_coins`, `gift_count`, `gift_events`, `top_gift_name`, `top_gift_coins`, `updated_at` | Akumulasi koin & gift harian berdasarkan tanggal lokal komputer (`YYYY-MM-DD`). Ditampilkan pada `.coin-banner-top` dan pil header Dashboard. |
+| **`daily_coin_events`** | `(date_local, source, game_id, event_id)` | `recorded_at` | Deduplikasi `INSERT OR IGNORE` per `event_id` agar 1 gift tidak pernah terhitung ganda saat reconnect. |
+
+---
+
+### Domain C — Evaluasi Sesi & Dampak Konten (`apps/server/eval-store.ts`)
+
+- **Retensi:** `30` hari (auto-pruning setiap 6 jam).
+- **Sifat:** `100%` anonim (`userId` untuk hitung durasi aktif hanya disimpan sementara di RAM sesi).
+- **Indeks:** `eval_summary_game_mode(game_id, mode, updated_at)` dan `eval_impact_session(session_id, category)`.
+
+| Tabel | Primary Key | Kolom Utama | Kegunaan |
+| :--- | :--- | :--- | :--- |
+| **`eval_session_summary`** | `session_id` | `game_id`, `mode`, `started_at`, `updated_at`, `total_likes_room`, `total_likes_session`, `total_chats`, `accepted_chats`, `other_chats`, `joins`, `follows`, `shares`, `gifts`, `tts_clips`, `anim_events`, `avg_active_sec` | Ringkasan utuh per sesi LIVE. Memisahkan `total_likes_room` (monotonik `MAX()` resmi dari `totalLikeCount` TikFinity) vs `total_likes_session` (penjumlahan `likeCount` per penonton), serta menyimpan rerata durasi aktif penonton (`avg_active_sec`). |
+| **`eval_speech_impact`** | `id` *(AUTOINCREMENT)* | `session_id`, `game_id`, `category`, `emitted_at`, `likes_20s`, `chats_20s`, `follows_20s` | Mengukur otomatis lonjakan interaksi penonton dalam jendela **`+20` detik** pasca setiap klip TTS `clip_ready` untuk ranking efektivitas kategori ucapan di `npm run eval:report`. |
+
+---
+
+### Domain D — Bank Dialog S.A.N.J.U.N.G. (`S22–S23`, `S27` · `games/warung-bakso/dialogue-store.ts`)
+
+- **Retensi:** Permanen (seed default disinkronkan aman tanpa menimpa teks/toggle kustom operator).
+- **Indeks:** `dialogue_entries_category(game_id, category, enabled)` dan `dialogue_fragments_category(game_id, category, enabled)`.
+
+| Tabel | Primary Key | Kolom Utama | Kegunaan |
+| :--- | :--- | :--- | :--- |
+| **`dialogue_entries`** | `(game_id, id)` | `category`, `sub_intent`, `cta_intent`, `speaker`, `tone`, `room_band`, `template`, `reply_template`, `weight`, `cooldown_sec`, `enabled`, `source` (`'seed'\|'custom'`) | Menyimpan `330+` template dialog (termasuk `CHAT_GIMMICK` `ngutang`/`mie_ayam`/`tanya_menu`, `EGO_SPARK` `hype_burst`/`fever_active`, `CROWN_COUP`, `SNIPING`, `SOFT_CTA`). Validasi `isSafeDialogueText()` (`<= 78` karakter, bebas kata blokir). |
+| **`dialogue_fragments`** | `(game_id, id)` | `category`, `slot` (`A/B/C/D`), `text`, `compat_tag`, `enabled` | Fragmen 4-slot untuk kombinasi kalimat dinamis anti-repetisi. |
+
+---
+
+### Domain E — Riwayat Penonton & Bukti CTA (`S24` · `games/warung-bakso/viewer-store.ts`)
+
+- **Retensi:** `90` hari (auto-pruning setiap 24 jam).
+- **Indeks:** `automatic_cta_export(game_id, source, occurred_at)`, `viewer_events_user(game_id, source, user_id, occurred_at)`, `viewer_speech_user(game_id, source, user_id, occurred_at)`, `viewer_profiles_seen(last_seen)`.
+
+| Tabel | Primary Key | Kolom Utama | Kegunaan |
+| :--- | :--- | :--- | :--- |
+| **`viewer_profiles`** | `(game_id, source, user_id)` | `username`, `first_seen`, `last_seen`, `last_visit_session`, `visits`, `comments`, `orders`, `follows`, `gifts` | Mengenali *returning viewer* lintas sesi dan menghitung tingkatan gelar ego penonton. |
+| **`viewer_events`** | `(game_id, source, event_id)` | `user_id`, `occurred_at`, `kind`, `outcome`, `comment_text` *(tersanitasi)* | Riwayat interaksi terdeduplikasi per penonton. |
+| **`viewer_speech`** | `(game_id, source, event_id, stage)` | `user_id`, `occurred_at`, `text`, `category` | Menghubungkan ucapan Koki ke event penonton pemicunya. |
+| **`automatic_cta`** | `(game_id, source, utterance_id)` | `occurred_at`, `intent`, `context`, `text`, `shown_at` | Catatan semua CTA otomatis (`follow`/`free`/`gift`) dan waktu penayangannya. |
+| **`automatic_cta_playback`** | `(game_id, source, utterance_id, stage)` | `occurred_at` | Bukti pemutaran audio CTA (`playback_started`, `playback_finished`) untuk audit disiplin rasio CTA 3:1. |
+
+---
+
+## 3. Hubungan SQLite dengan Log Evaluasi JSONL (`logs/`)
+
+| Jenis Data | Penyimpanan | Format & Tujuan |
+| :--- | :--- | :--- |
+| **Agregat, Deduplikasi, Konfigurasi & Query Cepat** | `settings.db` (SQLite) | Dipakai runtime server, Dashboard, `npm run eval:report`, dan `npm run viewer:data`. |
+| **Jejak Kronologis Per-Event (Anonim)** | `logs/chat-eval-<gameId>.jsonl`, `logs/speech-eval-<gameId>.jsonl`, `logs/anim-eval-<gameId>.jsonl` | Append-only JSONL bertanda `sessionId` (maks 5 MiB/berkas) untuk audit mendalam & pencocokan audio pasca-LIVE. |
+
+---
+
+## 4. Perintah Operasional, Backup & Pengujian
+
+- **Rapor Evaluasi Sesi Terakhir (SQLite + JSONL):**
+  - `npm run eval:report [gameId]` *(sesi terakhir)* · `npm run eval:report [gameId] --all` *(seluruh riwayat)*
+- **Manajemen & Backup Data Penonton Lokal:**
+  - `npm run viewer:data` (mendukung daftar, ekspor, backup SQLite via `backup(db, path)`, dan penghapusan per penonton).
+- **Unit Test Terisolasi (SQLite `:memory:` — Tanpa Menyentuh DB Produksi):**
+  - `tests/daily-coins.test.ts` · `tests/eval-store-accuracy.test.ts` · `tests/warung-menu-book.test.ts` · `tests/cta-regression.test.ts`.
