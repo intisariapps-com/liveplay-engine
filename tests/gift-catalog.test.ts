@@ -18,6 +18,19 @@ test('V3-1 katalog memiliki 13 konsep unik dan sumber data simulator konsisten d
   assert.equal(resolveGift(simulateGift('Budi','doughnut').data.giftId,simulateGift('Budi','doughnut').data.giftName).key,'tornado')
 })
 
+test('Daftar Warung 6 Gift menamai animasi yang dipakai dan menyebut scene Galaxy T5/T6 yang sama', () => {
+  const items = giftMenu()
+  assert.equal(items.length, 6)
+  assert.deepEqual(items.map(item => item.action), [
+    'Hujan Mawar',
+    'Bakso Jumbo Jatuh',
+    'Topan Bakso',
+    'Corgi Maling Bakso',
+    'Nebula & Salto (Galaxy)',
+    'Nebula & Salto (Galaxy; scene sama dengan T5)'
+  ])
+})
+
 test('V3-1 pemetaan ID & alias Blueprint V3 (Es Krim->snow, Parfum->giantbakso, Topi->antigrav, Kacamata->drone, Donat->tornado)', () => {
   assert.equal(resolveGift('5655','Rose').kind,'flower')
   assert.equal(resolveGift('999','Mawar').kind,'flower')

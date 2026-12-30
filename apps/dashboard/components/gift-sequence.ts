@@ -5,6 +5,7 @@ export type GiftCatalogItem = {
   triggerName: string
   fxShort: string
   estimateCoins: number
+  simulatorKey?: string
   ids?: readonly string[]
 }
 

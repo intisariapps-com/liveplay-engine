@@ -182,7 +182,7 @@ export function GiftSequencePanel({
               type="button"
               className={cls}
               disabled={disabled}
-              title={`#${String(idx + 1).padStart(2, '0')} ${g.label} (${g.triggerName} → ${g.fxShort}, ~${g.estimateCoins} koin)`}
+              title={`#${String(idx + 1).padStart(2, '0')} ${g.label} (${g.triggerName} → Animasi yang dipakai: ${g.fxShort}, ${g.estimateCoins} koin)`}
               onClick={() => void onSendGiftAt(idx)}
             >
               <span className="gi-top">
@@ -190,7 +190,7 @@ export function GiftSequencePanel({
                 <span className="gi-name">{g.icon} {g.label}</span>
                 {isTested && <span className="gi-done" aria-label="Sudah dicoba">✓</span>}
               </span>
-              <span className="gi-sub">{g.fxShort} · {g.estimateCoins.toLocaleString('id-ID')} koin</span>
+              <span className="gi-sub">Animasi yang dipakai: {g.fxShort} · {g.estimateCoins.toLocaleString('id-ID')} koin</span>
             </button>
           )
         })}

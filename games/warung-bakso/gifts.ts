@@ -10,11 +10,11 @@ export type GiftMenuItem = {key?:string;icon?:string;gift:string;action:string;r
 
 const WARUNG_TIER_FX: Record<GiftTierId, string> = {
   T1: 'Hujan Mawar',
-  T2: 'Bakso Jumbo',
+  T2: 'Bakso Jumbo Jatuh',
   T3: 'Topan Bakso',
-  T4: 'Corgi Maling',
-  T5: 'Nebula & Salto',
-  T6: 'Sultan Legenda'
+  T4: 'Corgi Maling Bakso',
+  T5: 'Nebula & Salto (Galaxy)',
+  T6: 'Nebula & Salto (Galaxy; scene sama dengan T5)'
 }
 
 type GiftEntry = {

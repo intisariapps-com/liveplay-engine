@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {PANJAT_GIFTS, panjatGiftMenu, resolvePanjatGift} from '../games/panjat-pinang/gifts.ts'
+import {PANJAT_GIFTS, panjatGiftMenu, panjatGiftSequenceCatalog, resolvePanjatGift} from '../games/panjat-pinang/gifts.ts'
+import {classifyGiftTier, simulatorCatalogGift} from '../packages/game-sdk/gift-catalog.ts'
 import {parsePanjatGimmick, parsePanjatMenuNumber} from '../games/panjat-pinang/phrases.ts'
 import {panjatPinang} from '../games/panjat-pinang/play.ts'
 import {panjatDefaults} from '../games/panjat-pinang/preset.ts'
@@ -27,6 +28,24 @@ test('PP-GIFT-17AN: menu unggulan 6-Tier Panjat Pinang 100% non-makanan khas 17-
   ] as const) {
     const mapped = resolvePanjatGift(id, name, coins)
     assert.ok(valid3dKeys.has(mapped.key), `Gift ${name} (${coins}k) wajib terpetakan ke visual 3D aktif, aktual: ${mapped.key}`)
+  }
+})
+
+test('PP daftar gift berurutan menampilkan animasi dan mengirim ID, tier, serta koin yang cocok', () => {
+  const items = panjatGiftSequenceCatalog()
+  assert.deepEqual(items.map(item => item.simulatorKey), [
+    'nusantara-coin', 'botol-harapan', 'topi', 'confetti', 'fireworks', 'bundaran-hi'
+  ])
+  assert.deepEqual(items.map(item => item.coins), [1, 9, 99, 100, 1088, 16999])
+  assert.equal(new Set(items.map(item => item.animation)).size, 6, 'setiap kartu punya penjelasan visual tersendiri')
+  assert.match(items[5].animation, /sama/, 'animasi puncak harus menjelaskan aset yang dipakai bersama')
+
+  for (const item of items) {
+    const simulated = simulatorCatalogGift(item.simulatorKey)
+    const resolved = resolvePanjatGift(simulated.giftId, item.gift, simulated.coins)
+    assert.equal(simulated.coins, item.coins, `${item.gift}: jumlah koin simulator harus sama dengan katalog`)
+    assert.equal(simulated.tier, classifyGiftTier(item.coins), `${item.gift}: tier simulator harus sama dengan katalog`)
+    assert.equal(resolved.key, item.key, `${item.gift}: event harus memakai visual key Panjat Pinang yang ditampilkan`)
   }
 })
 

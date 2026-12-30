@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.17 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-30 — Label Animasi Katalog 6 Gift Berurutan
+
+- **Selesai:** Kartu Warung Bakso dan Panjat Pinang kini menjelaskan animasi yang benar-benar dipakai. Metadata katalog Panjat Pinang juga menentukan gift simulator agar ID, tier, dan koin sama dengan kartu; Kembang Api memakai key `fireworks` (1.088 koin/T5), bukan event Galaxy. Pemakaian scene visual bersama pada tier berbeda disebutkan eksplisit.
+- **Kebutuhan terkait:** `S12`, `S25`, `WB-GIFT-3D-SYNC`, `PP-GIFT-17AN`.
+- **Radius dampak:** metadata katalog UI per-game, resolusi gift Panjat Pinang, panel gift, tes dan SRS kedua game. Tidak mengubah ekonomi runtime/live; hanya menyamakan event simulasi pilihan dengan kartu Panjat Pinang.
+- **File utama:** `games/warung-bakso/gifts.ts`, `games/panjat-pinang/gifts.ts`, `apps/dashboard/games/panjat-pinang/workspace.tsx`, `apps/dashboard/components/gift-sequence-panel.tsx`, tes katalog, dan SRS.
+- **Pemeriksaan:** Tes terarah gift/dashboard/Panjat Pinang lulus `38/38`. Pemeriksaan terintegrasi masih berjalan.
+- **Keterbatasan:** Label animasi menjelaskan adegan yang dipakai; simulator tidak membuktikan hasil TikFinity/LIVE nyata. Beberapa tier sengaja memakai visual renderer inti yang sama.
+- **Langkah berikutnya:** Pemilik UAT jalankan daftar 6 gift pada masing-masing game dan cocokkan kartu dengan animasi serta status gift di frame; lulus bila seluruh enam pasangan tampil sesuai deskripsi dan gift Panjat memakai jumlah koin/tier pada kartu.
+
 ## Serah Terima 2026-12-30 — Mode Hype Tanpa Overflow, Satu Ledakan per Aksi
 
 - **Selesai:** Mode `no-overflow` pada Warung Bakso dan Panjat Pinang sekarang mengeluarkan maksimal satu burst untuk tiap aksi energi yang melewati ambang, memilih level tertinggi yang tercapai. Level yang terlewati tetap dibuka, sementara overflow tetap nol dan tidak membuat burst susulan saat Wave berganti. Label dashboard kini menjelaskan batas tersebut.

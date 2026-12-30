@@ -1,6 +1,6 @@
 import {useEffect, useMemo, useRef, useState} from 'react'
 import type {PanjatSnapshot} from '../../../../packages/client/panjat-pinang.ts'
-import {panjatGiftMenu} from '../../../../games/panjat-pinang/gifts.ts'
+import {panjatGiftSequenceCatalog} from '../../../../games/panjat-pinang/gifts.ts'
 import {simulatorCatalogGift} from '../../../../packages/game-sdk/gift-catalog.ts'
 import {createPanjatSfx, type PanjatSfxKind} from '../../../renderer-panjat/sfx.ts'
 import type {Operator, TtsAudioStatusDto, TtsEngineChoice} from '../../config.ts'
@@ -105,14 +105,15 @@ export function PanjatPinangWorkspace({
   const canRunSequence = !isMismatch && simulator && Boolean(operator) && !issue && status === 'running' && !isClosed && !empty
 
   const giftCatalog = useMemo<GiftCatalogItem[]>(
-    () => panjatGiftMenu().map(g => {
-      const sim = simulatorCatalogGift(g.key)
+    () => panjatGiftSequenceCatalog().map(g => {
+      const sim = simulatorCatalogGift(g.simulatorKey)
       return {
         key: g.key,
+        simulatorKey: g.simulatorKey,
         icon: g.icon,
         label: `${g.gift} (${sim.tier})`,
         triggerName: g.gift,
-        fxShort: g.action,
+        fxShort: g.animation,
         estimateCoins: g.coins ?? sim.coins,
         ids: [sim.giftId, g.key]
       }
@@ -123,7 +124,7 @@ export function PanjatPinangWorkspace({
   async function sendGiftAt(index: number) {
     const entry = giftCatalog[index]
     if (!entry || empty) return
-    const {giftId} = simulatorCatalogGift(entry.key)
+    const {giftId} = simulatorCatalogGift(entry.simulatorKey ?? entry.key)
     const ev = simulateCustomGift(name.trim(), giftId, entry.triggerName, 1)
     await send([ev], autoRandom)
     setTestedGifts(prev => markGiftTested(prev, entry.key))
