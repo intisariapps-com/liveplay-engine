@@ -11,7 +11,7 @@
 - **Struktur Adegan:**
   - Gerobak & kanopi strip merah-putih **WARUNG BAKSO NUSANTARA** dengan papan nama 3D dan banner bawah kanopi (`shop-text-bounds.ts`).
   - Koki utama di balik gerobak (`chef.ts`) dengan panci kuah mengepul, mangkuk, dan botol saus/kecap.
-  - 2 meja panjang + bangku panjang kiri & kanan dengan 6 slot duduk (`tables.ts`, `SEAT_COUNT = 6`) serta piring/mangkuk dinamis per slot (tumpukan bertingkat sesuai `bowls` + efek tumpah `spilled`).
+  - 2 meja panjang ramping + 6 bangku kanan-kiri per meja (total 12 slot duduk `SEAT_COUNT = 12` di luar daun meja) serta piring/mangkuk dinamis per slot (`bowls` + `spilled`).
   - Langit, awan, matahari/bulan, bintang, dan pepohonan tepi (`sky-props.ts`, `weather.ts`).
 
 ---
@@ -54,9 +54,9 @@ Selaras kontrak permanen lintas game (`S25`), Warung Bakso menyediakan 4 tombol 
    - **Standar Pasang LIVE Studio:** Kanvas & Browser Source **`1080 × 1920` (9:16, X:0, Y:0, tanpa crop/zoom, Non-Admin)**; tersedia garis bantu visual sementara via parameter URL `?safezone=1`.
    - **Zona Atas HP (`0%–13.5%`):** Dikosongkan penuh untuk profil host + bar `Peringkat Harian / Galeri` TikTok.
    - **Timer `LIVE` (`top: 12.8%; right: 6%`):** Terpisah rapi di atas Buku Menu agar tidak pernah bertabrakan dengan Header Pill.
-   - **Zona Buku Menu Nusantara (`top: 15.8%; width: 88%`, Multi-Gaya `menuStyle`):** Mendukung 3 gaya live tanpa reset: `book` (Buku Menu 2-Halaman default, baris bawah kiri `💳 BAYAR = Teladan · 🏃 KELUAR = Kabur!`, footer `Ketik 1–4 / BAKSO (Pesan) · BAYAR / KELUAR (Selesai)`), `ticker-compact` (pita ringkas 1 baris), dan `minimal-fyp` (hanya Header Pill status masak agar layar 3D maksimal & anti-shadowban).
-   - **Pill Daftar Antrean Makan (`#queue-pill`):** Tampil 1 baris ringkas saat ada pengantre nyata `>= 1` (`📋 Antre (N): #1 @Nama · #2 @Nama · #3 @Nama`) agar penonton tahu posisinya dan tidak bingung mengetik ulang.
-   - **Pita Banner Teks Berganti (`pickCallHint`):** Rotasi 2-langkah yang jelas (`Mau makan? Ketik 1–4 atau BAKSO` ↔ `Selesai makan? Ketik BAYAR (Teladan) atau KELUAR (Kabur)!` ↔ `5 / BERSIH · 6 / JOGET` ↔ `3× HUJAN / MALAM / PAGI`).
+   - **Zona Buku Menu Nusantara (`top: 15.8%; width: 88%`, Multi-Gaya `menuStyle`):** Mendukung 3 gaya live tanpa reset: `book` (Buku Menu 2-Halaman default, baris bawah kiri `💳 BAYAR = Sopan · 🏃 KELUAR = Kabur!`, footer `Ketik 1–4 / BAKSO (Pesan) · BAYAR / KELUAR (Selesai)`), `ticker-compact` (pita ringkas 1 baris), dan `minimal-fyp` (hanya Header Pill status masak agar layar 3D maksimal & anti-shadowban).
+   - **Pita Banner Teks Berganti (`#call` · `top: 34.4%`):** Diposisikan tepat di bawah Buku Menu (1 baris ramping, 0% tabrakan dengan meja & antrean) dengan rotasi 2-langkah yang jelas (`Mau makan? Ketik 1–4 atau BAKSO` ↔ `Selesai makan? Ketik BAYAR / KELUAR!`).
+   - **Panel Daftar Antrean Kiri (`.queue-card` · berbasis SQLite `viewer_profiles`):** Tampil ringkas di sisi kiri saat ada pengantre nyata `>= 1`, menampilkan urutan antre beserta status riwayat beli lintas sesi dari SQLite (`Baru` / `2×` / `5×⭐` / `🚨`).
    - **Slot Banner Tunggal (`top: 40.5%`):** Spotlight / Cook Pill / Chef Bubble, berjarak ≥ 2% di atas Hologram 3D (`48%–54.5%`).
    - **Zona Bawah Aman (`72%–89%`):** Pil CTA `#call` (`bottom: 27.5%`) & kartu **👑 Sultan Bakso** dipatok permanen di **KANAN-BAWAH (`right: 6%; bottom: 13%; width: 40%`)** — tidak ikut bergeser saat kamera Orbit, sehingga area komentar TikTok di **kiri-bawah 100% kosong**. Batas horizontal label pelanggan dibatasi `24%–72%` agar tidak terpotong tepi layar HP `9:19.5`.
 2. **Batas Teks Kanopi (`S20` — `shop-text-bounds.ts`):**
