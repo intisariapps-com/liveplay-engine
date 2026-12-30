@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.17 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-30 — Satu Kontrol Gift pada Interaksi Penonton
+
+- **Selesai:** Menghapus hanya panel tombol manual **Tes Cepat 13 Animasi 3D** dari tab Interaksi penonton Warung Bakso. **Daftar 6 Gift Berurutan** tetap menjadi kontrol simulasi gift; katalog 13 visual key dan seluruh efek runtime tidak berubah.
+- **Kebutuhan terkait:** `S12`, `S25`, `S26`, `P14`.
+- **Radius dampak:** Perubahan hanya UI Dashboard Warung Bakso dan dokumentasi; tidak mengubah katalog/tipe SDK, API/server/persistensi, transport, sinkronisasi operator, atau workspace Panjat Pinang. CSS tidak berubah sehingga anti-stretched input tidak terdampak.
+- **File utama:** `apps/dashboard/games/warung-bakso/workspace.tsx`, `tests/dashboard-multigame.test.ts`, `docs/srs/warung-bakso/03-gift-6tier-hype-dan-animasi-3d.md`, `docs/SRS.md`, `docs/plans/plan_warung_bakso_buku_menu_sanjung.md`, `README.md`.
+- **Pemeriksaan:** Tes baru terbukti gagal sebelum penghapusan; sesudahnya `tests/dashboard-multigame.test.ts` lulus 10/10. `pnpm check`, `pnpm build`, `tests/packaging.test.ts` (2/2), `pnpm run e2e`, dan seluruh unit suite (544/544 dengan `node --use-system-ca`) lulus.
+- **Keterbatasan:** E2E memastikan alur Dashboard/simulator tetap jalan, tetapi tampilan browser belum diperiksa khusus untuk memastikan lipatan hilang pada perangkat pemilik.
+- **Langkah berikutnya:** UAT Dashboard; lulus bila tombol Tes Cepat 13 Animasi tidak tampil, Daftar 6 Gift Berurutan tetap tampil, dan urutan simulasi gift tetap berjalan.
+
 ## Serah Terima 2026-12-30 — Nameplate Spawn di Tepi Viewport
 
 - **Selesai:** Nameplate karakter Warung Bakso kini tetap pada jangkar kepala dan disembunyikan jika kotak DOM-nya melampaui viewport; label tidak lagi dijepit masuk ke margin kiri/kanan saat karakter masih di luar frame.

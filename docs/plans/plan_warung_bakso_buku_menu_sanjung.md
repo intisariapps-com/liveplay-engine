@@ -98,7 +98,7 @@ flowchart TB
   - Perbarui gaya Gelembung Dialog Koki agar kontras & rapi di atas meja.
 - [ ] **Perapian 4 Celah Gift UI/UX Dashboard (`gift-sequence-panel.tsx`, `warung-bakso/workspace.tsx`):**
   - Ganti catatan lama → keterangan resmi 6-Tier + badge koin pada kartu.
-  - Tambah chip cepat `Ngutang 🗯️` & lipatan `<details>` opsional **Tes 13 Animasi 3D** di Simulator Warung Bakso.
+  - [x] Chip cepat `Ngutang 🗯️` tersedia; lipatan tes manual **Tes 13 Animasi 3D** kemudian dihapus sesuai aturan UI terbaru, dengan **Daftar 6 Gift Berurutan** sebagai kontrol gift simulator.
 
 ### Fase 4 — Validasi & Pengujian Lintas-Lapisan (`CHANGE-IMPACT-GATE`)
 - [ ] Jalankan `.\node_modules\.bin\tsc.cmd --noEmit` (target 0 error).

@@ -1,7 +1,7 @@
 import {useEffect, useMemo, useRef, useState} from 'react'
 import {createGiftSfx} from '../../../renderer/gift-sfx.ts'
 import type {Snapshot} from '../../../../packages/client/index.ts'
-import {giftMenu, V3_GIFTS} from '../../../../games/warung-bakso/gifts.ts'
+import {giftMenu} from '../../../../games/warung-bakso/gifts.ts'
 import {simulatorCatalogGift} from '../../../../packages/game-sdk/gift-catalog.ts'
 import type {Operator, TtsAudioStatusDto, TtsEngineChoice} from '../../config.ts'
 import {burst, simulate, simulateCustomGift, voteBurst} from '../../simulator.ts'
@@ -263,26 +263,6 @@ export function WarungBaksoWorkspace({
             }}
             onResetTested={() => { setNextGiftIdx(0); setTestedGifts(new Set()) }}
           />
-
-          <details className="v3-test-drawer" style={{marginTop: '10px'}}>
-            <summary style={{cursor: 'pointer', fontSize: '12px', fontWeight: 700, color: '#0f4c45'}}>
-              🎬 Tes Cepat 13 Animasi 3D Warung Bakso (Simulator)
-            </summary>
-            <div className="chip-strip" style={{marginTop: '8px'}}>
-              {V3_GIFTS.map(g => (
-                <button
-                  key={g.key}
-                  type="button"
-                  className="mini-chip"
-                  disabled={empty || !canSimulate || busy}
-                  title={`${g.label} → ${g.fxShort}`}
-                  onClick={() => void send([simulateCustomGift(name, g.simulatorId, g.label, 1)])}
-                >
-                  {g.icon} {g.marqueeGift}
-                </button>
-              ))}
-            </div>
-          </details>
 
           <div className="live-footer-bar">
             {session?.state?.hype && session?.state?.giftMode !== 'v3-legacy' && (

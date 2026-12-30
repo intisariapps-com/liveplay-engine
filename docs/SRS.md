@@ -25,6 +25,8 @@ Perbaikan jalur keluar pelanggan Warung Bakso (tepi kiri/kanan, belok di ujung m
 
 Perilaku jangkar nameplate di atas kepala, slot spawn karakter, dan pencegahan tumpang tindih tercatat pada [SRS visual Warung Bakso](srs/warung-bakso/04-visual-3d-kamera-hud-dan-zona-aman.md); nameplate disembunyikan sampai seluruh kotaknya masuk viewport agar tidak tampak terpisah dari karakter saat spawn/keluar.
 
+Kontrol gift pada tab Interaksi penonton Warung Bakso hanya memakai Daftar 6 Gift Berurutan; spesifikasi visual key dan perilaku gift runtime tetap di [SRS gift Warung Bakso](srs/warung-bakso/03-gift-6tier-hype-dan-animasi-3d.md).
+
 Bukti kegagalan pemutaran TTS dan pemeriksaan audio siaran dijelaskan pada [SRS audio](srs/05-audio-tts-ambience.md); variasi ajakan gift tercatat pada [SRS dialog Warung Bakso](srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md).
 
 ---

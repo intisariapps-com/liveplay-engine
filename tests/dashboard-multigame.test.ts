@@ -30,6 +30,12 @@ test('Dashboard multi-game registry memetakan warung-bakso/panjat-pinang ke work
   assert.equal(entries[1].kind, 'generic')
 })
 
+test('Panel gift Interaksi penonton mempertahankan Daftar 6 Gift Berurutan tanpa tes 13 animasi', () => {
+  const source = readFileSync('apps/dashboard/games/warung-bakso/workspace.tsx', 'utf8')
+  assert.match(source, /<GiftSequencePanel\b/, 'Daftar 6 Gift Berurutan tetap tersedia')
+  assert.doesNotMatch(source, /Tes Cepat 13 Animasi 3D Warung Bakso|V3_GIFTS\.map\(g => \(/, 'tombol tes manual animasi 3D di tab Interaksi penonton dihapus')
+})
+
 test('createGiftSequenceRunner mengirim seluruh 13 gift secara berurutan tanpa duplikasi dan berhenti aman saat stop()', async () => {
   const sent: string[] = []
   const updates: GiftSequenceProgress[] = []

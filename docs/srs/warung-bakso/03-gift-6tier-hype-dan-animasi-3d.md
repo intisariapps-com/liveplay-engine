@@ -9,6 +9,8 @@
 
 Warung Bakso menggunakan **Katalog Gift 6-Tier Terpadu** (`46` gift resmi TikTok `1–44.999` koin dari `packages/game-sdk/gift-catalog.ts`) sebagai sumber data ekonomi (`tier`, `coins`, `name`), lalu menerjemahkannya secara deterministik ke **13 visual key 3D aktif** (`V3_GIFTS`) melalui `visualKeyForResolved()` di `games/warung-bakso/gifts.ts`.
 
+**Kontrol simulator Dashboard:** tab **Interaksi penonton** memakai **Daftar 6 Gift Berurutan** untuk simulasi gift. Tombol tes manual per-animasi 13 key tidak ditampilkan; katalog dan efek 3D tetap aktif untuk pemetaan runtime.
+
 > **Audit & Perbaikan Sinkronisasi (`WB-GIFT-3D-SYNC`):** Sebelumnya, gift non-V3 seperti `nasi-uduk`, `es-teh`, `tumpeng`, `jet`, `bundaran-hi`, `singa`, dan `universe` mengembalikan key mentah yang tidak dikenali oleh `gifts3d.ts`/`gift-premium.ts`/`camera.ts`/`hologram.ts`/`gift-sfx.ts`, sehingga animasi 3D dan SFX tidak keluar. Kini `resolveGift()` **selalu memetakan seluruh 46 gift ke salah satu dari 13 visual key 3D aktif** sambil mempertahankan `label`, `tier`, dan `coins` asli gift. Gift tak dikenal tanpa `explicitCoins` tetap jatuh aman ke `key: 'unknown'` (`rain` / Hujan Bakso).
 
 ### Tabel Pemetaan 6-Tier ke Visual 3D & Efek
