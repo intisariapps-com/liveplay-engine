@@ -85,6 +85,7 @@ body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;f
 .label[data-title]::before{content:attr(data-title);display:block;font-size:clamp(5.5px,1.0cqw,8px);line-height:1.05;max-width:100%;overflow:hidden;text-overflow:ellipsis;color:#fde68a}
 .label.npc{background:rgba(238,242,246,.88);color:#334155;box-shadow:0 .2cqw .4cqw rgba(0,0,0,.28);border:.16cqw dashed #64748b;animation:none}
 .label.vip{background:rgba(120,53,15,.90);color:#fef08a;box-shadow:0 .25cqw .55cqw rgba(0,0,0,.42);border:.22cqw solid #facc15}
+.label[data-vip]::after{content:attr(data-vip);display:block;font-size:.82em;line-height:1.05;color:#fde68a}
 .label.hot{background:rgba(154,52,18,.88);color:#ffedd5;box-shadow:0 .2cqw .45cqw rgba(0,0,0,.35);border:.18cqw solid #fb923c}
 .label.star{background:rgba(7,89,133,.88);color:#e0f2fe;box-shadow:0 .2cqw .45cqw rgba(0,0,0,.35);border:.18cqw solid #38bdf8}
 .helper-tag{background:#ffedd5;color:#9a3412;box-shadow:0 .45cqw #c2410c;border:.32cqw solid #f97316;transform:translate(-50%,-50%);padding:.32cqw 1.6cqw;font-size:2.35cqw;max-width:36%;z-index:2;pointer-events:none}

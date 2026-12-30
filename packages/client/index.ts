@@ -1,6 +1,8 @@
 import type {ChefSnapshot} from '../../games/warung-bakso/activity.ts'
 import type {Mix,Scene} from '../../games/warung-bakso/ambience.ts'
 import type {HypeSnapshot} from '../../games/warung-bakso/hype-tank.ts'
+import type {OrderVariant} from '../../games/warung-bakso/phrases.ts'
+import type {VipAnimationKey} from '../../games/warung-bakso/vip.ts'
 import {shouldReloadOverlayForGame, type SessionSnapshot} from '../game-sdk/index.ts'
 
 export type State = {
@@ -14,14 +16,17 @@ export type State = {
     source:string,id:string,username:string,phase:string,seat:number|null,
     emote?:'dance'|'jump'|'thumb'|'spicy',variant?:'spicy'|'jumbo',
     paid?:boolean,dashAnim?:string,reputationBadge?:'TELADAN'|'NETRAL'|'BURONAN',
-    lifetimeOrders?:number,viewerSegment?:'new'|'returning'|'regular'|'sultan'
+    lifetimeOrders?:number,viewerSegment?:'new'|'returning'|'regular'|'sultan',
+    vip?:boolean,vipRemainingMs?:number,vipCoins?:number
   }[]
   scores: {id:string,username:string,points:number}[]
   effects: {steam:number,lamp:number,rain:number,flower?:number,coffee?:number,party?:number,cheer?:number,turbo?:number}
   thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number,eventId?:string}
   giftReceipt?: {eventId:string,username:string,giftName:string,count:number,status:'playing'|'queued'|'compact'|'completed'}
   giftQueue?: {pending:number,compact:number}
-  giftScene?: {eventId:string,key:string,kind:'flower'|'coffee'|'party'|'rain'}
+  giftScene?: {eventId:string,key:string,kind:'flower'|'coffee'|'party'|'rain',targetCustomerId?:string}
+  vipAnimation?: {eventId:string,source:string,customerId:string,key:VipAnimationKey,remainingMs:number}
+  vipDelivery?: {source:string,customerId:string,seat:number,variant?:OrderVariant,elapsedMs:number,durationMs:number}
   reminder?: {id:string,username:string,text:string}
   weatherVote?: {scene:Scene,count:number,target:number}
   likeGoal?: {count:number,target:number}

@@ -28,6 +28,19 @@ function lerpNum(a: number, b: number, t: number) {
   return a + (b - a) * Math.max(0, Math.min(1, t))
 }
 
+export function sampleVipDelivery(seat:number,progress:number){
+  const [tx,tz]=tables[seat]??tables[0]
+  const side=tx<0?-1:1
+  const aisle=side*1.45
+  const path:[[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number]]=[
+    [-.56,.96,-2.46],[aisle,.14,-2.25],[aisle,.14,tz],[tx,.14,tz+.48],[aisle,.14,tz],[aisle,.14,-2.25],[-.56,.96,-2.46]
+  ]
+  const scaled=Math.max(0,Math.min(.999999,progress))*6
+  const segment=Math.floor(scaled),local=scaled-segment
+  const a=path[segment]!,b=path[segment+1]!
+  return {x:lerpNum(a[0],b[0],local),y:lerpNum(a[1],b[1],local)+Math.abs(Math.sin(local*Math.PI))*0.08,z:lerpNum(a[2],b[2],local),yaw:Math.atan2(b[0]-a[0],b[2]-a[2])}
+}
+
 export function sampleChefClean(seat: number, p: number): ChefCleanSample {
   const [tx] = tables[seat] ?? tables[0]
   const side = tx < 0 ? -1 : 1
@@ -102,7 +115,8 @@ export function chefStation(){
     giftKind: ChefGiftKind = null,
     giftKey: string | null = null,
     turbo = false,
-    closingFarewell = false
+    closingFarewell = false,
+    vipDelivery?: {seat:number;progress:number}
   ){
     const phase=action?.phase??'idle'
     const tAnim = turbo ? time * 2 : time
@@ -310,6 +324,13 @@ export function chefStation(){
       yaw=0.35*Math.sin(time*5)
       reach=0.88
       target.set(-0.12,2.18,-2.05)
+    }
+    if(vipDelivery){
+      const sample=sampleVipDelivery(vipDelivery.seat,vipDelivery.progress)
+      x=sample.x;y=sample.y;z=sample.z;yaw=sample.yaw;lean=.06*Math.sin(time*5);rise=0
+      bowl.position.set(.43,.72,.28)
+      reach=.7
+      target.set(x+.32,y+.68,z+.38)
     }
     chef.position.set(x,y+rise,z)
     chef.rotation.set(lean,yaw,0)

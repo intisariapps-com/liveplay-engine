@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {restaurant} from '../games/warung-bakso/play.ts'
+import {defaults} from '../games/warung-bakso/preset.ts'
+import {simulatorGift} from '../games/warung-bakso/gifts.ts'
+
+type VipCustomer = {id:string;source:string;phase:string;seat:number|null;vip?:boolean;vipRemainingMs?:number;vipCoins?:number}
+type VipState = ReturnType<ReturnType<typeof restaurant>['snapshot']> & {
+  customers: VipCustomer[]
+  vipAnimation?: {customerId:string;key:string;eventId:string}
+  vipDelivery?: {customerId:string;seat:number|null;variant?:string}
+}
+
+function game(){ return restaurant({...defaults,npc:false,npcCount:0,maxBowls:0,autoCleanSec:0,queueS08:false}) }
+function comment(id:string,userId:string,message:string,source:'simulator'|'tikfinity'='simulator'){
+  return {id,source,timestamp:1,user:{id:userId,username:userId},type:'COMMENT' as const,data:{message}}
+}
+function rose(id:string,userId:string,count=1,coins=1,source:'simulator'|'tikfinity'='simulator'){
+  const gift=simulatorGift('rose')
+  return {id,source,timestamp:1,user:{id:userId,username:userId},type:'GIFT' as const,data:{...gift,giftName:'Rose',count,coins,streakId:id,final:true}}
+}
+const state=(g:ReturnType<typeof game>)=>g.snapshot() as VipState
+function tickToSeat(g:ReturnType<typeof game>,userId:string){
+  for(let i=0;i<40 && !state(g).customers.find(c=>c.id===userId)?.seat;i++) g.tick?.(500)
+  return state(g).customers.find(c=>c.id===userId)
+}
+
+test('WB-VIP-SEAT-1COIN: gift satu koin membuka akses 30 detik dan tidak mengisi Hype bersama',()=>{
+  const g=game()
+  assert.equal(g.onEvent(rose('gift-1','u1')),'accepted')
+  const s=state(g)
+  assert.equal(s.customers.find(c=>c.id==='u1')?.vip,true)
+  assert.equal(s.customers.find(c=>c.id==='u1')?.vipRemainingMs,30000)
+  assert.equal(s.hype?.energy,0)
+  assert.equal(s.scores.find(p=>p.id==='u1')?.points,2)
+  assert.equal(s.giftReceipt?.eventId,'gift-1')
+})
+
+test('WB-VIP-SEAT-1COIN: count menambah akses aditif, timer berhenti di antrean dan dihitung saat duduk',()=>{
+  const g=game()
+  g.onEvent(rose('gift-1','u1'))
+  g.onEvent(rose('gift-2','u1',2))
+  assert.equal(state(g).customers[0]?.vipRemainingMs,90000)
+  g.tick?.(1000)
+  assert.equal(state(g).customers[0]?.vipRemainingMs,90000,'hak akses tidak berkurang saat karakter masih masuk/antre')
+  const seated=tickToSeat(g,'u1')
+  assert.equal(seated?.phase,'EATING')
+  const remaining=seated?.vipRemainingMs??0
+  assert.ok(remaining<90000 && remaining>=75000,'timer baru berjalan setelah VIP duduk')
+  g.tick?.(2000)
+  assert.equal(state(g).customers[0]?.vipRemainingMs,remaining-2000)
+})
+
+test('WB-VIP-SEAT-1COIN: gift berikutnya memperpanjang sesi yang sama dan milestone menampilkan efek kumulatif VIP',()=>{
+  const g=game()
+  g.onEvent(rose('gift-1','u1'))
+  g.onEvent(rose('gift-2','u1',19))
+  const s=state(g)
+  assert.equal(s.customers.length,1)
+  assert.equal(s.customers[0]?.vipCoins,20)
+  assert.equal(s.customers[0]?.vipRemainingMs,600000)
+  assert.equal(s.vipAnimation?.customerId,'u1')
+  assert.equal(s.vipAnimation?.key,'giantbakso')
+  assert.equal(s.giftScene?.targetCustomerId,'u1')
+})
+
+test('WB-VIP-ORDER-AT-SEAT: pesanan VIP tidak membuat pelanggan kedua dan diantrikan untuk pengantaran meja',()=>{
+  const g=game()
+  g.onEvent(rose('gift-1','u1'))
+  const vip=tickToSeat(g,'u1')
+  assert.equal(vip?.phase,'EATING')
+  assert.equal(g.onEvent(comment('order-1','u1','bakso jumbo')),'accepted')
+  assert.equal(g.onEvent(comment('order-2','u1','bakso pedas')),'accepted')
+  assert.equal(state(g).customers.length,1)
+  assert.equal(state(g).vipDelivery?.customerId,'u1')
+  assert.equal(state(g).vipDelivery?.seat,vip?.seat)
+  for(let i=0;i<12;i++) g.tick?.(500)
+  assert.equal(state(g).customers[0]?.variant,'jumbo')
+})
+
+test('WB-VIP-WEATHER-FASTLANE: satu komentar cuaca VIP duduk melewati quorum tetapi cooldown tetap berlaku',()=>{
+  const g=game()
+  g.onEvent(rose('gift-1','u1'))
+  tickToSeat(g,'u1')
+  assert.equal(g.onEvent(comment('weather-1','u1','hujan')),'accepted')
+  assert.equal(state(g).ambience.scene,'hujan')
+  assert.equal(g.onEvent(comment('weather-2','u1','malam')),'ignored')
+  assert.equal(state(g).ambience.scene,'hujan')
+})
+
+test('WB-VIP-SEAT-1COIN: KELUAR mengakhiri akses dan mengosongkan kursi',()=>{
+  const g=game()
+  g.onEvent(rose('gift-1','u1'))
+  const vip=tickToSeat(g,'u1')
+  assert.ok(vip?.seat!==null)
+  assert.equal(g.onEvent(comment('leave-1','u1','keluar')),'accepted')
+  const leaving=state(g).customers.find(c=>c.id==='u1')
+  assert.equal(leaving?.vip,false)
+  assert.equal(leaving?.seat,null)
+  assert.equal(leaving?.phase,'LEAVING')
+})

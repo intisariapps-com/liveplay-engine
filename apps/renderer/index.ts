@@ -201,7 +201,8 @@ function visitor(index:number,npc=false){
   scene.add(group)
   return {
     label,group,body,rig,crown,seed:index,eatStart:-10,feet,bowl,target:new T.Vector3(),phase:'',walking:false,velocity:0,
-    lastSeat:null as number|null,exitRoute:[] as T.Vector3[],npc,emote:undefined as string|undefined,variant:undefined as string|undefined
+    lastSeat:null as number|null,exitRoute:[] as T.Vector3[],npc,emote:undefined as string|undefined,variant:undefined as string|undefined,
+    vipFxEvent:'',vipFxKey:undefined as string|undefined,vipFxStart:-Infinity,vipFxUntil:-Infinity
   }
 }
 const visitors=new Map<string,ReturnType<typeof visitor>>()
@@ -254,19 +255,20 @@ function refresh(s:Snapshot){
   sound(running && online && !isClosed ? state?.ambience : undefined)
   const scale=state?.quality==="low"?0.8:state?.quality==="high"?2:1.5
   if(scale!==quality){quality=scale;resize()}
-  const active=new Set(people.map(p=>p.id))
-  for(const [id,v] of visitors){
-    if(session!==s.sessionId||!active.has(id)){
+  const active=new Set(people.map(p=>`${p.source}\0${p.id}`))
+  for(const [key,v] of visitors){
+    if(session!==s.sessionId||!active.has(key)){
       scene.remove(v.group)
       v.label.remove()
-      visitors.delete(id)
+      visitors.delete(key)
     }
   }
   let queue=0
   for(const p of people){
     const queued=['WAITING','SPAWN','WALK_TO_QUEUE','ORDERING','RECEIVING'].includes(p.phase)
     const visible=!queued || queue<10
-    let v=visitors.get(p.id)
+    const visitorKey=`${p.source}\0${p.id}`
+    let v=visitors.get(visitorKey)
     if(p.seat!==null && v) v.lastSeat=p.seat
     const seatForPos=(p.phase==='LEAVING'||p.phase==='PAYING'||p.phase==='DINE_AND_DASH') ? (v?.lastSeat ?? p.seat) : p.seat
     const [x,z]=position(p.phase,seatForPos,queue)
@@ -275,7 +277,7 @@ function refresh(s:Snapshot){
     if(!v){
       v=visitor([...p.username].reduce((a,c)=>a+c.charCodeAt(0),0),isNpc)
       if(p.seat!==null) v.lastSeat=p.seat
-      visitors.set(p.id,v)
+      visitors.set(visitorKey,v)
       v.group.position.set(x,0,z)
     }
     const badge=!isNpc ? playerBadge(p.id,state?.scores) : null
@@ -286,13 +288,22 @@ function refresh(s:Snapshot){
     const egoTitle=state?.egoTitles?.find(item=>item.id===p.id)?.title
     const isBasicTitle=!egoTitle || egoTitle==='Tamu Baru'
     const leadIcon=repLabel ? repLabel+' ' : badge ? badge.icon+' ' : (!isNpc && isBasicTitle ? '🍜 ' : '')
-    const nextLabel=`${leadIcon}${shortName}${variantIcon}${emoteIcon}`
+    const nextLabel=`${p.vip?'👑 ':leadIcon}${shortName}${variantIcon}${emoteIcon}`
     if(v.label.textContent!==nextLabel) v.label.textContent=nextLabel
+    if(p.vip) v.label.dataset.vip=`VIP ${Math.ceil((p.vipRemainingMs??0)/1000)}s`
+    else delete v.label.dataset.vip
     if(egoTitle && !isBasicTitle) v.label.dataset.title=egoTitle
     else delete v.label.dataset.title
     const inQueue=['WAITING','SPAWN','WALK_TO_QUEUE'].includes(p.phase)
-    v.label.className=(isNpc?'label npc':badge?`label ${badge.tier}`:'label')+(inQueue?' in-queue':'')
-    v.crown.visible=!isNpc && badge?.tier==='vip'
+    v.label.className=(isNpc?'label npc':p.vip?'label vip':badge?`label ${badge.tier}`:'label')+(inQueue?' in-queue':'')
+    v.crown.visible=!isNpc && (Boolean(p.vip)||badge?.tier==='vip')
+    const vipFx=state?.vipAnimation?.customerId===p.id&&state.vipAnimation.source===p.source?state.vipAnimation:undefined
+    if(vipFx && v.vipFxEvent!==vipFx.eventId){
+      v.vipFxEvent=vipFx.eventId
+      v.vipFxStart=time
+    }
+    v.vipFxKey=vipFx?.key
+    v.vipFxUntil=vipFx?time+vipFx.remainingMs/1000:-Infinity
     v.emote=p.emote
     v.variant=p.variant
     ;(v as {dashAnim?: DashAnimKey}).dashAnim=(p as {dashAnim?: DashAnimKey}).dashAnim
@@ -391,7 +402,9 @@ function frame(now:number){
   cameraRig.step(advance,activeGiftScene,lowQualityMode,giftComedy.corgiX(),autoCamEnabled)
   const closingFarewell = Boolean(latestSnapshot?.state?.liveSession?.farewell)
   const closingWave = latestSnapshot?.state?.liveSession?.phase === 'closing' && !closingFarewell ? 'flower' : null
-  station.pose(action,leadMs,time,counterService,giftKind ?? closingWave,activeGiftScene?.key ?? null,turboActive,closingFarewell)
+  const delivery=latestSnapshot?.state?.vipDelivery
+  station.pose(action,leadMs,time,counterService,giftKind ?? closingWave,activeGiftScene?.key ?? null,turboActive,closingFarewell,
+    delivery?{seat:delivery.seat,progress:Math.min(1,(delivery.elapsedMs+leadMs)/Math.max(1,delivery.durationMs))}:undefined)
   const activeScene=weatherOverrideForGift(activeGiftScene?.key,sceneName)
   weather.step(advance,activeScene,time,()=>sound.thunder())
   skyProps.step(advance,activeScene,activeGiftScene?.key ?? null,time)
@@ -475,6 +488,15 @@ function frame(now:number){
     body.position.y=Math.abs(stride)*.09+hop+antiLift
     body.rotation.x=antiGravActive?Math.sin(time*1.7+v.seed)*.22:v.emote==='thumb'?.28*Math.sin(time*14):v.phase==='EATING'?.10+.09*Math.sin(time*4.6+v.seed):0
     body.rotation.z=antiGravActive?Math.cos(time*1.9+v.seed)*.22:v.emote==='dance'?.42*Math.sin(time*10):v.emote==='spicy'?.16*Math.sin(time*24):sway
+    if(v.vipFxKey && time<v.vipFxUntil){
+      const pulse=Math.sin((time-v.vipFxStart)*Math.PI*2)
+      if(v.vipFxKey==='rose') body.position.y+=.12+.08*Math.max(0,pulse)
+      else if(v.vipFxKey==='giantbakso') body.position.y+=.48+.14*Math.max(0,pulse)
+      else if(v.vipFxKey==='tornado'){body.position.y+=.25+.15*Math.abs(pulse);group.rotation.y+=((time-v.vipFxStart)/2.5)*Math.PI*2}
+      else if(v.vipFxKey==='drone'){body.position.y+=.32+.1*pulse;group.rotation.y+=.6*Math.sin((time-v.vipFxStart)*5)}
+      else if(v.vipFxKey==='moneygun') body.position.y+=.62+.18*Math.max(0,pulse)
+      else if(v.vipFxKey==='galaxy'){body.position.y+=.9+.2*Math.sin((time-v.vipFxStart)*4);body.rotation.x+=((time-v.vipFxStart)/1.8)*Math.PI*2}
+    }
     if(v.crown.visible) v.crown.rotation.y=time*2.2
     const happy=v.emote==='thumb'||(v.phase==='EATING'&&time-v.eatStart<1.8)
     const blinkCycle=3.1+(v.seed%7)*.31
