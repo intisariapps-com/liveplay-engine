@@ -484,7 +484,7 @@ test('UI/UX 9:16: daftar gift, fever, banner dan peringkat mengikuti batas toko'
   assert.match(css, /\.drone-rec-frame\{[^}]*inset:34\.2% 6% 27\.8% 6%/, 'Viewfinder Drone 360° harus sejajar batas kanan-kiri Buku Menu (6%)')
   const {SAFE_ZONES} = await import('../apps/renderer/safe-zone.ts')
   assert.ok(SAFE_ZONES.bannerBottomPct + 2 <= SAFE_ZONES.hologramMinPct, 'Jarak aman antara Banner/Spotlight dan Hologram 3D minimal 2%')
-  assert.ok(SAFE_ZONES.labelMaxLeftPct <= 74, 'Batas kanan label nama wajib <= 74% agar tidak terpotong di layar HP 9:19.5')
+  assert.equal(SAFE_ZONES.labelMaxLeftPct, 94, 'Batas sisi kanan nameplate mengikuti tepi viewport dengan margin lebar label')
   const {TIKTOK_STUDIO_STANDARD} = await import('../packages/game-sdk/index.ts')
   assert.equal(TIKTOK_STUDIO_STANDARD.canvasWidth, 1080)
   assert.equal(TIKTOK_STUDIO_STANDARD.canvasHeight, 1920)

@@ -205,6 +205,7 @@ function visitor(index:number,npc=false){
   }
 }
 const visitors=new Map<string,ReturnType<typeof visitor>>()
+const labelBounds=new T.Box3()
 let session='',running=false,online=false,raining=false,steaming=false,cheering=false
 let feverActive=false,turboActive=false,autoCamEnabled=true,antiGravActive=false
 let giftKind:'flower'|'coffee'|'party'|'rain'|null=null
@@ -491,12 +492,20 @@ function frame(now:number){
     }
     feet.forEach((f,i)=>f.position.set(i?.164:-.164,.19+hop*.85,.03+(i?1:-1)*stride*.2))
     applyPaymentOrDashPose({group, body, rightHand: rig.rightHand, leftHand: rig.leftHand, feet}, v.phase, (v as {dashAnim?: DashAnimKey}).dashAnim, time, v.seed)
-    const p=group.position.clone()
-    p.y+=2.2+body.position.y
+    body.updateWorldMatrix(true,true)
+    labelBounds.setFromObject(body)
+    const p=new T.Vector3(
+      (labelBounds.min.x+labelBounds.max.x)/2,
+      labelBounds.max.y+.035,
+      (labelBounds.min.z+labelBounds.max.z)/2
+    )
+    v.label.hidden=false
+    const labelWidthPct=stage.clientWidth?v.label.offsetWidth/stage.clientWidth*100:10
+    const labelHeightPct=stage.clientHeight?v.label.offsetHeight/stage.clientHeight*100:3.4
     const safe = group.visible
-      ? projectSafeLabel(p, view, {hologramActive: holoActive})
+      ? projectSafeLabel(p, view, {hologramActive: holoActive,labelWidthPct,labelHeightPct,preserveAnchor:true})
       : {visible: false, leftPct: 50, topPct: 50, clampedTop: false}
-    labelQueue.push({v, placement: {id, leftPct: safe.leftPct, topPct: safe.topPct, visible: safe.visible}})
+    labelQueue.push({v, placement: {id, leftPct: safe.leftPct, topPct: safe.topPct, widthPct:labelWidthPct,heightPct:labelHeightPct,minTopPct:safe.minTopPct,visible: safe.visible}})
   }
   const stacked = resolveLabelStack(labelQueue.map(x => x.placement))
   for (let i = 0; i < labelQueue.length; i++) {
