@@ -58,6 +58,16 @@ test('WB-V6-FIX: challenge-joget menerima output parseEmote (dance/jump) secara 
   assert.equal(ch.snapshot()?.status, 'won')
 })
 
+test('WB-CHALLENGE-SPILLED: challenge-clean tidak muncul jika spilledCount=0 walau dirtyBowls=14, hanya muncul saat spilledCount>=1', () => {
+  const ch1 = createMicroChallenges(65_000)
+  ch1.tick(20_000, {roomBand: 'normal', dirtyBowls: 14, spilledCount: 0, freeSeats: 12, realCount: 1, weatherAgeMs: 0, quietDurationMs: 0}, false)
+  assert.notEqual(ch1.snapshot()?.kind, 'challenge-clean', 'Belum ada meja penuh maxBowls -> tidak boleh spam challenge-clean')
+
+  const ch2 = createMicroChallenges(65_000)
+  ch2.tick(20_000, {roomBand: 'normal', dirtyBowls: 15, spilledCount: 1, freeSeats: 11, realCount: 1, weatherAgeMs: 0, quietDurationMs: 0}, false)
+  assert.equal(ch2.snapshot()?.kind, 'challenge-clean', 'Ada meja penuh maxBowls (spilledCount>=1) -> wajib ajukan challenge-clean')
+})
+
 test('WB-CLEAN-TTS: challenge-clean mengembalikan expiredKind saat timeout agar koki turun membersihkan meja', () => {
   const ch = createMicroChallenges(65_000)
   const ctx = {roomBand: 'normal' as const, dirtyBowls: 2, freeSeats: 2, realCount: 1, weatherAgeMs: 0, quietDurationMs: 0}

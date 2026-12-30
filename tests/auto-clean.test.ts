@@ -206,3 +206,27 @@ test('S14-LONG-TABLE: 1x BERSIH menyapu seluruh slot kosong kotor di 1 meja panj
     `1x BERSIH wajib membersihkan 1 meja panjang utuh (kiri=${leftDirtyAfter}, kanan=${rightDirtyAfter})`
   )
 })
+
+test('S14-AUTOCLEAN-REGISTRY: mergeLiveRules menyimpan 5 field baru & sampleChefClean keluar lewat samping gerobak (|x|>=3.5)', async () => {
+  const {getGame} = await import('../games/registry.ts')
+  const {sampleChefClean} = await import('../apps/renderer/chef.ts')
+  const wb = getGame('warung-bakso')!
+  const merged = wb.mergeLiveRules!(wb.defaultPreset, {
+    hypeOverflowCap: 'no-overflow',
+    autoTimeoutMode: 'STRICT_PAY',
+    dashAnimsEnabled: false,
+    menuStyle: 'minimal-fyp',
+    joinCooldownSec: 45
+  }) as Record<string, unknown>
+  assert.equal(merged.hypeOverflowCap, 'no-overflow')
+  assert.equal(merged.autoTimeoutMode, 'STRICT_PAY')
+  assert.equal(merged.dashAnimsEnabled, false)
+  assert.equal(merged.menuStyle, 'minimal-fyp')
+  assert.equal(merged.joinCooldownSec, 45)
+
+  // Saat keluar dari gerobak (p=0.14), koki wajib melewati samping luar gerobak (|x| >= 3.5) agar tidak menembus dinding depan
+  const sideLeft = sampleChefClean(0, 0.14)
+  assert.ok(sideLeft.x <= -3.5, `Koki wajib lewat samping kiri gerobak (aktual x=${sideLeft.x})`)
+  const sideRight = sampleChefClean(1, 0.14)
+  assert.ok(sideRight.x >= 3.5, `Koki wajib lewat samping kanan gerobak (aktual x=${sideRight.x})`)
+})

@@ -19,6 +19,7 @@ export type ChallengeSnapshot = {
 export type ChallengeContext = {
   roomBand: 'quiet' | 'normal' | 'hype'
   dirtyBowls: number
+  spilledCount?: number
   freeSeats: number
   realCount: number
   weatherAgeMs: number
@@ -104,7 +105,8 @@ const specs: Record<ChallengeKind, {
 
 function pickKind(ctx: ChallengeContext, lastKind?: ChallengeKind): ChallengeKind | null {
   const candidates: ChallengeKind[] = []
-  if (ctx.dirtyBowls >= 2) candidates.push('challenge-clean')
+  const needsClean = ctx.spilledCount !== undefined ? ctx.spilledCount > 0 : ctx.dirtyBowls >= 2
+  if (needsClean) candidates.push('challenge-clean')
   if (ctx.quietDurationMs >= 90_000) candidates.push('challenge-tap-wake')
   if (ctx.roomBand === 'quiet' && ctx.realCount >= 1) candidates.push('challenge-joget')
   if ((ctx.roomBand === 'quiet' || ctx.roomBand === 'normal') && ctx.freeSeats > 0) candidates.push('challenge-pedas')

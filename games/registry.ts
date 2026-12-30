@@ -152,12 +152,17 @@ const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof resta
       ...(rules.autoCam !== undefined ? {autoCam: rules.autoCam} : {}),
       ...(rules.giftPoints !== undefined ? {giftPoints: rules.giftPoints} : {}),
       ...(rules.giftMode !== undefined ? {giftMode: rules.giftMode} : {}),
+      ...(rules.hypeOverflowCap !== undefined ? {hypeOverflowCap: rules.hypeOverflowCap} : {}),
+      ...(rules.autoTimeoutMode !== undefined ? {autoTimeoutMode: rules.autoTimeoutMode} : {}),
+      ...(rules.dashAnimsEnabled !== undefined ? {dashAnimsEnabled: rules.dashAnimsEnabled} : {}),
+      ...(rules.menuStyle !== undefined ? {menuStyle: rules.menuStyle} : {}),
       ...(rules.v5Dialogue !== undefined ? {v5Dialogue: rules.v5Dialogue} : {}),
       ...(rules.dialogueStyle !== undefined ? {dialogueStyle: rules.dialogueStyle} : {}),
       ...(rules.dramaEnabled !== undefined ? {dramaEnabled: rules.dramaEnabled} : {}),
       ...(rules.joinEnabled !== undefined ? {joinEnabled: rules.joinEnabled} : {}),
       ...(rules.duetEnabled !== undefined ? {duetEnabled: rules.duetEnabled} : {}),
-      ...(rules.dramaIntervalSec !== undefined ? {dramaIntervalSec: rules.dramaIntervalSec} : {})
+      ...(rules.dramaIntervalSec !== undefined ? {dramaIntervalSec: rules.dramaIntervalSec} : {}),
+      ...(rules.joinCooldownSec !== undefined ? {joinCooldownSec: rules.joinCooldownSec} : {})
     }
   },
   create(preset, explain, mix = defaultMix, mode = 'simulator', dialogueStore, viewerStore) {

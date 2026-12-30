@@ -31,10 +31,12 @@ function lerpNum(a: number, b: number, t: number) {
 export function sampleChefClean(seat: number, p: number): ChefCleanSample {
   const [tx] = tables[seat] ?? tables[0]
   const side = tx < 0 ? -1 : 1
-  // Lorong tengah (x = ±1.45) 100% bebas bangku kanan-kiri meja panjang (±2.10)
+  // Keluar memutar lewat samping gerobak (x = ±3.85, anti-tembus dinding depan ±3.44), lalu masuk lorong tengah (±1.45)
+  const outerX = side * 3.85
   const aisleX = side * 1.45
   const start: [number, number, number] = [-.56, .96, -2.46]
-  const aisleEntry: [number, number, number] = [aisleX, .15, .45]
+  const backSide: [number, number, number] = [outerX, .2, -2.65]
+  const frontSide: [number, number, number] = [outerX, 0, .85]
   const tableBack: [number, number, number] = [aisleX, 0, 2.65]
   const tableFront: [number, number, number] = [aisleX, 0, 6.35]
   const faceTable = side < 0 ? -Math.PI / 2 : Math.PI / 2
@@ -47,17 +49,19 @@ export function sampleChefClean(seat: number, p: number): ChefCleanSample {
     return {x, y, z, yaw, wipe: 0, walking: true}
   }
 
-  if (p < .14) return moveSeg(start, aisleEntry, p / .14)
-  if (p < .24) return moveSeg(aisleEntry, tableBack, (p - .14) / .10)
+  if (p < .10) return moveSeg(start, backSide, p / .10)
+  if (p < .18) return moveSeg(backSide, frontSide, (p - .10) / .08)
+  if (p < .26) return moveSeg(frontSide, tableBack, (p - .18) / .08)
   if (p <= .74) {
     // Sapu mulus sepanjang 1 meja panjang (belakang z=2.65 -> depan z=6.35)
-    const local = (p - .24) / .50
+    const local = (p - .26) / .48
     const z = lerpNum(tableBack[2], tableFront[2], local)
     const wipe = Math.min(1, local / .14) * Math.min(1, (1 - local) / .14)
     return {x: aisleX, y: 0, z, yaw: faceTable, wipe, walking: false}
   }
-  if (p < .86) return moveSeg(tableFront, aisleEntry, (p - .74) / .12)
-  return moveSeg(aisleEntry, start, (p - .86) / .14)
+  if (p < .82) return moveSeg(tableFront, frontSide, (p - .74) / .08)
+  if (p < .90) return moveSeg(frontSide, backSide, (p - .82) / .08)
+  return moveSeg(backSide, start, (p - .90) / .10)
 }
 
 export function chefStation(){

@@ -330,7 +330,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         if(band==='quiet'){if(!quietSinceAt) quietSinceAt=clock} else quietSinceAt=0
         const sv=stateVars()
         const blockNewChallenge=!challenges.snapshot() && (dialogueNotice?.category==='SOFT_CTA' || Boolean(dramas.snapshot()))
-        const ch=challenges.tick(ms,{roomBand:band,dirtyBowls:sv.dirtyBowls,freeSeats:sv.freeSeats,realCount:customers.filter(c=>!c.npc).length,weatherAgeMs:clock-lastWeatherChangeAt,quietDurationMs:quietSinceAt?clock-quietSinceAt:0},Boolean(giftActive || blockNewChallenge))
+        const ch=challenges.tick(ms,{roomBand:band,dirtyBowls:sv.dirtyBowls,spilledCount:tables.filter(t=>t.spilled).length,freeSeats:sv.freeSeats,realCount:customers.filter(c=>!c.npc).length,weatherAgeMs:clock-lastWeatherChangeAt,quietDurationMs:quietSinceAt?clock-quietSinceAt:0},Boolean(giftActive || blockNewChallenge))
         if(ch.changed){
           speakChallenge(ch.speech,undefined,Boolean(ch.expiredKind))
           if(ch.expiredKind==='challenge-clean'){
@@ -549,7 +549,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     }
     const holdAutoClean=challenges.snapshot()?.kind==='challenge-clean' && challenges.snapshot()?.status==='active'
     const autoSec=activePreset.autoCleanSec??0
-    if(autoSec>0 && !holdAutoClean && chef.snapshot().phase==='idle'){
+    if(autoSec<=0 || holdAutoClean){
+      autoCleanMs=0
+    } else if(chef.snapshot().phase==='idle'){
       const dirty=dirtyTable()
       if(dirty>=0){
         autoCleanMs+=ms
@@ -560,8 +562,6 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       } else {
         autoCleanMs=0
       }
-    } else {
-      autoCleanMs=0
     }
     return changed
   }
