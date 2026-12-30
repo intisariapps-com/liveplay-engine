@@ -79,6 +79,21 @@ export function normalizeViewerText(raw: string): string {
   return raw.normalize('NFKD').replace(/\s+/g, ' ').trim()
 }
 
+const MENU_SLOT_RE = /^(?:(?:no\.?|nomor|nomer|menu|pilih|pesan|pesen|mau|aksi|#)\s*)?([1-9])(?:[.)])?(?:\s+(?:bang|pak|mang|kak|min|mas|dong|ya|yuk|pls))?$/i
+
+/**
+ * Standar lintas-game untuk memetakan ketikan angka menu penonton (1..maxSlot),
+ * termasuk variasi alami seperti "1.", "no 1", "nomor 2", "pesan 3", "pilih 4", "6 bang", dan font Unicode.
+ */
+export function parseMenuSlotNumber(message: string, maxSlot = 6): number | undefined {
+  const text = normalizeViewerText(message).toLowerCase()
+  if (!text || text.length > 24) return undefined
+  const match = MENU_SLOT_RE.exec(text)
+  if (!match) return undefined
+  const slot = Number(match[1])
+  return slot >= 1 && slot <= maxSlot ? slot : undefined
+}
+
 /**
  * Menentukan apakah layar overlay (/game atau /game.html) perlu reload saat server berganti gameId.
  * Iframe pratinjau Dashboard (?preview=1) tidak perlu self-reload karena React mengganti iframe secara langsung.

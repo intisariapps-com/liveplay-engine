@@ -1,4 +1,4 @@
-import {normalizeViewerText} from '../../packages/game-sdk/index.ts'
+import {normalizeViewerText, parseMenuSlotNumber} from '../../packages/game-sdk/index.ts'
 
 /** Kumpulan ucapan dan label teks di layar game Warung Bakso Nusantara. */
 export const npcLabels = [
@@ -270,15 +270,15 @@ export type MenuNumberAction =
   | {kind: 'clean'}
   | {kind: 'emote'; emote: EmoteKind}
 
-/** Memetakan ketikan angka tunggal 1..6 sesuai Buku Menu 2-Halaman Warung Bakso Nusantara. */
+/** Memetakan ketikan angka menu 1..6 (termasuk frasa alami) sesuai Buku Menu 2-Halaman Warung Bakso Nusantara. */
 export function parseMenuNumber(message: string): MenuNumberAction | undefined {
-  const text = normalizeChatText(message).trim()
-  if (!/^[1-6]$/.test(text)) return undefined
-  if (text === '1') return {kind: 'order', variant: undefined}
-  if (text === '2') return {kind: 'order', variant: 'spicy'}
-  if (text === '3' || text === '4') return {kind: 'order', variant: 'jumbo'}
-  if (text === '5') return {kind: 'clean'}
-  return {kind: 'emote', emote: 'dance'}
+  const slot = parseMenuSlotNumber(message, 6)
+  if (slot === 1) return {kind: 'order', variant: undefined}
+  if (slot === 2) return {kind: 'order', variant: 'spicy'}
+  if (slot === 3 || slot === 4) return {kind: 'order', variant: 'jumbo'}
+  if (slot === 5) return {kind: 'clean'}
+  if (slot === 6) return {kind: 'emote', emote: 'dance'}
+  return undefined
 }
 
 export type ChatGimmickKind = 'ngutang' | 'mie_ayam' | 'tanya_menu'
