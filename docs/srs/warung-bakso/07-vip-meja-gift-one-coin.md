@@ -1,6 +1,6 @@
 # Warung Bakso 07 — Akses Meja VIP dari Gift 1 Koin
 
-> **Status:** Spesifikasi target; implementasi dan verifikasi runtime belum dilakukan.
+> **Status:** Implementasi awal sudah ada di branch kerja; pengantaran 3D dan verifikasi lintas-lapisan masih TODO.
 > **ID Spesifikasi:** `WB-VIP-SEAT-1COIN`, `WB-VIP-ORDER-AT-SEAT`, `WB-VIP-WEATHER-FASTLANE`
 > **Terkait:** [Gameplay/meja](01-gameplay-alur-antrean-meja.md), [parser dan vote cuaca](02-parser-chat-interaksi-cuaca.md), [gift](03-gift-6tier-hype-dan-animasi-3d.md), [PRD P19](../../PRD.md).
 
@@ -61,3 +61,12 @@ Hak VIP **tidak memerlukan mode gift baru** dan berjalan terpisah dari `giftMode
 ## 7. Catatan Implementasi
 
 Perubahan ini akan memerlukan field state runtime untuk hak akses, prioritas antrean, waktu akses, dan pesanan meja; snapshot klien/HUD; animasi koki/pelanggan; serta jalur cuaca VIP. Tidak ada tabel database baru untuk MVP karena akses dibatasi pada sesi aktif. Implementasi wajib menambahkan tes perilaku state, parser/kuota cuaca, antrean penuh, duplikasi event/gift, jeda, reset, batas sesi, dan audit interaksi Panjat Pinang tidak terpengaruh.
+
+## 8. TODO Perbaikan Visual VIP yang Teramati
+
+- [ ] **WB-VIP-ORDER-AT-SEAT:** Koreksi lintasan koki saat mengantar mangkuk agar mengitari gerobak dan properti, tidak melewati/menembus gerobak. Tetapkan waypoint aman dari gerobak ke sisi meja VIP dan kembali; cek beberapa kursi tepi maupun tengah.
+- [ ] **WB-VIP-ORDER-AT-SEAT:** Pastikan rig koki mempertahankan pose kaki/langkah yang terlihat selama berjalan dan mengantar. Verifikasi animasi kaki berjalan, mangkuk di tangan, berhenti di meja, lalu kembali tanpa menembus pelanggan atau furnitur.
+- [ ] **WB-VIP-SEAT-1COIN:** Kartu antrean tetap dirender ketika antrean kosong. Tampilkan keadaan kosong yang jelas di dalam kotak, lalu isi nomor/nama secara langsung saat pelanggan masuk antrean; jangan menghilangkan panel saat jumlah antrean nol.
+- [ ] **WB-VIP-SEAT-1COIN:** Batasi kotak antrean ke safe zone overlay 9:16 dan jaga jarak dari kartu Sultan, tombol/overlay bawah, serta area penting permainan. Uji pada ukuran pratinjau Dashboard dan renderer game.
+
+**Kriteria selesai TODO:** rekaman/snapshot simulator memperlihatkan koki mengitari gerobak dengan langkah kaki yang tampak; kartu antrean tetap terlihat pada kondisi kosong dan terisi; seluruh kotak antrean berada dalam safe zone tanpa menutup HUD lain. Tes renderer dan audit interaksi Warung Bakso lulus. Ini belum membuktikan UAT LIVE.

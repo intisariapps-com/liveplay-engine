@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.17 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-30 — TODO Pengantaran VIP dan Panel Antrean
+
+- **Selesai:** Mencatat temuan visual dari pemilik pada SRS: jalur koki mengantar VIP menembus gerobak, kaki koki tidak tampak saat berjalan, dan panel antrean hilang ketika kosong. SRS sekarang meminta panel kosong tetap terlihat dengan teks status dan menetapkan batas safe zone 9:16.
+- **Kebutuhan terkait:** `WB-VIP-ORDER-AT-SEAT`, `WB-VIP-SEAT-1COIN`, `S13` (HUD/safe zone).
+- **File utama:** `docs/srs/warung-bakso/07-vip-meja-gift-one-coin.md`, `docs/srs/warung-bakso/04-visual-3d-kamera-hud-dan-zona-aman.md`.
+- **Pemeriksaan:** Perubahan dokumentasi ditinjau dan `git diff --check` bersih; belum ada tes runtime karena permintaan ini hanya menambahkan TODO.
+- **Keterbatasan:** Belum ada perbaikan kode. Jalur koki, pose kaki, dan visibilitas panel kosong tetap bug terbuka; batas safe zone perlu dibuktikan pada pratinjau 9:16. Belum diuji UAT LIVE.
+- **Langkah berikutnya:** Perbaiki lintasan koki dengan waypoint yang mengitari gerobak, pulihkan animasi langkah/kaki, dan pertahankan kartu antrean dalam keadaan kosong; lulus bila tes renderer/interaksi menunjukkan panel kosong dan terisi di safe zone, lalu koki sampai ke kursi VIP tanpa menembus properti.
+
 ## Serah Terima 2026-12-30 — Tampilan Daftar Gift Vertikal
 
 - **Selesai:** Daftar 6 Gift Berurutan pada kedua game diubah dari grid kartu kecil menjadi daftar vertikal bernomor dengan satu gift per baris. Nama, animasi, nilai koin, status dicoba, sorotan gift berikutnya, dan progres auto tetap tersedia.
