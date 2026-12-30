@@ -12,6 +12,8 @@
   - Penonton berstatus `vip: true` di `state.queue` (maksimal 4 slot: `VIP #1..#4`) otomatis menempati 4 karakter warga paling bersih di sekeliling bundaran lumpur (urutan slot `arena.ts`: `[4, 1, 3, 2]` — menghindari 2 slot depan yang dekat kolom chat TikTok & kartu Antrian).
   - Karakter VIP di bundaran mengenakan **Mahkota Emas 3D + Cincin Aura Emas** (dialokasi sekali di init, *zero allocation* di loop) serta melompat sorak ekstra saat berkomentar.
   - **Label VIP Antrean (`3D → 2D Projection`):** Proyeksi koordinat kepala VIP ke layar 2D menampilkan kapsul **`👑 VIP #1 @Nama`** secara persisten selama VIP menunggu giliran di bundaran.
+  - **Badge Reputasi & Julukan 3D (`hud.ts`, `vip-crowd-hud.ts`):** Menampilkan julukan dinamis di atas pemanjat maupun VIP bundaran berdasarkan profil/aksi (`🛢️ Ratu Oli`, `🛡️ Pahlawan Kapur`, `⭐ Setia`, `👑 Sultan`) untuk meningkatkan rasa kepemilikan penonton.
+  - **Reset Kuota Sesi Dashboard (`workspace.tsx`):** Menyediakan tombol `🔄 Reset Kuota Sesi` (`POST /api/viewer/quota/reset`) di Dashboard Panjat Pinang setara dengan Warung Bakso.
   - **Gelembung Komentar VIP (`vipBubbles`):** Setiap komentar chat (`COMMENT`) dari penonton yang sedang berada di antrean VIP memunculkan gelembung komik **`💬 <pesan>`** (maksimal `42` karakter, durasi `4,5` detik) tepat di atas kepala karakter VIP tersebut.
 - **Timer Mundur Giliran di Tiang (`hud.ts`):** Menampilkan pil hitung mundur `⏱ 60d` di dekat meteran/pemanjat dengan warna otomatis (`normal` → kuning `warning <= 15d` → merah berkedip `sudden-death <= 10d`).
 - **Arsitektur Multi-Gaya Daftar Menu (`menu-book.ts`, `giftBoardStyle`):** Mendukung pergantian gaya daftar menu secara live tanpa reset:
