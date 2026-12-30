@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.17 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-30 — Tampilan Daftar Gift Vertikal
+
+- **Selesai:** Daftar 6 Gift Berurutan pada kedua game diubah dari grid kartu kecil menjadi daftar vertikal bernomor dengan satu gift per baris. Nama, animasi, nilai koin, status dicoba, sorotan gift berikutnya, dan progres auto tetap tersedia.
+- **Kebutuhan terkait:** `S25`, `WB-GIFT-3D-SYNC`, `PP-GIFT-17AN`.
+- **Radius dampak:** panel Dashboard bersama Warung Bakso/Panjat Pinang, CSS panel, tes UI, dan SRS. Tidak mengubah event, ekonomi, atau runtime animasi game.
+- **File utama:** `apps/dashboard/components/gift-sequence-panel.tsx`, `apps/dashboard/theme.css`, `tests/dashboard-multigame.test.ts`, dan dokumen SRS gift.
+- **Pemeriksaan:** Tes layout awal gagal pada implementasi grid; tes terarah kemudian lulus. `pnpm check`, `node scripts/build.mjs`, dan `NODE_OPTIONS=--use-system-ca pnpm test` lulus (`553/553`); `git diff --check` bersih. `pnpm run e2e` berhenti sebelum panel gift karena locator mencari heading pengaturan yang tersembunyi.
+- **Keterbatasan:** E2E tidak memberi verifikasi visual panel ini karena berhenti pada locator tersebut; UAT tampilan akhir tetap dilakukan pemilik di Dashboard.
+- **Langkah berikutnya:** Pemilik UAT pada Dashboard 3210 memeriksa enam baris, teks animasi terbaca penuh, tombol urutan/auto tetap dapat dipakai; lulus bila gift tidak lagi tampil sebagai kotak-kotak grid.
+
 ## Serah Terima 2026-12-30 — Label Animasi Katalog 6 Gift Berurutan
 
 - **Selesai:** Kartu Warung Bakso dan Panjat Pinang kini menjelaskan animasi yang benar-benar dipakai. Metadata katalog Panjat Pinang juga menentukan gift simulator agar ID, tier, dan koin sama dengan kartu; Kembang Api memakai key `fireworks` (1.088 koin/T5), bukan event Galaxy. Pemakaian scene visual bersama pada tier berbeda disebutkan eksplisit.

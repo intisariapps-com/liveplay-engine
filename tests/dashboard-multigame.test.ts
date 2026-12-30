@@ -49,9 +49,12 @@ test('kedua dashboard menjelaskan mode no-overflow sebagai satu ledakan per aksi
   assert.match(panjat, /1 Ledakan per Aksi · Tanpa Overflow/)
 })
 
-test('Daftar 6 Gift selalu memberi label jelas bahwa baris bawah adalah animasi yang dipakai', () => {
+test('Daftar 6 Gift tampil sebagai daftar vertikal dengan nama animasi dan nilai koin', () => {
   const source = readFileSync('apps/dashboard/components/gift-sequence-panel.tsx', 'utf8')
   assert.match(source, /Animasi yang dipakai:/)
+  assert.match(source, /<ol className="gift-sequence-list">/)
+  assert.match(source, /<li key=\{g\.key\}>/)
+  assert.doesNotMatch(source, /<div className="gift-grid">/)
 })
 
 test('createGiftSequenceRunner mengirim seluruh 13 gift secara berurutan tanpa duplikasi dan berhenti aman saat stop()', async () => {

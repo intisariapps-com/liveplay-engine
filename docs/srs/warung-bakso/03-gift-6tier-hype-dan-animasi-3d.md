@@ -9,7 +9,7 @@
 
 Warung Bakso menggunakan **Katalog Gift 6-Tier Terpadu** (`46` gift resmi TikTok `1–44.999` koin dari `packages/game-sdk/gift-catalog.ts`) sebagai sumber data ekonomi (`tier`, `coins`, `name`), lalu menerjemahkannya secara deterministik ke **13 visual key 3D aktif** (`V3_GIFTS`) melalui `visualKeyForResolved()` di `games/warung-bakso/gifts.ts`.
 
-**Kontrol simulator Dashboard:** tab **Interaksi penonton** memakai **Daftar 6 Gift Berurutan** untuk simulasi gift. Tombol tes manual per-animasi 13 key tidak ditampilkan; katalog dan efek 3D tetap aktif untuk pemetaan runtime.
+**Kontrol simulator Dashboard:** tab **Interaksi penonton** memakai **Daftar 6 Gift Berurutan** vertikal bernomor, satu gift per baris, untuk simulasi gift. Tiap baris menampilkan nama, animasi yang dipakai, nilai koin, dan status dicoba. Tombol tes manual per-animasi 13 key tidak ditampilkan; katalog dan efek 3D tetap aktif untuk pemetaan runtime.
 
 **Keterangan animasi pada katalog berurutan:** setiap kartu menyebut efek yang benar-benar dipanggil: Mawar → Hujan Mawar, Parfum → Bakso Jumbo Jatuh, Donat → Topan Bakso, Corgi → Corgi Maling Bakso, Galaxy T5 → Nebula & Salto, dan TikTok Universe T6 → Nebula & Salto. T5 dan T6 memang memakai visual key `galaxy` yang sama; tier, nilai gift, dan dampak Hype tetap mengikuti gift masing-masing. Katalog menyatakan pemakaian ulang scene itu terang-terangan.
 

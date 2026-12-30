@@ -27,7 +27,7 @@ Perilaku jangkar nameplate di atas kepala, slot spawn karakter, dan pencegahan t
 
 Kontrol gift pada tab Interaksi penonton Warung Bakso hanya memakai Daftar 6 Gift Berurutan; spesifikasi visual key dan perilaku gift runtime tetap di [SRS gift Warung Bakso](srs/warung-bakso/03-gift-6tier-hype-dan-animasi-3d.md).
 
-Kartu Daftar 6 Gift Berurutan menjelaskan animasi yang dipakai. Katalog Panjat Pinang memakai metadata khusus yang menyelaraskan gift simulator, koin/tier, dan label efek, termasuk keterangan saat visual inti dipakai bersama. Rinciannya di [SRS gift Warung Bakso](srs/warung-bakso/03-gift-6tier-hype-dan-animasi-3d.md) dan [SRS gift Panjat Pinang](srs/panjat-pinang/03-gift-6tier-hype-dan-animasi-3d.md).
+Kartu Daftar 6 Gift Berurutan menjelaskan animasi yang dipakai dan ditampilkan sebagai daftar vertikal bernomor satu gift per baris, bukan grid kartu. Katalog Panjat Pinang memakai metadata khusus yang menyelaraskan gift simulator, koin/tier, dan label efek, termasuk keterangan saat visual inti dipakai bersama. Rinciannya di [SRS gift Warung Bakso](srs/warung-bakso/03-gift-6tier-hype-dan-animasi-3d.md) dan [SRS gift Panjat Pinang](srs/panjat-pinang/03-gift-6tier-hype-dan-animasi-3d.md).
 
 Mode `hypeOverflowCap=no-overflow` hanya mengeluarkan satu ledakan level tertinggi untuk tiap aksi energi dan tidak menyimpan overflow; spesifikasi per-game ada di [Warung Bakso](srs/warung-bakso/03-gift-6tier-hype-dan-animasi-3d.md) dan [Panjat Pinang](srs/panjat-pinang/03-gift-6tier-hype-dan-animasi-3d.md).
 
