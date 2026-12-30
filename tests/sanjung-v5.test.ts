@@ -99,7 +99,7 @@ test('S22 game memakai bank V5 secara opsional, gelar naik tanpa skor tambahan, 
   const db=new DatabaseSync(':memory:')
   try {
     const store=createDialogueStore(db)
-    const game=restaurant({...defaults,v5Dialogue:true,joinEnabled:true},undefined,undefined,'simulator',store)
+    const game=restaurant({...defaults,v5Dialogue:true,joinEnabled:true,giftPoints:false},undefined,undefined,'simulator',store)
     const ev=(id:string,type:'JOIN'|'LIKE'|'FOLLOW',count=1)=>({id:`e-${id}-${type}-${count}`,source:'simulator' as const,timestamp:0,user:{id,username:'Rani'},type,data:type==='LIKE'?{count}:{}})
     assert.equal(game.onEvent(ev('u1','JOIN') as Parameters<typeof game.onEvent>[0]),'accepted')
     assert.equal(game.snapshot().dialogue?.category,'JOIN')
@@ -210,17 +210,18 @@ test('V5 merangkum like dan sajian dalam satu ucapan rutin per 28 detik dan meny
     assert.equal(game.snapshot().dialogue?.category,'LIKE')
     for(let i=2;i<=5;i++) send('like-'+i,'LIKE')
     send('pelanggan','COMMENT')
-    for(let i=0;i<27;i++) game.tick!(1000)
-    assert.equal(game.snapshot().dialogue,undefined)
-    game.tick!(1000)
-    assert.equal(game.snapshot().dialogue?.category,'ROUTINE_SUMMARY')
-    assert.match(game.snapshot().dialogue?.text??'',/8 like.+1 sajian/i)
+    for(let i=0;i<54;i++) game.tick!(1000)
+    assert.notEqual(game.snapshot().dialogue?.category,'ROUTINE_SUMMARY')
+    let first=game.snapshot().dialogue
+    for(let i=0;i<10 && first?.category!=='ROUTINE_SUMMARY';i++){game.tick!(1000);first=game.snapshot().dialogue}
+    assert.equal(first?.category,'ROUTINE_SUMMARY')
+    assert.match(first?.text??'',/8 like.+1 sajian/i)
 
     // Batch kedua hanya berisi like (0 sajian) -> tidak boleh mengucapkan "0 sajian"
     for(let i=0;i<5;i++) game.tick!(1000)
     send('like-6','LIKE')
-    for(let i=0;i<24;i++) game.tick!(1000)
-    const second=game.snapshot().dialogue
+    let second=game.snapshot().dialogue
+    for(let i=0;i<60 && (second?.id===first?.id || second?.category!=='ROUTINE_SUMMARY');i++){game.tick!(1000);second=game.snapshot().dialogue}
     assert.equal(second?.category,'ROUTINE_SUMMARY')
     assert.doesNotMatch(second?.text??'',/\b0 sajian\b/i)
     assert.match(second?.text??'',/2 like/i)

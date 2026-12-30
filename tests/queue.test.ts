@@ -73,13 +73,15 @@ test('D3/D6 A03: jam makan 8d teguran (saat ada antrean), perintah keluar, dan 1
   assert.equal(session.snapshot().state!.customers.find(c => c.id === 'u1')?.phase, 'EATING')
   session.resume()
 
-  // Budi mengetik "  KELUAR " -> langsung LEAVING, kursi bebas, skor 1, reminder dibatalkan
+  // Budi mengetik "  KELUAR " tanpa BAYAR -> Modul 8 DINE_AND_DASH (3.5d) lalu LEAVING, kursi bebas, skor 1, reminder dibatalkan
   assert.equal(session.dispatch(comment('c-out', 'u1', 'Budi', '  KELUAR ', 9), sid), 'accepted')
   const afterOut = session.snapshot().state!
-  assert.equal(afterOut.customers.find(c => c.id === 'u1')?.phase, 'LEAVING')
+  assert.equal(afterOut.customers.find(c => c.id === 'u1')?.phase, 'DINE_AND_DASH')
   assert.equal(afterOut.customers.find(c => c.id === 'u1')?.seat, null)
   assert.equal(afterOut.reminder ?? null, null)
   assert.equal(afterOut.scores.find(s => s.id === 'u1')?.points, 1)
+  for (let i = 0; i < 4; i++) session.tick(1000)
+  assert.equal(session.snapshot().state!.customers.find(c => c.id === 'u1')?.phase, 'LEAVING')
 
   // Uji keluar otomatis 15 detik tanpa antrean (tidak memunculkan reminder)
   const solo = createSession({

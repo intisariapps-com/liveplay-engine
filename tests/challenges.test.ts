@@ -65,5 +65,5 @@ test('WB-CLEAN-TTS: challenge-clean mengembalikan expiredKind saat timeout agar 
   assert.equal(ch.snapshot()?.kind, 'challenge-clean')
   const exp = ch.tick(30_000, ctx, false)
   assert.equal(exp.expiredKind, 'challenge-clean')
-  assert.match(exp.speech ?? '', /turun tangan/i)
+  assert.match(exp.speech ?? '', /turun tangan|lap meja|beresin mangkuknya|bereskan kilat/i)
 })

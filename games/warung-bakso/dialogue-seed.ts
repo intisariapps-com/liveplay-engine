@@ -191,22 +191,31 @@ export const seedDialogueEntries: readonly DialogueEntry[] = [
 ]
 
 /** Empat slot pada setiap kategori; setiap frasa punya tag keserasian. */
-export const seedDialogueFragments: readonly DialogueFragment[] = specs.flatMap(spec => {
-  const slots: readonly [DialogueSlot, readonly string[]][] = [
-    ['A', ['Wih,','Nah,','Asyik,','Hore,']],
-    ['B', spec.praise ?? []],
-    ['C', spec.scene ?? []],
-    ['D', spec.category === 'SERVE' ? ['Selamat makan!','Monggo, Kak!','Semoga suka!']
-      : spec.category === 'JOIN' ? ['Selamat datang!','Monggo, Kak!','Betah ya!']
-      : spec.category === 'GIFT_SMALL' ? ['Terima kasih!','Hormat kami!','Hangat sekali!']
-      : ['Makasih ya!','Senang sekali!','Salam hangat!']]
-  ]
-  return slots.flatMap(([slot, texts]) => texts.map((value, i) => ({
-    id: `${spec.category.toLowerCase()}_${slot.toLowerCase()}_${i+1}`,
-    category: spec.category,
-    slot,
-    text: value,
-    compatTag: spec.tag,
-    enabled: true
-  })))
-})
+const gimmickFragments: readonly DialogueFragment[] = [
+  {id:'chat_gimmick_a_1',category:'CHAT_GIMMICK',slot:'A',text:'Waduh,',compatTag:'warm',enabled:true},
+  {id:'chat_gimmick_b_1',category:'CHAT_GIMMICK',slot:'B',text:'Kak {name} bercanda lagi nih,',compatTag:'warm',enabled:true},
+  {id:'chat_gimmick_c_1',category:'CHAT_GIMMICK',slot:'C',text:'panci koki sampai ikutan senyum.',compatTag:'warm',enabled:true},
+  {id:'chat_gimmick_d_1',category:'CHAT_GIMMICK',slot:'D',text:'Ketik angka 1-4 ya!',compatTag:'warm',enabled:true}
+]
+export const seedDialogueFragments: readonly DialogueFragment[] = [
+  ...specs.flatMap(spec => {
+    const slots: readonly [DialogueSlot, readonly string[]][] = [
+      ['A', ['Wih,','Nah,','Asyik,','Hore,']],
+      ['B', spec.praise ?? []],
+      ['C', spec.scene ?? []],
+      ['D', spec.category === 'SERVE' ? ['Selamat makan!','Monggo, Kak!','Semoga suka!']
+        : spec.category === 'JOIN' ? ['Selamat datang!','Monggo, Kak!','Betah ya!']
+        : spec.category === 'GIFT_SMALL' ? ['Terima kasih!','Hormat kami!','Hangat sekali!']
+        : ['Makasih ya!','Senang sekali!','Salam hangat!']]
+    ]
+    return slots.flatMap(([slot, texts]) => texts.map((value, i) => ({
+      id: `${spec.category.toLowerCase()}_${slot.toLowerCase()}_${i+1}`,
+      category: spec.category,
+      slot,
+      text: value,
+      compatTag: spec.tag,
+      enabled: true
+    })))
+  }),
+  ...gimmickFragments
+]

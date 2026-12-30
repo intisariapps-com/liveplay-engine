@@ -42,10 +42,12 @@ test('Warung Bakso v4.2.0: parseLeaveCommand menerima frasa alami & font Unicode
   for (let i = 0; i < 8; i++) s.tick(1000)
   assert.equal(s.snapshot().state!.customers[0]?.phase, 'EATING')
 
-  // Font Unicode '𝙠𝙚𝙡𝙪𝙖𝙧' saat EATING langsung diterima -> LEAVING + skor +1
+  // Font Unicode '𝙠𝙚𝙡𝙪𝙖𝙧' saat EATING tanpa BAYAR -> Modul 8 DINE_AND_DASH (3.5d) lalu LEAVING + skor +1
   assert.equal(s.dispatch(chat('m2', 'u1', 'Ani', '𝙠𝙚𝙡𝙪𝙖𝙧', 2), sid), 'accepted')
-  assert.equal(s.snapshot().state!.customers[0]?.phase, 'LEAVING')
+  assert.equal(s.snapshot().state!.customers[0]?.phase, 'DINE_AND_DASH')
   assert.equal(s.snapshot().state!.scores[0]?.points, 1)
+  for (let i = 0; i < 4; i++) s.tick(1000)
+  assert.equal(s.snapshot().state!.customers[0]?.phase, 'LEAVING')
 })
 
 test('Warung Bakso v4.2.0: vote 6 suasana (pagi/siang/sore/angin/malam/hujan/petir) + indikator progres 1/3 di HUD & sorak non-aktif', () => {

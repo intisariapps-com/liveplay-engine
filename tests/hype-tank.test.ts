@@ -114,12 +114,13 @@ test('V4.1 Bagian 1: Kondisi Batas Overflow Bank (Zero Lost Coins), FINALE_LOCK 
 test('V4.1 Bagian 2: integrasi play.ts (3 Signature Bypass, Wave Rollover tanpa reset Sultan Bakso, Kudeta Takhta & toggle giftMode)', async () => {
   const {createSession} = await import('../packages/core/index.ts')
   const {restaurant} = await import('../games/warung-bakso/play.ts')
+  const {defaults} = await import('../games/warung-bakso/preset.ts')
   const {V4_COIN_TIERS, V4_SIGNATURE_BYPASS, simulatorGift} = await import('../games/warung-bakso/gifts.ts')
 
   assert.equal(V4_COIN_TIERS.length, 4)
   assert.equal(V4_SIGNATURE_BYPASS.length, 3)
 
-  const s = createSession({gameId: 'warung-bakso', create: restaurant})
+  const s = createSession({gameId: 'warung-bakso', create: () => restaurant({...defaults, hypeOverflowCap: 'unlimited'})})
   s.start()
   const sid = s.snapshot().sessionId
   assert.equal(s.snapshot().state?.giftMode, 'v4-hype')

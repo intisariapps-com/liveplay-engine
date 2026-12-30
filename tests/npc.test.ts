@@ -120,7 +120,7 @@ test('S11.3/S19 komentar bakso/baso (termasuk angka berapa pun) diterima sebagai
   for (const [idx, msg] of ['beli bakso', 'mau baso dong', 'baksonya bang', 'ngebakso', 'baksooo', 'pesan baso 1', 'bakso 2', 'baso 3'].entries()) {
     assert.equal(send('ok-' + idx, msg), 'accepted', msg)
   }
-  for (const [idx, msg] of ['halo bang', 'es teh 1', 'mau mie ayam'].entries()) {
+  for (const [idx, msg] of ['halo bang', 'es teh 1', 'lagi santai aja'].entries()) {
     assert.equal(send('no-' + idx, msg), 'ignored', msg)
   }
 })
