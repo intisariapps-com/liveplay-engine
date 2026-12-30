@@ -94,6 +94,9 @@ export function createMenuBook(stage: HTMLElement) {
       return
     }
     root.hidden = false
+    const style = snapshot.state?.menuStyle ?? 'book'
+    book.hidden = style !== 'book'
+    footer.hidden = style === 'minimal-fyp'
     const paused = !online || snapshot.status !== 'running'
     root.classList.toggle('is-paused', paused)
 

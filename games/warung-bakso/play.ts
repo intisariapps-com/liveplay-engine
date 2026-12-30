@@ -848,6 +848,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           ...(value.giftPoints!==undefined?{giftPoints:value.giftPoints}:{}),
           ...(value.giftMode!==undefined?{giftMode:value.giftMode}:{}),
           ...(value.hypeOverflowCap!==undefined?{hypeOverflowCap:value.hypeOverflowCap}:{}),
+          ...(value.autoTimeoutMode!==undefined?{autoTimeoutMode:value.autoTimeoutMode}:{}),
+          ...(value.dashAnimsEnabled!==undefined?{dashAnimsEnabled:value.dashAnimsEnabled}:{}),
+          ...(value.menuStyle!==undefined?{menuStyle:value.menuStyle}:{}),
           ...(value.v5Dialogue!==undefined?{v5Dialogue:value.v5Dialogue}:{}),
           ...(value.dialogueStyle!==undefined?{dialogueStyle:value.dialogueStyle}:{}),
           ...(value.dramaEnabled!==undefined?{dramaEnabled:value.dramaEnabled}:{}),
@@ -874,6 +877,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       const scene = (liveSession.phase==='closing' || liveSession.phase==='closed') && mix.mode==='auto' ? 'malam' : baseScene
       return {
       autoTimeoutMode: activePreset.autoTimeoutMode ?? 'NEUTRAL_LEAVE',
+      menuStyle: activePreset.menuStyle ?? 'book',
       chef:chef.snapshot(),
       activity:{kind:customers.some(p=>!p.npc)?'serving':'idle',startedAtMs,durationMs:null},
       quality:activePreset.quality,

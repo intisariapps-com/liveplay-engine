@@ -143,7 +143,7 @@ export function pickCallHint(timeSec: number, _queueS08: boolean, spilled = fals
   if (spilled) return 'Meja penuh! Ketik <b>BERSIH</b> bantu koki!'
   const hints = [
     'Mau makan? Ketik <b>1–4</b> atau <b>BAKSO</b>!',
-    'Ketik <b>2 / PEDAS</b> atau <b>3 / JUMBO</b>!',
+    'Ketik <b>BAKSO PEDAS</b> / <b>JUMBO</b>!',
     'Ketik <b>5 / BERSIH</b> atau <b>6 / JOGET</b>!',
     '3× <b>HUJAN</b> / <b>MALAM</b> / <b>PAGI</b> ganti suasana!',
     'Selesai makan? Ketik <b>BAYAR</b> (Teladan) atau <b>KELUAR</b> (Kabur)!'

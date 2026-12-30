@@ -26,6 +26,7 @@ export type State = {
   likeParty?: boolean
   fever?: {pct:number,active:boolean,remainingSec:number}
   giftMode?: 'v4-hype' | 'v3-legacy'
+  menuStyle?: 'book' | 'ticker-compact' | 'minimal-fyp'
   hype?: HypeSnapshot & {crownCoup?: {username:string;prevLeader?:string;eventId:string}}
   autoCam?: boolean
   giftPoints?: boolean

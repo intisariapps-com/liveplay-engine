@@ -338,6 +338,18 @@ export function WarungBaksoWorkspace({
                 <option value="STRICT_PAY">STRICT_PAY — Belum BAYAR = DINE_AND_DASH</option>
               </select>
             </label>
+            <label>
+              Gaya Papan Menu 9:16 (Anti-Static)
+              <select
+                disabled={unavailable}
+                value={String((operator.preset as {menuStyle?: string} | undefined)?.menuStyle ?? 'book')}
+                onChange={e => void applyLive({menuStyle: e.target.value as 'book' | 'ticker-compact' | 'minimal-fyp'} as never)}
+              >
+                <option value="book">Buku Menu 2-Halaman (Default)</option>
+                <option value="ticker-compact">Ringkas (Header + Footer 1 Baris)</option>
+                <option value="minimal-fyp">Minimal FYP (Header Status Saja)</option>
+              </select>
+            </label>
             <label className="sim-toggle">
               <input
                 type="checkbox"

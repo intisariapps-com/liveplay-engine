@@ -216,6 +216,15 @@ try {
     const giftOk = await until(() => (sub.last()?.state?.coinStats?.giftCount ?? 0) >= 1, 2000)
     record(report.warungBakso, 'GIFT Rose (1 koin)', giftOk, giftOk, `giftCount=${sub.last()?.state?.coinStats?.giftCount}`)
 
+    // S28 Anti-Static Gate untuk Warung Bakso: pastikan 3D frame tidak statis (diff > 0) & teks HUD FYP-safe
+    const frameA = await page.screenshot({type: 'png'})
+    await wait(1200)
+    const frameB = await page.screenshot({type: 'png'})
+    const diffRatio = computeFrameByteDiffRatio(frameA, frameB)
+    const hudText = await page.locator('#root').innerText().catch(() => '')
+    const fypSafeOk = isFypSafeText(hudText)
+    record(report.warungBakso, 'Anti-Static Gate (3D Diff + FYP-Safe HUD)', diffRatio > 0 && fypSafeOk, fypSafeOk, `diff=${(diffRatio * 100).toFixed(2)}% fypSafe=${fypSafeOk}`)
+
     const wbLog = join(logsDir, 'chat-eval-warung-bakso.jsonl')
     const wbRaw = existsSync(wbLog) ? readFileSync(wbLog, 'utf8') : ''
     report.meta.wbEvalAnonOk = existsSync(wbLog) && !wbRaw.includes('SultanWB') && !wbRaw.includes('Ani')
