@@ -56,7 +56,7 @@ try {
   console.log('OK pengaturan terkunci → tautan baru di tab yang sama')
   await click('Mulai')
   assert.equal(page.url(),origin+'/dashboard')
-  await page.getByRole('tab',{name:/5\. Siaran LIVE/}).click()
+  await page.getByRole('tab',{name:/2\. Siaran LIVE/}).click()
   await page.getByRole('region',{name:'Kontrol siaran TikTok LIVE'}).getByText('Offline',{exact:true}).waitFor()
   await page.getByText('Siklus LIVE: OFF',{exact:false}).waitFor()
   await page.getByRole('button',{name:'Mulai LIVE',exact:true}).click()

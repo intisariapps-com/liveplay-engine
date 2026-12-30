@@ -599,17 +599,24 @@ function Dashboard() {
                   <span className="sb-text">1. Koneksi &amp; Link</span>
                   <span className={'sb-dot ' + (sourceReady && linkReady ? 'ok' : '')} title={sourceReady && linkReady ? 'Koneksi & Tautan siap' : 'Perlu cek koneksi/tautan'}/>
                 </button>
+                <button type="button" role="tab" aria-selected={tab === 'broadcast'} className={tab === 'broadcast' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('broadcast')}>
+                  <span className="sb-ico">📡</span>
+                  <span className="sb-text">2. Siaran LIVE</span>
+                  <span className={'sb-badge ' + (studioStatus?.label === 'live' ? 'live' : cycleActive ? 'loop' : '')}>
+                    {studioStatus?.label === 'live' ? 'LIVE' : cycleActive ? 'LOOP' : 'OFF'}
+                  </span>
+                </button>
                 <button type="button" role="tab" aria-selected={tab === 'live'} className={tab === 'live' ? 'sb-item active' : 'sb-item'} title="Aturan Gameplay (tanpa reset)" onClick={() => setTab('live')}>
                   <span className="sb-ico">⚙️</span>
-                  <span className="sb-text">2. Gameplay</span>
+                  <span className="sb-text">3. Gameplay</span>
                 </button>
                 <button type="button" role="tab" aria-selected={tab === 'sanjung'} className={tab === 'sanjung' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('sanjung')}>
                   <span className="sb-ico">💬</span>
-                  <span className="sb-text">3. Interaksi &amp; S.A.N.J.U.N.G.</span>
+                  <span className="sb-text">4. Interaksi &amp; S.A.N.J.U.N.G.</span>
                 </button>
                 <button type="button" role="tab" aria-selected={tab === 'sound'} className={tab === 'sound' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('sound')}>
                   <span className="sb-ico">🔊</span>
-                  <span className="sb-text">4. Audio &amp; Cuaca</span>
+                  <span className="sb-text">5. Audio &amp; Cuaca</span>
                   <span className={'sb-dot ' + (ttsReady ? 'ok' : '')} title={ttsReady ? 'Suara TTS aktif' : 'Suara TTS mati'}/>
                 </button>
               </div>
@@ -618,13 +625,6 @@ function Dashboard() {
             <div className="sb-section" role="tablist" aria-label="Operasional siaran">
               <div className="sb-title">Operasional</div>
               <div className="sb-list">
-                <button type="button" role="tab" aria-selected={tab === 'broadcast'} className={tab === 'broadcast' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('broadcast')}>
-                  <span className="sb-ico">📡</span>
-                  <span className="sb-text">5. Siaran LIVE</span>
-                  <span className={'sb-badge ' + (studioStatus?.label === 'live' ? 'live' : cycleActive ? 'loop' : '')}>
-                    {studioStatus?.label === 'live' ? 'LIVE' : cycleActive ? 'LOOP' : 'OFF'}
-                  </span>
-                </button>
                 <button type="button" role="tab" aria-selected={tab === 'main'} className={tab === 'main' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('main')}>
                   <span className="sb-ico">🎮</span>
                   <span className="sb-text">6. Simulator &amp; Pantau</span>

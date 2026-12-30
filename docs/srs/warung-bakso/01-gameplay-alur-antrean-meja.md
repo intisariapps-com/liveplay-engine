@@ -47,7 +47,7 @@ flowchart LR
 
 - Dikontrol oleh aturan langsung `remindersEnabled` (default `aktif`).
 - Saat pelanggan duduk makan terlalu lama (`8` detik peringatan ringan, `15` detik teguran ramah) atau antrean padat, koki mengeluarkan pengingat singkat (`formatReminder`) dengan cooldown `S08_COOLDOWN_MS = 20.000 ms` agar tidak spam.
-- Status pengingat dapat dinyalakan/dimatikan **tanpa reset sesi** dari Dashboard (`2. Gameplay`).
+- Status pengingat dapat dinyalakan/dimatikan **tanpa reset sesi** dari Dashboard (`3. Gameplay`).
 
 ---
 

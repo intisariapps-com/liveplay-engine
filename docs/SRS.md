@@ -12,7 +12,7 @@
 | :-: | :--- | :--- | :--- |
 | **01** | **Inti Engine, Registry Multi-Game & Kontrak Sesi** | `S01–S04`, `U09` | [01-core-session-registry.md](srs/01-core-session-registry.md) |
 | **02** | **Transport, CLI, Loopback, Tunnel & HTTPS Lokal** | `S17`, `S20` (HTTPS), `linkMode` | [02-transport-tunnel-https.md](srs/02-transport-tunnel-https.md) |
-| **03** | **Dashboard Permanen, Siaran LIVE, Alur 1→5 & Koin Harian** | `S09`, `S19.6–S19.7`, `S20.1`, `S25`, `S26` | [03-dashboard-live-cycle-coins.md](srs/03-dashboard-live-cycle-coins.md) |
+| **03** | **Dashboard Permanen, Siaran LIVE, Alur 1→6 & Koin Harian** | `S09`, `S19.6–S19.7`, `S20.1`, `S25`, `S26` | [03-dashboard-live-cycle-coins.md](srs/03-dashboard-live-cycle-coins.md) |
 | **04** | **Ekonomi Gift, Psikologi Saweran 6-Tier & Visual 9:16** | `S12`, `S16`, `S18`, `S25` | [04-gift-economy-6tier.md](srs/04-gift-economy-6tier.md) |
 | **05** | **Audio, Ambience Sinkron & TTS Multi-Provider** | `S06`, `S21` (`ttsRoles`) | [05-audio-tts-ambience.md](srs/05-audio-tts-ambience.md) |
 | **06** | **Warung Bakso: SRS Khusus 6 Bagian (Gameplay, Parser, Gift 3D, Visual, Dialog, Modul 8 Bayar/Kabur)** | `S08`, `S11–S16`, `S18–S24`, `WB-MOD8` | [warung-bakso/README.md](srs/warung-bakso/README.md) · [Modul 8](srs/warung-bakso/06-payment-dine-dash.md) |

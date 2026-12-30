@@ -138,10 +138,19 @@ test('CSS Dashboard melindungi checkbox di dalam .settings agar tidak terkena wi
   assert.match(css, /\.settings input\[type=checkbox\]\{[^}]*width:17px;height:17px/, 'checkbox di .settings wajib memiliki ukuran eksplisit 17x17px')
 })
 
-test('Dashboard S26: judul 2. Gameplay seragam, tab khusus 3. Interaksi & S.A.N.J.U.N.G. terpisah, dan index.tsx termodularisasi < 900 baris', () => {
+test('Dashboard S26: urutan tab menempatkan Siaran LIVE di nomor 2 dan index.tsx tetap termodularisasi < 900 baris', () => {
   const idx = readFileSync('apps/dashboard/index.tsx', 'utf8')
-  assert.match(idx, /3\. Interaksi (&|&amp;) S\.A\.N\.J\.U\.N\.G\./, 'Sidebar wajib memiliki tab khusus 3. Interaksi & S.A.N.J.U.N.G.')
-  assert.ok(idx.includes('Aturan Gameplay (tanpa reset)'), 'Judul kartu 2. Gameplay wajib seragam: Aturan Gameplay (tanpa reset)')
+  const orderedTabs = [
+    '1. Koneksi &amp; Link',
+    '2. Siaran LIVE',
+    '3. Gameplay',
+    '4. Interaksi &amp; S.A.N.J.U.N.G.',
+    '5. Audio &amp; Cuaca',
+    '6. Simulator &amp; Pantau',
+  ].map((label) => idx.indexOf(label))
+  assert.ok(orderedTabs.every((position) => position >= 0), 'Sidebar wajib menampilkan semua tab dengan nomor yang diperbarui')
+  assert.deepEqual(orderedTabs, [...orderedTabs].sort((a, b) => a - b), 'Urutan sidebar wajib menempatkan Siaran LIVE sebagai tab 2')
+  assert.ok(idx.includes('Aturan Gameplay (tanpa reset)'), 'Judul kartu Gameplay wajib seragam: Aturan Gameplay (tanpa reset)')
   assert.ok(!idx.includes('Aturan Live Panjat Pinang'), 'Tidak boleh ada judul kartu gameplay khusus 1 game yang berbeda')
   const lineCount = idx.split(/\r?\n/).length
   assert.ok(lineCount < 900, `apps/dashboard/index.tsx wajib < 900 baris setelah modularisasi, aktual: ${lineCount}`)
