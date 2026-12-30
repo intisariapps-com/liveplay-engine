@@ -29,6 +29,12 @@ flowchart LR
 
 ## 2. Sistem Meja Panjang 12 Kursi Kanan-Kiri (`SEAT_COUNT = 12`), Tumpukan Mangkuk & Tumpah (`S11` & `S14`)
 
+### Poin Bakso dan pesanan tersaji
+
+- Pesanan chat yang diterima belum menambah leaderboard. Satu poin pesanan bertambah ketika Koki menyelesaikan penyerahan dan pelanggan reguler masuk `WALK_TO_SEAT`; untuk pesanan ulang VIP, poin bertambah hanya setelah animasi pengantaran VIP selesai. Keluar lebih awal setelah menerima mangkok tidak menghapus sajian yang sudah tercatat.
+- Gift menambah poin bakso berdasarkan nilai koin (`1` koin = `2` poin; FEVER menggandakan poin gift jika `Poin Gift` aktif). Gift tidak menaikkan `servedOrders`. Like dan follow tidak menambah leaderboard ini.
+- Skor penonton diurutkan lintas sesi dalam sumber yang sama (`simulator` atau `tikfinity`). Papan Sultan dan mahkota karakter memakai skor gabungan yang sama; skor dipertahankan di SQLite sampai reset database. `servedOrders` juga dipakai untuk ungkapan pelanggan langganan, bukan poin gift.
+
 1. **2 Meja Panjang × 6 Kursi Kanan-Kiri (`tables[0..11]`, `SEAT_COUNT = 12`):**
    - **Meja Kiri (`x = -2.95`, `z = 2.85, 4.55, 6.25`):** 3 kursi sisi luar (`x = -3.80`, hadap kanan/+X) + 3 kursi sisi dalam (`x = -2.10`, hadap kiri/-X).
    - **Meja Kanan (`x = +2.95`, `z = 2.85, 4.55, 6.25`):** 3 kursi sisi dalam (`x = +2.10`, hadap kanan/+X) + 3 kursi sisi luar (`x = +3.80`, hadap kiri/-X).

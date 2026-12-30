@@ -19,7 +19,7 @@ export type Customer = {
   lifetimeOrders?:number, viewerSegment?:'new'|'returning'|'regular'|'sultan',
   vip?:boolean, vipRemainingMs?:number, vipCoins?:number, vipOrderQueue?:(OrderVariant|undefined)[]
 }
-export type Score = {id:string, username:string, points:number}
+export type Score = {id:string, username:string, points:number, servedOrders?:number}
 export type TableState = {bowls:number, spilled:boolean}
 export type Restaurant = {
   autoTimeoutMode?: AutoTimeoutMode

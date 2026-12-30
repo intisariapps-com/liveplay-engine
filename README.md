@@ -1,4 +1,6 @@
-# LivePlay Engine v0.9.0-beta.7.18
+# LivePlay Engine v0.9.0-beta.7.19
+
+Beta 7.19 memisahkan leaderboard Sultan dari aktivitas chat: skor bakso lintas sesi bertambah +1 hanya setelah mangkok tersaji dan +2 per koin gift (gift digandakan saat FEVER bila Poin Gift aktif). Angka tiap pemain dan jumlah sajian disimpan di SQLite terpisah dari profil historis; sumber Simulator dan TikFinity memiliki papan sendiri. Reset awal mengosongkan profil/skor/kuota lama dan mempertahankan preset, bank dialog, serta semua tabel log. Log SQLite tidak dipangkas otomatis berdasarkan umur.
 
 Beta 7.18 menambah catatan kegagalan pemutaran TTS (`playback_failed` dengan alasan terbatas), ringkasan bukti audio browser pada `npm run eval:report`, dan delapan variasi ajakan gift Warung Bakso. Frekuensi ajakan tetap. Bukti audio sampai penonton tetap memerlukan rekaman dari perangkat kedua; lihat [UAT audio](docs/MANUAL_TESTING.md).
 

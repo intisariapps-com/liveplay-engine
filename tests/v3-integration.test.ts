@@ -65,7 +65,7 @@ test('V3-9 seluruh 13 konsep gift tetap sesuai katalog dan gift satu koin memper
   assert.equal(finalState.servedTotal, 1,'VIP memperoleh satu layanan awal saat mendapat kursi')
   assert.equal(finalState.customers.length, 1)
   assert.equal(finalState.customers[0]?.vip,true)
-  assert.equal(finalState.scores.length, 0)
+  assert.equal(finalState.scores[0]?.points, 1, '13 gift tanpa Poin Gift tidak menambah skor; satu layanan VIP tetap dihitung')
 
   rig.reset()
   fxBase.dispose()

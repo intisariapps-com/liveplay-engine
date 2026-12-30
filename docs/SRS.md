@@ -1,4 +1,4 @@
-# LivePlay • Indeks Master SRS (`v0.9.0-beta.7.18`)
+# LivePlay • Indeks Master SRS (`v0.9.0-beta.7.19`)
 
 > **Struktur Modular:** Dokumen SRS telah dipecah bagian demi bagian di folder [`docs/srs/`](srs/) agar mudah diindeks, dicari, dan dibaca selektif per domain tanpa memuat berkas monolitik.  
 > **Bukti Pengujian Aktual:** Lihat [STATUS.md](STATUS.md) (*Verified-Only*).  
@@ -18,7 +18,7 @@
 | **06** | **Warung Bakso: SRS Khusus 7 Bagian (Gameplay, Parser, Gift 3D, Visual, Dialog, Modul 8, VIP Meja)** | `S08`, `S11–S16`, `S18–S24`, `WB-MOD8`, `WB-VIP-SEAT-1COIN` | [warung-bakso/README.md](srs/warung-bakso/README.md) · [VIP Meja](srs/warung-bakso/07-vip-meja-gift-one-coin.md) · [Modul 8](srs/warung-bakso/06-payment-dine-dash.md) |
 | **07** | **Bank Dialog S.A.N.J.U.N.G. V5/V6 & Profil Penonton** | `S22`, `S23`, `S24` | [07-sanjung-dialogue-viewer-history.md](srs/07-sanjung-dialogue-viewer-history.md) |
 | **08** | **Peta Status, Revisi Historis Beta 7 & Roadmap** | `S05`, `S07`, `S10`, Fase 9 | [08-roadmap-and-revisions.md](srs/08-roadmap-and-revisions.md) |
-| **09** | **Arsitektur & Skema Database SQLite Lokal (`12+` Tabel)** | `S22–S27`, `eval-store`, `settings.db` | [09-database-sqlite.md](srs/09-database-sqlite.md) |
+| **09** | **Arsitektur & Skema Database SQLite Lokal (`13+` Tabel)** | `S22–S27`, `eval-store`, `settings.db` | [09-database-sqlite.md](srs/09-database-sqlite.md) |
 | **10** | **Standar Permanen Game Baru — Anti-Static & Blueprint Kode/Animasi** | `S28`, `ANTI_STATIC_CONTRACT` | [10-standar-game-baru-anti-static.md](srs/10-standar-game-baru-anti-static.md) |
 
 Perbaikan jalur keluar pelanggan Warung Bakso (tepi kiri/kanan, belok di ujung meja, fase `LEAVING` 3 detik) tercatat pada [SRS gameplay Warung Bakso](srs/warung-bakso/01-gameplay-alur-antrean-meja.md).

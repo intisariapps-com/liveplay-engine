@@ -37,7 +37,7 @@ Seluruh endpoint `/api/live-studio/{status,start,end,stop}` dan `/api/live-cycle
   2. **Persiapan:** `1. Koneksi & Link` (`●`), `2. Siaran LIVE` (badge `LIVE`/`LOOP`/`OFF` + Bar Preflight 3 Langkah interaktif `① Sumber · ② Tautan · ③ Studio`), `3. Gameplay` (judul kartu seragam **`Aturan Gameplay (tanpa reset)`** di semua `gameId`; isi opsi menyesuaikan game aktif, termasuk 9 opsi live Panjat Pinang), `4. Interaksi & S.A.N.J.U.N.G.` (tab khusus dialog host/MC, drama acak, sambut penonton, **Bank Komentar SQLite per-`gameId` dengan Impor/Ekspor JSON + Tempel JSON + Tombol "Salin Prompt AI (Gemini/ChatGPT)"** melalui `POST /api/dialogue` multi-game berisolasi `gameId`, validasi atomik + rollback + filter FYP-Safe), dan `5. Audio & Cuaca` (`●`).
   3. **Operasional:** `6. Simulator & Pantau`.
 - **Penyimpanan Permanen Koin Hari Ini (`apps/server/daily-coins.ts` → `settings.db`):**
-  - Tabel SQLite `daily_coin_ledger(date_local, source, game_id, ...)` dan deduplikasi `daily_coin_events` (retensi 30 hari).
+  - Tabel SQLite `daily_coin_ledger(date_local, source, game_id, ...)` dan deduplikasi `daily_coin_events`; log event dipertahankan tanpa penghapusan otomatis berdasarkan umur.
   - Memakai tanggal lokal komputer (`YYYY-MM-DD`); memisahkan mutlak `tikfinity` (LIVE nyata) vs `simulator`; 100% anonim; tahan `Reset`, `switchGame`, ganti ronde Siklus LIVE, dan restart server.
 - **Posisi Tampil Koin (Permanen di Semua Tab):**
   - **Posisi Utama — Di Atas Bar Kontrol Sesi (`Mulai / Jeda / Tutup 30d / Reset`):** kartu `.coin-banner-top` menampilkan **Koin Sesi Ini** (koin, gift, top sesi) sekaligus **Total Koin Hari Ini (SQLite · `YYYY-MM-DD`)** beserta rincian per game secara permanen di semua tab `1→5`.

@@ -33,11 +33,12 @@ export function formatQueueRows(snapshot: Snapshot, online: boolean): string[] {
   return top
 }
 
-export function formatRankRows(snapshot: Snapshot): {name: string; score: string}[] {
+export function formatRankRows(snapshot: Snapshot): {name: string; score: string; servedOrders: number}[] {
   const scores = snapshot.state?.scores ?? []
   return scores.slice(0, 3).map((s, idx) => ({
     name: `${idx + 1}. ${clipName(s.username, 11)}`,
-    score: `${s.points} porsi`
+    score: `${s.points}p · 🍜${s.servedOrders ?? 0}`,
+    servedOrders: s.servedOrders ?? 0
   }))
 }
 
@@ -102,12 +103,12 @@ export function resolveChefSpeech(snapshot: Snapshot, online: boolean, timeSec =
   const list = snapshot.state?.customers ?? []
   const rec = list.find(c => c.phase === 'RECEIVING' && !isNpcEntry(c as {npc?: boolean; source?: string}))
   if (rec) {
-    const points = (snapshot.state?.scores ?? []).find(s => s.id === rec.id)?.points ?? 0
+    const servedOrders = (snapshot.state?.scores ?? []).find(s => s.id === rec.id)?.servedOrders ?? 0
     const served = snapshot.state?.servedTotal ?? 0
     const variant = (rec as {variant?: string}).variant
-    const text = formatServeSpeech(rec.username, variant, points)
+    const text = formatServeSpeech(rec.username, variant, servedOrders)
     return {
-      key: `${snapshot.sessionId}:serve:${rec.id}:${served}:${points}`,
+      key: `${snapshot.sessionId}:serve:${rec.id}:${served}:${servedOrders}`,
       text,
       kind: 'serve'
     }
@@ -574,7 +575,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
       if (rRows.length === 0) {
         const empty = document.createElement('div')
         empty.className = 'rank-empty'
-        empty.textContent = 'Belum ada porsi selesai'
+        empty.textContent = 'Belum ada poin Bakso'
         rankBody.replaceChildren(empty)
       } else {
         rankBody.replaceChildren(...rRows.map(r => {
@@ -584,7 +585,8 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
           name.className = 'rank-name'
           name.textContent = r.name
           const score = document.createElement('span')
-          score.textContent = r.score.replace(' porsi','')
+          score.textContent = r.score
+          score.title = `${r.score.split('p')[0]} poin Bakso · ${r.servedOrders} pesanan tersaji`
           row.append(name, score)
           return row
         }))

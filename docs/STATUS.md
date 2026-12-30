@@ -1,4 +1,14 @@
-# LivePlay v0.9.0-beta.7.17 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.19 · Status Fitur Teruji (*Verified-Only*)
+
+## Serah Terima 2026-12-31 — Reset Skor Bakso dan Preservasi Log
+
+- **Selesai:** Leaderboard persisten baru menghitung +1 saat mangkuk berhasil disajikan ke kursi dan +2 per koin gift (pengganda FEVER tetap berlaku jika Poin Gift aktif). Like/follow tetap memengaruhi Hype saja. Sajian reguler dan pengantaran pesanan VIP dicatat masing-masing satu kali; angka pesanan tersaji terpisah dari poin. Papan Simulator dan TikFinity terpisah. Pembersihan lokal mengosongkan `viewer_profiles` (885 → 0), `viewer_session_quota` (47 → 0), dan memastikan `bakso_scores` kosong. Preset, bank dialog, serta semua tabel log tetap utuh. Retensi otomatis log/profil/daily coin/evaluasi dinonaktifkan.
+- **Kebutuhan terkait:** PRD `P03`, `P20`; SRS gameplay Warung Bakso dan SQLite.
+- **Radius dampak:** skor, profil viewer, persistensi SQLite, Hype/ucapan leaderboard, HUD dan TTS, retensi viewer/daily coin/evaluasi, simulator/audit, PRD, SRS, tes. Game Panjat Pinang tidak mengubah gameplay; tabel log SQLite bersama kini tidak dipangkas otomatis.
+- **File utama:** `games/warung-bakso/play.ts`, `games/warung-bakso/viewer-store.ts`, `apps/renderer/hud.ts`, `apps/server/tts.ts`, `apps/server/eval-store.ts`, `apps/server/daily-coins.ts`, tes viewer/score/retensi, PRD dan SRS SQLite/Warung Bakso.
+- **Pemeriksaan:** `pnpm check`, `pnpm build`, `NODE_OPTIONS=--use-system-ca pnpm test` (566/566), `pnpm audit:interactions warung-bakso` (25/25), dan `git diff --check` lulus. Query SQLite baca-saja sebelum reset membuktikan preset 10, dialog 438 + fragmen 351, viewer event 8.451, viewer speech 925, daily coin event 207, ledger 5, CTA 296 + playback 19, dan evaluasi 61 + dampak 2.051 tetap sama sesudah reset.
+- **Keterbatasan:** Simulator lama di port 3210 dari checkout lain dihentikan supaya tidak menulis profil lama kembali; belum LIVE/TikFinity sungguhan. Perlu menjalankan ulang server dari worktree ini sebelum UAT. Tidak ada penghapusan manual per penonton yang diubah; permintaan hapus eksplisit tetap berlaku.
+- **Langkah berikutnya:** Jalankan simulator dari worktree ini dan uji manual: satu Mawar 1 koin memberi 2 poin/VIP; tiap sajian sukses menambah 1 poin dan 1 sajian; likes/follow tidak menambah leaderboard; restart mempertahankan skor; preset/dialog/log lama tetap tersedia.
 
 ## Serah Terima 2026-12-31 — Perbaikan Lintasan Koki VIP dan Panel Antrean
 

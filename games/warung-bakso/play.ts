@@ -1,7 +1,7 @@
 import {chefActivity,type ChefSnapshot} from './activity.ts'
 import {defaultMix, sceneAt, validMix, type Mix, type Scene} from './ambience.ts'
 import {npcSpawner} from './npc.ts'
-import {resolveGift,giftMenu,estimateGiftCoins,giftPointsFor,giftDurationMs,giftFeverGain,isSignatureBypassKey,type GiftKind} from './gifts.ts'
+import {resolveGift,giftMenu,estimateGiftCoins,giftDurationMs,giftFeverGain,isSignatureBypassKey,type GiftKind} from './gifts.ts'
 import {createHypeTank,HYPE_RULES_V41,type HypeBurst,type HypeSnapshot} from './hype-tank.ts'
 import {createHypeSpeechBridge,createLikeScoreTracker} from './hype-speech.ts'
 import {formatReminder, hasOrderQuantity, isBaksoOrder, mentionsBakso, parseChatGimmick, parseCleanCommand, parseCrowdCheer, parseEmote, parseLeaveCommand, parseMenuNumber, parseVariant, parseWeatherVote, type EmoteKind, type OrderVariant, type WeatherVote} from './phrases.ts'
@@ -48,6 +48,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     if(r.changed) speakChallenge(r.speech,r.wonKind,Boolean(r.wonKind))
   }
   const dialogueEngine=dialogueStore?createDialogueEngine(dialogueStore,{blocked}):undefined
+  const scores=new Map<string,Score & {servedOrders:number}>((viewerStore?.baksoScores('warung-bakso',sourceMode)??[]).map(s=>[s.id,s]))
+  let currentLeaderId = '', currentLeaderName = '', crownCoupMs = 0, hypeEventSeq = 0
+  let crownCoup: {username:string;prevLeader?:string;eventId:string} | undefined
   const ego=new Map<string,{likes:number;orders:number;coins:number;gifts:number;lastCtaAt:number;follow:boolean;tier:number}>()
   const returningViewers=new Map<string,boolean>()
   const greetedViewers=new Set<string>()
@@ -117,7 +120,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     return false
   }
   let startedAtMs=0, nextSeat=0, autoCleanMs=0
-  const nextOrder=new Map<string,number>(), customers:Customer[]=[], scores=new Map<string,Score>()
+  const nextOrder=new Map<string,number>(), customers:Customer[]=[]
+  const initialLeader=[...scores.values()].sort((a,b)=>b.points-a.points)[0]
+  if(initialLeader){currentLeaderId=initialLeader.id;currentLeaderName=initialLeader.username}
   let vipAnimation:Restaurant['vipAnimation'],vipDelivery:Restaurant['vipDelivery']
   const customerFor=(source:string,id:string)=>vipCustomerFor(customers,source,id)
   function clearVip(c:Customer){
@@ -139,19 +144,21 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const likeTracker = createLikeScoreTracker(HYPE_RULES_V41.likePerPoint)
   const hypeSpeech = createHypeSpeechBridge(say)
   let feverPct = 0, feverRemainingMs = 0, likeProgress = 0, likePartyMs = 0
-  let currentLeaderId = '', currentLeaderName = '', crownCoupMs = 0, hypeEventSeq = 0
-  let crownCoup: {username:string;prevLeader?:string;eventId:string} | undefined
   function addFever(delta: number) {
     if (delta <= 0) return
     if (feverRemainingMs > 0) { if (delta >= 100) feverRemainingMs = FEVER_DURATION_MS; return }
     feverPct = Math.min(100, feverPct + delta)
     if (feverPct >= 100) { feverPct = 100; feverRemainingMs = FEVER_DURATION_MS; hypeSpeech.onFeverStarted(clock) }
   }
-  function addScore(id: string, username: string, basePoints: number) {
+  function addScore(id: string, username: string, basePoints: number, source:string='simulator', servedOrders=0, feverMultiplier=true) {
     if (basePoints <= 0) return
-    const mult = feverRemainingMs > 0 ? 2 : 1
-    const nextPts = (scores.get(id)?.points ?? 0) + basePoints * mult
-    scores.set(id, {id, username, points: nextPts})
+    const gained = basePoints * (feverMultiplier && feverRemainingMs > 0 ? 2 : 1)
+    let updated:Score|undefined
+    const storeSource=source==='tikfinity'?'tikfinity':'simulator'
+    try { updated=viewerStore?.addBaksoScore('warung-bakso',storeSource,id,username,gained,servedOrders) ?? undefined } catch { /* skor sesi tetap berjalan bila penyimpanan lokal gagal */ }
+    const previous=scores.get(id)
+    const nextPts = updated?.points ?? ((previous?.points ?? 0) + gained)
+    scores.set(id, {id,username,points:nextPts,servedOrders:updated?.servedOrders??((previous?.servedOrders??0)+servedOrders)})
     updateEgo(id)
     const top = [...scores.values()].sort((a, b) => b.points - a.points)[0]
     if (top && top.id !== currentLeaderId) {
@@ -241,7 +248,6 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     c.remaining=ms
   }
   function releaseSeatAndBowl(c:Customer){
-    if(!c.npc) addScore(c.id,c.username,1)
     const maxBowls=activePreset.maxBowls??0
     if(maxBowls>0 && c.seat!==null){
       const t=tables[c.seat]; const wasSpilled=t.spilled; t.bowls+=1
@@ -484,7 +490,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           const seat=SEAT_INDICES.map(o=>(nextSeat+o)%SEAT_COUNT).find(i=>best.includes(i))!
           c.seat=seat
           nextSeat=(seat+1)%SEAT_COUNT
-          if(!c.npc) servedTotal+=1
+          if(!c.npc){
+            servedTotal+=1
+            addScore(c.id,c.username,1,c.source,1,false)
+          }
           if(!c.npc){
             const st=egoFor(c.id); st.orders++; updateEgo(c.id); lastServedName=c.username
             try { viewerStore?.touchSessionQuota?.('warung-bakso', sourceMode, 'live', c.id, 1) } catch {}
@@ -526,6 +535,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     const deliveryTick=tickVipDelivery(vipDelivery,customers,ms,active=>{
       active.remaining=Math.max(active.remaining,5000)
       servedTotal+=1
+      addScore(active.id,active.username,1,active.source,1,false)
       const stats=egoFor(active.id);stats.orders++;updateEgo(active.id);lastServedName=active.username
       try { viewerStore?.touchSessionQuota?.('warung-bakso',sourceMode,'live',active.id,1) } catch {}
     })
@@ -800,7 +810,6 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(activePreset.v5Dialogue) dramas.react('LIKE')
           onChallenge({kind:'LIKE',count:e.data.count,username:e.user.username})
           if(activePreset.v5Dialogue){egoFor(e.user.id).likes=liked.userTotal;updateEgo(e.user.id)}
-          if(liked.awardedPoints>0 && (activePreset.giftPoints ?? true)) addScore(e.user.id,e.user.username,liked.awardedPoints)
           helper={id:e.user.id,username:e.user.username}; helperMs=7000
           effects.steam=Math.min(8000,effects.steam+1500+100*e.data.count)
           likeProgress+=e.data.count
@@ -820,7 +829,6 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(activePreset.v5Dialogue){egoFor(e.user.id).follow=true;updateEgo(e.user.id);say('FOLLOW',{name:e.user.username},e.id)}
           effects.lamp=10000
           if(activePreset.giftMode!=='v3-legacy'){
-            if(activePreset.giftPoints ?? true) addScore(e.user.id,e.user.username,HYPE_RULES_V41.followBowls)
             queueHypeBursts(hype.addFollow(e.user.username), e.user.username)
           }
           showSocial({kind:'FOLLOW',username:e.user.username,...(activePreset.v5Dialogue?{eventId:e.id}:{})})
@@ -840,8 +848,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           const mapped=resolveGift(e.data.giftId,e.data.giftName,e.data.coins)
           if(activePreset.v5Dialogue) dramas.react('GIFT')
           const eventCoins = (typeof e.data.coins === 'number' ? e.data.coins : estimateGiftCoins(mapped.key)) * e.data.count
+          if(activePreset.giftPoints ?? true) addScore(e.user.id,e.user.username,eventCoins*HYPE_RULES_V41.coinToBowls,e.source)
           const gSt=egoFor(e.user.id); gSt.coins+=eventCoins; gSt.gifts+=e.data.count
-          if(activePreset.v5Dialogue){updateEgo(e.user.id);say(eventCoins>=100?'GIFT_SULTAN':eventCoins>=10?'GIFT_MID':'GIFT_SMALL',{name:e.user.username,gift:e.data.giftName??mapped.label},e.id)}
+          if(activePreset.v5Dialogue){updateEgo(e.user.id);if(dialogueNotice?.category!=='CROWN_COUP') say(eventCoins>=100?'GIFT_SULTAN':eventCoins>=10?'GIFT_MID':'GIFT_SMALL',{name:e.user.username,gift:e.data.giftName??mapped.label},e.id)}
           if(activePreset.v5Dialogue && activePreset.duetEnabled && Math.random()<0.30 && dialogueNotice?.eventId===e.id && dialogueEngine){
             const bonus=dialogueEngine.next('PANTUN',{name:e.user.username},director.metrics(clock).roomBand,undefined,68)
             if(bonus) dialogueNotice.reply=bonus.text
@@ -859,14 +868,12 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           const durationMs=giftDurationMs(mapped.key,e.data.count)
           if(mapped.key==='coffee') effects.turbo=Math.max(effects.turbo,5000)
           if(activePreset.giftMode==='v3-legacy'){
-            if(activePreset.giftPoints ?? true) addScore(e.user.id,e.user.username,giftPointsFor(mapped.key)*e.data.count)
             addFever(giftFeverGain(mapped.key))
             const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,giftName:oneCoinGift&&activeVip?`${displayGiftName} · VIP +${30*e.data.count}s`:e.data.giftName??displayGiftName,count:e.data.count},key:mapped.key,kind:sceneKind,durationMs,remainingMs:durationMs,...(activeVip?{targetCustomerId:activeVip.id}:{})}
             giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:giftActive?'queued':'playing'}; giftReceiptMs=0
             enqueueGiftScene(scene); break
           }
           // Mode V4.1 Akumulasi Energi: 1 koin = +15⚡ & +2🍜 (x2 saat FEVER) + 3 Signature Bypass
-          if(activePreset.giftPoints ?? true) addScore(e.user.id,e.user.username,eventCoins*HYPE_RULES_V41.coinToBowls)
           addFever(giftFeverGain(mapped.key))
           if(oneCoinGift && activeVip){
             const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,giftName:`${displayGiftName} · VIP +${30*e.data.count}s`,count:e.data.count},key:mapped.key,kind:sceneKind,durationMs,remainingMs:durationMs,targetCustomerId:activeVip.id}

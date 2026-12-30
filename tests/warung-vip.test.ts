@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
+import {DatabaseSync} from 'node:sqlite'
 import test from 'node:test'
 import {restaurant} from '../games/warung-bakso/play.ts'
 import {defaults} from '../games/warung-bakso/preset.ts'
 import {simulatorGift} from '../games/warung-bakso/gifts.ts'
+import {createViewerStore} from '../games/warung-bakso/viewer-store.ts'
 
 type VipCustomer = {id:string;source:string;phase:string;seat:number|null;vip?:boolean;vipRemainingMs?:number;vipCoins?:number}
 type VipState = ReturnType<ReturnType<typeof restaurant>['snapshot']> & {
@@ -33,7 +35,25 @@ test('WB-VIP-SEAT-1COIN: gift satu koin membuka akses 30 detik dan tidak mengisi
   assert.equal(s.customers.find(c=>c.id==='u1')?.vipRemainingMs,30000)
   assert.equal(s.hype?.energy,0)
   assert.equal(s.scores.find(p=>p.id==='u1')?.points,2)
+  assert.equal(s.scores.find(p=>p.id==='u1')?.servedOrders,0,'gift menambah poin bakso, bukan pesanan tersaji')
   assert.equal(s.giftReceipt?.eventId,'gift-1')
+})
+
+test('leaderboard skor bakso hanya menghitung layanan saat tersaji dan poin gift, lalu bertahan lintas game instance',()=>{
+  const db=new DatabaseSync(':memory:')
+  try {
+    const store=createViewerStore(db)
+    const g=restaurant({...defaults,npc:false,maxBowls:0,autoCleanSec:0,queueS08:false},undefined,undefined,'simulator',undefined,store)
+    assert.equal(g.onEvent(comment('order-1','u1','mau bakso')),'accepted')
+    assert.equal(g.snapshot().scores.length,0,'pesanan antre tidak dihitung sebelum mangkok disajikan')
+    for(let i=0;i<20 && (g.snapshot().servedTotal??0)<1;i++) g.tick?.(500)
+    assert.deepEqual(g.snapshot().scores[0],{id:'u1',username:'u1',points:1,servedOrders:1})
+    assert.equal(g.onEvent(rose('gift-1','u1')),'accepted')
+    assert.equal(g.snapshot().scores[0]?.points,3,'Mawar 1 koin menambah 2 poin bakso')
+    assert.equal(g.snapshot().scores[0]?.servedOrders,1,'gift tidak menambah jumlah pesanan tersaji')
+    const restarted=restaurant({...defaults,npc:false,maxBowls:0,autoCleanSec:0,queueS08:false},undefined,undefined,'simulator',undefined,store)
+    assert.deepEqual(restarted.snapshot().scores[0],{id:'u1',username:'u1',points:3,servedOrders:1})
+  } finally {db.close()}
 })
 
 test('WB-VIP-SEAT-1COIN: count menambah akses aditif, timer berhenti di antrean dan dihitung saat duduk',()=>{
@@ -77,6 +97,8 @@ test('WB-VIP-ORDER-AT-SEAT: pesanan VIP tidak membuat pelanggan kedua dan diantr
   assert.equal(state(g).vipDelivery?.seat,vip?.seat)
   for(let i=0;i<12;i++) g.tick?.(500)
   assert.equal(state(g).customers[0]?.variant,'jumbo')
+  assert.equal(state(g).scores.find(p=>p.id==='u1')?.servedOrders,2,'sajian VIP awal dan satu pesanan cepat yang selesai masing-masing dihitung')
+  assert.equal(state(g).scores.find(p=>p.id==='u1')?.points,4,'poin gift ditambah satu poin per mangkok tersaji')
 })
 
 test('WB-VIP-WEATHER-FASTLANE: satu komentar cuaca VIP duduk melewati quorum tetapi cooldown tetap berlaku',()=>{

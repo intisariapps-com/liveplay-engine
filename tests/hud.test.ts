@@ -78,8 +78,8 @@ test('S13 formatQueueRows & formatRankRows mengisi 2 papan berdampingan secara a
     ]
   }))
   assert.deepEqual(ranks, [
-    {name: '1. Siti', score: '12 porsi'},
-    {name: '2. Budi', score: '5 porsi'}
+    {name: '1. Siti', score: '12p · 🍜0', servedOrders: 0},
+    {name: '2. Budi', score: '5p · 🍜0', servedOrders: 0}
   ])
 })
 
@@ -217,7 +217,7 @@ test('S15.3 resolveChefBubble menyapa pelanggan biasa, mengenali langganan (>=3 
     {source: 'simulator', id: 'u1', username: 'Dina', phase: 'RECEIVING', seat: 1}
   ]
   assert.equal(
-    resolveChefBubble(snap('running', recRegularLoyal, {scores: [{id: 'u1', username: 'Dina', points: 3}]}), true, 2),
+    resolveChefBubble(snap('running', recRegularLoyal, {scores: [{id: 'u1', username: 'Dina', points: 3, servedOrders: 3}]}), true, 2),
     'Siap Dina, langganan balik lagi!'
   )
 

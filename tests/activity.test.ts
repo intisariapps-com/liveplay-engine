@@ -21,7 +21,7 @@ test('B4 masak dan melayani bersamaan tanpa skor tambahan atau pelanggan tertaha
     if(i===75){
       assert.equal(read().chef?.phase,'done')
       assert.equal(read().chef?.batches,1)
-      assert.equal(read().scores.length,0)
+      assert.equal(read().scores.reduce((n,s)=>n+s.points,0),1,'poin masuk ketika mangkuk pertama tersaji')
     }
     if(i===150) assert.ok(game.hostAction('clean'))
   }

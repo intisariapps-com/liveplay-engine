@@ -27,7 +27,7 @@ test('V3-4 Rose, Coffee, fallback berganti sesuai antrean tanpa mengubah permain
   assert.equal(state.servedTotal,1,'VIP menerima satu layanan awal ketika mendapat kursi')
   assert.equal(state.customers.length,1)
   assert.equal(state.customers[0]?.vip,true)
-  assert.equal(state.scores.length,0)
+  assert.equal(state.scores[0]?.points,1,'VIP mendapat satu poin setelah sajian awal tersaji; gift dimatikan dari poin')
   assert.ok(state.tables.every(t=>t.bowls===0))
   s.pause()
   const frozen=s.snapshot()

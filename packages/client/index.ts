@@ -19,7 +19,7 @@ export type State = {
     lifetimeOrders?:number,viewerSegment?:'new'|'returning'|'regular'|'sultan',
     vip?:boolean,vipRemainingMs?:number,vipCoins?:number
   }[]
-  scores: {id:string,username:string,points:number}[]
+  scores: {id:string,username:string,points:number,servedOrders?:number}[]
   effects: {steam:number,lamp:number,rain:number,flower?:number,coffee?:number,party?:number,cheer?:number,turbo?:number}
   thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number,eventId?:string}
   giftReceipt?: {eventId:string,username:string,giftName:string,count:number,status:'playing'|'queued'|'compact'|'completed'}
