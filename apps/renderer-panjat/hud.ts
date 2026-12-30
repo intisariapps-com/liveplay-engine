@@ -33,6 +33,27 @@ export function pickPanjatCallHint(timeSec: number, cliffhanger: boolean, isV2 =
  * - Kartu Antrian diperpanjang di kanan-bawah (`.pp-queue`, tampilkan hingga 8 antrian vertikal)
  * - Bar Fase Makro, Meteran Oli 0-100%, Meteran Vertikal 0-15m kanan, Banner Dinamis, CTA rotasi
  */
+/** Menentukan badge reputasi & julukan 3D dinamis untuk pemanjat / VIP bundaran Panjat Pinang. */
+export function resolvePanjatReputationBadge(
+  userId: string | undefined,
+  st: Partial<NonNullable<PanjatSnapshot['state']>> | undefined
+): string {
+  if (!userId || !st) return ''
+  const topSultan = st.sultanBoard?.[0] as {id?: string; username: string} | undefined
+  if (topSultan && (topSultan.id === userId || (st.climber?.id === userId && topSultan.username === st.climber.username))) return '👑 Sultan'
+  const cue = st.lastChatCue as {userId?: string; username?: string; kind?: string} | undefined
+  if (cue && (cue.userId === userId || (st.climber?.id === userId && cue.username === st.climber.username))) {
+    if (cue.kind === 'licin') return '🛢️ Ratu Oli'
+    if (cue.kind === 'kapur' || cue.kind === 'naik') return '🛡️ Pahlawan Kapur'
+  }
+  if (st.activeGift?.username && st.climber?.id === userId && st.activeGift.username === st.climber.username) {
+    return st.activeGift.side === 'troll' ? '🛢️ Ratu Oli' : '🛡️ Pahlawan Kapur'
+  }
+  if (st.climber?.id === userId && st.climber.vip) return '⭐ Setia'
+  if (st.queue?.some(q => q.id === userId && q.vip)) return '⭐ Setia'
+  return ''
+}
+
 export function createPanjatHud(stage: HTMLElement) {
   const params = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null
   const showGiftGrid = params?.get('showGiftGrid') === '1'
@@ -277,7 +298,8 @@ export function createPanjatHud(stage: HTMLElement) {
     }
 
     // Widget Antrian Diperpanjang (kanan bawah, tampilkan hingga 8 baris vertikal)
-    const climberLabel = st.climber ? `${st.climber.vip ? '👑 ' : ''}@${st.climber.username}` : 'Ketik PINANG / Follow'
+    const repBadge = resolvePanjatReputationBadge(st.climber?.id, st)
+    const climberLabel = st.climber ? `${repBadge ? repBadge + ' · ' : st.climber.vip ? '👑 ' : ''}@${st.climber.username}` : 'Ketik PINANG / Follow'
     const bufTag = st.giftBufferCount > 0 ? ` · ⏳ Buffer ${st.giftBufferCount}` : ''
     queueTitle.textContent = `🧗 ${climberLabel}${bufTag}`
     if (st.queue.length === 0) {

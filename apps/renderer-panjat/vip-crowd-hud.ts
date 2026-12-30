@@ -74,7 +74,8 @@ export function createPanjatVipCrowdHud(stage: HTMLElement) {
       dom.root.style.left = `${xPct.toFixed(1)}%`
       dom.root.style.top = `${yPct.toFixed(1)}%`
       const shortName = anchor.username.length > 14 ? `${anchor.username.slice(0, 13)}…` : anchor.username
-      const nextLabel = `👑 VIP #${anchor.rank} @${shortName}`
+      const repTag = anchor.rank === 1 ? '👑 VIP #1' : `⭐ VIP #${anchor.rank}`
+      const nextLabel = `${repTag} @${shortName}`
       if (dom.badge.textContent !== nextLabel) dom.badge.textContent = nextLabel
 
       const activeBubble = bubbleByUser.get(anchor.userId)

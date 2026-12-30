@@ -340,6 +340,18 @@ export function PanjatPinangWorkspace({
           </fieldset>
           {liveNote && <span role="status">{liveNote}</span>}
         </form>
+        <div className="row" style={{marginTop: '10px'}}>
+          <button
+            type="button"
+            disabled={unavailable || isMismatch}
+            onClick={async () => {
+              const res = await request('viewer/quota/reset', {})
+              setLiveNote(res.ok ? 'Kuota sesi penonton berhasil direset.' : 'Gagal reset kuota sesi.')
+            }}
+          >
+            🔄 Reset Kuota Sesi Penonton
+          </button>
+        </div>
       </section>
     </div>
 

@@ -1,4 +1,5 @@
-import {useEffect, useMemo, useState} from 'react'
+import {useEffect, useMemo, useRef, useState} from 'react'
+import {createGiftSfx} from '../../../renderer/gift-sfx.ts'
 import type {Snapshot} from '../../../../packages/client/index.ts'
 import {giftMenu, V3_GIFTS} from '../../../../games/warung-bakso/gifts.ts'
 import {simulatorCatalogGift} from '../../../../packages/game-sdk/gift-catalog.ts'
@@ -90,6 +91,12 @@ export function WarungBaksoWorkspace({
 }) {
   const [nextGiftIdx, setNextGiftIdx] = useState(0)
   const [testedGifts, setTestedGifts] = useState<Set<string>>(() => new Set())
+  const warungSfxRef = useRef<ReturnType<typeof createGiftSfx> | null>(null)
+
+  function playWarungSfxTest(key: string) {
+    if (!warungSfxRef.current) warungSfxRef.current = createGiftSfx()
+    warungSfxRef.current.play(key, `test-${key}-${Date.now()}`, true)
+  }
 
   // Reset cursor & checklist saat sesi baru
   useEffect(() => {
@@ -402,6 +409,17 @@ export function WarungBaksoWorkspace({
           onApi={onAudioApi}
         />
         <Ambience key={session?.sessionId} sound={session?.state?.ambience} disabled={unavailable} post={post}/>
+        <section className="settings panel">
+          <div className="row"><h2>🔊 Tes Cepat SFX Warung Bakso</h2></div>
+          <div className="chip-strip">
+            <button type="button" className="mini-chip" onClick={() => playWarungSfxTest('rose')}>🌹 Gift Mawar</button>
+            <button type="button" className="mini-chip" onClick={() => playWarungSfxTest('coffee')}>⚡ Turbo Kopi</button>
+            <button type="button" className="mini-chip" onClick={() => playWarungSfxTest('chili')}>🌶️ Cabai Pedas</button>
+            <button type="button" className="mini-chip" onClick={() => playWarungSfxTest('corgi')}>🐶 Corgi Maling</button>
+            <button type="button" className="mini-chip" onClick={() => playWarungSfxTest('lightning')}>⚡ Petir Hujan</button>
+            <button type="button" className="mini-chip" onClick={() => playWarungSfxTest('galaxy')}>🌌 Galaxy Sultan</button>
+          </div>
+        </section>
       </div>
     </>
   )
