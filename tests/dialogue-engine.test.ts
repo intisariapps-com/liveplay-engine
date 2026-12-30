@@ -26,7 +26,7 @@ test('V5: 269 kombinasi seed termasuk sapaan ulang tersimpan sekali dan edit lok
   let db = new DatabaseSync(file)
   try {
     const store = createDialogueStore(db)
-    assert.equal(store.count(), 310)
+    assert.equal(store.count(), 327)
     assert.equal(store.list('LIKE').length, 15)
     const first = store.list('LIKE')[0]
     store.setEnabled(first.id, false)

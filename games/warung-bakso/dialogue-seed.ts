@@ -214,7 +214,13 @@ const gimmickFragments: readonly DialogueFragment[] = [
   {id:'chat_gimmick_a_1',category:'CHAT_GIMMICK',slot:'A',text:'Waduh,',compatTag:'warm',enabled:true},
   {id:'chat_gimmick_b_1',category:'CHAT_GIMMICK',slot:'B',text:'Kak {name} bercanda lagi nih,',compatTag:'warm',enabled:true},
   {id:'chat_gimmick_c_1',category:'CHAT_GIMMICK',slot:'C',text:'panci koki sampai ikutan senyum.',compatTag:'warm',enabled:true},
-  {id:'chat_gimmick_d_1',category:'CHAT_GIMMICK',slot:'D',text:'Ketik angka 1-4 ya!',compatTag:'warm',enabled:true}
+  {id:'chat_gimmick_d_1',category:'CHAT_GIMMICK',slot:'D',text:'Ketik angka 1-4 ya!',compatTag:'warm',enabled:true},
+  ...(['PAY_HONEST','DINE_AND_DASH','DASH_RESCUE','BURONAN_RETURN','BURONAN_REDEEM'] as const).flatMap(cat => [
+    {id:`${cat.toLowerCase()}_a_1`,category:cat,slot:'A' as const,text:cat==='DINE_AND_DASH'?'Waduh,':'Mantap,',compatTag:'warm' as const,enabled:true},
+    {id:`${cat.toLowerCase()}_b_1`,category:cat,slot:'B' as const,text:cat==='DASH_RESCUE'?'Kak {rescuer} bantu {name},':'Kak {name} di warung,',compatTag:'warm' as const,enabled:true},
+    {id:`${cat.toLowerCase()}_c_1`,category:cat,slot:'C' as const,text:cat==='DINE_AND_DASH'?'koki ngejar bawa centong!':'suasana makin akrab!',compatTag:'warm' as const,enabled:true},
+    {id:`${cat.toLowerCase()}_d_1`,category:cat,slot:'D' as const,text:'Makasih ya!',compatTag:'warm' as const,enabled:true}
+  ])
 ]
 export const seedDialogueFragments: readonly DialogueFragment[] = [
   ...specs.flatMap(spec => {
