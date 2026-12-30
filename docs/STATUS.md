@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.17 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-30 — Spesifikasi Akses Meja VIP Gift 1 Koin
+
+- **Selesai:** Ditambahkan rancangan target `WB-VIP-SEAT-1COIN`, `WB-VIP-ORDER-AT-SEAT`, dan `WB-VIP-WEATHER-FASTLANE` ke SRS Warung Bakso Bagian 07 dan PRD P19. Aturannya mencakup penambahan 30 detik per unit gift, VIP prioritas ketika kursi penuh, pesanan dari meja, satu komentar cuaca dari VIP duduk, cooldown 45 detik, `KELUAR`, animasi, dan kriteria penerimaan. VIP berjalan sebagai efek terpisah; `v4-hype` atau `v3-legacy` yang dipilih tetap berlaku.
+- **Radius dampak:** Dokumentasi PRD/SRS dan indeks. Tidak mengubah kode atau perilaku runtime; status spesifikasi tetap target/pending.
+- **File utama:** `docs/srs/warung-bakso/07-vip-meja-gift-one-coin.md`, `docs/srs/warung-bakso/README.md`, `docs/SRS.md`, `docs/PRD.md`.
+- **Pemeriksaan:** Pemeriksaan tautan, cakupan ID, dan diff dokumentasi dilakukan; belum ada tes runtime karena belum ada implementasi.
+- **Keterbatasan:** Implementasi state VIP, delivery animation, UI timer/nameplate, dan acceptance tests belum dikerjakan. Durasi aditif tanpa batas berarti gift yang dikirim lebih awal dapat menimbun waktu akses.
+- **Langkah berikutnya:** Implementasikan target P13 dengan tes perilaku dan audit lintas lapisan; lulus bila seluruh kriteria penerimaan di SRS 07 terbukti pada simulator, lalu siapkan daftar UAT LIVE.
+
 ## Serah Terima 2026-12-30 — HUD Antrean Panjat Pinang Selalu Terlihat
 
 - **Selesai:** Kartu antrean tetap terpasang di semua state HUD, tampil lebih kontras dan lebar, berada di atas lapisan arena; nama tiap slot aktif sekarang disertai posisi serta tanda `ANTRE`.
