@@ -29,14 +29,15 @@ function lerpNum(a: number, b: number, t: number) {
 }
 
 export function sampleChefClean(seat: number, p: number): ChefCleanSample {
-  const [tx, tz] = tables[seat] ?? tables[0]
+  const [tx] = tables[seat] ?? tables[0]
   const side = tx < 0 ? -1 : 1
-  const corridorX = side * 3.85
+  // Lorong tengah (x = ±1.45) 100% bebas bangku kanan-kiri meja panjang (±2.10)
+  const aisleX = side * 1.45
   const start: [number, number, number] = [-.56, .96, -2.46]
-  const backSide: [number, number, number] = [corridorX, .2, -2.65]
-  const sideTable: [number, number, number] = [corridorX, 0, tz - .1]
-  const atTable: [number, number, number] = [tx + side * .85, 0, tz + .15]
-  const faceTable = side < 0 ? Math.PI / 2 : -Math.PI / 2
+  const aisleEntry: [number, number, number] = [aisleX, .15, .45]
+  const tableBack: [number, number, number] = [aisleX, 0, 2.65]
+  const tableFront: [number, number, number] = [aisleX, 0, 6.35]
+  const faceTable = side < 0 ? -Math.PI / 2 : Math.PI / 2
 
   function moveSeg(a: [number, number, number], b: [number, number, number], t: number): ChefCleanSample {
     const x = lerpNum(a[0], b[0], t)
@@ -46,17 +47,17 @@ export function sampleChefClean(seat: number, p: number): ChefCleanSample {
     return {x, y, z, yaw, wipe: 0, walking: true}
   }
 
-  if (p < .14) return moveSeg(start, backSide, p / .14)
-  if (p < .24) return moveSeg(backSide, sideTable, (p - .14) / .10)
-  if (p < .30) return moveSeg(sideTable, atTable, (p - .24) / .06)
-  if (p <= .70) {
-    const local = (p - .30) / .40
-    const wipe = Math.min(1, local / .18) * Math.min(1, (1 - local) / .18)
-    return {x: atTable[0], y: 0, z: atTable[2], yaw: faceTable, wipe, walking: false}
+  if (p < .14) return moveSeg(start, aisleEntry, p / .14)
+  if (p < .24) return moveSeg(aisleEntry, tableBack, (p - .14) / .10)
+  if (p <= .74) {
+    // Sapu mulus sepanjang 1 meja panjang (belakang z=2.65 -> depan z=6.35)
+    const local = (p - .24) / .50
+    const z = lerpNum(tableBack[2], tableFront[2], local)
+    const wipe = Math.min(1, local / .14) * Math.min(1, (1 - local) / .14)
+    return {x: aisleX, y: 0, z, yaw: faceTable, wipe, walking: false}
   }
-  if (p < .76) return moveSeg(atTable, sideTable, (p - .70) / .06)
-  if (p < .86) return moveSeg(sideTable, backSide, (p - .76) / .10)
-  return moveSeg(backSide, start, (p - .86) / .14)
+  if (p < .86) return moveSeg(tableFront, aisleEntry, (p - .74) / .12)
+  return moveSeg(aisleEntry, start, (p - .86) / .14)
 }
 
 export function chefStation(){
@@ -145,7 +146,8 @@ export function chefStation(){
         lean=.22*s.wipe
         reach=s.wipe
         cloth.visible=s.wipe>.05
-        cloth.position.set(tx+stroke,1.02,tz)
+        const tableCenterX = tx < 0 ? -2.95 : 2.95
+        cloth.position.set(tableCenterX + stroke * .55, 1.02, s.z)
         cloth.rotation.y=.24*Math.sin(10*Math.PI*p)
         target.copy(cloth.position).y+=.14
       }else{

@@ -181,3 +181,28 @@ test('S14 pause membekukan timer auto-clean dan reset mengosongkan timer serta m
   assert.equal(state.chef.phase, 'idle')
   assert.ok(state.tables.every(t => t.bowls === 0 && !t.spilled))
 })
+
+test('S14-LONG-TABLE: 1x BERSIH menyapu seluruh slot kosong kotor di 1 meja panjang (6 kursi se-sisi) sekaligus', () => {
+  const game = restaurant({...defaults, maxBowls: 1, autoCleanSec: 0, npcCount: 0})
+  // Isi 4 pelanggan sampai semua selesai makan & meninggalkan mangkuk tumpah di kedua sisi meja panjang
+  for (let n = 1; n <= 4; n++) {
+    game.onEvent(orderEvent(`lt-${n}`))
+    for (let i = 0; i < 16; i++) game.tick?.(1000)
+  }
+  const before = game.snapshot().tables
+  const leftDirtyBefore = before.filter((t, i) => i % 2 === 0 && t.bowls > 0).length
+  const rightDirtyBefore = before.filter((t, i) => i % 2 === 1 && t.bowls > 0).length
+  assert.ok(leftDirtyBefore >= 2 && rightDirtyBefore >= 2, `Kedua meja panjang harus punya >=2 slot kotor (kiri=${leftDirtyBefore}, kanan=${rightDirtyBefore})`)
+
+  // 1x BERSIH -> seluruh slot kosong kotor di 1 meja panjang yang disapu langsung bersih (0), meja seberangnya tetap utuh
+  assert.equal(game.onEvent({id: 'clean-long-1', source: 'simulator', type: 'COMMENT', user: {id: 'u-clean', username: 'Budi'}, data: {message: 'bersih'}, timestamp: Date.now()}), 'accepted')
+  for (let i = 0; i < 5; i++) game.tick?.(1000)
+  const after = game.snapshot().tables
+  const leftDirtyAfter = after.filter((t, i) => i % 2 === 0 && t.bowls > 0).length
+  const rightDirtyAfter = after.filter((t, i) => i % 2 === 1 && t.bowls > 0).length
+  assert.ok(
+    (leftDirtyAfter === 0 && rightDirtyAfter === rightDirtyBefore) ||
+    (rightDirtyAfter === 0 && leftDirtyAfter === leftDirtyBefore),
+    `1x BERSIH wajib membersihkan 1 meja panjang utuh (kiri=${leftDirtyAfter}, kanan=${rightDirtyAfter})`
+  )
+})

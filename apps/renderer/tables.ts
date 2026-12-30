@@ -42,7 +42,7 @@ export function createTableStacks(scene: T.Scene, _stage: HTMLElement) {
       group.add(m)
       items.push(m)
     }
-    group.position.set(x, 1, z + .14)
+    group.position.set(x, .99, z)
     scene.add(group)
     return {group, items}
   })
@@ -59,8 +59,8 @@ export function createTableStacks(scene: T.Scene, _stage: HTMLElement) {
           if (!m.visible) return
           if (spilled && k >= Math.max(0, count - 3)) {
             const side = k % 2 ? 1 : -1
-            m.position.set(side * (.35 + (k % 3) * .12), -.92, .45 + (k % 2) * .25)
-            m.rotation.set(.7 * side, k * 1.1, .9 * side)
+            m.position.set(side * (.14 + (k % 2) * .06), .04, .18 * (k % 2 ? 1 : -1))
+            m.rotation.set(.45 * side, k * 1.1, .55 * side)
           } else {
             m.position.set(((k % 3) - 1) * .02, k * .11, 0)
             m.rotation.set(0, k * .4, 0)

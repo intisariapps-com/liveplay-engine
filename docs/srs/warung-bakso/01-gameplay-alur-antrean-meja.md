@@ -37,9 +37,9 @@ flowchart LR
    - Ambang `busyWithReal` menyesuaikan `SEAT_COUNT` (`realCount >= SEAT_COUNT - 1`) agar NPC otomatis memberi ruang ke penonton nyata.
 2. **Batas Tinggi Mangkuk (`maxBowlStack`, default `15`, `0 = mati`):**
    - Jika `tables[i].bowls >= maxBowlStack`, meja menjadi **tumpah (`spilled`)**, memicu efek visual tumpahan 3D, reaksi koki, dan pemicu Micro-Challenge `bersih`.
-3. **Auto-Clean (`autoClean` & `autoCleanSec`, default `aktif`, `20` detik — `S14`):**
-   - Jika aktif, koki membersihkan meja kotor/tumpah secara otomatis setelah jeda `autoCleanSec` detik ketika tidak sedang sibuk melayani.
-   - Penonton juga dapat membersihkan seketika lewat chat `bersih` (bagian `02`), atau operator via aksi host `clean`.
+3. **Auto-Clean & Sapu 1 Meja Panjang Utuh (`autoClean` & `autoCleanSec` — `S14-LONG-TABLE`):**
+   - **1× `5 / BERSIH`, `autoClean`, atau aksi host `clean` menyapu seluruh slot kosong yang kotor pada 1 meja panjang sekaligus** (Meja Kiri `index genap 0,2,4,6,8,10` atau Meja Kanan `index ganjil 1,3,5,7,9,11`), sementara kursi yang sedang diduduki pelanggan tetap aman tidak terganggu.
+   - Koki berjalan menyusuri lorong tengah (`x = ±1.45`, bebas bangku) sambil mengelap sepanjang daun meja panjang (`z = 2.65 → 6.35`), dan tumpukan mangkuk kotor/tumpahan diletakkan rapi di atas daun meja (`apps/renderer/tables.ts`, `chef.ts`).
 
 ---
 

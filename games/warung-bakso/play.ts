@@ -359,8 +359,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     const chefStepMs = effects.turbo > 0 ? ms * 2 : ms
     const chefChanged=chef.tick(chefStepMs,seat=>{
       if(seat!==null && tables[seat]){
-        tables[seat].bowls=0
-        tables[seat].spilled=false
+        const side=seat%2
+        for(let i=side;i<tables.length;i+=2) if(i===seat || !customers.some(c=>c.seat===i)){tables[i].bowls=0;tables[i].spilled=false}
       }
     })
     let changed=dramaChanged || noticeChanged || chefChanged || sceneAt(clock-ms,mix.mode)!==sceneAt(clock,mix.mode)
