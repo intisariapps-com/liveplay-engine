@@ -10,7 +10,7 @@ Gift bernilai satu koin memberi pengirim jalur pelanggan VIP yang terlihat dan d
 
 Identitas VIP menggunakan pasangan sumber event dan `user.id`, bukan username. Gift harus lolos resolver katalog dan deduplikasi event yang sudah digunakan sistem. Satu unit gift bernilai tepat satu koin memberi `30.000 ms` akses. Untuk event gift berjumlah `count`, setiap unit satu koin menambah `30.000 ms × count`.
 
-Hak VIP **tidak memerlukan mode gift baru** dan berjalan terpisah dari `giftMode` yang sedang dipilih. Implementasi memproses hak akses VIP sekali untuk setiap event gift yang diterima, lalu tetap menjalankan efek mode yang berlaku. Karena itu mode `v4-hype` tetap menambahkan skor/energi Hype dan efek gift yang ada; mode `v3-legacy` tetap menjalankan poin, FEVER, dan adegan legacy yang ada. VIP tidak boleh menggandakan pengakuan gift, hitungan koin, poin, atau event Hype.
+Hak VIP **tidak memerlukan mode gift baru** dan berjalan terpisah dari `giftMode` yang sedang dipilih. Untuk event gift dengan nilai satu koin per unit, hak akses VIP dan poin pribadi tetap diberikan tetapi kontribusi ke tangki Hype bersama adalah **nol**. Adegan Rose/gift langsung tetap tampil satu kali. Mode `v4-hype` tetap berlaku bagi semua kontribusi lain dan gift non-VIP. Mode `v3-legacy` tetap menjalankan poin, FEVER, dan adegan legacy yang ada; mode ini memang tidak mengisi tangki Hype bersama. Hitungan koin, gift, receipt, dan efek pribadi tidak boleh digandakan atau hilang.
 
 ## 2. Masa Akses dan Kursi
 
@@ -50,12 +50,13 @@ Hak VIP **tidak memerlukan mode gift baru** dan berjalan terpisah dari `giftMode
 ## 6. Kriteria Penerimaan
 
 1. Gift satu koin menambah sisa akses tepat 30 detik; gift count N menambah N × 30 detik tanpa batas akumulasi.
-2. Akses tidak berkurang saat VIP menunggu kursi atau game dijeda; berkurang saat duduk. `KELUAR` membatalkan akses segera.
-3. Kursi penuh tidak menghilangkan gift: VIP menunggu di depan antrean reguler, tanpa mengusir pelanggan dan tanpa memotong layanan aktif.
-4. Pesanan valid saat duduk mengantar mangkuk ke kursi VIP dan tidak membuat duplikat pelanggan/kursi. Pesanan berturut-turut mengikuti antrean pesanan VIP.
-5. Satu target cuaca dari VIP duduk mengaktifkan cuaca pada satu komentar ketika cooldown siap; voter biasa tetap butuh tiga orang unik.
-6. Cooldown tetap melindungi perubahan cuaca; komentar ambigu dan target tidak valid tidak mengubah suasana.
-7. Semua animasi, label VIP, timer, dan receipt menghilang dengan benar setelah keluar/timeout, reset, sesi ditutup, atau reconnect.
+2. Gift yang memberi akses VIP tidak menambah energi/tally tangki Hype bersama; skor pribadi, statistik gift/koin, receipt, dan adegan gift langsung tetap diproses tepat satu kali. Hype yang sudah terisi oleh event lain tetap boleh mencapai dan memainkan Wave.
+3. Akses tidak berkurang saat VIP menunggu kursi atau game dijeda; berkurang saat duduk. `KELUAR` membatalkan akses segera.
+4. Kursi penuh tidak menghilangkan gift: VIP menunggu di depan antrean reguler, tanpa mengusir pelanggan dan tanpa memotong layanan aktif.
+5. Pesanan valid saat duduk mengantar mangkuk ke kursi VIP dan tidak membuat duplikat pelanggan/kursi. Pesanan berturut-turut mengikuti antrean pesanan VIP.
+6. Satu target cuaca dari VIP duduk mengaktifkan cuaca pada satu komentar ketika cooldown siap; voter biasa tetap butuh tiga orang unik.
+7. Cooldown tetap melindungi perubahan cuaca; komentar ambigu dan target tidak valid tidak mengubah suasana.
+8. Semua animasi, label VIP, timer, dan receipt menghilang dengan benar setelah keluar/timeout, reset, sesi ditutup, atau reconnect.
 
 ## 7. Catatan Implementasi
 
