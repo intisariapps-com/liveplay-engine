@@ -474,7 +474,7 @@ test('UI/UX 9:16: daftar gift, fever, banner dan peringkat mengikuti batas toko'
   const feverTop = Number(css.match(/\.fever-bar\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
   assert.ok(feverTop >= 21.8 && feverTop <= 22.1, `.fever-bar harus rapi tepat di bawah daftar gift 3 baris (aktual: ${feverTop}%)`)
   const spotlightTop = Number(css.match(/\.spotlight\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
-  assert.ok(spotlightTop >= 39 && spotlightTop <= 42, `.spotlight harus di bawah Buku Menu & bebas Hologram (aktual: ${spotlightTop}%)`)
+  assert.ok(spotlightTop >= 35 && spotlightTop <= 42, `.spotlight harus di bawah Buku Menu & bebas Hologram (aktual: ${spotlightTop}%)`)
   assert.match(css, /\.live-timer\{[^}]*top:12\.8%/, '.live-timer harus di bawah bar HP TikTok (12.8%) & terpisah dari Buku Menu')
   assert.match(css, /\.menu-book-wrap\{[^}]*top:15\.8%/, '.menu-book-wrap (Buku Menu 2-Halaman) harus di zona aman HP 15.8% bebas timer & bar TikTok')
   assert.doesNotMatch(css, /\.hype-hud\{/, 'Overlay .hype-hud kiri-bawah dihapus agar tidak menabrak kartu Sultan Bakso & kolom chat TikTok')

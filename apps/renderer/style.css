@@ -64,7 +64,7 @@ body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;f
 .rank-row span:last-child{flex:none;padding:.08cqw .55cqw;border-radius:999px;background:rgba(250,204,21,.22);color:#fef08a;font-size:.88em;font-weight:850}
 .rank-empty{text-align:left;margin:0;opacity:.75;font-size:clamp(8.5px,1.9cqw,19px);color:#fffbe8}
 /* === Zona 2 (34.8%-40.2%): Satu Slot Tunggal Banner Aksi (batas kanan-kiri = Buku Menu 88%, bebas Hologram 43.2%+) === */
-.spotlight{box-sizing:border-box;position:absolute;top:40.5%;left:50%;transform:translateX(-50%);width:var(--menu-width,88%);min-height:3.8%;border-radius:1.8cqw;padding:.5cqw 1.6cqw;display:flex;align-items:center;justify-content:center;gap:1cqw;border:.35cqw solid #8b1e24;z-index:5;background:rgba(255,253,245,.97);color:#3d1d10;box-shadow:0 .55cqw 1.2cqw rgba(0,0,0,.28)}
+.spotlight{box-sizing:border-box;position:absolute;top:35.8%;left:50%;transform:translateX(-50%);width:var(--menu-width,88%);min-height:3.8%;border-radius:1.8cqw;padding:.5cqw 1.6cqw;display:flex;align-items:center;justify-content:center;gap:1cqw;border:.35cqw solid #8b1e24;z-index:5;background:rgba(255,253,245,.97);color:#3d1d10;box-shadow:0 .55cqw 1.2cqw rgba(0,0,0,.28)}
 .spotlight.is-gift-compact{min-height:3.8%;padding:.3cqw 1.4cqw;border-radius:999px;gap:.9cqw;background:rgba(10,33,29,.9);color:#fffbe8;border-color:rgba(250,204,21,.75)}
 .spotlight.is-gift-compact .sp-icon{font-size:3.2cqw}
 .spotlight.is-gift-compact .sp-text{flex-direction:row;align-items:center;gap:.8cqw}
@@ -88,12 +88,12 @@ body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;f
 .label.hot{background:rgba(154,52,18,.88);color:#ffedd5;box-shadow:0 .2cqw .45cqw rgba(0,0,0,.35);border:.18cqw solid #fb923c}
 .label.star{background:rgba(7,89,133,.88);color:#e0f2fe;box-shadow:0 .2cqw .45cqw rgba(0,0,0,.35);border:.18cqw solid #38bdf8}
 .helper-tag{background:#ffedd5;color:#9a3412;box-shadow:0 .45cqw #c2410c;border:.32cqw solid #f97316;transform:translate(-50%,-50%);padding:.32cqw 1.6cqw;font-size:2.35cqw;max-width:36%;z-index:2;pointer-events:none}
-.cook-pill{box-sizing:border-box;position:absolute;top:40.5%;left:50%;transform:translateX(-50%);width:var(--menu-width,88%);min-height:3.8%;display:flex;flex-direction:row;justify-content:center;align-items:center;gap:1cqw;background:rgba(255,251,232,.95);color:#4a2218;border:.3cqw solid #b26a36;border-radius:999px;padding:.35cqw 1.5cqw;font-size:clamp(11px,2.5cqw,27px);font-weight:750;z-index:5;pointer-events:none;white-space:nowrap}
+.cook-pill{box-sizing:border-box;position:absolute;top:35.8%;left:50%;transform:translateX(-50%);width:var(--menu-width,88%);min-height:3.8%;display:flex;flex-direction:row;justify-content:center;align-items:center;gap:1cqw;background:rgba(255,251,232,.95);color:#4a2218;border:.3cqw solid #b26a36;border-radius:999px;padding:.35cqw 1.5cqw;font-size:clamp(11px,2.5cqw,27px);font-weight:750;z-index:5;pointer-events:none;white-space:nowrap}
 .cook-pill b{font-size:2.6cqw;border-radius:999px;padding:.22cqw 1cqw;color:white;flex:none}
 .cook-pill.cooking b{background:#d97706}
 .cook-pill.ready b{background:#15803d}
 .cook-pill span{overflow:hidden;text-overflow:ellipsis}
-.chef-bubble{box-sizing:border-box;position:absolute;top:40.5%;left:50%;transform:translateX(-50%);width:var(--menu-width,88%);min-height:4.2%;background:transparent;color:#fffdf5;border:none;border-radius:0;padding:.45cqw 1.4cqw;font-size:clamp(12px,2.75cqw,29px);line-height:1.22;font-weight:900;text-align:center;display:grid;place-items:center;z-index:5;pointer-events:none;box-shadow:none;text-shadow:0 .25cqw .85cqw rgba(0,0,0,.96),0 0 .35cqw rgba(0,0,0,.95),.16cqw .16cqw 0 rgba(0,0,0,.85),-.16cqw -.16cqw 0 rgba(0,0,0,.85)}
+.chef-bubble{box-sizing:border-box;position:absolute;top:35.8%;left:50%;transform:translateX(-50%);width:var(--menu-width,88%);min-height:4.2%;background:transparent;color:#fffdf5;border:none;border-radius:0;padding:.45cqw 1.4cqw;font-size:clamp(12px,2.75cqw,29px);line-height:1.22;font-weight:900;text-align:center;display:grid;place-items:center;z-index:5;pointer-events:none;box-shadow:none;text-shadow:0 .25cqw .85cqw rgba(0,0,0,.96),0 0 .35cqw rgba(0,0,0,.95),.16cqw .16cqw 0 rgba(0,0,0,.85),-.16cqw -.16cqw 0 rgba(0,0,0,.85)}
 .spotlight.caption{background:transparent;border:none;box-shadow:none;color:#fffdf5;padding:.4cqw 1.2cqw;text-shadow:0 .25cqw .85cqw rgba(0,0,0,.96),0 0 .35cqw rgba(0,0,0,.95),.16cqw .16cqw 0 rgba(0,0,0,.85),-.16cqw -.16cqw 0 rgba(0,0,0,.85)}
 .spotlight.is-dialogue{background:transparent;border:none;box-shadow:none;color:#fffdf5;padding:.4cqw 1.2cqw;text-shadow:0 .25cqw .85cqw rgba(0,0,0,.96),0 0 .35cqw rgba(0,0,0,.95),.16cqw .16cqw 0 rgba(0,0,0,.85),-.16cqw -.16cqw 0 rgba(0,0,0,.85)}
 .spotlight.is-dialogue .sp-icon,.spotlight.is-dialogue .sp-text b{display:none}
@@ -111,7 +111,7 @@ body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;f
 .live-timer{position:absolute;top:12.8%;right:6%;padding:.45cqw 1.8cqw;border-radius:100px;background:rgba(12,36,32,.9);border:.28cqw solid #fde047;color:#fffbe8;font-size:2.65cqw;font-weight:850;letter-spacing:.04cqw;z-index:7;pointer-events:none;box-shadow:0 .35cqw rgba(0,0,0,.25)}
 .live-timer.urgent{background:linear-gradient(135deg,#991b1b,#dc2626);border-color:#fef08a;color:#ffffff;animation:pulseClose 1s ease-in-out infinite}
 @keyframes pulseClose{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
-.closing-banner{box-sizing:border-box;position:absolute;top:40.5%;left:50%;transform:translateX(-50%);width:var(--menu-width,88%);border-radius:2cqw;padding:1.4cqw 2.4cqw;background:linear-gradient(135deg,#0f3d36,#1e293b);border:.38cqw solid #facc15;color:#fffbe8;z-index:6;display:flex;flex-direction:column;align-items:center;gap:.7cqw;text-align:center;pointer-events:none;box-shadow:0 .8cqw rgba(0,0,0,.38)}
+.closing-banner{box-sizing:border-box;position:absolute;top:35.8%;left:50%;transform:translateX(-50%);width:var(--menu-width,88%);border-radius:2cqw;padding:1.4cqw 2.4cqw;background:linear-gradient(135deg,#0f3d36,#1e293b);border:.38cqw solid #facc15;color:#fffbe8;z-index:6;display:flex;flex-direction:column;align-items:center;gap:.7cqw;text-align:center;pointer-events:none;box-shadow:0 .8cqw rgba(0,0,0,.38)}
 .closing-banner b{font-size:4.1cqw;color:#fde047;letter-spacing:.04cqw}
 .closing-banner span{font-size:3.2cqw;color:#f1f5f9;font-weight:650;line-height:1.25}
 .closing-bar-track{width:100%;height:1.3cqw;border-radius:100px;background:rgba(255,255,255,.2);overflow:hidden}
