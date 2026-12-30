@@ -28,7 +28,7 @@ import {createClosingOverlay} from './closing.ts'
 import {createSignBoard} from './board.ts'
 import {createStageLife} from './stage-life.ts'
 import {actorRig,market,meal,flowers,kitchenTools} from './art.ts'
-import {leavePath,position,seatFacing,tables} from './layout.ts'
+import {giftPresentationPosition,leavePath,paymentPath,position,seatFacing,tables} from './layout.ts'
 import './style.css'
 
 const stage=document.getElementById('root')!
@@ -270,8 +270,9 @@ function refresh(s:Snapshot){
     const visitorKey=`${p.source}\0${p.id}`
     let v=visitors.get(visitorKey)
     if(p.seat!==null && v) v.lastSeat=p.seat
-    const seatForPos=(p.phase==='LEAVING'||p.phase==='PAYING'||p.phase==='DINE_AND_DASH') ? (v?.lastSeat ?? p.seat) : p.seat
-    const [x,z]=position(p.phase,seatForPos,queue)
+    const seatForPos=(p.phase==='LEAVING'||p.phase==='PAYING'||p.phase==='WALK_TO_CHEF'||p.phase==='DINE_AND_DASH') ? (v?.lastSeat ?? p.seat) : p.seat
+    const giftFocus=state?.giftScene?.targetCustomerId===p.id&&(!state.giftScene.targetSource||state.giftScene.targetSource===p.source)&&!['LEAVING','DINE_AND_DASH','PAYING','WALK_TO_CHEF'].includes(p.phase)
+    const [x,z]=giftPresentationPosition(p.phase,seatForPos,queue,giftFocus)
     if(['WAITING','SPAWN','WALK_TO_QUEUE'].includes(p.phase)) queue++
     const isNpc=Boolean((p as {npc?:boolean}).npc)
     if(!v){
@@ -313,7 +314,14 @@ function refresh(s:Snapshot){
     const y=p.phase==='EATING'?.39:0
     const exiting=p.phase==='LEAVING'||p.phase==='DINE_AND_DASH'
     const wasExiting=v.phase==='LEAVING'||v.phase==='DINE_AND_DASH'
-    if(exiting && !wasExiting && v.phase && seatForPos!==null){
+    if(exiting&&!wasExiting&&p.giftGuest){v.exitRoute=[new T.Vector3(Math.sign(v.group.position.x||1)*6.9,0,1.35)];v.velocity=v.group.position.distanceTo(v.exitRoute[0])/1.83;v.target.copy(v.exitRoute[0])
+    }else if(p.phase==='WALK_TO_CHEF' && v.phase!=='WALK_TO_CHEF' && seatForPos!==null){
+      v.exitRoute=paymentPath(seatForPos).map(([px,pz])=>new T.Vector3(px,0,pz))
+      const route=[v.group.position,...v.exitRoute]
+      const distance=route.slice(1).reduce((sum,point,i)=>sum+point.distanceTo(route[i]),0)
+      v.velocity=distance/1.83
+      v.target.copy(v.exitRoute[0])
+    }else if(exiting && !wasExiting && v.phase && seatForPos!==null){
       v.exitRoute=leavePath(seatForPos).map(([px,pz])=>new T.Vector3(px,0,pz))
       const route=[v.group.position,...v.exitRoute]
       const distance=route.slice(1).reduce((sum,point,i)=>sum+point.distanceTo(route[i]),0)
@@ -481,7 +489,8 @@ function frame(now:number){
       :cheering?Math.abs(Math.sin(time*13))*.65
       :v.emote==='dance'?Math.abs(Math.sin(time*10))*.35
       :v.emote==='thumb'?Math.abs(Math.sin(time*12))*.25:0
-    if(!v.walking && (v.phase==='EATING'||v.phase==='PAYING')) group.rotation.y=seatFacing(v.lastSeat ?? null)
+    if(!v.walking && v.phase==='EATING') group.rotation.y=seatFacing(v.lastSeat ?? null)
+    if(!v.walking && v.phase==='PAYING') group.rotation.y=Math.PI
     if(!v.walking && v.emote==='dance') group.rotation.y+=.38*Math.sin(time*5)
     const sway=v.phase==='EATING'?.055*Math.sin(time*2.4+v.seed):.025*Math.sin(time*1.9+v.seed)
     const antiLift=antiGravActive?1.08+Math.sin(time*2.4+v.seed)*.34:0

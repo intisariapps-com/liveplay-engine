@@ -89,6 +89,7 @@ test('S25/ANIM-LOG: terminal report mencatat ID [Animasi] dan mode kamera saat g
         }
       })
     })
+    await new Promise(resolve=>setTimeout(resolve,4200))
     assert.ok(logs.some(l => l.includes('[Animasi] gift:corgi | cam=orbit')), `Log [Animasi] wajib mencatat gift:corgi & cam=orbit, aktual: ${logs.join('; ')}`)
   } finally {
     await server.close()

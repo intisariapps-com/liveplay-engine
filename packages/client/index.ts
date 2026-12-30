@@ -17,14 +17,14 @@ export type State = {
     emote?:'dance'|'jump'|'thumb'|'spicy',variant?:'spicy'|'jumbo',
     paid?:boolean,dashAnim?:string,reputationBadge?:'TELADAN'|'NETRAL'|'BURONAN',
     lifetimeOrders?:number,viewerSegment?:'new'|'returning'|'regular'|'sultan',
-    vip?:boolean,vipRemainingMs?:number,vipCoins?:number
+    vip?:boolean,vipRemainingMs?:number,vipCoins?:number,giftGuest?:boolean
   }[]
   scores: {id:string,username:string,points:number,servedOrders?:number}[]
   effects: {steam:number,lamp:number,rain:number,flower?:number,coffee?:number,party?:number,cheer?:number,turbo?:number}
   thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number,eventId?:string}
   giftReceipt?: {eventId:string,username:string,giftName:string,count:number,status:'playing'|'queued'|'compact'|'completed'}
   giftQueue?: {pending:number,compact:number}
-  giftScene?: {eventId:string,key:string,kind:'flower'|'coffee'|'party'|'rain',targetCustomerId?:string}
+  giftScene?: {eventId:string,key:string,kind:'flower'|'coffee'|'party'|'rain',targetSource?:string,targetCustomerId?:string}
   vipAnimation?: {eventId:string,source:string,customerId:string,key:VipAnimationKey,remainingMs:number}
   vipDelivery?: {source:string,customerId:string,seat:number,variant?:OrderVariant,elapsedMs:number,durationMs:number}
   reminder?: {id:string,username:string,text:string}

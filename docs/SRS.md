@@ -15,7 +15,7 @@
 | **03** | **Dashboard Permanen, Siaran LIVE, Alur Setup & Koin Harian** | `S09`, `S19.6–S19.7`, `S20.1`, `S25`, `S26`, `S29` | [03-dashboard-live-cycle-coins.md](srs/03-dashboard-live-cycle-coins.md) |
 | **04** | **Ekonomi Gift, Psikologi Saweran 6-Tier & Visual 9:16** | `S12`, `S16`, `S18`, `S25` | [04-gift-economy-6tier.md](srs/04-gift-economy-6tier.md) |
 | **05** | **Audio, Ambience Sinkron & TTS Multi-Provider** | `S06`, `S21` (`ttsRoles`) | [05-audio-tts-ambience.md](srs/05-audio-tts-ambience.md) |
-| **06** | **Warung Bakso: SRS Khusus 7 Bagian (Gameplay, Parser, Gift 3D, Visual, Dialog, Modul 8, VIP Meja)** | `S08`, `S11–S16`, `S18–S24`, `WB-MOD8`, `WB-VIP-SEAT-1COIN` | [warung-bakso/README.md](srs/warung-bakso/README.md) · [VIP Meja](srs/warung-bakso/07-vip-meja-gift-one-coin.md) · [Modul 8](srs/warung-bakso/06-payment-dine-dash.md) |
+| **06** | **Warung Bakso: SRS Khusus 7 Bagian (Gameplay, Parser, Gift 3D, Visual, Dialog, Modul 8, VIP Meja)** | `S08`, `S11–S16`, `S18–S24`, `WB-MOD8`, `WB-PAY-WALK`, `WB-PAY-DIALOG`, `WB-GIFT-ENTRY`, `WB-VIP-SEAT-1COIN` | [warung-bakso/README.md](srs/warung-bakso/README.md) · [VIP Meja](srs/warung-bakso/07-vip-meja-gift-one-coin.md) · [Modul 8](srs/warung-bakso/06-payment-dine-dash.md) |
 | **07** | **Bank Dialog S.A.N.J.U.N.G. V5/V6 & Profil Penonton** | `S22`, `S23`, `S24` | [07-sanjung-dialogue-viewer-history.md](srs/07-sanjung-dialogue-viewer-history.md) |
 | **08** | **Peta Status, Revisi Historis Beta 7 & Roadmap** | `S05`, `S07`, `S10`, Fase 9 | [08-roadmap-and-revisions.md](srs/08-roadmap-and-revisions.md) |
 | **09** | **Arsitektur & Skema Database SQLite Lokal (`13+` Tabel)** | `S22–S27`, `eval-store`, `settings.db` | [09-database-sqlite.md](srs/09-database-sqlite.md) |
@@ -24,6 +24,8 @@
 Perbaikan jalur keluar pelanggan Warung Bakso (tepi kiri/kanan, belok di ujung meja, fase `LEAVING` 3 detik) tercatat pada [SRS gameplay Warung Bakso](srs/warung-bakso/01-gameplay-alur-antrean-meja.md).
 
 Perilaku jangkar nameplate di atas kepala, slot spawn karakter, dan pencegahan tumpang tindih tercatat pada [SRS visual Warung Bakso](srs/warung-bakso/04-visual-3d-kamera-hud-dan-zona-aman.md); nameplate disembunyikan sampai seluruh kotaknya masuk viewport agar tidak tampak terpisah dari karakter saat spawn/keluar.
+
+Pemicu bayar `PAY/BAYAL`, jalan pelanggan ke koki, bank minimal 100 dialog bayar SQLite, dan urutan karakter masuk → gift di pusat adegan → keluar tercatat pada [SRS Modul 8 Warung Bakso](srs/warung-bakso/06-payment-dine-dash.md). Akses VIP satu koin tetap 30 detik per unit sesuai [SRS VIP](srs/warung-bakso/07-vip-meja-gift-one-coin.md).
 
 Kontrol gift pada tab Interaksi penonton Warung Bakso hanya memakai Daftar 6 Gift Berurutan; spesifikasi visual key dan perilaku gift runtime tetap di [SRS gift Warung Bakso](srs/warung-bakso/03-gift-6tier-hype-dan-animasi-3d.md).
 

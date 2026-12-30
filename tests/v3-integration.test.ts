@@ -37,6 +37,7 @@ test('V3-9 seluruh 13 konsep gift tetap sesuai katalog dan gift satu koin memper
     assert.equal(res, 'accepted')
   }
 
+  session.tick(1000);session.tick(1000);session.tick(1000);session.tick(1000)
   const seenKeys: string[] = []
   for (let stepIdx = 0; stepIdx < V3_GIFTS.length; stepIdx++) {
     const st = session.snapshot().state!

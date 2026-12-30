@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {position, tables, projectSeat, leavePath, leaveTarget} from '../apps/renderer/layout.ts'
+import {position, tables, projectSeat, leavePath, leaveTarget, paymentPath, giftPresentationPosition} from '../apps/renderer/layout.ts'
 import {sampleChefClean} from '../apps/renderer/chef.ts'
 import {actor, actorRig} from '../apps/renderer/art.ts'
 import {createTableStacks} from '../apps/renderer/tables.ts'
@@ -36,6 +36,23 @@ test('pelanggan dari setiap kursi berjalan keluar lewat tepi kiri atau kanan', (
       assert.ok(path[0][1] < 1.8 || path[0][1] > 7.5)
     }
   }
+})
+
+test('pelanggan yang bayar mendatangi koki lewat sisi meja dan berkumpul di depan konter', () => {
+  for (let seat=0;seat<tables.length;seat++) {
+    const [sx]=projectSeat(seat),path=paymentPath(seat)
+    assert.equal(Math.sign(path[0][0]),Math.sign(sx))
+    assert.ok(Math.abs(path[0][0])>=4,'lintasan awal keluar dari sisi meja')
+    assert.deepEqual(path.at(-1),[0,-0.64])
+    assert.deepEqual(position('WALK_TO_CHEF',seat,0),[0,-0.64])
+    assert.deepEqual(position('PAYING',seat,0),[0,-0.64])
+  }
+})
+
+test('penerima gift yang belum duduk bergerak ke pusat panggung selama adegan gift', () => {
+  assert.deepEqual(giftPresentationPosition('ORDERING',null,0,true),[0,1.35])
+  assert.deepEqual(giftPresentationPosition('EATING',2,0,true),[0,1.35])
+  assert.deepEqual(giftPresentationPosition('EATING',2,0,false),position('EATING',2,0))
 })
 
 test('tumpukan mangkuk kotor berada di atas tepi daun meja panjang per slot', () => {

@@ -88,7 +88,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   let routineAfter=0, lastReminderAt=-Infinity, reminderVariant=0, batchLikes=0, batchOrders=0, ctaExpires=0, lastDebtAt=-Infinity
   let nextNonGiftCta:'follow'|'free'='follow'
   function say(category:DialogueCategory, vars:Parameters<NonNullable<typeof dialogueEngine>['next']>[1],eventId?:string, ctaIntent?:'gift'|'follow'|'free', ctaContext?:NonNullable<Restaurant['dialogue']>['ctaContext'], subIntent?:string){
-    if(!activePreset.v5Dialogue || !dialogueEngine) return false
+    if((!activePreset.v5Dialogue&&category!=='PAY_HONEST') || !dialogueEngine) return false
     if(category!=='SOFT_CTA' && dialogueNotice?.category==='SOFT_CTA') return false
     const tone = activePreset.dialogueStyle==='tenang' ? 'warm'
       : activePreset.dialogueStyle==='hangat-ramah' ? 'flattery'
@@ -171,17 +171,21 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     }
   }
   function enqueueGiftScene(scene: GiftScene) {
-    if (!giftActive) {
+    if (!giftActive && giftPending.length===0 && giftTargetReady(scene)) {
       if (thanks && thanks.kind !== 'GIFT') deferredSocial = thanks
       startGift(scene)
     } else if (giftPending.length < 20) {
       giftPending.push(scene)
     } else {
       giftCompact++
+      finishGiftGuest(scene)
       if (giftReceipt) { giftReceipt.status = 'compact'; giftReceiptMs = 5000 }
     }
   }
-  function queueHypeBursts(bursts: HypeBurst[], actor = 'Penonton') {
+  function giftTargetReady(scene:GiftScene) {const target=scene.targetCustomerId?customers.find(c=>c.id===scene.targetCustomerId&&(!scene.targetSource||c.source===scene.targetSource)&&!c.npc):undefined;return !scene.targetCustomerId||Boolean(target&&target.phase!=='SPAWN'&&target.phase!=='WALK_TO_QUEUE')}
+  function startNextGift() {const next=giftPending[0];if(giftActive||!next||!giftTargetReady(next))return;giftPending.shift();if(thanks&&thanks.kind!=='GIFT')deferredSocial=thanks;startGift(next)}
+  function finishGiftGuest(scene:GiftScene) {const guest=customers.find(c=>c.giftGuest&&c.id===scene.targetCustomerId&&c.source===scene.targetSource);if(guest&&!(giftActive?.targetCustomerId===guest.id&&giftActive.targetSource===guest.source)&&!giftPending.some(s=>s.targetCustomerId===guest.id&&s.targetSource===guest.source))advance(guest,'LEAVING',2000)}
+  function queueHypeBursts(bursts: HypeBurst[], actor = 'Penonton', targetCustomerId?:string,targetSource?:string) {
     const keepCoup = dialogueNotice?.category === 'CROWN_COUP'
     if (bursts.length) { if (!keepCoup || bursts.some(b => b.isFinale)) hypeSpeech.onHypeBursts(clock, bursts) }
     else if (!keepCoup) hypeSpeech.onSnipingCheck(clock, hype.snapshot(), actor)
@@ -198,7 +202,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         key: b.giftKey,
         kind,
         durationMs: b.durationMs,
-        remainingMs: b.durationMs
+        remainingMs: b.durationMs,...(targetCustomerId?{targetCustomerId,targetSource}:{})
       }
       enqueueGiftScene(scene)
     }
@@ -211,12 +215,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   let crowdCheerCooldownMs = 0
   let thanks: Restaurant['thanks']
   let thanksMs=0
-  type GiftScene = {thanks:NonNullable<Restaurant['thanks']>,key:string,kind:GiftKind,durationMs:number,remainingMs:number,targetCustomerId?:string}
-  let giftActive:GiftScene|undefined
-  const giftPending:GiftScene[]=[]
-  let giftCompact=0
-  let giftReceipt:Restaurant['giftReceipt']
-  let giftReceiptMs=0
+  type GiftScene = {thanks:NonNullable<Restaurant['thanks']>,key:string,kind:GiftKind,durationMs:number,remainingMs:number,targetSource?:string,targetCustomerId?:string}
+  let giftActive:GiftScene|undefined;const giftPending:GiftScene[]=[];let giftCompact=0,giftReceipt:Restaurant['giftReceipt'],giftReceiptMs=0
   let deferredSocial:NonNullable<Restaurant['thanks']>|undefined
   function showSocial(message:NonNullable<Restaurant['thanks']>){
     if(giftActive){deferredSocial=message;return}
@@ -273,11 +273,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     c.paid=true
     const res=paymentPolicy.recordHonestPay(sourceMode,'live',c.id,c.username)
     c.reputationBadge=res.reputationStatus
-    if(c.vip) clearVip(c)
-    releaseSeatAndBowl(c)
-    advance(c,'PAYING',2000)
-    say('PAY_HONEST',{name:c.username})
-    return true
+    if(c.vip) clearVip(c);releaseSeatAndBowl(c);advance(c,'WALK_TO_CHEF',2000);return true
   }
   function startDineDash(c:Customer) {
     if(c.phase!=='EATING') return false
@@ -295,6 +291,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     clock+=ms
     let dramaChanged=false,noticeChanged=false
     const isClosingOrClosed = prevLive.phase !== 'open'
+    if(!activePreset.v5Dialogue&&dialogueNotice?.category==='PAY_HONEST'&&dialogueMs>0){dialogueMs=Math.max(0,dialogueMs-ms);if(dialogueMs===0){dialogueNotice=undefined;noticeChanged=true}}
     if(activePreset.v5Dialogue){
       const ctaCovered=dialogueNotice?.category==='SOFT_CTA' && Boolean(giftActive || reminder)
       if(dialogueMs>0){
@@ -353,7 +350,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         if(band==='quiet'){if(!quietSinceAt) quietSinceAt=clock} else quietSinceAt=0
         const sv=stateVars()
         const blockNewChallenge=!challenges.snapshot() && (dialogueNotice?.category==='SOFT_CTA' || Boolean(dramas.snapshot()))
-        const ch=challenges.tick(ms,{roomBand:band,dirtyBowls:sv.dirtyBowls,spilledCount:tables.filter(t=>t.spilled).length,freeSeats:sv.freeSeats,realCount:customers.filter(c=>!c.npc).length,weatherAgeMs:clock-lastWeatherChangeAt,quietDurationMs:quietSinceAt?clock-quietSinceAt:0},Boolean(giftActive || blockNewChallenge))
+        const ch=challenges.tick(ms,{roomBand:band,dirtyBowls:sv.dirtyBowls,spilledCount:tables.filter(t=>t.spilled).length,freeSeats:sv.freeSeats,realCount:customers.filter(c=>!c.npc&&!c.giftGuest).length,weatherAgeMs:clock-lastWeatherChangeAt,quietDurationMs:quietSinceAt?clock-quietSinceAt:0},Boolean(giftActive || blockNewChallenge))
         if(ch.changed){
           speakChallenge(ch.speech,undefined,Boolean(ch.expiredKind))
           if(ch.expiredKind==='challenge-clean'){
@@ -454,15 +451,15 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       giftActive.remainingMs=Math.max(0,giftActive.remainingMs-ms)
       if(giftActive.remainingMs===0){
         if(giftReceipt && giftReceipt.eventId===giftActive.thanks.eventId){giftReceipt.status='completed';giftReceiptMs=5000}
-        giftActive=undefined
-        const next=giftPending.shift()
-        if(next) startGift(next)
-        else if(deferredSocial){const social=deferredSocial;deferredSocial=undefined;showSocial(social)}
-        else thanks=undefined
+        const completed=giftActive;giftActive=undefined
+        startNextGift()
+        finishGiftGuest(completed)
+        if(!giftActive && deferredSocial){const social=deferredSocial;deferredSocial=undefined;showSocial(social)}
+        else if(!giftActive) thanks=undefined
         changed=true
       }
     }
-    const waitingCount=customers.filter(p=>p.phase==='WAITING').length
+    const waitingCount=customers.filter(p=>p.phase==='WAITING'&&!p.giftGuest).length
     const rushMult=waitingCount>=5?4:waitingCount>=3?2:1
     for(const c of [...customers]) {
       if(c.emoteMs && c.emoteMs>0){c.emoteMs=Math.max(0,c.emoteMs-ms);if(c.emoteMs===0){c.emote=undefined;changed=true}}
@@ -472,7 +469,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         changed ||= access.changed
         if(access.expired){leaveVip(c);changed=true;continue}
       }
-      const phaseStep=(c.phase==='ORDERING'||c.phase==='RECEIVING')?ms*Math.max(effects.turbo>0?2:1,rushMult):ms
+      if(c.phase==='PAYING'&&dialogueNotice?.category!=='PAY_HONEST')say('PAY_HONEST',{name:c.username});const phaseStep=(c.phase==='ORDERING'||c.phase==='RECEIVING')?ms*Math.max(effects.turbo>0?2:1,rushMult):ms
       c.remaining=Math.max(0,c.remaining-phaseStep)
       if(c.remaining>0 || c.phase==='WAITING') continue
       switch(c.phase){
@@ -516,6 +513,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           c.warned=false
           advance(c,'EATING',activePreset.queueS08 && !c.npc?15000:5000)
           break
+        case 'WALK_TO_CHEF':
+          advance(c,'PAYING',1800)
+          say('PAY_HONEST',{name:c.username})
+          break
         case 'EATING':
           if(c.vip){c.remaining=5000;break}
           if(!c.npc && !c.paid && shouldTimeoutDash(activePreset.autoTimeoutMode ?? 'NEUTRAL_LEAVE')) startDineDash(c)
@@ -527,12 +528,12 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           break
         case 'LEAVING':
           customers.splice(customers.indexOf(c),1)
-          if(!c.npc && !customers.some(p=>!p.npc)) startedAtMs=clock
+          if(!c.npc && !customers.some(p=>!p.npc&&!p.giftGuest)) startedAtMs=clock
           break
       }
       changed=true
     }
-    const deliveryTick=tickVipDelivery(vipDelivery,customers,ms,active=>{
+    startNextGift();const deliveryTick=tickVipDelivery(vipDelivery,customers,ms,active=>{
       active.remaining=Math.max(active.remaining,5000)
       servedTotal+=1
       addScore(active.id,active.username,1,active.source,1,false)
@@ -543,7 +544,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     changed ||= deliveryTick.changed
     startVipDelivery()
     if(!customers.some(c=>c.phase==='ORDERING'||c.phase==='RECEIVING')){
-      const first=customers.find(c=>c.phase==='WAITING' && c.vip) ?? customers.find(c=>c.phase==='WAITING' && !c.npc) ?? customers.find(c=>c.phase==='WAITING')
+      const first=customers.find(c=>c.phase==='WAITING'&&c.vip&&!c.giftGuest)??customers.find(c=>c.phase==='WAITING'&&!c.npc&&!c.giftGuest)??customers.find(c=>c.phase==='WAITING'&&!c.giftGuest)
       if(first){advance(first,'ORDERING',2000);changed=true}
     }
     if(activePreset.queueS08){
@@ -555,7 +556,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         const usable=SEAT_INDICES.filter(i=>!tables[i].spilled && i!==cleaningSeat)
         const freeCount=usable.filter(i=>!customers.some(p=>p.seat===i)).length
         const realSeated=usable.filter(i=>customers.some(p=>!p.npc && p.seat===i)).length
-        const waitingReal=customers.filter(p=>!p.npc && ['SPAWN','WALK_TO_QUEUE','WAITING','ORDERING','RECEIVING'].includes(p.phase)).length
+        const waitingReal=customers.filter(p=>!p.npc&&!p.giftGuest&&['SPAWN','WALK_TO_QUEUE','WAITING','ORDERING','RECEIVING'].includes(p.phase)).length
         const allSeatsTakenByReal=usable.length>0 && freeCount===0 && realSeated>=usable.length
         if(reminder && (!allSeatsTakenByReal || waitingReal===0)){reminder=undefined;reminderMs=0;changed=true}
         const activeWarned=customers.filter(p=>p.phase==='EATING' && !p.npc && p.warned).length
@@ -575,7 +576,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     }
     const maxNpc=activePreset.npcCount||(activePreset.npc?1:0)
     if(maxNpc>0 && nextLive.phase==='open'){
-      const realCount=customers.filter(c=>!c.npc).length
+      const realCount=customers.filter(c=>!c.npc&&!c.giftGuest).length
       const npcCount=customers.length-realCount
       const busyWithReal=realCount>=SEAT_COUNT-1 || SEAT_INDICES.every(i=>tables[i].spilled || customers.some(p=>p.seat===i))
       const activeNpcNames=new Set(customers.filter(c=>c.npc).map(c=>c.username))
@@ -766,6 +767,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           }
           const existing=customerFor(e.source,e.user.id)
           if(existing){
+            existing.giftGuest=false
             if(existing.vip){
               const nextQueue=appendVipOrder(existing.vipOrderQueue??[],menuNum?.kind==='order'?menuNum.variant:parseVariant(e.data.message))
               if(!nextQueue) return 'full'
@@ -786,9 +788,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           }
           if(liveSessionState().phase==='closing') return 'ignored'
           if(nextOrder.has(e.user.id)) { explain?.('cooldown'); return 'ignored' }
-          if(customers.filter(p=>!p.npc).length>=activePreset.limit) return 'full'
+          if(customers.filter(p=>!p.npc&&!p.giftGuest).length>=activePreset.limit) return 'full'
           if(activePreset.cooldown) nextOrder.set(e.user.id,clock+activePreset.cooldown*1000)
-          if(!customers.some(p=>!p.npc)) startedAtMs=clock
+          if(!customers.some(p=>!p.npc&&!p.giftGuest)) startedAtMs=clock
           npc.onRealOrder()
           const variant=menuNum?.kind==='order' ? menuNum.variant : parseVariant(e.data.message)
           customers.push({
@@ -863,44 +865,42 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             clearVip(c);c.seat=null;advance(c,'SPAWN',1000)
           })
           const {oneCoinGift,customer:activeVip,milestone}=vipGift
+          const giftCustomer=activeVip??customers.find(c=>!c.npc&&c.source===e.source&&c.id===e.user.id)??(customers.push({id:e.user.id,source:e.source,username:e.user.username,seat:null,phase:'SPAWN',remaining:1000,giftGuest:true}),customers.at(-1)!)
           if(activeVip&&milestone) vipAnimation={eventId:e.id,source:activeVip.source,customerId:activeVip.id,key:milestone,remainingMs:giftDurationMs(milestone,e.data.count)}
           const sceneKind=mapped.kind
           const durationMs=giftDurationMs(mapped.key,e.data.count)
           if(mapped.key==='coffee') effects.turbo=Math.max(effects.turbo,5000)
           if(activePreset.giftMode==='v3-legacy'){
             addFever(giftFeverGain(mapped.key))
-            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,giftName:oneCoinGift&&activeVip?`${displayGiftName} · VIP +${30*e.data.count}s`:e.data.giftName??displayGiftName,count:e.data.count},key:mapped.key,kind:sceneKind,durationMs,remainingMs:durationMs,...(activeVip?{targetCustomerId:activeVip.id}:{})}
-            giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:giftActive?'queued':'playing'}; giftReceiptMs=0
+            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,giftName:oneCoinGift&&activeVip?`${displayGiftName} · VIP +${30*e.data.count}s`:e.data.giftName??displayGiftName,count:e.data.count},key:mapped.key,kind:sceneKind,durationMs,remainingMs:durationMs,targetSource:e.source,targetCustomerId:giftCustomer.id}
+            giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:'queued'}; giftReceiptMs=0
             enqueueGiftScene(scene); break
           }
           // Mode V4.1 Akumulasi Energi: 1 koin = +15⚡ & +2🍜 (x2 saat FEVER) + 3 Signature Bypass
           addFever(giftFeverGain(mapped.key))
           if(oneCoinGift && activeVip){
-            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,giftName:`${displayGiftName} · VIP +${30*e.data.count}s`,count:e.data.count},key:mapped.key,kind:sceneKind,durationMs,remainingMs:durationMs,targetCustomerId:activeVip.id}
-            giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:giftActive?'queued':'playing'}
-            giftReceiptMs=0
+            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,giftName:`${displayGiftName} · VIP +${30*e.data.count}s`,count:e.data.count},key:mapped.key,kind:sceneKind,durationMs,remainingMs:durationMs,targetSource:activeVip.source,targetCustomerId:activeVip.id}
+            giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:'queued'};giftReceiptMs=0
             enqueueGiftScene(scene)
             break
           }
           const isSignature = isSignatureBypassKey(mapped.key)
           const bursts = hype.addGift(e.user.username, eventCoins, displayGiftName)
           if(isSignature){
-            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}) ,count:e.data.count},key:mapped.key,kind:sceneKind,durationMs,remainingMs:durationMs,...(activeVip?{targetCustomerId:activeVip.id}:{})}
-            giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:giftActive?'queued':'playing'}
-            giftReceiptMs=0
+            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}) ,count:e.data.count},key:mapped.key,kind:sceneKind,durationMs,remainingMs:durationMs,targetSource:e.source,targetCustomerId:giftCustomer.id}
+            giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:'queued'};giftReceiptMs=0
             enqueueGiftScene(scene)
           } else if(bursts.length===0){
-            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}),count:e.data.count},key:mapped.key,kind:sceneKind,durationMs,remainingMs:durationMs,...(activeVip?{targetCustomerId:activeVip.id}:{})}
-            giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:giftActive?'queued':'playing'}
-            giftReceiptMs=0
+            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}),count:e.data.count},key:mapped.key,kind:sceneKind,durationMs,remainingMs:durationMs,targetSource:e.source,targetCustomerId:giftCustomer.id}
+            giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:'queued'};giftReceiptMs=0
             enqueueGiftScene(scene)
           }
           if(bursts.length>0){
             if(!giftReceipt){
-              giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:'playing'}
+              giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:'queued'}
               giftReceiptMs=0
             }
-            queueHypeBursts(bursts)
+            queueHypeBursts(bursts,e.user.username,giftCustomer.id,e.source)
           }
           break
         }
@@ -958,7 +958,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       autoTimeoutMode: activePreset.autoTimeoutMode ?? 'NEUTRAL_LEAVE',
       menuStyle: activePreset.menuStyle ?? 'book',
       chef:chef.snapshot(),
-      activity:{kind:customers.some(p=>!p.npc)?'serving':'idle',startedAtMs,durationMs:null},
+      activity:{kind:customers.some(p=>!p.npc&&!p.giftGuest)?'serving':'idle',startedAtMs,durationMs:null},
       quality:activePreset.quality,
       giftMenu:giftMenu(activePreset.giftId,sourceMode),
       ambience:{...mix,scene},
@@ -978,16 +978,16 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       tts:activePreset.tts??false, ttsEngine:activePreset.ttsEngine??'neural-edge',
       ...(activePreset.queueS08?{queueS08:true}:{}), ...(thanks?{thanks}:{}), ...(giftReceipt?{giftReceipt}:{}),
       giftQueue:{pending:giftPending.length,compact:giftCompact},
-      ...(giftActive?{giftScene:{eventId:giftActive.thanks.eventId??'',key:giftActive.key,kind:giftActive.kind,...(giftActive.targetCustomerId?{targetCustomerId:giftActive.targetCustomerId}:{})}}:{}),
+      ...(giftActive?{giftScene:{eventId:giftActive.thanks.eventId??'',key:giftActive.key,kind:giftActive.kind,...(giftActive.targetCustomerId?{targetCustomerId:giftActive.targetCustomerId,targetSource:giftActive.targetSource}:{})}}:{}),
       ...(vipAnimation?{vipAnimation:{...vipAnimation}}:{}), ...(vipDelivery?{vipDelivery:{...vipDelivery}}:{}),
       ...(reminder?{reminder}:{}), ...(weatherVoteBanner?{weatherVote:weatherVoteBanner}:{}), ...(helper?{helper}:{}),
       servedTotal, liveSession, ...(closingSpeech?{closingSpeech}:{}),
       coinStats:{totalCoins,verifiedCoins,giftCount,giftEvents,...(topGift?{topGift}:{})},
-      ...(activePreset.v5Dialogue?{
+      ...(activePreset.v5Dialogue||dialogueNotice?.category==='PAY_HONEST'?{
         ...(dialogueNotice?{dialogue:dialogueNotice}:{}),
         ...(activePreset.dramaEnabled && dramas.snapshot()?{drama:dramas.snapshot()}:{}),
         ...(challenges.snapshot()?{challenge:challenges.snapshot()}:{}),
-        egoTitles:customers.filter(c=>!c.npc).map(c=>({id:c.id,title:EGO_TITLES[egoFor(c.id).tier]})),
+        egoTitles:customers.filter(c=>!c.npc&&!c.giftGuest).map(c=>({id:c.id,title:EGO_TITLES[egoFor(c.id).tier]})),
         director:director.metrics(clock), dramaStats:dramas.stats()
       }:{}),
       scores:[...scores.values()].sort((a,b)=>b.points-a.points).slice(0,30)

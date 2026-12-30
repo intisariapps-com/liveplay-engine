@@ -1,5 +1,16 @@
 # LivePlay v0.9.0-beta.7.19 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — Bayar di Konter dan Adegan Gift Setelah Masuk
+
+- **Selesai:** Perintah bayar `BAYAR`, `PAY`, `BAYAL`, dan alias terkait saat makan memindahkan karakter ke fase jalan menuju koki; koki lalu memberi respons TTS lewat kategori SQLite `PAY_HONEST`, tetap aktif saat dialog V5 mati. Seed memuat 100 variasi unik tambahan, dimasukkan aditif dengan `INSERT OR IGNORE`. Adegan setiap gift sekarang menunggu karakter pengirim keluar dari fase spawn/masuk; saat adegan aktif pengirim difokuskan ke tengah termasuk VIP yang duduk, lalu VIP kembali ke kursi. Gift non-VIP memakai karakter presentasi tanpa pesanan/kursi gratis. Hak akses VIP satu koin dan durasi per gift tidak berubah.
+- **Kebutuhan terkait:** PRD `P22`; SRS `WB-PAY-WALK`, `WB-PAY-DIALOG`, `WB-GIFT-ENTRY`, `WB-VIP-SEAT-1COIN`.
+- **Radius dampak:** parser/status permainan, transisi pelanggan dan FIFO gift, SQLite bank dialog, tipe snapshot, animasi posisi karakter dan jalur bayar, kompatibilitas klien, tes, PRD/SRS.
+- **File utama:** `games/warung-bakso/payment-policy.ts`, `games/warung-bakso/play.ts`, `games/warung-bakso/dialogue-seed.ts`, `games/warung-bakso/types.ts`, `apps/renderer/index.ts`, `apps/renderer/layout.ts`, `packages/client/index.ts`, serta tes dan SRS Warung Bakso.
+- **Pemeriksaan:** `pnpm check`, `pnpm build`, `NODE_OPTIONS=--use-system-ca pnpm test` (`572/572`), `pnpm audit:interactions warung-bakso`, `pnpm run e2e`, dan `git diff --check` lulus.
+- **Perlindungan data:** tidak mengubah atau mereset database lokal. Seed baru hanya ditambahkan saat bank SQLite dimulai; baris preset, dialog lain, profil dan log yang sudah ada dipertahankan.
+- **Keterbatasan:** uji memakai simulator lokal. Tes memverifikasi kategori/dialog yang dipilih, tetapi tidak membuktikan suara benar-benar terdengar ke penonton LIVE atau latensi perangkat TikFinity. Efek gift bergerak ke tengah mengikuti snapshot adegan; kelancaran gerak dan keterbacaan tetap perlu UAT pada preview 9:16.
+- **Langkah berikutnya:** Jalankan simulator dari worktree ini. Uji beberapa alias bayar saat karakter makan, pastikan berjalan ke koki dan dialog berbeda keluar; kirim gift saat karakter baru masuk dan saat VIP duduk, pastikan karakter tampak dulu, efek tampil ketika terpusat, VIP kembali ke meja dan timer tetap akumulatif. Lulus bila perilaku itu terlihat konsisten dan audio terkonfirmasi pada perangkat LIVE pemilik.
+
 ## Serah Terima 2026-12-31 — Panel Database Dashboard
 
 - **Selesai:** Menambahkan bagian sidebar `Data → Database Penonton` untuk seluruh game terdaftar. Operator dapat mencari profil dengan filter game/sumber dan halaman 50 baris, membaca metrik kunjungan/interaksi/koin, melihat jumlah baris tiap tabel, serta membuka leaderboard Poin Bakso top 30 yang tetap terpisah antara Simulator dan TikFinity. Tombol ekspor mengunduh backup SQLite utuh saat server berjalan.

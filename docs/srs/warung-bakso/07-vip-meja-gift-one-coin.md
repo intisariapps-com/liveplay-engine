@@ -1,7 +1,7 @@
 # Warung Bakso 07 — Akses Meja VIP dari Gift 1 Koin
 
 > **Status:** Implementasi simulator tersedia; tes unit, build, dan audit interaksi lulus. UAT visual pemilik masih diperlukan.
-> **ID Spesifikasi:** `WB-VIP-SEAT-1COIN`, `WB-VIP-ORDER-AT-SEAT`, `WB-VIP-WEATHER-FASTLANE`
+> **ID Spesifikasi:** `WB-VIP-SEAT-1COIN`, `WB-VIP-ORDER-AT-SEAT`, `WB-VIP-WEATHER-FASTLANE`, `WB-GIFT-ENTRY` · PRD `P19`, `P22`
 > **Terkait:** [Gameplay/meja](01-gameplay-alur-antrean-meja.md), [parser dan vote cuaca](02-parser-chat-interaksi-cuaca.md), [gift](03-gift-6tier-hype-dan-animasi-3d.md), [PRD P19](../../PRD.md).
 
 ## 1. Tujuan dan Batas
@@ -44,6 +44,7 @@ Hak VIP **tidak memerlukan mode gift baru** dan berjalan terpisah dari `giftMode
 
 - Receipt gift menyebut bahwa pengirim memperoleh akses VIP meja dan durasi yang ditambahkan. Tampilan karakter/nameplate menandai status VIP dan sisa akses ketika duduk atau menunggu prioritas.
 - Adegan prioritas menunjukkan karakter masuk jalur VIP. Ketika kursi kosong, koki menyapa/menandai VIP dan karakter menuju kursi. Adegan order dari meja menunjukkan koki membawa mangkuk langsung kepada pelanggan, bukan ke konter.
+- Untuk semua gift, adegan efek menunggu karakter pengirim masuk frame dan tertaut pada sumber + ID penonton. Pengirim bergerak ke area tengah selama efek berjalan, termasuk VIP yang sedang duduk; VIP kembali ke kursi setelah adegan. Gift satu koin tetap menambah akses 30 detik per unit; animasi tidak menunda atau menggandakan penambahan waktunya. Detail FIFO, guest presentasi sementara dan batas antrean ada di [Modul 8](06-payment-dine-dash.md#5-urutan-masuk-dan-adegan-gift-wb-gift-entry).
 - Saat durasi diperpanjang, indikator timer berubah dan receipt menyebut tambahan 30 detik per unit. Pada `KELUAR`/habis waktu, karakter berdiri, berpamitan, dan keluar melalui jalur aman; label dan kursi dibersihkan setelah fase keluar dimulai sesuai aturan kursi.
 - Jalur cepat cuaca menampilkan nama VIP, cuaca terpilih, serta durasi override. Jika cooldown menolak permintaan, jangan menampilkan bahwa cuaca berhasil berubah.
 

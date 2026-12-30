@@ -7,7 +7,7 @@
 
 ## 1. Bank Dialog S.A.N.J.U.N.G. V5/V6 (`S22`, `S23`)
 
-- **Bank Awal:** `344+` kalimat terkurasi di `dialogue-seed.ts` (termasuk kategori `CHAT_GIMMICK` dengan `subIntent: 'ngutang'` serta **5 kategori Modul 8 Bayar/Kabur**: `PAY_HONEST`, `DINE_AND_DASH`, `DASH_RESCUE`, `BURONAN_RETURN`, `BURONAN_REDEEM` — sesuai SOP 5 Langkah *Zero Hardcode Speech*), disimpan di SQLite (`dialogue-store.ts`) dengan dukungan tambah, nonaktifkan, impor/ekspor JSON, dan tombol **Salin Prompt AI** di Tab `4. Interaksi & S.A.N.J.U.N.G.`.
+- **Bank Awal:** `344+` kalimat terkurasi di `dialogue-seed.ts`, termasuk sekurangnya 100 variasi `PAY_HONEST` berbeda untuk ucapan koki sesudah pelanggan berjalan ke konter. Baris baru dimasukkan secara aditif ke SQLite melalui `dialogue-store.ts` tanpa menimpa dialog operator. Kategori `CHAT_GIMMICK` dan lima kategori Modul 8 lain tetap mengikuti SOP 5 Langkah *Zero Hardcode Speech*; Dashboard mendukung tambah, nonaktifkan, impor/ekspor JSON, serta tombol **Salin Prompt AI**.
 - **Ketetapan Logika Database:** Mengikuti spesifikasi lintas-game `S27` di [07-sanjung-dialogue-viewer-history.md](../07-sanjung-dialogue-viewer-history.md).
 - **4 Gaya Koki (`dialogueStyle`):**
   - `heboh-sultan` → tone `hype`

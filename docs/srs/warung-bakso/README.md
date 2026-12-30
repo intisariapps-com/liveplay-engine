@@ -1,6 +1,6 @@
 # SRS Khusus Game: Warung Bakso Nusantara (`warung-bakso`)
 
-> **ID Game:** `warung-bakso` · **Versi Plugin:** `v5.0.0-beta.2` · **Kontrak Engine:** `LivePlay v0.9.0-beta.7.19`
+> **ID Game:** `warung-bakso` · **Versi Plugin:** `v5.0.0-beta.3` · **Kontrak Engine:** `LivePlay v0.9.0-beta.7.19`
 > **Indeks Master Engine:** [`docs/SRS.md`](../../SRS.md) · **Aturan Wajib Update:** Setiap perubahan logika, animasi, HUD, kamera, parser, atau audio pada `warung-bakso` **WAJIB** memperbarui bagian SRS terkait di folder ini (lihat `AGENTS.md` — `CHANGE-IMPACT-GATE` #6).
 
 ---
@@ -12,9 +12,9 @@
 | Berkas | Tanggung Jawab Utama | Bagian SRS |
 | :--- | :--- | :---: |
 | `index.ts` | Pendaftaran metadata plugin (`gameId`, `version`, `ttsRoles`, `capabilities`) | `01`, `05` |
-| `types.ts` | Kontrak tipe `Restaurant`, `Customer`, `Phase`, `TableState`, `Score` | `01` |
+| `types.ts` | Kontrak tipe `Restaurant`, `Customer`, `Phase`, `TableState`, `Score` | `01`, `06` |
 | `preset.ts` | Konfigurasi `defaults`, validasi `isLiveRules` (aturan langsung tanpa reset) | `01`, `04` |
-| `play.ts` | Mesin state utama antrean, meja, mangkuk, gift, cuaca, S08, closing 30d | `01`–`05` |
+| `play.ts` | Mesin state utama antrean, bayar-jalan-ke-koki, gift masuk/keluar, meja, mangkuk, cuaca, S08, closing 30d | `01`–`06` |
 | `activity.ts` | State aktivitas koki (`idle/cooking/serving/cleaning/fever`) | `01`, `04` |
 | `npc.ts` | Generator NPC acak (`36` nama × `8` warna baju, anti-duplikat nama aktif) | `01` |
 | `phrases.ts` | Parser chat pintar (Unicode, angka pesanan, varian, emote, bersih/keluar, vote cuaca) | `02` |
@@ -22,7 +22,7 @@
 | `hype-tank.ts` | Mesin Tangki Hype V4.1 (`Wave`, 5 Level, `overflowBank`, `sniping`, `likeTarget`) | `03` |
 | `ambience.ts` | Siklus suasana otomatis (`pagi/siang/sore/malam/angin/hujan`) & validasi mix | `02`, `05` |
 | `director.ts` | Interaction Director: metrik ruangan (`quiet/active/hype`), kuota bicara & rasio CTA 3:1 | `05` |
-| `dialogue-seed.ts` | Bank 312+ kalimat S.A.N.J.U.N.G. V5/V6 + kategori & variabel template | `05` |
+| `dialogue-seed.ts` | Bank S.A.N.J.U.N.G. V5/V6 termasuk 100+ dialog bayar + kategori & variabel | `05`, `06` |
 | `dialogue-store.ts` | Persistensi SQLite bank dialog, moderasi kata blokir, deteksi intent CTA | `05` |
 | `dialogue-engine.ts` | Selektor kalimat anti-repetisi berbasis `roomBand`, `tone`, dan `ctaIntent` | `05` |
 | `random-events.ts` | 6 Drama Warung Acak (interval dinamis + cooldown + efek state) | `05` |
@@ -35,7 +35,7 @@
 | :--- | :--- | :---: |
 | **Adegan 3D & Karakter** | `index.ts`, `art.ts`, `tables.ts`, `chef.ts`, `sky-props.ts`, `weather.ts`, `stage-life.ts`, `resources.ts`, `display.ts` | `04` |
 | **Animasi Gift & SFX** | `gifts3d.ts`, `gift-weather.ts`, `gift-comedy.ts`, `gift-premium.ts`, `hologram.ts`, `gift-sfx.ts` | `03` |
-| **Kamera & Tata Letak 9:16** | `camera.ts`, `layout.ts`, `safe-zone.ts`, `shop-text-bounds.ts` | `04` |
+| **Kamera & Tata Letak 9:16** | `camera.ts`, `layout.ts`, `safe-zone.ts`, `shop-text-bounds.ts` | `04`, `06` |
 | **HUD, Board & Penutupan** | `hud.ts`, `hype-hud.ts`, `board.ts`, `closing.ts`, `style.css` | `03`, `04` |
 | **Drama 3D & Audio Klien** | `random-events-visual.ts`, `ambience.ts`, `tts.ts` | `05` |
 

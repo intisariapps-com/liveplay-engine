@@ -149,6 +149,7 @@ test('V4.1 Bagian 2: integrasi play.ts (3 Signature Bypass, Wave Rollover tanpa 
   // Signature Bypass Cabai (1 koin) -> memicu chili, membuka VIP, dan tidak menambah Hype bersama
   const chili = simulatorGift('chili')
   s.dispatch({id: 'ch1', source: 'simulator', timestamp: 2, user: {id: 'u2', username: 'Sari'}, type: 'GIFT', data: {...chili, count: 1, streakId: 'ch1', final: true}}, sid)
+  s.tick(1000);s.tick(1000);s.tick(1000);s.tick(1000)
   assert.equal(s.snapshot().state?.giftScene?.key, 'chili')
   assert.equal(s.snapshot().state?.hype?.energy, 40)
 

@@ -15,14 +15,15 @@ test('V3-4 Rose, Coffee, fallback berganti sesuai antrean tanpa mengubah permain
     return s.dispatch({id,source:'simulator',timestamp:1,user:{id:'ayu',username:'Ayu'},type:'GIFT',data:{giftId,giftName,count:1,streakId:id,final:true}},sid)
   }
   assert.equal(gift('r','5655','Rose'),'accepted')
-  assert.deepEqual(s.snapshot().state?.giftScene,{eventId:'r',key:'rose',kind:'flower',targetCustomerId:'ayu'})
+  s.tick(1000);s.tick(1000);s.tick(1000);s.tick(1000)
+  assert.deepEqual(s.snapshot().state?.giftScene,{eventId:'r',key:'rose',kind:'flower',targetSource:'simulator',targetCustomerId:'ayu'})
   assert.equal(gift('c','coffee','Coffee'),'accepted')
   assert.equal(gift('u','unknown-123','Hadiah Uji'),'accepted')
   assert.equal(s.snapshot().state?.giftScene?.kind,'flower')
   for(let i=0;i<4;i++) s.tick(1000)
-  assert.deepEqual(s.snapshot().state?.giftScene,{eventId:'c',key:'coffee',kind:'coffee',targetCustomerId:'ayu'})
+  assert.deepEqual(s.snapshot().state?.giftScene,{eventId:'c',key:'coffee',kind:'coffee',targetSource:'simulator',targetCustomerId:'ayu'})
   for(let i=0;i<5;i++) s.tick(1000)
-  assert.deepEqual(s.snapshot().state?.giftScene,{eventId:'u',key:'unknown',kind:'rain',targetCustomerId:'ayu'})
+  assert.deepEqual(s.snapshot().state?.giftScene,{eventId:'u',key:'unknown',kind:'rain',targetSource:'simulator',targetCustomerId:'ayu'})
   const state=s.snapshot().state!
   assert.equal(state.servedTotal,1,'VIP menerima satu layanan awal ketika mendapat kursi')
   assert.equal(state.customers.length,1)

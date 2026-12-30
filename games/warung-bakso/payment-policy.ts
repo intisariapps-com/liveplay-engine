@@ -34,7 +34,7 @@ export function isFypSafePaymentText(text: string): boolean {
 export function parsePayCommand(message: string): boolean {
   const text = normalizeViewerText(message).toLowerCase()
   if (!text) return false
-  return /\b(?:baya+r+|luna+s+|cash|kasir|bayarin)\b/.test(text)
+  return /\b(?:baya+r+|bayal+|pay|paye|luna+s+|cash|kasir|bayarin)\b/.test(text)
 }
 
 export function parseDashCommand(message: string): boolean {
@@ -182,6 +182,5 @@ export function resolveCustomerViewerMeta(
     : lifetimeOrders >= 2 ? 'returning' : 'new'
   return {lifetimeOrders, viewerSegment}
 }
-
 
 

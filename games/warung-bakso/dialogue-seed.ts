@@ -195,6 +195,14 @@ const commandPromptEntries: readonly DialogueEntry[] = [
   {id:'buronan_red_002',category:'BURONAN_REDEEM',subIntent:'tebus_salut',template:'Mantap {name} resmi bebas buronan! Warung kasih tepuk tangan!',speaker:'chef',tone:'flattery',roomBand:'any',weight:16,cooldownSec:30,enabled:true,source:'seed'},
   {id:'buronan_red_003',category:'BURONAN_REDEEM',subIntent:'tebus_damai',template:'Resmi lunas Kak {name}! Buku catatan bersih, makin berkah!',speaker:'chef',tone:'warm',roomBand:'any',weight:16,cooldownSec:30,enabled:true,source:'seed'}
 ]
+const paymentOpenings = ['Sip {name},','Makasih {name},','Terima kasih {name},','Asyik {name},','Keren {name},','Mantap {name},','Siap {name},','Wih {name},','Baik sekali {name},','Noted {name},']
+const paymentClosings = ['makasih ya!','senang melayanimu!','sehat selalu ya!','warung ikut senang!','baksonya berkesan!','sampai jumpa lagi!','koki ikut bahagia!','salam hangat selalu!','rezekimu lancar ya!','terima kasih banyak!']
+const paymentThankYouSeeds: readonly DialogueEntry[] = paymentOpenings.flatMap((opening, i) => paymentClosings.map((closing, j) => ({
+  id:`pay_honest_var_${String(i*10+j+1).padStart(3,'0')}`,
+  category:'PAY_HONEST',subIntent:'bayar_jujur',template:`${opening} bayaranmu sudah kami terima, ${closing}`,
+  speaker:'chef',tone:i%2===0?'warm':'flattery',roomBand:'any',weight:10,cooldownSec:35,enabled:true,source:'seed'
+})))
+
 export const seedDialogueEntries: readonly DialogueEntry[] = [
   ...specs.flatMap(spec =>
     spec.openings.flatMap((opening, i) => spec.closings.map((closing, j) => ({
@@ -214,7 +222,8 @@ export const seedDialogueEntries: readonly DialogueEntry[] = [
       ...(spec.category==='SOFT_CTA' ? {ctaIntent: j===0?'follow' as const:j===1?'free' as const:'gift' as const} : {})
     })))
   ),
-  ...commandPromptEntries
+  ...commandPromptEntries,
+  ...paymentThankYouSeeds
 ]
 
 /** Empat slot pada setiap kategori; setiap frasa punya tag keserasian. */
