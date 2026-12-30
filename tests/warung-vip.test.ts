@@ -62,6 +62,7 @@ test('WB-VIP-SEAT-1COIN: gift berikutnya memperpanjang sesi yang sama dan milest
   assert.equal(s.vipAnimation?.customerId,'u1')
   assert.equal(s.vipAnimation?.key,'giantbakso')
   assert.equal(s.giftScene?.targetCustomerId,'u1')
+  assert.equal(s.giftScene?.key,'rose','milestone pribadi VIP tidak mengganti visual gift yang dikirim')
 })
 
 test('WB-VIP-ORDER-AT-SEAT: pesanan VIP tidak membuat pelanggan kedua dan diantrikan untuk pengantaran meja',()=>{

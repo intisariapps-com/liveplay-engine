@@ -146,6 +146,12 @@ export function formatQueueCardRows(
   })
 }
 
+export function queueCardView(customers: readonly {id:string;username:string;phase:string;npc?:boolean;lifetimeOrders?:number;viewerSegment?:string;reputationBadge?:string}[]|undefined){
+  const rows=formatQueueCardRows(customers)
+  const waitingTotal=(customers??[]).filter(c=>!c.npc&&QUEUE_PHASES.has(c.phase)).length
+  return {title:`📋 Antre (${waitingTotal})`,rows,emptyText:rows.length?null:'Belum ada antrean'}
+}
+
 export function formatQueuePill(customers: readonly {id: string; username: string; phase: string; npc?: boolean}[] | undefined): string | null {
   if (!customers?.length) return null
   const waiting = customers.filter(c => !c.npc && QUEUE_PHASES.has(c.phase))
@@ -585,14 +591,14 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
       }
     }
 
-    const qRows = formatQueueCardRows(snapshot.state?.customers)
-    const waitingTotal = (snapshot.state?.customers ?? []).filter(c => !(c as {npc?: boolean}).npc && QUEUE_PHASES.has(c.phase)).length
-    const qKey = `${waitingTotal}|${qRows.map(r => `${r.pos}:${r.name}:${r.badge}`).join(',')}`
+    const queueView=queueCardView(snapshot.state?.customers)
+    const {rows:qRows}=queueView
+    const qKey = `${queueView.title}|${qRows.map(r => `${r.pos}:${r.name}:${r.badge}`).join(',')}`
     if (qKey !== lastQueuePill) {
       lastQueuePill = qKey
-      queueCard.hidden = qRows.length === 0
+      queueCard.hidden = false
+      queueCardTitle.textContent=queueView.title
       if (qRows.length > 0) {
-        queueCardTitle.textContent = `📋 Antre (${waitingTotal})`
         queueCardBody.replaceChildren(...qRows.map(r => {
           const row = document.createElement('div')
           row.className = 'qc-row'
@@ -605,6 +611,11 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
           row.append(who, bdg)
           return row
         }))
+      } else {
+        const empty=document.createElement('div')
+        empty.className='qc-empty'
+        empty.textContent=queueView.emptyText
+        queueCardBody.replaceChildren(empty)
       }
     }
   }

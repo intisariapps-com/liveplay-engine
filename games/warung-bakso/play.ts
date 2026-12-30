@@ -16,7 +16,7 @@ import type {DialogueStore} from './dialogue-store.ts'
 import type {ViewerStore} from './viewer-store.ts'
 import {buildWarungFarewellText, computeLiveSessionState, createPaymentPolicy, findDirtyTable, formatMod8Reminder, parseDashCommand, parsePayCommand, resolveCustomerViewerMeta, shouldTimeoutDash, shouldTriggerRepeatOrderGiftCta} from './payment-policy.ts'
 import type {Customer, Phase, Restaurant, Score, TableState} from './types.ts'
-import {VIP_ACCESS_PER_COIN_MS,appendVipOrder,vipAnimationCrossed} from './vip.ts'
+import {appendVipOrder,applyVipGift,nextVipDelivery,resetVipCustomer,tickVipAccess,tickVipAnimation,tickVipDelivery,vipCustomerFor} from './vip.ts'
 
 const EGO_TITLES = ['Tamu Baru','Warga Warung','Jempol Sakti','Juragan Kuah','Bos Muda','Sultan Warung'] as const
 export const SEAT_COUNT = 12
@@ -119,9 +119,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   let startedAtMs=0, nextSeat=0, autoCleanMs=0
   const nextOrder=new Map<string,number>(), customers:Customer[]=[], scores=new Map<string,Score>()
   let vipAnimation:Restaurant['vipAnimation'],vipDelivery:Restaurant['vipDelivery']
-  function customerFor(source:string,id:string){return customers.find(c=>!c.npc && c.source===source && c.id===id)}
+  const customerFor=(source:string,id:string)=>vipCustomerFor(customers,source,id)
   function clearVip(c:Customer){
-    c.vip=false;c.vipRemainingMs=0;c.vipCoins=0;c.vipOrderQueue=[]
+    resetVipCustomer(c)
     if(vipDelivery?.customerId===c.id && vipDelivery.source===c.source) vipDelivery=undefined
     if(vipAnimation?.customerId===c.id && vipAnimation.source===c.source) vipAnimation=undefined
   }
@@ -131,14 +131,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     else c.seat=null
     advance(c,'LEAVING',3000)
   }
-  function startVipDelivery(){
-    if(vipDelivery) return
-    const c=customers.find(p=>p.vip && p.phase==='EATING' && p.seat!==null && p.vipOrderQueue?.length)
-    if(c && c.vipOrderQueue?.length){
-      const variant=c.vipOrderQueue.shift()
-      vipDelivery={source:c.source,customerId:c.id,seat:c.seat!,...(variant?{variant}:{}),elapsedMs:0,durationMs:4000}
-    }
-  }
+  const startVipDelivery=()=>{vipDelivery=nextVipDelivery(customers,vipDelivery)}
   const tables:TableState[]=SEAT_INDICES.map(()=>({bowls:0,spilled:false}))
   const effects = {lamp:0,steam:0,rain:0,flower:0,coffee:0,party:0,cheer:0,turbo:0}
   const LIKE_TARGET = 500, FEVER_DURATION_MS = 15000
@@ -448,10 +441,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         changed=true
       }
     }
-    if(vipAnimation){
-      vipAnimation.remainingMs=Math.max(0,vipAnimation.remainingMs-ms)
-      if(vipAnimation.remainingMs===0){vipAnimation=undefined;changed=true}
-    }
+    const animationTick=tickVipAnimation(vipAnimation,ms)
+    vipAnimation=animationTick.value
+    changed ||= animationTick.changed
     if(giftActive){
       giftActive.remainingMs=Math.max(0,giftActive.remainingMs-ms)
       if(giftActive.remainingMs===0){
@@ -470,10 +462,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       if(c.emoteMs && c.emoteMs>0){c.emoteMs=Math.max(0,c.emoteMs-ms);if(c.emoteMs===0){c.emote=undefined;changed=true}}
       if(c.phase==='EATING' && activePreset.queueS08 && !c.npc) c.eatMs=(c.eatMs??0)+ms
       if(c.vip && c.phase==='EATING'){
-        const previousSeconds=Math.ceil((c.vipRemainingMs??0)/1000)
-        c.vipRemainingMs=Math.max(0,(c.vipRemainingMs??0)-ms)
-        if(Math.ceil(c.vipRemainingMs/1000)!==previousSeconds) changed=true
-        if(c.vipRemainingMs===0){leaveVip(c);changed=true;continue}
+        const access=tickVipAccess(c,ms)
+        changed ||= access.changed
+        if(access.expired){leaveVip(c);changed=true;continue}
       }
       const phaseStep=(c.phase==='ORDERING'||c.phase==='RECEIVING')?ms*Math.max(effects.turbo>0?2:1,rushMult):ms
       c.remaining=Math.max(0,c.remaining-phaseStep)
@@ -532,22 +523,14 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       }
       changed=true
     }
-    if(vipDelivery){
-      const active=customerFor(vipDelivery.source,vipDelivery.customerId)
-      if(!active?.vip || active.phase!=='EATING' || active.seat!==vipDelivery.seat){vipDelivery=undefined;changed=true}
-      else {
-        vipDelivery.elapsedMs=Math.min(vipDelivery.durationMs,vipDelivery.elapsedMs+ms)
-        if(vipDelivery.elapsedMs>=vipDelivery.durationMs){
-          active.variant=vipDelivery.variant
-          active.remaining=Math.max(active.remaining,5000)
-          servedTotal+=1
-          const stats=egoFor(active.id);stats.orders++;updateEgo(active.id);lastServedName=active.username
-          try { viewerStore?.touchSessionQuota?.('warung-bakso',sourceMode,'live',active.id,1) } catch {}
-          vipDelivery=undefined
-        }
-        changed=true
-      }
-    }
+    const deliveryTick=tickVipDelivery(vipDelivery,customers,ms,active=>{
+      active.remaining=Math.max(active.remaining,5000)
+      servedTotal+=1
+      const stats=egoFor(active.id);stats.orders++;updateEgo(active.id);lastServedName=active.username
+      try { viewerStore?.touchSessionQuota?.('warung-bakso',sourceMode,'live',active.id,1) } catch {}
+    })
+    vipDelivery=deliveryTick.value
+    changed ||= deliveryTick.changed
     startVipDelivery()
     if(!customers.some(c=>c.phase==='ORDERING'||c.phase==='RECEIVING')){
       const first=customers.find(c=>c.phase==='WAITING' && c.vip) ?? customers.find(c=>c.phase==='WAITING' && !c.npc) ?? customers.find(c=>c.phase==='WAITING')
@@ -867,40 +850,18 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(e.source === 'tikfinity' && typeof e.data.coins === 'number') verifiedCoins += eventCoins
           const displayGiftName = e.data.giftName?.trim() || mapped.label
           if(!topGift || eventCoins > topGift.coins) topGift = {name: displayGiftName, coins: eventCoins}
-          const unitCoins=eventCoins/Math.max(1,e.data.count)
-          const oneCoinGift=unitCoins===1
-          let giftCustomer=customerFor(e.source,e.user.id)
-          if(oneCoinGift && liveSessionState().phase==='open'){
-            if(giftCustomer?.phase==='LEAVING'){
-              clearVip(giftCustomer)
-              giftCustomer.seat=null
-              advance(giftCustomer,'SPAWN',1000)
-            }
-            if(!giftCustomer){
-              giftCustomer={id:e.user.id,source:e.source,username:e.user.username,seat:null,phase:'SPAWN',remaining:1000}
-              customers.push(giftCustomer)
-            }
-            if(!giftCustomer.vip){giftCustomer.vip=true;giftCustomer.vipCoins=0;giftCustomer.vipRemainingMs=0;giftCustomer.vipOrderQueue=[]}
-            giftCustomer.vipRemainingMs=(giftCustomer.vipRemainingMs??0)+VIP_ACCESS_PER_COIN_MS*e.data.count
-          }
-          const activeVip=giftCustomer?.vip?giftCustomer:undefined
-          let vipSceneKey=mapped.key
-          if(activeVip){
-            const previousCoins=activeVip.vipCoins??0
-            activeVip.vipCoins=previousCoins+eventCoins
-            const crossed=vipAnimationCrossed(previousCoins,activeVip.vipCoins)
-            if(crossed){
-              vipSceneKey=crossed
-              vipAnimation={eventId:e.id,source:activeVip.source,customerId:activeVip.id,key:crossed,remainingMs:giftDurationMs(crossed,e.data.count)}
-            }
-          }
-          const sceneKind=vipSceneKey===mapped.key?mapped.kind:resolveGift(vipSceneKey).kind
-          const durationMs=giftDurationMs(vipSceneKey,e.data.count)
+          const vipGift=applyVipGift(customers,e.source,e.user.id,e.user.username,e.data.count,eventCoins,liveSessionState().phase==='open',c=>{
+            clearVip(c);c.seat=null;advance(c,'SPAWN',1000)
+          })
+          const {oneCoinGift,customer:activeVip,milestone}=vipGift
+          if(activeVip&&milestone) vipAnimation={eventId:e.id,source:activeVip.source,customerId:activeVip.id,key:milestone,remainingMs:giftDurationMs(milestone,e.data.count)}
+          const sceneKind=mapped.kind
+          const durationMs=giftDurationMs(mapped.key,e.data.count)
           if(mapped.key==='coffee') effects.turbo=Math.max(effects.turbo,5000)
           if(activePreset.giftMode==='v3-legacy'){
             if(activePreset.giftPoints ?? true) addScore(e.user.id,e.user.username,giftPointsFor(mapped.key)*e.data.count)
             addFever(giftFeverGain(mapped.key))
-            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,giftName:oneCoinGift&&activeVip?`${displayGiftName} · VIP +${30*e.data.count}s`:e.data.giftName??displayGiftName,count:e.data.count},key:vipSceneKey,kind:sceneKind,durationMs,remainingMs:durationMs,...(activeVip?{targetCustomerId:activeVip.id}:{})}
+            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,giftName:oneCoinGift&&activeVip?`${displayGiftName} · VIP +${30*e.data.count}s`:e.data.giftName??displayGiftName,count:e.data.count},key:mapped.key,kind:sceneKind,durationMs,remainingMs:durationMs,...(activeVip?{targetCustomerId:activeVip.id}:{})}
             giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:giftActive?'queued':'playing'}; giftReceiptMs=0
             enqueueGiftScene(scene); break
           }
@@ -908,7 +869,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(activePreset.giftPoints ?? true) addScore(e.user.id,e.user.username,eventCoins*HYPE_RULES_V41.coinToBowls)
           addFever(giftFeverGain(mapped.key))
           if(oneCoinGift && activeVip){
-            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,giftName:`${displayGiftName} · VIP +${30*e.data.count}s`,count:e.data.count},key:vipSceneKey,kind:sceneKind,durationMs,remainingMs:durationMs,targetCustomerId:activeVip.id}
+            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,giftName:`${displayGiftName} · VIP +${30*e.data.count}s`,count:e.data.count},key:mapped.key,kind:sceneKind,durationMs,remainingMs:durationMs,targetCustomerId:activeVip.id}
             giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:giftActive?'queued':'playing'}
             giftReceiptMs=0
             enqueueGiftScene(scene)
@@ -917,12 +878,12 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           const isSignature = isSignatureBypassKey(mapped.key)
           const bursts = hype.addGift(e.user.username, eventCoins, displayGiftName)
           if(isSignature){
-            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}) ,count:e.data.count},key:vipSceneKey,kind:sceneKind,durationMs,remainingMs:durationMs,...(activeVip?{targetCustomerId:activeVip.id}:{})}
+            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}) ,count:e.data.count},key:mapped.key,kind:sceneKind,durationMs,remainingMs:durationMs,...(activeVip?{targetCustomerId:activeVip.id}:{})}
             giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:giftActive?'queued':'playing'}
             giftReceiptMs=0
             enqueueGiftScene(scene)
           } else if(bursts.length===0){
-            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}),count:e.data.count},key:vipSceneKey,kind:sceneKind,durationMs,remainingMs:durationMs,...(activeVip?{targetCustomerId:activeVip.id}:{})}
+            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}),count:e.data.count},key:mapped.key,kind:sceneKind,durationMs,remainingMs:durationMs,...(activeVip?{targetCustomerId:activeVip.id}:{})}
             giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:giftActive?'queued':'playing'}
             giftReceiptMs=0
             enqueueGiftScene(scene)

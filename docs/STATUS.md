@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.17 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — Perbaikan Lintasan Koki VIP dan Panel Antrean
+
+- **Selesai:** Lintasan antar VIP tidak lagi melalui lorong tengah di dalam gerobak; koki naik di atas bibir konter, menuju lorong luar `x=±3.85`, mengantar mangkuk di sisi meja lalu kembali. Model koki kini memiliki kaki/sepatu dengan ayunan langkah saat bergerak. Kartu antrean tidak disembunyikan saat kosong: menampilkan `Antre (0)` dan `Belum ada antrean`, lalu memperbarui nama saat ada antrean. Efek milestone personal VIP tidak lagi mengganti efek gift katalog.
+- **Kebutuhan terkait:** `WB-VIP-ORDER-AT-SEAT`, `WB-VIP-SEAT-1COIN`, `S13`.
+- **Radius dampak:** renderer koki dan HUD Warung Bakso, helper game VIP, katalog gift, daftar berkas paket runtime, tes renderer/interaksi dan SRS. Panjat Pinang hanya tersentuh audit paritas, tanpa perubahan perilaku.
+- **File utama:** `apps/renderer/chef.ts`, `apps/renderer/hud.ts`, `apps/renderer/style.css`, `games/warung-bakso/vip.ts`, `games/warung-bakso/play.ts`, `packaging/stage.ts`, tes VIP/renderer/gift, SRS Warung Bakso Bagian 04 dan 07.
+- **Pemeriksaan:** Tes terarah `32/32`; `pnpm check`, `pnpm build`, `NODE_OPTIONS=--use-system-ca pnpm test` (`562/562`), tes packaging, `npm run audit:interactions -- warung-bakso`, `npm run audit:interactions -- panjat-pinang`, dan `git diff --check` lulus.
+- **Keterbatasan:** Tes lintasan membuktikan waypoint dan kondisi jalan, bukan inspeksi visual setiap sudut/kursi. Koki melangkahi bibir konter saat keluar/masuk lorong; kewajaran gerak dan keterbacaan kaki perlu UAT pemilik. Audit simulator tidak membuktikan TikFinity atau LIVE Studio nyata.
+- **Langkah berikutnya:** UAT preview vertikal dengan VIP di kursi dekat dan jauh pada kedua sisi; lulus bila mangkuk sampai tanpa tembus gerobak/meja, kaki tampak sepanjang jalan, serta panel antrean kosong/terisi tetap terbaca di safe zone.
+
 ## Serah Terima 2026-12-30 — TODO Pengantaran VIP dan Panel Antrean
 
 - **Selesai:** Mencatat temuan visual dari pemilik pada SRS: jalur koki mengantar VIP menembus gerobak, kaki koki tidak tampak saat berjalan, dan panel antrean hilang ketika kosong. SRS sekarang meminta panel kosong tetap terlihat dengan teks status dan menetapkan batas safe zone 9:16.

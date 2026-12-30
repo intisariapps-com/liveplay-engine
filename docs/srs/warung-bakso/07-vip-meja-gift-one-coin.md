@@ -1,6 +1,6 @@
 # Warung Bakso 07 — Akses Meja VIP dari Gift 1 Koin
 
-> **Status:** Implementasi awal sudah ada di branch kerja; pengantaran 3D dan verifikasi lintas-lapisan masih TODO.
+> **Status:** Implementasi simulator tersedia; tes unit, build, dan audit interaksi lulus. UAT visual pemilik masih diperlukan.
 > **ID Spesifikasi:** `WB-VIP-SEAT-1COIN`, `WB-VIP-ORDER-AT-SEAT`, `WB-VIP-WEATHER-FASTLANE`
 > **Terkait:** [Gameplay/meja](01-gameplay-alur-antrean-meja.md), [parser dan vote cuaca](02-parser-chat-interaksi-cuaca.md), [gift](03-gift-6tier-hype-dan-animasi-3d.md), [PRD P19](../../PRD.md).
 
@@ -60,13 +60,14 @@ Hak VIP **tidak memerlukan mode gift baru** dan berjalan terpisah dari `giftMode
 
 ## 7. Catatan Implementasi
 
-Perubahan ini akan memerlukan field state runtime untuk hak akses, prioritas antrean, waktu akses, dan pesanan meja; snapshot klien/HUD; animasi koki/pelanggan; serta jalur cuaca VIP. Tidak ada tabel database baru untuk MVP karena akses dibatasi pada sesi aktif. Implementasi wajib menambahkan tes perilaku state, parser/kuota cuaca, antrean penuh, duplikasi event/gift, jeda, reset, batas sesi, dan audit interaksi Panjat Pinang tidak terpengaruh.
+Implementasi menyimpan hak akses, prioritas antrean, timer, pesanan, animasi VIP, dan delivery di state sesi/snapshot; tidak ada tabel database baru. Helper VIP berada di `games/warung-bakso/vip.ts`, HUD antrean di `apps/renderer/hud.ts`, dan lintasan/rig koki di `apps/renderer/chef.ts`. Gift mempertahankan visual katalog aslinya; tier akumulasi berjalan sebagai animasi personal terpisah. Runtime VIP ikut dikemas melalui `packaging/stage.ts`.
 
 ## 8. TODO Perbaikan Visual VIP yang Teramati
 
-- [ ] **WB-VIP-ORDER-AT-SEAT:** Koreksi lintasan koki saat mengantar mangkuk agar mengitari gerobak dan properti, tidak melewati/menembus gerobak. Tetapkan waypoint aman dari gerobak ke sisi meja VIP dan kembali; cek beberapa kursi tepi maupun tengah.
-- [ ] **WB-VIP-ORDER-AT-SEAT:** Pastikan rig koki mempertahankan pose kaki/langkah yang terlihat selama berjalan dan mengantar. Verifikasi animasi kaki berjalan, mangkuk di tangan, berhenti di meja, lalu kembali tanpa menembus pelanggan atau furnitur.
-- [ ] **WB-VIP-SEAT-1COIN:** Kartu antrean tetap dirender ketika antrean kosong. Tampilkan keadaan kosong yang jelas di dalam kotak, lalu isi nomor/nama secara langsung saat pelanggan masuk antrean; jangan menghilangkan panel saat jumlah antrean nol.
-- [ ] **WB-VIP-SEAT-1COIN:** Batasi kotak antrean ke safe zone overlay 9:16 dan jaga jarak dari kartu Sultan, tombol/overlay bawah, serta area penting permainan. Uji pada ukuran pratinjau Dashboard dan renderer game.
+- [x] **WB-VIP-ORDER-AT-SEAT:** Koki menapaki bibir konter keluar menuju lorong luar `x=±3.85`, mengitari gerobak ke sisi meja VIP, lalu kembali melalui lintasan yang sama. Waypoint berada di luar badan gerobak saat menuju meja.
+- [x] **WB-VIP-ORDER-AT-SEAT:** Rig koki punya kaki dan sepatu; ayunan kaki aktif saat berjalan dan berhenti saat koki menaruh mangkuk.
+- [x] **WB-VIP-SEAT-1COIN:** Kartu antrean tetap dirender pada jumlah nol dengan teks `Belum ada antrean`, lalu memuat nomor/nama saat ada pelanggan menunggu.
+- [x] **WB-VIP-SEAT-1COIN:** Posisi tetap pada safe zone 9:16 (`left: 6%`, `bottom: 13%`, `width: 40%`) dan sejajar dengan kartu Sultan; aturan itu diperiksa tes CSS.
+- [ ] **UAT pemilik:** Periksa preview Dashboard/siaran uji untuk memastikan gerak naik-turun melalui bibir konter terlihat wajar, kaki tidak tertutup konter, dan kartu antrean tidak bertabrakan dengan elemen UI pada perangkat sasaran.
 
-**Kriteria selesai TODO:** rekaman/snapshot simulator memperlihatkan koki mengitari gerobak dengan langkah kaki yang tampak; kartu antrean tetap terlihat pada kondisi kosong dan terisi; seluruh kotak antrean berada dalam safe zone tanpa menutup HUD lain. Tes renderer dan audit interaksi Warung Bakso lulus. Ini belum membuktikan UAT LIVE.
+**Kriteria implementasi:** Tes renderer membuktikan waypoint luar gerobak dan gerak kaki; tes HUD membuktikan kartu kosong/terisi dan anchor safe zone; build, paket, serta audit interaksi simulator kedua game lulus. UAT visual tetap terbuka dan belum membuktikan kompatibilitas siaran LIVE.

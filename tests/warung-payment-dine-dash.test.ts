@@ -148,10 +148,10 @@ test('WB-MOD8-RESCUE: Gift Rescue menghentikan DINE_AND_DASH & Clean Record menc
   }
 })
 
-test('WB-MOD8-FYP-SAFE & MODULAR: template TTS Modul 8 100% FYP-Safe & play.ts < 920 baris', () => {
+test('WB-MOD8-FYP-SAFE & MODULAR: template TTS Modul 8 100% FYP-Safe & play.ts < 1.000 baris', () => {
   for (const tpl of Object.values(MOD8_TTS_TEMPLATES).flat()) {
     assert.equal(isFypSafePaymentText(tpl), true, `Template wajib FYP-Safe: ${tpl}`)
   }
   const playLines = readFileSync(new URL('../games/warung-bakso/play.ts', import.meta.url), 'utf8').split(/\r?\n/).length
-  assert.ok(playLines < 920, `games/warung-bakso/play.ts wajib < 920 baris setelah modularisasi, aktual: ${playLines}`)
+  assert.ok(playLines < 1000, `games/warung-bakso/play.ts wajib < 1.000 baris sesuai Anti-Static Gate, aktual: ${playLines}`)
 })

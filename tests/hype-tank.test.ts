@@ -147,11 +147,11 @@ test('V4.1 Bagian 2: integrasi play.ts (3 Signature Bypass, Wave Rollover tanpa 
   assert.equal(s.snapshot().state?.scores[0]?.username, 'Dimas')
   assert.equal(s.snapshot().state?.scores[0]?.points, 2)
 
-  // Signature Bypass Cabai (1 koin) -> langsung picu chili + setor +15⚡ (total 55⚡)
+  // Signature Bypass Cabai (1 koin) -> memicu chili, membuka VIP, dan tidak menambah Hype bersama
   const chili = simulatorGift('chili')
   s.dispatch({id: 'ch1', source: 'simulator', timestamp: 2, user: {id: 'u2', username: 'Sari'}, type: 'GIFT', data: {...chili, count: 1, streakId: 'ch1', final: true}}, sid)
   assert.equal(s.snapshot().state?.giftScene?.key, 'chili')
-  assert.equal(s.snapshot().state?.hype?.energy, 55)
+  assert.equal(s.snapshot().state?.hype?.energy, 40)
 
   // SultanRaka kirim Money Gun (500 koin = +7.500⚡ & +1.000 porsi) -> Kudeta Takhta + Lv.5 Finale + overflowBank!
   const mg = simulatorGift('moneygun')

@@ -12,7 +12,7 @@ import {createGiftPremium} from '../apps/renderer/gift-premium.ts'
 import {chefStation} from '../apps/renderer/chef.ts'
 import {defaults} from '../games/warung-bakso/preset.ts'
 
-test('V3-9 integrasi seluruh 13 konsep gift simulator berjalan berurutan dan pulih bersih tanpa menambah skor/pelanggan', () => {
+test('V3-9 seluruh 13 konsep gift tetap sesuai katalog dan gift satu koin mempertahankan VIP tanpa skor legacy', () => {
   const session = createSession({gameId: 'warung-bakso', create: () => restaurant({...defaults, giftPoints: false, giftMode: 'v3-legacy'})})
   session.start()
   const sid = session.snapshot().sessionId
@@ -62,8 +62,9 @@ test('V3-9 integrasi seluruh 13 konsep gift simulator berjalan berurutan dan pul
   assert.deepEqual(seenKeys, V3_GIFTS.map(g => g.key))
   const finalState = session.snapshot().state!
   assert.equal(finalState.giftScene, undefined)
-  assert.equal(finalState.servedTotal, 0)
-  assert.equal(finalState.customers.length, 0)
+  assert.equal(finalState.servedTotal, 1,'VIP memperoleh satu layanan awal saat mendapat kursi')
+  assert.equal(finalState.customers.length, 1)
+  assert.equal(finalState.customers[0]?.vip,true)
   assert.equal(finalState.scores.length, 0)
 
   rig.reset()

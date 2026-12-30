@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {readFileSync} from 'node:fs'
 import {resolveBoardMessage} from '../apps/renderer/board.ts'
 import {
   createHud,
@@ -11,6 +12,7 @@ import {
   resolveChefBubble,
   resolveChefSpeech,
   resolveCookPill,
+  queueCardView,
   resolveSpotlight,
   type ChefSpeech
 } from '../apps/renderer/hud.ts'
@@ -41,6 +43,21 @@ test('S13 formatMenuStatus membedakan running, paused, ready dan putus koneksi',
   assert.equal(formatMenuStatus(snap('paused'), true), 'Sesi dijeda')
   assert.equal(formatMenuStatus(snap('ready'), true), 'Menunggu mulai')
   assert.equal(formatMenuStatus(snap('running'), false), 'Koneksi terputus')
+})
+
+test('WB-VIP-SEAT-1COIN kartu antrean tetap punya judul dan keadaan kosong saat tak ada yang menunggu',()=>{
+  assert.deepEqual(queueCardView([]),{title:'📋 Antre (0)',rows:[],emptyText:'Belum ada antrean'})
+  const active=queueCardView([{id:'u1',username:'Budi',phase:'WAITING'}])
+  assert.equal(active.title,'📋 Antre (1)')
+  assert.equal(active.rows[0]?.name,'Budi')
+  assert.equal(active.emptyText,null)
+})
+
+test('S13 kartu antrean dan Sultan bertahan di safe zone bawah frame 9:16',()=>{
+  const css=readFileSync(new URL('../apps/renderer/style.css',import.meta.url),'utf8')
+  assert.match(css,/#root\{[^}]*aspect-ratio:9\/16[^}]*overflow:hidden/)
+  assert.match(css,/\.queue-card\{[^}]*left:var\(--menu-left,6%\)[^}]*bottom:13%[^}]*width:40%/)
+  assert.match(css,/\.boards\{[^}]*bottom:13%[^}]*right:var\(--menu-left,6%\)[^}]*width:40%/)
 })
 
 test('S13 formatQueueRows & formatRankRows mengisi 2 papan berdampingan secara aman', () => {
@@ -227,6 +244,7 @@ test('S15.3 createHud merender .cook-pill & .chef-bubble dengan textContent aman
   class FakeEl {
     tagName: string
     className = ''
+    hidden = false
     textContent = ''
     innerHTML = ''
     children: FakeEl[] = []
@@ -275,6 +293,11 @@ test('S15.3 createHud merender .cook-pill & .chef-bubble dengan textContent aman
 
     // 1. Saat sepi di detik 0 -> belum ada pil maupun balon koki
     hud.update(snap('running', []), true, false, 0)
+    const queueCard=stage.children.find(c=>c.className==='queue-card')
+    assert.ok(queueCard,'kartu antrean tetap dirender saat kosong')
+    assert.equal(queueCard.hidden,false)
+    assert.equal(queueCard.children[0]?.textContent,'📋 Antre (0)')
+    assert.equal(queueCard.children[1]?.children[0]?.textContent,'Belum ada antrean')
     assert.equal(stage.children.some(c => c.className.startsWith('cook-pill')), false)
     assert.equal(stage.children.some(c => c.className === 'chef-bubble'), false)
 
@@ -300,6 +323,10 @@ test('S15.3 createHud merender .cook-pill & .chef-bubble dengan textContent aman
     assert.ok(bubble)
     assert.equal(bubble.textContent, 'Bakso pedas buat <b>Raka</b>, monggo!')
     assert.equal(bubble.innerHTML, '')
+
+    hud.update(snap('running',[{source:'simulator',id:'u10',username:'Budi',phase:'WAITING',seat:null}]),true,false,8)
+    assert.equal(queueCard.children[0]?.textContent,'📋 Antre (1)')
+    assert.equal(queueCard.children[1]?.children[0]?.children[0]?.textContent,'#1 @Budi')
 
     // 4. dispose() mencopot semua elemen HUD
     hud.dispose()

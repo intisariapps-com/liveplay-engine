@@ -1,4 +1,5 @@
 import type {OrderVariant} from './phrases.ts'
+import type {Customer, Restaurant} from './types.ts'
 
 export const VIP_ACCESS_PER_COIN_MS = 30_000
 export const VIP_ORDER_QUEUE_LIMIT = 3
@@ -25,4 +26,46 @@ export function vipAnimationCrossed(previousCoins:number,nextCoins:number):VipAn
 export function appendVipOrder(queue:VipOrderQueue,variant:OrderVariant|undefined):VipOrderQueue|null {
   if(queue.length>=VIP_ORDER_QUEUE_LIMIT) return null
   return [...queue,variant]
+}
+
+export function vipCustomerFor(customers:Customer[],source:string,id:string){return customers.find(c=>!c.npc&&c.source===source&&c.id===id)}
+export function resetVipCustomer(c:Customer){c.vip=false;c.vipRemainingMs=0;c.vipCoins=0;c.vipOrderQueue=[]}
+export function nextVipDelivery(customers:Customer[],current:Restaurant['vipDelivery']):Restaurant['vipDelivery']{
+  if(current) return current
+  const c=customers.find(p=>p.vip&&p.phase==='EATING'&&p.seat!==null&&p.vipOrderQueue?.length)
+  if(!c||c.seat===null) return undefined
+  const variant=c.vipOrderQueue?.shift()
+  return {source:c.source,customerId:c.id,seat:c.seat,...(variant?{variant}:{}),elapsedMs:0,durationMs:4000}
+}
+export function tickVipAnimation(current:Restaurant['vipAnimation'],ms:number){
+  if(!current) return {value:current,changed:false}
+  current.remainingMs=Math.max(0,current.remainingMs-ms)
+  return {value:current.remainingMs===0?undefined:current,changed:current.remainingMs===0}
+}
+export function tickVipAccess(c:Customer,ms:number){
+  const previousSeconds=Math.ceil((c.vipRemainingMs??0)/1000)
+  c.vipRemainingMs=Math.max(0,(c.vipRemainingMs??0)-ms)
+  return {changed:Math.ceil(c.vipRemainingMs/1000)!==previousSeconds,expired:c.vipRemainingMs===0}
+}
+export function tickVipDelivery(current:Restaurant['vipDelivery'],customers:Customer[],ms:number,onServed:(c:Customer)=>void){
+  if(!current) return {value:current,changed:false}
+  const active=vipCustomerFor(customers,current.source,current.customerId)
+  if(!active?.vip||active.phase!=='EATING'||active.seat!==current.seat) return {value:undefined,changed:true}
+  current.elapsedMs=Math.min(current.durationMs,current.elapsedMs+ms)
+  if(current.elapsedMs>=current.durationMs){active.variant=current.variant;onServed(active);return {value:undefined,changed:true}}
+  return {value:current,changed:true}
+}
+export function applyVipGift(customers:Customer[],source:string,id:string,username:string,count:number,eventCoins:number,liveOpen:boolean,reopen:(c:Customer)=>void){
+  const oneCoinGift=eventCoins/Math.max(1,count)===1
+  let customer=vipCustomerFor(customers,source,id)
+  if(oneCoinGift&&liveOpen){
+    if(customer?.phase==='LEAVING'){reopen(customer);customer=vipCustomerFor(customers,source,id)}
+    if(!customer){customer={id,source,username,seat:null,phase:'SPAWN',remaining:1000};customers.push(customer)}
+    if(!customer.vip){customer.vip=true;customer.vipCoins=0;customer.vipRemainingMs=0;customer.vipOrderQueue=[]}
+    customer.vipRemainingMs=(customer.vipRemainingMs??0)+VIP_ACCESS_PER_COIN_MS*count
+  }
+  const active=customer?.vip?customer:undefined
+  const previousCoins=active?.vipCoins??0
+  if(active) active.vipCoins=previousCoins+eventCoins
+  return {oneCoinGift,customer:active,milestone:active?vipAnimationCrossed(previousCoins,active.vipCoins??previousCoins):undefined}
 }
