@@ -9,11 +9,21 @@ export type CycleStatus = {
   round: number
   total: number
   source?: CycleSource
+  scheduleMode?: 'fixed-clock' | 'rest-interval'
   startAt?: string
   liveMinutes?: number
   minimumRestMinutes?: number
   remainingMs?: number
   stopAfterRound: boolean
+  lowViewerPolicy?: {enabled: boolean}
+  watchdog?: {
+    enabled: boolean
+    state: string
+    currentViewers: number | null
+    elapsedMinutes: number
+    firedStages: number[]
+    detail: string
+  }
   detail: string
 }
 
@@ -149,13 +159,20 @@ export function LiveStudioPanel({
           </strong>
           {cycleActive && (
             <span>
-              Sesi {cycleStatus?.round}/{cycleStatus?.total} · {cycleStatus?.source === 'local-https' ? 'HTTPS lokal' : 'Tunnel'}
+              Sesi {cycleStatus?.round}/{cycleStatus?.total} · {cycleStatus?.scheduleMode === 'rest-interval' ? 'Mode Jeda' : 'Jam Tetap'} · {cycleStatus?.source === 'local-https' ? 'HTTPS lokal' : 'Tunnel'}
               {cycleStatus?.startAt ? ` · slot ${cycleStatus.startAt}` : ''}
               {cycleStatus?.remainingMs !== undefined ? ` · ${formatDuration(Math.ceil(cycleStatus.remainingMs / 1000))} menuju slot` : ''}
             </span>
           )}
         </div>
-        <p>{cycleStatus?.detail ?? 'Loop tidak aktif. Atur jadwal sesi terbatas dengan jam mulai lokal.'}</p>
+        <p>{cycleStatus?.detail ?? 'Loop tidak aktif. Atur jadwal sesi terbatas dengan jeda waktu atau jam mulai lokal.'}</p>
+        {cycleActive && cycleStatus?.watchdog?.enabled && (
+          <p className="cycle-wd-status">
+            <strong>Auto End Sepi:</strong>{' '}
+            {cycleStatus.watchdog.currentViewers !== null ? `${cycleStatus.watchdog.currentViewers} penonton · ` : ''}
+            {cycleStatus.watchdog.detail}
+          </p>
+        )}
         {cycleActive ? (
           <button type="button" className="cycle-stop-btn" disabled={cycleBusy} onClick={onOpenCycleStopConfirm}>
             Hentikan loop

@@ -85,7 +85,15 @@ export function registerLiveRoutes(app: FastifyInstance, deps: LiveRoutesDeps) {
     return {result: 'accepted', liveCycle: cycle.status()}
   })
 
-  app.post<{Body: {confirm?: unknown; plan?: unknown; source?: unknown}}>('/api/live-cycle/arm', async (req, reply) => {
+  app.post<{Body: {
+    confirm?: unknown
+    plan?: unknown
+    source?: unknown
+    scheduleMode?: unknown
+    startImmediately?: unknown
+    operatingWindow?: unknown
+    lowViewerPolicy?: unknown
+  }}>('/api/live-cycle/arm', async (req, reply) => {
     if (req.body?.confirm !== true) return reply.code(400).send({result: 'invalid'})
     const cycle = getLiveCycle()
     if (!cycle) return reply.code(409).send({result: 'unsupported'})
@@ -93,7 +101,25 @@ export function registerLiveRoutes(app: FastifyInstance, deps: LiveRoutesDeps) {
     if (rawSource !== undefined && rawSource !== 'tunnel' && rawSource !== 'local-https') {
       return reply.code(400).send({result: 'invalid'})
     }
-    const state = await cycle.arm(req.body.plan as Parameters<LiveCycleInstance['arm']>[0], rawSource ? {source: rawSource} : undefined)
+    const rawMode = req.body.scheduleMode
+    if (rawMode !== undefined && rawMode !== 'fixed-clock' && rawMode !== 'rest-interval') {
+      return reply.code(400).send({result: 'invalid'})
+    }
+    const rawStartImm = req.body.startImmediately
+    if (rawStartImm !== undefined && typeof rawStartImm !== 'boolean') {
+      return reply.code(400).send({result: 'invalid'})
+    }
+    const options: Parameters<LiveCycleInstance['arm']>[1] = {
+      ...(rawSource ? {source: rawSource} : {}),
+      ...(rawMode ? {scheduleMode: rawMode} : {}),
+      ...(rawStartImm !== undefined ? {startImmediately: rawStartImm} : {}),
+      ...(req.body.operatingWindow !== undefined ? {operatingWindow: req.body.operatingWindow as never} : {}),
+      ...(req.body.lowViewerPolicy !== undefined ? {lowViewerPolicy: req.body.lowViewerPolicy as never} : {})
+    }
+    const state = await cycle.arm(
+      req.body.plan as Parameters<LiveCycleInstance['arm']>[0],
+      Object.keys(options).length ? options : undefined
+    )
     if (state.phase === 'fault') return reply.code(409).send({result: 'rejected', liveCycle: state})
     return {result: 'accepted', liveCycle: state}
   })
@@ -116,6 +142,8 @@ export function registerSessionApiRoutes(app: FastifyInstance, deps: {
   getGameId: () => string
   dispatch: (event: unknown, sessionId: string) => string
   mapTikFinity: (frame: unknown, now: number, source: 'simulator' | 'tikfinity') => unknown
+  mapTikFinityViewerCount?: (frame: unknown) => number | null
+  onViewerCount?: (count: number) => void
   isWebmBuffer: (body: unknown) => body is Buffer
   saveEvaluationRecording: (dir: string, gameId: string, body: Buffer) => {relativePath: string; bytes: number}
   resetViewerQuota?: () => void
@@ -159,6 +187,13 @@ export function registerSessionApiRoutes(app: FastifyInstance, deps: {
     const {sessionId, frame} = req.body ?? {}
     if (typeof sessionId !== 'string' || frame === undefined) return reply.code(400).send({result: 'invalid'})
     if (deps.getMode() !== 'simulator') return reply.code(409).send({result: 'disabled'})
+    const viewerCount = deps.mapTikFinityViewerCount?.(frame) ?? null
+    if (viewerCount !== null) {
+      const snap = deps.getGame().snapshot()
+      if (snap.sessionId !== sessionId) return reply.code(409).send({result: 'stale'})
+      deps.onViewerCount?.(viewerCount)
+      return {result: 'accepted', viewerCount}
+    }
     const event = deps.mapTikFinity(frame, Date.now(), 'simulator')
     if (!event) return reply.code(400).send({result: 'invalid'})
     const result = deps.dispatch(event, sessionId)
