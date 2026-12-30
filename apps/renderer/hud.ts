@@ -411,7 +411,12 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
         lastMenu = nextMenu
       }
     }
-    if (isBookMode) menuBook.update(snapshot, online, nextMenu, warn || spilled)
+    if (isBookMode) {
+      const bookFooter = warn
+        ? 'Ketik <b>1–4 / BAKSO</b> (Pesan) · <b>BAYAR / KELUAR</b> (Selesai)'
+        : nextMenu
+      menuBook.update(snapshot, online, bookFooter, !warn && spilled)
+    }
     const live=online && snapshot.status==='running'
     const closing=snapshot.state?.liveSession?.phase==='closing'
     const priority=Boolean(snapshot.state?.reminder || snapshot.state?.dialogue?.category==='SOFT_CTA')
@@ -456,7 +461,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
       spotlightEl.replaceChildren(icon, textWrap)
     }
 
-    const pill = !closing && !spot && !resolveChefSpeech(snapshot,online,timeSec) && !heldServe ? resolveCookPill(snapshot, online) : null
+    const pill = !isBookMode && !closing && !spot && !resolveChefSpeech(snapshot,online,timeSec) && !heldServe ? resolveCookPill(snapshot, online) : null
     const pKey = pill ? `${pill.stage}|${pill.badge}|${pill.detail}` : ''
     if (!pill) {
       if (cookPillEl) {
