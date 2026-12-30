@@ -18,7 +18,7 @@ import {
   type GiftCatalogItem
 } from '../../components/gift-sequence.ts'
 
-export type WarungWorkspaceTab = 'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core'
+export type WarungWorkspaceTab = 'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core' | 'database'
 
 const quick = [
   ['LIKE', 'Suka ×100'],

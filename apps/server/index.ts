@@ -11,6 +11,7 @@ import {createLiveCycle, type LiveCycleState} from './live-cycle.ts'
 import {createViewerWatchdog, startWatchdogLoop} from './viewer-watchdog.ts'
 import {registerDashboardDevReload} from './dashboard-dev-reload.ts'
 import {registerLiveRoutes, registerSessionApiRoutes} from './live-routes.ts'
+import {registerDatabaseRoutes} from './database-routes.ts'
 import {createViewerBridge} from './viewer-bridge.ts'
 import {createVoiceRuleEngine} from './voice-rule-engine.ts'
 import {MAX_RECORDING_BYTES, isWebmBuffer, saveEvaluationRecording} from './recording.ts'
@@ -343,7 +344,7 @@ export function buildServer({
     const {origin, host, authorization} = req.headers
     const port = req.raw.socket.localPort
     const path = req.url.split('?')[0]
-    if((path==='/api/recording' || path.startsWith('/api/live-studio/') || path.startsWith('/api/live-cycle/') || path==='/api/game/switch' || path.startsWith('/api/audio/') || path==='/api/tunnel/config' || path==='/api/viewer/quota/reset') && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
+    if((path==='/api/recording' || path.startsWith('/api/live-studio/') || path.startsWith('/api/live-cycle/') || path==='/api/game/switch' || path.startsWith('/api/audio/') || path==='/api/tunnel/config' || path==='/api/viewer/quota/reset' || path.startsWith('/api/database/')) && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
       return reply.code(403).send({result:'forbidden'})
     }
     const localHost = host === '127.0.0.1:'+port || host === 'localhost:'+port
@@ -820,6 +821,7 @@ export function buildServer({
     db,
     report
   })
+  registerDatabaseRoutes(app,db,registry)
   app.post<{Body:{action?:unknown;mode?:unknown;url?:unknown;token?:unknown}}>('/api/tunnel/config',async(req,reply)=>{
     if(!tunnelConfig) return reply.code(404).send({result:'unavailable'})
     const action=req.body?.action

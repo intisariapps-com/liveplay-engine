@@ -1,5 +1,16 @@
 # LivePlay v0.9.0-beta.7.19 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — Panel Database Dashboard
+
+- **Selesai:** Menambahkan bagian sidebar `Data → Database Penonton` untuk seluruh game terdaftar. Operator dapat mencari profil dengan filter game/sumber dan halaman 50 baris, membaca metrik kunjungan/interaksi/koin, melihat jumlah baris tiap tabel, serta membuka leaderboard Poin Bakso top 30 yang tetap terpisah antara Simulator dan TikFinity. Tombol ekspor mengunduh backup SQLite utuh saat server berjalan.
+- **Kebutuhan terkait:** PRD `P21`; SRS `S29` pada Dashboard dan database SQLite.
+- **Radius dampak:** API server baca-saja dan backup, pembatasan akses loopback/proxy, Dashboard/sidebar bersama, tipe tab Warung Bakso/Panjat Pinang/generic, packaging runtime, tes, PRD dan SRS. Tidak ada perubahan schema atau isi database.
+- **File utama:** `apps/server/database-routes.ts`, `apps/server/index.ts`, `apps/dashboard/database-panel.tsx`, `apps/dashboard/index.tsx`, `apps/dashboard/theme.css`, `packaging/stage.ts`, `tests/database-dashboard.test.ts`, PRD/SRS.
+- **Pemeriksaan:** `pnpm check`, `pnpm build`, `pnpm test` (`568/568`), `pnpm audit:interactions warung-bakso`, `pnpm audit:interactions panjat-pinang`, tes packaging, dan `git diff --check` lulus.
+- **Perlindungan data:** Dashboard tidak menyediakan hapus, reset, edit, atau pemangkasan. Endpoint memerlukan token operator, ditolak dari request tunnel/proxy, tidak mengirim ID internal/isi komentar ke UI, dan backup diekspor lokal. File backup mencakup profil, skor, preset, serta seluruh tabel/log; pemilik harus menyimpannya sebagai data privat.
+- **Keterbatasan:** Verifikasi memakai SQLite sintetis dan simulator lokal; belum UAT tampilan pada Dashboard pemilik atau TikFinity/LIVE nyata. Menu membaca seluruh profil, tetapi leaderboard khusus Poin Bakso karena hanya game itu yang memiliki skema `bakso_scores`.
+- **Langkah berikutnya:** Jalankan Dashboard dari worktree ini dan UAT manual tab Database; lulus bila pencarian/halaman memuat profil sesuai sumber, leaderboard tidak mencampur sumber, backup dapat dibuka sebagai SQLite serta memuat preset dan log, dan semua data aktif tetap utuh.
+
 ## Serah Terima 2026-12-31 — Reset Skor Bakso dan Preservasi Log
 
 - **Selesai:** Leaderboard persisten baru menghitung +1 saat mangkuk berhasil disajikan ke kursi dan +2 per koin gift (pengganda FEVER tetap berlaku jika Poin Gift aktif). Like/follow tetap memengaruhi Hype saja. Sajian reguler dan pengantaran pesanan VIP dicatat masing-masing satu kali; angka pesanan tersaji terpisah dari poin. Papan Simulator dan TikFinity terpisah. Pembersihan lokal mengosongkan `viewer_profiles` (885 → 0), `viewer_session_quota` (47 → 0), dan memastikan `bakso_scores` kosong. Preset, bank dialog, serta semua tabel log tetap utuh. Retensi otomatis log/profil/daily coin/evaluasi dinonaktifkan.

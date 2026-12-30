@@ -43,6 +43,15 @@ Seluruh endpoint `/api/live-studio/{status,start,end,stop}` dan `/api/live-cycle
   - **Posisi Utama — Di Atas Bar Kontrol Sesi (`Mulai / Jeda / Tutup 30d / Reset`):** kartu `.coin-banner-top` menampilkan **Koin Sesi Ini** (koin, gift, top sesi) sekaligus **Total Koin Hari Ini (SQLite · `YYYY-MM-DD`)** beserta rincian per game secara permanen di semua tab `1→5`.
   - **Header Navigasi Atas:** pil emas `🪙 Hari ini: X koin` (LIVE) atau `🪙 Simulasi hari ini: Y koin` (Simulator) sebagai indikator cepat global; klik langsung menuju `2. Siaran LIVE`.
 
+## `S29` · Tab Database Penonton Lokal (Baca-Saja)
+- **Tempat:** sidebar Dashboard → bagian `Data` → tab `Database Penonton`, tersedia untuk semua game terdaftar.
+- **Profil:** `POST /api/database/inspect` menerima `gameId`, `source` (`simulator|tikfinity`), pencarian nama, dan offset halaman. Hasil memuat maksimum 50 profil per halaman, total sesuai filter, nama, waktu terakhir terlihat, kunjungan, komentar, pesanan, gift, likes, dan koin. ID internal dan isi komentar tidak dikirim ke UI.
+- **Leaderboard:** untuk `warung-bakso`, tampilkan 30 skor tertinggi per sumber dengan poin dan pesanan tersaji. Papan Simulator dan TikFinity tidak digabung. Game lain tidak menampilkan leaderboard Bakso.
+- **Ringkasan:** tampilkan jumlah baris tiap tabel SQLite agar operator dapat menilai isi database tanpa membuka SQL.
+- **Ekspor:** `POST /api/database/export` membuat backup konsisten dari SQLite aktif lewat `node:sqlite.backup`, lalu mengunduh berkas `.sqlite` lokal. Backup mencakup semua tabel, termasuk preset, profil, skor, dan log; UI mengingatkan bahwa salinan tersebut privat.
+- **Akses & preservasi:** route memerlukan bearer token Dashboard dan hanya boleh diakses loopback tanpa header proxy/tunnel. Panel tidak mengubah, menghapus, memangkas, atau mereset data. Tidak ada pengiriman ke layanan eksternal. File sementara ekspor dihapus setelah respons selesai dikirim.
+- **Verifikasi:** tes mencakup pencarian, isolasi sumber, validasi game, blokir forwarded request, unduhan SQLite yang dapat dibuka kembali, dan keberadaan kontrol UI.
+
 ## Akurasi Total Suka Resmi (`totalLikesRoom`) & Database Evaluasi (`apps/server/eval-store.ts`)
 - **Pemisahan Sumber Suka:**
   - `totalLikesRoom` (Resmi TikTok): diambil dari `mapTikFinityTotalLikeCount(frame)` (`frame.data.totalLikeCount`, monotonik naik per sesi) agar 100% identik dengan TikTok LIVE Center meski server di-restart di tengah LIVE; diekspos di `POST /api/operator` dan disimpan ke SQLite.

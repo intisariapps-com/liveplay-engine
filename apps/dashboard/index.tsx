@@ -5,6 +5,7 @@ import {pickRandomOrder, pickRandomViewer, type simulate, type simulateCustomGif
 import {startPreviewRecording, type RecordingHandle} from './recorder.ts'
 import {operatorToken, syncOperatorToken} from './access.ts'
 import {AccessPanel, CoreSettingsPanel, TunnelPanel, useOperator} from './settings.tsx'
+import {DatabasePanel, DatabaseTab} from './database-panel.tsx'
 import {
   buildGameMenuEntries,
   EmptyGameWorkspace,
@@ -74,7 +75,7 @@ function Icon({path}: {path: string}) {
 function request(path: string, body: unknown) {
   return fetch('/api/' + path, {
     method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + token},
-    body: JSON.stringify(body), signal: AbortSignal.timeout(path === 'operator' ? 2800 : path === 'live-studio/status' ? 25000 : path.startsWith('live-studio/') || path === 'live-cycle/arm' || path === 'live-cycle/stop' ? 30000 : 5000)
+    body: JSON.stringify(body), signal: AbortSignal.timeout(path === 'operator' ? 2800 : path === 'live-studio/status' ? 25000 : path === 'database/export' ? 60000 : path.startsWith('database/') ? 15000 : path.startsWith('live-studio/') || path === 'live-cycle/arm' || path === 'live-cycle/stop' ? 30000 : 5000)
   })
 }
 
@@ -129,7 +130,7 @@ function Dashboard() {
   const [copiedFlash, setCopiedFlash] = useState(false)
   const [selectedGameId, setSelectedGameId] = useState<string>('')
   const [pendingSwitchGame, setPendingSwitchGame] = useState<{gameId: string; title: string} | null>(null)
-  const [tab, setTab] = useState<'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core'>('main')
+  const [tab, setTab] = useState<'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core' | 'database'>('main')
   const [autoRandom, setAutoRandom] = useState(true)
   const [previewSound, setPreviewSound] = useState(false)
   const [camMode, setCamMode] = useState<'default' | 'iso' | 'closeup' | 'orbit'>('default')
@@ -631,6 +632,8 @@ function Dashboard() {
                 </button>
               </div>
             </div>
+
+            <DatabaseTab active={tab==='database'} onSelect={()=>setTab('database')}/>
           </>
         )}
       </nav>
@@ -844,6 +847,9 @@ function Dashboard() {
                 <TunnelPanel operator={operator} localUrl={url} externalGameActive={externalGameActive} onControl={controlTunnel} request={request} onLinkModeSaved={setLinkModeLocal}/>
                 <CoreSettingsPanel key={activeServerGameId} operator={operator} disabled={unavailable || status !== 'ready'} apply={apply}/>
               </>}
+            </div>
+            <div className="tab-scroll-pane" hidden={tab !== 'database'}>
+              {operator && !issue && <DatabasePanel request={request} gameId={currentMenuEntry.gameId} gameTitle={currentMenuEntry.title} source={operator.mode}/>}
             </div>
           </>
         )}

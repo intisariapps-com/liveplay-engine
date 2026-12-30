@@ -17,7 +17,7 @@ import {
   type GiftCatalogItem
 } from '../../components/gift-sequence.ts'
 
-export type PanjatWorkspaceTab = 'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core'
+export type PanjatWorkspaceTab = 'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core' | 'database'
 
 const DURATION_OPTIONS = [
   [4, '4 menit (Uji Cepat)'],
