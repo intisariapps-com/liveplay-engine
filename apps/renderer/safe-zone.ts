@@ -176,7 +176,7 @@ export type LabelPlacement = {
 export function resolveLabelStack(
   items: readonly LabelPlacement[],
   maxShiftY = 9,
-  maxShiftX = 5
+  maxShiftX = 0
 ): LabelPlacement[] {
   const placed: LabelPlacement[] = []
   const result = items.map(item => ({...item}))
@@ -194,7 +194,7 @@ export function resolveLabelStack(
           const left = anchorLeft + dx * side
           const top = anchorTop - dy
           if (left - width / 2 < SAFE_ZONES.labelMinLeftPct || left + width / 2 > SAFE_ZONES.labelMaxLeftPct) continue
-          if (top - height < (curr.minTopPct ?? SAFE_ZONES.labelMinIdlePct) || top > SAFE_ZONES.labelMaxBottomPct) continue
+          if (top < (curr.minTopPct ?? SAFE_ZONES.labelMinIdlePct + height) || top > SAFE_ZONES.labelMaxBottomPct) continue
           const overlaps = placed.some(prev => {
             const prevWidth = prev.widthPct ?? 10
             const prevHeight = prev.heightPct ?? 3.4

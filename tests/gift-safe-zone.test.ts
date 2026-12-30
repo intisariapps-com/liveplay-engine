@@ -101,7 +101,7 @@ test('S18 resolveLabelStack memisahkan dua label yang menumpuk di koordinat laya
   const c = placed.find(x => x.id === 'c')!
   assert.equal(a.visible, true)
   assert.equal(b.visible, true)
-  assert.ok(Math.abs(b.leftPct - 51) <= 5, 'Label b harus tetap dekat dengan jangkar kepalanya')
+  assert.equal(b.leftPct, 51, 'Label b harus mempertahankan posisi horizontal kepala pemiliknya')
   assert.ok(Math.abs(b.leftPct-a.leftPct) >= 10 || Math.abs(b.topPct-a.topPct) >= 3.4, 'Kotak label a dan b tidak boleh bertumpuk')
   assert.equal(c.topPct, 52)
 })
@@ -125,7 +125,7 @@ test('label nama memakai kotak aktual, tetap dekat jangkar kepala, dan menyembun
   assert.equal(d.visible, true)
   assert.equal(e.visible, false, 'Label yang tidak muat dekat jangkar harus disembunyikan daripada menumpuk')
   for (const item of placed) {
-    assert.ok(Math.abs(item.leftPct - 50) <= 5, `${item.id} harus tetap dekat kepala pemiliknya`)
+    assert.equal(item.leftPct, 50, `${item.id} harus tetap tepat di atas kepala pemiliknya`)
     assert.ok(item.topPct <= 60 && item.topPct >= 51, `${item.id} harus berada di sekitar atas kepala`)
   }
   for (let i = 0; i < placed.length; i++) for (let j = i + 1; j < placed.length; j++) {

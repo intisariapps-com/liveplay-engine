@@ -118,6 +118,10 @@ test('antrean tidak menumpuk, bebas tabrakan meja/kursi, dan bergerak ke loket s
   assert.ok(visible.every(([,z])=>z<=5.5))
   assert.ok(visible[0][0]>visible[4][0])
   assert.ok(position('SPAWN',null,0)[0]<-5)
+  const spawnSpots=Array.from({length:10},(_,i)=>position('SPAWN',null,i))
+  assert.equal(new Set(spawnSpots.map(String)).size,10,'pelanggan yang masuk bersamaan harus memakai titik spawn terpisah')
+  assert.ok(spawnSpots.every(([x])=>x < -5),'setiap titik spawn harus mulai di luar sisi kiri panggung')
+  assert.ok(spawnSpots.every(([x],i)=>x < position('WAITING',null,i)[0]),'karakter harus berjalan masuk dari kiri menuju slot antreannya')
   // Jarak aman Euclidean terhadap 4 meja (>= 1.35), 4 kursi (>= 1.25), dan antar titik antrean (>= 0.9)
   const seats = tables.map((_, i) => projectSeat(i))
   for (let i = 0; i < visible.length; i++) {

@@ -22,7 +22,7 @@ Seluruh elemen HUD 2D di kanvas `9:16` **WAJIB** menggunakan batas kiri-kanan ya
 | **1** | `9.4% – 33.4%` | `left: 6%`, `width: 88%` | **Buku Menu 2-Halaman** (`.menu-book-wrap`) | Patokan batas kanan-kiri seluruh layar |
 | **2** | `34.8% – 40.2%` | `left: 6%`, `width: 88%` | **Slot Tunggal Banner** (`.spotlight`, `.cook-pill`, `.chef-bubble`) | Minimal jarak `3%` di atas Hologram 3D (anti-tabrak `SUTRADARA 360°`) |
 | **3** | `43.2% – 50.5%` | Tengah (`50%`) | **Hologram User 3D** (`hologram.ts`, pusat `46.8%`) | Proyeksi tetap di semua 13 sudut kamera via `projectHologramAnchor()` |
-| **4** | `52.8% – 72.5%` | `6% – 94%` | **Panggung 3D & Label Pelanggan** (`projectSafeLabel`) | Nameplate tetap pada proyeksi kepala; bila bertabrakan dengan HUD/hologram disembunyikan sementara |
+| **4** | `52.8% – 72.5%` | `6% – 94%` | **Panggung 3D & Label Pelanggan** (`projectSafeLabel`) | X selalu mengikuti kepala; tabrakan diselesaikan dengan geser ke atas atau sembunyi sementara |
 | **5A** | `bottom: 24.5%` | Tengah (`max-width: 88%`) | **CTA `#call`** (`Main gratis: ketik BAKSO!`) | Tepat di atas kartu Sultan Bakso |
 | **5B** | `bottom: 11.2%` | **`left: 6%`, `width: 44%`** | **Kartu `👑 Sultan Bakso`** (`.boards`) | **Rata kiri sejajar batas kiri Buku Menu (`6%`)**, posisi stabil tidak ikut kamera 3D |
 | **Frame** | `34.2% – 72.2%` | `left: 6%`, `right: 6%` | **Viewfinder Drone 360°** (`.drone-rec-frame`) | Sejajar batas kiri-kanan Buku Menu & bebas `#call` |

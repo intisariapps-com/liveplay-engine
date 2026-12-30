@@ -132,10 +132,19 @@ Item berikut **belum** dinyatakan lulus produksi hingga diuji langsung oleh pemi
 
 ## 10. Nameplate Di Atas Kepala Tanpa Tumpang Tindih (30 Desember 2026)
 
-- **Selesai pada kode:** Titik label dihitung dari batas atas bounding box karakter setelah pose/bobbing diterapkan. Pil memakai jangkar tepi bawah tepat di atas kepala. Batas horizontal dibuka hingga 6–94% dan menyesuaikan setengah lebar label. Collision memakai ukuran DOM aktual; label boleh bergeser paling jauh 5% ke samping dan 9% ke atas. Jika tidak ada slot aman, label ditahan tersembunyi daripada berpindah jauh dari pemiliknya.
+- **Selesai pada kode:** Titik label dihitung dari batas atas bounding box karakter setelah pose/bobbing diterapkan. Pil memakai jangkar tepi bawah tepat di atas kepala. Batas horizontal dibuka hingga 6–94% dan menyesuaikan setengah lebar label. Collision memakai ukuran DOM aktual; label mempertahankan kolom horizontal kepala dan hanya boleh bergeser ke atas maksimal 9%. Jika tidak ada slot aman, label ditahan tersembunyi daripada berpindah jauh dari pemiliknya.
 - **Kebutuhan terkait:** `S15.2`, `S15.6`, `WB-SAFE-ZONE`.
 - **Peta dampak:** Renderer Three.js + overlay DOM dan Pratinjau 9:16/LIVE ikut berubah melalui renderer yang sama; tidak mengubah kontrak SDK/server, persistensi, transport, game Panjat Pinang, atau endpoint Dashboard. Tes proyeksi dan collision ada di `tests/gift-safe-zone.test.ts`.
 - **File utama:** `apps/renderer/index.ts`, `apps/renderer/safe-zone.ts`, `apps/renderer/style.css`, `tests/gift-safe-zone.test.ts`, `docs/srs/warung-bakso/04-visual-3d-kamera-hud-dan-zona-aman.md`, `docs/SRS.md`.
 - **Tes:** `pnpm check`, `pnpm build`, `pnpm test` (`542/542`; pada Windows gunakan `NODE_OPTIONS=--use-system-ca` agar tes HTTPS lokal mempercayai sertifikat sistem), `node --test tests/packaging.test.ts` (`2/2`), dan `npm run audit:interactions -- warung-bakso --json` lulus. Tes perilaku baru gagal sebelum implementasi.
 - **Keterbatasan:** Belum ada rekaman browser 9:16 setelah patch untuk menilai tampilan aktual dalam kepadatan LIVE pemilik. Saat tidak ada ruang dalam toleransi dekat kepala, sebagian label akan disembunyikan sampai ada ruang.
 - **Langkah berikutnya dan syarat lulus:** Jalankan simulator 9:16 dengan 12 pelanggan pada pratinjau dan `/game`. Lulus jika tiap label yang terlihat tepat di atas kepala pemiliknya, kotak label tidak bertumpuk, posisi kiri/kanan mengikuti karakter, dan nama yang sementara tersembunyi muncul kembali saat ruang tersedia.
+
+## 11. Slot Masuk Karakter dan Kepemilikan Nameplate (30 Desember 2026)
+
+- **Selesai pada kode:** Karakter fase `SPAWN` yang datang bersamaan kini mulai dari titik kiri berbeda menurut indeks antrean (jarak X `0,9` unit), lalu berjalan ke slot antrean masing-masing. Resolver label tidak menggeser label ke samping; kotak nama tetap di kolom kepala karakter sepanjang masuk. Jika tabrakan tidak bisa diselesaikan dengan geser vertikal aman, label tersebut disembunyikan sementara.
+- **Kebutuhan terkait:** `S15.2`, `WB-SAFE-ZONE`.
+- **File utama:** `apps/renderer/layout.ts`, `apps/renderer/safe-zone.ts`, `tests/renderer.test.ts`, `tests/gift-safe-zone.test.ts`, SRS visual Warung Bakso.
+- **Tes:** `tests/renderer.test.ts` membuktikan 10 posisi spawn unik, di luar frame kiri dan menuju slot antrean; `tests/gift-safe-zone.test.ts` memastikan label tetap pada X kepala dan label yang tak muat disembunyikan. Full suite dan build dijalankan ulang setelah perubahan.
+- **Keterbatasan:** Belum ada rekaman visual browser sesudah patch. Pelanggan antrean bagian belakang dapat mulai di luar viewport dan nama baru terlihat ketika karakternya masuk ke dalam frame; ini disengaja agar tidak menumpuk pada titik spawn.
+- **Langkah berikutnya dan syarat lulus:** Uji beberapa pesanan yang datang dalam satu detik pada simulator 9:16. Lulus jika setiap tubuh mulai terpisah, bergerak ke antrean tanpa bertumpuk, label tetap di atas kepala sendiri, dan tidak berpindah ke karakter sebelah.

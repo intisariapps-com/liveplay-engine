@@ -53,7 +53,7 @@ export function leavePath(seat: number | null): Point[] {
 
 export function position(phase: string, seat: number | null, index: number): Point {
   switch (phase) {
-    case 'SPAWN': return [-6.4, 0.90]
+    case 'SPAWN': return [-6.4 - index * 0.9, 0.90 + Math.min(index, 6) * 0.04]
     case 'EATING':
     case 'PAYING':
     case 'WALK_TO_SEAT': return projectSeat(seat)
