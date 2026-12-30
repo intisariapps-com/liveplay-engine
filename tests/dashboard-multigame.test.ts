@@ -36,6 +36,12 @@ test('Panel gift Interaksi penonton mempertahankan Daftar 6 Gift Berurutan tanpa
   assert.doesNotMatch(source, /Tes Cepat 13 Animasi 3D Warung Bakso|V3_GIFTS\.map\(g => \(/, 'tombol tes manual animasi 3D di tab Interaksi penonton dihapus')
 })
 
+test('Panel Interaksi Panjat Pinang menyediakan aksi cepat KAPUR sebagai komentar simulator', () => {
+  const source = readFileSync('apps/dashboard/games/panjat-pinang/workspace.tsx', 'utf8')
+  assert.match(source, /simulate\('COMMENT',\s*name\.trim\(\),\s*'KAPUR'\)/, 'tombol Kapur harus mengirim komentar KAPUR melalui alur simulator')
+  assert.match(source, /Perintah \(PINANG \/ NAIK \/ LICIN \/ KAPUR/, 'petunjuk perintah harus menyebut KAPUR')
+})
+
 test('createGiftSequenceRunner mengirim seluruh 13 gift secara berurutan tanpa duplikasi dan berhenti aman saat stop()', async () => {
   const sent: string[] = []
   const updates: GiftSequenceProgress[] = []

@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.17 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-30 — Tambahkan Aksi Cepat KAPUR
+
+- **Selesai:** Menambahkan tombol `🧽 KAPUR` pada chip Interaksi simulator Panjat Pinang dan mencantumkan `KAPUR` pada label serta placeholder input. Tombol mengirim komentar `KAPUR` melalui jalur simulator yang sudah ada.
+- **Kebutuhan terkait:** `PP-PARSER`, `PP-MENU-1-6`, `S25`, `S26`.
+- **Radius dampak:** UI Dashboard Panjat Pinang dan bukti tes/SRS. Tidak mengubah parser, efek kapur runtime, kontrak SDK, server/persistensi, atau game lain.
+- **File utama:** `apps/dashboard/games/panjat-pinang/workspace.tsx`, `tests/dashboard-multigame.test.ts`, `docs/srs/panjat-pinang/02-parser-chat-angka-emote-cuaca.md`, indeks `docs/srs/panjat-pinang/README.md` dan `docs/SRS.md`, `docs/STATUS.md`.
+- **Pemeriksaan:** Tes perilaku UI baru gagal sebelum tombol ditambahkan; sesudahnya panel + standar sinkron game lulus 30/30, `pnpm check`, `pnpm build`, seluruh unit suite (545/545), packaging (2/2), dan E2E Dashboard lulus.
+- **Keterbatasan:** Belum UAT visual pada perangkat pemilik.
+- **Langkah berikutnya:** UAT simulator; lulus bila chip KAPUR terlihat, menambah aksi kapur pada pemanjat aktif, dan mengurangi oli sesuai aturan yang sudah ada.
+
 ## Serah Terima 2026-12-30 — Siaran LIVE Menjadi Tab Nomor 2
 
 - **Selesai:** Memindahkan Siaran LIVE ke posisi kedua pada sidebar untuk semua game; urutan menjadi `1. Koneksi & Link`, `2. Siaran LIVE`, `3. Gameplay`, `4. Interaksi & S.A.N.J.U.N.G.`, `5. Audio & Cuaca`, `6. Simulator & Pantau`. ID tab dan konten masing-masing tidak berubah.

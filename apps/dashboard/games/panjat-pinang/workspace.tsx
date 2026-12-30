@@ -195,8 +195,8 @@ export function PanjatPinangWorkspace({
                 <input value={name} onChange={e => rename(e.target.value)} maxLength={24} placeholder="Penonton" required/>
               </label>
               <label className="uc-input">
-                Perintah (PINANG / NAIK / LICIN atau Gift #1–#6)
-                <input value={command} onChange={e => setCommand(e.target.value)} maxLength={120} placeholder="PINANG, NAIK, LICIN, #1..#6, corgi, galaxy" required/>
+                Perintah (PINANG / NAIK / LICIN / KAPUR atau Gift #1–#6)
+                <input value={command} onChange={e => setCommand(e.target.value)} maxLength={120} placeholder="PINANG, NAIK, LICIN, KAPUR, #1..#6, corgi, galaxy" required/>
               </label>
               <button className="send" disabled={empty || !command.trim()}>Kirim</button>
             </div>
@@ -205,6 +205,7 @@ export function PanjatPinangWorkspace({
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'PINANG')], autoRandom)}>💬 PINANG</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'NAIK')], autoRandom)}>⬆️ NAIK</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'LICIN')], autoRandom)}>🛢️ LICIN</button>
+              <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'KAPUR')], autoRandom)}>🧽 KAPUR</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('LIKE', name.trim())], autoRandom)}>❤️ Like +100</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('FOLLOW', name.trim())], autoRandom)}>➕ Follow</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('SHARE', name.trim())], autoRandom)}>↗️ Share</button>
