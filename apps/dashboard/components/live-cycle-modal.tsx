@@ -1,6 +1,78 @@
 import type {CycleSource} from './live-studio-panel.tsx'
 
 export type CycleScheduleMode = 'fixed-clock' | 'rest-interval'
+export type CycleExecutionMode = 'live-studio' | 'simulator'
+
+export type SavedCycleConfig = {
+  plan: readonly {startAt?: string; liveMinutes: number; minimumRestMinutes: number; gameId?: string}[]
+  source: CycleSource
+  scheduleMode: CycleScheduleMode
+  startImmediately: boolean
+  executionMode: CycleExecutionMode
+  operatingWindow?: CycleOperatingWindowDraft
+  lowViewerPolicy?: {
+    enabled: boolean
+    stages: [CycleLowViewerStageDraft, CycleLowViewerStageDraft, CycleLowViewerStageDraft]
+    onEndAction: 'next-after-rest' | 'stop-cycle'
+    lowViewerRestMinutes?: number
+  }
+  savedAt?: string
+}
+
+export function hydrateSavedCycle(saved: SavedCycleConfig) {
+  const base = defaultCyclePlan()
+  const p = saved.lowViewerPolicy
+  return {
+    draft: saved.plan.map((r, i) => ({startAt: r.startAt ?? base[i]?.startAt ?? base[0].startAt, liveMinutes: r.liveMinutes, minimumRestMinutes: r.minimumRestMinutes, ...(r.gameId ? {gameId: r.gameId} : {})})),
+    source: saved.source,
+    mode: saved.scheduleMode,
+    executionMode: saved.executionMode,
+    startImmediately: saved.startImmediately,
+    operatingWindow: saved.operatingWindow ?? defaultOperatingWindowDraft(),
+    lowViewer: p
+      ? {enabled: p.enabled, stages: p.stages, onEndAction: p.onEndAction, useCustomRest: Boolean(p.lowViewerRestMinutes), lowViewerRestMinutes: p.lowViewerRestMinutes ?? 15}
+      : defaultLowViewerPolicyDraft()
+  }
+}
+
+export function buildLiveCyclePayload(args: {
+  confirm?: boolean
+  cycleDraft: CycleRoundDraft[]
+  cycleSource: CycleSource
+  cycleMode: CycleScheduleMode
+  cycleExecutionMode: CycleExecutionMode
+  cycleStartImmediately: boolean
+  cycleOperatingWindow: CycleOperatingWindowDraft
+  cycleLowViewer: CycleLowViewerPolicyDraft
+}) {
+  const {confirm, cycleDraft, cycleSource, cycleMode, cycleExecutionMode, cycleStartImmediately, cycleOperatingWindow, cycleLowViewer} = args
+  return {
+    ...(confirm ? {confirm: true} : {}),
+    plan: cycleMode === 'rest-interval'
+      ? cycleDraft.map((r, i) => ({
+          liveMinutes: r.liveMinutes,
+          minimumRestMinutes: r.minimumRestMinutes,
+          ...(r.gameId ? {gameId: r.gameId} : {}),
+          ...(i === 0 && !cycleStartImmediately ? {startAt: r.startAt} : {})
+        }))
+      : cycleDraft,
+    source: cycleSource,
+    scheduleMode: cycleMode,
+    executionMode: cycleExecutionMode,
+    ...(cycleMode === 'rest-interval' ? {startImmediately: cycleStartImmediately} : {}),
+    ...(cycleMode === 'rest-interval' && cycleOperatingWindow.enabled ? {operatingWindow: cycleOperatingWindow} : {}),
+    ...(cycleLowViewer.enabled ? {
+      lowViewerPolicy: {
+        enabled: true,
+        stages: cycleLowViewer.stages,
+        onEndAction: cycleLowViewer.onEndAction,
+        ...(cycleMode === 'rest-interval' && cycleLowViewer.onEndAction === 'next-after-rest' && cycleLowViewer.useCustomRest
+          ? {lowViewerRestMinutes: cycleLowViewer.lowViewerRestMinutes}
+          : {})
+      }
+    } : {})
+  }
+}
 
 export type CycleOperatingWindowDraft = {
   enabled: boolean
@@ -91,6 +163,8 @@ export function LiveCycleModals({
   setCycleSource,
   cycleMode,
   setCycleMode,
+  cycleExecutionMode,
+  setCycleExecutionMode,
   cycleStartImmediately,
   setCycleStartImmediately,
   cycleOperatingWindow,
@@ -102,6 +176,7 @@ export function LiveCycleModals({
   localHttpsEnabled,
   games,
   onResizePlan,
+  onSave,
   onArm,
   onStop,
   onCloseModal,
@@ -114,6 +189,8 @@ export function LiveCycleModals({
   setCycleSource: (v: CycleSource) => void
   cycleMode: CycleScheduleMode
   setCycleMode: (v: CycleScheduleMode) => void
+  cycleExecutionMode: CycleExecutionMode
+  setCycleExecutionMode: (v: CycleExecutionMode) => void
   cycleStartImmediately: boolean
   setCycleStartImmediately: (v: boolean) => void
   cycleOperatingWindow: CycleOperatingWindowDraft
@@ -125,6 +202,7 @@ export function LiveCycleModals({
   localHttpsEnabled: boolean
   games?: {gameId: string; title: string}[]
   onResizePlan: (count: number) => void
+  onSave: () => Promise<void>
   onArm: () => Promise<void>
   onStop: () => Promise<void>
   onCloseModal: () => void
@@ -420,6 +498,7 @@ export function LiveCycleModals({
                 <div className="cycle-wd-body">
                   <div className="cycle-preset-row">
                     <span>Preset menit cek:</span>
+                    <button type="button" className="cycle-preset-btn" onClick={() => applyWatchdogPreset([1, 2, 3])}>🧪 1 / 2 / 3 mnt</button>
                     <button type="button" className="cycle-preset-btn" onClick={() => applyWatchdogPreset([5, 10, 15])}>5 / 10 / 15 mnt</button>
                     <button type="button" className="cycle-preset-btn" onClick={() => applyWatchdogPreset([10, 20, 30])}>10 / 20 / 30 mnt</button>
                     <button type="button" className="cycle-preset-btn" onClick={() => applyWatchdogPreset([15, 30, 45])}>15 / 30 / 45 mnt</button>
@@ -546,15 +625,34 @@ export function LiveCycleModals({
               )}
             </div>
 
+            <div className="cycle-section">
+              <label>
+                Target Eksekusi Siklus
+                <select
+                  aria-label="Target eksekusi siklus"
+                  value={cycleExecutionMode}
+                  onChange={e => setCycleExecutionMode(e.target.value === 'simulator' ? 'simulator' : 'live-studio')}
+                >
+                  <option value="live-studio">📡 Mode LIVE Nyata (TikTok LIVE Studio)</option>
+                  <option value="simulator">🧪 Mode Simulator (Uji Lokal Tanpa LIVE Studio)</option>
+                </select>
+              </label>
+            </div>
+
             <p className="cycle-safety-copy">
-              {cycleSource === 'local-https'
-                ? 'Mode HTTPS lokal tidak membutuhkan tunnel. Pastikan Browser Source TikTok LIVE Studio memakai https://127.0.0.1:3210/game.html.'
-                : 'Game menjalankan closing 30 detik sebelum LIVE diakhiri resmi via Stream Deck. Kalau status LIVE tidak pasti atau tunnel berubah, loop berhenti aman.'}
+              {cycleExecutionMode === 'simulator'
+                ? 'Mode Simulator menjalankan siklus sesi, pergantian game, & Auto End saat Sepi secara lokal tanpa menyentuh TikTok LIVE Studio. Kirim angka penonton dari panel Simulasi Penonton di Tab 5.'
+                : cycleSource === 'local-https'
+                  ? 'Mode HTTPS lokal tidak membutuhkan tunnel. Pastikan Browser Source TikTok LIVE Studio memakai https://127.0.0.1:3210/game.html.'
+                  : 'Game menjalankan closing 30 detik sebelum LIVE diakhiri resmi via Stream Deck. Kalau status LIVE tidak pasti atau tunnel berubah, loop berhenti aman.'}
             </p>
             <div className="cycle-modal-actions">
               <button type="button" disabled={cycleBusy} onClick={onCloseModal}>Batal</button>
+              <button type="button" disabled={cycleBusy} onClick={() => void onSave()}>
+                💾 Simpan jadwal
+              </button>
               <button type="button" className="cycle-plan-btn" disabled={cycleBusy} onClick={() => void onArm()}>
-                {cycleBusy ? 'Memeriksa…' : 'Arm jadwal terbatas'}
+                {cycleBusy ? 'Memeriksa…' : cycleExecutionMode === 'simulator' ? '▶ Simpan & Uji Simulator' : '▶ Simpan & Arm LIVE'}
               </button>
             </div>
           </section>

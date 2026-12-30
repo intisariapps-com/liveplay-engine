@@ -15,15 +15,19 @@ import {
 } from './games/registry.tsx'
 import {LiveStudioPanel, type CycleSource, type CycleStatus, type StudioStatus} from './components/live-studio-panel.tsx'
 import {
+  buildLiveCyclePayload,
   defaultCyclePlan,
   defaultLowViewerPolicyDraft,
   defaultOperatingWindowDraft,
+  hydrateSavedCycle,
   LiveCycleModals,
   localDateTimeInput,
+  type CycleExecutionMode,
   type CycleLowViewerPolicyDraft,
   type CycleOperatingWindowDraft,
   type CycleRoundDraft,
-  type CycleScheduleMode
+  type CycleScheduleMode,
+  type SavedCycleConfig
 } from './components/live-cycle-modal.tsx'
 import {CoinBanner} from './components/coin-banner.tsx'
 import {PreviewAside} from './components/preview-aside.tsx'
@@ -113,6 +117,8 @@ function Dashboard() {
   const [cycleDraft, setCycleDraft] = useState<CycleRoundDraft[]>([])
   const [cycleSource, setCycleSource] = useState<CycleSource>('tunnel')
   const [cycleMode, setCycleMode] = useState<CycleScheduleMode>('rest-interval')
+  const [cycleExecutionMode, setCycleExecutionMode] = useState<CycleExecutionMode>('live-studio')
+  const [savedCycleConfig, setSavedCycleConfig] = useState<SavedCycleConfig | null>(null)
   const [cycleStartImmediately, setCycleStartImmediately] = useState(true)
   const [cycleOperatingWindow, setCycleOperatingWindow] = useState<CycleOperatingWindowDraft>(defaultOperatingWindowDraft)
   const [cycleLowViewer, setCycleLowViewer] = useState<CycleLowViewerPolicyDraft>(defaultLowViewerPolicyDraft)
@@ -191,9 +197,10 @@ function Dashboard() {
     try {
       let response=await request('live-cycle/status',{})
       if(response.status===401&&await onAuthExpired()) response=await request('live-cycle/status',{})
-      const body=await response.json() as {result?:string;liveCycle?:CycleStatus}
+      const body=await response.json() as {result?:string;liveCycle?:CycleStatus;savedConfig?:SavedCycleConfig|null}
       if(!response.ok||body.result!=='accepted'||!body.liveCycle) throw new Error('cycle status unavailable')
       setCycleStatus(body.liveCycle)
+      if(body.savedConfig!==undefined) setSavedCycleConfig(body.savedConfig)
     } catch { setCycleStatus({phase:'fault',round:0,total:0,stopAfterRound:false,detail:'Status loop belum bisa dibaca.'}) }
   },[onAuthExpired])
   const activeServerGameId = operator?.gameId ?? session?.gameId ?? 'warung-bakso'
@@ -449,13 +456,15 @@ function Dashboard() {
   }
 
   function openCyclePlanner() {
-    setCycleDraft(defaultCyclePlan())
-    const syncedSource: CycleSource = operator?.linkMode === 'local-https'
-      ? 'local-https'
-      : operator?.linkMode === 'quick' || operator?.linkMode === 'named'
-        ? 'tunnel'
-        : operator?.localHttpsEnabled ? 'local-https' : 'tunnel'
-    setCycleSource(syncedSource)
+    if (savedCycleConfig) {
+      const h = hydrateSavedCycle(savedCycleConfig)
+      setCycleDraft(h.draft); setCycleSource(h.source); setCycleMode(h.mode); setCycleExecutionMode(h.executionMode)
+      setCycleStartImmediately(h.startImmediately); setCycleOperatingWindow(h.operatingWindow); setCycleLowViewer(h.lowViewer)
+    } else {
+      setCycleDraft(defaultCyclePlan())
+      setCycleSource(operator?.linkMode === 'local-https' || operator?.localHttpsEnabled ? 'local-https' : 'tunnel')
+      setCycleExecutionMode(operator?.mode === 'simulator' ? 'simulator' : 'live-studio')
+    }
     setCycleModalOpen(true)
   }
 
@@ -463,56 +472,34 @@ function Dashboard() {
     setCycleDraft(current=>{
       const next=current.slice(0,count)
       while(next.length<count){
-        const previous=next.at(-1)!
-        const previousAt=new Date(previous.startAt).getTime()
-        const nextAt=new Date(previousAt+(previous.liveMinutes+previous.minimumRestMinutes)*60_000)
-        next.push({startAt:localDateTimeInput(nextAt),liveMinutes:60,minimumRestMinutes:60})
+        const p=next.at(-1)!
+        next.push({startAt:localDateTimeInput(new Date(new Date(p.startAt).getTime()+(p.liveMinutes+p.minimumRestMinutes)*60_000)),liveMinutes:60,minimumRestMinutes:60})
       }
       return next
     })
   }
 
-  async function armLiveCycle() {
+  async function submitCycle(endpoint:'live-cycle/save'|'live-cycle/arm', overridePayload?:Record<string,unknown>) {
     if(cycleBusy) return
     setCycleBusy(true)
     try {
-      const payload = {
-        confirm: true,
-        plan: cycleMode === 'rest-interval'
-          ? cycleDraft.map((r, i) => ({
-              liveMinutes: r.liveMinutes,
-              minimumRestMinutes: r.minimumRestMinutes,
-              ...(r.gameId ? {gameId: r.gameId} : {}),
-              ...(i === 0 && !cycleStartImmediately ? {startAt: r.startAt} : {})
-            }))
-          : cycleDraft,
-        source: cycleSource,
-        scheduleMode: cycleMode,
-        ...(cycleMode === 'rest-interval' ? {startImmediately: cycleStartImmediately} : {}),
-        ...(cycleMode === 'rest-interval' && cycleOperatingWindow.enabled ? {operatingWindow: cycleOperatingWindow} : {}),
-        ...(cycleLowViewer.enabled ? {
-          lowViewerPolicy: {
-            enabled: true,
-            stages: cycleLowViewer.stages,
-            onEndAction: cycleLowViewer.onEndAction,
-            ...(cycleMode === 'rest-interval' && cycleLowViewer.onEndAction === 'next-after-rest' && cycleLowViewer.useCustomRest
-              ? {lowViewerRestMinutes: cycleLowViewer.lowViewerRestMinutes}
-              : {})
-          }
-        } : {})
-      }
-      let response=await request('live-cycle/arm',payload)
-      if(response.status===401&&await onAuthExpired()) response=await request('live-cycle/arm',payload)
-      const body=await response.json() as {liveCycle?:CycleStatus;message?:string}
+      const payload = overridePayload ?? buildLiveCyclePayload({confirm: endpoint==='live-cycle/arm', cycleDraft, cycleSource, cycleMode, cycleExecutionMode, cycleStartImmediately, cycleOperatingWindow, cycleLowViewer})
+      let res = await request(endpoint, payload)
+      if(res.status===401&&await onAuthExpired()) res = await request(endpoint, payload)
+      const body = await res.json() as {liveCycle?:CycleStatus;savedConfig?:SavedCycleConfig;message?:string}
       if(body.liveCycle) setCycleStatus(body.liveCycle)
-      if(!response.ok){
-        setKillStatus(body.liveCycle?.detail??body.message??'Jadwal loop ditolak.')
-        return
-      }
+      if(body.savedConfig) setSavedCycleConfig(body.savedConfig)
+      if(!res.ok){ setKillStatus(body.liveCycle?.detail??body.message??'Jadwal loop ditolak.'); return }
       setCycleModalOpen(false)
-      setKillStatus(body.liveCycle?.detail ?? 'Jadwal disimpan; siklus LIVE aktif.')
-    } catch {setKillStatus('Gagal menghubungi server lokal; jadwal tidak dipastikan aktif.')}
-    finally {setCycleBusy(false)}
+      setKillStatus(endpoint==='live-cycle/save' ? 'Jadwal tersimpan permanen ke SQLite.' : (body.liveCycle?.detail ?? 'Jadwal disimpan; siklus aktif.'))
+    } catch { setKillStatus('Gagal menghubungi server lokal.') }
+    finally { setCycleBusy(false) }
+  }
+
+  async function simulateViewerCount(count: number) {
+    if (!session?.sessionId || unavailable) return
+    await request('simulate/tikfinity-frame', {sessionId: session.sessionId, frame: {event: 'roomUser', data: {viewerCount: count}}})
+    await refreshCycleStatus()
   }
 
   async function stopLiveCycle() {
@@ -726,15 +713,19 @@ function Dashboard() {
                   setStudioConfirm={setStudioConfirm}
                   studioBusy={studioBusy}
                   unavailable={unavailable}
+                  simulator={simulator}
                   status={status}
                   sessionPhase={session?.state?.liveSession?.phase}
                   cycleStatus={cycleStatus}
+                  savedCycleConfig={savedCycleConfig}
                   cycleActive={cycleActive}
                   cycleBusy={cycleBusy}
                   onControlLiveStudio={controlLiveStudio}
                   onRefreshStudioStatus={refreshStudioStatus}
                   onOpenCyclePlanner={openCyclePlanner}
+                  onArmSavedCycle={savedCycleConfig ? () => submitCycle('live-cycle/arm', {confirm: true, ...savedCycleConfig}) : undefined}
                   onOpenCycleStopConfirm={() => setCycleStopConfirm(true)}
+                  onSimulateViewers={simulateViewerCount}
                   killNote={killStatus || operator?.liveStudio?.detail}
                 />
               </div>
@@ -748,6 +739,8 @@ function Dashboard() {
               setCycleSource={setCycleSource}
               cycleMode={cycleMode}
               setCycleMode={setCycleMode}
+              cycleExecutionMode={cycleExecutionMode}
+              setCycleExecutionMode={setCycleExecutionMode}
               cycleStartImmediately={cycleStartImmediately}
               setCycleStartImmediately={setCycleStartImmediately}
               cycleOperatingWindow={cycleOperatingWindow}
@@ -759,7 +752,8 @@ function Dashboard() {
               localHttpsEnabled={Boolean(operator?.localHttpsEnabled)}
               games={operator?.games}
               onResizePlan={resizeCyclePlan}
-              onArm={armLiveCycle}
+              onSave={() => submitCycle('live-cycle/save')}
+              onArm={() => submitCycle('live-cycle/arm')}
               onStop={stopLiveCycle}
               onCloseModal={() => setCycleModalOpen(false)}
               onCloseStopConfirm={() => setCycleStopConfirm(false)}

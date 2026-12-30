@@ -1,7 +1,9 @@
 /**
  * Panel permanen Kontrol TikTok LIVE & Siklus LIVE (berlaku untuk seluruh gameId).
  */
+import {useEffect, useState} from 'react'
 import {TIKTOK_STUDIO_STANDARD} from '../../../packages/game-sdk/index.ts'
+import type {CycleExecutionMode, SavedCycleConfig} from './live-cycle-modal.tsx'
 export type CycleSource = 'tunnel' | 'local-https'
 
 export type CycleStatus = {
@@ -10,6 +12,7 @@ export type CycleStatus = {
   total: number
   source?: CycleSource
   scheduleMode?: 'fixed-clock' | 'rest-interval'
+  executionMode?: CycleExecutionMode
   startAt?: string
   liveMinutes?: number
   minimumRestMinutes?: number
@@ -48,15 +51,19 @@ export function LiveStudioPanel({
   setStudioConfirm,
   studioBusy,
   unavailable,
+  simulator = false,
   status,
   sessionPhase,
   cycleStatus,
+  savedCycleConfig,
   cycleActive,
   cycleBusy,
   onControlLiveStudio,
   onRefreshStudioStatus,
   onOpenCyclePlanner,
+  onArmSavedCycle,
   onOpenCycleStopConfirm,
+  onSimulateViewers,
   killNote
 }: {
   studioStatus?: StudioStatus
@@ -64,17 +71,31 @@ export function LiveStudioPanel({
   setStudioConfirm: (v: 'start' | 'end' | null) => void
   studioBusy: boolean
   unavailable: boolean
+  simulator?: boolean
   status: string
   sessionPhase?: string
   cycleStatus?: CycleStatus
+  savedCycleConfig?: SavedCycleConfig | null
   cycleActive: boolean
   cycleBusy: boolean
   onControlLiveStudio: (action: 'start' | 'end') => Promise<void>
   onRefreshStudioStatus: () => Promise<void>
   onOpenCyclePlanner: () => void
+  onArmSavedCycle?: () => Promise<void>
   onOpenCycleStopConfirm: () => void
+  onSimulateViewers?: (count: number) => Promise<void>
   killNote?: string
 }) {
+  const [simViewers, setSimViewers] = useState<number>(3)
+  const [simHeartbeat, setSimHeartbeat] = useState<boolean>(false)
+
+  useEffect(() => {
+    if (!simulator || !simHeartbeat || !onSimulateViewers) return
+    const id = window.setInterval(() => {
+      void onSimulateViewers(simViewers)
+    }, 30_000)
+    return () => window.clearInterval(id)
+  }, [simulator, simHeartbeat, simViewers, onSimulateViewers])
   return (
     <section className="live-cycle-card" aria-label="Kontrol siaran TikTok LIVE">
       <div className="live-cycle-heading">
@@ -159,6 +180,7 @@ export function LiveStudioPanel({
           </strong>
           {cycleActive && (
             <span>
+              {cycleStatus?.executionMode === 'simulator' ? '🧪 Simulator · ' : ''}
               Sesi {cycleStatus?.round}/{cycleStatus?.total} · {cycleStatus?.scheduleMode === 'rest-interval' ? 'Mode Jeda' : 'Jam Tetap'} · {cycleStatus?.source === 'local-https' ? 'HTTPS lokal' : 'Tunnel'}
               {cycleStatus?.startAt ? ` · slot ${cycleStatus.startAt}` : ''}
               {cycleStatus?.remainingMs !== undefined ? ` · ${formatDuration(Math.ceil(cycleStatus.remainingMs / 1000))} menuju slot` : ''}
@@ -166,6 +188,15 @@ export function LiveStudioPanel({
           )}
         </div>
         <p>{cycleStatus?.detail ?? 'Loop tidak aktif. Atur jadwal sesi terbatas dengan jeda waktu atau jam mulai lokal.'}</p>
+        {!cycleActive && savedCycleConfig && (
+          <p className="cycle-wd-status">
+            <strong>💾 Jadwal Tersimpan:</strong>{' '}
+            {savedCycleConfig.executionMode === 'simulator' ? '🧪 Mode Simulator' : '📡 LIVE Studio'} · {savedCycleConfig.plan.length} sesi ·{' '}
+            {savedCycleConfig.lowViewerPolicy?.enabled
+              ? `Auto End Sepi ON (${savedCycleConfig.lowViewerPolicy.stages.map(s => s.afterMinutes).join('/')} mnt)`
+              : 'Auto End Sepi OFF'}
+          </p>
+        )}
         {cycleActive && cycleStatus?.watchdog?.enabled && (
           <p className="cycle-wd-status">
             <strong>Auto End Sepi:</strong>{' '}
@@ -178,14 +209,48 @@ export function LiveStudioPanel({
             Hentikan loop
           </button>
         ) : (
-          <button
-            type="button"
-            className="cycle-plan-btn"
-            disabled={cycleBusy || studioStatus?.label === 'live' || studioStatus?.label === 'paused' || studioStatus?.label === 'unknown'}
-            onClick={onOpenCyclePlanner}
-          >
-            Atur jadwal loop…
-          </button>
+          <div className="live-cycle-actions">
+            <button
+              type="button"
+              className="cycle-plan-btn"
+              disabled={cycleBusy || (!simulator && (studioStatus?.label === 'live' || studioStatus?.label === 'paused' || studioStatus?.label === 'unknown'))}
+              onClick={onOpenCyclePlanner}
+            >
+              Atur jadwal loop…
+            </button>
+            {savedCycleConfig && onArmSavedCycle && (
+              <button
+                type="button"
+                className="live-start-btn"
+                disabled={cycleBusy || (savedCycleConfig.executionMode !== 'simulator' && studioStatus?.label !== 'offline')}
+                onClick={() => void onArmSavedCycle()}
+              >
+                ▶ Jalankan jadwal tersimpan
+              </button>
+            )}
+          </div>
+        )}
+        {simulator && onSimulateViewers && (
+          <div className="cycle-wd-status" style={{marginTop: '8px'}}>
+            <strong>🧪 Simulasi Penonton Watchdog (Mode Simulator):</strong>{' '}
+            <div className="chip-strip" style={{marginTop: '6px'}}>
+              {[0, 3, 7, 15].map(n => (
+                <button
+                  key={n}
+                  type="button"
+                  className="mini-chip"
+                  disabled={unavailable}
+                  onClick={() => { setSimViewers(n); void onSimulateViewers(n) }}
+                >
+                  👥 {n} penonton
+                </button>
+              ))}
+              <label className="sim-toggle" style={{marginLeft: '6px'}}>
+                <input type="checkbox" checked={simHeartbeat} onChange={e => setSimHeartbeat(e.target.checked)}/>
+                <span>Heartbeat 30d ({simViewers} org)</span>
+              </label>
+            </div>
+          </div>
         )}
       </div>
 

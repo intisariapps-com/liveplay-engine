@@ -16,12 +16,24 @@ export type LiveCycleRound = {
 export type LiveCyclePlan = readonly LiveCycleRound[]
 export type LiveCyclePhase = 'idle'|'scheduled'|'preparing_game'|'live'|'closing'|'ending'|'stopped'|'completed'|'fault'
 export type LiveCycleSource = 'tunnel'|'local-https'
+export type LiveCycleExecutionMode = 'live-studio' | 'simulator'
 export type LiveCycleArmOptions = {
   source?: LiveCycleSource
   scheduleMode?: LiveCycleScheduleMode
   startImmediately?: boolean
   operatingWindow?: LiveCycleOperatingWindow
   lowViewerPolicy?: LowViewerPolicy
+  executionMode?: LiveCycleExecutionMode
+}
+export type SavedLiveCycleConfig = {
+  plan: LiveCyclePlan
+  source: LiveCycleSource
+  scheduleMode: LiveCycleScheduleMode
+  startImmediately: boolean
+  executionMode: LiveCycleExecutionMode
+  operatingWindow?: LiveCycleOperatingWindow
+  lowViewerPolicy?: LowViewerPolicy
+  savedAt: string
 }
 export type LiveCycleState = {
   phase: LiveCyclePhase
@@ -30,6 +42,7 @@ export type LiveCycleState = {
   gameId?: string
   source?: LiveCycleSource
   scheduleMode?: LiveCycleScheduleMode
+  executionMode?: LiveCycleExecutionMode
   startAt?: string
   liveMinutes?: number
   minimumRestMinutes?: number
@@ -167,6 +180,7 @@ export function createLiveCycle(deps:{
   let finishing=false
   let cycleSource:LiveCycleSource='tunnel'
   let cycleMode:LiveCycleScheduleMode='fixed-clock'
+  let cycleExecutionMode:LiveCycleExecutionMode='live-studio'
   let cycleStartImmediately=false
   let cycleOperatingWindow:LiveCycleOperatingWindow|undefined
   let cycleLowViewerPolicy:LowViewerPolicy|undefined
@@ -271,6 +285,13 @@ export function createLiveCycle(deps:{
     if(!deps.startGame()){fault('Game gagal dijalankan; LIVE tidak dimulai.');return}
     const game=deps.getGame()
     if(game.status!=='running'||game.livePhase!=='open'){fault('Game belum terverifikasi running/open; LIVE tidak dimulai.');return}
+    if(cycleExecutionMode==='simulator'){
+      activeSessionId=game.sessionId
+      lowViewerEndedSessionId=''
+      deps.onLiveStarted?.(game.sessionId,round,cycleLowViewerPolicy)
+      set({phase:'live',gameId:game.gameId??targetGameId,executionMode:'simulator',detail:`🧪 [Simulator] Sesi ${index+1}/${plan.length}${targetGameId?` (${targetGameId})`:''} aktif; durasi ${round.liveMinutes} menit${cycleLowViewerPolicy?.enabled?' · Auto End sepi ON':''}.`})
+      return
+    }
     if(cycleSource==='local-https'){
       const local=deps.getLocalHttps?.()
       if(!local?.enabled){fault('HTTPS lokal tidak aktif; LIVE tidak dimulai.');return}
@@ -302,20 +323,24 @@ export function createLiveCycle(deps:{
     const endedSessionId=activeSessionId
     const endedByLowViewers=Boolean(endedSessionId && lowViewerEndedSessionId===endedSessionId)
     if(endedSessionId){deps.onLiveEnded?.(endedSessionId);activeSessionId=''}
-    set({phase:'ending',detail:`Mengakhiri LIVE sesi ${state.round}/${state.total}; verifikasi status offline…`})
+    set({phase:'ending',detail:cycleExecutionMode==='simulator'
+      ? `🧪 [Simulator] Mengakhiri sesi ${state.round}/${state.total}…`
+      : `Mengakhiri LIVE sesi ${state.round}/${state.total}; verifikasi status offline…`})
     try {
-      const ended=await deps.endLive()
-      if(token!==generation) return
-      if(!ended.ok||ended.streamStatus!==0){fault(ended.detail||'End LIVE belum terverifikasi; loop tidak melanjutkan.');return}
-      const verified=await deps.getStreamStatus()
-      if(token!==generation) return
-      if(verified.label!=='offline'){fault(`Status offline setelah End LIVE tidak terverifikasi (${verified.label}); loop berhenti.`);return}
-      if(state.stopAfterRound){set({phase:'stopped',remainingMs:undefined,detail:'Loop dihentikan setelah sesi aktif berakhir; LIVE sudah offline.'});return}
+      if(cycleExecutionMode!=='simulator'){
+        const ended=await deps.endLive()
+        if(token!==generation) return
+        if(!ended.ok||ended.streamStatus!==0){fault(ended.detail||'End LIVE belum terverifikasi; loop tidak melanjutkan.');return}
+        const verified=await deps.getStreamStatus()
+        if(token!==generation) return
+        if(verified.label!=='offline'){fault(`Status offline setelah End LIVE tidak terverifikasi (${verified.label}); loop berhenti.`);return}
+      }
+      if(state.stopAfterRound){set({phase:'stopped',remainingMs:undefined,detail:cycleExecutionMode==='simulator'?'🧪 [Simulator] Loop dihentikan setelah sesi aktif berakhir.':'Loop dihentikan setelah sesi aktif berakhir; LIVE sudah offline.'});return}
       if(endedByLowViewers && cycleLowViewerPolicy?.onEndAction==='stop-cycle'){
-        set({phase:'stopped',remainingMs:undefined,detail:'Auto End LIVE saat sepi: siklus dihentikan setelah LIVE offline.'})
+        set({phase:'stopped',remainingMs:undefined,detail:cycleExecutionMode==='simulator'?'🧪 [Simulator] Auto End saat sepi: siklus dihentikan.':'Auto End LIVE saat sepi: siklus dihentikan setelah LIVE offline.'})
         return
       }
-      if(state.round>=plan.length){set({phase:'completed',remainingMs:undefined,detail:`Semua ${plan.length} sesi LIVE selesai; tetap offline.`});return}
+      if(state.round>=plan.length){set({phase:'completed',remainingMs:undefined,detail:cycleExecutionMode==='simulator'?`🧪 [Simulator] Semua ${plan.length} sesi selesai.`:`Semua ${plan.length} sesi LIVE selesai; tetap offline.`});return}
       const nextIndex=state.round
       if(cycleMode==='rest-interval'){
         const restMin=(endedByLowViewers && cycleLowViewerPolicy?.lowViewerRestMinutes)
@@ -338,6 +363,7 @@ export function createLiveCycle(deps:{
     if(!isTerminal()) return set({detail:'Siklus sedang berjalan; hentikan siklus sebelum mengganti jadwal.'})
     const source:LiveCycleSource=options?.source==='local-https'?'local-https':'tunnel'
     const scheduleMode:LiveCycleScheduleMode=options?.scheduleMode==='rest-interval'?'rest-interval':'fixed-clock'
+    const executionMode:LiveCycleExecutionMode=options?.executionMode==='simulator'?'simulator':'live-studio'
     const startImmediately=scheduleMode==='rest-interval' && options?.startImmediately===true
     if(options?.operatingWindow!==undefined && !isValidOperatingWindow(options.operatingWindow)){
       return set({phase:'fault',source,scheduleMode,detail:'Jam operasional tidak valid: isi format HH:MM dengan jam buka berbeda dari jam tutup.'})
@@ -358,6 +384,7 @@ export function createLiveCycle(deps:{
     activeSessionId='';lowViewerEndedSessionId=''
     cycleSource=source
     cycleMode=scheduleMode
+    cycleExecutionMode=executionMode
     cycleStartImmediately=startImmediately
     cycleOperatingWindow=options?.operatingWindow?.enabled ? {...options.operatingWindow} : undefined
     cycleLowViewerPolicy=options?.lowViewerPolicy?.enabled
@@ -376,17 +403,19 @@ export function createLiveCycle(deps:{
       if(firstTarget>now()+7*24*60*60_000) return set({phase:'fault',source,scheduleMode,round:0,total:plan.length,stopAfterRound:false,detail:'Jadwal dibatasi paling jauh 7 hari agar loop tetap finite dan mudah diawasi.'})
     }
 
-    const stream=await deps.getStreamStatus()
-    if(stream.label!=='offline') return set({phase:'fault',source,scheduleMode,round:0,total:plan.length,stopAfterRound:false,detail:`Arm ditolak: status LIVE harus offline (terbaca: ${stream.label}).`})
-    if(source==='local-https'){
-      const local=deps.getLocalHttps?.()
-      if(!local?.enabled) return set({phase:'fault',source,scheduleMode,round:0,total:plan.length,stopAfterRound:false,detail:'Arm ditolak: HTTPS lokal belum aktif (jalankan npm run setup:https).'})
-    } else {
-      const tunnel=deps.getTunnel()
-      if(tunnel.status!=='ready'||!tunnel.url) return set({phase:'fault',source,scheduleMode,round:0,total:plan.length,stopAfterRound:false,detail:'Arm ditolak: tunnel /game belum ready.'})
-      cycleTunnelUrl=tunnel.url
+    if(executionMode!=='simulator'){
+      const stream=await deps.getStreamStatus()
+      if(stream.label!=='offline') return set({phase:'fault',source,scheduleMode,executionMode,round:0,total:plan.length,stopAfterRound:false,detail:`Arm ditolak: status LIVE harus offline (terbaca: ${stream.label}).`})
+      if(source==='local-https'){
+        const local=deps.getLocalHttps?.()
+        if(!local?.enabled) return set({phase:'fault',source,scheduleMode,executionMode,round:0,total:plan.length,stopAfterRound:false,detail:'Arm ditolak: HTTPS lokal belum aktif (jalankan npm run setup:https).'})
+      } else {
+        const tunnel=deps.getTunnel()
+        if(tunnel.status!=='ready'||!tunnel.url) return set({phase:'fault',source,scheduleMode,executionMode,round:0,total:plan.length,stopAfterRound:false,detail:'Arm ditolak: tunnel /game belum ready.'})
+        cycleTunnelUrl=tunnel.url
+      }
     }
-    state={...state,source,scheduleMode,operatingWindow:cycleOperatingWindow,lowViewerPolicy:cycleLowViewerPolicy}
+    state={...state,source,scheduleMode,executionMode,operatingWindow:cycleOperatingWindow,lowViewerPolicy:cycleLowViewerPolicy}
     scheduleRound(generation,0)
     return status()
   }

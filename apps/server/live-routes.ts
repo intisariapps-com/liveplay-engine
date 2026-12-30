@@ -1,8 +1,11 @@
 import type {FastifyInstance} from 'fastify'
-import type {createLiveCycle} from './live-cycle.ts'
+import type {DatabaseSync} from 'node:sqlite'
+import {isValidLiveCyclePlan, isValidOperatingWindow, type createLiveCycle, type LiveCycleExecutionMode, type LiveCycleScheduleMode, type LiveCycleSource, type SavedLiveCycleConfig} from './live-cycle.ts'
+import {isValidLowViewerPolicy} from './viewer-watchdog.ts'
 import type {LiveStudioController, LiveStudioStopResult} from './live-studio.ts'
 
 export type LiveCycleInstance = ReturnType<typeof createLiveCycle>
+const LIVE_CYCLE_CONFIG_KEY = 'live-cycle/config-v1'
 
 export type LiveRoutesDeps = {
   getLiveCycle: () => LiveCycleInstance | undefined
@@ -10,6 +13,7 @@ export type LiveRoutesDeps = {
   getSessionSnapshot: () => {status: string; state: unknown}
   cancelAutoKill: () => void
   setLastResult: (result: LiveStudioStopResult) => void
+  db?: DatabaseSync
   report?: (line: string) => void
 }
 
@@ -18,7 +22,23 @@ export type LiveRoutesDeps = {
  * untuk semua gameId (warung-bakso, panjat-pinang, dan gameId mendatang).
  */
 export function registerLiveRoutes(app: FastifyInstance, deps: LiveRoutesDeps) {
-  const {getLiveCycle, liveStudio, getSessionSnapshot, cancelAutoKill, setLastResult, report} = deps
+  const {getLiveCycle, liveStudio, getSessionSnapshot, cancelAutoKill, setLastResult, db, report} = deps
+
+  function loadSavedConfig(): SavedLiveCycleConfig | null {
+    if (!db) return null
+    try {
+      const row = db.prepare('SELECT config FROM presets WHERE game=?').get(LIVE_CYCLE_CONFIG_KEY) as {config?: string} | undefined
+      if (!row?.config) return null
+      return JSON.parse(row.config) as SavedLiveCycleConfig
+    } catch {
+      return null
+    }
+  }
+
+  function persistConfig(cfg: SavedLiveCycleConfig): void {
+    if (!db) return
+    db.prepare('INSERT OR REPLACE INTO presets(game,config) VALUES(?,?)').run(LIVE_CYCLE_CONFIG_KEY, JSON.stringify(cfg))
+  }
 
   app.post('/api/live-studio/status', async () => {
     const status = liveStudio.status
@@ -82,7 +102,44 @@ export function registerLiveRoutes(app: FastifyInstance, deps: LiveRoutesDeps) {
   app.post('/api/live-cycle/status', async (_req, reply) => {
     const cycle = getLiveCycle()
     if (!cycle) return reply.code(409).send({result: 'unsupported'})
-    return {result: 'accepted', liveCycle: cycle.status()}
+    return {result: 'accepted', liveCycle: cycle.status(), savedConfig: loadSavedConfig()}
+  })
+
+  app.post<{Body: {
+    plan?: unknown
+    source?: unknown
+    scheduleMode?: unknown
+    startImmediately?: unknown
+    executionMode?: unknown
+    operatingWindow?: unknown
+    lowViewerPolicy?: unknown
+  }}>('/api/live-cycle/save', async (req, reply) => {
+    const source: LiveCycleSource = req.body?.source === 'local-https' ? 'local-https' : 'tunnel'
+    const scheduleMode: LiveCycleScheduleMode = req.body?.scheduleMode === 'rest-interval' ? 'rest-interval' : 'fixed-clock'
+    const executionMode: LiveCycleExecutionMode = req.body?.executionMode === 'simulator' ? 'simulator' : 'live-studio'
+    const startImmediately = scheduleMode === 'rest-interval' && req.body?.startImmediately === true
+    if (req.body?.operatingWindow !== undefined && !isValidOperatingWindow(req.body.operatingWindow)) {
+      return reply.code(400).send({result: 'invalid'})
+    }
+    if (req.body?.lowViewerPolicy !== undefined && !isValidLowViewerPolicy(req.body.lowViewerPolicy)) {
+      return reply.code(400).send({result: 'invalid'})
+    }
+    if (!isValidLiveCyclePlan(req.body?.plan, {scheduleMode, startImmediately})) {
+      return reply.code(400).send({result: 'invalid'})
+    }
+    const savedConfig: SavedLiveCycleConfig = {
+      plan: req.body.plan,
+      source,
+      scheduleMode,
+      startImmediately,
+      executionMode,
+      ...(req.body.operatingWindow ? {operatingWindow: req.body.operatingWindow} : {}),
+      ...(req.body.lowViewerPolicy ? {lowViewerPolicy: req.body.lowViewerPolicy} : {}),
+      savedAt: new Date().toISOString()
+    }
+    persistConfig(savedConfig)
+    report?.(`[Siklus LIVE] Konfigurasi tersimpan (${executionMode === 'simulator' ? 'Simulator' : 'LIVE Studio'}, ${savedConfig.plan.length} sesi).`)
+    return {result: 'accepted', savedConfig}
   })
 
   app.post<{Body: {
@@ -91,6 +148,7 @@ export function registerLiveRoutes(app: FastifyInstance, deps: LiveRoutesDeps) {
     source?: unknown
     scheduleMode?: unknown
     startImmediately?: unknown
+    executionMode?: unknown
     operatingWindow?: unknown
     lowViewerPolicy?: unknown
   }}>('/api/live-cycle/arm', async (req, reply) => {
@@ -105,6 +163,10 @@ export function registerLiveRoutes(app: FastifyInstance, deps: LiveRoutesDeps) {
     if (rawMode !== undefined && rawMode !== 'fixed-clock' && rawMode !== 'rest-interval') {
       return reply.code(400).send({result: 'invalid'})
     }
+    const rawExec = req.body.executionMode
+    if (rawExec !== undefined && rawExec !== 'live-studio' && rawExec !== 'simulator') {
+      return reply.code(400).send({result: 'invalid'})
+    }
     const rawStartImm = req.body.startImmediately
     if (rawStartImm !== undefined && typeof rawStartImm !== 'boolean') {
       return reply.code(400).send({result: 'invalid'})
@@ -112,6 +174,7 @@ export function registerLiveRoutes(app: FastifyInstance, deps: LiveRoutesDeps) {
     const options: Parameters<LiveCycleInstance['arm']>[1] = {
       ...(rawSource ? {source: rawSource} : {}),
       ...(rawMode ? {scheduleMode: rawMode} : {}),
+      ...(rawExec ? {executionMode: rawExec} : {}),
       ...(rawStartImm !== undefined ? {startImmediately: rawStartImm} : {}),
       ...(req.body.operatingWindow !== undefined ? {operatingWindow: req.body.operatingWindow as never} : {}),
       ...(req.body.lowViewerPolicy !== undefined ? {lowViewerPolicy: req.body.lowViewerPolicy as never} : {})
@@ -121,7 +184,18 @@ export function registerLiveRoutes(app: FastifyInstance, deps: LiveRoutesDeps) {
       Object.keys(options).length ? options : undefined
     )
     if (state.phase === 'fault') return reply.code(409).send({result: 'rejected', liveCycle: state})
-    return {result: 'accepted', liveCycle: state}
+    const savedConfig: SavedLiveCycleConfig = {
+      plan: req.body.plan as SavedLiveCycleConfig['plan'],
+      source: rawSource ?? 'tunnel',
+      scheduleMode: rawMode ?? 'fixed-clock',
+      startImmediately: Boolean(rawStartImm),
+      executionMode: rawExec ?? 'live-studio',
+      ...(req.body.operatingWindow ? {operatingWindow: req.body.operatingWindow as SavedLiveCycleConfig['operatingWindow']} : {}),
+      ...(req.body.lowViewerPolicy ? {lowViewerPolicy: req.body.lowViewerPolicy as SavedLiveCycleConfig['lowViewerPolicy']} : {}),
+      savedAt: new Date().toISOString()
+    }
+    persistConfig(savedConfig)
+    return {result: 'accepted', liveCycle: state, savedConfig}
   })
 
   app.post<{Body: {confirm?: unknown}}>('/api/live-cycle/stop', async (req, reply) => {

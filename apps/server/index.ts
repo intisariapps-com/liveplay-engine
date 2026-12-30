@@ -804,6 +804,7 @@ export function buildServer({
     getSessionSnapshot: () => game.snapshot(),
     cancelAutoKill,
     setLastResult: result => { lastLiveStudioResult = result },
+    db,
     report
   })
   app.post<{Body:{action?:unknown;mode?:unknown;url?:unknown;token?:unknown}}>('/api/tunnel/config',async(req,reply)=>{
