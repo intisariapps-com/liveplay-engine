@@ -921,10 +921,7 @@ export function buildServer({
       cycleInternalControl=true
       try{return controlSession('reset')}finally{cycleInternalControl=false}
     },
-    configureGame:liveMinutes=>{
-      const current=preset&&typeof preset==='object'&&!Array.isArray(preset)?preset as Record<string,unknown>:{}
-      return game.configure({...current,sessionDurationSec:liveMinutes*60,autoKillLiveStudio:false})
-    },
+    configureGame:liveMinutes=>game.configure({sessionDurationSec:liveMinutes*60,autoKillLiveStudio:false}),
     startGame:()=>{
       cycleInternalControl=true
       try{return controlSession('start')}finally{cycleInternalControl=false}
