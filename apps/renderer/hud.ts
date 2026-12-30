@@ -419,7 +419,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
     }
     const live=online && snapshot.status==='running'
     const closing=snapshot.state?.liveSession?.phase==='closing'
-    const priority=Boolean(snapshot.state?.reminder || snapshot.state?.dialogue?.category==='SOFT_CTA')
+    const priority=Boolean(snapshot.state?.reminder || snapshot.state?.challenge || snapshot.state?.drama || snapshot.state?.dialogue?.category==='SOFT_CTA')
     const spoken=live && !closing && !priority?caption:null
     const spot:SpotlightCard|null = spoken
       ? {
