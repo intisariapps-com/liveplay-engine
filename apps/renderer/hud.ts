@@ -433,7 +433,8 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
       : live && !closing?resolveSpotlight(snapshot, inspecting, timeSec):null
     shownDialogueId=spot?.dialogueId
     const giftCompact = live && !spoken && Boolean(snapshot.state?.giftScene) && snapshot.state?.thanks?.kind === 'GIFT'
-    const sKey = spot ? `${spot.tone}|${spot.icon}|${spot.title}|${spot.sub}|${giftCompact ? 'c' : 'f'}` : ''
+    const isDialogue = Boolean(spot && (spoken || spot.title === 'Koki Warung'))
+    const sKey = spot ? `${spot.tone}|${spot.icon}|${spot.title}|${spot.sub}|${giftCompact ? 'c' : 'f'}|${isDialogue ? 'd' : 's'}` : ''
     if (!spot) {
       if (spotlightEl) {
         spotlightEl.remove()
@@ -446,7 +447,6 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
         spotlightEl = document.createElement('div')
         stage.append(spotlightEl)
       }
-      const isDialogue = Boolean(spoken || spot.dialogueId || spot.title === 'Koki Warung')
       spotlightEl.className = `spotlight ${spot.tone}${spoken ? ' caption' : ''}${isDialogue ? ' is-dialogue' : ''}${giftCompact ? ' is-gift-compact' : ''}`
       const icon = document.createElement('span')
       icon.className = 'sp-icon'
