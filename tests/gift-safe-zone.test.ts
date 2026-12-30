@@ -90,6 +90,19 @@ test('S18 projectSafeLabel menahan label pelanggan dari Header Poin dan menyembu
   assert.equal(behindCam.visible, false)
 })
 
+test('S18 nameplate karakter disembunyikan sampai seluruh kotaknya masuk viewport', () => {
+  const cam = new T.PerspectiveCamera(DEFAULT_CAMERA_FOV, 9 / 16, 0.1, 120)
+  createCameraRig(cam).reset()
+  const atNdcX = (x: number) => new T.Vector3(x, 0, 0.5).unproject(cam)
+  const options = {hologramActive: false, labelWidthPct: 12, preserveAnchor: true}
+
+  assert.equal(projectSafeLabel(atNdcX(-0.95), cam, options).visible, false, 'label kiri yang melewati viewport harus menunggu karakter masuk')
+  assert.equal(projectSafeLabel(atNdcX(0.95), cam, options).visible, false, 'label kanan yang melewati viewport harus menunggu karakter masuk')
+  const inside = projectSafeLabel(atNdcX(-0.85), cam, options)
+  assert.equal(inside.visible, true, 'label boleh tampil setelah seluruh kotaknya masuk viewport')
+  assert.ok(Math.abs(inside.leftPct - 7.5) < 0.01, 'label tetap pada jangkar kepala, tidak dijepit ke margin')
+})
+
 test('S18 resolveLabelStack memisahkan dua label yang menumpuk di koordinat layar berdekatan', () => {
   const placed = resolveLabelStack([
     {id: 'a', leftPct: 50, topPct: 52, visible: true},

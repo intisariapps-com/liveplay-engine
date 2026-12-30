@@ -1,6 +1,16 @@
 # LivePlay v0.9.0-beta.7.17 · Status Fitur Teruji (*Verified-Only*)
 
-> **Branch Aktif:** `dev` (bercabang dari `origin/main` @ `e2aefb3`)  
+## Serah Terima 2026-12-30 — Nameplate Spawn di Tepi Viewport
+
+- **Selesai:** Nameplate karakter Warung Bakso kini tetap pada jangkar kepala dan disembunyikan jika kotak DOM-nya melampaui viewport; label tidak lagi dijepit masuk ke margin kiri/kanan saat karakter masih di luar frame.
+- **Kebutuhan terkait:** `S18`, `S15.0–S15.7`, `WB-SAFE-ZONE`.
+- **Radius dampak:** tipe/helper renderer `projectSafeLabel`; konsumen hanya nameplate pelanggan `apps/renderer/index.ts` yang memakai `preserveAnchor: true`. Helper label lain yang tidak memakai opsi itu tetap memakai aturan clamp lama. Tidak mengubah API server, persistensi, Dashboard, atau parity game Panjat Pinang.
+- **File utama:** `apps/renderer/safe-zone.ts`, `tests/gift-safe-zone.test.ts`, `docs/srs/warung-bakso/04-visual-3d-kamera-hud-dan-zona-aman.md`, `docs/SRS.md`.
+- **Pemeriksaan:** `node --test tests/gift-safe-zone.test.ts` lulus 8/8. Tes regresi baru terlebih dahulu gagal pada perilaku lama, lalu lulus setelah perbaikan. `pnpm check`, `pnpm build`, `node --test tests/packaging.test.ts`, serta seluruh suite `node --use-system-ca --test tests/*.test.ts` (543/543) lulus. `pnpm test` tanpa opsi CA gagal pada tes HTTPS lokal karena Node tidak mempercayai sertifikat lingkungan (`UNABLE_TO_VERIFY_LEAF_SIGNATURE`); suite yang sama lulus saat CA sistem diaktifkan.
+- **Keterbatasan:** Belum ada inspeksi visual browser atau UAT siaran/perangkat pemilik; tes membuktikan proyeksi tepi dan perilaku renderer secara otomatis.
+- **Langkah berikutnya:** UAT simulator/browser dengan beberapa karakter spawn bersamaan; lulus bila label tetap terpasang ke kepala masing-masing dan baru muncul setelah seluruh kotak label berada di frame.
+
+> **Branch Aktif:** `codex/liveplay-2026-12-30` (bercabang dari `origin/main` @ `8d02c72`)<br>
 > **Kebijakan Dokumen:** Berkas ini **hanya** memuat fitur yang terbukti lulus pemeriksaan otomatis terbaru (`tsc --noEmit`, `node scripts/build.mjs`, `node --test tests/*.test.ts`). Fitur yang belum di-UAT pada perangkat nyata dipisahkan secara tegas di bagian bawah.
 
 ---

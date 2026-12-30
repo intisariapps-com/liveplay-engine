@@ -145,7 +145,14 @@ export function projectSafeLabel(
   }
 
   const halfLabelWidth = (options.labelWidthPct ?? 0) / 2
-  const leftPct = T.MathUtils.clamp(rawLeft, SAFE_ZONES.labelMinLeftPct + halfLabelWidth, SAFE_ZONES.labelMaxLeftPct - halfLabelWidth)
+  // Character nameplates must follow the head anchor; never pull an off-screen
+  // label into view independently of its owner during spawn/exit animations.
+  if (options.preserveAnchor && (rawLeft - halfLabelWidth < 0 || rawLeft + halfLabelWidth > 100)) {
+    return {visible: false, leftPct: rawLeft, topPct: rawTop, clampedTop: false}
+  }
+  const leftPct = options.preserveAnchor
+    ? rawLeft
+    : T.MathUtils.clamp(rawLeft, SAFE_ZONES.labelMinLeftPct + halfLabelWidth, SAFE_ZONES.labelMaxLeftPct - halfLabelWidth)
   const labelHeightPct = options.labelHeightPct ?? 0
   const baseMinTop = (options.headerSafeBottomPct ?? SAFE_ZONES.labelMinIdlePct) + labelHeightPct
   const inHologramBand = options.hologramActive && leftPct >= 14 && leftPct <= 86
