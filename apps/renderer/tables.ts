@@ -1,12 +1,12 @@
 import * as T from 'three'
-import {meal,tableUnit} from './art.ts'
-import {tables} from './layout.ts'
+import {longTableUnit,meal} from './art.ts'
+import {longTableCenters,tables} from './layout.ts'
 
 export type TableSnapshot = {bowls:number, spilled:boolean}
 
 export function createTableFurniture(scene: T.Scene) {
-  const baseTable = tableUnit()
-  const units = tables.map(([x, z], idx) => {
+  const baseTable = longTableUnit()
+  const units = longTableCenters.map(([x, z], idx) => {
     const mesh = idx === 0 ? baseTable : baseTable.clone()
     mesh.name = `table-furniture-${idx}`
     mesh.position.set(x, 0, z)

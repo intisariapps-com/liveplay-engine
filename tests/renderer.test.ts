@@ -10,13 +10,13 @@ function dist([ax, az]: [number, number], [bx, bz]: [number, number]) {
   return Math.hypot(ax - bx, az - bz)
 }
 
-test('empat kursi unik di sisi belakang meja menghadap kamera (+Z) dan di luar lajur antrean', () => {
-  assert.equal(new Set(tables.map((_,i)=>String(projectSeat(i)))).size, 4)
+test('enam kursi unik di sisi belakang meja panjang menghadap kamera (+Z) dan di luar lajur antrean', () => {
+  assert.equal(new Set(tables.map((_,i)=>String(projectSeat(i)))).size, 6)
   tables.forEach(([x,z],i)=>{
     const [cx,cz]=position('EATING',i,0)
     assert.ok(Math.abs(cx)>1.7 && Math.abs(cx-x)<1)
     assert.ok(cz<z, `kursi ${i} harus di belakang meja (cz=${cz} < z=${z})`)
-    assert.ok(Math.abs(cz - (z - 0.92)) < 1e-6)
+    assert.ok(Math.abs(cz - (z - 0.85)) < 1e-6)
     assert.deepEqual(position('WALK_TO_SEAT',i,0),[cx,cz])
   })
 })

@@ -1,8 +1,14 @@
 type Point = [number, number]
-export const tables:Point[] = [[-2.95,2.92],[2.95,2.92],[-2.95,6.20],[2.95,6.20]]
+/** 6 kursi makan pada 2 meja panjang kiri (x=-2.85) & kanan (x=+2.85) berjejer z=2.85, 4.55, 6.25. */
+export const tables:Point[] = [
+  [-2.85, 2.85], [2.85, 2.85],
+  [-2.85, 4.55], [2.85, 4.55],
+  [-2.85, 6.25], [2.85, 6.25]
+]
+export const longTableCenters:Point[] = [[-2.85, 4.55], [2.85, 4.55]]
 export function projectSeat(seat:number|null):Point {
   const [x,z]=tables[seat??0]??tables[0]
-  return [x,z-0.92]
+  return [x,z-0.85]
 }
 export function position(phase:string,seat:number|null,index:number):Point {
   switch (phase){

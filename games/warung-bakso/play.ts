@@ -18,6 +18,8 @@ import {buildWarungFarewellText, computeLiveSessionState, createPaymentPolicy, f
 import type {Customer, Phase, Restaurant, Score, TableState} from './types.ts'
 
 const EGO_TITLES = ['Tamu Baru','Warga Warung','Jempol Sakti','Juragan Kuah','Bos Muda','Sultan Warung'] as const
+export const SEAT_COUNT = 6
+const SEAT_INDICES: readonly number[] = [0, 1, 2, 3, 4, 5]
 
 export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void, mix:Mix=defaultMix, sourceMode:'simulator'|'tikfinity'='simulator', dialogueStore?:DialogueStore, viewerStore?:ViewerStore):GamePlugin<Restaurant> & {
   hostAction(action:'cook'|'clean'|'close-soon'|'clear-gifts'):boolean
@@ -53,7 +55,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const recentServedNames: string[]=[]
   const stateVars=()=>{
     const dirtyBowls=tables.reduce((s,t)=>s+t.bowls,0)
-    const freeSeats=[0,1,2,3].filter(i=>!tables[i].spilled && !customers.some(p=>p.seat===i)).length
+    const freeSeats=SEAT_INDICES.filter(i=>!tables[i].spilled && !customers.some(p=>p.seat===i)).length
     const nextMilestone=Math.max(10,(Math.floor(servedTotal/10)+1)*10)
     const rawScene=weatherOverride && mix.mode==='auto' ? weatherOverride.scene : sceneAt(clock,mix.mode)
     const weatherNow=rawScene==='hujan'?'hujan':rawScene==='malam'?'malam':rawScene==='angin'?'berangin':'cerah'
@@ -115,7 +117,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   }
   let startedAtMs=0, nextSeat=0, autoCleanMs=0
   const nextOrder=new Map<string,number>(), customers:Customer[]=[], scores=new Map<string,Score>()
-  const tables:TableState[]=[0,1,2,3].map(()=>({bowls:0,spilled:false}))
+  const tables:TableState[]=SEAT_INDICES.map(()=>({bowls:0,spilled:false}))
   const effects = {lamp:0,steam:0,rain:0,flower:0,coffee:0,party:0,cheer:0,turbo:0}
   const LIKE_TARGET = 500, FEVER_DURATION_MS = 15000
   const hype = createHypeTank(); hype.setOverflowMode(activePreset.hypeOverflowCap ?? 'cap-1-wave')
@@ -451,13 +453,13 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           const chefSnap=chef.snapshot()
           if(chefSnap.phase==='inspect') continue
           const cleaningSeat=chefSnap.phase==='clean' && chefSnap.targetSeat!==undefined ? chefSnap.targetSeat : -1
-          const free=[0,1,2,3].filter(i=>!tables[i].spilled && i!==cleaningSeat && !customers.some(p=>p.seat===i))
+          const free=SEAT_INDICES.filter(i=>!tables[i].spilled && i!==cleaningSeat && !customers.some(p=>p.seat===i))
           if(!free.length) continue
           const minBowls=Math.min(...free.map(i=>tables[i].bowls))
           const best=free.filter(i=>tables[i].bowls===minBowls)
-          const seat=[0,1,2,3].map(o=>(nextSeat+o)%4).find(i=>best.includes(i))!
+          const seat=SEAT_INDICES.map(o=>(nextSeat+o)%SEAT_COUNT).find(i=>best.includes(i))!
           c.seat=seat
-          nextSeat=(seat+1)%4
+          nextSeat=(seat+1)%SEAT_COUNT
           if(!c.npc) servedTotal+=1
           if(!c.npc){
             const st=egoFor(c.id); st.orders++; updateEgo(c.id); lastServedName=c.username
@@ -506,7 +508,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       } else {
         const chefSnap=chef.snapshot()
         const cleaningSeat=chefSnap.phase==='clean' && chefSnap.targetSeat!==undefined ? chefSnap.targetSeat : -1
-        const usable=[0,1,2,3].filter(i=>!tables[i].spilled && i!==cleaningSeat)
+        const usable=SEAT_INDICES.filter(i=>!tables[i].spilled && i!==cleaningSeat)
         const freeCount=usable.filter(i=>!customers.some(p=>p.seat===i)).length
         const realSeated=usable.filter(i=>customers.some(p=>!p.npc && p.seat===i)).length
         const waitingReal=customers.filter(p=>!p.npc && ['SPAWN','WALK_TO_QUEUE','WAITING','ORDERING','RECEIVING'].includes(p.phase)).length
@@ -531,7 +533,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     if(maxNpc>0 && nextLive.phase==='open'){
       const realCount=customers.filter(c=>!c.npc).length
       const npcCount=customers.length-realCount
-      const busyWithReal=realCount>=3 || [0,1,2,3].every(i=>tables[i].spilled || customers.some(p=>p.seat===i))
+      const busyWithReal=realCount>=SEAT_COUNT-1 || SEAT_INDICES.every(i=>tables[i].spilled || customers.some(p=>p.seat===i))
       const activeNpcNames=new Set(customers.filter(c=>c.npc).map(c=>c.username))
       const guest=npc.tick(ms,busyWithReal,npcCount,maxNpc,activeNpcNames)
       if(guest){customers.push(guest);changed=true}

@@ -138,6 +138,30 @@ export function tableUnit(){
   tub(teal,0,.52,-.92,.48,.15)
   return b.bake()
 }
+/** Meja panjang khas warung bakso tenda (3 kursi berjejer + bangku panjang). */
+export function longTableUnit(){
+  const b=builder(), {box,tub}=b
+  // Alas bayangan hangat & 3 pasang kaki kayu
+  box(0xe3aa71,0,.012,-.12,1.65,.025,5.35)
+  for (const dz of [-1.95, 0, 1.95]) {
+    box(wood,-.46,.42,dz,.14,.84,.14)
+    box(wood,.46,.42,dz,.14,.84,.14)
+  }
+  // Daun meja panjang kayu + taplak merah tengah + botol saus/sambal
+  box(wood,0,.86,0,1.28,.12,5.15)
+  box(honey,0,.935,0,1.22,.05,5.08)
+  box(red,0,.972,0,.46,.025,4.95)
+  for (const dz of [-1.4, .5, 2.2]) {
+    tub(0x179789,.36,1.14,dz,.14,.32,.11)
+    box(cream,.36,1.42,dz,.032,.36,.032,0,.14)
+  }
+  // 3 bangku kursi di belakang setiap slot makan (z = -1.7, 0, +1.7, offset -0.85)
+  for (const dz of [-1.7, 0, 1.7]) {
+    tub(wood,0,.23,dz-.85,.22,.46)
+    tub(teal,0,.50,dz-.85,.46,.14)
+  }
+  return b.bake()
+}
 export type ActorRig = {
   group: T.Group
   torso: T.Mesh
