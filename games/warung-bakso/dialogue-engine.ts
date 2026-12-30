@@ -2,13 +2,13 @@ import {normalizeViewerText} from '../../packages/game-sdk/index.ts'
 import type {DialogueCategory, DialogueEntry, DialogueFragment} from './dialogue-seed.ts'
 import {isSafeDialogueText, type DialogueStore} from './dialogue-store.ts'
 
-export type DialogueVars = Partial<Record<'name'|'gift'|'count'|'orders'|'menu'|'title'|'leader'|'rival'|'gap'|'energyLeft'|'freeSeats'|'dirtyBowls'|'servedTotal'|'nextMilestone'|'toMilestone'|'lastGuest'|'weatherNow'|'namesBatch'|'totalLikes'|'userLikes'|'points'|'level'|'wave',string|number>>
+export type DialogueVars = Partial<Record<'name'|'rescuer'|'gift'|'count'|'orders'|'menu'|'title'|'leader'|'rival'|'gap'|'energyLeft'|'freeSeats'|'dirtyBowls'|'servedTotal'|'nextMilestone'|'toMilestone'|'lastGuest'|'weatherNow'|'namesBatch'|'totalLikes'|'userLikes'|'points'|'level'|'wave',string|number>>
 export type DialogueResult = {text:string; reply?:string; entryId:string; source:'template'|'fragments'; ctaIntent?: 'gift'|'follow'|'free'}
 type Candidate = DialogueResult & {weight:number; subIntent:string; cooldownSec:number; fragmentIds:readonly string[];tone:DialogueEntry['tone']}
 
 function cleanVar(key: string, raw: string | number | undefined): string {
-  const fallback = key === 'name' ? 'Kak' : key === 'gift' ? 'Hadiah' : key === 'menu' ? 'Bakso' : key === 'lastGuest' ? 'teman-teman' : key === 'weatherNow' ? 'cerah' : ''
-  const limit = key === 'namesBatch' ? 24 : key === 'name' || key === 'leader' || key === 'rival' || key === 'lastGuest' ? 14 : key === 'gift' || key === 'menu' ? 20 : 10
+  const fallback = key === 'name' || key === 'rescuer' ? 'Kak' : key === 'gift' ? 'Hadiah' : key === 'menu' ? 'Bakso' : key === 'lastGuest' ? 'teman-teman' : key === 'weatherNow' ? 'cerah' : ''
+  const limit = key === 'namesBatch' ? 24 : key === 'name' || key === 'rescuer' || key === 'leader' || key === 'rival' || key === 'lastGuest' ? 14 : key === 'gift' || key === 'menu' ? 20 : 10
   const value = normalizeViewerText(String(raw ?? fallback)).replace(/[<>\r\n\t{}]/g,'').replace(/[^\p{L}\p{N} .,!?'_-]/gu,'').slice(0,limit).trim()
   return value || fallback
 }

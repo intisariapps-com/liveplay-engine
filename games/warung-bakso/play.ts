@@ -254,6 +254,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     c.reputationBadge=res.reputationStatus
     releaseSeatAndBowl(c)
     advance(c,'PAYING',2000)
+    say('PAY_HONEST',{name:c.username})
     return true
   }
   function startDineDash(c:Customer) {
@@ -263,6 +264,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     c.reputationBadge=res.reputationStatus
     releaseSeatAndBowl(c)
     advance(c,'DINE_AND_DASH',3500)
+    say('DINE_AND_DASH',{name:c.username})
     return true
   }
   function step(ms:number){
@@ -771,10 +773,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         case 'GIFT': {
           if(activePreset.giftId && activePreset.giftId!==e.data.giftId) return 'ignored'
           const dashingTarget=customers.find(p=>p.phase==='DINE_AND_DASH' && !p.npc && p.id!==e.user.id)
-          if(dashingTarget){ dashingTarget.paid=true; paymentPolicy.recordGiftRescue(sourceMode,'live',dashingTarget.id,e.user.id); advance(dashingTarget,'LEAVING',2000) }
+          if(dashingTarget){ dashingTarget.paid=true; paymentPolicy.recordGiftRescue(sourceMode,'live',dashingTarget.id,e.user.id); advance(dashingTarget,'LEAVING',2000); say('DASH_RESCUE',{name:dashingTarget.username,rescuer:e.user.username},e.id) }
           const selfEating=customers.find(p=>p.id===e.user.id && !p.npc && p.phase==='EATING')
           if(selfEating) selfEating.paid=true
-          if(viewerStore?.find('warung-bakso',sourceMode,e.user.id)?.reputationStatus==='BURONAN') paymentPolicy.recordCleanRecord(sourceMode,'live',e.user.id,e.user.username)
+          if(viewerStore?.find('warung-bakso',sourceMode,e.user.id)?.reputationStatus==='BURONAN'){ paymentPolicy.recordCleanRecord(sourceMode,'live',e.user.id,e.user.username); say('BURONAN_REDEEM',{name:e.user.username},e.id) }
           const mapped=resolveGift(e.data.giftId,e.data.giftName,e.data.coins)
           if(activePreset.v5Dialogue) dramas.react('GIFT')
           const eventCoins = (typeof e.data.coins === 'number' ? e.data.coins : estimateGiftCoins(mapped.key)) * e.data.count

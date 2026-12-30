@@ -1,5 +1,6 @@
 import {normalizeViewerText} from '../../packages/game-sdk/index.ts'
 import type {LiveEvent} from '../../packages/game-sdk/index.ts'
+import {seedDialogueEntries} from './dialogue-seed.ts'
 import type {ReputationStatus, ViewerStore} from './viewer-store.ts'
 
 export type AutoTimeoutMode = 'NEUTRAL_LEAVE' | 'GRACE_DASH' | 'STRICT_PAY'
@@ -15,26 +16,13 @@ export const DASH_ANIMATION_KEYS = [
 
 export type DashAnimKey = (typeof DASH_ANIMATION_KEYS)[number]
 
+/** Single Source of Truth dari `dialogue-seed.ts` (SQLite `dialogue_entries`). */
 export const MOD8_TTS_TEMPLATES = {
-  PAYING: [
-    'Mantap {name}, pelanggan teladan bayar tepat waktu! Makasih banyak ya!',
-    'Wih {name} lunas tanpa drama, koki kasih hormat dua jempol!'
-  ],
-  DINE_AND_DASH: [
-    'Waduh {name} kabur belum bayar mangkok! Koki langsung ngejar bawa centong!',
-    'Hahaha {name} mau kabur jinjit-jinjit, ketahuan lampu sorot warung nih!',
-    'Astaga {name} lupa bayar malah lari kenceng, sandalnya sampai ketinggalan satu!'
-  ],
-  DASH_RESCUE: [
-    'Wah {rescuer} baik banget traktir {name}! Kaburnya langsung berubah jadi pesta!',
-    'Hore! {name} diselamatkan traktiran dari {rescuer}, warung langsung aman damai!'
-  ],
-  BURONAN_RETURN: [
-    'Eh ada tamu legendaris {name} mampir lagi! Semoga hari ini inget ketik BAYAR ya, haha!'
-  ],
-  BURONAN_REDEEM: [
-    'Luar biasa {name}! Catatan warung resmi bersih kembali, selamat datang di barisan teladan!'
-  ]
+  PAYING: seedDialogueEntries.filter(e => e.category === 'PAY_HONEST').map(e => e.template),
+  DINE_AND_DASH: seedDialogueEntries.filter(e => e.category === 'DINE_AND_DASH').map(e => e.template),
+  DASH_RESCUE: seedDialogueEntries.filter(e => e.category === 'DASH_RESCUE').map(e => e.template),
+  BURONAN_RETURN: seedDialogueEntries.filter(e => e.category === 'BURONAN_RETURN').map(e => e.template),
+  BURONAN_REDEEM: seedDialogueEntries.filter(e => e.category === 'BURONAN_REDEEM').map(e => e.template)
 } as const
 
 const FORBIDDEN_COERCIVE = /\b(?:wajib|harus)\s+(?:gift|koin|kirim|bayar\s+koin|sawer)\b/i

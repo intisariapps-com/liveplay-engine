@@ -2,7 +2,8 @@
 export const dialogueCategories = [
   'JOIN', 'JOIN_RETURN', 'ROUTINE_SUMMARY', 'ORDER_ACTIVE', 'ORDER_ONE', 'LIKE', 'LIKE_STREAK', 'SERVE', 'SERVE_LOYAL',
   'FOLLOW', 'SHARE', 'GIFT_SMALL', 'GIFT_MID', 'GIFT_SULTAN',
-  'EGO_SPARK','CROWN_COUP','SNIPING','RANDOM_EVENT','IDLE_FUN','SOFT_CTA','PANTUN','CHAT_GIMMICK'
+  'EGO_SPARK','CROWN_COUP','SNIPING','RANDOM_EVENT','IDLE_FUN','SOFT_CTA','PANTUN','CHAT_GIMMICK',
+  'PAY_HONEST','DINE_AND_DASH','DASH_RESCUE','BURONAN_RETURN','BURONAN_REDEEM'
 ] as const
 export type DialogueCategory = typeof dialogueCategories[number]
 export type DialogueSlot = 'A' | 'B' | 'C' | 'D'
@@ -166,7 +167,25 @@ const commandPromptEntries: readonly DialogueEntry[] = [
   {id:'hype_burst_002',category:'EGO_SPARK',subIntent:'hype_burst',template:'Gokil Kak {name}! Tembus Lv.{level} Wave {wave}, semua sorak!',replyTemplate:'Wah keren banget Kak {name}, panggung langsung meriah!',speaker:'duet',tone:'hype',roomBand:'any',weight:16,cooldownSec:25,enabled:true,source:'seed'},
   {id:'hype_burst_003',category:'EGO_SPARK',subIntent:'hype_burst',template:'Mantap Kak {name} jadi penentu ledakan Lv.{level} hari ini!',speaker:'chef',tone:'hype',roomBand:'any',weight:16,cooldownSec:25,enabled:true,source:'seed'},
   {id:'fever_active_001',category:'EGO_SPARK',subIntent:'fever_active',template:'FEVER 2 kali aktif! Poin & masakan warung ngebut ganda!',speaker:'chef',tone:'hype',roomBand:'any',weight:16,cooldownSec:30,enabled:true,source:'seed'},
-  {id:'fever_active_002',category:'EGO_SPARK',subIntent:'fever_active',template:'Mode FEVER menyala! Poin jadi 2 kali lipat, gas terus!',replyTemplate:'Wih koki ngebut nih, ayo ramein terus!',speaker:'duet',tone:'hype',roomBand:'any',weight:16,cooldownSec:30,enabled:true,source:'seed'}
+  {id:'fever_active_002',category:'EGO_SPARK',subIntent:'fever_active',template:'Mode FEVER menyala! Poin jadi 2 kali lipat, gas terus!',replyTemplate:'Wih koki ngebut nih, ayo ramein terus!',speaker:'duet',tone:'hype',roomBand:'any',weight:16,cooldownSec:30,enabled:true,source:'seed'},
+  // Modul 8: Bayar / Kabur (Single Source of Truth SQLite S.A.N.J.U.N.G.)
+  {id:'pay_honest_001',category:'PAY_HONEST',subIntent:'bayar_jujur',template:'Mantap {name}, pelanggan teladan bayar tepat waktu! Makasih ya!',speaker:'chef',tone:'warm',roomBand:'any',weight:14,cooldownSec:35,enabled:true,source:'seed'},
+  {id:'pay_honest_002',category:'PAY_HONEST',subIntent:'bayar_jujur',template:'Wih {name} lunas tanpa drama, koki kasih hormat dua jempol!',speaker:'chef',tone:'flattery',roomBand:'any',weight:14,cooldownSec:35,enabled:true,source:'seed'},
+  {id:'pay_honest_003',category:'PAY_HONEST',subIntent:'bayar_jujur',template:'Lunas beres Kak {name}! Rezeki lancar, mampir lagi besok ya!',replyTemplate:'Siap koki, baksonya mantap!',speaker:'duet',tone:'warm',roomBand:'any',weight:14,cooldownSec:35,enabled:true,source:'seed'},
+  {id:'pay_honest_004',category:'PAY_HONEST',subIntent:'bayar_jujur',template:'Keren {name} langsung ketik BAYAR! Contoh tamu teladan warung!',speaker:'chef',tone:'hype',roomBand:'any',weight:14,cooldownSec:35,enabled:true,source:'seed'},
+  {id:'dine_dash_001',category:'DINE_AND_DASH',subIntent:'kabur_centong',template:'Waduh {name} kabur belum bayar! Koki langsung ngejar bawa centong!',speaker:'chef',tone:'comedy',roomBand:'any',weight:15,cooldownSec:25,enabled:true,source:'seed'},
+  {id:'dine_dash_002',category:'DINE_AND_DASH',subIntent:'kabur_sorot',template:'Hahaha {name} kabur jinjit-jinjit, ketahuan lampu sorot warung!',speaker:'chef',tone:'comedy',roomBand:'any',weight:15,cooldownSec:25,enabled:true,source:'seed'},
+  {id:'dine_dash_003',category:'DINE_AND_DASH',subIntent:'kabur_sandal',template:'Astaga {name} lupa bayar malah lari kenceng, sandalnya ketinggalan!',speaker:'chef',tone:'comedy',roomBand:'any',weight:15,cooldownSec:25,enabled:true,source:'seed'},
+  {id:'dine_dash_004',category:'DINE_AND_DASH',subIntent:'kabur_heboh',template:'Woi {name} kok main kabur aja! Mangkoknya masih ngepul tuh!',replyTemplate:'Hahaha kejar terus koki!',speaker:'duet',tone:'hype',roomBand:'any',weight:15,cooldownSec:25,enabled:true,source:'seed'},
+  {id:'dash_rescue_001',category:'DASH_RESCUE',subIntent:'traktir_kabur',template:'Wah {rescuer} baik banget traktir {name}! Kabur jadi pesta!',speaker:'chef',tone:'hype',roomBand:'any',weight:16,cooldownSec:25,enabled:true,source:'seed'},
+  {id:'dash_rescue_002',category:'DASH_RESCUE',subIntent:'traktir_damai',template:'Hore! {name} diselamatkan {rescuer}, warung langsung aman damai!',speaker:'chef',tone:'flattery',roomBand:'any',weight:16,cooldownSec:25,enabled:true,source:'seed'},
+  {id:'dash_rescue_003',category:'DASH_RESCUE',subIntent:'traktir_pahlawan',template:'Pahlawan warung! {rescuer} lunasi mangkok {name} biar gak dikejar!',speaker:'chef',tone:'warm',roomBand:'any',weight:16,cooldownSec:25,enabled:true,source:'seed'},
+  {id:'buronan_ret_001',category:'BURONAN_RETURN',subIntent:'buronan_mampir',template:'Eh tamu legendaris {name} mampir lagi! Jangan lupa BAYAR ya!',speaker:'chef',tone:'comedy',roomBand:'any',weight:14,cooldownSec:45,enabled:true,source:'seed'},
+  {id:'buronan_ret_002',category:'BURONAN_RETURN',subIntent:'buronan_sapa',template:'Waduh {name} balik ke warung! Koki siapin centong atau mangkok?',speaker:'chef',tone:'comedy',roomBand:'any',weight:14,cooldownSec:45,enabled:true,source:'seed'},
+  {id:'buronan_ret_003',category:'BURONAN_RETURN',subIntent:'buronan_ramah',template:'Selamat datang lagi {name}! Hari ini mode teladan ya, haha!',speaker:'chef',tone:'warm',roomBand:'any',weight:14,cooldownSec:45,enabled:true,source:'seed'},
+  {id:'buronan_red_001',category:'BURONAN_REDEEM',subIntent:'tebus_bersih',template:'Luar biasa {name}! Catatan warung bersih, kembali jadi teladan!',speaker:'chef',tone:'hype',roomBand:'any',weight:16,cooldownSec:30,enabled:true,source:'seed'},
+  {id:'buronan_red_002',category:'BURONAN_REDEEM',subIntent:'tebus_salut',template:'Mantap {name} resmi bebas buronan! Warung kasih tepuk tangan!',speaker:'chef',tone:'flattery',roomBand:'any',weight:16,cooldownSec:30,enabled:true,source:'seed'},
+  {id:'buronan_red_003',category:'BURONAN_REDEEM',subIntent:'tebus_damai',template:'Resmi lunas Kak {name}! Buku catatan bersih, makin berkah!',speaker:'chef',tone:'warm',roomBand:'any',weight:16,cooldownSec:30,enabled:true,source:'seed'}
 ]
 export const seedDialogueEntries: readonly DialogueEntry[] = [
   ...specs.flatMap(spec =>
