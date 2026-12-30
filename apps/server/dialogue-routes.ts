@@ -1,29 +1,97 @@
 import type {FastifyInstance} from 'fastify'
 import type {DatabaseSync} from 'node:sqlite'
 import type {CustomDialogue, DialogueStore} from '../../games/warung-bakso/dialogue-store.ts'
+import type {PanjatDialogueStore} from '../../games/panjat-pinang/dialogue-store.ts'
+
+export type DialogueRouteStore = {
+  gameId: string
+  categories: readonly string[]
+  placeholders: readonly string[]
+  listAll: () => unknown[]
+  count: () => number
+  setEnabled: (id: string, enabled: boolean) => boolean
+  addCustom: (item: Record<string, unknown>) => void
+}
+
+export function adaptWarungDialogueStore(store: DialogueStore): DialogueRouteStore {
+  return {
+    gameId: store.gameId,
+    categories: store.categories,
+    placeholders: ['{name}', '{menu}', '{gift}', '{count}', '{orders}'],
+    listAll: () => store.categories.flatMap(category => store.list(category)),
+    count: () => store.count(),
+    setEnabled: (id, enabled) => store.setEnabled(id, enabled),
+    addCustom: item => {
+      const custom: CustomDialogue = {
+        id: item.id as string,
+        category: item.category as CustomDialogue['category'],
+        subIntent: (typeof item.subIntent === 'string' && item.subIntent.trim() ? item.subIntent : 'custom'),
+        template: item.template as string,
+        weight: Number(item.weight ?? 10),
+        ...(item.ctaIntent !== undefined ? {ctaIntent: item.ctaIntent as CustomDialogue['ctaIntent']} : {}),
+        ...(typeof item.replyTemplate === 'string' ? {replyTemplate: item.replyTemplate} : {})
+      }
+      store.addCustom(custom)
+    }
+  }
+}
+
+export function adaptPanjatDialogueStore(store: PanjatDialogueStore): DialogueRouteStore {
+  return {
+    gameId: store.gameId,
+    categories: store.categories,
+    placeholders: ['{name}', '{climber}', '{by}', '{height}', '{oil}', '{gift}'],
+    listAll: () => store.listAll(),
+    count: () => store.count(),
+    setEnabled: (id, enabled) => store.setEnabled(id, enabled),
+    addCustom: item => {
+      store.addCustom({
+        id: item.id as string,
+        category: item.category as string,
+        subIntent: typeof item.subIntent === 'string' ? item.subIntent : 'custom',
+        template: item.template as string,
+        replyTemplate: typeof item.replyTemplate === 'string' ? item.replyTemplate : undefined,
+        weight: Number(item.weight ?? 10)
+      })
+    }
+  }
+}
 
 export function registerDialogueRoutes(
   app: FastifyInstance,
-  deps: {db: DatabaseSync; dialogueStore: DialogueStore; getActiveGameId: () => string}
+  deps: {db: DatabaseSync; stores: Record<string, DialogueRouteStore>; getActiveGameId: () => string}
 ): void {
-  const {db, dialogueStore, getActiveGameId} = deps
-  app.post<{Body: {action?: unknown; entry?: unknown; id?: unknown; enabled?: unknown; entries?: unknown}}>(
+  const {db, stores, getActiveGameId} = deps
+  app.post<{Body: {action?: unknown; gameId?: unknown; packGameId?: unknown; entry?: unknown; id?: unknown; enabled?: unknown; entries?: unknown}}>(
     '/api/dialogue',
     async (req, reply) => {
-      if (getActiveGameId() !== dialogueStore.gameId) return reply.code(409).send({result: 'wrong_game'})
       const body = req.body
       if (!body || typeof body !== 'object' || Array.isArray(body)) return reply.code(400).send({result: 'invalid'})
-      const list = () => dialogueStore.categories.flatMap(category => dialogueStore.list(category))
+      const targetGameId = typeof body.gameId === 'string' && body.gameId.trim() ? body.gameId.trim() : getActiveGameId()
+      const store = stores[targetGameId]
+      if (!store) return reply.code(409).send({result: 'wrong_game'})
+
       if (body.action === 'list' || body.action === 'export') {
-        return {result: 'accepted', entries: list(), count: dialogueStore.count()}
+        return {
+          result: 'accepted',
+          schemaVersion: 1,
+          gameId: store.gameId,
+          categories: store.categories,
+          placeholders: store.placeholders,
+          entries: store.listAll(),
+          count: store.count()
+        }
       }
       if (body.action === 'toggle') {
         if (typeof body.id !== 'string' || typeof body.enabled !== 'boolean') return reply.code(400).send({result: 'invalid'})
-        return dialogueStore.setEnabled(body.id, body.enabled) ? {result: 'accepted'} : reply.code(404).send({result: 'not_found'})
+        return store.setEnabled(body.id, body.enabled) ? {result: 'accepted'} : reply.code(404).send({result: 'not_found'})
+      }
+      if (body.action === 'import' && typeof body.packGameId === 'string' && body.packGameId.trim() && body.packGameId.trim() !== store.gameId) {
+        return reply.code(400).send({result: 'wrong_game_pack'})
       }
       const inputs = body.action === 'add'
         ? [body.entry]
-        : body.action === 'import' && Array.isArray(body.entries) && body.entries.length <= 30
+        : body.action === 'import' && Array.isArray(body.entries) && body.entries.length <= 50
           ? body.entries
           : null
       if (!inputs || !inputs.length) return reply.code(400).send({result: 'invalid'})
@@ -31,20 +99,10 @@ export function registerDialogueRoutes(
         db.exec('BEGIN')
         for (const value of inputs) {
           if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('invalid')
-          const item = value as Record<string, unknown>
-          const custom: CustomDialogue = {
-            id: item.id as string,
-            category: item.category as CustomDialogue['category'],
-            subIntent: item.subIntent as string,
-            template: item.template as string,
-            weight: item.weight as number,
-            ...(item.ctaIntent !== undefined ? {ctaIntent: item.ctaIntent as CustomDialogue['ctaIntent']} : {}),
-            ...(typeof item.replyTemplate === 'string' ? {replyTemplate: item.replyTemplate} : {})
-          }
-          dialogueStore.addCustom(custom)
+          store.addCustom(value as Record<string, unknown>)
         }
         db.exec('COMMIT')
-        return {result: 'accepted', count: dialogueStore.count()}
+        return {result: 'accepted', gameId: store.gameId, count: store.count()}
       } catch {
         db.exec('ROLLBACK')
         return reply.code(400).send({result: 'invalid'})

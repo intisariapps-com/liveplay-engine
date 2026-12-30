@@ -1,10 +1,12 @@
 import {useState} from 'react'
 import type {PanjatMcStyle} from '../../../games/panjat-pinang/preset.ts'
+import {SanjungBankIo} from './sanjung-bank-io.tsx'
 
 export function PanjatSanjungPanel({
   interaction,
   disabled,
-  applyLive
+  applyLive,
+  request
 }: {
   interaction?: {
     mcEnabled?: boolean
@@ -15,6 +17,7 @@ export function PanjatSanjungPanel({
   }
   disabled: boolean
   applyLive: (rules: Record<string, unknown>) => Promise<string>
+  request: (path: string, body: unknown) => Promise<Response>
 }) {
   const [note, setNote] = useState('')
   const mcEnabled = interaction?.mcEnabled ?? true
@@ -67,9 +70,7 @@ export function PanjatSanjungPanel({
         </fieldset>
         {note && <span role="status">{note}</span>}
       </form>
-      <p className="hint" style={{marginTop: '10px'}}>
-        💡 Tab khusus ini disiapkan sebagai rumah tunggal Bank Komentar SQLite Panjat Pinang &amp; opsi LLM API Key di pembaruan berikutnya.
-      </p>
+      <SanjungBankIo gameId="panjat-pinang" disabled={disabled} request={request}/>
     </section>
   )
 }

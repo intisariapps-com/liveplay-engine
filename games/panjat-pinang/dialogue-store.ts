@@ -1,23 +1,27 @@
 import type {DatabaseSync} from 'node:sqlite'
 import type {PanjatMcStyle} from './preset.ts'
+import {isFypSafeText} from '../../packages/game-sdk/anti-static.ts'
 
-export type PanjatDialogueCategory =
-  | 'MC_CLIMB'
-  | 'MC_CLIMB_NEAR'
-  | 'MC_CLIMB_OIL'
-  | 'MC_CLIMB_RIVAL'
-  | 'MC_CLIFFHANGER'
-  | 'MC_FAIL'
-  | 'MC_WIN'
-  | 'MC_VIP_WELCOME'
-  | 'MC_FOMO_15S'
-  | 'WARGA_SORAK'
-  | 'SOFT_CTA'
-  | 'JOIN_NEW'
-  | 'JOIN_RETURNING'
-  | 'QUEUE_CUE_2ND'
-  | 'QUEUE_CUE_3RD'
-  | 'QUEUE_CUE_DUP'
+export const PANJAT_DIALOGUE_CATEGORIES = [
+  'MC_CLIMB',
+  'MC_CLIMB_NEAR',
+  'MC_CLIMB_OIL',
+  'MC_CLIMB_RIVAL',
+  'MC_CLIFFHANGER',
+  'MC_FAIL',
+  'MC_WIN',
+  'MC_VIP_WELCOME',
+  'MC_FOMO_15S',
+  'WARGA_SORAK',
+  'SOFT_CTA',
+  'JOIN_NEW',
+  'JOIN_RETURNING',
+  'QUEUE_CUE_2ND',
+  'QUEUE_CUE_3RD',
+  'QUEUE_CUE_DUP'
+] as const
+
+export type PanjatDialogueCategory = (typeof PANJAT_DIALOGUE_CATEGORIES)[number]
 
 export type PanjatDialogueRow = {
   id: string
@@ -223,7 +227,50 @@ export function createPanjatDialogueStore(db: DatabaseSync) {
     }
   }
 
-  return {list, count, pick}
+  function listAll(category?: PanjatDialogueCategory) {
+    const rows = (category
+      ? db.prepare(`SELECT id, category, sub_intent, speaker, tone, template, reply_template, weight, enabled, source FROM dialogue_entries WHERE game_id=? AND category=? ORDER BY id`).all(GAME_ID, category)
+      : db.prepare(`SELECT id, category, sub_intent, speaker, tone, template, reply_template, weight, enabled, source FROM dialogue_entries WHERE game_id=? ORDER BY category, id`).all(GAME_ID)
+    ) as Array<Record<string, unknown>>
+    return rows.map(r => ({
+      id: String(r.id),
+      category: r.category as PanjatDialogueCategory,
+      subIntent: String(r.sub_intent ?? 'default'),
+      speaker: (r.speaker === 'customer' ? 'customer' : 'chef') as 'chef' | 'customer',
+      tone: String(r.tone) as PanjatDialogueRow['tone'],
+      template: String(r.template),
+      ...(typeof r.reply_template === 'string' ? {replyTemplate: r.reply_template} : {}),
+      weight: Number(r.weight) || 10,
+      enabled: Number(r.enabled) === 1,
+      source: String(r.source ?? 'seed')
+    }))
+  }
+
+  function setEnabled(id: string, enabled: boolean): boolean {
+    const res = db.prepare(`UPDATE dialogue_entries SET enabled=? WHERE game_id=? AND id=?`).run(enabled ? 1 : 0, GAME_ID, id)
+    return Number(res.changes ?? 0) > 0
+  }
+
+  function addCustom(entry: {id: string; category: string; subIntent?: string; template: string; replyTemplate?: string; weight?: number}): void {
+    const id = String(entry.id ?? '').trim()
+    const category = String(entry.category ?? '').trim() as PanjatDialogueCategory
+    const template = String(entry.template ?? '').trim()
+    const weight = Number(entry.weight ?? 10)
+    if (!/^[a-zA-Z0-9_-]{3,48}$/.test(id)) throw new Error('invalid_id')
+    if (!PANJAT_DIALOGUE_CATEGORIES.includes(category)) throw new Error('invalid_category')
+    if (!template || template.length > 120 || !isFypSafeText(template)) throw new Error('invalid_template')
+    if (!Number.isFinite(weight) || weight < 1 || weight > 100) throw new Error('invalid_weight')
+    const subIntent = String(entry.subIntent ?? 'custom').trim().slice(0, 32) || 'custom'
+    const reply = typeof entry.replyTemplate === 'string' && entry.replyTemplate.trim() ? entry.replyTemplate.trim().slice(0, 100) : null
+    if (reply && !isFypSafeText(reply)) throw new Error('invalid_reply')
+    db.prepare(`
+      INSERT INTO dialogue_entries
+        (game_id, id, category, sub_intent, speaker, tone, room_band, template, reply_template, weight, cooldown_sec, enabled, source)
+      VALUES (?, ?, ?, ?, 'chef', 'any', 'any', ?, ?, ?, 12, 1, 'custom')
+    `).run(GAME_ID, id, category, subIntent, template, reply, Math.round(weight))
+  }
+
+  return {gameId: GAME_ID, categories: PANJAT_DIALOGUE_CATEGORIES, list, listAll, count, pick, setEnabled, addCustom}
 }
 
 export type PanjatDialogueStore = ReturnType<typeof createPanjatDialogueStore>

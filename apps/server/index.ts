@@ -29,7 +29,7 @@ import {DEFAULT_TIKFINITY_PORT, isValidTikFinityPort} from './cli-args.ts'
 import {createTikFinity,mapTikFinity,mapTikFinityViewerCount,type TikStatus} from '../../packages/connectors/tikfinity/index.ts'
 import {DEFAULT_GAME_ID, defaultRegistry, type GameRegistry} from '../../games/registry.ts'
 import {createDialogueStore} from '../../games/warung-bakso/dialogue-store.ts'
-import {registerDialogueRoutes} from './dialogue-routes.ts'
+import {adaptPanjatDialogueStore, adaptWarungDialogueStore, registerDialogueRoutes} from './dialogue-routes.ts'
 import {DatabaseSync} from 'node:sqlite'
 import {createViewerStore} from '../../games/warung-bakso/viewer-store.ts'
 import Fastify, {type FastifyInstance} from 'fastify'
@@ -790,7 +790,14 @@ export function buildServer({
       ...(lastLiveStudioResult ? {liveStudio: lastLiveStudioResult} : {})
     }
   })
-  registerDialogueRoutes(app, {db, dialogueStore, getActiveGameId: () => entry.gameId})
+  registerDialogueRoutes(app, {
+    db,
+    stores: {
+      'warung-bakso': adaptWarungDialogueStore(dialogueStore),
+      'panjat-pinang': adaptPanjatDialogueStore(panjatDialogueStore)
+    },
+    getActiveGameId: () => entry.gameId
+  })
   registerLiveRoutes(app, {
     getLiveCycle: () => liveCycle,
     liveStudio,

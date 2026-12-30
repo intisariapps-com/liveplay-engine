@@ -1,0 +1,257 @@
+import {useEffect, useState} from 'react'
+import {buildAiDialoguePrompt, parseDialogueImportText} from './sanjung-prompt.ts'
+
+export type BankEntry = {
+  id: string
+  category: string
+  subIntent: string
+  template: string
+  replyTemplate?: string
+  weight: number
+  enabled: boolean
+  source: string
+  ctaIntent?: 'gift' | 'follow' | 'free'
+}
+
+export function SanjungBankIo({
+  gameId,
+  disabled,
+  request,
+  onCountChange
+}: {
+  gameId: string
+  disabled: boolean
+  request: (path: string, body: unknown) => Promise<Response>
+  onCountChange?: (count: number) => void
+}) {
+  const [entries, setEntries] = useState<BankEntry[]>([])
+  const [categories, setCategories] = useState<string[]>([])
+  const [placeholders, setPlaceholders] = useState<string[]>(['{name}'])
+  const [category, setCategory] = useState('')
+  const [template, setTemplate] = useState('')
+  const [reply, setReply] = useState('')
+  const [ctaIntent, setCtaIntent] = useState<'gift' | 'follow' | 'free'>('free')
+  const [pasteJson, setPasteJson] = useState('')
+  const [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function refresh() {
+    const res = await request('dialogue', {action: 'list', gameId})
+    if (!res.ok) {
+      setNotice('Bank dialog belum dapat dibaca.')
+      return
+    }
+    const body = await res.json() as {
+      entries?: BankEntry[]
+      categories?: string[]
+      placeholders?: string[]
+      count?: number
+    }
+    const list = body.entries ?? []
+    const cats = body.categories ?? []
+    setEntries(list)
+    setCategories(cats)
+    if (body.placeholders?.length) setPlaceholders(body.placeholders)
+    setCategory(prev => (prev && cats.includes(prev) ? prev : (cats[0] ?? '')))
+    onCountChange?.(body.count ?? list.length)
+  }
+
+  useEffect(() => { void refresh() }, [gameId])
+
+  async function mutate(body: Record<string, unknown>, okMsg = 'Bank dialog diperbarui.') {
+    setBusy(true)
+    try {
+      const response = await request('dialogue', {...body, gameId})
+      if (response.ok) {
+        setNotice(okMsg)
+        await refresh()
+        return true
+      }
+      const err = await response.json().catch(() => ({})) as {result?: string}
+      setNotice(
+        err.result === 'wrong_game_pack'
+          ? `Ditolak: file JSON milik game lain (wajib gameId "${gameId}").`
+          : 'Entri ditolak (cek ID duplikat, kategori, batas karakter, atau aturan FYP-Safe).'
+      )
+      return false
+    } catch {
+      setNotice('Gagal menyimpan bank dialog.')
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function importRaw(rawText: string) {
+    try {
+      const parsed = parseDialogueImportText(rawText)
+      const list = parsed.entries
+        .filter(e => !e.source || e.source === 'custom' || e.source === 'ai')
+        .map(e => ({
+          id: e.id,
+          category: e.category,
+          subIntent: e.subIntent ?? 'ai_pack',
+          template: e.template,
+          replyTemplate: e.replyTemplate,
+          weight: e.weight ?? 10,
+          ...(e.ctaIntent !== undefined ? {ctaIntent: e.ctaIntent} : {})
+        }))
+      if (!list.length || list.length > 50) throw new Error('range')
+      const ok = await mutate(
+        {action: 'import', packGameId: parsed.packGameId, entries: list},
+        `Berhasil impor ${list.length} kalimat ke ${gameId}.`
+      )
+      if (ok) setPasteJson('')
+    } catch {
+      setNotice('Format JSON tidak valid (maks 50 entri per impor).')
+    }
+  }
+
+  function exportPack(onlyCustom: boolean) {
+    const picked = onlyCustom ? entries.filter(e => e.source === 'custom') : entries
+    const payload = {
+      schemaVersion: 1,
+      gameId,
+      categories,
+      placeholders,
+      entries: picked
+    }
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'})
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${gameId}-sanjung-${onlyCustom ? 'custom' : 'all'}-v1.json`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    setNotice(`Diekspor ${picked.length} kalimat (${gameId}).`)
+  }
+
+  async function copyAiPrompt() {
+    const prompt = buildAiDialoguePrompt(gameId, categories, placeholders, 15)
+    try {
+      await navigator.clipboard.writeText(prompt)
+      setNotice(`Prompt AI untuk "${gameId}" tersalin! Tempel ke Gemini / ChatGPT lalu impor hasil JSON-nya.`)
+    } catch {
+      setPasteJson(prompt)
+      setNotice('Clipboard diblokir — prompt ditampilkan di kotak teks di bawah untuk disalin manual.')
+    }
+  }
+
+  const shown = entries.filter(e => e.category === category)
+  const maxTemplateLen = gameId === 'warung-bakso' ? 78 : 115
+
+  return (
+    <details className="sanjung-bank" style={{marginTop: '10px'}}>
+      <summary>Bank Komentar SQLite ({entries.length}) · tambah, nonaktifkan, impor/ekspor JSON &amp; Prompt AI</summary>
+      <div className="sanjung-bank-body">
+        <div className="sanjung-io" style={{display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center'}}>
+          <button type="button" onClick={() => void copyAiPrompt()} disabled={busy || !categories.length}>
+            🤖 Salin Prompt AI (Gemini / ChatGPT)
+          </button>
+          <button type="button" onClick={() => exportPack(true)} disabled={busy}>
+            📤 Ekspor JSON Custom
+          </button>
+          <button type="button" onClick={() => exportPack(false)} disabled={busy}>
+            📦 Ekspor Semua ({entries.length})
+          </button>
+          <label style={{cursor: 'pointer'}}>
+            📥 Impor File JSON
+            <input
+              type="file"
+              accept=".json,application/json"
+              disabled={busy || disabled}
+              onChange={e => {
+                const file = e.target.files?.[0]
+                if (file) void file.text().then(importRaw)
+                e.target.value = ''
+              }}
+            />
+          </label>
+        </div>
+
+        <p className="hint" style={{margin: '6px 0'}}>
+          Format paket: <code>{'{"schemaVersion":1,"gameId":"' + gameId + '","entries":[{"id":"...","category":"' + (categories[0] ?? 'SOFT_CTA') + '","template":"...","weight":12}]}'}</code> · Placeholder: <code>{placeholders.join(' ')}</code>
+        </p>
+
+        <div style={{display: 'grid', gap: '6px', marginBottom: '10px'}}>
+          <textarea
+            rows={3}
+            value={pasteJson}
+            disabled={busy || disabled}
+            onChange={e => setPasteJson(e.target.value)}
+            placeholder={`Tempel langsung hasil JSON dari Gemini / ChatGPT untuk "${gameId}" di sini…`}
+          />
+          <button
+            type="button"
+            className="send"
+            disabled={busy || disabled || !pasteJson.trim()}
+            onClick={() => void importRaw(pasteJson)}
+          >
+            📥 Impor JSON dari Teks
+          </button>
+        </div>
+
+        <label>
+          Kategori ({gameId})
+          <select value={category} onChange={e => setCategory(e.target.value)}>
+            {categories.map(c => <option key={c}>{c}</option>)}
+          </select>
+        </label>
+        <p>{shown.length} kalimat dalam kategori {category || '-'}</p>
+        <div className="sanjung-list">
+          {shown.map(e => (
+            <label key={e.id} className="sim-toggle">
+              <input
+                type="checkbox"
+                checked={e.enabled}
+                disabled={busy || disabled}
+                onChange={event => void mutate({action: 'toggle', id: e.id, enabled: event.target.checked})}
+              />
+              <span>{e.template} <small>({e.id}{e.ctaIntent ? ` · ${e.ctaIntent}` : ''})</small></span>
+            </label>
+          ))}
+        </div>
+
+        <form
+          className="sanjung-form"
+          onSubmit={event => {
+            event.preventDefault()
+            void mutate({
+              action: 'add',
+              entry: {
+                id: `custom_${Date.now().toString(36)}`,
+                category,
+                subIntent: 'operator',
+                template,
+                replyTemplate: reply || undefined,
+                weight: 10,
+                ...(category === 'SOFT_CTA' ? {ctaIntent} : {})
+              }
+            }).then(ok => { if (ok) { setTemplate(''); setReply('') } })
+          }}
+        >
+          {category === 'SOFT_CTA' && (
+            <label>
+              Tujuan ajakan
+              <select value={ctaIntent} onChange={e => setCtaIntent(e.target.value as typeof ctaIntent)}>
+                <option value="free">Interaksi gratis</option>
+                <option value="follow">Follow</option>
+                <option value="gift">Gift</option>
+              </select>
+            </label>
+          )}
+          <label>
+            Ucapan Host / MC (maks {maxTemplateLen} karakter)
+            <input maxLength={maxTemplateLen} value={template} onChange={e => setTemplate(e.target.value)} placeholder="Halo Kak {name}, seru banget nih!" required/>
+          </label>
+          <label>
+            Balasan Duet (opsional)
+            <input maxLength={68} value={reply} onChange={e => setReply(e.target.value)}/>
+          </label>
+          <button type="submit" className="send" disabled={busy || disabled || !category}>Tambah kalimat</button>
+        </form>
+        {notice && <output role="status">{notice}</output>}
+      </div>
+    </details>
+  )
+}

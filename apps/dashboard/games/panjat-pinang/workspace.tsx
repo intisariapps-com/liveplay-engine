@@ -44,6 +44,7 @@ export function PanjatPinangWorkspace({
   rename,
   send,
   applyLive,
+  request,
   ttsAudio,
   onOpenAzureModal,
   onAudioApi,
@@ -66,6 +67,7 @@ export function PanjatPinangWorkspace({
   rename: (v: string) => void
   send: (events: (ReturnType<typeof simulate> | ReturnType<typeof simulateCustomGift>)[], rotateViewer?: boolean) => Promise<void>
   applyLive: (rules: Record<string, unknown>) => Promise<string>
+  request: (path: string, body: unknown) => Promise<Response>
   ttsAudio?: TtsAudioStatusDto
   onOpenAzureModal: () => void
   onAudioApi: AudioApiCall
@@ -346,6 +348,7 @@ export function PanjatPinangWorkspace({
         interaction={st?.interaction ?? (operator?.preset as {interaction?: {mcEnabled?: boolean; turnWarningTts?: boolean; mcStyle?: PanjatMcStyle; idleCallSec?: number; queueCueCooldownSec?: number}} | undefined)?.interaction}
         disabled={unavailable || isMismatch}
         applyLive={applyLive}
+        request={request}
       />
     </div>
 
