@@ -14,12 +14,12 @@ import {createDialogueEngine, type DialogueResult} from './dialogue-engine.ts'
 import type {DialogueCategory} from './dialogue-seed.ts'
 import type {DialogueStore} from './dialogue-store.ts'
 import type {ViewerStore} from './viewer-store.ts'
-import {buildWarungFarewellText, computeLiveSessionState, createPaymentPolicy, findDirtyTable, formatMod8Reminder, parseDashCommand, parsePayCommand, shouldTimeoutDash, shouldTriggerRepeatOrderGiftCta} from './payment-policy.ts'
+import {buildWarungFarewellText, computeLiveSessionState, createPaymentPolicy, findDirtyTable, formatMod8Reminder, parseDashCommand, parsePayCommand, resolveCustomerViewerMeta, shouldTimeoutDash, shouldTriggerRepeatOrderGiftCta} from './payment-policy.ts'
 import type {Customer, Phase, Restaurant, Score, TableState} from './types.ts'
 
 const EGO_TITLES = ['Tamu Baru','Warga Warung','Jempol Sakti','Juragan Kuah','Bos Muda','Sultan Warung'] as const
-export const SEAT_COUNT = 6
-const SEAT_INDICES: readonly number[] = [0, 1, 2, 3, 4, 5]
+export const SEAT_COUNT = 12
+const SEAT_INDICES: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 
 export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void, mix:Mix=defaultMix, sourceMode:'simulator'|'tikfinity'='simulator', dialogueStore?:DialogueStore, viewerStore?:ViewerStore):GamePlugin<Restaurant> & {
   hostAction(action:'cook'|'clean'|'close-soon'|'clear-gifts'):boolean
@@ -434,15 +434,12 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         changed=true
       }
     }
+    const waitingCount=customers.filter(p=>p.phase==='WAITING').length
+    const rushMult=waitingCount>=5?4:waitingCount>=3?2:1
     for(const c of [...customers]) {
-      if(c.emoteMs && c.emoteMs>0){
-        c.emoteMs=Math.max(0,c.emoteMs-ms)
-        if(c.emoteMs===0){c.emote=undefined;changed=true}
-      }
-      if(c.phase==='EATING' && activePreset.queueS08 && !c.npc){
-        c.eatMs=(c.eatMs??0)+ms
-      }
-      const phaseStep = (effects.turbo > 0 && (c.phase === 'ORDERING' || c.phase === 'RECEIVING')) ? ms * 2 : ms
+      if(c.emoteMs && c.emoteMs>0){c.emoteMs=Math.max(0,c.emoteMs-ms);if(c.emoteMs===0){c.emote=undefined;changed=true}}
+      if(c.phase==='EATING' && activePreset.queueS08 && !c.npc) c.eatMs=(c.eatMs??0)+ms
+      const phaseStep=(c.phase==='ORDERING'||c.phase==='RECEIVING')?ms*Math.max(effects.turbo>0?2:1,rushMult):ms
       c.remaining=Math.max(0,c.remaining-phaseStep)
       if(c.remaining>0 || c.phase==='WAITING') continue
       switch(c.phase){
@@ -884,7 +881,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       giftMenu:giftMenu(activePreset.giftId,sourceMode),
       ambience:{...mix,scene},
       tables:tables.map(({bowls,spilled})=>({bowls,spilled})),
-      customers:customers.map(({remaining,eatMs,warned,emoteMs,orderReplyAt,...rest})=>rest),
+      customers:customers.map(({remaining,eatMs,warned,emoteMs,orderReplyAt,...rest})=>rest.npc?rest:{...rest,...resolveCustomerViewerMeta(viewerStore?.find?.('warung-bakso',sourceMode,rest.id),ego.get(rest.id)?.orders??0)}),
       effects:{
         lamp:effects.lamp, steam:effects.steam, rain:effects.rain,
         ...(effects.flower>0?{flower:effects.flower}:{}), ...(effects.coffee>0?{coffee:effects.coffee}:{}),

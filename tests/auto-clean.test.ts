@@ -74,39 +74,39 @@ test('S14 satu meja tumpah hanya menutup meja itu, pelanggan tetap duduk di meja
 
 test('S14 semua meja tumpah/terisi menahan RECEIVING, lalu lanjut saat satu meja dibersihkan', () => {
   const game = restaurant({...defaults, maxBowls: 1, autoCleanSec: 0})
-  for (const id of ['u1', 'u2', 'u3', 'u4', 'u5', 'u6']) {
-    assert.equal(game.onEvent(orderEvent(id)), 'accepted')
+  for (let n = 1; n <= 12; n++) {
+    assert.equal(game.onEvent(orderEvent(`u${n}`)), 'accepted')
     for (let i = 0; i < 160; i++) game.tick?.(100)
   }
   assert.ok(game.snapshot().tables.every(t => t.spilled))
 
-  // Pelanggan ke-7 menunggu di RECEIVING karena semua 6 kursi spilled
-  assert.equal(game.onEvent(orderEvent('u7')), 'accepted')
+  // Pelanggan ke-13 menunggu di RECEIVING karena semua 12 kursi spilled
+  assert.equal(game.onEvent(orderEvent('u13')), 'accepted')
   for (let i = 0; i < 100; i++) game.tick?.(100)
-  const waiting = game.snapshot().customers.find(c => c.id === 'u7')!
+  const waiting = game.snapshot().customers.find(c => c.id === 'u13')!
   assert.equal(waiting.phase, 'RECEIVING')
   assert.equal(waiting.seat, null)
 
-  // Bersihkan satu meja -> pelanggan ke-7 langsung duduk dan selesai makan
+  // Bersihkan satu meja -> pelanggan ke-13 langsung duduk dan selesai makan
   assert.equal(game.hostAction('clean'), true)
   for (let i = 0; i < 160; i++) game.tick?.(100)
-  assert.equal(game.snapshot().scores.find(s => s.id === 'u7')?.points, 1)
+  assert.equal(game.snapshot().scores.find(s => s.id === 'u13')?.points, 1)
 })
 
 test('S14 meja yang sedang diduduki atau dituju pelanggan tidak dibersihkan', () => {
   const game = restaurant({...defaults, maxBowls: 3, autoCleanSec: 0})
   assert.equal(game.onEvent(orderEvent('c1')), 'accepted')
   for (let i = 0; i < 160; i++) game.tick?.(100)
-  // Slot 0 punya 1 mangkuk, slot 1..5 punya 0.
-  // Sekarang c2..c6 duduk di slot 1..5, lalu c7 duduk di slot 0 (WALK_TO_SEAT)
-  for (const id of ['c2', 'c3', 'c4', 'c5', 'c6', 'c7']) {
-    assert.equal(game.onEvent(orderEvent(id)), 'accepted')
+  // Slot 0 punya 1 mangkuk, slot 1..11 punya 0.
+  // Sekarang c2..c12 duduk di slot 1..11, lalu c13 duduk di slot 0 (WALK_TO_SEAT)
+  for (let n = 2; n <= 13; n++) {
+    assert.equal(game.onEvent(orderEvent(`c${n}`)), 'accepted')
   }
   let reachedSeat0 = false
-  for (let i = 0; i < 240; i++) {
+  for (let i = 0; i < 360; i++) {
     game.tick?.(100)
-    const c7 = game.snapshot().customers.find(c => c.id === 'c7')
-    if (c7 && c7.seat === 0 && (c7.phase === 'WALK_TO_SEAT' || c7.phase === 'EATING')) {
+    const c13 = game.snapshot().customers.find(c => c.id === 'c13')
+    if (c13 && c13.seat === 0 && (c13.phase === 'WALK_TO_SEAT' || c13.phase === 'EATING')) {
       reachedSeat0 = true
       break
     }

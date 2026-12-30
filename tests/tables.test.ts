@@ -27,9 +27,9 @@ test('S14 mangkuk menumpuk hingga tumpah hanya menutup meja itu, lalu dibersihka
     user: {id, username: id}, type: 'COMMENT', data: {message: 'bakso'}
   })
 
-  // 6 pelanggan berurutan menyebar ke 6 slot kursi (1 mangkuk per slot), pelanggan ke-7 menumpahkan 1 slot
-  for (const id of ['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7']) {
-    assert.equal(order(id), 'accepted')
+  // 12 pelanggan berurutan menyebar ke 12 slot kursi (1 mangkuk per slot), pelanggan ke-13 menumpahkan 1 slot
+  for (let n = 1; n <= 13; n++) {
+    assert.equal(order(`u${n}`), 'accepted')
     for (let i = 0; i < 160; i++) game.tick?.(100)
   }
   let snap = game.snapshot()
@@ -38,16 +38,16 @@ test('S14 mangkuk menumpuk hingga tumpah hanya menutup meja itu, lalu dibersihka
   assert.ok(dirty >= 0)
   assert.equal(snap.tables[dirty].bowls, 2)
 
-  // Pelanggan 8 tetap dapat duduk di slot lain yang belum spilled
-  assert.equal(order('u8'), 'accepted')
+  // Pelanggan 14 tetap dapat duduk di slot lain yang belum spilled
+  assert.equal(order('u14'), 'accepted')
   for (let i = 0; i < 160; i++) game.tick?.(100)
   snap = game.snapshot()
-  assert.equal(snap.scores.find(s => s.id === 'u8')?.points, 1)
+  assert.equal(snap.scores.find(s => s.id === 'u14')?.points, 1)
 
   // Komentar 'bersih' memicu koki keluar membersihkan meja paling kotor (spilled) tanpa poin
   assert.equal(game.onEvent({
     id: 'clean-1', source: 'simulator', timestamp: 2,
-    user: {id: 'u9', username: 'Sari'}, type: 'COMMENT', data: {message: '  BERSIH '}
+    user: {id: 'u19', username: 'Sari'}, type: 'COMMENT', data: {message: '  BERSIH '}
   }), 'accepted')
   assert.equal(game.snapshot().chef.phase, 'clean')
   assert.equal(game.snapshot().chef.targetSeat, dirty)
@@ -57,7 +57,7 @@ test('S14 mangkuk menumpuk hingga tumpah hanya menutup meja itu, lalu dibersihka
   snap = game.snapshot()
   assert.equal(snap.tables[dirty].spilled, false)
   assert.equal(snap.tables[dirty].bowls, 0)
-  assert.equal(snap.scores.some(s => s.id === 'u9'), false)
+  assert.equal(snap.scores.some(s => s.id === 'u19'), false)
 })
 
 test('S11 autoCleanSec membersihkan meja otomatis dan membeku saat jeda', () => {

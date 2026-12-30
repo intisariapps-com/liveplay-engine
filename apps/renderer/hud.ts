@@ -131,6 +131,21 @@ export function resolveChefBubble(snapshot: Snapshot, online: boolean, timeSec =
   return resolveChefSpeech(snapshot, online, timeSec)?.text ?? null
 }
 
+export type QueueCardRow = {pos: number; name: string; badge: string}
+
+export function formatQueueCardRows(
+  customers: readonly {id: string; username: string; phase: string; npc?: boolean; lifetimeOrders?: number; viewerSegment?: string; reputationBadge?: string}[] | undefined
+): QueueCardRow[] {
+  if (!customers?.length) return []
+  const waiting = customers.filter(c => !c.npc && QUEUE_PHASES.has(c.phase))
+  return waiting.slice(0, 5).map((c, i) => {
+    const orders = c.lifetimeOrders ?? 0
+    const rep = c.reputationBadge === 'BURONAN' ? '🚨' : c.reputationBadge === 'TELADAN' ? '⭐' : ''
+    const badge = orders >= 2 ? `${orders}×${rep}` : c.viewerSegment === 'sultan' ? '👑' : `Baru${rep}`
+    return {pos: i + 1, name: clipName(c.username, 10), badge}
+  })
+}
+
 export function formatQueuePill(customers: readonly {id: string; username: string; phase: string; npc?: boolean}[] | undefined): string | null {
   if (!customers?.length) return null
   const waiting = customers.filter(c => !c.npc && QUEUE_PHASES.has(c.phase))
@@ -145,8 +160,8 @@ export function pickCallHint(timeSec: number, _queueS08: boolean, spilled = fals
     'Mau makan? Ketik <b>1–4</b> atau <b>BAKSO</b>!',
     'Ketik <b>BAKSO PEDAS</b> / <b>JUMBO</b>!',
     'Ketik <b>5 / BERSIH</b> atau <b>6 / JOGET</b>!',
-    '3× <b>HUJAN</b> / <b>MALAM</b> / <b>PAGI</b> ganti suasana!',
-    'Selesai makan? Ketik <b>BAYAR</b> (Teladan) atau <b>KELUAR</b> (Kabur)!'
+    '3× <b>HUJAN</b> / <b>MALAM</b> / <b>PAGI</b>!',
+    'Selesai makan? Ketik <b>BAYAR</b> / <b>KELUAR</b>!'
   ]
   const idx = Math.floor(Math.max(0, timeSec) / 6) % hints.length
   return hints[idx]
@@ -276,12 +291,17 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   rankBody.className = 'card-body'
   rankCard.append(rankTitle, rankBody)
 
-  const queuePill = document.createElement('div')
-  queuePill.className = 'queue-pill'
-  queuePill.hidden = true
+  const queueCard = document.createElement('div')
+  queueCard.className = 'queue-card'
+  queueCard.hidden = true
+  const queueCardTitle = document.createElement('div')
+  queueCardTitle.className = 'qc-title'
+  const queueCardBody = document.createElement('div')
+  queueCardBody.className = 'qc-body'
+  queueCard.append(queueCardTitle, queueCardBody)
 
   boards.append(rankCard)
-  stage.append(giftBoard, feverBar, boards, queuePill)
+  stage.append(giftBoard, feverBar, boards, queueCard)
   const menuBook = createMenuBook(stage)
 
   let lastQueuePill = ''
@@ -555,11 +575,27 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
       }
     }
 
-    const qText = formatQueuePill(snapshot.state?.customers)
-    if ((qText ?? '') !== lastQueuePill) {
-      lastQueuePill = qText ?? ''
-      queuePill.hidden = !qText
-      if (qText) queuePill.textContent = qText
+    const qRows = formatQueueCardRows(snapshot.state?.customers)
+    const waitingTotal = (snapshot.state?.customers ?? []).filter(c => !(c as {npc?: boolean}).npc && QUEUE_PHASES.has(c.phase)).length
+    const qKey = `${waitingTotal}|${qRows.map(r => `${r.pos}:${r.name}:${r.badge}`).join(',')}`
+    if (qKey !== lastQueuePill) {
+      lastQueuePill = qKey
+      queueCard.hidden = qRows.length === 0
+      if (qRows.length > 0) {
+        queueCardTitle.textContent = `📋 Antre (${waitingTotal})`
+        queueCardBody.replaceChildren(...qRows.map(r => {
+          const row = document.createElement('div')
+          row.className = 'qc-row'
+          const who = document.createElement('span')
+          who.className = 'qc-name'
+          who.textContent = `#${r.pos} @${r.name}`
+          const bdg = document.createElement('span')
+          bdg.className = 'qc-badge'
+          bdg.textContent = r.badge
+          row.append(who, bdg)
+          return row
+        }))
+      }
     }
   }
 
@@ -572,7 +608,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
     giftBoard.remove()
     feverBar.remove()
     boards.remove()
-    queuePill.remove()
+    queueCard.remove()
     spotlightEl?.remove()
     cookPillEl?.remove()
     chefBubbleEl?.remove()

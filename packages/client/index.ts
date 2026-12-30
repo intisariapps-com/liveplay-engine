@@ -12,7 +12,9 @@ export type State = {
   tables?: {bowls:number,spilled:boolean}[]
   customers: {
     source:string,id:string,username:string,phase:string,seat:number|null,
-    emote?:'dance'|'jump'|'thumb'|'spicy',variant?:'spicy'|'jumbo'
+    emote?:'dance'|'jump'|'thumb'|'spicy',variant?:'spicy'|'jumbo',
+    paid?:boolean,dashAnim?:string,reputationBadge?:'TELADAN'|'NETRAL'|'BURONAN',
+    lifetimeOrders?:number,viewerSegment?:'new'|'returning'|'regular'|'sultan'
   }[]
   scores: {id:string,username:string,points:number}[]
   effects: {steam:number,lamp:number,rain:number,flower?:number,coffee?:number,party?:number,cheer?:number,turbo?:number}

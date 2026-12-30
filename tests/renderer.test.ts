@@ -10,26 +10,25 @@ function dist([ax, az]: [number, number], [bx, bz]: [number, number]) {
   return Math.hypot(ax - bx, az - bz)
 }
 
-test('enam kursi unik di sisi belakang meja panjang menghadap kamera (+Z) dan di luar lajur antrean', () => {
-  assert.equal(new Set(tables.map((_,i)=>String(projectSeat(i)))).size, 6)
+test('dua belas kursi unik di kanan-kiri 2 meja panjang dan di luar lajur antrean', () => {
+  assert.equal(new Set(tables.map((_,i)=>String(projectSeat(i)))).size, 12)
   tables.forEach(([x,z],i)=>{
     const [cx,cz]=position('EATING',i,0)
     assert.ok(Math.abs(cx)>1.7 && Math.abs(cx-x)<1)
-    assert.ok(cz<z, `kursi ${i} harus di belakang meja (cz=${cz} < z=${z})`)
-    assert.ok(Math.abs(cz - (z - 0.85)) < 1e-6)
+    assert.ok(Math.abs(cz - z) < 1e-6, `kursi ${i} harus sejajar baris meja (cz=${cz}, z=${z})`)
     assert.deepEqual(position('WALK_TO_SEAT',i,0),[cx,cz])
   })
 })
 
-test('tumpukan mangkuk kotor berada di sudut depan-dalam meja jauh dari kursi belakang', () => {
+test('tumpukan mangkuk kotor berada di atas tepi daun meja panjang per slot', () => {
   const scene = new T.Scene()
   createTableStacks(scene, {} as HTMLElement)
   assert.equal(scene.children.length, tables.length)
   tables.forEach(([x, z], i) => {
     const g = scene.children[i]
-    assert.ok(Math.abs(g.position.x - (x - Math.sign(x) * 0.34)) < 1e-6)
+    assert.ok(Math.abs(g.position.x - x) < 1e-6)
     assert.ok(Math.abs(g.position.y - 1) < 1e-6)
-    assert.ok(Math.abs(g.position.z - (z + 0.26)) < 1e-6)
+    assert.ok(Math.abs(g.position.z - (z + 0.14)) < 1e-6)
   })
 })
 

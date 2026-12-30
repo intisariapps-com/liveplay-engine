@@ -24,12 +24,12 @@ test('D1/D6 A01–A02: 30 pesanan FIFO diterima, ke-31 full, empat bangku terisi
   assert.equal(game.onEvent(comment('m31', 'u31', 'P31', 'bakso', 31)), 'full')
   assert.equal(game.snapshot().customers.length, 30)
 
-  // Majukan hingga 4 pemain duduk & pemain ke-5 menunggu di RECEIVING
-  for (let s = 0; s < 17; s++) game.tick!(1000)
+  // Majukan hingga 12 pemain duduk di 2 meja panjang & pemain ke-13 menunggu di RECEIVING
+  for (let s = 0; s < 36; s++) game.tick!(500)
   const snap = game.snapshot()
-  const eating = snap.customers.filter(c => c.phase === 'EATING')
-  assert.equal(eating.length, 4)
-  assert.deepEqual(eating.map(c => c.seat).sort(), [0, 1, 2, 3])
+  const seated = snap.customers.filter(c => c.seat !== null)
+  assert.equal(seated.length, 12)
+  assert.equal(new Set(seated.map(c => c.seat)).size, 12)
   assert.equal(snap.customers.filter(c => c.phase === 'RECEIVING').length, 1)
 })
 
@@ -41,31 +41,29 @@ test('D3/D6 A03: jam makan 8d teguran (saat ada antrean), perintah keluar, dan 1
   session.start()
   const sid = session.snapshot().sessionId
 
-  // 7 pelanggan sekaligus agar 6 duduk dan u7 mengantre di RECEIVING
-  for (let i = 1; i <= 7; i++) {
+  // 13 pelanggan sekaligus agar 12 duduk dan u13 mengantre di RECEIVING
+  for (let i = 1; i <= 13; i++) {
     assert.equal(session.dispatch(comment(`c${i}`, `u${i}`, i === 1 ? 'Budi' : `P${i}`, 'bakso', i), sid), 'accepted')
   }
 
   // Perintah keluar sebelum duduk diabaikan tanpa menghapus pesanan
   assert.equal(session.dispatch(comment('c-early', 'u1', 'Budi', 'keluar', 6), sid), 'ignored')
 
-  // Majukan sampai Budi masuk EATING (8s)
-  for (let i = 0; i < 8; i++) session.tick(1000)
+  // Majukan sampai Budi masuk EATING (500ms tick agar rushMult melayani semua 12 kursi tepat waktu)
+  for (let i = 0; i < 16 && session.snapshot().state!.customers.find(c => c.id === 'u1')?.phase !== 'EATING'; i++) session.tick(500)
   assert.equal(session.snapshot().state!.customers.find(c => c.id === 'u1')?.phase, 'EATING')
 
-  // Tepat sebelum 8 detik makan (7.9 detik): belum ada reminder
-  for (let i = 0; i < 7; i++) session.tick(1000)
-  session.tick(900)
+  // Tepat sebelum 8 detik makan: belum ada reminder
+  for (let i = 0; i < 15; i++) session.tick(500)
   assert.equal(session.snapshot().state!.reminder ?? null, null)
 
-  // Tepat 8 detik makan setelah semua 6 kursi terisi: muncul 1 teguran karena masih ada u7 mengantre
-  session.tick(100)
-  for (let i = 0; i < 6 && !session.snapshot().state!.reminder; i++) session.tick(1000)
+  // Setelah >= 8 detik makan & semua 12 kursi terisi: muncul 1 teguran karena masih ada u13 mengantre
+  for (let i = 0; i < 24 && !session.snapshot().state!.reminder; i++) session.tick(500)
   assert.ok(session.snapshot().state!.reminder?.text.includes('Budi'))
 
   // Komentar non-keluar & keluar dari pemain lain diabaikan
   assert.equal(session.dispatch(comment('c-no1', 'u1', 'Budi', 'jangan keluar', 7), sid), 'ignored')
-  assert.equal(session.dispatch(comment('c-no2', 'u7', 'P7', 'keluar', 8), sid), 'ignored')
+  assert.equal(session.dispatch(comment('c-no2', 'u13', 'P13', 'keluar', 8), sid), 'ignored')
   assert.equal(session.snapshot().state!.customers.find(c => c.id === 'u1')?.phase, 'EATING')
 
   // Pause membekukan jam makan
@@ -124,26 +122,25 @@ test('D3/S08 teguran 8d tidak muncul bila masih ada kursi lain kosong atau hanya
     assert.equal(withNpc.snapshot().reminder ?? null, null)
   }
 
-  // 3. Enam kursi penuh penonton nyata + hanya 1 pengantre (u7): hanya u1 yang ditegur, u2..u6 TIDAK ikut ditegur semuanya
-  const full6 = restaurant({...defaults, maxBowls: 0, autoCleanSec: 0, queueS08: true})
-  for (let i = 1; i <= 7; i++) {
-    assert.equal(full6.onEvent(comment(`f${i}`, `u${i}`, `Pemain${i}`, 'bakso', i)), 'accepted')
+  // 3. Dua belas kursi penuh penonton nyata + hanya 1 pengantre (u13): hanya u1 yang ditegur, u2..u12 TIDAK ikut ditegur semuanya
+  const full12 = restaurant({...defaults, maxBowls: 0, autoCleanSec: 0, queueS08: true})
+  for (let i = 1; i <= 13; i++) {
+    assert.equal(full12.onEvent(comment(`f${i}`, `u${i}`, `Pemain${i}`, 'bakso', i)), 'accepted')
   }
   const warnedIds = new Set<string>()
-  for (let s = 1; s <= 22; s++) {
-    full6.tick!(1000)
-    const rem = full6.snapshot().reminder
+  for (let s = 1; s <= 40; s++) {
+    full12.tick!(500)
+    const rem = full12.snapshot().reminder
     if (rem) warnedIds.add(rem.id)
   }
-  // Hanya Pemain1 (pemakan terlama) yang ditegur untuk 1 pengantre u7; Pemain2..6 yang juga lewat 8d tidak ikut ditegur
   assert.deepEqual([...warnedIds], ['u1'])
 
   // 4. Jika saat u1 sedang ditegur, pemain meja sebelah (u2) keluar lebih dulu sehingga ada kursi kosong -> banner teguran langsung hilang
   const quickFree = restaurant({...defaults, maxBowls: 0, autoCleanSec: 0, queueS08: true})
-  for (let i = 1; i <= 7; i++) {
+  for (let i = 1; i <= 13; i++) {
     assert.equal(quickFree.onEvent(comment(`q${i}`, `u${i}`, `User${i}`, 'bakso', i)), 'accepted')
   }
-  for (let s = 1; s <= 22 && !quickFree.snapshot().reminder; s++) quickFree.tick!(1000)
+  for (let s = 1; s <= 44 && !quickFree.snapshot().reminder; s++) quickFree.tick!(500)
   assert.equal(quickFree.snapshot().reminder?.id, 'u1')
   assert.equal(quickFree.onEvent(comment('q-out', 'u2', 'User2', 'keluar', 10)), 'accepted')
   quickFree.tick!(100)

@@ -178,5 +178,22 @@ export function shouldTriggerRepeatOrderGiftCta(input: {
   return true
 }
 
+export function resolveCustomerViewerMeta(
+  prof: {orders?: number; visits?: number; gifts?: number; totalCoins?: number} | null | undefined,
+  egoOrders: number
+): {lifetimeOrders: number; viewerSegment: 'new' | 'returning' | 'regular' | 'sultan'} {
+  const lifetimeOrders = Math.max(prof?.orders ?? 0, egoOrders)
+  const viewerSegment = prof
+    ? (prof.gifts && prof.gifts >= 1) || (prof.totalCoins && prof.totalCoins >= 10)
+      ? 'sultan'
+      : (prof.visits && prof.visits >= 5) || lifetimeOrders >= 5
+        ? 'regular'
+        : (prof.visits && prof.visits >= 2) || lifetimeOrders >= 2
+          ? 'returning'
+          : 'new'
+    : lifetimeOrders >= 2 ? 'returning' : 'new'
+  return {lifetimeOrders, viewerSegment}
+}
+
 
 

@@ -479,7 +479,7 @@ test('UI/UX 9:16: daftar gift, fever, banner dan peringkat mengikuti batas toko'
   assert.match(css, /\.live-timer\{[^}]*top:12\.8%/, '.live-timer harus di bawah bar HP TikTok (12.8%) & terpisah dari Buku Menu')
   assert.match(css, /\.menu-book-wrap\{[^}]*top:15\.8%/, '.menu-book-wrap (Buku Menu 2-Halaman) harus di zona aman HP 15.8% bebas timer & bar TikTok')
   assert.doesNotMatch(css, /\.hype-hud\{/, 'Overlay .hype-hud kiri-bawah dihapus agar tidak menabrak kartu Sultan Bakso & kolom chat TikTok')
-  assert.match(css, /#call\{[^}]*bottom:27\.5%/, '#call harus berada di bottom 27.5% aman di atas kolom chat TikTok')
+  assert.match(css, /#call\{[^}]*top:34\.2%/, '#call berada tepat di bawah Buku Menu (top 34.2%) bebas tabrakan')
   assert.match(css, /\.boards\{[^}]*bottom:13%/, '.boards (Sultan Bakso) harus berada pada bottom 13% aman di atas bar bawah HP')
   assert.match(css, /\.boards\{[^}]*right:var\(--menu-left,6%\)/, '.boards (Sultan Bakso) wajib dipatok di KANAN-BAWAH (right: 6%) bebas kolom komentar TikTok kiri-bawah')
   assert.match(css, /\.drone-rec-frame\{[^}]*inset:34\.2% 6% 27\.8% 6%/, 'Viewfinder Drone 360° harus sejajar batas kanan-kiri Buku Menu (6%)')

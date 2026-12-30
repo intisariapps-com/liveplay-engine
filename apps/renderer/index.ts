@@ -28,7 +28,7 @@ import {createClosingOverlay} from './closing.ts'
 import {createSignBoard} from './board.ts'
 import {createStageLife} from './stage-life.ts'
 import {actorRig,market,meal,flowers,kitchenTools} from './art.ts'
-import {position,tables} from './layout.ts'
+import {position,seatFacing,tables} from './layout.ts'
 import './style.css'
 
 const stage=document.getElementById('root')!
@@ -284,7 +284,8 @@ function refresh(s:Snapshot){
     const repLabel=!isNpc ? formatReputationBadgeLabel((p as {reputationBadge?:'TELADAN'|'NETRAL'|'BURONAN'}).reputationBadge) : ''
     const emoteIcon=p.emote==='dance'?' 💃':p.emote==='jump'?' 🦘':p.emote==='thumb'?' 👍':p.emote==='spicy'?' 🌶️':''
     const variantIcon=p.variant==='spicy' && !emoteIcon?' 🌶️':''
-    const nextLabel=`${repLabel?repLabel+' ':''}${badge?badge.icon+' ':''}${p.username}${variantIcon}${emoteIcon}`
+    const shortName=p.username.length>10?`${p.username.slice(0,9)}…`:p.username
+    const nextLabel=`${repLabel?repLabel+' ':''}${badge?badge.icon+' ':''}${shortName}${variantIcon}${emoteIcon}`
     if(v.label.textContent!==nextLabel) v.label.textContent=nextLabel
     const egoTitle=state?.egoTitles?.find(item=>item.id===p.id)?.title
     if(egoTitle) v.label.dataset.title=egoTitle
@@ -452,6 +453,7 @@ function frame(now:number){
       :cheering?Math.abs(Math.sin(time*13))*.65
       :v.emote==='dance'?Math.abs(Math.sin(time*10))*.35
       :v.emote==='thumb'?Math.abs(Math.sin(time*12))*.25:0
+    if(!v.walking && (v.phase==='EATING'||v.phase==='PAYING')) group.rotation.y=seatFacing(v.lastSeat ?? null)
     if(!v.walking && v.emote==='dance') group.rotation.y+=.38*Math.sin(time*5)
     const sway=v.phase==='EATING'?.055*Math.sin(time*2.4+v.seed):.025*Math.sin(time*1.9+v.seed)
     const antiLift=antiGravActive?1.08+Math.sin(time*2.4+v.seed)*.34:0

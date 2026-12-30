@@ -42,7 +42,7 @@ export function createTableStacks(scene: T.Scene, _stage: HTMLElement) {
       group.add(m)
       items.push(m)
     }
-    group.position.set(x - Math.sign(x) * .34, 1, z + .26)
+    group.position.set(x, 1, z + .14)
     scene.add(group)
     return {group, items}
   })

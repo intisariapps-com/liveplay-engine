@@ -14,7 +14,8 @@ export type Phase = 'SPAWN'|'WALK_TO_QUEUE'|'WAITING'|'ORDERING'|'RECEIVING'|'WA
 export type Customer = {
   id:string, source:string, username:string, seat:number|null, phase:Phase, remaining:number,
   orderReplyAt?:number, npc?:boolean, eatMs?:number, warned?:boolean, emote?:EmoteKind, emoteMs?:number, variant?:OrderVariant,
-  paid?:boolean, dashAnim?:DashAnimKey, reputationBadge?:ReputationStatus
+  paid?:boolean, dashAnim?:DashAnimKey, reputationBadge?:ReputationStatus,
+  lifetimeOrders?:number, viewerSegment?:'new'|'returning'|'regular'|'sultan'
 }
 export type Score = {id:string, username:string, points:number}
 export type TableState = {bowls:number, spilled:boolean}

@@ -59,7 +59,7 @@ export function createMenuBook(stage: HTMLElement) {
   }
   const debtNote = document.createElement('div')
   debtNote.className = 'mb-debt'
-  debtNote.textContent = '💳 BAYAR = Teladan · 🏃 KELUAR = Kabur!'
+  debtNote.textContent = '💳 BAYAR = Sopan · 🏃 KELUAR = Kabur!'
   leftPage.append(leftTitle, leftList, debtNote)
 
   // Halaman Kanan: MENU GIFT (6-Tier sinkron)

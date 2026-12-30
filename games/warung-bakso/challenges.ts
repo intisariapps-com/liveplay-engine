@@ -63,7 +63,7 @@ const specs: Record<ChallengeKind, {
   'challenge-joget': {
     label: 'KETIK JOGET',
     goal: 2,
-    open: () => 'Warung sepi nih! Butuh 2 orang ketik joget dalam 30 detik biar koki goyang!',
+    open: () => 'Warung sepi! 2 orang ketik JOGET dalam 30d biar koki goyang!',
     progress: (name, left) => `Satu lagi! Makasih ${name}, kurang ${left} orang lagi ketik joget!`,
     win: winners => `Asyik! ${winners} bikin koki dan semua meja joget bareng!`,
     expire: () => 'Yah belum ada yang berani, koki lanjut aduk kuah dulu deh!'
@@ -71,7 +71,7 @@ const specs: Record<ChallengeKind, {
   'challenge-pedas': {
     label: 'BAKSO PEDAS',
     goal: 2,
-    open: () => 'Tantangan pedas! 2 orang pertama ketik bakso pedas atau jumbo dapat efek ekstra!',
+    open: () => 'Tantangan pedas! 2 orang ketik PEDAS/JUMBO dapat efek ekstra!',
     progress: (name, left) => `Mantap ${name}! Tinggal ${left} porsi pedas atau jumbo lagi!`,
     win: winners => `Gokil! Tantangan pedas tembus berkat ${winners}!`,
     expire: () => 'Belum ada yang kuat pedas nih? Koki simpan sambalnya dulu ya!'

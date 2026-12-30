@@ -1,26 +1,62 @@
 type Point = [number, number]
-/** 6 kursi makan pada 2 meja panjang kiri (x=-2.85) & kanan (x=+2.85) berjejer z=2.85, 4.55, 6.25. */
-export const tables:Point[] = [
-  [-2.85, 2.85], [2.85, 2.85],
-  [-2.85, 4.55], [2.85, 4.55],
-  [-2.85, 6.25], [2.85, 6.25]
+
+/** Pusat 2 meja panjang kiri & kanan (x = ±2.95, z = 4.55). */
+export const longTableCenters: Point[] = [[-2.95, 4.55], [2.95, 4.55]]
+
+/**
+ * 12 slot makan pada sisi KIRI & KANAN dari 2 meja panjang:
+ * - Meja Kiri (x=-2.95): sisi luar (-3.22) & sisi dalam (-2.68) pada z = 2.85, 4.55, 6.25
+ * - Meja Kanan (x=+2.95): sisi dalam (+2.68) & sisi luar (+3.22) pada z = 2.85, 4.55, 6.25
+ */
+export const tables: Point[] = [
+  [-3.22, 2.85], [3.22, 2.85],
+  [-2.68, 2.85], [2.68, 2.85],
+  [-3.22, 4.55], [3.22, 4.55],
+  [-2.68, 4.55], [2.68, 4.55],
+  [-3.22, 6.25], [3.22, 6.25],
+  [-2.68, 6.25], [2.68, 6.25]
 ]
-export const longTableCenters:Point[] = [[-2.85, 4.55], [2.85, 4.55]]
-export function projectSeat(seat:number|null):Point {
-  const [x,z]=tables[seat??0]??tables[0]
-  return [x,z-0.85]
+
+/** Posisi duduk pelanggan (100% di luar daun meja panjang, jarak ±0.85 dari pusat meja). */
+export function projectSeat(seat: number | null): Point {
+  const idx = seat ?? 0
+  const [mx, mz] = tables[idx] ?? tables[0]
+  const centerX = mx < 0 ? longTableCenters[0][0] : longTableCenters[1][0]
+  const side = mx < centerX ? -1 : 1
+  return [centerX + side * 0.85, mz]
 }
-export function position(phase:string,seat:number|null,index:number):Point {
-  switch (phase){
-    case 'SPAWN':return [-5.8,.75]
+
+/** Orientasi Y (radian) agar pelanggan menghadap ke meja (sedikit serong ke kamera +Z). */
+export function seatFacing(seat: number | null): number {
+  const idx = seat ?? 0
+  const [mx] = tables[idx] ?? tables[0]
+  const centerX = mx < 0 ? longTableCenters[0][0] : longTableCenters[1][0]
+  return mx < centerX ? 1.12 : -1.12
+}
+
+/** Jalur keluar terpisah per sisi & per baris (anti-tumpuk, tidak menabrak antrean masuk). */
+export function leaveTarget(seat: number | null): Point {
+  const idx = seat ?? 0
+  const [sx, sz] = projectSeat(idx)
+  const row = Math.floor(idx / 4)
+  if (sx < -3.0) return [-6.7, sz + 0.35 + row * 0.15]
+  if (sx > 3.0) return [6.7, sz + 0.35 + row * 0.15]
+  return [Math.sign(sx) * (0.55 + row * 0.24), 8.7 + row * 0.35]
+}
+
+export function position(phase: string, seat: number | null, index: number): Point {
+  switch (phase) {
+    case 'SPAWN': return [-6.4, 0.90]
     case 'EATING':
-    case 'WALK_TO_SEAT':return projectSeat(seat)
+    case 'PAYING':
+    case 'WALK_TO_SEAT': return projectSeat(seat)
     case 'ORDERING':
-    case 'RECEIVING':return [0,-.64]
-    case 'LEAVING':return [Math.sign(projectSeat(seat)[0])*6.4,5.5]
-    default:
-      if (index < 5) return [1.75 - index * 1.12, index % 2 === 0 ? .55 : 1.12]
-      if (index < 10) return [index % 2 === 0 ? .65 : -.65, 2.35 + (index - 5) * .75]
-      return [-5.8 - (index - 10) * 1.1, .75]
+    case 'RECEIVING': return [0, -0.64]
+    case 'LEAVING':
+    case 'DINE_AND_DASH': return leaveTarget(seat)
+    default: {
+      // Antrean memanjang rapi dari kanan (depan loket) ke kiri (keluar frame kiri, bebas tumpuk)
+      return [-0.85 - index * 1.0, 0.72 + Math.min(index, 6) * 0.04]
+    }
   }
 }
