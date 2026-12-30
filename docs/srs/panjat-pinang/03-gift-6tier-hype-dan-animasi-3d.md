@@ -30,7 +30,7 @@ Panjat Pinang **tidak menggunakan nama/tema gift makanan atau ATM Warung Bakso**
   2. **💬 Komentar — Bahan Bakar Menengah Dua Sisi:** `NAIK`/`KAPUR` (`+0.65m`) vs `LICIN` (`-0.45m` & `+5%` oli) + `PINANG` (daftar antre).
   3. **🎁 Gift (T1–T6) — Bahan Bakar Turbo & Status VIP:** Dominasi instan (`+2m` s/d puncak `15m` / Oli `+35%` Cliffhanger) + karakter VIP bermahkota & gelembung komentar di bundaran.
 - **Konversi Universal:** `1 koin = +15⚡` & `+2` skor Sultan; `Follow = +40⚡`; `Chat = +6⚡`; `Like` per milestone (`50`→`73`→maks `1.000`) = `+25⚡` + kurangi oli `-8%` + dorong `+0.5m`.
-- **Proteksi Anti-Infinite-Loop (`hypeOverflowCap` — Opsional Live Tanpa Reset):** Mendukung 3 mode pada `3. Gameplay` (`cap-1-wave` default aman LIVE maks 1 Wave cadangan, `no-overflow` sekali ledak tanpa cadangan, dan `unlimited` khusus mode pesta/demo). Skor Sultan & koin SQLite selalu tercatat 100% utuh.
+- **Proteksi Anti-Infinite-Loop (`hypeOverflowCap` — Opsional Live Tanpa Reset):** Mendukung 3 mode pada `3. Gameplay` (`cap-1-wave` default aman LIVE maks 1 Wave cadangan, `no-overflow` satu ledakan level tertinggi per aksi dan tanpa cadangan, serta `unlimited` khusus mode pesta/demo). Level yang dilewati tetap terbuka, tetapi tidak membuat rentetan burst. Skor Sultan & koin SQLite selalu tercatat 100% utuh.
 - **Akurasi `totalLikes` & Carry Poin Like (`likePerPoint = 50`):**
   - `totalLikes` kumulatif sesi disimpan utuh di `state.totalLikes` (tidak pernah ter-reset oleh milestone).
   - Setiap penonton memiliki akumulator sisa (*carry*): tap kecil `15 + 20 + 15 = 50` menghasilkan **tepat `+1` poin** ke papan Sultan (`×2` saat fase bonus), tanpa hangus.

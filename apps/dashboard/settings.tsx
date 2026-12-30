@@ -452,7 +452,7 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
         <label>⚡ Batas Overflow Hype (Anti-Spam Sultan)
           <select name="hypeOverflowCap" defaultValue={(preset as {hypeOverflowCap?: string}).hypeOverflowCap ?? 'cap-1-wave'}>
             <option value="cap-1-wave">Aman LIVE · Maks 1 Wave Cadangan</option>
-            <option value="no-overflow">Sekali Ledak · Tanpa Overflow</option>
+            <option value="no-overflow">1 Ledakan per Aksi · Tanpa Overflow</option>
             <option value="unlimited">Tanpa Batas · Mode Pesta/Demo</option>
           </select>
         </label>

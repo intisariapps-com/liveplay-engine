@@ -50,6 +50,8 @@ Tangki Hype tetap aktif **100% di backend** (`hype-tank.ts` & `play.ts`), mengga
 | Finale Lock & Overflow | `6.000 ms` lock, drain `160⚡/dtk` | Energi berlebih saat Finale masuk `overflowBank` (tidak hangus) |
 | Idle Decay | Setiap `60.000 ms` (`×0.8`) | Menjaga urgensi bila ruangan pasif |
 
+Dalam mode `hypeOverflowCap=no-overflow`, tiap aksi energi hanya menayangkan satu burst pada level tertinggi yang baru dicapai. Level lain yang ambangnya terlewati tetap terbuka tanpa burst tambahan, dan overflow tidak disimpan untuk Wave berikutnya.
+
 ### Urutan 5 Level Burst Hype
 - **Lv.1 (`⚡` Chaos Ringan, 3,5 dtk):** `chili` / `lightning` / `coffee`
 - **Lv.2 (`❄️` Suasana & Komedi, 4,5 dtk):** `snow` / `nightparty` / `giantbakso`

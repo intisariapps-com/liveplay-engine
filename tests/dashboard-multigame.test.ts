@@ -42,6 +42,13 @@ test('Panel Interaksi Panjat Pinang menyediakan aksi cepat KAPUR sebagai komenta
   assert.match(source, /Perintah \(PINANG \/ NAIK \/ LICIN \/ KAPUR/, 'petunjuk perintah harus menyebut KAPUR')
 })
 
+test('kedua dashboard menjelaskan mode no-overflow sebagai satu ledakan per aksi', () => {
+  const warung = readFileSync('apps/dashboard/settings.tsx', 'utf8')
+  const panjat = readFileSync('apps/dashboard/games/panjat-pinang/workspace.tsx', 'utf8')
+  assert.match(warung, /1 Ledakan per Aksi · Tanpa Overflow/)
+  assert.match(panjat, /1 Ledakan per Aksi · Tanpa Overflow/)
+})
+
 test('createGiftSequenceRunner mengirim seluruh 13 gift secara berurutan tanpa duplikasi dan berhenti aman saat stop()', async () => {
   const sent: string[] = []
   const updates: GiftSequenceProgress[] = []

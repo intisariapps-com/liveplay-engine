@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.17 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-30 — Mode Hype Tanpa Overflow, Satu Ledakan per Aksi
+
+- **Selesai:** Mode `no-overflow` pada Warung Bakso dan Panjat Pinang sekarang mengeluarkan maksimal satu burst untuk tiap aksi energi yang melewati ambang, memilih level tertinggi yang tercapai. Level yang terlewati tetap dibuka, sementara overflow tetap nol dan tidak membuat burst susulan saat Wave berganti. Label dashboard kini menjelaskan batas tersebut.
+- **Kebutuhan terkait:** `S12`, `S25`, `WB-GIFT-3D-SYNC`, `PP-GIFT-17AN`.
+- **File utama:** `games/warung-bakso/hype-tank.ts`, `games/panjat-pinang/hype-tank.ts`, kedua kontrol `hypeOverflowCap` di Dashboard, tes tangki, dan SRS gift kedua game.
+- **Pemeriksaan:** Tes tangki + Panjat Pinang `25/25`; `pnpm check` lulus; `node scripts/build.mjs` lulus; dashboard + packaging `18/18`; `NODE_OPTIONS=--use-system-ca pnpm test` lulus `550/550`; `npm run audit:interactions -- warung-bakso` dan `-- panjat-pinang` keduanya keluar `0`.
+- **Keterbatasan:** Audit otomatis memakai simulator dan tidak membuktikan audio/animasi pada LIVE Studio nyata. Mode `cap-1-wave` dan `unlimited` mempertahankan perilaku burst beruntun yang lama.
+- **Langkah berikutnya:** UAT simulator pada kedua game: pilih “1 Ledakan per Aksi · Tanpa Overflow”, kirim gift besar yang melewati beberapa level, lalu pastikan hanya burst level tertinggi tampil, Wave berganti tanpa burst susulan, dan saldo/poin gift tetap utuh.
+
 ## Serah Terima 2026-12-30 — Spesifikasi Akses Meja VIP Gift 1 Koin
 
 - **Selesai:** Ditambahkan rancangan target `WB-VIP-SEAT-1COIN`, `WB-VIP-ORDER-AT-SEAT`, dan `WB-VIP-WEATHER-FASTLANE` ke SRS Warung Bakso Bagian 07 dan PRD P19. Aturannya mencakup penambahan 30 detik per unit gift, VIP prioritas ketika kursi penuh, pesanan dari meja, satu komentar cuaca dari VIP duduk, cooldown 45 detik, `KELUAR`, animasi, dan kriteria penerimaan. Gift VIP memberi poin pribadi, receipt, dan adegan gift; kontribusinya ke Wave Hype bersama dikecualikan, sementara Hype dari event lain tetap berfungsi.

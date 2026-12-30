@@ -111,6 +111,22 @@ test('V4.1 Bagian 1: Kondisi Batas Overflow Bank (Zero Lost Coins), FINALE_LOCK 
   assert.equal(tank.snapshot().overflowBank, 7342 - 160)
 })
 
+test('no-overflow emits one highest-level burst per event and never chains a stored burst', () => {
+  const tank = createHypeTank()
+  tank.setOverflowMode('no-overflow')
+
+  const bursts = tank.addGift('Sultan', 500, 'Money Gun')
+  assert.equal(bursts.length, 1, 'satu gift yang menembus banyak level hanya boleh mengeluarkan satu ledakan')
+  assert.equal(bursts[0].level, 5, 'ledakan tunggal mewakili level tertinggi yang dicapai')
+  assert.equal(bursts[0].isFinale, true)
+  assert.deepEqual(tank.snapshot().unlockedLevels, [1, 2, 3, 4, 5], 'level yang dilompati tetap tercatat terbuka')
+  assert.equal(tank.snapshot().overflowBank, 0, 'energi sisa tidak dibawa ke wave berikutnya')
+
+  assert.deepEqual(tank.tick(6000), [], 'pergantian wave tidak boleh memicu ledakan susulan dari gift yang sama')
+  assert.equal(tank.snapshot().wave, 2)
+  assert.equal(tank.snapshot().overflowBank, 0)
+})
+
 test('V4.1 Bagian 2: integrasi play.ts (3 Signature Bypass, Wave Rollover tanpa reset Sultan Bakso, Kudeta Takhta & toggle giftMode)', async () => {
   const {createSession} = await import('../packages/core/index.ts')
   const {restaurant} = await import('../games/warung-bakso/play.ts')

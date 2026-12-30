@@ -5,6 +5,7 @@ import {PANJAT_GIFTS, panjatGiftMenu, resolvePanjatGift} from '../games/panjat-p
 import {parsePanjatGimmick, parsePanjatMenuNumber} from '../games/panjat-pinang/phrases.ts'
 import {panjatPinang} from '../games/panjat-pinang/play.ts'
 import {panjatDefaults} from '../games/panjat-pinang/preset.ts'
+import {createPanjatHypeTank} from '../games/panjat-pinang/hype-tank.ts'
 
 test('PP-GIFT-17AN: menu unggulan 6-Tier Panjat Pinang 100% non-makanan khas 17-an & 46 gift terpetakan ke 14 visual 3D aktif', () => {
   const menu = panjatGiftMenu()
@@ -256,6 +257,22 @@ test('PP-OVERFLOW-CAP: hypeOverflowCap opsional (cap-1-wave default aman LIVE, n
   assert.equal(game.configure?.({hypeOverflowCap: 'unlimited'}), true)
   game.onEvent({id: 'g-sultan2', source: 'simulator', timestamp: 1200, type: 'GIFT', user: {id: 's2', username: 'Sultan2'}, data: {giftId: 'bundaran-hi', giftName: 'Bundaran HI', count: 1, coins: 16999, streakId: 'st2', final: true}})
   assert.ok((game.snapshot().hype?.overflowBank ?? 0) > 100000, 'Mode unlimited wajib izinkan overflow penuh untuk demo/pesta')
+})
+
+test('PP no-overflow mengeluarkan satu ledakan level tertinggi per gift tanpa ledakan susulan', () => {
+  const tank = createPanjatHypeTank()
+  tank.setOverflowMode('no-overflow')
+
+  const bursts = tank.addGift('Sultan17', 500)
+  assert.equal(bursts.length, 1, 'satu gift yang menembus banyak level hanya boleh mengeluarkan satu ledakan')
+  assert.equal(bursts[0].level, 5, 'ledakan tunggal mewakili level tertinggi yang dicapai')
+  assert.equal(bursts[0].isFinale, true)
+  assert.deepEqual(tank.snapshot().unlockedLevels, [1, 2, 3, 4, 5], 'level yang dilompati tetap tercatat terbuka')
+  assert.equal(tank.snapshot().overflowBank, 0, 'energi sisa tidak dibawa ke wave berikutnya')
+
+  assert.deepEqual(tank.tick(6000), [], 'pergantian wave tidak boleh memicu ledakan susulan dari gift yang sama')
+  assert.equal(tank.snapshot().wave, 2)
+  assert.equal(tank.snapshot().overflowBank, 0)
 })
 
 test('PP-MODERATOR-FOCUS: context-aware MC memilih MC_CLIMB_NEAR (>=10m), MC_CLIMB_OIL (>=30%), dan MC_CLIMB menyebut nama pemanjat', async () => {
