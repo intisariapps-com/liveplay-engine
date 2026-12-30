@@ -23,9 +23,10 @@ Untuk menjamin setiap game baru LivePlay aman dari pembatasan visibilitas TikTok
 5. **Modularitas Kode & Isolasi Multi-Game (`< 1.000` baris/berkas):**
    - Setiap berkas sumber wajib `< 1.000` baris; logika khusus game dilarang masuk ke `packages/core` atau `apps/server`; seluruh interaksi penonton wajib tercatat ke SQLite `viewer_profiles(game_id, source, user_id)` sesuai standar `S27`.
 
-## 3. Gerbang Pemeriksaan Otomatis (**Anti-Static Gate**)
+## 3. Gerbang Pemeriksaan Otomatis (**Anti-Static Gate**) & Parser Angka Standar
 
-`scripts/audit-interactions.mjs` menjalankan pemeriksaan **Anti-Static Gate** otomatis pada kanvas `9:16`:
+- **Standar Parser Angka Menu Lintas-Game (`parseMenuSlotNumber` di `packages/game-sdk/`):** Setiap game yang menampilkan daftar menu bernomor (`1–6`) wajib menggunakan `parseMenuSlotNumber(message, maxSlot)` agar variasi alami penonton (`1`, `1.`, `no 1`, `nomor 2`, `pesan 3`, `pilih 4`, `menu 5`, `1 bang`) selalu terbaca seragam di semua game.
+- `scripts/audit-interactions.mjs` menjalankan pemeriksaan **Anti-Static Gate** otomatis pada kanvas `9:16` untuk **seluruh game aktif (`warung-bakso`, `panjat-pinang`, dan setiap game baru)**:
 - **Frame Diff 3D (`computeFrameByteDiffRatio`):** mengambil 2 tangkapan layar berjarak ~1,2 detik dan memastikan buffer PNG berubah (`diffRatio > 0`) — menolak layar 3D yang membeku/statis.
 - **Regex Anti-Hard-Sell & Engagement Bait (`isFypSafeText`):** memindai teks HUD yang tampil di DOM agar bebas kata paksaan gift/koin maupun teks bait statis.
 - **Variasi TTS (`evaluateTtsVariety`):** diuji otomatis lewat unit test `tests/anti-static-gate.test.ts` (minimal 40 entri SQLite dan rasio unik `>= 0.65` pada panggilan beruntun).

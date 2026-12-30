@@ -27,11 +27,12 @@ flowchart LR
 
 ---
 
-## 2. Sistem 4 Meja, Tumpukan Mangkuk & Tumpah (`S11` & `S14`)
+## 2. Sistem Meja Panjang 6 Kursi (`SEAT_COUNT = 6`), Tumpukan Mangkuk & Tumpah (`S11` & `S14`)
 
-1. **4 Meja Permanen (`tables[0..3]`):**
-   - Setiap pelanggan yang selesai `EATING` meninggalkan `+1` mangkuk kotor (`bowls`) pada kursinya.
-   - Meja dengan status `spilled = true` tidak dapat diduduki (`freeSeats` mengecualikan meja tumpah atau terisi).
+1. **2 Meja Panjang × 3 Kursi (`tables[0..5]`, `SEAT_COUNT = 6`):**
+   - Kiri (`x = -2.85`, 3 kursi berjejer `z = 2.2, 4.1, 6.0`) & Kanan (`x = +2.85`, 3 kursi berjejer `z = 2.2, 4.1, 6.0`) — meningkatkan kapasitas duduk `+50%` dibanding 4 meja bundar agar penonton punya ruang cukup untuk memilih **`BAYAR`** atau **`KELUAR` (`DINE_AND_DASH`)** tanpa cepat memacetkan antrean.
+   - Setiap pelanggan yang selesai `EATING` meninggalkan `+1` mangkuk kotor (`bowls`) pada slot kursinya; slot dengan `spilled = true` tidak dapat diduduki (`freeSeats` mengecualikan slot tumpah atau terisi).
+   - Ambang `busyWithReal` menyesuaikan `SEAT_COUNT` (`realCount >= SEAT_COUNT - 1`) agar NPC otomatis memberi ruang ke penonton nyata.
 2. **Batas Tinggi Mangkuk (`maxBowlStack`, default `15`, `0 = mati`):**
    - Jika `tables[i].bowls >= maxBowlStack`, meja menjadi **tumpah (`spilled`)**, memicu efek visual tumpahan 3D, reaksi koki, dan pemicu Micro-Challenge `bersih`.
 3. **Auto-Clean (`autoClean` & `autoCleanSec`, default `aktif`, `20` detik — `S14`):**

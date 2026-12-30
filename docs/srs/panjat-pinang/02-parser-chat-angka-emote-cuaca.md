@@ -5,9 +5,9 @@
 
 ---
 
-## 1. Normalisasi & Pintasan Angka Cepat `1–6` (`parsePanjatMenuNumber`)
+## 1. Normalisasi & Pintasan Angka Cepat Fleksibel `1–6` (`parseMenuSlotNumber` · `packages/game-sdk/`)
 
-Seluruh teks komentar penonton dinormalkan melalui `normalizeViewerText()` (menangani font bergaya Unicode TikTok) dan mendukung pintasan 1 digit angka untuk layar HP:
+Seluruh teks komentar penonton dinormalkan melalui `normalizeViewerText()` (menangani font bergaya Unicode TikTok) dan memakai helper standar lintas-game `parseMenuSlotNumber(message, 6)` yang menerima angka tunggal maupun frasa alami (`1`, `1.`, `no 1`, `nomor 2`, `pilih 3`, `menu 4`, `pesan 1`, `1 bang`, `2 dong`):
 
 | Angka | Aksi Terpetakan | Padanan Kata Kunci Chat | Efek di Arena 17-an |
 | :---: | :--- | :--- | :--- |
