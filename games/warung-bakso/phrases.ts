@@ -57,7 +57,7 @@ export const callToActionLines = [
   'Bikin heboh, ketik <b>LOMPAT</b>!',
   'Suka kuahnya? Ketik <b>MANTAP</b>!',
   'Meja kotor? Ketik <b>BERSIH</b>!',
-  'Sudah kenyang? Ketik <b>KELUAR</b>!'
+  'Selesai makan? Ketik <b>BAYAR</b> (Teladan) atau <b>KELUAR</b> (Kabur)!'
 ] as const
 
 /** Naskah sajian yang sama dipakai TTS Neural, suara browser dan balon koki. */

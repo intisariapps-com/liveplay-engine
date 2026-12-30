@@ -131,14 +131,22 @@ export function resolveChefBubble(snapshot: Snapshot, online: boolean, timeSec =
   return resolveChefSpeech(snapshot, online, timeSec)?.text ?? null
 }
 
-export function pickCallHint(timeSec: number, queueS08: boolean, spilled = false): string {
+export function formatQueuePill(customers: readonly {id: string; username: string; phase: string; npc?: boolean}[] | undefined): string | null {
+  if (!customers?.length) return null
+  const waiting = customers.filter(c => !c.npc && QUEUE_PHASES.has(c.phase))
+  if (!waiting.length) return null
+  const top = waiting.slice(0, 3).map((c, i) => `#${i + 1} @${clipName(c.username, 11)}`).join(' · ')
+  return `📋 Antre (${waiting.length}): ${top}`
+}
+
+export function pickCallHint(timeSec: number, _queueS08: boolean, spilled = false): string {
   if (spilled) return 'Meja penuh! Ketik <b>BERSIH</b> bantu koki!'
   const hints = [
-    'Main gratis: ketik <b>BAKSO</b>!',
-    'Ketik <b>BAKSO PEDAS</b> / <b>JUMBO</b>!',
-    'Ketik <b>JOGET</b> / <b>LOMPAT</b> / <b>MANTAP</b>!',
-    '3× <b>HUJAN</b> / <b>MALAM</b> / <b>PAGI</b>!',
-    ...(queueS08 ? ['Sudah selesai? Ketik <b>KELUAR</b>!'] : [])
+    'Mau makan? Ketik <b>1–4</b> atau <b>BAKSO</b>!',
+    'Ketik <b>2 / PEDAS</b> atau <b>3 / JUMBO</b>!',
+    'Ketik <b>5 / BERSIH</b> atau <b>6 / JOGET</b>!',
+    '3× <b>HUJAN</b> / <b>MALAM</b> / <b>PAGI</b> ganti suasana!',
+    'Selesai makan? Ketik <b>BAYAR</b> (Teladan) atau <b>KELUAR</b> (Kabur)!'
   ]
   const idx = Math.floor(Math.max(0, timeSec) / 6) % hints.length
   return hints[idx]
@@ -268,9 +276,15 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   rankBody.className = 'card-body'
   rankCard.append(rankTitle, rankBody)
 
+  const queuePill = document.createElement('div')
+  queuePill.className = 'queue-pill'
+  queuePill.hidden = true
+
   boards.append(rankCard)
-  stage.append(giftBoard, feverBar, boards)
+  stage.append(giftBoard, feverBar, boards, queuePill)
   const menuBook = createMenuBook(stage)
+
+  let lastQueuePill = ''
 
   let lastMenu = ''
   let lastActiveGiftKey = ''
@@ -541,6 +555,12 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
       }
     }
 
+    const qText = formatQueuePill(snapshot.state?.customers)
+    if ((qText ?? '') !== lastQueuePill) {
+      lastQueuePill = qText ?? ''
+      queuePill.hidden = !qText
+      if (qText) queuePill.textContent = qText
+    }
   }
 
   function tick(timeSec: number) {
@@ -552,6 +572,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
     giftBoard.remove()
     feverBar.remove()
     boards.remove()
+    queuePill.remove()
     spotlightEl?.remove()
     cookPillEl?.remove()
     chefBubbleEl?.remove()

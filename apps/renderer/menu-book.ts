@@ -59,7 +59,7 @@ export function createMenuBook(stage: HTMLElement) {
   }
   const debtNote = document.createElement('div')
   debtNote.className = 'mb-debt'
-  debtNote.textContent = '🗯️ NGUTANG = Koki ngomel!'
+  debtNote.textContent = '💳 BAYAR = Teladan · 🏃 KELUAR = Kabur!'
   leftPage.append(leftTitle, leftList, debtNote)
 
   // Halaman Kanan: MENU GIFT (6-Tier sinkron)
@@ -79,7 +79,7 @@ export function createMenuBook(stage: HTMLElement) {
 
   const footer = document.createElement('div')
   footer.className = 'mb-footer'
-  footer.textContent = 'Ketik angka 1–6 / nama bakso · 👆 Tap layar isi Hype!'
+  footer.textContent = 'Ketik 1–4 / BAKSO (Pesan) · BAYAR / KELUAR (Selesai)'
 
   root.append(header, book, footer)
   stage.append(root)

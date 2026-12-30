@@ -228,6 +228,7 @@ export function WarungBaksoWorkspace({
                 <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void send([simulate('COMMENT', targetFor('emote'), 'joget')], false)}>Joget 💃</button>
                 <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void send([simulate('COMMENT', targetFor('emote'), 'lompat')], false)}>Lompat 🦘</button>
                 <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void send([simulate('COMMENT', targetFor('emote'), 'mantap')], false)}>Mantap 👍</button>
+                <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void send([simulate('COMMENT', targetFor('leave'), 'bayar')], false)}>Bayar 💳</button>
                 <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void send([simulate('COMMENT', targetFor('leave'), 'keluar')], false)}>Keluar</button>
                 <button type="button" className="mini-chip" onClick={() => void send(voteBurst('hujan'))}>Hujan 3×</button>
                 <button type="button" className="mini-chip" onClick={() => void send(voteBurst('malam'))}>Malam 3×</button>
