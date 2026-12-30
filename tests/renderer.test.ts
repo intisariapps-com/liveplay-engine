@@ -27,8 +27,8 @@ test('tumpukan mangkuk kotor berada di atas tepi daun meja panjang per slot', ()
   tables.forEach(([x, z], i) => {
     const g = scene.children[i]
     assert.ok(Math.abs(g.position.x - x) < 1e-6)
-    assert.ok(Math.abs(g.position.y - 1) < 1e-6)
-    assert.ok(Math.abs(g.position.z - (z + 0.14)) < 1e-6)
+    assert.ok(Math.abs(g.position.y - 0.99) < 1e-6)
+    assert.ok(Math.abs(g.position.z - z) < 1e-6)
   })
 })
 

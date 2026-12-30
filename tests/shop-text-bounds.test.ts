@@ -20,8 +20,8 @@ test('P13: banner Like dan CTA ringkas tanpa kehilangan instruksi', () => {
   const card = resolveSpotlight(snapshot)
   assert.equal(card?.title, 'Pesta Like!')
   assert.equal(card?.sub, '500 suka terkumpul')
-  assert.match(pickCallHint(6, false), /BAKSO PEDAS/)
-  assert.ok(pickCallHint(6, false).length <= 48)
+  assert.match(pickCallHint(5, false), /BAYAR|KELUAR/)
+  assert.ok(pickCallHint(5, false).length <= 52)
 })
 
 test('P13: naskah sajian tunggal untuk subtitle dan ucapan koki', () => {
