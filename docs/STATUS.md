@@ -120,3 +120,12 @@ Item berikut **belum** dinyatakan lulus produksi hingga diuji langsung oleh pemi
 - **Perintah dan hasil Windows lokal:** `pnpm check` lulus; `pnpm build` lulus; `pnpm test` 538/538 lulus; `npm run audit:interactions -- warung-bakso --json` 25/25 lulus (`pageErrors=0`, `evalAnonOk=true`); `npm run audit:interactions -- panjat-pinang --json` lulus (`pageErrors=0`, `evalAnonOk=true`); `pnpm run e2e` lulus setelah perbaikan alur tes.
 - **Keterbatasan:** E2E ini memeriksa kendali LIVE dengan mock, interaksi Warung Bakso, dan pratinjau browser lokal; pemeriksaan visual semua tier T1–T6 pada kedua game serta UAT TikTok LIVE Studio/TikFinity perangkat pemilik belum dilakukan. Hasil simulator tidak menggantikan UAT perangkat.
 - **Langkah berikutnya dan syarat lulus:** Pemilik menjalankan UAT lokal pada kedua game: buka tab `5. Siaran LIVE` dan pratinjau 9:16, tekan gift T1–T6 di tab `6. Simulator & Pantau`, lalu periksa respons tier, tata letak, dan konsol. Lulus jika kedua game tidak menampilkan error atau overlap dan seluruh enam tier merespons sesuai katalog.
+
+## 10. Integrasi Branch Kerja Hari Ini (30 Desember 2026)
+
+- **Selesai:** Commit E2E Dashboard, perbaikan jalur keluar pelanggan, dan bukti audio/variasi CTA digabung pada satu branch kerja `codex/liveplay-2026-12-30`. Branch `main` tidak diubah. Branch percobaan audio kosong; branch Dashboard lama sudah disalin seluruh commitnya ke riwayat gabungan.
+- **Kebutuhan terkait:** `S06`, `S08`, `S11`, `S12`, `S21`, `S22`, `S24`, `S25`, `S26`.
+- **File utama:** `scripts/browser.mjs`, `apps/renderer/layout.ts`, `apps/renderer/tts.ts`, `apps/server/index.ts`, `games/warung-bakso/dialogue-seed.ts`, serta tes dan SRS terkait pada bagian 7–9 di atas.
+- **Pemeriksaan integrasi Windows lokal:** `pnpm check`, `pnpm test` (`541/541`), `pnpm build`, `pnpm run e2e`, `npm run audit:interactions -- warung-bakso --json` (`wbPageErrors=0`, `wbEvalAnonOk=true`, `diff=99,40%`) dan `npm run audit:interactions -- panjat-pinang --json` (`ppPageErrors=0`, `ppEvalAnonOk=true`, `diff=99,36%`) lulus.
+- **Keterbatasan:** Tes lokal belum menggantikan UAT LIVE Studio/TikFinity dan bukti suara pada perangkat penonton. Rekaman audio dari perangkat kedua masih diperlukan.
+- **Langkah berikutnya dan syarat lulus:** Pemilik menguji branch gabungan sesuai `docs/MANUAL_TESTING.md`; lulus jika animasi keluar mencapai tepi layar, enam tier gift kedua game merespons, dan satu ucapan TTS terdengar pada rekaman penerima serta mempunyai bukti `playback_started`/`playback_finished` di log.
