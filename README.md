@@ -27,6 +27,8 @@ Buka [panduan pengembangan lokal](docs/LOCAL.md) untuk menyiapkan clone Git, ena
 ## Mulai
 Gunakan Node.js 24 dan pnpm 11 di direktori yang berisi package.json.
 
+Untuk mengembangkan Dashboard dengan rebuild dan reload browser otomatis, jalankan `pnpm dev`, lalu buka `http://127.0.0.1:3211/dashboard`. Perintah ini memakai server simulator sementara dengan database memori dan hanya mendengarkan loopback; hentikan server development sebelum sesi LIVE.
+
     pnpm install --frozen-lockfile
     pnpm check
     pnpm build

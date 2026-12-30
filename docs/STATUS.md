@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.17 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-30 — Dev Dashboard Auto-Reload
+
+- **Selesai:** `pnpm dev` membangun bundle Dashboard dengan esbuild watch dan memuat ulang browser setelah build sukses. Menjalankan server Simulator sementara di `127.0.0.1:3211` dengan database memori; server normal tidak memasang route reload kecuali diberi kunci dev.
+- **Kebutuhan terkait:** `S25` (Dashboard); alat pengembangan lokal, tidak mengubah kebutuhan game.
+- **Radius dampak:** bundle Dashboard dev-only, server opt-in SSE reload dengan kunci acak dan loopback check, skrip/package command, packaging helper, tes dan panduan. Tidak mengubah state game, API Dashboard produksi, kontrak SDK atau jalur LIVE.
+- **File utama:** `scripts/dev-dashboard.mjs`, `apps/dashboard/dev-reload.ts`, `apps/server/dashboard-dev-reload.ts`, `apps/server/index.ts`, `packaging/stage.ts`, `package.json`, `tests/dashboard-live-reload.test.ts`, `README.md`, `docs/LOCAL.md`.
+- **Pemeriksaan:** Tes route SSE berotorisasi dan shutdown lulus; route tidak terpasang pada server biasa. Uji Playwright lokal membuktikan perubahan file memicu reload (`before: 1`, `after: 2`, SSE `200`). `pnpm check`, `pnpm build`, seluruh unit test (547/547), packaging (2/2), dan E2E Dashboard lulus.
+- **Keterbatasan:** Ini auto-reload satu halaman, bukan HMR: nilai input lokal yang belum dikirim hilang saat reload. Build gagal mempertahankan halaman terbuka dan melaporkan kesalahan di terminal. Data simulator berada di memori dan reset saat `pnpm dev` dihentikan.
+- **Langkah berikutnya:** Pemilik UAT menjalankan `pnpm dev`, membuka `http://127.0.0.1:3211/dashboard`, lalu menyimpan edit file Dashboard; lulus bila build sukses memuat ulang browser dan server normal tetap tidak menyediakan route reload.
+
 ## Serah Terima 2026-12-30 — Tambahkan Aksi Cepat KAPUR
 
 - **Selesai:** Menambahkan tombol `🧽 KAPUR` pada chip Interaksi simulator Panjat Pinang dan mencantumkan `KAPUR` pada label serta placeholder input. Tombol mengirim komentar `KAPUR` melalui jalur simulator yang sudah ada.

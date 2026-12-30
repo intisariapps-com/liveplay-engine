@@ -9,6 +9,7 @@ import {resolveTikTokGift} from '../../packages/game-sdk/gift-catalog.ts'
 import {createLiveStudioController, type LiveStudioController, type LiveStudioStopResult} from './live-studio.ts'
 import {createLiveCycle, type LiveCycleState} from './live-cycle.ts'
 import {createViewerWatchdog, startWatchdogLoop} from './viewer-watchdog.ts'
+import {registerDashboardDevReload} from './dashboard-dev-reload.ts'
 import {registerLiveRoutes, registerSessionApiRoutes} from './live-routes.ts'
 import {createViewerBridge} from './viewer-bridge.ts'
 import {createVoiceRuleEngine} from './voice-rule-engine.ts'
@@ -84,6 +85,7 @@ interface ServerOptions {
   liveStudio?: LiveStudioController
   liveStudioGraceMs?: number
   localHttps?: boolean
+  dashboardDevReloadKey?: string
 }
 
 export function buildServer({
@@ -109,6 +111,7 @@ export function buildServer({
   tunnelConfig,
   liveStudio = createLiveStudioController(),
   liveStudioGraceMs = 5000,
+  dashboardDevReloadKey,
   localHttps
 }: ServerOptions) {
   if (!token.trim()) throw new Error('Operator token required')
@@ -390,6 +393,7 @@ export function buildServer({
       if (++requests > requestsPerSecond) return reply.code(429).send({result:'limited'})
       return
     }
+    if (dashboardDevReloadKey && path === '/api/dev/dashboard-reload') return
     if (authorization !== 'Bearer '+currentToken) {
       if(req.url==='/api/operator' && now>=nextAccessHint){
         report?.('[Operator] Tautan ditolak. Ketik link lalu tekan Enter.')
@@ -415,6 +419,7 @@ export function buildServer({
     root:fileURLToPath(new URL('../../dist/', import.meta.url)),
     serve:false
   })
+  if (dashboardDevReloadKey) registerDashboardDevReload(app, dashboardDevReloadKey)
   const audioRoot=fileURLToPath(new URL('../../assets/ambience/',import.meta.url))
   for(const scene of scenes){
     app.get('/'+scene+'.mp3',async(req,reply)=>reply.sendFile(scene+'.mp3',audioRoot))
