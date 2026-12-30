@@ -64,7 +64,7 @@ test('PP-SAFE-ZONE: CSS Panjat Pinang mematuhi standar HP 9:19.5 (margin 6%, ata
   const phaseTop = Number(css.match(/\.pp-phase\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
   assert.ok(phaseTop >= 13.5, `.pp-phase harus di bawah bar HP TikTok >= 13.5% (aktual: ${phaseTop}%)`)
   assert.match(css, /\.pp-hype-hud\{[^}]*left:6%;right:6%/, '.pp-hype-hud wajib margin samping 6% anti-crop HP')
-  assert.match(css, /\.pp-queue\{[^}]*bottom:13%;right:6%/, '.pp-queue wajib dipatok di kanan-bawah bottom 13% right 6% bebas bar bawah & chat kiri-bawah')
+  assert.match(css, /\.pp-queue\{[^}]*bottom:13%;right:6%;width:46%[^}]*z-index:20/, '.pp-queue wajib selalu terbaca di zona aman bawah-kanan, lebar 46% dan di atas HUD lain')
   assert.match(css, /\.pp-meter\{[^}]*right:6%/, '.pp-meter wajib margin kanan 6% anti-crop HP')
 })
 
@@ -350,4 +350,3 @@ test('PP-AUTOCAM-DIRECTOR: createPanjatCameraRig merotasi sudut kamera halus >14
   const zWide = cam.position.z
   assert.ok(zWide - zFollow >= 2.0, `Auto-Director wajib pindah sudut dari climberFollow (z=${zFollow.toFixed(2)}) ke widePole (z=${zWide.toFixed(2)}) setelah 14 dtk`)
 })
-

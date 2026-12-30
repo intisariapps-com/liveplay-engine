@@ -1,5 +1,16 @@
 # LivePlay v0.9.0-beta.7.17 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-30 — HUD Antrean Panjat Pinang Selalu Terlihat
+
+- **Selesai:** Kartu antrean tetap terpasang di semua state HUD, tampil lebih kontras dan lebar, berada di atas lapisan arena; nama tiap slot aktif sekarang disertai posisi serta tanda `ANTRE`.
+- **Kebutuhan terkait:** `PP-SAFE-ZONE` dan SRS visual Panjat Pinang (`docs/srs/panjat-pinang/04-visual-3d-kamera-hud-dan-zona-aman.md`).
+- **Radius dampak:** renderer HUD/CSS, tes renderer dan safe-zone, SRS. Tidak mengubah kontrak snapshot, server, ekonomi, atau aturan antrean.
+- **File utama:** `apps/renderer-panjat/hud.ts`, `apps/renderer-panjat/style.css`, `tests/panjat-renderer.test.ts`, `tests/panjat-standard-sync.test.ts`, SRS visual Panjat Pinang.
+- **Pemeriksaan:** Tes renderer awal gagal pada label lama `1. @Sari`; sesudah perubahan `node --use-system-ca --test tests/panjat-renderer.test.ts tests/panjat-standard-sync.test.ts` lulus 28/28.
+- **Keterbatasan:** Waiting Pool hanya menampilkan jumlah orang yang menunggu, bukan nama tiap orang. Belum diuji pada siaran LIVE nyata.
+- **Pemeriksaan integrasi:** `pnpm check`, `pnpm build`, `pnpm audit:interactions panjat-pinang`, packaging (2/2), dan suite penuh `node --use-system-ca --test tests/*.test.ts` (547/547) lulus. `pnpm test` tanpa opsi CA gagal pada tes HTTPS viewer karena sertifikat sistem lokal; suite dengan CA Windows lulus. Audit memakai simulator lokal, bukan sesi LIVE.
+- **Langkah berikutnya:** Pemilik UAT melihat preview vertikal dan LIVE Studio; lulus bila label posisi/nama tetap terbaca selama antre dan tidak tertutup UI TikTok.
+
 ## Serah Terima 2026-12-30 — Dev Dashboard Auto-Reload
 
 - **Selesai:** `pnpm dev` membangun bundle Dashboard dengan esbuild watch dan memuat ulang browser setelah build sukses. Menjalankan server Simulator sementara di `127.0.0.1:3211` dengan database memori; server normal tidak memasang route reload kecuali diberi kunci dev.

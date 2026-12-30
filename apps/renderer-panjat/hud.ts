@@ -325,13 +325,13 @@ export function createPanjatHud(stage: HTMLElement) {
         const els: HTMLElement[] = visibleQ.map((c, i) => {
           const item = document.createElement('div')
           item.className = c.vip ? 'pp-q-item is-vip' : 'pp-q-item'
-          item.textContent = `${i + 1}. ${c.vip ? '👑 ' : ''}@${c.username}`
+          item.textContent = `#${i + 1} ${c.vip ? '👑 ' : ''}@${c.username} · ANTRE`
           return item
         })
         if (extraCount > 0) {
           const moreEl = document.createElement('div')
           moreEl.className = 'pp-q-more'
-          moreEl.textContent = `+${extraCount} lainnya di Waiting Pool`
+          moreEl.textContent = `+${extraCount} lainnya menunggu giliran`
           els.push(moreEl)
         }
         queueRows.replaceChildren(...els)
