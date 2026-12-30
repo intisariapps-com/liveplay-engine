@@ -87,4 +87,7 @@ Item berikut **belum** dinyatakan lulus produksi hingga diuji langsung oleh pemi
    - [ ] **Tombol `🔄 Reset Kuota Sesi` di Panjat Pinang:** Tampilkan tombol reset kuota sesi (`/api/viewer/quota/reset`) di Dashboard Panjat Pinang agar setara dengan Warung Bakso.
    - [ ] **Badge Reputasi & Julukan 3D di Panjat Pinang:** Tampilkan julukan dinamis (`🛢️ Ratu Oli`, `🛡️ Pahlawan Kapur`, `⭐ Setia`) di atas karakter pemanjat/VIP bundaran.
    - [ ] **Panel Tes SFX di Tab Audio & Cuaca Warung Bakso:** Tambahkan tombol tes SFX langsung di Dashboard Warung Bakso setara panel tes SFX 17-an Panjat Pinang.
+11. [ ] **Tahap 10 (Polesan UI/UX Layar 9:16 Warung Bakso — Subtitle TTS Transparan & Label Kepala Ringkas):**
+   - [ ] **Teks TTS Tanpa Latar Belakang (`.chef-bubble` & `.spotlight.caption`):** Ubah latar menjadi transparan (`background: transparent; border: none`) dengan huruf putih-krem terang + outline/shadow gelap ala subtitle TikTok agar kanopi & koki terlihat utuh, sementara kartu Gift/Tantangan/Vote tetap berkartu kontras.
+   - [ ] **Label Karakter di Atas Kepala Lebih Simpel & Mini (Opsi 1 + Opsi 3):** Gaya pil tipis polos tanpa glow neon besar (seperti gaya NPC bersih); `Tamu Baru` cukup 1 baris ringkas (`🍜 Nama`), sedangkan header gelar naik/Sultan/Reputasi (`👑 Sultan`, `Juragan Kuah`, `⭐ Teladan`, `🚨 BURONAN`) tetap tampil dalam ukuran mini (`~1.0cqw`) dan lebih ringkas saat masih di barisan antrean.
 
