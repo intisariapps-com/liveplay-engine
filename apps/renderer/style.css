@@ -32,6 +32,7 @@ body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;f
 .fever-bar.is-fever{border-color:#fef08a;animation:feverPulse .85s ease-in-out infinite}
 .fever-bar.is-fever .fever-fill{background:linear-gradient(90deg,#facc15,#f97316,#ef4444,#facc15)}
 /* === Template Buku Menu 2-Halaman Warung Bakso Nusantara === */
+.mb-brand{box-sizing:border-box;position:absolute;top:12.8%;left:var(--menu-left,6%);padding:.42cqw 1.6cqw;border-radius:999px;background:linear-gradient(180deg,#8b1e24,#5c1016);border:.24cqw solid #f6d38b;color:#fffbe8;font-size:clamp(9px,2.2cqw,22px);font-weight:950;letter-spacing:.04em;z-index:7;pointer-events:none;box-shadow:0 .35cqw .8cqw rgba(0,0,0,.35);white-space:nowrap}
 .menu-book-wrap{box-sizing:border-box;position:absolute;top:15.8%;left:50%;transform:translateX(-50%);width:88%;display:flex;flex-direction:column;align-items:center;z-index:6;pointer-events:none;transition:opacity .25s ease}
 .menu-book-wrap.is-paused{opacity:.78}
 .mb-header{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.8cqw;padding:.55cqw 2.4cqw;margin-bottom:-.45cqw;border-radius:999px;background:linear-gradient(180deg,#8b1e24,#6b141a);border:.28cqw solid #f6d38b;color:#fffbe8;font-size:clamp(10px,2.35cqw,24px);font-weight:900;box-shadow:0 .4cqw rgba(0,0,0,.32);z-index:2;max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -77,19 +78,21 @@ body{margin:0;background:#103530;height:100dvh;display:grid;place-items:center;f
 .sp-text span{font-size:clamp(11px,2.5cqw,27px);font-weight:650;line-height:1.15}
 @keyframes labelNeonTeal{0%,100%{box-shadow:0 .5cqw #0f766e,0 0 .8cqw rgba(45,212,191,.55);border-color:#5eead4}50%{box-shadow:0 .5cqw #0f766e,0 0 1.8cqw rgba(45,212,191,.95);border-color:#ffffff}}
 @keyframes labelNeonGold{0%,100%{box-shadow:0 .5cqw #a16207,0 0 1cqw rgba(250,204,21,.65);border-color:#facc15}50%{box-shadow:0 .5cqw #a16207,0 0 2.2cqw rgba(254,240,138,.98);border-color:#ffffff}}
-.label{background:#0f3d36;color:#fffbe8;border:.2cqw solid #5eead4;box-shadow:0 .3cqw #0f766e;transform:translate(-50%,-50%);padding:.18cqw .85cqw;font-size:1.78cqw;max-width:21%;z-index:2;pointer-events:none;animation:labelNeonTeal 1.15s ease-in-out infinite}
-.label[data-title]::before{content:attr(data-title);display:block;font-size:clamp(6px,1.25cqw,9px);line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;color:#fde68a}
-.label.npc{background:#eef2f6;color:#334155;box-shadow:0 .5cqw #475569;border:.35cqw dashed #64748b;animation:none}
-.label.vip{background:#fef08a;color:#713f12;box-shadow:0 .5cqw #a16207;border:.35cqw solid #eab308;animation:labelNeonGold .9s ease-in-out infinite}
-.label.hot{background:#ffedd5;color:#9a3412;box-shadow:0 .5cqw #c2410c;border:.3cqw solid #f97316}
-.label.star{background:#e0f2fe;color:#075985;box-shadow:0 .5cqw #0369a1;border:.3cqw solid #38bdf8}
+.label{background:rgba(15,45,40,.84);color:#fffbe8;border:.16cqw solid rgba(255,251,232,.55);box-shadow:0 .2cqw .45cqw rgba(0,0,0,.35);transform:translate(-50%,-50%);padding:.14cqw .65cqw;font-size:1.55cqw;max-width:19%;z-index:2;pointer-events:none}
+.label.in-queue{font-size:1.38cqw;padding:.1cqw .5cqw;max-width:16%;opacity:.92}
+.label[data-title]::before{content:attr(data-title);display:block;font-size:clamp(5.5px,1.0cqw,8px);line-height:1.05;max-width:100%;overflow:hidden;text-overflow:ellipsis;color:#fde68a}
+.label.npc{background:rgba(238,242,246,.88);color:#334155;box-shadow:0 .2cqw .4cqw rgba(0,0,0,.28);border:.16cqw dashed #64748b;animation:none}
+.label.vip{background:rgba(120,53,15,.90);color:#fef08a;box-shadow:0 .25cqw .55cqw rgba(0,0,0,.42);border:.22cqw solid #facc15}
+.label.hot{background:rgba(154,52,18,.88);color:#ffedd5;box-shadow:0 .2cqw .45cqw rgba(0,0,0,.35);border:.18cqw solid #fb923c}
+.label.star{background:rgba(7,89,133,.88);color:#e0f2fe;box-shadow:0 .2cqw .45cqw rgba(0,0,0,.35);border:.18cqw solid #38bdf8}
 .helper-tag{background:#ffedd5;color:#9a3412;box-shadow:0 .45cqw #c2410c;border:.32cqw solid #f97316;transform:translate(-50%,-50%);padding:.32cqw 1.6cqw;font-size:2.35cqw;max-width:36%;z-index:2;pointer-events:none}
 .cook-pill{box-sizing:border-box;position:absolute;top:40.5%;left:50%;transform:translateX(-50%);width:var(--menu-width,88%);min-height:3.8%;display:flex;flex-direction:row;justify-content:center;align-items:center;gap:1cqw;background:rgba(255,251,232,.95);color:#4a2218;border:.3cqw solid #b26a36;border-radius:999px;padding:.35cqw 1.5cqw;font-size:clamp(11px,2.5cqw,27px);font-weight:750;z-index:5;pointer-events:none;white-space:nowrap}
 .cook-pill b{font-size:2.6cqw;border-radius:999px;padding:.22cqw 1cqw;color:white;flex:none}
 .cook-pill.cooking b{background:#d97706}
 .cook-pill.ready b{background:#15803d}
 .cook-pill span{overflow:hidden;text-overflow:ellipsis}
-.chef-bubble{box-sizing:border-box;position:absolute;top:40.5%;left:50%;transform:translateX(-50%);width:var(--menu-width,88%);min-height:4.2%;background:rgba(255,253,245,.97);color:#3d1d10;border:.35cqw solid #8b1e24;border-radius:1.8cqw;padding:.65cqw 1.8cqw;font-size:clamp(11px,2.55cqw,27px);line-height:1.22;font-weight:800;text-align:center;display:grid;place-items:center;z-index:5;pointer-events:none;box-shadow:0 .55cqw 1.2cqw rgba(0,0,0,.28)}
+.chef-bubble{box-sizing:border-box;position:absolute;top:40.5%;left:50%;transform:translateX(-50%);width:var(--menu-width,88%);min-height:4.2%;background:transparent;color:#fffdf5;border:none;border-radius:0;padding:.45cqw 1.4cqw;font-size:clamp(12px,2.75cqw,29px);line-height:1.22;font-weight:900;text-align:center;display:grid;place-items:center;z-index:5;pointer-events:none;box-shadow:none;text-shadow:0 .25cqw .85cqw rgba(0,0,0,.96),0 0 .35cqw rgba(0,0,0,.95),.16cqw .16cqw 0 rgba(0,0,0,.85),-.16cqw -.16cqw 0 rgba(0,0,0,.85)}
+.spotlight.caption{background:transparent;border:none;box-shadow:none;color:#fffdf5;padding:.4cqw 1.2cqw;text-shadow:0 .25cqw .85cqw rgba(0,0,0,.96),0 0 .35cqw rgba(0,0,0,.95),.16cqw .16cqw 0 rgba(0,0,0,.85),-.16cqw -.16cqw 0 rgba(0,0,0,.85)}
 /* Viewfinder kamera Drone 360° mengikuti batas kiri-kanan Buku Menu (6%..94%) & di bawah Buku Menu */
 @keyframes recBlink{0%,100%{opacity:1}50%{opacity:.28}}
 .drone-rec-frame{position:absolute;inset:34.2% 6% 27.8% 6%;z-index:4;pointer-events:none;border:.28cqw solid rgba(56,189,248,.42);border-radius:2cqw;box-shadow:inset 0 0 2.4cqw rgba(14,165,233,.22)}

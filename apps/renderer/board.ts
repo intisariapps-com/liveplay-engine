@@ -70,6 +70,8 @@ export function createSignBoard(scene: T.Scene) {
   const mesh = new T.Mesh(geometry, material)
   mesh.name = 'sign-main-board'
   mesh.position.set(0, 5.42, -2.26)
+  // Papan nama 3D atap disembunyikan karena identitas warung kini tampil utuh di .mb-brand atas Buku Menu
+  mesh.visible = false
   scene.add(mesh)
 
   // Papan LED 3D hitam-kuning tepat di bawah kanopi merah-putih (Phase 3)

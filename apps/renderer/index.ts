@@ -285,12 +285,15 @@ function refresh(s:Snapshot){
     const emoteIcon=p.emote==='dance'?' 💃':p.emote==='jump'?' 🦘':p.emote==='thumb'?' 👍':p.emote==='spicy'?' 🌶️':''
     const variantIcon=p.variant==='spicy' && !emoteIcon?' 🌶️':''
     const shortName=p.username.length>10?`${p.username.slice(0,9)}…`:p.username
-    const nextLabel=`${repLabel?repLabel+' ':''}${badge?badge.icon+' ':''}${shortName}${variantIcon}${emoteIcon}`
-    if(v.label.textContent!==nextLabel) v.label.textContent=nextLabel
     const egoTitle=state?.egoTitles?.find(item=>item.id===p.id)?.title
-    if(egoTitle) v.label.dataset.title=egoTitle
+    const isBasicTitle=!egoTitle || egoTitle==='Tamu Baru'
+    const leadIcon=repLabel ? repLabel+' ' : badge ? badge.icon+' ' : (!isNpc && isBasicTitle ? '🍜 ' : '')
+    const nextLabel=`${leadIcon}${shortName}${variantIcon}${emoteIcon}`
+    if(v.label.textContent!==nextLabel) v.label.textContent=nextLabel
+    if(egoTitle && !isBasicTitle) v.label.dataset.title=egoTitle
     else delete v.label.dataset.title
-    v.label.className=isNpc?'label npc':badge?`label ${badge.tier}`:'label'
+    const inQueue=['WAITING','SPAWN','WALK_TO_QUEUE'].includes(p.phase)
+    v.label.className=(isNpc?'label npc':badge?`label ${badge.tier}`:'label')+(inQueue?' in-queue':'')
     v.crown.visible=!isNpc && badge?.tier==='vip'
     v.emote=p.emote
     v.variant=p.variant

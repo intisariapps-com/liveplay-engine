@@ -111,10 +111,7 @@ export function market(){
     box(c,x,3.86,-1.46,.682,.42,.16)
     ball(c,x,3.65,-1.46,.34,.2,.09)
   }
-  box(wood,0,5.33,-2.58,5.95,1.49,.24)
-  box(0xffb03d,0,5.33,-2.44,5.76,1.32,.09)
-  box(red,0,5.33,-2.37,5.66,1.22,.07)
-  for(const x of [-2.62,2.62])for(const y of [4.95,5.33,5.71])ball(cream,x,y,-2.3,.08)
+  // Bingkai papan nama atap 3D disembunyikan (identitas WARUNG BAKSO NUSANTARA tampil utuh di atas Buku Menu)
   tub(0x778a95,1.87,1.58,-2.2,.64,.65,.58)
   tub(0xdce2d7,1.87,1.91,-2.2,.68,.1)
   tub(0xb85c26,1.87,1.97,-2.2,.57,.04)

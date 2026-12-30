@@ -17,6 +17,11 @@ export const WARUNG_MENU_ITEMS = [
  * - Footer 1 Baris: Petunjuk singkat ketik angka 1-6 / nama bakso
  */
 export function createMenuBook(stage: HTMLElement) {
+  const brand = document.createElement('div')
+  brand.className = 'mb-brand'
+  brand.textContent = '🍲 WARUNG BAKSO NUSANTARA'
+  brand.hidden = true
+
   const root = document.createElement('div')
   root.className = 'menu-book-wrap'
   root.hidden = true
@@ -82,7 +87,7 @@ export function createMenuBook(stage: HTMLElement) {
   footer.textContent = 'Ketik 1–4 / BAKSO (Pesan) · BAYAR / KELUAR (Selesai)'
 
   root.append(header, book, footer)
-  stage.append(root)
+  stage.append(brand, root)
 
   let lastMenuKey = ''
   let lastHeaderKey = ''
@@ -91,9 +96,11 @@ export function createMenuBook(stage: HTMLElement) {
     const isV4 = snapshot.state?.giftMode === 'v4-hype'
     if (!isV4) {
       if (!root.hidden) root.hidden = true
+      if (!brand.hidden) brand.hidden = true
       return
     }
     root.hidden = false
+    brand.hidden = false
     const style = snapshot.state?.menuStyle ?? 'book'
     book.hidden = style !== 'book'
     footer.hidden = style === 'minimal-fyp'
@@ -151,6 +158,7 @@ export function createMenuBook(stage: HTMLElement) {
   }
 
   function dispose() {
+    brand.remove()
     root.remove()
   }
 
