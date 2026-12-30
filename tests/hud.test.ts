@@ -103,12 +103,11 @@ test('S13 resolveSpotlight menampilkan kartu besar untuk thanks, teguran, dan me
   assert.ok(spilled && spilled.tone === 'spilled')
 })
 
-test('S13 Opsi A & B: rotasi petunjuk #call (BAKSO, PEDAS/JUMBO, JOGET, HUJAN, KELUAR, BERSIH) dan tips langit atas saat idle', () => {
+test('S13 Opsi A & B: rotasi petunjuk .mb-footer (BAKSO, BAYAR/KELUAR, BERSIH/JOGET, HUJAN/MALAM/PAGI) dan tips langit atas saat idle', () => {
   assert.match(pickCallHint(0, false), /BAKSO/)
-  assert.match(pickCallHint(6, false), /PEDAS|JUMBO/i)
-  assert.match(pickCallHint(12, false), /JOGET|LOMPAT|MANTAP/i)
-  assert.match(pickCallHint(18, false), /HUJAN|MALAM|PAGI/i)
-  assert.match(pickCallHint(24, true), /KELUAR/i)
+  assert.match(pickCallHint(5, true), /BAYAR.*KELUAR/i)
+  assert.match(pickCallHint(10, false), /BERSIH|JOGET/i)
+  assert.match(pickCallHint(15, false), /HUJAN|MALAM|PAGI/i)
   assert.match(pickCallHint(0, false, true), /BERSIH/i)
   const tip0 = pickIdleTip(1)
   assert.ok(tip0 && tip0.tone === 'tip')

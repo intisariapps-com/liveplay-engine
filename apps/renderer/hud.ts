@@ -158,12 +158,11 @@ export function pickCallHint(timeSec: number, _queueS08: boolean, spilled = fals
   if (spilled) return 'Meja penuh! Ketik <b>BERSIH</b> bantu koki!'
   const hints = [
     'Mau makan? Ketik <b>1–4</b> atau <b>BAKSO</b>!',
-    'Ketik <b>BAKSO PEDAS</b> / <b>JUMBO</b>!',
+    'Selesai makan? Ketik <b>BAYAR</b> / <b>KELUAR</b>!',
     'Ketik <b>5 / BERSIH</b> atau <b>6 / JOGET</b>!',
-    '3× <b>HUJAN</b> / <b>MALAM</b> / <b>PAGI</b>!',
-    'Selesai makan? Ketik <b>BAYAR</b> / <b>KELUAR</b>!'
+    '3× <b>HUJAN</b> / <b>MALAM</b> / <b>PAGI</b>!'
   ]
-  const idx = Math.floor(Math.max(0, timeSec) / 6) % hints.length
+  const idx = Math.floor(Math.max(0, timeSec) / 5) % hints.length
   return hints[idx]
 }
 
@@ -402,12 +401,17 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
     const nextMenu = warn
       ? formatMenuStatus(snapshot, online)
       : pickCallHint(timeSec, Boolean(snapshot.state?.queueS08), spilled)
-    if (callEl && nextMenu !== lastMenu) {
-      callEl.classList.toggle('warn', warn)
-      if (warn) callEl.textContent = nextMenu
-      else callEl.innerHTML = nextMenu
-      lastMenu = nextMenu
+    const isBookMode = snapshot.state?.giftMode === 'v4-hype'
+    if (callEl) {
+      callEl.hidden = isBookMode
+      if (!isBookMode && nextMenu !== lastMenu) {
+        callEl.classList.toggle('warn', warn)
+        if (warn) callEl.textContent = nextMenu
+        else callEl.innerHTML = nextMenu
+        lastMenu = nextMenu
+      }
     }
+    if (isBookMode) menuBook.update(snapshot, online, nextMenu, warn || spilled)
     const live=online && snapshot.status==='running'
     const closing=snapshot.state?.liveSession?.phase==='closing'
     const priority=Boolean(snapshot.state?.reminder || snapshot.state?.dialogue?.category==='SOFT_CTA')

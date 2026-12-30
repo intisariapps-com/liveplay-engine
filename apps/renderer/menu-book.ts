@@ -91,8 +91,9 @@ export function createMenuBook(stage: HTMLElement) {
 
   let lastMenuKey = ''
   let lastHeaderKey = ''
+  let lastFooterKey = ''
 
-  function update(snapshot: Snapshot, online: boolean) {
+  function update(snapshot: Snapshot, online: boolean, footerText?: string, footerWarn = false) {
     const isV4 = snapshot.state?.giftMode === 'v4-hype'
     if (!isV4) {
       if (!root.hidden) root.hidden = true
@@ -106,6 +107,16 @@ export function createMenuBook(stage: HTMLElement) {
     footer.hidden = style === 'minimal-fyp'
     const paused = !online || snapshot.status !== 'running'
     root.classList.toggle('is-paused', paused)
+
+    if (footerText !== undefined) {
+      const fKey = `${footerWarn ? 'w' : 'n'}|${footerText}`
+      if (fKey !== lastFooterKey) {
+        lastFooterKey = fKey
+        footer.classList.toggle('is-warn', footerWarn)
+        if (footerWarn && !footerText.includes('<b>')) footer.textContent = footerText
+        else footer.innerHTML = footerText
+      }
+    }
 
     // Header Pill real-time
     const ordering = snapshot.state?.customers?.find(c => c.phase === 'ORDERING' || c.phase === 'RECEIVING')
