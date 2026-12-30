@@ -29,11 +29,18 @@ test('Tahap 8: POST /api/dialogue mendukung multi-game (warung-bakso & panjat-pi
   const ppListRes = await post('/api/dialogue', {action: 'export'})
   assert.equal(ppListRes.status, 200)
   const ppExp = await ppListRes.json() as {
-    result: string; schemaVersion: number; gameId: string; categories: string[]; placeholders: string[]; count: number
+    result: string; schemaVersion: number; gameId: string; speakerMap: Record<string, string>; categories: string[]; placeholders: string[]; count: number
   }
   assert.equal(ppExp.result, 'accepted')
   assert.equal(ppExp.gameId, 'panjat-pinang')
+  assert.equal(ppExp.speakerMap.chef, 'MC 17-an')
+  assert.equal(ppExp.speakerMap.customer, 'Warga Desa')
   assert.ok(ppExp.categories.includes('MC_CLIMB'))
+  assert.ok(ppExp.placeholders.includes('{username}'))
+  assert.ok(ppExp.placeholders.includes('{prize}'))
+  assert.ok(ppExp.placeholders.includes('{attempt}'))
+  assert.ok(ppExp.placeholders.includes('{vipName}'))
+  assert.equal(ppExp.placeholders.includes('{gift}'), false, 'placeholder tak terpakai tidak boleh ikut diekspor')
   assert.ok(ppExp.count >= 40)
 
   // 3. Impor paket dengan packGameId salah (warung-bakso ke panjat-pinang) wajib ditolak 400

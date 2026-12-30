@@ -6,18 +6,31 @@ import type {PanjatDialogueStore} from '../../games/panjat-pinang/dialogue-store
 export type DialogueRouteStore = {
   gameId: string
   categories: readonly string[]
-  placeholders: readonly string[]
+  speakerMap: Record<'chef' | 'customer', string>
   listAll: () => unknown[]
   count: () => number
   setEnabled: (id: string, enabled: boolean) => boolean
   addCustom: (item: Record<string, unknown>) => void
 }
 
+function extractPlaceholders(entries: readonly unknown[]): string[] {
+  const found = new Set<string>()
+  for (const row of entries) {
+    if (!row || typeof row !== 'object') continue
+    const rec = row as {template?: unknown; replyTemplate?: unknown}
+    for (const txt of [rec.template, rec.replyTemplate]) {
+      if (typeof txt !== 'string') continue
+      for (const m of txt.matchAll(/\{[a-zA-Z0-9_]+\}/g)) found.add(m[0])
+    }
+  }
+  return [...found].sort()
+}
+
 export function adaptWarungDialogueStore(store: DialogueStore): DialogueRouteStore {
   return {
     gameId: store.gameId,
     categories: store.categories,
-    placeholders: ['{name}', '{menu}', '{gift}', '{count}', '{orders}'],
+    speakerMap: {chef: 'Koki Warung', customer: 'Gadis / Tamu'},
     listAll: () => store.categories.flatMap(category => store.list(category)),
     count: () => store.count(),
     setEnabled: (id, enabled) => store.setEnabled(id, enabled),
@@ -40,7 +53,7 @@ export function adaptPanjatDialogueStore(store: PanjatDialogueStore): DialogueRo
   return {
     gameId: store.gameId,
     categories: store.categories,
-    placeholders: ['{name}', '{climber}', '{by}', '{height}', '{oil}', '{gift}'],
+    speakerMap: {chef: 'MC 17-an', customer: 'Warga Desa'},
     listAll: () => store.listAll(),
     count: () => store.count(),
     setEnabled: (id, enabled) => store.setEnabled(id, enabled),
@@ -49,6 +62,8 @@ export function adaptPanjatDialogueStore(store: PanjatDialogueStore): DialogueRo
         id: item.id as string,
         category: item.category as string,
         subIntent: typeof item.subIntent === 'string' ? item.subIntent : 'custom',
+        speaker: typeof item.speaker === 'string' ? item.speaker : undefined,
+        tone: typeof item.tone === 'string' ? item.tone : undefined,
         template: item.template as string,
         replyTemplate: typeof item.replyTemplate === 'string' ? item.replyTemplate : undefined,
         weight: Number(item.weight ?? 10)
@@ -72,13 +87,15 @@ export function registerDialogueRoutes(
       if (!store) return reply.code(409).send({result: 'wrong_game'})
 
       if (body.action === 'list' || body.action === 'export') {
+        const entries = store.listAll()
         return {
           result: 'accepted',
           schemaVersion: 1,
           gameId: store.gameId,
+          speakerMap: store.speakerMap,
           categories: store.categories,
-          placeholders: store.placeholders,
-          entries: store.listAll(),
+          placeholders: extractPlaceholders(entries),
+          entries,
           count: store.count()
         }
       }

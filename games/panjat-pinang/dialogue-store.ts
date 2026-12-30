@@ -138,8 +138,14 @@ const SEED_ENTRIES: readonly PanjatDialogueRow[] = [
 ]
 
 function fillSlots(template: string, slots: Record<string, string | number | undefined>): string {
+  const withAlias: Record<string, string | number | undefined> = {
+    ...slots,
+    name: slots.name ?? slots.username ?? slots.climber,
+    username: slots.username ?? slots.name ?? slots.climber,
+    climber: slots.climber ?? slots.username ?? slots.name
+  }
   return template.replace(/\{(\w+)\}/g, (_, k: string) => {
-    const val = slots[k]
+    const val = withAlias[k]
     return val === undefined || val === '' ? '' : String(val)
   }).replace(/\s{2,}/g, ' ').trim()
 }
@@ -251,7 +257,7 @@ export function createPanjatDialogueStore(db: DatabaseSync) {
     return Number(res.changes ?? 0) > 0
   }
 
-  function addCustom(entry: {id: string; category: string; subIntent?: string; template: string; replyTemplate?: string; weight?: number}): void {
+  function addCustom(entry: {id: string; category: string; subIntent?: string; speaker?: string; tone?: string; template: string; replyTemplate?: string; weight?: number}): void {
     const id = String(entry.id ?? '').trim()
     const category = String(entry.category ?? '').trim() as PanjatDialogueCategory
     const template = String(entry.template ?? '').trim()
@@ -260,14 +266,18 @@ export function createPanjatDialogueStore(db: DatabaseSync) {
     if (!PANJAT_DIALOGUE_CATEGORIES.includes(category)) throw new Error('invalid_category')
     if (!template || template.length > 120 || !isFypSafeText(template)) throw new Error('invalid_template')
     if (!Number.isFinite(weight) || weight < 1 || weight > 100) throw new Error('invalid_weight')
+    const rawSpeaker = String(entry.speaker ?? '').trim().toLowerCase()
+    const speaker = rawSpeaker === 'customer' || rawSpeaker === 'warga' || category === 'WARGA_SORAK' ? 'customer' : 'chef'
+    const rawTone = String(entry.tone ?? 'any').trim().toLowerCase()
+    const tone = rawTone === 'heboh' || rawTone === 'santai' || rawTone === 'kompor' ? rawTone : 'any'
     const subIntent = String(entry.subIntent ?? 'custom').trim().slice(0, 32) || 'custom'
     const reply = typeof entry.replyTemplate === 'string' && entry.replyTemplate.trim() ? entry.replyTemplate.trim().slice(0, 100) : null
     if (reply && !isFypSafeText(reply)) throw new Error('invalid_reply')
     db.prepare(`
       INSERT INTO dialogue_entries
         (game_id, id, category, sub_intent, speaker, tone, room_band, template, reply_template, weight, cooldown_sec, enabled, source)
-      VALUES (?, ?, ?, ?, 'chef', 'any', 'any', ?, ?, ?, 12, 1, 'custom')
-    `).run(GAME_ID, id, category, subIntent, template, reply, Math.round(weight))
+      VALUES (?, ?, ?, ?, ?, ?, 'any', ?, ?, ?, 12, 1, 'custom')
+    `).run(GAME_ID, id, category, subIntent, speaker, tone, template, reply, Math.round(weight))
   }
 
   return {gameId: GAME_ID, categories: PANJAT_DIALOGUE_CATEGORIES, list, listAll, count, pick, setEnabled, addCustom}

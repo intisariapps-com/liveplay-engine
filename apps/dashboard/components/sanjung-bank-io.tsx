@@ -27,6 +27,7 @@ export function SanjungBankIo({
   const [entries, setEntries] = useState<BankEntry[]>([])
   const [categories, setCategories] = useState<string[]>([])
   const [placeholders, setPlaceholders] = useState<string[]>(['{name}'])
+  const [speakerMap, setSpeakerMap] = useState<Record<string, string>>({})
   const [category, setCategory] = useState('')
   const [template, setTemplate] = useState('')
   const [reply, setReply] = useState('')
@@ -45,6 +46,7 @@ export function SanjungBankIo({
       entries?: BankEntry[]
       categories?: string[]
       placeholders?: string[]
+      speakerMap?: Record<string, string>
       count?: number
     }
     const list = body.entries ?? []
@@ -52,6 +54,7 @@ export function SanjungBankIo({
     setEntries(list)
     setCategories(cats)
     if (body.placeholders?.length) setPlaceholders(body.placeholders)
+    if (body.speakerMap) setSpeakerMap(body.speakerMap)
     setCategory(prev => (prev && cats.includes(prev) ? prev : (cats[0] ?? '')))
     onCountChange?.(body.count ?? list.length)
   }
@@ -91,6 +94,8 @@ export function SanjungBankIo({
           id: e.id,
           category: e.category,
           subIntent: e.subIntent ?? 'ai_pack',
+          ...(typeof e.speaker === 'string' ? {speaker: e.speaker} : {}),
+          ...(typeof e.tone === 'string' ? {tone: e.tone} : {}),
           template: e.template,
           replyTemplate: e.replyTemplate,
           weight: e.weight ?? 10,
@@ -112,6 +117,7 @@ export function SanjungBankIo({
     const payload = {
       schemaVersion: 1,
       gameId,
+      speakerMap,
       categories,
       placeholders,
       entries: picked
@@ -127,7 +133,7 @@ export function SanjungBankIo({
   }
 
   async function copyAiPrompt() {
-    const prompt = buildAiDialoguePrompt(gameId, categories, placeholders, 15)
+    const prompt = buildAiDialoguePrompt(gameId, categories, placeholders, 15, speakerMap)
     try {
       await navigator.clipboard.writeText(prompt)
       setNotice(`Prompt AI untuk "${gameId}" tersalin! Tempel ke Gemini / ChatGPT lalu impor hasil JSON-nya.`)

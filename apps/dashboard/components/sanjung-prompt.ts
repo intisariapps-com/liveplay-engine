@@ -3,12 +3,16 @@ export function buildAiDialoguePrompt(
   gameId: string,
   categories: readonly string[],
   placeholders: readonly string[],
-  count = 15
+  count = 15,
+  speakerMap?: Record<string, string>
 ): string {
   const catList = categories.length ? categories.join(', ') : 'SOFT_CTA'
   const phList = placeholders.length ? placeholders.join(', ') : '{name}'
   const sampleCat = categories[0] ?? 'SOFT_CTA'
   const maxLen = gameId === 'warung-bakso' ? 78 : 110
+  const speakerInfo = speakerMap
+    ? Object.entries(speakerMap).map(([k, v]) => `"${k}" (${v})`).join(', ')
+    : '"chef" (Suara 1), "customer" (Suara 2)'
   return [
     `Buatkan ${count} kalimat dialog komentator/host TikTok LIVE Bahasa Indonesia yang natural, lucu, dan tidak repetitif untuk game LivePlay "${gameId}".`,
     ``,
@@ -16,9 +20,10 @@ export function buildAiDialoguePrompt(
     `1. Keluarkan HANYA JSON murni valid (tanpa penjelasan di luar JSON).`,
     `2. "gameId" WAJIB tepat "${gameId}" dan "schemaVersion" WAJIB 1.`,
     `3. "category" WAJIB salah satu dari: ${catList}.`,
-    `4. Placeholder yang boleh dipakai: ${phList}.`,
-    `5. Panjang "template" maksimal ${maxLen} karakter, "id" unik huruf/angka/underscore (contoh: "${gameId.replace(/-/g, '_')}_ai_001").`,
-    `6. 100% FYP-Safe (Kebijakan Integritas TikTok LIVE): DILARANG keras memakai kata hard-sell/memaksa seperti "wajib gift", "harus koin", "harus sawer", atau engagement-bait berulang.`,
+    `4. Placeholder aktual yang tersedia: ${phList}.`,
+    `5. Slot "speaker" (opsional): ${speakerInfo}.`,
+    `6. Panjang "template" maksimal ${maxLen} karakter, "id" unik huruf/angka/underscore (contoh: "${gameId.replace(/-/g, '_')}_ai_001").`,
+    `7. 100% FYP-Safe (Kebijakan Integritas TikTok LIVE): DILARANG keras memakai kata hard-sell/memaksa seperti "wajib gift", "harus koin", "harus sawer", atau engagement-bait berulang.`,
     ``,
     `FORMAT JSON WAJIB:`,
     `{`,
@@ -29,7 +34,9 @@ export function buildAiDialoguePrompt(
     `      "id": "${gameId.replace(/-/g, '_')}_ai_001",`,
     `      "category": "${sampleCat}",`,
     `      "subIntent": "ai_pack",`,
-    `      "template": "Contoh kalimat seru untuk {name} di sini!",`,
+    `      "speaker": "chef",`,
+    `      "tone": "heboh",`,
+    `      "template": "Contoh kalimat seru untuk ${placeholders[0] ?? '{name}'} di sini!",`,
     `      "weight": 12`,
     `    }`,
     `  ]`,
