@@ -735,11 +735,19 @@ export function buildServer({
           displayDiag.dropped('stale')
         }
       }
-      for(const {utteranceId,stage} of body.playback??[]){
+      for(const item of body.playback??[]){
+        const {utteranceId,stage}=item
         if(!utteranceId.startsWith(sessionId+'-')) continue
         const evidence=recentSpeech.get(utteranceId)
         if(!evidence || now-evidence.selectedAt>60000) continue
-        if(stage==='playback_started' && !evidence.playbackDisplay){
+        if(stage==='playback_failed'){
+          if(!evidence.finished && (!evidence.playbackDisplay || evidence.playbackDisplay===body.displayId)){
+            evidence.finished=true
+            chatEval.recordSpeech({sessionId,stage:'playback_failed',mode,role:'chef',text:evidence.text,category:evidence.category,
+              utteranceId,intent:evidence.intent,context:evidence.context,reason:item.reason})
+            report?.(`[TTS] Pemutaran gagal | ${item.reason} | ${utteranceId}`)
+          }
+        } else if(stage==='playback_started' && !evidence.playbackDisplay){
           evidence.playbackDisplay=body.displayId
           recordDelivery(utteranceId,evidence,stage)
         } else if(stage==='playback_finished' && evidence.playbackDisplay===body.displayId && !evidence.finished){

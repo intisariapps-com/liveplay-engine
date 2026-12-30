@@ -1,4 +1,6 @@
-# LivePlay Engine v0.9.0-beta.7.17
+# LivePlay Engine v0.9.0-beta.7.18
+
+Beta 7.18 menambah catatan kegagalan pemutaran TTS (`playback_failed` dengan alasan terbatas), ringkasan bukti audio browser pada `npm run eval:report`, dan delapan variasi ajakan gift Warung Bakso. Frekuensi ajakan tetap. Bukti audio sampai penonton tetap memerlukan rekaman dari perangkat kedua; lihat [UAT audio](docs/MANUAL_TESTING.md).
 
 Beta 7.17 tidak lagi menganggap Quick Tunnel siap hanya karena `cloudflared` mencetak URL. Dashboard menunggu halaman `/game` publik benar-benar merespons dengan HTML LivePlay (propagasi DNS dapat memakan beberapa menit); bila DNS/HTTP tetap gagal, status menjadi gagal tanpa menawarkan URL yang belum bisa dipakai. Cek URL tunnel aktif di Dashboard sebelum memasukkannya ke LIVE Studio.
 

@@ -1,4 +1,4 @@
-# LivePlay • Indeks Master SRS (`v0.9.0-beta.7.17`)
+# LivePlay • Indeks Master SRS (`v0.9.0-beta.7.18`)
 
 > **Struktur Modular:** Dokumen SRS telah dipecah bagian demi bagian di folder [`docs/srs/`](srs/) agar mudah diindeks, dicari, dan dibaca selektif per domain tanpa memuat berkas monolitik.  
 > **Bukti Pengujian Aktual:** Lihat [STATUS.md](STATUS.md) (*Verified-Only*).  
@@ -22,6 +22,8 @@
 | **10** | **Standar Permanen Game Baru — Anti-Static & Blueprint Kode/Animasi** | `S28`, `ANTI_STATIC_CONTRACT` | [10-standar-game-baru-anti-static.md](srs/10-standar-game-baru-anti-static.md) |
 
 Perbaikan jalur keluar pelanggan Warung Bakso (tepi kiri/kanan, belok di ujung meja, fase `LEAVING` 3 detik) tercatat pada [SRS gameplay Warung Bakso](srs/warung-bakso/01-gameplay-alur-antrean-meja.md).
+
+Bukti kegagalan pemutaran TTS dan pemeriksaan audio siaran dijelaskan pada [SRS audio](srs/05-audio-tts-ambience.md); variasi ajakan gift tercatat pada [SRS dialog Warung Bakso](srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md).
 
 ---
 

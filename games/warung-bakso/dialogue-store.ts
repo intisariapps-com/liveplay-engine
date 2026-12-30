@@ -69,7 +69,7 @@ export function createDialogueStore(db: DatabaseSync) {
     for(const e of seedDialogueEntries) if(e.category==='SOFT_CTA') {
       const row = readSeedTemplate.get(GAME_ID,e.id) as {template?:string}|undefined
       const text = String(row?.template ?? e.template)
-      const inferred: DialogueEntry['ctaIntent'] = /\b(?:gift|mawar|sawer|hadiah|koin)\b/i.test(text) ? 'gift'
+      const inferred: DialogueEntry['ctaIntent'] = /\b(?:gift|mawar|rose|sawer|hadiah|koin)\b/i.test(text) ? 'gift'
         : /\b(?:ikuti|follow|langganan)\b/i.test(text) ? 'follow'
         : e.ctaIntent!
       repairIntent.run(inferred,GAME_ID,e.id)

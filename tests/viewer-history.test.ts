@@ -103,6 +103,15 @@ test('server simulator menyapa penonton lama setelah restart; eval off menghenti
         await report('game')
         const rows=speech().filter(row=>row.utterance_id===sessionId+'-'+shownDialogueId)
         assert.deepEqual(rows.map(row=>row.stage),['selected','shown'])
+        const failed={sessionId,displayId:'test-game',kind:'game',frames:1,connected:true,hidden:false,
+          playback:[{utteranceId:sessionId+'-'+shownDialogueId,stage:'playback_failed',reason:'play_rejected'}]}
+        for(let i=0;i<2;i++){
+          const response=await fetch(base+'/api/display',{method:'POST',headers:{origin:base,'content-type':'application/json'},body:JSON.stringify(failed)})
+          assert.equal(response.status,204)
+        }
+        const failedRows=speech().filter(row=>row.utterance_id===sessionId+'-'+shownDialogueId)
+        assert.deepEqual(failedRows.map(row=>row.stage),['selected','shown','playback_failed'])
+        assert.equal(failedRows.at(-1)?.reason,'play_rejected')
 
         const db=new DatabaseSync(path)
         try {assert.equal(createViewerStore(db).speech('warung-bakso','simulator','u1').at(-1)?.category,'JOIN_RETURN')} finally {db.close()}

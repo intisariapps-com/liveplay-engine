@@ -1,6 +1,6 @@
 # SRS Khusus Game: Panjat Pinang 3D (`panjat-pinang`)
 
-> **ID Game:** `panjat-pinang` · **Versi Plugin:** `v3.2.0` (`TLG-002`) · **Kontrak Engine:** `LivePlay v0.9.0-beta.7.17`  
+> **ID Game:** `panjat-pinang` · **Versi Plugin:** `v3.2.0` (`TLG-002`) · **Kontrak Engine:** `LivePlay v0.9.0-beta.7.18`
 > **Indeks Master Engine:** [`docs/SRS.md`](../../SRS.md) · **Aturan Wajib Update:** Setiap perubahan logika, animasi 3D, gift 17-an, HUD, kamera, parser, atau audio pada `panjat-pinang` **WAJIB** memperbarui bagian SRS terkait di folder ini (`AGENTS.md` — `CHANGE-IMPACT-GATE` #6).
 
 ---

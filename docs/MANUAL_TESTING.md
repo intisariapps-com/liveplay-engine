@@ -20,6 +20,13 @@ Mulai dari WINDOWS.md. Lakukan pengujian lokal dahulu. Jangan gunakan gift berba
 Periksa versi, ketik status dan pastikan tidak ada ringkasan nol berulang saat sepi. Ketik bersih lalu link. Tautan pribadi harus muncul kembali di baris terpisah dari /game. Setelah restart, pastikan tab lama menampilkan Sumber & pengaturan terkunci. Buka tautan baru di tab itu dan pastikan kontrol aktif. Uji Like, Follow dan Hadiah dari simulator. Coba ketiga suara secara manual saat sesi berjalan. Periksa mode Mati, jeda dan simpan volume. Di mode Otomatis amati dua menit lebih dari awal sesi. Pastikan halaman game memutar audio, pratinjau senyap dan rekaman OBS terdengar sekali. Hindari merekam tautan pribadi.
 
 ## Laporan
+### UAT bukti audio siaran (S06)
+
+1. Jalankan branch kandidat dari repo, aktifkan `evalChat` dan TTS, lalu gunakan halaman **`/game` mandiri** sebagai sumber browser LIVE Studio. Jalankan simulator dengan komentar sintetis; periksa audio di mixer LIVE Studio dan pastikan sumber tidak dibisukan.
+2. Jalankan `npm run eval:report -- warung-bakso` di folder repo yang memiliki `logs/`. Harapkan `selected`, `clip_ready`, `shown`, `playback_started`, dan `playback_finished` untuk `utteranceId` yang sama. Bila `playback_failed`, catat alasan; bila hanya `clip_ready`, periksa URL sumber, autoplay, dan laporan `/api/display` pada status operator.
+3. Rekam keluaran LIVE Studio, kemudian dengarkan dari perangkat atau akun kedua. Cocokkan waktu dan isi satu ucapan dengan `utteranceId` di log. Simpan rekaman dan log di luar Git; samarkan identitas penonton. Tanda lulus audio penonton adalah ucapan yang sama jelas terdengar pada rekaman penerima, bukan sekadar klip siap atau callback browser.
+4. Picu enam ajakan gift sintetis dalam simulator; catat teks yang **terdengar** dan pastikan tidak ada dua kalimat sama berurutan. Frekuensi CTA sengaja tidak diubah pada kandidat ini.
+
 Catat versi paket dan Windows, CPU/GPU/RAM, browser, versi TikFinity dan LIVE Studio, ID langkah, lulus/gagal/belum diuji, harapan, hasil nyata dan cara mengulang. Samarkan identitas. Jangan kirim token, berkas database, rekaman chat atau cookie. Jika ada skor ganda, kebocoran identitas, crash atau kontrol tanpa token, hentikan pengujian LIVE.
 
 ## Batas beta
