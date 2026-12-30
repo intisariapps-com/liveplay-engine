@@ -305,3 +305,127 @@ test('Tahap 4: rotasi jadwal Siklus LIVE multi-game beda gameId menjalankan swit
   assert.ok(log.indexOf('startGame:panjat-pinang') < log.indexOf('startLive:panjat-pinang'))
 })
 
+test('Mode rest-interval mendukung 1 sesi mulai langsung, jeda beberapa jam (mis. 150 mnt), dan jeda khusus saat Auto End sepi', async () => {
+  const single = [{liveMinutes: 60, minimumRestMinutes: 90}]
+  assert.equal(isValidLiveCyclePlan(single, {scheduleMode: 'rest-interval', startImmediately: true}), true)
+  assert.equal(isValidLiveCyclePlan(single, {scheduleMode: 'fixed-clock'}), false)
+
+  // 1 sesi mulai langsung
+  const r1 = rig()
+  const armed1 = await r1.controller.arm(single, {scheduleMode: 'rest-interval', startImmediately: true})
+  assert.equal(armed1.phase, 'scheduled')
+  assert.equal(armed1.scheduleMode, 'rest-interval')
+  assert.equal(armed1.remainingMs, 5_000)
+  await r1.advance(5_000)
+  assert.equal(r1.controller.status().phase, 'live')
+  r1.update({phase: 'closing'})
+  r1.update({phase: 'closed'})
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(r1.controller.status().phase, 'completed')
+  assert.equal(r1.counts().ends, 1)
+
+  // 2 sesi jeda 150 menit (2 jam 30 menit), tapi sesi 1 diakhiri Auto End sepi dengan jeda khusus 15 menit
+  const r2 = rig()
+  const twoRest = [
+    {liveMinutes: 60, minimumRestMinutes: 150},
+    {liveMinutes: 60, minimumRestMinutes: 120}
+  ]
+  await r2.controller.arm(twoRest, {
+    scheduleMode: 'rest-interval',
+    startImmediately: true,
+    lowViewerPolicy: {
+      enabled: true,
+      stages: [
+        {afterMinutes: 5, minViewers: 5, enabled: true},
+        {afterMinutes: 10, minViewers: 8, enabled: true},
+        {afterMinutes: 15, minViewers: 10, enabled: true}
+      ],
+      onEndAction: 'next-after-rest',
+      lowViewerRestMinutes: 15
+    }
+  })
+  await r2.advance(5_000)
+  assert.equal(r2.controller.status().phase, 'live')
+  // Simulasikan Watchdog menandai sesi 1 berakhir karena sepi di menit 15
+  await r2.advance(15 * 60_000)
+  assert.equal(r2.controller.markLowViewerEnd('game-2'), true)
+  r2.update({phase: 'closing'})
+  r2.update({phase: 'closed'})
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(r2.controller.status().phase, 'scheduled')
+  assert.equal(r2.controller.status().round, 2)
+  assert.equal(r2.controller.status().remainingMs, 15 * 60_000)
+})
+
+test('Auto End LIVE saat sepi dengan onEndAction=stop-cycle menghentikan seluruh siklus setelah LIVE offline', async () => {
+  const r = rig()
+  await r.controller.arm([
+    {liveMinutes: 60, minimumRestMinutes: 30},
+    {liveMinutes: 60, minimumRestMinutes: 30}
+  ], {
+    scheduleMode: 'rest-interval',
+    startImmediately: true,
+    lowViewerPolicy: {
+      enabled: true,
+      stages: [
+        {afterMinutes: 10, minViewers: 5, enabled: true},
+        {afterMinutes: 20, minViewers: 8, enabled: true},
+        {afterMinutes: 30, minViewers: 10, enabled: true}
+      ],
+      onEndAction: 'stop-cycle'
+    }
+  })
+  await r.advance(5_000)
+  assert.equal(r.controller.status().phase, 'live')
+  assert.equal(r.controller.markLowViewerEnd('game-2'), true)
+  r.update({phase: 'closing'})
+  r.update({phase: 'closed'})
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(r.controller.status().phase, 'stopped')
+  assert.equal(r.counts().ends, 1)
+  assert.equal(r.counts().starts, 1)
+})
+
+test('operatingWindow pada mode rest-interval menahan hingga openTime (wait-open) atau berhenti aman (stop)', async () => {
+  // Gunakan jam lokal 22:30 (di luar 08:00–22:00)
+  const baseDate = new Date(2026, 5, 10, 22, 30, 0, 0).getTime()
+  const makeAt = (initialNow: number) => {
+    let now = initialNow
+    let stream: 'offline' | 'live' = 'offline'
+    const timers = new Map<number, () => void>()
+    let timerId = 0
+    const controller = createLiveCycle({
+      getGame: () => ({status: 'running', sessionId: 's1', livePhase: 'open'}),
+      resetGame: () => true,
+      configureGame: () => true,
+      startGame: () => true,
+      getTunnel: () => ({status: 'ready', url: 'https://same.example/game'}),
+      getStreamStatus: async () => ({label: stream}),
+      startLive: async () => { stream = 'live'; return {ok: true, streamStatus: 2, detail: 'live'} },
+      endLive: async () => { stream = 'offline'; return {ok: true, streamStatus: 0, detail: 'offline'} },
+      now: () => now,
+      setTimer: cb => { const id = ++timerId; timers.set(id, cb); return id },
+      clearTimer: id => { timers.delete(id as number) }
+    })
+    return {controller}
+  }
+
+  // outsideAction = 'stop' -> langsung completed
+  const stopRig = makeAt(baseDate)
+  const stopArmed = await stopRig.controller.arm([{liveMinutes: 60, minimumRestMinutes: 30}], {
+    scheduleMode: 'rest-interval',
+    startImmediately: true,
+    operatingWindow: {enabled: true, openTime: '08:00', closeTime: '22:00', outsideAction: 'stop'}
+  })
+  assert.equal(stopArmed.phase, 'completed')
+
+  // outsideAction = 'wait-open' -> dijadwalkan besok 08:00
+  const waitRig = makeAt(baseDate)
+  const waitArmed = await waitRig.controller.arm([{liveMinutes: 60, minimumRestMinutes: 30}], {
+    scheduleMode: 'rest-interval',
+    startImmediately: true,
+    operatingWindow: {enabled: true, openTime: '08:00', closeTime: '22:00', outsideAction: 'wait-open'}
+  })
+  assert.equal(waitArmed.phase, 'scheduled')
+  assert.equal(waitArmed.startAt, '2026-06-11T08:00')
+})

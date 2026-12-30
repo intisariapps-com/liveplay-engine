@@ -1,23 +1,50 @@
-export type LiveCycleRound = {startAt:string;liveMinutes:number;minimumRestMinutes:number;gameId?:string}
+import {isValidLowViewerPolicy, type LowViewerPolicy, type WatchdogStatus} from './viewer-watchdog.ts'
+
+export type LiveCycleScheduleMode = 'fixed-clock' | 'rest-interval'
+export type LiveCycleOperatingWindow = {
+  enabled: boolean
+  openTime: string
+  closeTime: string
+  outsideAction: 'stop' | 'wait-open'
+}
+export type LiveCycleRound = {
+  startAt?: string
+  liveMinutes: number
+  minimumRestMinutes: number
+  gameId?: string
+}
 export type LiveCyclePlan = readonly LiveCycleRound[]
 export type LiveCyclePhase = 'idle'|'scheduled'|'preparing_game'|'live'|'closing'|'ending'|'stopped'|'completed'|'fault'
 export type LiveCycleSource = 'tunnel'|'local-https'
+export type LiveCycleArmOptions = {
+  source?: LiveCycleSource
+  scheduleMode?: LiveCycleScheduleMode
+  startImmediately?: boolean
+  operatingWindow?: LiveCycleOperatingWindow
+  lowViewerPolicy?: LowViewerPolicy
+}
 export type LiveCycleState = {
-  phase:LiveCyclePhase
-  round:number
-  total:number
-  gameId?:string
-  source?:LiveCycleSource
-  startAt?:string
-  liveMinutes?:number
-  minimumRestMinutes?:number
-  remainingMs?:number
-  stopAfterRound:boolean
-  detail:string
+  phase: LiveCyclePhase
+  round: number
+  total: number
+  gameId?: string
+  source?: LiveCycleSource
+  scheduleMode?: LiveCycleScheduleMode
+  startAt?: string
+  liveMinutes?: number
+  minimumRestMinutes?: number
+  remainingMs?: number
+  stopAfterRound: boolean
+  operatingWindow?: LiveCycleOperatingWindow
+  lowViewerPolicy?: LowViewerPolicy
+  watchdog?: WatchdogStatus
+  detail: string
 }
 export type LiveCycleGame = {status:'ready'|'running'|'paused'|'destroyed';sessionId:string;livePhase?:'open'|'closing'|'closed';gameId?:string}
 type Timer = ReturnType<typeof setTimeout>
 const GAME_ID_RE = /^[a-z0-9-]+$/
+const CLOCK_HM_RE = /^([01]\d|2[0-3]):([0-5]\d)$/
+const IMMEDIATE_START_DELAY_MS = 5_000
 
 function parseLocalDateTime(value:string):number|undefined {
   if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return undefined
@@ -29,23 +56,81 @@ function parseLocalDateTime(value:string):number|undefined {
   return parsed.getTime()
 }
 
-export function isValidLiveCyclePlan(value:unknown):value is LiveCyclePlan {
-  if(!Array.isArray(value)||value.length<2||value.length>12) return false
+function formatLocalDateTime(ms:number):string {
+  const d=new Date(ms)
+  const pad=(n:number)=>String(n).padStart(2,'0')
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+function parseClockMinutes(hm:string):number|undefined {
+  const m=CLOCK_HM_RE.exec(hm)
+  if(!m) return undefined
+  return Number(m[1])*60+Number(m[2])
+}
+
+export function isValidOperatingWindow(value:unknown):value is LiveCycleOperatingWindow {
+  if(!value||typeof value!=='object'||Array.isArray(value)) return false
+  const w=value as Record<string,unknown>
+  if(typeof w.enabled!=='boolean') return false
+  if(typeof w.openTime!=='string'||typeof w.closeTime!=='string') return false
+  const open=parseClockMinutes(w.openTime)
+  const close=parseClockMinutes(w.closeTime)
+  if(open===undefined||close===undefined) return false
+  if(w.enabled && open===close) return false
+  if(w.outsideAction!=='stop' && w.outsideAction!=='wait-open') return false
+  return true
+}
+
+export function applyOperatingWindow(targetMs:number,win?:LiveCycleOperatingWindow):{allowed:boolean;adjustedMs:number} {
+  if(!win?.enabled) return {allowed:true,adjustedMs:targetMs}
+  const openMin=parseClockMinutes(win.openTime)!
+  const closeMin=parseClockMinutes(win.closeTime)!
+  const d=new Date(targetMs)
+  const curMin=d.getHours()*60+d.getMinutes()
+  const inside=openMin<closeMin
+    ? (curMin>=openMin && curMin<closeMin)
+    : (curMin>=openMin || curMin<closeMin)
+  if(inside) return {allowed:true,adjustedMs:targetMs}
+  if(win.outsideAction==='stop') return {allowed:false,adjustedMs:targetMs}
+
+  const next=new Date(targetMs)
+  next.setSeconds(0,0)
+  next.setHours(Math.floor(openMin/60),openMin%60,0,0)
+  if(next.getTime()<=targetMs) next.setDate(next.getDate()+1)
+  return {allowed:true,adjustedMs:next.getTime()}
+}
+
+export function isValidLiveCyclePlan(
+  value:unknown,
+  options?:{scheduleMode?:LiveCycleScheduleMode;startImmediately?:boolean}
+):value is LiveCyclePlan {
+  const mode:LiveCycleScheduleMode=options?.scheduleMode==='rest-interval'?'rest-interval':'fixed-clock'
+  const minRounds=mode==='rest-interval'?1:2
+  if(!Array.isArray(value)||value.length<minRounds||value.length>12) return false
   let totalLiveMinutes=0
   let previousStart=0
   let previousLive=0
   let previousRest=0
-  for(const item of value){
-    if(!item||typeof item!=='object') return false
+  for(let i=0;i<value.length;i++){
+    const item=value[i]
+    if(!item||typeof item!=='object'||Array.isArray(item)) return false
     const round=item as LiveCycleRound
     if(round.gameId!==undefined && (typeof round.gameId!=='string' || !GAME_ID_RE.test(round.gameId))) return false
-    const startAt=typeof round.startAt==='string'?parseLocalDateTime(round.startAt):undefined
-    if(startAt===undefined||!Number.isInteger(round.liveMinutes)||round.liveMinutes<1||round.liveMinutes>720||
-      !Number.isInteger(round.minimumRestMinutes)||round.minimumRestMinutes<1||round.minimumRestMinutes>720) return false
-    if(previousStart && startAt<previousStart+previousLive*60_000+previousRest*60_000) return false
-    previousStart=startAt
-    previousLive=round.liveMinutes
-    previousRest=round.minimumRestMinutes
+    if(!Number.isInteger(round.liveMinutes)||round.liveMinutes<1||round.liveMinutes>720||
+      !Number.isInteger(round.minimumRestMinutes)||round.minimumRestMinutes<1||round.minimumRestMinutes>1440) return false
+    if(mode==='fixed-clock'){
+      const startAt=typeof round.startAt==='string'?parseLocalDateTime(round.startAt):undefined
+      if(startAt===undefined) return false
+      if(previousStart && startAt<previousStart+previousLive*60_000+previousRest*60_000) return false
+      previousStart=startAt
+      previousLive=round.liveMinutes
+      previousRest=round.minimumRestMinutes
+    } else if(i===0 && !options?.startImmediately) {
+      const startAt=typeof round.startAt==='string'?parseLocalDateTime(round.startAt):undefined
+      if(startAt===undefined) return false
+    } else if(round.startAt!==undefined && round.startAt!=='') {
+      if(typeof round.startAt!=='string' || parseLocalDateTime(round.startAt)===undefined) return false
+    }
     totalLiveMinutes+=round.liveMinutes
   }
   return totalLiveMinutes<=1440
@@ -63,6 +148,9 @@ export function createLiveCycle(deps:{
   getStreamStatus:()=>Promise<{label:string}>
   startLive:()=>Promise<{ok:boolean;streamStatus?:number;detail:string}>
   endLive:()=>Promise<{ok:boolean;streamStatus?:number;detail:string}>
+  onLiveStarted?:(sessionId:string,round:LiveCycleRound,policy?:LowViewerPolicy)=>void
+  onLiveEnded?:(sessionId:string)=>void
+  getWatchdogStatus?:()=>WatchdogStatus|undefined
   now?:()=>number
   setTimer?:(callback:()=>void,ms:number)=>unknown
   clearTimer?:(timer:unknown)=>void
@@ -78,29 +166,80 @@ export function createLiveCycle(deps:{
   let generation=0
   let finishing=false
   let cycleSource:LiveCycleSource='tunnel'
+  let cycleMode:LiveCycleScheduleMode='fixed-clock'
+  let cycleStartImmediately=false
+  let cycleOperatingWindow:LiveCycleOperatingWindow|undefined
+  let cycleLowViewerPolicy:LowViewerPolicy|undefined
   let cycleTunnelUrl=''
   let managedSessionIds=new Set<string>()
+  let activeSessionId=''
+  let lowViewerEndedSessionId=''
 
   function status():LiveCycleState {
-    return {...state,...((state.phase==='scheduled'&&deadline)?{remainingMs:Math.max(0,deadline-now())}:{})}
+    const watchdog=deps.getWatchdogStatus?.()
+    return {
+      ...state,
+      ...((state.phase==='scheduled'&&deadline)?{remainingMs:Math.max(0,deadline-now())}:{}),
+      ...(watchdog?{watchdog}:{})
+    }
   }
   const publish=()=>{deps.onChange?.(status());return status()}
   const clear=()=>{if(timer!==undefined) clearTimer(timer);timer=undefined;deadline=0}
   const set=(next:Partial<LiveCycleState>)=>{state={...state,...next};return publish()}
   const isTerminal=()=>state.phase==='idle'||state.phase==='stopped'||state.phase==='completed'||state.phase==='fault'
-  const fault=(detail:string)=>{clear();state={...state,phase:'fault',detail,remainingMs:undefined,stopAfterRound:false};publish()}
+  const fault=(detail:string)=>{
+    clear()
+    if(activeSessionId){deps.onLiveEnded?.(activeSessionId);activeSessionId=''}
+    state={...state,phase:'fault',detail,remainingMs:undefined,stopAfterRound:false}
+    publish()
+  }
 
   function scheduleRound(token:number,index:number,notBefore=0):void {
     if(token!==generation) return
     const round=plan[index]
-    const target=parseLocalDateTime(round.startAt)!
-    const effectiveTarget=Math.max(target,notBefore)
+    let effectiveTarget:number
+    if(cycleMode==='rest-interval'){
+      if(index===0){
+        effectiveTarget=cycleStartImmediately
+          ? now()+IMMEDIATE_START_DELAY_MS
+          : parseLocalDateTime(round.startAt!)!
+      } else {
+        effectiveTarget=Math.max(now(),notBefore)
+      }
+      const winCheck=applyOperatingWindow(effectiveTarget,cycleOperatingWindow)
+      if(!winCheck.allowed){
+        clear()
+        set({phase:'completed',remainingMs:undefined,detail:`Di luar jam operasional (${cycleOperatingWindow!.openTime}–${cycleOperatingWindow!.closeTime}); siklus berhenti aman.`})
+        return
+      }
+      effectiveTarget=winCheck.adjustedMs
+      if(effectiveTarget>now()+7*24*60*60_000){
+        fault('Jadwal berikutnya melewati batas horizon 7 hari; siklus berhenti aman.')
+        return
+      }
+    } else {
+      const target=parseLocalDateTime(round.startAt!)!
+      effectiveTarget=Math.max(target,notBefore)
+    }
     const waitMs=effectiveTarget-now()
-    if(waitMs<0){fault(`Slot sesi ${index+1} (${round.startAt}) sudah lewat; LIVE tidak dimulai terlambat.`);return}
+    if(waitMs<0){fault(`Slot sesi ${index+1} (${round.startAt ?? formatLocalDateTime(effectiveTarget)}) sudah lewat; LIVE tidak dimulai terlambat.`);return}
     deadline=effectiveTarget
     const slotGame=round.gameId??deps.getGame().gameId
-    set({phase:'scheduled',round:index+1,total:plan.length,gameId:slotGame,startAt:round.startAt,liveMinutes:round.liveMinutes,
-      minimumRestMinutes:round.minimumRestMinutes,remainingMs:waitMs,detail:`Menunggu jam mulai lokal ${round.startAt} untuk LIVE sesi ${index+1}/${plan.length}${slotGame?` (${slotGame})`:''}.`})
+    const displayStartAt=cycleMode==='rest-interval' ? formatLocalDateTime(effectiveTarget) : round.startAt!
+    set({
+      phase:'scheduled',
+      round:index+1,
+      total:plan.length,
+      gameId:slotGame,
+      scheduleMode:cycleMode,
+      startAt:displayStartAt,
+      liveMinutes:round.liveMinutes,
+      minimumRestMinutes:round.minimumRestMinutes,
+      remainingMs:waitMs,
+      detail:cycleMode==='rest-interval'
+        ? `Mode jeda: menunggu mulai sesi ${index+1}/${plan.length} (${displayStartAt})${slotGame?` (${slotGame})`:''}.`
+        : `Menunggu jam mulai lokal ${displayStartAt} untuk LIVE sesi ${index+1}/${plan.length}${slotGame?` (${slotGame})`:''}.`
+    })
     timer=setTimer(()=>{
       timer=undefined;deadline=0
       if(token!==generation) return
@@ -116,7 +255,7 @@ export function createLiveCycle(deps:{
     const currentBefore=deps.getGame()
     const targetGameId=round.gameId??currentBefore.gameId
     set({phase:'preparing_game',round:index+1,total:plan.length,gameId:targetGameId,liveMinutes:round.liveMinutes,
-      minimumRestMinutes:round.minimumRestMinutes,remainingMs:undefined,detail:`Menyiapkan game${targetGameId?` ${targetGameId}`:''} untuk slot ${round.startAt}…`})
+      minimumRestMinutes:round.minimumRestMinutes,remainingMs:undefined,detail:`Menyiapkan game${targetGameId?` ${targetGameId}`:''} untuk sesi ${index+1}/${plan.length}…`})
     let switched=false
     if(round.gameId && currentBefore.gameId && round.gameId!==currentBefore.gameId){
       if(!deps.switchGame || !deps.switchGame(round.gameId)){
@@ -151,12 +290,18 @@ export function createLiveCycle(deps:{
     const verified=await deps.getStreamStatus()
     if(token!==generation) return
     if(verified.label!=='live'){fault(`LIVE setelah start tidak terverifikasi (terbaca: ${verified.label}); tidak akan mencoba toggle lagi.`);return}
-    set({phase:'live',gameId:game.gameId??targetGameId,detail:`LIVE sesi ${index+1}/${plan.length}${targetGameId?` (${targetGameId})`:''} terverifikasi aktif; game mengatur ${round.liveMinutes} menit dan animasi closing.`})
+    activeSessionId=game.sessionId
+    lowViewerEndedSessionId=''
+    deps.onLiveStarted?.(game.sessionId,round,cycleLowViewerPolicy)
+    set({phase:'live',gameId:game.gameId??targetGameId,detail:`LIVE sesi ${index+1}/${plan.length}${targetGameId?` (${targetGameId})`:''} terverifikasi aktif; durasi ${round.liveMinutes} menit${cycleLowViewerPolicy?.enabled?' · Auto End sepi ON':''}.`})
   }
 
   async function finishRound(token:number):Promise<void> {
     if(token!==generation||finishing||state.phase==='ending') return
     finishing=true
+    const endedSessionId=activeSessionId
+    const endedByLowViewers=Boolean(endedSessionId && lowViewerEndedSessionId===endedSessionId)
+    if(endedSessionId){deps.onLiveEnded?.(endedSessionId);activeSessionId=''}
     set({phase:'ending',detail:`Mengakhiri LIVE sesi ${state.round}/${state.total}; verifikasi status offline…`})
     try {
       const ended=await deps.endLive()
@@ -166,9 +311,21 @@ export function createLiveCycle(deps:{
       if(token!==generation) return
       if(verified.label!=='offline'){fault(`Status offline setelah End LIVE tidak terverifikasi (${verified.label}); loop berhenti.`);return}
       if(state.stopAfterRound){set({phase:'stopped',remainingMs:undefined,detail:'Loop dihentikan setelah sesi aktif berakhir; LIVE sudah offline.'});return}
+      if(endedByLowViewers && cycleLowViewerPolicy?.onEndAction==='stop-cycle'){
+        set({phase:'stopped',remainingMs:undefined,detail:'Auto End LIVE saat sepi: siklus dihentikan setelah LIVE offline.'})
+        return
+      }
       if(state.round>=plan.length){set({phase:'completed',remainingMs:undefined,detail:`Semua ${plan.length} sesi LIVE selesai; tetap offline.`});return}
       const nextIndex=state.round
-      const nextStart=parseLocalDateTime(plan[nextIndex].startAt)!
+      if(cycleMode==='rest-interval'){
+        const restMin=(endedByLowViewers && cycleLowViewerPolicy?.lowViewerRestMinutes)
+          ? cycleLowViewerPolicy.lowViewerRestMinutes
+          : plan[state.round-1].minimumRestMinutes
+        const earliest=now()+restMin*60_000
+        scheduleRound(token,nextIndex,earliest)
+        return
+      }
+      const nextStart=parseLocalDateTime(plan[nextIndex].startAt!)!
       const earliest=now()+plan[state.round-1].minimumRestMinutes*60_000
       if(earliest>nextStart+60_000){fault(`Slot LIVE sesi ${nextIndex+1} terlewat atau jeda minimum ${plan[state.round-1].minimumRestMinutes} menit belum terpenuhi; tidak memulai ulang.`);return}
       scheduleRound(token,nextIndex,earliest)
@@ -177,34 +334,67 @@ export function createLiveCycle(deps:{
     } finally {finishing=false}
   }
 
-  async function arm(nextPlan:LiveCyclePlan,options?:{source?:LiveCycleSource}):Promise<LiveCycleState> {
+  async function arm(nextPlan:LiveCyclePlan,options?:LiveCycleArmOptions):Promise<LiveCycleState> {
     if(!isTerminal()) return set({detail:'Siklus sedang berjalan; hentikan siklus sebelum mengganti jadwal.'})
     const source:LiveCycleSource=options?.source==='local-https'?'local-https':'tunnel'
-    if(!isValidLiveCyclePlan(nextPlan)) return set({phase:'fault',source,detail:'Plan tidak valid: pilih 2–12 slot berurutan, durasi LIVE 1–720 menit, jeda minimum 1–720 menit, total LIVE maksimal 24 jam.'})
+    const scheduleMode:LiveCycleScheduleMode=options?.scheduleMode==='rest-interval'?'rest-interval':'fixed-clock'
+    const startImmediately=scheduleMode==='rest-interval' && options?.startImmediately===true
+    if(options?.operatingWindow!==undefined && !isValidOperatingWindow(options.operatingWindow)){
+      return set({phase:'fault',source,scheduleMode,detail:'Jam operasional tidak valid: isi format HH:MM dengan jam buka berbeda dari jam tutup.'})
+    }
+    if(options?.lowViewerPolicy!==undefined && !isValidLowViewerPolicy(options.lowViewerPolicy)){
+      return set({phase:'fault',source,scheduleMode,detail:'Pengaturan Auto End LIVE saat sepi tidak valid: pastikan menit Cek 1 < Cek 2 < Cek 3 dan minimal penonton >= 1.'})
+    }
+    if(!isValidLiveCyclePlan(nextPlan,{scheduleMode,startImmediately})){
+      return set({phase:'fault',source,scheduleMode,detail:scheduleMode==='rest-interval'
+        ? 'Plan jeda tidak valid: pilih 1–12 sesi, durasi LIVE 1–720 menit, jeda 1–1440 menit (maks 24 jam), total LIVE maksimal 24 jam.'
+        : 'Plan tidak valid: pilih 2–12 slot berurutan, durasi LIVE 1–720 menit, jeda minimum 1–1440 menit, total LIVE maksimal 24 jam.'})
+    }
     if(deps.hasGame){
       const invalidRound=nextPlan.find(r=>r.gameId!==undefined && !deps.hasGame!(r.gameId))
-      if(invalidRound) return set({phase:'fault',source,detail:`Arm ditolak: gameId '${invalidRound.gameId}' tidak terdaftar di registry.`})
+      if(invalidRound) return set({phase:'fault',source,scheduleMode,detail:`Arm ditolak: gameId '${invalidRound.gameId}' tidak terdaftar di registry.`})
     }
     clear();generation++;finishing=false;plan=nextPlan.map(round=>({...round}));managedSessionIds=new Set()
+    activeSessionId='';lowViewerEndedSessionId=''
     cycleSource=source
+    cycleMode=scheduleMode
+    cycleStartImmediately=startImmediately
+    cycleOperatingWindow=options?.operatingWindow?.enabled ? {...options.operatingWindow} : undefined
+    cycleLowViewerPolicy=options?.lowViewerPolicy?.enabled
+      ? {...options.lowViewerPolicy,stages:[{...options.lowViewerPolicy.stages[0]},{...options.lowViewerPolicy.stages[1]},{...options.lowViewerPolicy.stages[2]}]}
+      : undefined
     cycleTunnelUrl=''
-    const firstTarget=parseLocalDateTime(plan[0].startAt)!
-    const latestTarget=parseLocalDateTime(plan.at(-1)!.startAt)!
-    if(firstTarget<=now()) return set({phase:'fault',source,round:0,total:plan.length,stopAfterRound:false,detail:'Slot pertama harus berada di masa depan menurut jam lokal komputer.'})
-    if(latestTarget>now()+7*24*60*60_000) return set({phase:'fault',source,round:0,total:plan.length,stopAfterRound:false,detail:'Jadwal dibatasi paling jauh 7 hari agar loop tetap finite dan mudah diawasi.'})
+
+    if(scheduleMode==='fixed-clock'){
+      const firstTarget=parseLocalDateTime(plan[0].startAt!)!
+      const latestTarget=parseLocalDateTime(plan.at(-1)!.startAt!)!
+      if(firstTarget<=now()) return set({phase:'fault',source,scheduleMode,round:0,total:plan.length,stopAfterRound:false,detail:'Slot pertama harus berada di masa depan menurut jam lokal komputer.'})
+      if(latestTarget>now()+7*24*60*60_000) return set({phase:'fault',source,scheduleMode,round:0,total:plan.length,stopAfterRound:false,detail:'Jadwal dibatasi paling jauh 7 hari agar loop tetap finite dan mudah diawasi.'})
+    } else if(!startImmediately){
+      const firstTarget=parseLocalDateTime(plan[0].startAt!)!
+      if(firstTarget<=now()) return set({phase:'fault',source,scheduleMode,round:0,total:plan.length,stopAfterRound:false,detail:'Jam mulai sesi pertama harus berada di masa depan menurut jam lokal komputer.'})
+      if(firstTarget>now()+7*24*60*60_000) return set({phase:'fault',source,scheduleMode,round:0,total:plan.length,stopAfterRound:false,detail:'Jadwal dibatasi paling jauh 7 hari agar loop tetap finite dan mudah diawasi.'})
+    }
+
     const stream=await deps.getStreamStatus()
-    if(stream.label!=='offline') return set({phase:'fault',source,round:0,total:plan.length,stopAfterRound:false,detail:`Arm ditolak: status LIVE harus offline (terbaca: ${stream.label}).`})
+    if(stream.label!=='offline') return set({phase:'fault',source,scheduleMode,round:0,total:plan.length,stopAfterRound:false,detail:`Arm ditolak: status LIVE harus offline (terbaca: ${stream.label}).`})
     if(source==='local-https'){
       const local=deps.getLocalHttps?.()
-      if(!local?.enabled) return set({phase:'fault',source,round:0,total:plan.length,stopAfterRound:false,detail:'Arm ditolak: HTTPS lokal belum aktif (jalankan npm run setup:https).'})
+      if(!local?.enabled) return set({phase:'fault',source,scheduleMode,round:0,total:plan.length,stopAfterRound:false,detail:'Arm ditolak: HTTPS lokal belum aktif (jalankan npm run setup:https).'})
     } else {
       const tunnel=deps.getTunnel()
-      if(tunnel.status!=='ready'||!tunnel.url) return set({phase:'fault',source,round:0,total:plan.length,stopAfterRound:false,detail:'Arm ditolak: tunnel /game belum ready.'})
+      if(tunnel.status!=='ready'||!tunnel.url) return set({phase:'fault',source,scheduleMode,round:0,total:plan.length,stopAfterRound:false,detail:'Arm ditolak: tunnel /game belum ready.'})
       cycleTunnelUrl=tunnel.url
     }
-    state={...state,source}
+    state={...state,source,scheduleMode,operatingWindow:cycleOperatingWindow,lowViewerPolicy:cycleLowViewerPolicy}
     scheduleRound(generation,0)
     return status()
+  }
+
+  function markLowViewerEnd(sessionId:string):boolean {
+    if(state.phase!=='live'||!activeSessionId||activeSessionId!==sessionId) return false
+    lowViewerEndedSessionId=sessionId
+    return true
   }
 
   function observe(game:LiveCycleGame):void {
@@ -228,5 +418,13 @@ export function createLiveCycle(deps:{
     return status()
   }
 
-  return {arm,observe,stop,status,isActive:()=>!isTerminal(),ownsSession:(id:string)=>managedSessionIds.has(id)}
+  return {
+    arm,
+    observe,
+    stop,
+    status,
+    markLowViewerEnd,
+    isActive:()=>!isTerminal(),
+    ownsSession:(id:string)=>managedSessionIds.has(id)
+  }
 }

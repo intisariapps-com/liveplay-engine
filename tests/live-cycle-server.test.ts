@@ -139,3 +139,98 @@ test('DRIFT-02: /api/game/switch dan /api/config ditolak (409 cycle_active) sela
     await app.close()
   }
 })
+
+test('API /api/live-cycle/arm mendukung mode rest-interval, operatingWindow, lowViewerPolicy & /api/simulate/tikfinity-frame menerima roomUser', async () => {
+  const app = buildServer({
+    token: 'flexible-cycle-token',
+    clock: false,
+    autoStart: true,
+    evalChat: false,
+    tunnel: {status: () => ({status: 'ready', url: 'https://same.example/game'}), control: () => true},
+    liveStudio: {
+      async status() { return {available: true, streamStatus: 0, label: 'offline'} },
+      async start() { return {ok: true, available: true, alreadyLive: false, streamStatus: 2, detail: 'live'} },
+      async endStream() { return {ok: true, available: true, alreadyOffline: false, streamStatus: 0, detail: 'offline'} },
+      async stop() { return {ok: true, status: 'stopped', detail: 'legacy'} }
+    }
+  })
+  try {
+    const origin = await app.listen({host: '127.0.0.1', port: 0})
+    const headers = {authorization: 'Bearer flexible-cycle-token', 'content-type': 'application/json'}
+
+    // Tolak scheduleMode tidak dikenal
+    const badMode = await fetch(`${origin}/api/live-cycle/arm`, {
+      method: 'POST', headers,
+      body: JSON.stringify({confirm: true, scheduleMode: 'random', plan: [{liveMinutes: 60, minimumRestMinutes: 30}]})
+    })
+    assert.equal(badMode.status, 400)
+
+    // Tolak lowViewerPolicy urutan menit salah
+    const badPolicy = await fetch(`${origin}/api/live-cycle/arm`, {
+      method: 'POST', headers,
+      body: JSON.stringify({
+        confirm: true,
+        scheduleMode: 'rest-interval',
+        startImmediately: true,
+        plan: [{liveMinutes: 60, minimumRestMinutes: 120}],
+        lowViewerPolicy: {
+          enabled: true,
+          stages: [
+            {afterMinutes: 20, minViewers: 5, enabled: true},
+            {afterMinutes: 10, minViewers: 8, enabled: true},
+            {afterMinutes: 30, minViewers: 10, enabled: true}
+          ],
+          onEndAction: 'next-after-rest'
+        }
+      })
+    })
+    assert.equal(badPolicy.status, 409)
+
+    // Terima mode rest-interval + 1 sesi + lowViewerPolicy preset 5/10/15
+    const armed = await fetch(`${origin}/api/live-cycle/arm`, {
+      method: 'POST', headers,
+      body: JSON.stringify({
+        confirm: true,
+        scheduleMode: 'rest-interval',
+        startImmediately: true,
+        plan: [{liveMinutes: 60, minimumRestMinutes: 120}],
+        operatingWindow: {enabled: false, openTime: '08:00', closeTime: '23:00', outsideAction: 'stop'},
+        lowViewerPolicy: {
+          enabled: true,
+          stages: [
+            {afterMinutes: 5, minViewers: 5, enabled: true},
+            {afterMinutes: 10, minViewers: 8, enabled: true},
+            {afterMinutes: 15, minViewers: 10, enabled: true}
+          ],
+          onEndAction: 'next-after-rest',
+          lowViewerRestMinutes: 15
+        }
+      })
+    })
+    assert.equal(armed.status, 200)
+    const body = await armed.json() as {liveCycle: {phase: string; scheduleMode: string; lowViewerPolicy?: {enabled: boolean}}}
+    assert.equal(body.liveCycle.phase, 'scheduled')
+    assert.equal(body.liveCycle.scheduleMode, 'rest-interval')
+    assert.equal(body.liveCycle.lowViewerPolicy?.enabled, true)
+
+    await fetch(`${origin}/api/live-cycle/stop`, {method: 'POST', headers, body: '{"confirm":true}'})
+
+    // Uji injeksi roomUser di /api/simulate/tikfinity-frame
+    const opRes = await fetch(`${origin}/api/operator`, {method: 'POST', headers, body: '{}'})
+    const opBody = await opRes.json() as {session?: {sessionId?: string}; snapshot?: {sessionId?: string}}
+    const sid = opBody.session?.sessionId ?? opBody.snapshot?.sessionId ?? ''
+    if (sid) {
+      const simRes = await fetch(`${origin}/api/simulate/tikfinity-frame`, {
+        method: 'POST', headers,
+        body: JSON.stringify({sessionId: sid, frame: {event: 'roomUser', data: {viewerCount: 4}}})
+      })
+      assert.equal(simRes.status, 200)
+      const simBody = await simRes.json() as {result: string; viewerCount: number}
+      assert.equal(simBody.result, 'accepted')
+      assert.equal(simBody.viewerCount, 4)
+    }
+  } finally {
+    await app.close()
+  }
+})
+

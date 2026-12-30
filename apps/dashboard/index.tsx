@@ -14,7 +14,17 @@ import {
   WarungBaksoWorkspace
 } from './games/registry.tsx'
 import {LiveStudioPanel, type CycleSource, type CycleStatus, type StudioStatus} from './components/live-studio-panel.tsx'
-import {defaultCyclePlan, LiveCycleModals, localDateTimeInput, type CycleRoundDraft} from './components/live-cycle-modal.tsx'
+import {
+  defaultCyclePlan,
+  defaultLowViewerPolicyDraft,
+  defaultOperatingWindowDraft,
+  LiveCycleModals,
+  localDateTimeInput,
+  type CycleLowViewerPolicyDraft,
+  type CycleOperatingWindowDraft,
+  type CycleRoundDraft,
+  type CycleScheduleMode
+} from './components/live-cycle-modal.tsx'
 import {CoinBanner} from './components/coin-banner.tsx'
 import {PreviewAside} from './components/preview-aside.tsx'
 import type {PanjatSnapshot} from '../../packages/client/panjat-pinang.ts'
@@ -102,6 +112,10 @@ function Dashboard() {
   const [cycleStatus, setCycleStatus] = useState<CycleStatus>()
   const [cycleDraft, setCycleDraft] = useState<CycleRoundDraft[]>([])
   const [cycleSource, setCycleSource] = useState<CycleSource>('tunnel')
+  const [cycleMode, setCycleMode] = useState<CycleScheduleMode>('rest-interval')
+  const [cycleStartImmediately, setCycleStartImmediately] = useState(true)
+  const [cycleOperatingWindow, setCycleOperatingWindow] = useState<CycleOperatingWindowDraft>(defaultOperatingWindowDraft)
+  const [cycleLowViewer, setCycleLowViewer] = useState<CycleLowViewerPolicyDraft>(defaultLowViewerPolicyDraft)
   const [cycleModalOpen, setCycleModalOpen] = useState(false)
   const [cycleBusy, setCycleBusy] = useState(false)
   const [cycleStopConfirm, setCycleStopConfirm] = useState(false)
@@ -462,8 +476,33 @@ function Dashboard() {
     if(cycleBusy) return
     setCycleBusy(true)
     try {
-      let response=await request('live-cycle/arm',{confirm:true,plan:cycleDraft,source:cycleSource})
-      if(response.status===401&&await onAuthExpired()) response=await request('live-cycle/arm',{confirm:true,plan:cycleDraft,source:cycleSource})
+      const payload = {
+        confirm: true,
+        plan: cycleMode === 'rest-interval'
+          ? cycleDraft.map((r, i) => ({
+              liveMinutes: r.liveMinutes,
+              minimumRestMinutes: r.minimumRestMinutes,
+              ...(r.gameId ? {gameId: r.gameId} : {}),
+              ...(i === 0 && !cycleStartImmediately ? {startAt: r.startAt} : {})
+            }))
+          : cycleDraft,
+        source: cycleSource,
+        scheduleMode: cycleMode,
+        ...(cycleMode === 'rest-interval' ? {startImmediately: cycleStartImmediately} : {}),
+        ...(cycleMode === 'rest-interval' && cycleOperatingWindow.enabled ? {operatingWindow: cycleOperatingWindow} : {}),
+        ...(cycleLowViewer.enabled ? {
+          lowViewerPolicy: {
+            enabled: true,
+            stages: cycleLowViewer.stages,
+            onEndAction: cycleLowViewer.onEndAction,
+            ...(cycleMode === 'rest-interval' && cycleLowViewer.onEndAction === 'next-after-rest' && cycleLowViewer.useCustomRest
+              ? {lowViewerRestMinutes: cycleLowViewer.lowViewerRestMinutes}
+              : {})
+          }
+        } : {})
+      }
+      let response=await request('live-cycle/arm',payload)
+      if(response.status===401&&await onAuthExpired()) response=await request('live-cycle/arm',payload)
       const body=await response.json() as {liveCycle?:CycleStatus;message?:string}
       if(body.liveCycle) setCycleStatus(body.liveCycle)
       if(!response.ok){
@@ -471,7 +510,7 @@ function Dashboard() {
         return
       }
       setCycleModalOpen(false)
-      setKillStatus('Jadwal disimpan; loop menunggu slot jam lokal yang dipilih.')
+      setKillStatus(body.liveCycle?.detail ?? 'Jadwal disimpan; siklus LIVE aktif.')
     } catch {setKillStatus('Gagal menghubungi server lokal; jadwal tidak dipastikan aktif.')}
     finally {setCycleBusy(false)}
   }
@@ -707,6 +746,14 @@ function Dashboard() {
               cycleBusy={cycleBusy}
               cycleSource={cycleSource}
               setCycleSource={setCycleSource}
+              cycleMode={cycleMode}
+              setCycleMode={setCycleMode}
+              cycleStartImmediately={cycleStartImmediately}
+              setCycleStartImmediately={setCycleStartImmediately}
+              cycleOperatingWindow={cycleOperatingWindow}
+              setCycleOperatingWindow={setCycleOperatingWindow}
+              cycleLowViewer={cycleLowViewer}
+              setCycleLowViewer={setCycleLowViewer}
               cycleDraft={cycleDraft}
               setCycleDraft={setCycleDraft}
               localHttpsEnabled={Boolean(operator?.localHttpsEnabled)}

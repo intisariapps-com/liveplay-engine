@@ -8,6 +8,7 @@ import {createEvalStore} from './eval-store.ts'
 import {resolveTikTokGift} from '../../packages/game-sdk/gift-catalog.ts'
 import {createLiveStudioController, type LiveStudioController, type LiveStudioStopResult} from './live-studio.ts'
 import {createLiveCycle, type LiveCycleState} from './live-cycle.ts'
+import {createViewerWatchdog, startWatchdogLoop} from './viewer-watchdog.ts'
 import {registerLiveRoutes, registerSessionApiRoutes} from './live-routes.ts'
 import {createViewerBridge} from './viewer-bridge.ts'
 import {createVoiceRuleEngine} from './voice-rule-engine.ts'
@@ -25,7 +26,7 @@ import {isDisplayReport} from '../../packages/game-sdk/index.ts'
 import {validMix,defaultMix,scenes,type Mix,type Scene} from '../../games/warung-bakso/ambience.ts'
 import {monitor} from './monitor.ts'
 import {DEFAULT_TIKFINITY_PORT, isValidTikFinityPort} from './cli-args.ts'
-import {createTikFinity,mapTikFinity,type TikStatus} from '../../packages/connectors/tikfinity/index.ts'
+import {createTikFinity,mapTikFinity,mapTikFinityViewerCount,type TikStatus} from '../../packages/connectors/tikfinity/index.ts'
 import {DEFAULT_GAME_ID, defaultRegistry, type GameRegistry} from '../../games/registry.ts'
 import {createDialogueStore, type CustomDialogue} from '../../games/warung-bakso/dialogue-store.ts'
 import {DatabaseSync} from 'node:sqlite'
@@ -281,6 +282,11 @@ export function buildServer({
     viewerCount:null as number|null,lastViewerAt:null as number|null,
     totalLikeCount:null as number|null,lastLikeAt:null as number|null,
     lastInvalidFrame:null as {at:number;detail:string}|null}
+  const viewerWatchdog = createViewerWatchdog()
+  function recordViewerSample(count: number) {
+    tikfinityDiagnostics={...tikfinityDiagnostics,viewerCount:count,lastViewerAt:Date.now()}
+    viewerWatchdog.recordViewerCount(count)
+  }
   bridge=createTikFinity({
     port:currentTikPort,
     onFrame:(chat,error)=>{
@@ -289,9 +295,7 @@ export function buildServer({
         ...(error?{lastInvalidFrame:{at,detail:error}}:{})}
       log?.frame(chat,error)
     },
-    onViewerCount:count=>{
-      tikfinityDiagnostics={...tikfinityDiagnostics,viewerCount:count,lastViewerAt:Date.now()}
-    },
+    onViewerCount:recordViewerSample,
     onTotalLikeCount:count=>{
       tikfinityDiagnostics={...tikfinityDiagnostics,totalLikeCount:count,lastLikeAt:Date.now()}
       evalStore.recordRoomLikes(game.snapshot().sessionId,entry.gameId,mode,count)
@@ -946,6 +950,9 @@ export function buildServer({
     },
     startLive:async()=>liveStudio.start?await liveStudio.start():{ok:false,detail:'Start LIVE tidak tersedia.'},
     endLive:async()=>liveStudio.endStream?await liveStudio.endStream():{ok:false,detail:'End LIVE saja tidak tersedia.'},
+    onLiveStarted:(sessionId,_round,policy)=>{viewerWatchdog.configure(policy);viewerWatchdog.startSession(sessionId)},
+    onLiveEnded:()=>{viewerWatchdog.stopSession()},
+    getWatchdogStatus:()=>viewerWatchdog.status(),
     onChange:state=>report?.(`[Siklus LIVE] ${state.phase} — ${state.detail}`)
   })
 
@@ -956,6 +963,8 @@ export function buildServer({
     getGameId: () => entry.gameId,
     dispatch,
     mapTikFinity,
+    mapTikFinityViewerCount,
+    onViewerCount: recordViewerSample,
     isWebmBuffer,
     saveEvaluationRecording,
     recordingsDir,
@@ -963,6 +972,12 @@ export function buildServer({
     report
   })
   const timer = clock ? setInterval(()=>{ if(game.tick(100)) broadcast() },100).unref() : undefined
+  const watchdogTimer = clock ? startWatchdogLoop(viewerWatchdog, {
+    getSnapshot: () => game.snapshot(), isCycleLive: () => liveCycle?.status().phase === 'live', getGameId: () => entry.gameId,
+    synthesize: text => ttsRouter.synthesize(text, 'chef', AbortSignal.timeout(10000), {engine: activeServerTtsEngine(), gameId: entry.gameId}),
+    storeClip: audio => previewClips.store(audio), emitClip: clip => emitTtsClip(clip), report,
+    onEndSession: sid => { const cur = game.snapshot(); if (cur.sessionId === sid && cur.status === 'running') { liveCycle?.markLowViewerEnd(sid); game.hostAction('close-soon', 'wd-close-' + Date.now(), sid); broadcast() } }
+  }) : undefined
   let summary:ReturnType<typeof setInterval>|undefined
   app.addHook('onListen',async()=>{
     if(mode==='tikfinity') bridge.start()
@@ -971,6 +986,6 @@ export function buildServer({
     log.session(game.snapshot().status)
     summary=setInterval(log.summary,15000).unref()
   })
-  app.addHook('onClose',async ()=>{ liveCycle?.stop(); cancelAutoKill(); clearInterval(summary); clearInterval(timer); bridge.stop(); displays.clear(); previewClips.clear(); serverTts.dispose(); panjatTts.dispose(); game.destroy(); db.close() })
+  app.addHook('onClose',async ()=>{ liveCycle?.stop(); viewerWatchdog.stopSession(); cancelAutoKill(); clearInterval(summary); clearInterval(timer); clearInterval(watchdogTimer); bridge.stop(); displays.clear(); previewClips.clear(); serverTts.dispose(); panjatTts.dispose(); game.destroy(); db.close() })
   return app
 }
