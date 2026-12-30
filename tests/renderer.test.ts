@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {position, tables, projectSeat} from '../apps/renderer/layout.ts'
+import {position, tables, projectSeat, leavePath, leaveTarget} from '../apps/renderer/layout.ts'
 import {sampleChefClean} from '../apps/renderer/chef.ts'
 import {actor, actorRig} from '../apps/renderer/art.ts'
 import {createTableStacks} from '../apps/renderer/tables.ts'
@@ -18,6 +18,24 @@ test('dua belas kursi unik di kanan-kiri 2 meja panjang dan di luar lajur antrea
     assert.ok(Math.abs(cz - z) < 1e-6, `kursi ${i} harus sejajar baris meja (cz=${cz}, z=${z})`)
     assert.deepEqual(position('WALK_TO_SEAT',i,0),[cx,cz])
   })
+})
+
+test('pelanggan dari setiap kursi berjalan keluar lewat tepi kiri atau kanan', () => {
+  for (let seat = 0; seat < tables.length; seat++) {
+    const [seatX] = projectSeat(seat)
+    const [exitX] = leaveTarget(seat)
+    assert.ok(Math.abs(exitX) >= 6.4, `kursi ${seat} berhenti di tengah pada x=${exitX}`)
+    assert.equal(Math.sign(exitX), Math.sign(seatX), `kursi ${seat} keluar dari sisi meja yang salah`)
+    assert.deepEqual(position('LEAVING', seat, 0), leaveTarget(seat))
+    assert.deepEqual(position('DINE_AND_DASH', seat, 0), leaveTarget(seat))
+    const path = leavePath(seat)
+    assert.deepEqual(path.at(-1), leaveTarget(seat))
+    if (Math.abs(seatX) < 3) {
+      assert.equal(path.length, 2, `kursi sisi dalam ${seat} perlu memutar ujung meja`)
+      assert.equal(path[0][0], seatX)
+      assert.ok(path[0][1] < 1.8 || path[0][1] > 7.5)
+    }
+  }
 })
 
 test('tumpukan mangkuk kotor berada di atas tepi daun meja panjang per slot', () => {

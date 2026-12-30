@@ -244,7 +244,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   function finishEating(c:Customer) {
     if(c.phase!=='EATING') return false
     releaseSeatAndBowl(c)
-    advance(c,'LEAVING',2000)
+    advance(c,'LEAVING',3000)
     return true
   }
   function startPaying(c:Customer) {
@@ -488,7 +488,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           break
         case 'PAYING':
         case 'DINE_AND_DASH':
-          advance(c,'LEAVING',2000)
+          advance(c,'LEAVING',3000)
           break
         case 'LEAVING':
           customers.splice(customers.indexOf(c),1)
@@ -773,7 +773,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         case 'GIFT': {
           if(activePreset.giftId && activePreset.giftId!==e.data.giftId) return 'ignored'
           const dashingTarget=customers.find(p=>p.phase==='DINE_AND_DASH' && !p.npc && p.id!==e.user.id)
-          if(dashingTarget){ dashingTarget.paid=true; paymentPolicy.recordGiftRescue(sourceMode,'live',dashingTarget.id,e.user.id); advance(dashingTarget,'LEAVING',2000); say('DASH_RESCUE',{name:dashingTarget.username,rescuer:e.user.username},e.id) }
+          if(dashingTarget){ dashingTarget.paid=true; paymentPolicy.recordGiftRescue(sourceMode,'live',dashingTarget.id,e.user.id); advance(dashingTarget,'LEAVING',3000); say('DASH_RESCUE',{name:dashingTarget.username,rescuer:e.user.username},e.id) }
           const selfEating=customers.find(p=>p.id===e.user.id && !p.npc && p.phase==='EATING')
           if(selfEating) selfEating.paid=true
           if(viewerStore?.find('warung-bakso',sourceMode,e.user.id)?.reputationStatus==='BURONAN'){ paymentPolicy.recordCleanRecord(sourceMode,'live',e.user.id,e.user.username); say('BURONAN_REDEEM',{name:e.user.username},e.id) }

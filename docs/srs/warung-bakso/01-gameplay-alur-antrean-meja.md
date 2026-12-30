@@ -32,7 +32,7 @@ flowchart LR
 1. **2 Meja Panjang × 6 Kursi Kanan-Kiri (`tables[0..11]`, `SEAT_COUNT = 12`):**
    - **Meja Kiri (`x = -2.95`, `z = 2.85, 4.55, 6.25`):** 3 kursi sisi luar (`x = -3.80`, hadap kanan/+X) + 3 kursi sisi dalam (`x = -2.10`, hadap kiri/-X).
    - **Meja Kanan (`x = +2.95`, `z = 2.85, 4.55, 6.25`):** 3 kursi sisi dalam (`x = +2.10`, hadap kanan/+X) + 3 kursi sisi luar (`x = +3.80`, hadap kiri/-X).
-   - Badan 12 pelanggan berada 100% di luar daun meja panjang; antrean berbaris memanjang kiri→kanan di depan gerobak dan keluar frame kiri untuk pengantre berlebih; jalur keluar (`leaveTarget(seat)`) dipisahkan per sisi/baris agar tidak bertumpuk.
+   - Badan 12 pelanggan berada 100% di luar daun meja panjang; antrean berbaris memanjang kiri→kanan di depan gerobak dan keluar frame kiri untuk pengantre berlebih. Setelah makan/bayar/kabur, semua kursi menuju tepi kiri atau kanan sesuai sisi meja (`leaveTarget(seat)`, `|x| >= 6.7`); kursi sisi dalam memutar lewat ujung depan/belakang meja (`leavePath(seat)`) agar tidak menembus daun meja. Fase `LEAVING` bertahan 3 detik sebelum pelanggan dihapus, sedangkan kursi sudah bebas sejak fase keluar dimulai. Pemisahan target per sisi/baris mencegah tumpang tindih.
    - Setiap pelanggan yang selesai `EATING` meninggalkan `+1` mangkuk kotor (`bowls`) pada slot kursinya; slot dengan `spilled = true` tidak dapat diduduki (`freeSeats` mengecualikan slot tumpah atau terisi).
    - Ambang `busyWithReal` menyesuaikan `SEAT_COUNT` (`realCount >= SEAT_COUNT - 1`) agar NPC otomatis memberi ruang ke penonton nyata.
 2. **Batas Tinggi Mangkuk (`maxBowlStack`, default `15`, `0 = mati`):**

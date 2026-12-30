@@ -28,7 +28,7 @@ import {createClosingOverlay} from './closing.ts'
 import {createSignBoard} from './board.ts'
 import {createStageLife} from './stage-life.ts'
 import {actorRig,market,meal,flowers,kitchenTools} from './art.ts'
-import {position,seatFacing,tables} from './layout.ts'
+import {leavePath,position,seatFacing,tables} from './layout.ts'
 import './style.css'
 
 const stage=document.getElementById('root')!
@@ -201,7 +201,7 @@ function visitor(index:number,npc=false){
   scene.add(group)
   return {
     label,group,body,rig,crown,seed:index,eatStart:-10,feet,bowl,target:new T.Vector3(),phase:'',walking:false,velocity:0,
-    lastSeat:null as number|null,npc,emote:undefined as string|undefined,variant:undefined as string|undefined
+    lastSeat:null as number|null,exitRoute:[] as T.Vector3[],npc,emote:undefined as string|undefined,variant:undefined as string|undefined
   }
 }
 const visitors=new Map<string,ReturnType<typeof visitor>>()
@@ -265,9 +265,6 @@ function refresh(s:Snapshot){
   for(const p of people){
     const queued=['WAITING','SPAWN','WALK_TO_QUEUE','ORDERING','RECEIVING'].includes(p.phase)
     const visible=!queued || queue<10
-    if(p.seat!==null && p.seat!==undefined) {
-      // Simpan kursi asal agar LEAVING keluar ke sisi meja yang sama
-    }
     let v=visitors.get(p.id)
     if(p.seat!==null && v) v.lastSeat=p.seat
     const seatForPos=(p.phase==='LEAVING'||p.phase==='PAYING'||p.phase==='DINE_AND_DASH') ? (v?.lastSeat ?? p.seat) : p.seat
@@ -302,10 +299,20 @@ function refresh(s:Snapshot){
     v.group.visible=visible
     v.label.hidden=!visible
     const y=p.phase==='EATING'?.39:0
-    if(!v.target.equals(new T.Vector3(x,y,z))){
-      v.target.set(x,y,z)
-      const duration=p.phase.startsWith('WALK')||p.phase==='LEAVING'?1.83:.55
-      v.velocity=v.group.position.distanceTo(v.target)/duration
+    const exiting=p.phase==='LEAVING'||p.phase==='DINE_AND_DASH'
+    const wasExiting=v.phase==='LEAVING'||v.phase==='DINE_AND_DASH'
+    if(exiting && !wasExiting && v.phase && seatForPos!==null){
+      v.exitRoute=leavePath(seatForPos).map(([px,pz])=>new T.Vector3(px,0,pz))
+      const route=[v.group.position,...v.exitRoute]
+      const distance=route.slice(1).reduce((sum,point,i)=>sum+point.distanceTo(route[i]),0)
+      v.velocity=distance/1.83
+      v.target.copy(v.exitRoute[0])
+    }else if(!exiting || v.exitRoute.length===0){
+      if(!v.target.equals(new T.Vector3(x,y,z))){
+        v.target.set(x,y,z)
+        const duration=p.phase.startsWith('WALK')||p.phase==='LEAVING'?1.83:.55
+        v.velocity=v.group.position.distanceTo(v.target)/duration
+      }
     }
     if(p.phase==='EATING' && v.phase!=='EATING') v.eatStart=time
     v.phase=p.phase
@@ -448,6 +455,10 @@ function frame(now:number){
     if(v.walking){
       group.position.addScaledVector(diff,Math.min(1,v.velocity*advance/dist))
       group.rotation.y=Math.atan2(diff.x,diff.z)
+      if(v.exitRoute.length && group.position.distanceTo(target)<.01){
+        v.exitRoute.shift()
+        if(v.exitRoute[0]) target.copy(v.exitRoute[0])
+      }
     }else group.rotation.y=v.phase==='EATING'?-Math.sign(group.position.x)*.18
       :v.phase==='WAITING'?Math.sign(group.position.x||1)*.58
       :Math.PI*.78

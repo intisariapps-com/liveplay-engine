@@ -39,9 +39,16 @@ export function leaveTarget(seat: number | null): Point {
   const idx = seat ?? 0
   const [sx, sz] = projectSeat(idx)
   const row = Math.floor(idx / 4)
-  if (sx < -3.0) return [-6.7, sz + 0.35 + row * 0.15]
-  if (sx > 3.0) return [6.7, sz + 0.35 + row * 0.15]
-  return [Math.sign(sx) * (0.55 + row * 0.24), 8.7 + row * 0.35]
+  const inner = Math.abs(sx) < 3.0
+  return [Math.sign(sx) * (inner ? 6.9 : 6.7), sz + 0.35 + row * 0.15 + (inner ? 0.24 : 0)]
+}
+
+/** Kursi sisi dalam memutar di ujung meja sebelum berjalan ke tepi layar. */
+export function leavePath(seat: number | null): Point[] {
+  const [sx, sz] = projectSeat(seat)
+  const target = leaveTarget(seat)
+  if (Math.abs(sx) >= 3.0) return [target]
+  return [[sx, sz < 4 ? 1.45 : 7.85], target]
 }
 
 export function position(phase: string, seat: number | null, index: number): Point {

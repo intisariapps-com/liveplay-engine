@@ -98,6 +98,11 @@ test('D3/D6 A03: jam makan 8d teguran (saat ada antrean), perintah keluar, dan 1
   solo.tick(1000)
   assert.equal(solo.snapshot().state!.customers.find(c => c.id === 'u9')?.phase, 'LEAVING')
   assert.equal(solo.snapshot().state!.scores.find(s => s.id === 'u9')?.points, 1)
+  solo.tick(1000)
+  solo.tick(1000)
+  assert.equal(solo.snapshot().state!.customers.find(c => c.id === 'u9')?.phase, 'LEAVING', 'pelanggan tetap terlihat hingga animasi mencapai tepi')
+  solo.tick(1000)
+  assert.equal(solo.snapshot().state!.customers.find(c => c.id === 'u9'), undefined)
 })
 
 test('D3/S08 teguran 8d tidak muncul bila masih ada kursi lain kosong atau hanya NPC, dan tidak menegur semua meja untuk 1 pengantre', () => {
