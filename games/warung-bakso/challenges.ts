@@ -35,7 +35,7 @@ export type ChallengeEvent =
   | {kind: 'COMMENT'; username: string}
 
 const CHALLENGE_DURATION_MS = 30_000
-const CHALLENGE_RESULT_MS = 4_000
+const CHALLENGE_RESULT_MS = 6_000
 const DEFAULT_INTERVAL_MS = 65_000
 
 const CLEAN_OPENS = [

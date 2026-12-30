@@ -229,7 +229,7 @@ export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec
     }
     return {tone: 'tip', icon: '🎯', title: `TANTANGAN: ${c.progress}/${c.goal} ${c.label} · ${secs}d`, sub: clipName(c.text, 78), ...(dialogueId ? {dialogueId} : {})}
   }
-  if (state?.dialogue) return {tone:'thanks',icon:'💬',title:'Koki Warung',sub:clipName(state.dialogue.text,78),dialogueId:state.dialogue.id}
+  if (state?.dialogue && state.dialogue.category !== 'RANDOM_EVENT') return {tone:'thanks',icon:'💬',title:'Koki Warung',sub:clipName(state.dialogue.text,78),dialogueId:state.dialogue.id}
   if (state?.thanks) {
     const t = state.thanks
     const who = clipName(t.username, 12)
@@ -419,7 +419,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
     }
     const live=online && snapshot.status==='running'
     const closing=snapshot.state?.liveSession?.phase==='closing'
-    const priority=Boolean(snapshot.state?.reminder || snapshot.state?.challenge || snapshot.state?.drama || snapshot.state?.dialogue?.category==='SOFT_CTA')
+    const priority=Boolean(snapshot.state?.reminder || snapshot.state?.challenge || snapshot.state?.drama || snapshot.state?.dialogue?.category==='SOFT_CTA' || snapshot.state?.dialogue?.category==='RANDOM_EVENT')
     const spoken=live && !closing && !priority?caption:null
     const spot:SpotlightCard|null = spoken
       ? {
