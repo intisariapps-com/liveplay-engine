@@ -34,7 +34,7 @@ Seluruh endpoint `/api/live-studio/{status,start,end,stop}` dan `/api/live-cycle
 ## `S26` · Alur Setup Dashboard 1→6, Tab Khusus S.A.N.J.U.N.G. & Koin Hari Ini (*Daily Coin Ledger*)
 - **Urutan Alur Sidebar (`Atas → Bawah = Setup → Siaran`):**
   1. **Pilih Game:** nama ringkas (`Warung Bakso`, `Panjat Pinang`, + game baru) tanpa terpotong.
-  2. **Persiapan:** `1. Koneksi & Link` (`●`), `2. Gameplay` (judul kartu seragam **`Aturan Gameplay (tanpa reset)`** di semua `gameId`; isi opsi menyesuaikan game aktif, termasuk 9 opsi live Panjat Pinang), `3. Interaksi & S.A.N.J.U.N.G.` (tab khusus dialog host/MC, drama acak, sambut penonton, bank komentar & slot integrasi LLM API Key mendatang), dan `4. Audio & Cuaca` (`●`).
+  2. **Persiapan:** `1. Koneksi & Link` (`●`), `2. Gameplay` (judul kartu seragam **`Aturan Gameplay (tanpa reset)`** di semua `gameId`; isi opsi menyesuaikan game aktif, termasuk 9 opsi live Panjat Pinang), `3. Interaksi & S.A.N.J.U.N.G.` (tab khusus dialog host/MC, drama acak, sambut penonton, **Bank Komentar SQLite per-`gameId` dengan Impor/Ekspor JSON + Tempel JSON + Tombol "Salin Prompt AI (Gemini/ChatGPT)"** melalui `POST /api/dialogue` multi-game berisolasi `gameId`, validasi atomik + rollback + filter FYP-Safe), dan `4. Audio & Cuaca` (`●`).
   3. **Operasional:** `5. Siaran LIVE` (badge `LIVE`/`LOOP`/`OFF` + Bar Preflight 3 Langkah interaktif `① Sumber · ② Tautan · ③ Studio`) dan `6. Simulator & Pantau`.
 - **Penyimpanan Permanen Koin Hari Ini (`apps/server/daily-coins.ts` → `settings.db`):**
   - Tabel SQLite `daily_coin_ledger(date_local, source, game_id, ...)` dan deduplikasi `daily_coin_events` (retensi 30 hari).
