@@ -118,17 +118,17 @@ export function createMenuBook(stage: HTMLElement) {
       }
     }
 
-    // Header Pill real-time
+    // Header Pill real-time: sembunyikan saat idle agar tidak dobel dengan .mb-brand di atas menu
     const ordering = snapshot.state?.customers?.find(c => c.phase === 'ORDERING' || c.phase === 'RECEIVING')
     const fv = snapshot.state?.fever
-    let hIcon = '🍲'
-    let hText = 'Warung Bakso Nusantara · Ketik 1–6'
+    let hIcon = ''
+    let hText = ''
     if (!online) {
       hIcon = '⚠️'
       hText = 'Koneksi terputus'
     } else if (snapshot.status === 'ready') {
       hIcon = '🍜'
-      hText = 'Siap Buka · Warung Bakso Nusantara'
+      hText = 'Siap Buka · Ketik 1–6'
     } else if (snapshot.status === 'paused') {
       hIcon = '⏸️'
       hText = 'Warung Dijeda Sementara'
@@ -140,8 +140,9 @@ export function createMenuBook(stage: HTMLElement) {
       hIcon = ordering.variant === 'spicy' ? '🌶️' : '🍲'
       hText = `Masak ${v} · @${ordering.username.slice(0, 14)}`
     }
+    header.hidden = !hText
     const hKey = `${hIcon}|${hText}`
-    if (hKey !== lastHeaderKey) {
+    if (hText && hKey !== lastHeaderKey) {
       lastHeaderKey = hKey
       headerIcon.textContent = hIcon
       headerText.textContent = hText

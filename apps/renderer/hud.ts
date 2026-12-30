@@ -441,7 +441,8 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
         spotlightEl = document.createElement('div')
         stage.append(spotlightEl)
       }
-      spotlightEl.className = `spotlight ${spot.tone}${spoken ? ' caption' : ''}${giftCompact ? ' is-gift-compact' : ''}`
+      const isDialogue = Boolean(spoken || spot.dialogueId || spot.title === 'Koki Warung')
+      spotlightEl.className = `spotlight ${spot.tone}${spoken ? ' caption' : ''}${isDialogue ? ' is-dialogue' : ''}${giftCompact ? ' is-gift-compact' : ''}`
       const icon = document.createElement('span')
       icon.className = 'sp-icon'
       icon.textContent = spot.icon
