@@ -256,3 +256,15 @@ Item berikut **belum** dinyatakan lulus produksi hingga diuji langsung oleh pemi
 - **Tes:** `tests/renderer.test.ts` membuktikan 10 posisi spawn unik, di luar frame kiri dan menuju slot antrean; `tests/gift-safe-zone.test.ts` memastikan label tetap pada X kepala dan label yang tak muat disembunyikan. Full suite dan build dijalankan ulang setelah perubahan.
 - **Keterbatasan:** Belum ada rekaman visual browser sesudah patch. Pelanggan antrean bagian belakang dapat mulai di luar viewport dan nama baru terlihat ketika karakternya masuk ke dalam frame; ini disengaja agar tidak menumpuk pada titik spawn.
 - **Langkah berikutnya dan syarat lulus:** Uji beberapa pesanan yang datang dalam satu detik pada simulator 9:16. Lulus jika setiap tubuh mulai terpisah, bergerak ke antrean tanpa bertumpuk, label tetap di atas kepala sendiri, dan tidak berpindah ke karakter sebelah.
+
+## 12. Backlog Prioritas Anti-Static Panjat Pinang (31 Desember 2026)
+
+- **Status:** Tercatat sebagai backlog/rencana saja di [plan_panjat_anti_static_parity.md](plans/plan_panjat_anti_static_parity.md); belum ada perubahan kode runtime atau kontrak pada commit ini.
+- **Kebutuhan terkait:** `S28`, `PP-HUD`, `PP-TTS`, `PP-VISUAL`.
+- **Ringkasan 4 prioritas perbaikan (paritas terhadap Warung Bakso):**
+  1. [ ] Rotasi langit & cuaca otomatis independen dari fase makro di Panjat Pinang (siklus 90–150 detik seperti `sceneAt()` Warung, awan melintas penuh & partikel hidup).
+  2. [ ] Aktivitas latar & *random event* 17-an tiap ~60–90 detik (warga lalu-lalang/arak-arakan mini, burung/balon/kembang api kecil, serta evaluasi ulang default `autoDemo` saat tiang kosong).
+  3. [ ] Rem pengulangan TTS (`InteractionDirector`), jeda idle lebih panjang saat 0 interaksi nyata, dan ekspansi bank kalimat kombinatorial agar tidak cepat mengulang *audio fingerprint*.
+  4. [ ] Ringankan kotak overlay solid: ubah `.pp-tts-caption` menjadi transparan seperti Warung Bakso dan pertimbangkan mode menu ringkas sebagai default.
+- **Catatan metrik:** `games/panjat-pinang/play.ts` saat ini **945 baris** (sisa kuota **55** dari batas 1.000 baris); implementasi nanti wajib mengekstrak helper/modul terpisah.
+- **Syarat lulus saat nanti dieksekusi:** `pnpm check`, `pnpm build`, tes unit Panjat & `tests/packaging.test.ts`, `npm run audit:interactions -- panjat-pinang --json`, serta evaluasi visual rekaman 9:16 kondisi sepi selama 2–3 menit sebelum UAT LIVE Studio.
