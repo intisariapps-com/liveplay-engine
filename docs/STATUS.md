@@ -78,6 +78,12 @@ Item berikut **belum** dinyatakan lulus produksi hingga diuji langsung oleh pemi
    - **Warung Bakso — Meja Panjang (`6` / `8` Kursi):** Ganti hardcode 4 meja bundar menjadi 2 meja panjang + bangku panjang (`SEAT_COUNT` dinamis) agar lebih banyak penonton duduk bersamaan dan drama `BAYAR` vs `KELUAR` (`DINE_AND_DASH`) lebih ideal.
    - **UI/UX Banner, Buku Menu & Daftar Antrean 9:16:** Perbarui Buku Menu & pita banner teks berganti (`BAYAR` Teladan vs `KELUAR` Kabur), tambahkan pill **Daftar Antrean Makan (`#1, #2, #3`)** anti-bingung, serta tombol simulator **`Bayar`** di Dashboard.
 8. [ ] **Tahap 8 (Sinkronisasi UI/UX Tab S.A.N.J.U.N.G. Lintas-Game — Impor/Ekspor JSON Per-`gameId` & Prompt Generator AI):**
-   - **Impor/Ekspor Universal Per-`gameId`:** Seragamkan UI/UX Tab `3. Interaksi & S.A.N.J.U.N.G.` di seluruh game (`warung-bakso`, `panjat-pinang`, dan setiap `gameId` baru) agar semua memiliki tombol **Ekspor JSON** & **Impor JSON** dengan logika, kategori, dan endpoint terpisah rapi berdasarkan `gameId` (validasi atomik + rollback + filter FYP-Safe).
+   - **Impor/Ekspor Universal Per-`gameId` & Routing `/api/dialogue`:** Hapus hardcode `warung-bakso` di `/api/dialogue` (`apps/server/index.ts`, saat ini `409 wrong_game` untuk `panjat-pinang`) agar merutekan CRUD/impor/ekspor per `gameId` secara terpisah, serta seragamkan UI/UX Tab `3. Interaksi & S.A.N.J.U.N.G.` di seluruh game (validasi atomik + rollback + filter FYP-Safe).
    - **Format JSON Jelas & Tombol "Salin Prompt AI (Gemini / ChatGPT)":** Sertakan skema JSON eksplisit (`schemaVersion`, `gameId`, `categories`, `placeholders`, `entries`) + tombol 1-klik salin *prompt* khusus `gameId` aktif agar operator dapat langsung meminta Web Gemini / ChatGPT menghasilkan JSON bank kalimat yang 100% valid dan siap impor.
+9. [ ] **Tahap 9 (Paritas Penuh Lintas-Game `warung-bakso` ↔ `panjat-pinang`):**
+   - **Multi-Gaya Papan Menu (`menuStyle`) di Warung Bakso:** Tambahkan pilihan gaya live `book` / `ticker-compact` / `minimal-fyp` seperti Panjat Pinang agar layar 3D lebih lega & *anti-shadowban*.
+   - **Tombol `🔄 Reset Kuota Sesi` di Panjat Pinang:** Tampilkan tombol reset kuota sesi (`/api/viewer/quota/reset`) di Dashboard Panjat Pinang agar setara dengan Warung Bakso.
+   - **Badge Reputasi & Julukan 3D di Panjat Pinang:** Tampilkan julukan dinamis (`🛢️ Ratu Oli`, `🛡️ Pahlawan Kapur`, `⭐ Setia`) di atas karakter pemanjat/VIP bundaran.
+   - **Anti-Static Gate di `audit:interactions` Warung Bakso:** Aktifkan pengecekan 3D Frame Pixel-Diff + FYP-Safe HUD pada audit Warung Bakso (setara Panjat Pinang).
+   - **Panel Tes SFX di Tab Audio & Cuaca Warung Bakso:** Tambahkan tombol tes SFX langsung di Dashboard Warung Bakso setara panel tes SFX 17-an Panjat Pinang.
 
