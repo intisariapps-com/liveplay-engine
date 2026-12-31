@@ -378,6 +378,11 @@ Item berikut **belum** dinyatakan lulus produksi hingga diuji langsung oleh pemi
   - Selaraskan penjagaan `dashAnimsEnabled !== false` pada jalur timeout `STRICT_PAY` / `GRACE_DASH` di `play.ts` baris `501` dan perbaiki label checkbox di `settings.tsx` menjadi jujur: **`Aktifkan 6 Pose Komedi Kabur (DINE_AND_DASH)`** *(tanpa menyiratkan properti 3D tambahan seperti centong/kucing/sorot merah sebelum benar-benar dibuat)*.
   - **Lulus bila:** input tersimpan lewat `Simpan aturan gameplay` tanpa reset, `play.ts` tetap `< 1.000` baris, unit test durasi makan & teguran + `tsc --noEmit` + `build` lulus, dan SRS Warung Bakso diperbarui.
 
+- [ ] **Verifikasi & Perapian Visual 3 Gaya Papan Menu (`menuStyle`):**
+  - Uji visual langsung di pratinjau `9:16` (dan/atau tangkapan layar Playwright) untuk ketiga mode **`book`**, **`ticker-compact`**, dan **`minimal-fyp`** di `apps/renderer/menu-book.ts`.
+  - Pastikan perpindahan gaya melalui **`Simpan aturan gameplay`** langsung terlihat tanpa reset sesi, posisi elemen (header, footer, papan nama `WARUNG BAKSO NUSANTARA`) tetap simetris, tidak memotong/menutupi karakter 3D, dan aman di zona FYP TikTok.
+  - Perbaiki ketidaksesuaian visual bila ditemukan saat cek langsung, lalu dokumentasikan bukti hasilnya di `docs/STATUS.md`.
+
 - [ ] **SRS per gift untuk Daftar 6 Gift Berurutan:** saat ini enam gift hanya dipetakan bersama dalam `docs/srs/warung-bakso/03-gift-6tier-hype-dan-animasi-3d.md`; belum ada enam SRS mandiri. Buat satu file per gift (Mawar, Parfum, Donat, Corgi, Galaxy T5, TikTok Universe T6), masing-masing menjelaskan identitas/tier/koin, trigger dan jalur event, efek Hype/score/VIP yang aktual, animasi/visual dan reuse key, SFX/TTS/dialog bila ada, cooldown/queue/limit, hasil gagal, serta acceptance criteria. Tambahkan keenam file ke README SRS, indeks SRS Warung Bakso, dan `docs/SRS.md`. **Lulus bila** tiap baris katalog punya tepat satu tautan ke SRS gift sendiri dan seluruh detail cocok dengan implementasi serta menyatakan eksplisit bila T5/T6 berbagi visual key.
 
 - [x] **Database S.A.N.J.U.N.G. Multi-Game (SQLite) untuk Panjat Pinang:** `games/panjat-pinang/dialogue-store.ts` terhubung ke `dialogue_entries` SQLite (`game_id = 'panjat-pinang'`, 37+ kalimat 17-an anti-jenuh LRU, kategori & `utteranceId` tampil di log `[TTS]`).
