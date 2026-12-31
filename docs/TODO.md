@@ -2,15 +2,17 @@
 
 Daftar ini berisi pekerjaan yang direncanakan dan belum diterapkan. Progres dan bukti tiap serah terima tetap dicatat di [`STATUS.md`](STATUS.md).
 
-## Bank pusat jawaban chat di luar trigger lintas-game
+## Jawaban chat di luar trigger Warung Bakso
 
-- [ ] Finalkan kontrak scope `_global`, kategori, hint per game, default sakelar, serta batas aman kata kunci dan template menurut [rencana teruji](plans/plan-database-pusat-chat-luar-trigger.md).
-- [ ] Bangun store SQLite dan migrasi aditif, classifier serta pacing, integrasi setelah parser kedua game, lalu API dan Dashboard operator.
+Tahap pertama dibatasi pada Warung Bakso. Classifier bersama dan tes parser awal sudah tersedia; bank serta TTS belum terhubung. Rincian tahap ada di [rencana teruji](plans/plan-database-pusat-chat-luar-trigger.md).
+
+- [ ] Finalkan kategori, template, keyword aman, dan default sakelar untuk Warung Bakso. Scope `_global` dan hint game lain ditunda hingga implementasi pertama teruji.
+- [ ] Bangun bank SQLite Warung, pacing, integrasi setelah parser, lalu API dan Dashboard operator. Gunakan classifier bersama yang sudah dibuat.
 - [ ] Uji isolasi game/sumber, trigger yang tetap berjalan, urutan prioritas TTS, migrasi database lama, dan browser simulator; sisakan UAT audio/LIVE perangkat pemilik.
 
 ### Syarat lulus
 
-- Komentar di luar trigger hanya memperoleh jawaban aman bila fitur aktif dan slot TTS kosong; bank pusat dapat dikelola tanpa memengaruhi bank game. Semua tes dan audit terkait lulus.
+- Komentar di luar trigger hanya memperoleh jawaban aman bila fitur aktif dan slot TTS kosong; bank Warung dapat dikelola tanpa memengaruhi bank Panjat Pinang. Semua tes dan audit terkait lulus.
 
 ## Kebijakan follow dan jatah order non-follower — Warung Bakso
 

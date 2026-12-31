@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.27 · Status Fitur Teruji (*Verified-Only*)
 
+## Tahap 1–2 jawaban chat luar trigger Warung Bakso
+
+- **Selesai:** Jalur komentar Warung dipetakan. `BAKSO` dan `mie ayam` tetap ditangani parser (`mie ayam` sebagai `CHAT_GIMMICK`), sedangkan contoh sintetis `es teh` dan `halo` saat ini menuju `other`. Classifier bersama dibuat untuk lima intent dan drop dasar, tanpa menyambungkannya ke runtime game.
+- **ID terkait:** `S22–S24`, `S27`.
+- **File utama:** `packages/game-sdk/other-chat-router.ts`, `packages/game-sdk/index.ts`, `packaging/stage.ts`, `tests/other-chat-classifier.test.ts`, rencana dan TODO terkait.
+- **Keputusan dan dampak:** Warung Bakso dikerjakan lebih dahulu; game lain kelak dapat memakai logika classifier dan pacing dasar. Bank `_global` ditunda. Tidak ada perubahan ucapan atau gameplay saat ini.
+- **Pemeriksaan Cloud:** Tes baru menjalani fase merah saat modul belum ada, lalu hijau setelah implementasi. `node --test tests/other-chat-classifier.test.ts tests/packaging.test.ts` lulus `5/5`; `pnpm check` dan `pnpm build` lulus. Tes ini memakai input sintetis, bukan UAT audio Windows.
+- **Keterbatasan:** Router hanya memblokir input dasar, URL, hard-sell, dan aturan drop yang diberikan; belum menjadi filter moderasi lengkap. Belum ada SQLite, Dashboard, TTS, atau UAT LIVE untuk fitur ini.
+- **Langkah berikutnya dan syarat lulus:** Rancang bank dialog Warung dan pacing rendah prioritas, kemudian tulis tes SQLite/ucapan sebelum integrasi runtime. Lulus bila trigger lama tetap bekerja dan chat bebas hanya berbicara saat slot aman.
+
 ## Review rencana bank pusat chat luar trigger
 
 - **Selesai:** Lampiran plan pemilik ditelaah terhadap branch `globalttscommentar` dan diringkas menjadi [rencana teruji](plans/plan-database-pusat-chat-luar-trigger.md) serta item di [TODO](TODO.md). Tidak ada perubahan runtime atau instalasi fitur.
