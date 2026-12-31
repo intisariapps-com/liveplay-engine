@@ -1,4 +1,4 @@
-# LivePlay • Indeks Master SRS (`v0.9.0-beta.7.27`)
+# LivePlay • Indeks Master SRS (`v0.9.0-beta.7.34`)
 
 > **Struktur Modular:** Dokumen SRS telah dipecah per domain di folder [`docs/srs/`](srs/). README setiap game mengikuti [Standar Struktur SRS Per Game](srs/11-standar-struktur-srs-per-game.md), dengan peta kode, indeks domain, spesifikasi mandiri, dan verifikasi.
 > **Bukti Pengujian Aktual:** Lihat [STATUS.md](STATUS.md) (*Verified-Only*).  
@@ -54,6 +54,10 @@ Empat gaya koki bawaan tetap tersedia; gaya custom kini dapat ditambahkan dari p
 
 Tab Dialog & Reaksi Warung Bakso mempertahankan kontrol ucapan dan pengelolaan isi SQLite. Bagian khusus impor bank di Gameplay dihapus atas permintaan pemilik; endpoint impor server tetap tersedia tanpa kontrol impor di Dashboard Warung Bakso. Rincian perilaku ada pada [SRS dialog Warung Bakso](srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md#1-bank-dialog-sanjung-sqlite-zero-hardcode-speech).
 
+Respons chat di luar perintah Warung Bakso memakai lima kategori bank tersebut dan sakelar operator yang bawaan OFF. Prioritas serta jeda ucapan tercatat pada [SRS dialog Warung Bakso](srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md).
+
+Aturan keyword operator disimpan per game di SQLite; kontrak validasi dan API Warung ada di [SRS dialog](srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md) dan [SRS database](srs/09-database-sqlite.md).
+
 ---
 
 ## Lampiran SRS Khusus & Referensi Teknis Lainnya
@@ -64,3 +68,5 @@ Tab Dialog & Reaksi Warung Bakso mempertahankan kontrol ucapan dan pengelolaan i
 - **Konektor TikFinity & Paritas Simulator:** [SRS-TIKFINITY.md](SRS-TIKFINITY.md) · [SIMULATOR-LIVE-PARITY.md](SIMULATOR-LIVE-PARITY.md)
 - **Lampiran Warung Bakso:** [SRS-HUD-WARUNG.md](SRS-HUD-WARUNG.md) · [SRS-ANIMASI-HIDUP.md](SRS-ANIMASI-HIDUP.md) · [SRS-ANTREAN.md](SRS-ANTREAN.md) · [SRS-SUASANA-OTOMATIS.md](SRS-SUASANA-OTOMATIS.md)
 - **Cloud VM & Performa:** [SRS-CLOUD-VM.md](SRS-CLOUD-VM.md) · [PERFORMANCE.md](PERFORMANCE.md) · [UI-UX.md](UI-UX.md)
+
+Siklus visual kampung 17 Agustus, pose pemanjat memeluk tiang dengan kepala terlihat, overlay, dan pacing TTS Panjat Pinang tercatat di [SRS visual Panjat Pinang](srs/panjat-pinang/04-visual-3d-kamera-hud-dan-zona-aman.md) dan [SRS dialog Panjat Pinang](srs/panjat-pinang/05-dialog-mc-sanjung-dan-audio-tts.md).

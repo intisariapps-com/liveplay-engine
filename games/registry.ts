@@ -163,6 +163,7 @@ const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof resta
       ...(rules.nonFollowerOrderLimit !== undefined ? {nonFollowerOrderLimit: rules.nonFollowerOrderLimit} : {}),
       ...(rules.menuStyle !== undefined ? {menuStyle: rules.menuStyle} : {}),
       ...(rules.v5Dialogue !== undefined ? {v5Dialogue: rules.v5Dialogue} : {}),
+      ...(rules.otherChatReplyEnabled !== undefined ? {otherChatReplyEnabled: rules.otherChatReplyEnabled} : {}),
       ...(rules.dialogueStyle !== undefined ? {dialogueStyle: rules.dialogueStyle} : {}),
       ...(rules.dramaEnabled !== undefined ? {dramaEnabled: rules.dramaEnabled} : {}),
       ...(rules.joinEnabled !== undefined ? {joinEnabled: rules.joinEnabled} : {}),

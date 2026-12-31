@@ -11,7 +11,7 @@
 
 ## 1. Gambaran Umum & Prinsip Arsitektur
 
-LivePlay menggunakan satu basis data SQLite lokal (`settings.db`) yang terdiri atas **13 tabel** terkelompok dalam **5 domain fungsional**:
+LivePlay menggunakan satu basis data SQLite lokal (`settings.db`) dengan tabel yang terkelompok dalam **5 domain fungsional**:
 
 ```mermaid
 erDiagram
@@ -80,6 +80,14 @@ erDiagram
     TEXT slot
     TEXT text
     TEXT compat_tag
+  }
+  other_chat_keywords {
+    INTEGER id PK
+    TEXT game_id
+    TEXT keyword
+    TEXT bucket
+    TEXT match_mode
+    INTEGER enabled
   }
   viewer_profiles {
     TEXT game_id PK
@@ -158,6 +166,7 @@ erDiagram
 | :--- | :--- | :--- | :--- |
 | **`dialogue_entries`** | `(game_id, id)` | `category`, `sub_intent`, `cta_intent`, `speaker`, `tone`, `room_band`, `template`, `reply_template`, `weight`, `cooldown_sec`, `enabled`, `source` (`'seed'\|'custom'`), `allow_banned` (`0` bawaan) | Menyimpan template dialog termasuk `CHAT_GIMMICK`, `EGO_SPARK` untuk FEVER, `CROWN_COUP`, dan `SOFT_CTA`. Entri lama `SNIPING`/`hype_burst` tetap tersimpan agar data operator tidak terhapus, tetapi tidak dipicu oleh Warung Bakso. Kata diblokir tetap ditolak kecuali operator memberi izin eksplisit per entri impor. |
 | **`dialogue_fragments`** | `(game_id, id)` | `category`, `slot` (`A/B/C/D`), `text`, `compat_tag`, `enabled` | Fragmen 4-slot untuk kombinasi kalimat dinamis anti-repetisi. |
+| **`other_chat_keywords`** | `id` *(AUTOINCREMENT)*, unik `(game_id, keyword, match_mode)` | `game_id`, `keyword`, `bucket`, `match_mode`, `enabled` | Aturan Warung untuk klasifikasi komentar setelah parser. Migrasi `CREATE TABLE IF NOT EXISTS` menjaga bank dan aturan operator lama. Maksimal 100 per game, tanpa teks chat penonton. |
 
 ---
 

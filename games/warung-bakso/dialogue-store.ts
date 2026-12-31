@@ -3,6 +3,7 @@ import {
   dialogueCategories, seedDialogueEntries, seedDialogueFragments,
   type DialogueCategory, type DialogueEntry, type DialogueFragment
 } from './dialogue-seed.ts'
+import {createOtherChatKeywordStore} from './other-chat-keywords.ts'
 
 const GAME_ID = 'warung-bakso'
 const allowedSlots = new Set(['name','rescuer','gift','count','orders','menu','seconds','left','title','leader','rival','gap','energyLeft','freeSeats','dirtyBowls','servedTotal','nextMilestone','toMilestone','lastGuest','weatherNow','namesBatch'])
@@ -68,6 +69,7 @@ export function isSafeDialogueText(text: string, allowBanned = false): boolean {
 }
 
 export function createDialogueStore(db: DatabaseSync) {
+  const keywords=createOtherChatKeywordStore(db,GAME_ID)
   db.exec(`
     CREATE TABLE IF NOT EXISTS dialogue_entries (
       game_id TEXT NOT NULL, id TEXT NOT NULL, category TEXT NOT NULL,
@@ -204,6 +206,8 @@ export function createDialogueStore(db: DatabaseSync) {
     const res = db.prepare(`UPDATE dialogue_entries SET enabled=0 WHERE game_id=? AND source='seed' AND enabled=1 AND category IN (${placeholders})`).run(GAME_ID, ...valid)
     return Number(res.changes ?? 0)
   }
-  return {gameId:GAME_ID,categories:dialogueCategories,list,fragments,addCustom,setEnabled,count,clearAll,disableSeeds}
+  return {gameId:GAME_ID,categories:dialogueCategories,list,fragments,addCustom,setEnabled,count,clearAll,
+    listOtherChatKeywords:keywords.list,activeOtherChatKeywords:keywords.active,addOtherChatKeyword:keywords.add,
+    setOtherChatKeywordEnabled:keywords.setEnabled,deleteOtherChatKeyword:keywords.remove,disableSeeds}
 }
 export type DialogueStore = ReturnType<typeof createDialogueStore>

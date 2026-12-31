@@ -2,6 +2,7 @@ import {useState} from 'react'
 import type {Operator} from '../../config.ts'
 import type {Snapshot} from '../../../../packages/client/index.ts'
 import {SanjungBankIo} from '../../components/sanjung-bank-io.tsx'
+import {OtherChatKeywordsPanel} from './other-chat-keywords-panel.tsx'
 
 const builtInStyles:[string,string][]=[['heboh-sultan','Heboh-Sultan'],['hangat-ramah','Hangat-Ramah'],['lucu-tongkrongan','Lucu-Tongkrongan'],['tenang','Tenang']]
 const builtInTones=new Set(['warm','flattery','comedy','hype','any'])
@@ -10,7 +11,7 @@ const formatStyleLabel=(slug:string)=>slug.split(/[-_]+/).filter(Boolean).map(w=
 
 export function SanjungPanel({operator,disabled,applyLive,request,session}:{
   operator:Operator;disabled:boolean
-  applyLive:(rules:{cooldown:number;v5Dialogue?:boolean;dialogueStyle?:string;dramaEnabled?:boolean;joinEnabled?:boolean;duetEnabled?:boolean;dramaIntervalSec?:number;joinCooldownSec?:number})=>Promise<string>
+  applyLive:(rules:{cooldown:number;v5Dialogue?:boolean;otherChatReplyEnabled?:boolean;dialogueStyle?:string;dramaEnabled?:boolean;joinEnabled?:boolean;duetEnabled?:boolean;dramaIntervalSec?:number;joinCooldownSec?:number})=>Promise<string>
   request:(path:string,body:unknown)=>Promise<Response>
   session?:Snapshot
 }){
@@ -42,6 +43,7 @@ export function SanjungPanel({operator,disabled,applyLive,request,session}:{
     <fieldset className="sanjung-group" disabled={disabled||busy}>
       <div className="sanjung-toggles">
         <label className="sim-toggle"><input type="checkbox" checked={Boolean(preset.v5Dialogue)} onChange={e=>void live({v5Dialogue:e.target.checked})}/><span>Aktifkan dialog V5</span></label>
+        <label className="sim-toggle"><input type="checkbox" checked={Boolean(preset.otherChatReplyEnabled)} onChange={e=>void live({otherChatReplyEnabled:e.target.checked})}/><span>Jawab chat di luar perintah</span></label>
         <label className="sim-toggle"><input type="checkbox" checked={preset.dramaEnabled??true} onChange={e=>void live({dramaEnabled:e.target.checked})}/><span>Drama warung acak</span></label>
         <label className="sim-toggle"><input type="checkbox" checked={Boolean(preset.joinEnabled)} onChange={e=>void live({joinEnabled:e.target.checked})}/><span>Sambut penonton masuk</span></label>
         <label className="sim-toggle"><input type="checkbox" checked={preset.duetEnabled??true} onChange={e=>void live({duetEnabled:e.target.checked})}/><span>Duet Gadis</span></label>
@@ -65,6 +67,7 @@ export function SanjungPanel({operator,disabled,applyLive,request,session}:{
       </div>
     </fieldset>
     <SanjungBankIo gameId="warung-bakso" disabled={disabled||busy} request={request} onCountChange={setBankCount} onTonesChange={setDbTones} dialogueStyle={activeStyle} hideImporter/>
+    <OtherChatKeywordsPanel disabled={disabled||busy} request={request}/>
     {notice && <output role="status">{notice}</output>}
   </section>
 }

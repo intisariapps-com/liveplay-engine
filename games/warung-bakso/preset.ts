@@ -14,12 +14,12 @@ export type Preset={
   npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean,
   sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:GiftMode,hypeOverflowCap?:HypeOverflowCap,
   autoTimeoutMode?:AutoTimeoutMode,dashAnimsEnabled?:boolean,dashAnimationMode?:DashAnimationMode,eatDurationSec?:number,nonFollowerOrderLimit?:NonFollowerOrderLimit,menuStyle?:WarungMenuStyle,
-  v5Dialogue?:boolean,dialogueStyle?:DialogueStyle,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number,
+  v5Dialogue?:boolean,otherChatReplyEnabled?:boolean,dialogueStyle?:DialogueStyle,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number,
   microChallengesEnabled?:boolean,microChallengeIntervalSec?:number
 }
-export type LiveRules={cooldown?:number,npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean,sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:GiftMode,hypeOverflowCap?:HypeOverflowCap,autoTimeoutMode?:AutoTimeoutMode,dashAnimsEnabled?:boolean,dashAnimationMode?:DashAnimationMode,eatDurationSec?:number,nonFollowerOrderLimit?:NonFollowerOrderLimit,menuStyle?:WarungMenuStyle,v5Dialogue?:boolean,dialogueStyle?:DialogueStyle,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number,microChallengesEnabled?:boolean,microChallengeIntervalSec?:number}
-export const defaults:Preset={limit:30,cooldown:0,blocked:'',giftId:'',quality:'medium',npc:false,npcCount:0,maxBowls:3,autoCleanSec:5,tts:false,ttsEngine:'neural-edge',queueS08:false,sessionDurationSec:0,autoKillLiveStudio:false,autoCam:true,giftPoints:true,giftMode:'v4-hype',autoTimeoutMode:'NEUTRAL_LEAVE',dashAnimsEnabled:true,dashAnimationMode:'random',nonFollowerOrderLimit:2,menuStyle:'book',v5Dialogue:false,dialogueStyle:'heboh-sultan',dramaEnabled:true,joinEnabled:false,duetEnabled:true,dramaIntervalSec:70,joinCooldownSec:20,microChallengesEnabled:true,microChallengeIntervalSec:120}
-const v5Keys=['v5Dialogue','dialogueStyle','dramaEnabled','joinEnabled','duetEnabled','dramaIntervalSec','joinCooldownSec']
+export type LiveRules={cooldown?:number,npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean,sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:GiftMode,hypeOverflowCap?:HypeOverflowCap,autoTimeoutMode?:AutoTimeoutMode,dashAnimsEnabled?:boolean,dashAnimationMode?:DashAnimationMode,eatDurationSec?:number,nonFollowerOrderLimit?:NonFollowerOrderLimit,menuStyle?:WarungMenuStyle,v5Dialogue?:boolean,otherChatReplyEnabled?:boolean,dialogueStyle?:DialogueStyle,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number,microChallengesEnabled?:boolean,microChallengeIntervalSec?:number}
+export const defaults:Preset={limit:30,cooldown:0,blocked:'',giftId:'',quality:'medium',npc:false,npcCount:0,maxBowls:3,autoCleanSec:5,tts:false,ttsEngine:'neural-edge',queueS08:false,sessionDurationSec:0,autoKillLiveStudio:false,autoCam:true,giftPoints:true,giftMode:'v4-hype',autoTimeoutMode:'NEUTRAL_LEAVE',dashAnimsEnabled:true,dashAnimationMode:'random',nonFollowerOrderLimit:2,menuStyle:'book',v5Dialogue:false,otherChatReplyEnabled:false,dialogueStyle:'heboh-sultan',dramaEnabled:true,joinEnabled:false,duetEnabled:true,dramaIntervalSec:70,joinCooldownSec:20,microChallengesEnabled:true,microChallengeIntervalSec:120}
+const v5Keys=['v5Dialogue','otherChatReplyEnabled','dialogueStyle','dramaEnabled','joinEnabled','duetEnabled','dramaIntervalSec','joinCooldownSec']
 const mod8Keys=['autoTimeoutMode','dashAnimsEnabled','dashAnimationMode','eatDurationSec','nonFollowerOrderLimit','menuStyle']
 const challengeKeys=['microChallengesEnabled','microChallengeIntervalSec']
 const presetKeys=new Set(['limit','cooldown','blocked','giftId','quality','npc','npcCount','maxBowls','autoCleanSec','tts','ttsEngine','queueS08','sessionDurationSec','autoKillLiveStudio','autoCam','giftPoints','giftMode','hypeOverflowCap',...mod8Keys,...v5Keys,...challengeKeys])
@@ -34,6 +34,7 @@ const isValidNonFollowerOrderLimit = (v: unknown): boolean => v===undefined || v
 const validV5 = (p:Preset):boolean =>
   (p.v5Dialogue===undefined || typeof p.v5Dialogue==='boolean') &&
   (p.dialogueStyle===undefined || isValidDialogueStyle(p.dialogueStyle)) &&
+  (p.otherChatReplyEnabled===undefined || typeof p.otherChatReplyEnabled==='boolean') &&
   (p.dramaEnabled===undefined || typeof p.dramaEnabled==='boolean') &&
   (p.joinEnabled===undefined || typeof p.joinEnabled==='boolean') &&
   (p.duetEnabled===undefined || typeof p.duetEnabled==='boolean') &&

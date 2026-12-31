@@ -75,6 +75,7 @@ export function isDisplayReport(value:unknown):value is DisplayReport {
 /** Mode kamera standar permanen yang wajib didukung oleh seluruh renderer game (Dashboard -> Pratinjau 9:16). */
 export type CameraMode = 'default' | 'iso' | 'closeup' | 'orbit'
 export {TIKTOK_STUDIO_STANDARD, mountSafeZoneGuideIfRequested} from './tiktok-safe-zone.ts'
+export {classifyOtherChat, type OtherChatBucket, type OtherChatIntent, type OtherChatKeyword} from './other-chat-router.ts'
 
 /** Menormalkan teks komentar penonton (termasuk font Unicode TikTok seperti `𝙗𝙖𝙠𝙨𝙤`/`𝙣𝙖𝙞𝙠`) menjadi teks bersih standar global. */
 export function normalizeViewerText(raw: string): string {

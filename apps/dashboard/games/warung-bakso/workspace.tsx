@@ -82,7 +82,7 @@ export function WarungBaksoWorkspace({
     cooldown?: number; npc?: boolean; npcCount?: number; maxBowls?: number; autoCleanSec?: number;
     tts?: boolean; ttsEngine?: TtsEngineChoice; queueS08?: boolean;
     sessionDurationSec?: number; autoKillLiveStudio?: boolean; autoCam?: boolean; giftPoints?: boolean;
-    giftMode?: 'v4-hype' | 'v3-legacy',v5Dialogue?:boolean,dialogueStyle?:string,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number,
+    giftMode?: 'v4-hype' | 'v3-legacy',v5Dialogue?:boolean,otherChatReplyEnabled?:boolean,dialogueStyle?:string,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number,
     microChallengesEnabled?:boolean,microChallengeIntervalSec?:number,eatDurationSec?:number,dashAnimationMode?:string,nonFollowerOrderLimit?:0|2|'unlimited'
   }) => Promise<string>
   ttsAudio?: TtsAudioStatusDto

@@ -125,3 +125,26 @@ test('POST /api/live menyimpan status micro-challenge OFF agar polling operator 
     rmSync(dir, {recursive: true, force: true})
   }
 })
+
+test('POST /api/live menyimpan sakelar balasan chat luar perintah tanpa mengaktifkannya secara bawaan', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'liveplay-live-chat-reply-'))
+  const db = join(dir, 'settings.db')
+  const token = 'secret-live-chat-reply-token'
+  const app = buildServer({token, database: db, clock: false, localHttps: false})
+  try {
+    const origin = await app.listen({host:'127.0.0.1',port:0})
+    const post = async (path:string, payload:unknown) => fetch(origin + '/api/' + path, {
+      method:'POST',headers:{Authorization:'Bearer ' + token,'Content-Type':'application/json'},body:JSON.stringify(payload)
+    })
+    const before = await post('operator',{})
+    assert.equal((await before.json()).preset.otherChatReplyEnabled, false)
+
+    assert.equal((await post('live',{otherChatReplyEnabled:true})).status,200)
+    assert.equal((await (await post('operator',{})).json()).preset.otherChatReplyEnabled,true)
+    assert.equal((await post('live',{otherChatReplyEnabled:false})).status,200)
+    assert.equal((await (await post('operator',{})).json()).preset.otherChatReplyEnabled,false)
+  } finally {
+    await app.close()
+    rmSync(dir, {recursive: true, force: true})
+  }
+})

@@ -30,9 +30,32 @@ test('v0.5.0-beta arena: membangun kolam lumpur, gapura, 6 penonton, 3 waktu har
   assert.equal(stars.visible, true)
   assert.match(fakeStage.style.background, /#020617/)
 
+  const crowd = scene.getObjectByName('panjat-crowd')!
+  const spectator = crowd.children[0]
+  const shirt = spectator.children[0] as T.Mesh<T.BufferGeometry, T.MeshLambertMaterial>
+  const cloth = shirt.material.map
+  assert.ok(cloth instanceof T.DataTexture)
+  let clothDisposed = false
+  cloth.addEventListener('dispose', () => { clothDisposed = true })
+  arena.step(0.9, 0.1, false, false)
+  assert.equal(spectator.position.y, 0, 'idle spectator keeps both feet on the ground')
+  const residents = scene.getObjectByName('warga-kampung-17-an')
+  assert.ok(residents instanceof T.InstancedMesh)
+  let disposed = false
+  residents.addEventListener('dispose', () => { disposed = true })
+  const pose = new T.Matrix4()
+  residents.getMatrixAt(3, pose)
   arena.triggerSplash()
   arena.step(1.2, 0.25, true, true)
+  const nextPose = new T.Matrix4()
+  residents.getMatrixAt(3, nextPose)
+  assert.equal(pose.equals(nextPose), false)
+  arena.step(1.2, 0, true, true)
+  residents.getMatrixAt(3, pose)
+  assert.equal(pose.equals(nextPose), true)
   arena.dispose()
+  assert.equal(disposed, true)
+  assert.equal(clothDisposed, true)
   assert.equal(scene.children.length, 0)
 })
 
@@ -65,6 +88,24 @@ test('v0.5.0-beta climber: mendukung 4 runState (CLIMBING, FAIL_SPLASH, WIN_SUMM
   actor.step(0.5, 0.1, 8.0, 'CLIMBING', 0, false, profile)
   const climbingY = actor.root.position.y
   assert.ok(climbingY > 1.5)
+  const gripL = actor.root.getObjectByName('pole-grip-left')!
+  const gripR = actor.root.getObjectByName('pole-grip-right')!
+  actor.root.updateMatrixWorld(true)
+  for (const grip of [gripL, gripR]) {
+    assert.equal(grip.visible, true)
+    const hand = grip.getWorldPosition(new T.Vector3())
+    assert.ok(Math.hypot(hand.x, hand.z) < 0.42, 'tangan menempel pada sisi tiang')
+  }
+  const face = actor.headGroup.getWorldPosition(new T.Vector3())
+  assert.ok(face.z > 0.4, 'kepala tetap di depan tiang dan terlihat kamera')
+  const firstGripY = gripL.getWorldPosition(new T.Vector3()).y
+  actor.step(0.9, 0.1, 14.5, 'CLIMBING', 0, false, profile)
+  actor.root.updateMatrixWorld(true)
+  assert.notEqual(gripL.getWorldPosition(new T.Vector3()).y, firstGripY, 'jangkauan tangan bergerak saat naik')
+  for (const grip of [gripL, gripR]) {
+    const hand = grip.getWorldPosition(new T.Vector3())
+    assert.ok(Math.hypot(hand.x, hand.z) < 0.42, 'telapak tetap menyentuh tiang yang menirus')
+  }
 
   // Cliffhanger memiringkan badan panik
   actor.step(1.0, 0.1, 8.0, 'CLIMBING', 0, true, profile)

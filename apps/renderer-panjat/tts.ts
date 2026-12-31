@@ -4,6 +4,7 @@ import {
   formatPanjatFailSplash,
   formatPanjatGiftCallout,
   formatPanjatIdleCall,
+  panjatIdleDelayMs,
   formatPanjatSultanCoup,
   formatPanjatWinSummit,
   normalizePanjatSpeech
@@ -235,7 +236,10 @@ export function createPanjatClientTts(options: {
           lastIdleAt = nowMs
         }
       }
-      if (st.runState === 'CLIMBING' && nowMs - lastIdleAt >= 18000) {
+      const hasRealClimber = Boolean(st.climber && !st.climber.id.startsWith('demo-'))
+      const idleMs = panjatIdleDelayMs(st.interaction?.idleCallSec ?? 18, hasRealClimber)
+      if (st.interaction?.mcEnabled !== false && st.runState === 'CLIMBING' && !currentUtter &&
+          speechQueue.length === 0 && !gift && nowMs - lastIdleAt >= idleMs) {
         lastIdleAt = nowMs
         enqueueBrowser(formatPanjatIdleCall(variant++), 'chef')
       }

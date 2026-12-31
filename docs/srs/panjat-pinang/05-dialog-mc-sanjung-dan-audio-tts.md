@@ -13,7 +13,7 @@
   - `mcEnabled` (boolean, default `true`): mengaktifkan/jeda komentar reaktif MC & Warga 17-an secara live tanpa reset.
   - `turnWarningTts` (boolean, default `true`): seruan FOMO MC otomatis saat timer giliran menyentuh `<= 15` detik terakhir.
   - `mcStyle` (`'heboh' | 'santai' | 'kompor'`, default `'heboh'`): gaya pembawaan MC 17-an.
-  - `idleCallSec` (`6–60` detik, default `12`): jeda ajakan antre & fokus pemanjat otomatis.
+  - `idleCallSec` (`6–60` detik, default `12`): jeda ajakan antre dan fokus pemanjat otomatis. Tanpa pemanjat nyata, jeda minimal 36 detik untuk kedua jalur TTS. Neural menahan ajakan idle dan sorak tambahan setelah delapan permintaan klip dalam satu menit. Ucapan utama tetap mengikuti prioritas masing-masing.
   - `queueCueCooldownSec` (`5–60` detik, default `8`): cooldown sapaan antrean/VIP.
   - **Kecepatan Bicara (`ratePct`):** slider di `5. Audio & Cuaca` mendukung **`-20%` s/d `+44%`** (backend clamp `-25%..+45%`) serta profil cepat **`🎙️ Komentator 17-an Ngebut` (`+22%` MC, `+18%` Warga)**.
 
@@ -41,3 +41,5 @@
 4. Evaluasi audio/log Panjat Pinang tetap terisolasi dari label ringkasan Warung Bakso.
 
 **Tes terkait:** `tests/panjat-audio-tts.test.ts`, `tests/panjat-queue-tts.test.ts`, `tests/server-tts.test.ts`, `tests/dialogue-multigame-io.test.ts`, `tests/tts.test.ts`.
+
+Bank SQLite menambah 102 variasi kalimat bertema kampung untuk ajakan umum, komentar pemanjat, dan sorakan warga. Seed mempertahankan status nonaktif pilihan operator dan seleksi memakai LRU 12 per kategori.

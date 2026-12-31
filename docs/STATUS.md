@@ -1,4 +1,14 @@
-# LivePlay v0.9.0-beta.7.33 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.34 · Status Fitur Teruji (*Verified-Only*)
+
+## Serah Terima 2027-01-01 — Integrasi `globalttscommentar` ke `dev`
+
+- **Selesai:** Mengintegrasikan 9 commit branch `globalttscommentar` ke `dev`. Hasil diff awal dari merge-base mencakup 44 berkas (`+1.312/−99`); konflik disatukan dengan mempertahankan fitur `dev` yang lebih baru. Fitur masuk mencakup keyword chat non-command SQLite + balasan opt-in (default OFF) dan isi/visual siklus kampung Panjat Pinang 17-an, termasuk 102 seed dialog.
+- **ID terkait:** `S22`, `S23`, `S28`, `S29`, `PP-VISUAL`, `PP-AUDIO-TTS`.
+- **Radius dampak:** LiveRules/preset dan SQLite keyword Warung Bakso, endpoint dialog, panel S.A.N.J.U.N.G., runtime router/TTS; renderer, ambience, seed dialog, dan SRS Panjat Pinang; packaging, tes, dokumentasi. Pengaturan dialog lain, penghapusan panel impor Dashboard, micro-challenge, Modul 8, menu, dan kuota follow dari `dev` dipertahankan.
+- **Keputusan/dampak:** Versi dinaikkan ke `0.9.0-beta.7.34` karena LiveRules/preset menerima sakelar baru. Balasan chat luar command OFF secara default; integrasi tidak mengaktifkan balasan tanpa tindakan operator.
+- **Pemeriksaan:** `pnpm check` lulus; `pnpm test` lulus (641/641); `pnpm build` lulus; `pnpm e2e` lulus; `git diff --check` lulus. Dua pemanggilan `npm run audit:interactions -- <game> --json` exit 0 tetapi hanya mengeluarkan peringatan SQLite tanpa laporan JSON; hasil audit interaksi browser tidak diklaim.
+- **Batasan:** Simulator lokal tidak membuktikan koneksi TikFinity LIVE atau UAT visual pemilik.
+- **Langkah berikutnya dan syarat lulus:** Jalankan gate integrasi Windows lokal; lulus bila `pnpm check`, `pnpm test`, `pnpm build`, `pnpm e2e`, dan audit interaksi Panjat Pinang berhasil, serta seluruh SRS/status cocok dengan kode.
 
 ## Serah Terima 2027-01-01 — Opsi jatah order non-follower
 

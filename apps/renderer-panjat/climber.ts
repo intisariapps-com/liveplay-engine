@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type {PanjatClimber, PanjatRunState} from '../../packages/client/panjat-pinang.ts'
+import {createCharacterCloth} from './character-cloth.ts'
 import {applySquashStretch, createSpring, secondaryWave} from './spring.ts'
 
 const SHIRT_COLORS = [0xef4444, 0x0ea5e9, 0x10b981, 0xf59e0b, 0xa855f7, 0xec4899, 0x14b8a6, 0xf97316]
@@ -23,7 +24,8 @@ export function createClimberActor(scene: T.Scene) {
   root.add(body)
 
   const skinMat = new T.MeshLambertMaterial({color: 0xffd2a6})
-  const shirtMat = new T.MeshLambertMaterial({color: SHIRT_COLORS[0]})
+  const cloth = createCharacterCloth()
+  const shirtMat = new T.MeshLambertMaterial({color: SHIRT_COLORS[0], map: cloth})
   const bandMat = new T.MeshBasicMaterial({color: 0xdc2626})
   const pantsMat = new T.MeshLambertMaterial({color: 0x1e293b})
   const shoeMat = new T.MeshLambertMaterial({color: 0xffffff})
@@ -158,6 +160,35 @@ export function createClimberActor(scene: T.Scene) {
   rightLeg.position.set(0.15, 0.36, 0)
 
   body.add(torso, shorts, headGroup, leftArm, rightArm, leftLeg, rightLeg)
+
+  // Dua ruas lengan mengitari sisi tiang; telapak tetap menyentuh tiang saat kaki mengayuh.
+  const hugArms = new T.Group()
+  const makeHugArm = (side: number) => {
+    const shoulder = new T.Vector3(side * 0.33, 0.87, -0.03)
+    const elbow = new T.Vector3(side * 0.49, 0.68, -0.20)
+    const hand = new T.Group()
+    hand.name = side < 0 ? 'pole-grip-left' : 'pole-grip-right'
+    const palm = new T.Mesh(new T.SphereGeometry(0.105, 8, 8), skinMat)
+    hand.add(palm)
+    const upper = new T.Mesh(new T.CylinderGeometry(0.078, 0.085, 1, 8), skinMat)
+    const forearm = new T.Mesh(new T.CylinderGeometry(0.072, 0.078, 1, 8), skinMat)
+    hugArms.add(upper, forearm, hand)
+    return {side, shoulder, elbow, hand, upper, forearm}
+  }
+  const hugLeft = makeHugArm(-1)
+  const hugRight = makeHugArm(1)
+  const hugPair = [hugLeft, hugRight]
+  const segmentMid = new T.Vector3()
+  const segmentDir = new T.Vector3()
+  const up = new T.Vector3(0, 1, 0)
+  const setSegment = (mesh: T.Mesh, from: T.Vector3, to: T.Vector3) => {
+    segmentDir.subVectors(to, from)
+    mesh.position.copy(segmentMid.addVectors(from, to).multiplyScalar(0.5))
+    mesh.scale.y = segmentDir.length()
+    mesh.quaternion.setFromUnitVectors(up, segmentDir.normalize())
+  }
+  hugArms.visible = false
+  body.add(hugArms)
 
   // Aura VIP Emas & Shield Anti-Oli
   const vipRing = new T.Mesh(
@@ -337,6 +368,9 @@ export function createClimberActor(scene: T.Scene) {
     trophyHold.visible = false
     parachute.visible = false
     dangerRing.visible = cliffhanger && runState === 'CLIMBING'
+    hugArms.visible = runState === 'CLIMBING' && !cliffhanger
+    leftArm.visible = !hugArms.visible
+    rightArm.visible = !hugArms.visible
     body.rotation.set(0, 0, 0)
     headGroup.rotation.set(0, 0, 0)
 
@@ -367,10 +401,9 @@ export function createClimberActor(scene: T.Scene) {
       // Jarak peluk dinamis mengikuti tiang tirus (0.34m pangkal -> 0.24m puncak)
       const tPole = T.MathUtils.clamp(visualY / 15, 0, 1)
       const poleR = T.MathUtils.lerp(0.34, 0.24, tPole)
-      const hugDist = poleR + 0.16
-      root.position.set(hugDist * 0.48, visualY, hugDist * 0.88)
-      body.rotation.y = -0.38
-      headGroup.rotation.y = 0.42 + Math.sin(time * 2.6) * 0.14
+      root.position.set(0, visualY, poleR + 0.16)
+      body.rotation.y = 0
+      headGroup.rotation.y = Math.sin(time * 2.6) * 0.12
 
       if (cliffhanger) {
         applyExpression('panic', time)
@@ -388,8 +421,12 @@ export function createClimberActor(scene: T.Scene) {
         body.rotation.z = Math.sin(climbPhase) * (crowdEmote === 'dance' ? 0.28 : 0.11)
         headGroup.rotation.z = Math.cos(climbPhase) * (crowdEmote === 'dance' ? 0.22 : 0.08)
         if (crowdEmote === 'jump') root.position.y += Math.abs(Math.sin(time * 12)) * 0.22
-        leftArm.rotation.set(-1.35 + Math.sin(climbPhase) * 0.6, 0, -0.25)
-        rightArm.rotation.set(-1.35 - Math.sin(climbPhase) * 0.6, 0, 0.25)
+        for (const arm of hugPair) {
+          const reach = Math.sin(climbPhase + (arm.side < 0 ? 0 : Math.PI)) * 0.10
+          arm.hand.position.set(arm.side * (poleR + 0.025), 0.82 + reach, -root.position.z + 0.06)
+          setSegment(arm.upper, arm.shoulder, arm.elbow)
+          setSegment(arm.forearm, arm.elbow, arm.hand.position)
+        }
         leftLeg.rotation.x = Math.sin(climbPhase) * 0.55
         rightLeg.rotation.x = -Math.sin(climbPhase) * 0.55
         if (comedyTint === 'frozen') {
@@ -524,6 +561,7 @@ export function createClimberActor(scene: T.Scene) {
     }
     for (const g of geos) g.dispose()
     for (const m of mats) m.dispose()
+    cloth.dispose()
   }
 
   return {root, body, headGroup, setComedyTint, expression: () => currentExpr, step, dispose}

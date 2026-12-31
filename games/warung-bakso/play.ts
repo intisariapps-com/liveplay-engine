@@ -19,6 +19,7 @@ import type {Customer, Phase, Restaurant, Score, TableState} from './types.ts'
 import {appendVipOrder,applyVipFromLike,applyVipGift,nextVipDelivery,resetVipCustomer,tickVipAccess,tickVipAnimation,tickVipDelivery,vipAccessTierForGift,vipCustomerFor,vipMenuLabel} from './vip.ts'
 import {createOrderGate,nextWaitingOrder,resolveOrderFollowStatus} from './order-gate.ts'
 import {dialogueStateVars,egoTier} from './presentation.ts'
+import {classifyOtherChat} from '../../packages/game-sdk/other-chat-router.ts'
 const EGO_TITLES = ['Tamu Baru','Warga Warung','Jempol Sakti','Juragan Kuah','Bos Muda','Sultan Warung'] as const
 export const SEAT_COUNT = 12
 const SEAT_INDICES: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
@@ -30,6 +31,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const dashAnimationMode=():DashAnimationMode=>activePreset.dashAnimationMode ?? (activePreset.dashAnimsEnabled===false?'off':'random')
   const orderGate=createOrderGate(viewerStore),paymentPolicy=createPaymentPolicy(viewerStore)
   const followSpeechAt=new Map<string,number>()
+  const otherSpeechAt=new Map<string,number>()
+  let lastOtherSpeechAt=-Infinity
   const chef=chefActivity(),npc=npcSpawner()
   const blocked=activePreset.blocked.toLowerCase().split(',').map(w=>w.trim()).filter(Boolean)
   const director=createInteractionDirector(true),dramas=createRandomEvents(Math.max(60,activePreset.dramaIntervalSec??70)*1000)
@@ -594,7 +597,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   }
   const dirtyTable=()=>findDirtyTable(tables,customers)
   return {
-    setSessionId(id){orderGate.setSessionId(id);followSpeechAt.clear()},
+    setSessionId(id){orderGate.setSessionId(id);followSpeechAt.clear();otherSpeechAt.clear();lastOtherSpeechAt=-Infinity},
     acknowledgeDialogue(id:number){return Boolean(activePreset.v5Dialogue && director.acknowledge(id,clock))},
     hostAction(action:'cook'|'clean'|'close-soon'|'clear-gifts'){
       if(action==='clear-gifts'){
@@ -747,6 +750,16 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
               effects.cheer=Math.max(effects.cheer,2200)
               addFever(1)
               return 'accepted'
+            }
+            if(activePreset.v5Dialogue && activePreset.otherChatReplyEnabled && liveSessionState().phase==='open' &&
+              !giftActive && !giftPending.length && !dialogueNotice && !reminder && !dramas.snapshot() && !challenges.snapshot()){
+              const category=classifyOtherChat(e.data.message,dialogueStore?.activeOtherChatKeywords())
+              const key=JSON.stringify([e.source,e.user.id])
+              if(category!=='DROP_SILENT' && clock-lastOtherSpeechAt>=18000 && clock-(otherSpeechAt.get(key)??-Infinity)>=45000 &&
+                say(category,{name:e.user.username},e.id)){
+                lastOtherSpeechAt=clock
+                otherSpeechAt.set(key,clock)
+              }
             }
             explain?.('other')
             return 'ignored'
@@ -905,6 +918,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           ...(value.nonFollowerOrderLimit!==undefined?{nonFollowerOrderLimit:value.nonFollowerOrderLimit}:{}),
           ...(value.menuStyle!==undefined?{menuStyle:value.menuStyle}:{}),
           ...(value.v5Dialogue!==undefined?{v5Dialogue:value.v5Dialogue}:{}),
+          ...(value.otherChatReplyEnabled!==undefined?{otherChatReplyEnabled:value.otherChatReplyEnabled}:{}),
           ...(value.dialogueStyle!==undefined?{dialogueStyle:value.dialogueStyle}:{}),
           ...(value.dramaEnabled!==undefined?{dramaEnabled:value.dramaEnabled}:{}),
           ...(value.joinEnabled!==undefined?{joinEnabled:value.joinEnabled}:{}),

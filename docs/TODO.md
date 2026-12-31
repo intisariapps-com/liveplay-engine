@@ -2,6 +2,25 @@
 
 Daftar ini berisi pekerjaan yang direncanakan dan belum diterapkan. Progres dan bukti tiap serah terima tetap dicatat di [`STATUS.md`](STATUS.md).
 
+## Panjat Pinang — arena kampung 17 Agustus
+
+- [x] Perkaya arena, tambah siklus langit/cuaca, dan hidupkan kegiatan latar.
+- [x] Tambah variasi dialog, rem ucapan berulang, dan ringankan subtitle 9:16.
+- [ ] UAT TikTok LIVE Studio dengan perangkat operator. Periksa keterbacaan subtitle, prioritas gift dan vote cuaca, serta kelancaran render saat sepi dan ramai.
+
+## Jawaban chat di luar trigger Warung Bakso
+
+Tahap pertama dibatasi pada Warung Bakso. Classifier, bank, serta jalur runtime dengan sakelar OFF bawaan tersedia. Rincian tahap ada di [rencana teruji](plans/plan-database-pusat-chat-luar-trigger.md).
+
+- [x] Finalkan lima kategori, template bank, dan default sakelar OFF untuk Warung Bakso. Scope `_global` dan hint game lain ditunda hingga implementasi pertama teruji.
+- [x] Bangun bank SQLite Warung, pacing dasar, integrasi setelah parser, dan sakelar Dashboard. Gunakan classifier bersama yang sudah dibuat.
+- [x] Tambah aturan keyword aman yang dapat dikelola operator lewat API dan Dashboard.
+- [ ] Uji isolasi game/sumber, trigger yang tetap berjalan, urutan prioritas TTS, migrasi database lama, dan browser simulator; sisakan UAT audio/LIVE perangkat pemilik.
+
+### Syarat lulus
+
+- Komentar di luar trigger hanya memperoleh jawaban aman bila fitur aktif dan slot TTS kosong; bank Warung dapat dikelola tanpa memengaruhi bank Panjat Pinang. Semua tes dan audit terkait lulus.
+
 ## Kebijakan follow dan jatah order non-follower — Warung Bakso
 
 - [ ] Tambahkan pilihan kebijakan order di **Aturan Gameplay (tanpa reset)**:
