@@ -79,7 +79,18 @@ try {
   assert.equal(closeCalls,0)
   console.log('OK popup jadwal jam lokal 2–12 sesi; arm menunggu slot; stop-loop membatalkan start')
   await page.getByRole('tab',{name:/6\. Simulator & Pantau/}).click()
+  const followChoice=page.getByRole('combobox',{name:'Status follow (simulator)'})
+  const simulatedComments=[]
+  page.on('request',request=>{if(request.url().endsWith('/api/simulate') && request.method()==='POST'){
+    const event=request.postDataJSON()?.event
+    if(event?.type==='COMMENT') simulatedComments.push(event)
+  }})
+  await followChoice.selectOption('following')
+  assert.equal(await followChoice.inputValue(),'following')
   await click('Kirim')
+  assert.equal(simulatedComments.at(-1)?.user?.followStatus,'following')
+  await followChoice.selectOption('not_following')
+  await followChoice.selectOption('unknown')
   await game.getByText(/Budi/).first().waitFor()
   await click('Suka ×100')
   await click('Hadiah')
@@ -93,6 +104,16 @@ try {
   await click('Ya, reset')
   await page.getByRole('button',{name:'Mulai'}).waitFor()
   await game.locator('.label').waitFor({state:'detached'})
+  await page.getByRole('tab',{name:'Database Penonton'}).click()
+  await page.getByRole('region',{name:'Database penonton'}).waitFor()
+  await page.getByRole('button',{name:'Impor sumber JSON'}).waitFor()
+  await page.getByRole('button',{name:'Hapus data sumber'}).waitFor()
+  const sourceDownload=page.waitForEvent('download')
+  await page.getByRole('button',{name:'Ekspor sumber JSON'}).click()
+  assert.match((await sourceDownload).suggestedFilename(),/liveplay-warung-bakso-simulator-.*\.json/)
+  await page.getByRole('region',{name:'Database penonton'}).getByRole('combobox',{name:'Sumber'}).selectOption('tikfinity')
+  await page.getByText('Kelola Warung Bakso Nusantara · TikFinity').waitFor()
+  console.log('OK Database: kontrol ekspor/impor/hapus mengikuti sumber terpilih')
   // Verify standalone /game heartbeat updates header status pill without leaking private headers.
   const standalone=await browser.newPage({viewport:{width:270,height:480},deviceScaleFactor:.5})
   let privateHeaders=false

@@ -10,7 +10,7 @@ const base = {userId:'99999999999999999999',msgId:'42',uniqueId:'Adi'}
 const chat = {event:'chat',data:{...base,comment:'bakso'}}
 test('TikFinity flat payload preserves IDs and rejects malformed frames',()=>{
   assert.deepEqual(mapTikFinity(chat,123),{
-    source:'tikfinity',id:'42',timestamp:123,user:{id:base.userId,username:'Adi'},
+    source:'tikfinity',id:'42',timestamp:123,user:{id:base.userId,username:'Adi',followStatus:'unknown'},
     type:'COMMENT',data:{message:'bakso'}
   })
   assert.equal(mapTikFinity({event:'follow',data:base})?.type,'FOLLOW')

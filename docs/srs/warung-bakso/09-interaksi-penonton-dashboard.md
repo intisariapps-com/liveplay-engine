@@ -3,7 +3,7 @@
 > **Sumber Kode:** `apps/dashboard/games/warung-bakso/workspace.tsx`, `apps/dashboard/components/gift-sequence-panel.tsx`, `apps/dashboard/index.tsx`, `apps/dashboard/simulator.ts`, `games/warung-bakso/play.ts`, `games/warung-bakso/phrases.ts`
 > **ID Spesifikasi:** `WB-INTERACTION-CONTROLS`, `P23`, `WB-TAP-TTS-100`, `WB-VIP-SEAT-1COIN`, `WB-PAY-WALK`, `WB-GIFT-ENTRY`
 
-> **Target `P24` belum diimplementasikan:** Tombol Bakso simulator mengikuti dua order diterima per sesi tanpa follow dan syarat follow mulai order ketiga, termasuk VIP. Feedback penolakan tidak boleh menyebut order diterima; status follow sintetis harus dapat diuji tanpa mengirim event LIVE. Lihat [SRS order follow](28-follow-gated-order-dan-prioritas.md).
+> **`P24`:** Tombol Bakso simulator mengikuti dua order diterima per sesi tanpa follow dan syarat follow mulai order ketiga, termasuk VIP. Pilihan **Status follow (simulator)** menentukan metadata pada komentar sintetis; opsi Tidak diketahui, Belum follow, dan Sudah follow tidak mengirim event LIVE. Feedback penolakan tidak menyebut order diterima. Lihat [SRS order follow](28-follow-gated-order-dan-prioritas.md).
 > **Indeks:** [SRS Warung Bakso](README.md) · [SRS Master](../../SRS.md)
 
 Dokumen ini memetakan fungsi setiap kontrol yang terlihat di panel **Interaksi penonton** pada Dashboard simulator Warung Bakso. Kontrol yang mengirim simulasi hanya aktif ketika sesi berjalan dan mode simulator tersedia. Perilaku yang diwajibkan menjadi kontrak; kolom kondisi saat ini mencatat perbedaan implementasi yang ditemukan agar label atau dokumen tidak menyamarkan gap.

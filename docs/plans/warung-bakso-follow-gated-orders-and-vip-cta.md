@@ -1,6 +1,6 @@
 # Rancangan: Follow untuk Order Bakso Berulang dan Prioritas VIP
 
-> **Status:** Empat keputusan produk disetujui pemilik pada 31 Desember 2026 dan disahkan sebagai target di [SRS order follow](../srs/warung-bakso/28-follow-gated-order-dan-prioritas.md); belum diimplementasikan.
+> **Status:** Empat keputusan produk disetujui pemilik pada 31 Desember 2026 dan disahkan di [SRS order follow](../srs/warung-bakso/28-follow-gated-order-dan-prioritas.md); implementasi lokal ada di branch `codex/follow-gated-orders`, UAT LIVE belum lulus.
 > **Cakupan:** Warung Bakso, order dari komentar (`bakso` dan alias yang diterima parser), prioritas antrean, profil penonton lokal, serta dialog S.A.N.J.U.N.G.
 
 ## Tujuan

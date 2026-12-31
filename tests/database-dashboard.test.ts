@@ -32,7 +32,7 @@ test('Dashboard database menginspeksi profil, leaderboard terpisah per sumber, d
     assert.equal(data.users[0]?.visits,1)
     assert.equal('userId' in data.users[0]!,false)
     assert.deepEqual(data.leaderboard.map(row=>row.username),['Rani'])
-    assert.ok(data.tableCounts.viewer_profiles>=2)
+    assert.equal(data.tableCounts.viewer_profiles,1,'jumlah tabel mengikuti game dan sumber terpilih')
     const simulator=await post('database/inspect',{gameId:'warung-bakso',source:'simulator',offset:0})
     const simData=await simulator.json() as {users:Array<{username:string}>;leaderboard:Array<{username:string}>}
     assert.deepEqual(simData.users.map(row=>row.username),['Budi'])
@@ -67,4 +67,63 @@ test('Dashboard menampilkan tab Database dengan pencarian profil, leaderboard, d
   assert.match(panel,/Cari nama penonton/)
   assert.match(panel,/Leaderboard Poin Bakso/)
   assert.match(panel,/Unduh Backup SQLite/)
+})
+
+test('Data sumber dapat diekspor, dihapus, dan diimpor tanpa menyentuh sumber lain atau preset',async()=>{
+  const dir=mkdtempSync(join(tmpdir(),'liveplay-db-transfer-'))
+  const path=join(dir,'settings.db')
+  const token='database-transfer-test'
+  const db=new DatabaseSync(path)
+  db.exec('CREATE TABLE presets(game TEXT PRIMARY KEY,config TEXT NOT NULL)')
+  db.prepare('INSERT INTO presets(game,config) VALUES(?,?)').run('keep-me','{"ok":true}')
+  const store=createViewerStore(db)
+  store.record('warung-bakso',{id:'s-join',source:'simulator',timestamp:1,user:{id:'s1',username:'Sim'},type:'JOIN',data:{}},'s1','accepted')
+  store.record('warung-bakso',{id:'t-join',source:'tikfinity',timestamp:2,user:{id:'t1',username:'Live'},type:'JOIN',data:{}},'s1','accepted')
+  store.addBaksoScore('warung-bakso','simulator','s1','Sim',5,1)
+  db.close()
+  const app=buildServer({token,database:path,clock:false,localHttps:false})
+  try{
+    const base=await app.listen({host:'127.0.0.1',port:0})
+    const post=(route:string,body:unknown,authorized=true)=>fetch(base+'/api/database/'+route,{method:'POST',headers:{'content-type':'application/json',...(authorized?{authorization:'Bearer '+token}:{})},body:JSON.stringify(body)})
+    const scope={gameId:'warung-bakso',source:'simulator'}
+    const exported=await post('export-scope',scope)
+    assert.equal(exported.status,200)
+    const archive=await exported.json() as {format:string;gameId:string;source:string;tables:Record<string,Record<string,unknown>[]>}
+    assert.equal(archive.format,'liveplay-source-v1')
+    assert.equal(archive.tables.viewer_profiles?.length,1)
+    assert.equal(archive.tables.bakso_scores?.length,1)
+    assert.equal((await post('clear-scope',scope,false)).status,401)
+    assert.equal((await post('clear-scope',{...scope,source:'bad'})).status,400)
+    assert.equal((await post('clear-scope',null)).status,400)
+    const cleared=await post('clear-scope',scope)
+    assert.equal(cleared.status,200)
+    const {backupPath}=await cleared.json() as {backupPath:string}
+    const {existsSync}=await import('node:fs')
+    assert.equal(existsSync(backupPath),true,'backup lokal dibuat sebelum hapus')
+    const sim=await (await post('inspect',scope)).json() as {totalUsers:number}
+    const live=await (await post('inspect',{...scope,source:'tikfinity'})).json() as {totalUsers:number}
+    assert.equal(sim.totalUsers,0)
+    assert.equal(live.totalUsers,1)
+    assert.equal((await post('import-scope',{...scope,archive:{...archive,source:'tikfinity'}})).status,400)
+    assert.equal((await post('import-scope',{...scope,archive:{...archive,tables:{viewer_profiles:[{...archive.tables.viewer_profiles?.[0],source:'tikfinity'}]}}})).status,400)
+    assert.equal((await post('import-scope',{...scope,archive})).status,200)
+    assert.equal((await (await post('inspect',scope)).json() as {totalUsers:number}).totalUsers,1)
+    assert.equal((await (await post('inspect',{...scope,source:'tikfinity'})).json() as {totalUsers:number}).totalUsers,1)
+    const duplicate={...archive,tables:{...archive.tables,viewer_profiles:[archive.tables.viewer_profiles?.[0],archive.tables.viewer_profiles?.[0]]}}
+    assert.equal((await post('import-scope',{...scope,archive:duplicate})).status,400,'impor gagal membatalkan transaksi')
+    assert.equal((await (await post('inspect',scope)).json() as {totalUsers:number}).totalUsers,1)
+    assert.equal((await post('clear-scope',{gameId:'panjat-pinang',source:'simulator'})).status,200)
+    assert.equal((await (await post('inspect',scope)).json() as {totalUsers:number}).totalUsers,1,'game lain tidak menghapus Warung Bakso')
+    assert.equal((await fetch(base+'/api/session/start',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:'{}'})).status,200)
+    assert.equal((await post('clear-scope',scope)).status,409,'sesi aktif tidak boleh dimutasi')
+    assert.equal((await fetch(base+'/api/session/pause',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:'{}'})).status,200)
+    assert.equal((await post('import-scope',{...scope,archive})).status,409,'sesi jeda juga tidak boleh dimutasi')
+    assert.equal((await (await post('inspect',scope)).json() as {totalUsers:number}).totalUsers,1)
+  }finally{
+    await app.close()
+    const saved=new DatabaseSync(path)
+    assert.equal((saved.prepare('SELECT config FROM presets WHERE game=?').get('keep-me') as {config:string}).config,'{"ok":true}')
+    saved.close()
+    rmSync(dir,{recursive:true,force:true})
+  }
 })

@@ -8,7 +8,7 @@
 
 Gift bernilai satu koin memberi pengirim jalur pelanggan VIP yang terlihat dan dapat digunakan langsung dari meja. Komentar untuk bermain tetap gratis; gift memberi hak layanan/meja dan jalur cepat cuaca, bukan kewajiban membeli makanan. Hak duduk bersifat sementara di state sesi game, bukan saldo atau hak permanen di database.
 
-> **Target P24 belum diimplementasikan:** Hak VIP tidak mengecualikan syarat follow setelah dua order Bakso yang diterima dalam satu sesi. Prioritas layanan order menunggu menjadi VIP → follower non-VIP → lainnya, FIFO per kelompok. Gift tidak boleh dijelaskan sebagai cara menghapus syarat follow. Lihat [SRS order follow](28-follow-gated-order-dan-prioritas.md).
+> **P24:** Hak VIP tidak mengecualikan syarat follow setelah dua order Bakso yang diterima dalam satu sesi. Prioritas layanan order menunggu ialah VIP → follower non-VIP → lainnya, FIFO per kelompok. Gift tidak boleh dijelaskan sebagai cara menghapus syarat follow. Lihat [SRS order follow](28-follow-gated-order-dan-prioritas.md).
 
 Identitas VIP menggunakan pasangan sumber event dan `user.id`, bukan username. Gift harus lolos resolver katalog dan deduplikasi event yang sudah digunakan sistem. Satu unit gift bernilai tepat satu koin memberi `30.000 ms` akses. Untuk event gift berjumlah `count`, setiap unit satu koin menambah `30.000 ms × count`.
 

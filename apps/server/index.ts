@@ -821,7 +821,7 @@ export function buildServer({
     db,
     report
   })
-  registerDatabaseRoutes(app,db,registry)
+  registerDatabaseRoutes(app,db,registry,()=>game.snapshot().status!=='ready')
   app.post<{Body:{action?:unknown;mode?:unknown;url?:unknown;token?:unknown}}>('/api/tunnel/config',async(req,reply)=>{
     if(!tunnelConfig) return reply.code(404).send({result:'unavailable'})
     const action=req.body?.action

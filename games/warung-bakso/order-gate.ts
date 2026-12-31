@@ -1,0 +1,28 @@
+import type {LiveEvent} from '../../packages/game-sdk/index.ts'
+import type {ViewerStore} from './viewer-store.ts'
+import type {Customer} from './types.ts'
+
+export function nextWaitingOrder(customers:Customer[]){
+  const waiting=customers.filter(c=>c.phase==='WAITING'&&!c.giftGuest)
+  return waiting.find(c=>c.vip)??waiting.find(c=>!c.npc&&c.followStatus==='following')
+    ??waiting.find(c=>!c.npc)??waiting[0]
+}
+
+/** Kuota order yang diterima; sumber dan sesi terisolasi. Gagal baca/tulis DB berarti order ditahan. */
+export function createOrderGate(store?:ViewerStore){
+  let sessionId='local'
+  const local=new Map<string,number>()
+  return {
+    setSessionId(id:string){sessionId=id;local.clear()},
+    accept(source:LiveEvent['source'],userId:string,status:LiveEvent['user']['followStatus']){
+      const key=JSON.stringify([source,userId])
+      try {
+        const used=store?store.acceptedBaksoOrders('warung-bakso',source,sessionId,userId):local.get(key)??0
+        if(used>=2 && status!=='following') return 'follow_required' as const
+        if(store) store.acceptBaksoOrder('warung-bakso',source,sessionId,userId)
+        else local.set(key,used+1)
+        return 'accepted' as const
+      } catch {return 'storage_error' as const}
+    }
+  }
+}

@@ -137,8 +137,10 @@ try {
     ]) {
       mockTik.send('chat', {userId: uid, uniqueId: uname, comment: msg})
       const ok = await until(() => sub.last()?.state?.customers?.some(c => c.id === uid), 4000)
+      // Nameplate safe-zone deliberately hides characters still outside the 9:16 viewport.
+      // Verify DOM ownership here; visibility after entry is covered by renderer safe-zone tests.
       const domOk = await page.locator('.label', {hasText: uname}).first()
-        .waitFor({state:'visible',timeout:2000}).then(()=>true,()=>false)
+        .waitFor({state:'attached',timeout:2000}).then(()=>true,()=>false)
       record(report.warungBakso, `Pesanan "${msg}"`, ok, domOk, `user=${uname}`)
     }
 

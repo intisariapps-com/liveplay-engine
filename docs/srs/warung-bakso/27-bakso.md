@@ -28,7 +28,7 @@ Tombol **Bakso 🍜** mengirim satu order bakso biasa untuk penonton simulator y
 
 ## Syarat pemicu dan pembatasan
 
-> **Target belum diimplementasikan:** Tombol Bakso mengikuti kuota dua order **diterima** per sesi dan syarat follow mulai order ketiga, termasuk untuk VIP, sesuai [SRS order follow](28-follow-gated-order-dan-prioritas.md). Penolakan penuh/cooldown/order aktif tidak mengurangi kuota. Aturan di bawah ini menggambarkan runtime saat ini.
+> Tombol Bakso mengikuti kuota dua order **diterima** per sesi dan syarat follow mulai order ketiga, termasuk untuk VIP, sesuai [SRS order follow](28-follow-gated-order-dan-prioritas.md). Penolakan penuh/cooldown/order aktif tidak mengurangi kuota. Pilihan status follow pada simulator berlaku untuk komentar penonton terpilih; LIVE mengikuti payload TikFinity.
 
 - Mode simulator tersedia, sesi `running` dan belum masuk closing/closed, serta Nama penonton tidak kosong.
 - Order baru hanya dibuat bila batas pelanggan dan cooldown per viewer mengizinkan. Jika kondisi penuh/cooldown/closing, tidak ada pelanggan baru.

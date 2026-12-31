@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useState} from 'react'
+import {useCallback, useEffect, useRef, useState} from 'react'
 
 type UserRow={username:string;lastSeen:number;visits:number;comments:number;orders:number;gifts:number;totalLikes:number;totalCoins:number}
 type LeaderRow={username:string;points:number;servedOrders:number}
@@ -20,6 +20,7 @@ export function DatabasePanel({request,gameId,gameTitle,source}:{request:Request
   const [offset,setOffset]=useState(0)
   const [busy,setBusy]=useState(false)
   const [note,setNote]=useState('')
+  const fileInput=useRef<HTMLInputElement>(null)
   const load=useCallback(async(nextOffset=0,nextSearch=search,nextSource=selectedSource)=>{
     setBusy(true)
     try{
@@ -44,6 +45,49 @@ export function DatabasePanel({request,gameId,gameTitle,source}:{request:Request
       setNote('Backup SQLite berhasil diunduh.')
     }catch(error){setNote(error instanceof Error?error.message:'Backup database gagal diunduh.')}finally{setBusy(false)}
   }
+  function download(blob:Blob,name:string){
+    const url=URL.createObjectURL(blob)
+    const anchor=document.createElement('a')
+    anchor.href=url;anchor.download=name
+    document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)
+  }
+  async function exportSource(){
+    setBusy(true)
+    try{
+      const response=await request('database/export-scope',{gameId,source:selectedSource})
+      if(!response.ok) throw new Error('Ekspor sumber gagal.')
+      download(await response.blob(),`liveplay-${gameId}-${selectedSource}-${new Date().toISOString().slice(0,10)}.json`)
+      setNote(`Data ${selectedSource} untuk ${gameTitle} berhasil diekspor.`)
+    }catch(error){setNote(error instanceof Error?error.message:'Ekspor sumber gagal.')}finally{setBusy(false)}
+  }
+  async function clearSource(){
+    if(!window.confirm(`Hapus seluruh data ${gameTitle} dari sumber ${selectedSource}? Server membuat backup SQLite lokal sebelum menghapus. Hentikan sesi berjalan terlebih dahulu.`)) return
+    setBusy(true)
+    try{
+      const response=await request('database/clear-scope',{gameId,source:selectedSource})
+      if(!response.ok) throw new Error(response.status===409?'Hentikan sesi berjalan sebelum menghapus data.':'Penghapusan sumber gagal.')
+      const body=await response.json() as {backupPath:string}
+      await load(0,search,selectedSource)
+      setNote(`Data ${selectedSource} untuk ${gameTitle} dihapus. Backup sebelum perubahan: ${body.backupPath}`)
+    }catch(error){setNote(error instanceof Error?error.message:'Penghapusan sumber gagal.')}finally{setBusy(false)}
+  }
+  async function importSource(file:File){
+    if(file.size>10*1024*1024){setNote('File impor maksimal 10 MB.');return}
+    let archive:unknown
+    try{archive=JSON.parse(await file.text())}catch{setNote('File JSON tidak valid.');return}
+    if(!archive||typeof archive!=='object'||(archive as {format?:string}).format!=='liveplay-source-v1'||(archive as {gameId?:string}).gameId!==gameId||(archive as {source?:string}).source!==selectedSource){
+      setNote('File impor harus berasal dari game dan sumber yang sedang dipilih.');return
+    }
+    if(!window.confirm(`Ganti seluruh data ${gameTitle} dari sumber ${selectedSource} dengan isi ${file.name}? Server membuat backup SQLite lokal sebelum mengganti. Hentikan sesi berjalan terlebih dahulu.`)) return
+    setBusy(true)
+    try{
+      const response=await request('database/import-scope',{gameId,source:selectedSource,archive})
+      if(!response.ok) throw new Error(response.status===409?'Hentikan sesi berjalan sebelum mengimpor data.':'Impor gagal; periksa format dan isi file.')
+      const body=await response.json() as {backupPath:string}
+      await load(0,search,selectedSource)
+      setNote(`Data ${selectedSource} untuk ${gameTitle} berhasil diimpor. Backup sebelum perubahan: ${body.backupPath}`)
+    }catch(error){setNote(error instanceof Error?error.message:'Impor sumber gagal.')}finally{setBusy(false)}
+  }
   return <section className="database-panel panel" aria-label="Database penonton">
     <header className="database-heading"><div><h2>Database Penonton</h2><p>Data lokal untuk {gameTitle}. Profil dipisah menurut sumber masuk.</p></div>
       <button type="button" className="primary" disabled={busy} onClick={()=>void exportDatabase()}>Unduh Backup SQLite</button>
@@ -60,6 +104,14 @@ export function DatabasePanel({request,gameId,gameTitle,source}:{request:Request
       </label>
       <button type="button" disabled={busy} onClick={()=>void load(0,search,selectedSource)}>Cari / Muat Ulang</button>
     </div>
+    <div className="database-actions" aria-label="Kelola data sumber terpilih">
+      <span>Kelola {gameTitle} · {selectedSource==='tikfinity'?'TikFinity':'Simulator'}</span>
+      <button type="button" disabled={busy} onClick={()=>void exportSource()}>Ekspor sumber JSON</button>
+      <button type="button" disabled={busy} onClick={()=>fileInput.current?.click()}>Impor sumber JSON</button>
+      <input ref={fileInput} type="file" accept=".json,application/json" hidden aria-label="Pilih file impor sumber" onChange={event=>{const file=event.currentTarget.files?.[0];if(file)void importSource(file);event.currentTarget.value=''}}/>
+      <button type="button" className="database-danger" disabled={busy} onClick={()=>void clearSource()}>Hapus data sumber</button>
+    </div>
+    <p className="database-scope-note">Ekspor, impor, dan hapus hanya berlaku untuk data penonton, skor, kuota, dan log terkait game serta sumber terpilih. File JSON berisi data privat. Preset dan bank dialog tetap. Reset sesi ke status siap sebelum impor atau hapus.</p>
     {note&&<p role="status" className="database-note">{note}</p>}
     <div className="database-stats"><strong>Profil: {view?.totalUsers??'—'}</strong>{view&&Object.entries(view.tableCounts).map(([name,count])=><span key={name}>{name}: {count.toLocaleString('id-ID')}</span>)}</div>
     <section className="database-section"><h3>Profil penonton</h3><div className="database-table-wrap"><table className="database-table">

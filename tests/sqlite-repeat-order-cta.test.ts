@@ -48,12 +48,12 @@ test('S27-WARUNG-HYDRATE: Warung Bakso menghidrasi orders SQLite lintas sesi & p
     for (let i = 0; i < 40; i++) {
       game.tick?.(500)
       const dlg = game.snapshot().dialogue
-      if (dlg?.category === 'SOFT_CTA' && dlg.ctaIntent === 'gift') {
+      if (dlg?.category === 'VIP_ACCESS_EXPLAIN' && dlg.ctaIntent === 'gift') {
         triggeredSoftCta = true
         break
       }
     }
-    assert.equal(triggeredSoftCta, true, 'Pesanan ke-3 lintas sesi dari SQLite wajib memicu SOFT_CTA gift personal')
+    assert.equal(triggeredSoftCta, true, 'Pesanan ke-3 lintas sesi dari SQLite wajib memicu dialog VIP opsional')
     const afterProfile = vStore.find('warung-bakso', 'simulator', 'u-loyal')
     assert.ok((afterProfile?.lastCtaAt ?? 0) > 0, 'last_cta_at di SQLite wajib diperbarui setelah SOFT_CTA personal')
   } finally {

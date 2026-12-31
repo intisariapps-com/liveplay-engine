@@ -7,7 +7,7 @@
 
 ## 1. Bank Dialog S.A.N.J.U.N.G. V5/V6 (`S22`, `S23`)
 
-> **Target belum diimplementasikan (`WB-VIP-CTA-100`):** Dua kategori baru, `BAKSO_FOLLOW_REQUIRED` dan `VIP_ACCESS_EXPLAIN`, masing-masing memerlukan ≥100 kalimat utuh unik aktif di SQLite. Penolakan order harus jujur; ajakan VIP bersifat opsional dan tidak menyiratkan gift menghapus syarat follow. Seed aditif dan seleksi tetap memakai engine/cooldown/LRU. Lihat [SRS order follow](28-follow-gated-order-dan-prioritas.md).
+> **`WB-VIP-CTA-100`:** Kategori `BAKSO_FOLLOW_REQUIRED` dan `VIP_ACCESS_EXPLAIN` masing-masing memiliki 100 kalimat utuh unik aktif di SQLite. Penolakan order harus jujur; ajakan VIP bersifat opsional dan tidak menyiratkan gift menghapus syarat follow. Seed aditif dan seleksi tetap memakai engine/cooldown/LRU. Lihat [SRS order follow](28-follow-gated-order-dan-prioritas.md).
 
 - **Bank Awal:** `344+` kalimat terkurasi di `dialogue-seed.ts`, termasuk sekurangnya 100 variasi `PAY_HONEST` berbeda untuk ucapan koki sesudah pelanggan berjalan ke konter. Baris baru dimasukkan secara aditif ke SQLite melalui `dialogue-store.ts` tanpa menimpa dialog operator. Kategori `CHAT_GIMMICK` dan lima kategori Modul 8 lain tetap mengikuti SOP 5 Langkah *Zero Hardcode Speech*; Dashboard mendukung tambah, nonaktifkan, impor/ekspor JSON, serta tombol **Salin Prompt AI**.
 - **Ketetapan Logika Database:** Mengikuti spesifikasi lintas-game `S27` di [07-sanjung-dialogue-viewer-history.md](../07-sanjung-dialogue-viewer-history.md).

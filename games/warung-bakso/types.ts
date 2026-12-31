@@ -19,6 +19,7 @@ export type Customer = {
   lifetimeOrders?:number, viewerSegment?:'new'|'returning'|'regular'|'sultan',
   vip?:boolean, vipRemainingMs?:number, vipCoins?:number, vipOrderQueue?:(OrderVariant|undefined)[]
   giftGuest?:boolean
+  followStatus?:'following'|'not_following'|'unknown'
 }
 export type Score = {id:string, username:string, points:number, servedOrders?:number}
 export type TableState = {bowls:number, spilled:boolean}
@@ -31,7 +32,7 @@ export type Restaurant = {
   giftMenu?: {key?:string;icon?:string;gift:string;action:string;row?:1|2}[]
   quality:string
   tables: TableState[]
-  customers: Omit<Customer,'remaining'|'eatMs'|'warned'|'emoteMs'|'orderReplyAt'|'vipOrderQueue'>[]
+  customers: Omit<Customer,'remaining'|'eatMs'|'warned'|'emoteMs'|'orderReplyAt'|'vipOrderQueue'|'followStatus'>[]
   scores: Score[]
   effects: {lamp:number,steam:number,rain:number,flower?:number,coffee?:number,party?:number,cheer?:number,turbo?:number}
   thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number,eventId?:string}

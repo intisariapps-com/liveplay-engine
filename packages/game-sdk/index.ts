@@ -2,7 +2,7 @@ export type LiveEvent = {
   id: string
   source: 'simulator'|'tikfinity'
   timestamp: number
-  user: {id:string, username:string}
+  user: {id:string, username:string, followStatus?:'following'|'not_following'|'unknown'}
  } & (
   | {type:'COMMENT',data:{message:string}}
   | {type:'LIKE',data:{count:number}}
@@ -10,6 +10,7 @@ export type LiveEvent = {
   | {type:'FOLLOW'|'JOIN'|'SHARE',data:Record<string,never>}
 )
 export interface GamePlugin<T> {
+  setSessionId?(id:string):void
   hostAction?(action:string):boolean
   configure?(settings:unknown):boolean
   tick?(ms:number):boolean

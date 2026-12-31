@@ -4,7 +4,8 @@ export const dialogueCategories = [
   'FOLLOW', 'SHARE', 'GIFT_SMALL', 'GIFT_MID', 'GIFT_SULTAN',
   'EGO_SPARK','CROWN_COUP','SNIPING','RANDOM_EVENT','IDLE_FUN','SOFT_CTA','PANTUN','CHAT_GIMMICK',
   'PAY_HONEST','DINE_AND_DASH','DASH_RESCUE','BURONAN_RETURN','BURONAN_REDEEM',
-  'VIP_ACCESS','VIP_ORDER','VIP_EXIT','MICRO_CHALLENGE','DRAMA_EVENT','INTERACTION_RESULT'
+  'VIP_ACCESS','VIP_ORDER','VIP_EXIT','MICRO_CHALLENGE','DRAMA_EVENT','INTERACTION_RESULT',
+  'BAKSO_FOLLOW_REQUIRED','VIP_ACCESS_EXPLAIN'
 ] as const
 export type DialogueCategory = typeof dialogueCategories[number]
 export type DialogueSlot = 'A' | 'B' | 'C' | 'D'
@@ -289,6 +290,49 @@ const paymentThankYouSeeds: readonly DialogueEntry[] = paymentOpenings.flatMap((
   category:'PAY_HONEST',subIntent:'bayar_jujur',template:`${opening} bayaranmu sudah kami terima, ${closing}`,
   speaker:'chef',tone:i%2===0?'warm':'flattery',roomBand:'any',weight:10,cooldownSec:35,enabled:true,source:'seed'
 })))
+const followOpenings=[
+  'Kak {name}, dua order awal sudah masuk;', 'Kak {name}, dua jatah sesi ini habis;',
+  'Kak {name}, dua jatah sudah dipakai;', 'Dua order sesi ini tercatat, {name};',
+  'Kak {name}, dua order gratis terpakai;', 'Dua ordermu sudah masuk, {name};',
+  'Kak {name}, dua jatah gratis habis;', 'Dua pesanan sudah diterima, {name};',
+  'Kak {name}, dua jatah awal terpakai;', 'Dua order awal diterima, {name};'
+] as const
+const followClosings=[
+  'ikuti warung dulu ya.', 'sudah follow? Coba lagi.', 'follow dulu untuk lanjut.',
+  'ikuti lalu pesan lagi.', 'setelah follow, pesan ya.',
+  'ikuti dulu, kirim lagi.', 'sudah mengikuti? Lanjut ya.',
+  'perlu status follow ya.', 'follow dulu, lalu order.',
+  'ikuti sebelum pesan lagi.'
+] as const
+const vipOpenings=[
+  'Kak {name},', 'Teman warung,', 'Untuk yang ingin meja VIP,', 'Kalau suka suasana VIP,',
+  'Warung punya opsi meja VIP;', 'Mau duduk di jalur VIP?', 'Di warung ini,',
+  'Pilihan VIP tersedia;', 'Kak {name}, kalau tertarik,', 'Biar makin seru, Kak {name},'
+] as const
+const vipClosings=[
+  'gift satu koin membuka meja VIP.',
+  'gift satu koin memberi akses meja.',
+  'gift satu koin memberi prioritas.',
+  'meja VIP opsional lewat gift satu koin.',
+  'main gratis tetap ada; VIP lewat gift.',
+  'gift satu koin membuka jalur VIP.',
+  'gift satu koin untuk akses meja VIP.',
+  'tanpa gift pun dua order awal gratis.',
+  'meja VIP lewat gift satu koin, opsional.',
+  'gift satu koin membuka VIP 30 detik.'
+] as const
+const orderFollowSeeds: readonly DialogueEntry[] = [
+  ...followOpenings.flatMap((opening,i)=>followClosings.map((closing,j)=>({
+    id:`bakso_follow_required_${String(i*10+j+1).padStart(3,'0')}`,category:'BAKSO_FOLLOW_REQUIRED' as const,
+    subIntent:'quota_exhausted',template:`${opening} ${closing}`,speaker:'chef' as const,
+    tone:'warm' as const,roomBand:'any' as const,weight:10,cooldownSec:30,enabled:true,source:'seed' as const
+  }))),
+  ...vipOpenings.flatMap((opening,i)=>vipClosings.map((closing,j)=>({
+    id:`vip_access_explain_${String(i*10+j+1).padStart(3,'0')}`,category:'VIP_ACCESS_EXPLAIN' as const,
+    subIntent:'optional_access',ctaIntent:'gift' as const,template:`${opening} ${closing}`,speaker:'chef' as const,
+    tone:'warm' as const,roomBand:'any' as const,weight:10,cooldownSec:60,enabled:true,source:'seed' as const
+  })))
+]
 
 export const seedDialogueEntries: readonly DialogueEntry[] = [
   ...specs.flatMap(spec =>
@@ -312,7 +356,8 @@ export const seedDialogueEntries: readonly DialogueEntry[] = [
   ...commandPromptEntries,
   ...interactionDialogueEntries,
   ...routineSummaryEntries,
-  ...paymentThankYouSeeds
+  ...paymentThankYouSeeds,
+  ...orderFollowSeeds
 ]
 
 /** Empat slot pada setiap kategori; setiap frasa punya tag keserasian. */
@@ -355,7 +400,9 @@ export const seedDialogueFragments: readonly DialogueFragment[] = [
     ['VIP_EXIT','Makasih,','Kak {name},','waktu di meja VIP sudah selesai,','sampai jumpa lagi!'],
     ['MICRO_CHALLENGE','Ayo,','teman-teman warung,','tantangannya makin seru,','kita tuntaskan bersama!'],
     ['DRAMA_EVENT','Wih,','warung sedang ramai,','ada kejadian baru,','semua ikut menyimak!'],
-    ['INTERACTION_RESULT','Mantap,','Kak {name},','aksi berhasil,','terima kasih sudah ikut!']
+    ['INTERACTION_RESULT','Mantap,','Kak {name},','aksi berhasil,','terima kasih sudah ikut!'],
+    ['BAKSO_FOLLOW_REQUIRED','Kak,','dua order gratis terpakai,','ikuti warung dulu,','lalu pesan lagi ya!'],
+    ['VIP_ACCESS_EXPLAIN','Kalau ingin,','meja VIP tersedia,','gift satu koin bisa membuka,','main biasa tetap gratis!']
   ] as const).flatMap(([category,a,b,c,d])=>[
     {id:`${category.toLowerCase()}_a_seed`,category:category as DialogueCategory,slot:'A' as const,text:a,compatTag:'warm' as const,enabled:true},
     {id:`${category.toLowerCase()}_b_seed`,category:category as DialogueCategory,slot:'B' as const,text:b,compatTag:'warm' as const,enabled:true},
