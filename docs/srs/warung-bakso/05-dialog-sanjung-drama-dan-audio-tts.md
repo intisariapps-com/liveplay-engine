@@ -50,6 +50,13 @@ Tantangan singkat berdurasi terbatas (~30 detik) yang muncul sebagai banner di b
 - `challenge-pedas`: Minta pesanan/emote `pedas` untuk bonus sorak koki.
 - `challenge-tap-wake`: Ajak penonton tap layar saat ruangan sunyi (`quiet`).
 
+### 4.1 Ucapan Tantangan dari Bank SQLite (`WB-SANJUNG-CHALLENGE`)
+
+- Teks banner tantangan tetap mengikuti status dan variabel tantangan aktual (jenis, progres, pemenang, jumlah mangkuk); ucapan TTS untuk pembukaan, progres, kemenangan, dan kedaluwarsa harus dipilih dari bank S.A.N.J.U.N.G. SQLite, bukan dari string speech langsung di `challenges.ts`.
+- Pilihan bank memakai sub-intent per jenis tantangan dan fase. Variabel penonton diproses lewat sanitizer dialog yang ada; ucapan tidak boleh menyebut tantangan berhasil bila hasil belum terjadi.
+- Dialog tantangan tunduk pada V5, filter FYP-Safe, giliran bicara, cooldown, anti-repetisi, dan batas TTS yang sama. Satu interaksi tidak menghasilkan beberapa ucapan.
+- Setiap sub-intent memiliki beberapa seed berbeda agar tidak mengulang teks identik; Dashboard dapat mengelolanya melalui Bank S.A.N.J.U.N.G.
+
 ---
 
 ## 5. Profil Penonton Lokal & Privasi (`S24` — `viewer-store.ts`)

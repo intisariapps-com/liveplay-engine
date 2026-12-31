@@ -63,6 +63,22 @@ Hak VIP **tidak memerlukan mode gift baru** dan berjalan terpisah dari `giftMode
 
 Implementasi menyimpan hak akses, prioritas antrean, timer, pesanan, animasi VIP, dan delivery di state sesi/snapshot; tidak ada tabel database baru. Helper VIP berada di `games/warung-bakso/vip.ts`, HUD antrean di `apps/renderer/hud.ts`, dan lintasan/rig koki di `apps/renderer/chef.ts`. Gift mempertahankan visual katalog aslinya; tier akumulasi berjalan sebagai animasi personal terpisah. Runtime VIP ikut dikemas melalui `packaging/stage.ts`.
 
+## 8. Dialog VIP dari Bank S.A.N.J.U.N.G. (`WB-VIP-DIALOGUE`)
+
+- Dialog database membedakan tiga momen: akses meja VIP mulai/bertambah, pesanan VIP diterima atau berhasil diantar, dan akses VIP berakhir/penonton keluar.
+- Ucapan akses menyebut nama dan tambahan waktunya; ucapan pesanan menyebut nama dan varian bila tersedia. Ucapan sajian hanya dipicu setelah delivery dinyatakan berhasil, bukan saat komentar baru masuk.
+- Perpanjangan gift beruntun tetap satu ucapan ringkas dan tidak membuat akses/gift dihitung dua kali. Antrean VIP penuh atau komentar tidak valid tidak boleh mendapat ucapan seolah pesanan diterima.
+- Dialog VIP memakai SQLite dan aturan V5, sanitasi, seleksi anti-repetisi, serta Interaction Director yang ada. Event gift tetap memakai dialog kategori gift bila bukan gift satu koin pemberi akses VIP.
+- Dialog exit/timeout hanya muncul ketika akses memang berakhir; perubahan sesi/reset tidak membuat klaim bahwa penonton keluar manual.
+- Seed baru masuk secara aditif (`INSERT OR IGNORE`); entri operator dan data lokal yang sudah tersimpan tidak ditimpa atau dihapus.
+
+### Kriteria penerimaan dialog VIP
+
+1. Membuka akses, memperpanjang akses, menerima pesanan VIP, menyelesaikan delivery, dan mengakhiri akses memakai momen/kategori yang tepat.
+2. Pesanan VIP penuh/ditolak tidak mengucapkan pesanan diterima; delivery yang gagal atau terputus tidak memicu ucapan sajian sukses.
+3. Tidak ada ucapan ganda dari satu event gift atau pesanan; speaker, event ID, dan giliran bicara tetap mengikuti pipeline TTS saat ini.
+4. Seed kategori tersedia di SQLite baru dan ditambahkan ke database lama tanpa menghapus preset, log, ataupun dialog operator.
+
 ## 8. TODO Perbaikan Visual VIP yang Teramati
 
 - [x] **WB-VIP-ORDER-AT-SEAT:** Koki menapaki bibir konter keluar menuju lorong luar `x=±3.85`, mengitari gerobak ke sisi meja VIP, lalu kembali melalui lintasan yang sama. Waypoint berada di luar badan gerobak saat menuju meja.
