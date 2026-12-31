@@ -70,11 +70,13 @@ export function SanjungBankIo({
         await refresh()
         return true
       }
-      const err = await response.json().catch(() => ({})) as {result?: string}
+      const err = await response.json().catch(() => ({})) as {result?: string; detail?: string}
       setNotice(
         err.result === 'wrong_game_pack'
           ? `Ditolak: file JSON milik game lain (wajib gameId "${gameId}").`
-          : 'Entri ditolak (cek ID duplikat, kategori, batas karakter, atau aturan FYP-Safe).'
+          : err.detail
+            ? `Ditolak: ${err.detail}`
+            : 'Entri ditolak (cek ID duplikat, kategori, batas karakter, atau aturan FYP-Safe).'
       )
       return false
     } catch {
@@ -132,6 +134,11 @@ export function SanjungBankIo({
     setNotice(`Diekspor ${picked.length} kalimat (${gameId}).`)
   }
 
+  async function clearBank() {
+    if (!window.confirm(`Kosongkan seluruh bank dialog "${gameId}" sekarang? Anda bisa mengisinya kembali lewat Salin Prompt AI -> Impor JSON.`)) return
+    await mutate({action: 'clear'}, `Bank dialog "${gameId}" dikosongkan.`)
+  }
+
   async function copyAiPrompt() {
     const prompt = buildAiDialoguePrompt(gameId, categories, placeholders, 15, speakerMap)
     try {
@@ -159,6 +166,9 @@ export function SanjungBankIo({
           </button>
           <button type="button" onClick={() => exportPack(false)} disabled={busy}>
             📦 Ekspor Semua ({entries.length})
+          </button>
+          <button type="button" onClick={() => void clearBank()} disabled={disabled || busy || entries.length === 0}>
+            🗑️ Kosongkan Bank
           </button>
           <label style={{cursor: 'pointer'}}>
             📥 Impor File JSON

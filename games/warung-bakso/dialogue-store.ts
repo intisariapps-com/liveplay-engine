@@ -16,8 +16,22 @@ const maxSlotValues: Record<string,string> = {
 const banned = /\b(?:pelit|wajib\s+(?:gift|sawer)|harus\s+(?:gift|sawer)|kalau\s+(?:tidak|nggak|ga)\s+gift|transfer\s+uang|follow\s*back|hadiah\s+(?:uang|fisik))\b/i
 
 export type CustomDialogue = Pick<DialogueEntry,'id'|'category'|'subIntent'|'template'|'weight'> & {
+  speaker?: string
+  tone?: string
   replyTemplate?: string
   ctaIntent?: DialogueEntry['ctaIntent']
+}
+
+function normalizeCustomSpeaker(raw?: string): 'chef' | 'customer' {
+  return raw === 'customer' ? 'customer' : 'chef'
+}
+
+function normalizeCustomTone(raw?: string): DialogueEntry['tone'] {
+  const t = (raw ?? '').trim().toLowerCase()
+  if (t === 'hype' || t === 'heboh' || t === 'heboh-sultan') return 'hype'
+  if (t === 'comedy' || t === 'lucu' || t === 'lucu-tongkrongan') return 'comedy'
+  if (t === 'flattery' || t === 'tenang' || t === 'tegas') return 'flattery'
+  return 'warm'
 }
 
 function safeTemplate(value: string, maxLength: number): boolean {
@@ -120,7 +134,8 @@ export function createDialogueStore(db: DatabaseSync) {
     db.prepare(`INSERT INTO dialogue_entries
       (game_id,id,category,sub_intent,cta_intent,speaker,tone,room_band,template,reply_template,weight,cooldown_sec,enabled,source)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
-      GAME_ID,input.id,input.category,input.subIntent,input.ctaIntent ?? null,'chef','warm','any',input.template,
+      GAME_ID,input.id,input.category,input.subIntent,input.ctaIntent ?? null,
+      normalizeCustomSpeaker(input.speaker),normalizeCustomTone(input.tone),'any',input.template,
       input.replyTemplate ?? null,input.weight,180,1,'custom'
     )
   }
@@ -131,6 +146,18 @@ export function createDialogueStore(db: DatabaseSync) {
   function count(): number {
     return Number(db.prepare('SELECT COUNT(*) AS total FROM dialogue_entries WHERE game_id=?').get(GAME_ID)?.total ?? 0)
   }
-  return {gameId:GAME_ID,categories:dialogueCategories,list,fragments,addCustom,setEnabled,count}
+  function clearAll(): number {
+    db.exec('BEGIN')
+    try {
+      const del = db.prepare('DELETE FROM dialogue_entries WHERE game_id=?').run(GAME_ID)
+      db.prepare('DELETE FROM dialogue_fragments WHERE game_id=?').run(GAME_ID)
+      db.exec('COMMIT')
+      return Number(del.changes ?? 0)
+    } catch (err) {
+      db.exec('ROLLBACK')
+      throw err
+    }
+  }
+  return {gameId:GAME_ID,categories:dialogueCategories,list,fragments,addCustom,setEnabled,count,clearAll}
 }
 export type DialogueStore = ReturnType<typeof createDialogueStore>

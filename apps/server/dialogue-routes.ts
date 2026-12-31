@@ -11,6 +11,7 @@ export type DialogueRouteStore = {
   count: () => number
   setEnabled: (id: string, enabled: boolean) => boolean
   addCustom: (item: Record<string, unknown>) => void
+  clearAll?: () => number
 }
 
 function extractPlaceholders(entries: readonly unknown[]): string[] {
@@ -39,13 +40,16 @@ export function adaptWarungDialogueStore(store: DialogueStore): DialogueRouteSto
         id: item.id as string,
         category: item.category as CustomDialogue['category'],
         subIntent: (typeof item.subIntent === 'string' && item.subIntent.trim() ? item.subIntent : 'custom'),
+        ...(typeof item.speaker === 'string' ? {speaker: item.speaker} : {}),
+        ...(typeof item.tone === 'string' ? {tone: item.tone} : {}),
         template: item.template as string,
         weight: Number(item.weight ?? 10),
         ...(item.ctaIntent !== undefined ? {ctaIntent: item.ctaIntent as CustomDialogue['ctaIntent']} : {}),
         ...(typeof item.replyTemplate === 'string' ? {replyTemplate: item.replyTemplate} : {})
       }
       store.addCustom(custom)
-    }
+    },
+    clearAll: () => store.clearAll()
   }
 }
 
@@ -102,6 +106,11 @@ export function registerDialogueRoutes(
       if (body.action === 'toggle') {
         if (typeof body.id !== 'string' || typeof body.enabled !== 'boolean') return reply.code(400).send({result: 'invalid'})
         return store.setEnabled(body.id, body.enabled) ? {result: 'accepted'} : reply.code(404).send({result: 'not_found'})
+      }
+      if (body.action === 'clear') {
+        if (!store.clearAll) return reply.code(400).send({result: 'not_supported'})
+        const deleted = store.clearAll()
+        return {result: 'accepted', gameId: store.gameId, deleted, count: store.count()}
       }
       if (body.action === 'import' && typeof body.packGameId === 'string' && body.packGameId.trim() && body.packGameId.trim() !== store.gameId) {
         return reply.code(400).send({result: 'wrong_game_pack'})
