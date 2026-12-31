@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.19 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — SRS Tap Layar Menjadi TTS
+
+- **Selesai:** Menambahkan requirement `WB-TAP-TTS-100` / PRD `P23` untuk event tap/LIKE: satu batch tap diakui satu kali lewat TTS, bank SQLite berisi minimal 100 kalimat utuh unik lintas `LIKE`/`LIKE_STREAK`, variasi acak anti-repeat, dan batch tertunda tidak boleh kehilangan hitungan saat dialog prioritas. Acceptance criteria mengunci hitungan, multi-pengirim, mute/V5, preservasi dampak Hype dan kelola bank dialog.
+- **Kebutuhan terkait:** `P23`, `WB-TAP-TTS-100`, `S22–S24`.
+- **Radius dampak:** perubahan ini dokumentasi saja: PRD, indeks SRS, SRS Warung Bakso bagian dialog, dan indeks/status bagian Warung Bakso. Belum ada perubahan ke parser, game runtime, bank seed, scheduler, database lokal, UI, atau TTS.
+- **File utama:** `docs/PRD.md`, `docs/SRS.md`, `docs/srs/warung-bakso/README.md`, `docs/srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md`.
+- **Pemeriksaan:** Klaim implementasi dibandingkan dengan `play.ts`, `dialogue-seed.ts`, `dialogue-engine.ts`, `dialogue-store.ts`, dan tes like; `git diff --check` lulus. Tidak menjalankan tes runtime karena perubahan hanya dokumen.
+- **Keterbatasan:** runtime saat ini punya kategori LIKE/LIKE_STREAK dan komposisi fragmen SQLite, tetapi belum menjamin 100 baris kalimat utuh atau setiap batch yang tertahan dialog prioritas akhirnya terucap. Kebutuhan ini masih **belum diimplementasikan**.
+- **Langkah berikutnya:** Lanjutkan pemetaan logika interaksi penonton berikutnya. Setelah daftar kebutuhan pemilik selesai, implementasikan `WB-TAP-TTS-100`; lulus bila enam kriteria penerimaan SRS dan tes otomatis terpenuhi.
+
 ## Serah Terima 2026-12-31 — Parade Gift Corgi Warung Bakso
 
 - **Selesai:** Animasi Corgi T4 (299 koin) diganti dari lari berulang menjadi satu lintasan 5,5 detik: masuk dari kiri, berhenti dan meloncat di tengah saat koki bereaksi, lalu keluar ke kanan. Jejak debu menjadi emas dan badge berubah menjadi “BAKSO SULTAN!”. Nama di katalog Daftar 6 Gift dan tombol uji SFX diselaraskan menjadi Parade Bakso Sultan.
