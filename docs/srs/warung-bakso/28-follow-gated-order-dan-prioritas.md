@@ -1,6 +1,6 @@
 # Warung Bakso 28 — Order Berulang, Status Follow, dan Prioritas
 
-> **ID:** `WB-BAKSO-FOLLOW-GATE`, `WB-ORDER-PRIORITY`, `WB-VIP-CTA-100` · PRD `P24`  
+> **ID:** `WB-BAKSO-FOLLOW-GATE`, `WB-ORDER-PRIORITY`, `WB-VIP-CTA-100` · PRD `P24`
 > **Status:** kontrak target; belum diimplementasikan pada runtime.
 
 ## Aturan order dan kuota
