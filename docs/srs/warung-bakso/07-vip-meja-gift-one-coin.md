@@ -79,7 +79,7 @@ Implementasi menyimpan hak akses, prioritas antrean, timer, pesanan, animasi VIP
 3. Tidak ada ucapan ganda dari satu event gift atau pesanan; speaker, event ID, dan giliran bicara tetap mengikuti pipeline TTS saat ini.
 4. Seed kategori tersedia di SQLite baru dan ditambahkan ke database lama tanpa menghapus preset, log, ataupun dialog operator.
 
-## 8. TODO Perbaikan Visual VIP yang Teramati
+## 9. TODO Perbaikan Visual VIP yang Teramati
 
 - [x] **WB-VIP-ORDER-AT-SEAT:** Koki menapaki bibir konter keluar menuju lorong luar `x=±3.85`, mengitari gerobak ke sisi meja VIP, lalu kembali melalui lintasan yang sama. Waypoint berada di luar badan gerobak saat menuju meja.
 - [x] **WB-VIP-ORDER-AT-SEAT:** Rig koki punya kaki dan sepatu; ayunan kaki aktif saat berjalan dan berhenti saat koki menaruh mangkuk.

@@ -14,6 +14,7 @@ export const VIP_MILESTONES = [
 
 export type VipAnimationKey = typeof VIP_MILESTONES[number]['key']
 export type VipOrderQueue = (OrderVariant|undefined)[]
+export const vipMenuLabel=(variant?:OrderVariant)=>variant==='spicy'?'Bakso Pedas':variant==='jumbo'?'Bakso Jumbo':'Bakso'
 
 export function vipAnimationCrossed(previousCoins:number,nextCoins:number):VipAnimationKey|undefined {
   let crossed:VipAnimationKey|undefined

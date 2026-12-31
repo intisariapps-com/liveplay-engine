@@ -2,7 +2,7 @@ import {normalizeViewerText} from '../../packages/game-sdk/index.ts'
 import type {DialogueCategory, DialogueEntry, DialogueFragment} from './dialogue-seed.ts'
 import {isSafeDialogueText, type DialogueStore} from './dialogue-store.ts'
 
-export type DialogueVars = Partial<Record<'name'|'rescuer'|'gift'|'count'|'orders'|'menu'|'title'|'leader'|'rival'|'gap'|'energyLeft'|'freeSeats'|'dirtyBowls'|'servedTotal'|'nextMilestone'|'toMilestone'|'lastGuest'|'weatherNow'|'namesBatch'|'totalLikes'|'userLikes'|'points'|'level'|'wave',string|number>>
+export type DialogueVars = Partial<Record<'name'|'rescuer'|'gift'|'count'|'orders'|'menu'|'seconds'|'left'|'title'|'leader'|'rival'|'gap'|'energyLeft'|'freeSeats'|'dirtyBowls'|'servedTotal'|'nextMilestone'|'toMilestone'|'lastGuest'|'weatherNow'|'namesBatch'|'totalLikes'|'userLikes'|'points'|'level'|'wave',string|number>>
 export type DialogueResult = {text:string; reply?:string; entryId:string; source:'template'|'fragments'; ctaIntent?: 'gift'|'follow'|'free'}
 type Candidate = DialogueResult & {weight:number; subIntent:string; cooldownSec:number; fragmentIds:readonly string[];tone:DialogueEntry['tone']}
 
@@ -60,7 +60,8 @@ export function createDialogueEngine(store: DialogueStore, options: {
     const blocked = (options.blocked ?? []).map(word => normalizeViewerText(word).toLowerCase()).filter(Boolean)
     const entries = store.list(category).filter(e => e.enabled && (e.roomBand === 'any' || e.roomBand === roomBand) && (!ctaIntent || e.ctaIntent===ctaIntent) && (!subIntent || e.subIntent===subIntent) && (e.subIntent !== 'dirty_bowls' || Number(vars.dirtyBowls ?? 0) > 0))
     const templateCandidates = entries.map(e => candidateFromEntry(e,vars)).filter((e):e is Candidate => Boolean(e))
-    const useFragments = !ctaIntent && !(category==='IDLE_FUN' && templateCandidates.length>0)
+    const intentSpecific=['VIP_ACCESS','VIP_ORDER','VIP_EXIT','MICRO_CHALLENGE','DRAMA_EVENT','INTERACTION_RESULT','ROUTINE_SUMMARY'].includes(category)
+    const useFragments = !ctaIntent && !(category==='IDLE_FUN' && templateCandidates.length>0) && !(intentSpecific && subIntent)
     const candidates = [...templateCandidates,
       ...(useFragments ? combinations(store.fragments(category),vars) : [])]
       .filter(c => c.text.length<=maxLength && !blocked.some(word => c.text.toLowerCase().includes(word) || c.reply?.toLowerCase().includes(word)))

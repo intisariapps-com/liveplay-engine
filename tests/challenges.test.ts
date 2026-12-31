@@ -11,17 +11,22 @@ test('WB-CHALLENGE: challenge-joget dimulai saat quiet dan selesai dengan payoff
   assert.equal(start.changed, true)
   assert.equal(ch.snapshot()?.kind, 'challenge-joget')
   assert.equal(ch.snapshot()?.status, 'active')
+  assert.equal(start.speechIntent, 'joget_open')
 
   const p1 = ch.react({kind: 'EMOTE', emote: 'joget', username: 'Rani'})
   assert.equal(p1.changed, true)
   assert.equal(ch.snapshot()?.progress, 1)
   assert.match(p1.speech ?? '', /Rani/)
+  assert.equal(p1.speechIntent, 'joget_progress')
+  assert.deepEqual(p1.speechVars, {name:'Rani',left:1})
 
   const p2 = ch.react({kind: 'EMOTE', emote: 'lompat', username: 'Budi'})
   assert.equal(p2.changed, true)
   assert.equal(p2.wonKind, 'challenge-joget')
   assert.equal(ch.snapshot()?.status, 'won')
   assert.match(p2.speech ?? '', /Rani dan Budi/)
+  assert.equal(p2.speechIntent, 'joget_won')
+  assert.deepEqual(p2.speechVars, {lastGuest:'Rani dan Budi'})
 })
 
 test('WB-CHALLENGE: challenge-clean diprioritaskan saat mangkuk kotor >= 2 dan expire lucu bila timeout', () => {
@@ -32,6 +37,7 @@ test('WB-CHALLENGE: challenge-clean diprioritaskan saat mangkuk kotor >= 2 dan e
   const exp = ch.tick(30_000, ctx, false)
   assert.equal(exp.changed, true)
   assert.equal(ch.snapshot()?.status, 'expired')
+  assert.equal(exp.speechIntent,'clean_expired')
 })
 
 test('WB-CHALLENGE: preset default dramaIntervalSec 70 dan hungry-corgi merespons COMMENT/LIKE', () => {

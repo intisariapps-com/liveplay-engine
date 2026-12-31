@@ -57,6 +57,13 @@ Tantangan singkat berdurasi terbatas (~30 detik) yang muncul sebagai banner di b
 - Dialog tantangan tunduk pada V5, filter FYP-Safe, giliran bicara, cooldown, anti-repetisi, dan batas TTS yang sama. Satu interaksi tidak menghasilkan beberapa ucapan.
 - Setiap sub-intent memiliki beberapa seed berbeda agar tidak mengulang teks identik; Dashboard dapat mengelolanya melalui Bank S.A.N.J.U.N.G.
 
+### 4.2 Event dan hasil interaksi dari SQLite (`WB-SANJUNG-EVENTS`)
+
+- Dialog buka/hasil/selesai dari Drama Warung Acak memakai kategori `DRAMA_EVENT` dengan sub-intent berdasarkan event dan fase; teks HUD drama tetap mencerminkan event aktual.
+- Ucapan perubahan cuaca hanya diputar setelah override aktif (VIP atau quorum 3 voter), bukan pada setiap vote. Selesai membersihkan meja hanya diucapkan setelah animasi koki selesai membersihkan meja yang diminta penonton.
+- Rekap like/pesanan memakai teks hasil seleksi bank `ROUTINE_SUMMARY`; runtime tidak mengganti teks terpilih dengan kalimat statis.
+- Seluruh event hasil tunduk pada giliran bicara, prioritas, cooldown, V5, filter FYP-Safe, dan anti-repetisi; aksi yang gagal/ditolak tidak boleh diumumkan sebagai berhasil.
+
 ---
 
 ## 5. Profil Penonton Lokal & Privasi (`S24` — `viewer-store.ts`)

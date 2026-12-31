@@ -1,5 +1,16 @@
 # LivePlay v0.9.0-beta.7.19 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — Dialog VIP dan Event dari S.A.N.J.U.N.G.
+
+- **Selesai:** Dialog akses VIP baru/diperpanjang, pesanan diterima/berhasil disajikan, dan akses selesai memakai bank SQLite sesuai momen; dialog VIP prioritas tidak tertahan CTA biasa, tetapi tetap menghormati takeover `CROWN_COUP`. Tantangan, buka/hasil drama, perubahan cuaca yang benar-benar aktif, serta selesai bersih meja juga memakai seed bank SQLite. Rekap like/sajian memilih template sesuai isi batch sehingga tidak menyebut angka nol. Kategori baru memiliki template dan fragmen untuk pengelolaan melalui Bank S.A.N.J.U.N.G.
+- **Kebutuhan terkait:** `WB-VIP-DIALOGUE`, `WB-SANJUNG-CHALLENGE`, `WB-SANJUNG-EVENTS`, kebutuhan umum `S22`/`S23`.
+- **Radius dampak:** tipe kategori/variabel dan validasi bank, seed SQLite, seleksi sub-intent, trigger VIP/chat/cuaca/tantangan/drama, state hasil bersih meja, Dashboard Bank S.A.N.J.U.N.G. dinamis, tes, SRS Warung Bakso.
+- **File utama:** `games/warung-bakso/dialogue-seed.ts`, `dialogue-engine.ts`, `dialogue-store.ts`, `play.ts`, `challenges.ts`, `random-events.ts`, `vip.ts`, tes dialog/interaksi/VIP, `docs/srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md`, dan `07-vip-meja-gift-one-coin.md`.
+- **Pemeriksaan:** `pnpm check`, `pnpm build`, `pnpm test` (`580/580`), `pnpm audit:interactions warung-bakso`, `pnpm audit:interactions panjat-pinang`, dan `git diff --check` lulus. Audit Warung Bakso sempat gagal satu komentar order acak sekali, lalu dua pengulangan lulus penuh.
+- **Perlindungan data:** seed ditambahkan secara aditif ke SQLite (`INSERT OR IGNORE`); tidak ada reset atau penghapusan preset, dialog operator, profil, maupun log.
+- **Keterbatasan:** bukti berasal dari tes dan simulator lokal; belum membuktikan penonton LIVE benar-benar mendengar TTS atau UAT tampilan/latensi perangkat. Ucapan selain `PAY_HONEST` tetap membutuhkan V5 Dialogue aktif.
+- **Langkah berikutnya:** Uji pada simulator/preview dengan V5 aktif: satu Rose, perpanjangan gift, pesanan VIP sampai tersaji, `KELUAR`, tantangan, drama, vote cuaca sampai berubah, dan `bersih` sampai animasi selesai. Lulus bila nama/varian/waktu sesuai kejadian, tidak ada ucapan sukses sebelum tindakan selesai, dan audio tidak menimpa dialog prioritas.
+
 ## Serah Terima 2026-12-31 — Bayar di Konter dan Adegan Gift Setelah Masuk
 
 - **Selesai:** Perintah bayar `BAYAR`, `PAY`, `BAYAL`, dan alias terkait saat makan memindahkan karakter ke fase jalan menuju koki; koki lalu memberi respons TTS lewat kategori SQLite `PAY_HONEST`, tetap aktif saat dialog V5 mati. Seed memuat 100 variasi unik tambahan, dimasukkan aditif dengan `INSERT OR IGNORE`. Adegan setiap gift sekarang menunggu karakter pengirim keluar dari fase spawn/masuk; saat adegan aktif pengirim difokuskan ke tengah termasuk VIP yang duduk, lalu VIP kembali ke kursi. Gift non-VIP memakai karakter presentasi tanpa pesanan/kursi gratis. Hak akses VIP satu koin dan durasi per gift tidak berubah.

@@ -4,6 +4,7 @@ import test from 'node:test'
 import {restaurant} from '../games/warung-bakso/play.ts'
 import {defaults} from '../games/warung-bakso/preset.ts'
 import {simulatorGift} from '../games/warung-bakso/gifts.ts'
+import {createDialogueStore} from '../games/warung-bakso/dialogue-store.ts'
 import {createViewerStore} from '../games/warung-bakso/viewer-store.ts'
 
 type VipCustomer = {id:string;source:string;phase:string;seat:number|null;vip?:boolean;vipRemainingMs?:number;vipCoins?:number}
@@ -37,6 +38,36 @@ test('WB-VIP-SEAT-1COIN: gift satu koin membuka akses 30 detik dan tidak mengisi
   assert.equal(s.scores.find(p=>p.id==='u1')?.points,2)
   assert.equal(s.scores.find(p=>p.id==='u1')?.servedOrders,0,'gift menambah poin bakso, bukan pesanan tersaji')
   assert.equal(s.giftReceipt?.eventId,'gift-1')
+})
+
+test('WB-VIP-DIALOGUE: satu gift dan gift berulang memakai ucapan database akses dan tambahan waktu',()=>{
+  const db=new DatabaseSync(':memory:')
+  try {
+    const store=createDialogueStore(db)
+    const g=restaurant({...defaults,v5Dialogue:true,npc:false,npcCount:0,maxBowls:0,autoCleanSec:0,queueS08:false},undefined,undefined,'simulator',store)
+    g.onEvent(rose('vip-open','u-open'))
+    assert.equal(g.snapshot().dialogue?.category,'VIP_ACCESS')
+    assert.match(g.snapshot().dialogue?.text??'',/30 detik/)
+    g.onEvent(rose('vip-extend','u-open'))
+    assert.equal(g.snapshot().dialogue?.category,'VIP_ACCESS')
+    assert.match(g.snapshot().dialogue?.text??'',/bertambah|lagi|perpanjang/i)
+  } finally {db.close()}
+})
+
+test('WB-VIP-DIALOGUE: order accepted and successful VIP service each use the matching bank sub-intent',()=>{
+  const db=new DatabaseSync(':memory:')
+  try {
+    const store=createDialogueStore(db)
+    const g=restaurant({...defaults,v5Dialogue:true,npc:false,npcCount:0,maxBowls:0,autoCleanSec:0,queueS08:false},undefined,undefined,'simulator',store)
+    g.onEvent(rose('vip-order-gift','u-order'))
+    tickToSeat(g,'u-order')
+    g.onEvent(comment('vip-order-comment','u-order','bakso jumbo'))
+    assert.equal(g.snapshot().dialogue?.category,'VIP_ORDER')
+    assert.match(g.snapshot().dialogue?.text??'',/jumbo/i)
+    for(let i=0;i<12;i++) g.tick?.(500)
+    assert.equal(g.snapshot().dialogue?.category,'VIP_ORDER')
+    assert.match(g.snapshot().dialogue?.text??'',/antar|sampai|selesai/i)
+  } finally {db.close()}
 })
 
 test('leaderboard skor bakso hanya menghitung layanan saat tersaji dan poin gift, lalu bertahan lintas game instance',()=>{
@@ -122,4 +153,17 @@ test('WB-VIP-SEAT-1COIN: KELUAR mengakhiri akses dan mengosongkan kursi',()=>{
   assert.equal(leaving?.vip,false)
   assert.equal(leaving?.seat,null)
   assert.equal(leaving?.phase,'LEAVING')
+})
+
+test('WB-VIP-DIALOGUE: keluar manual memakai ucapan VIP_EXIT dari database',()=>{
+  const db=new DatabaseSync(':memory:')
+  try {
+    const store=createDialogueStore(db)
+    const g=restaurant({...defaults,v5Dialogue:true,npc:false,npcCount:0,maxBowls:0,autoCleanSec:0,queueS08:false},undefined,undefined,'simulator',store)
+    g.onEvent(rose('exit-gift','u-exit'))
+    tickToSeat(g,'u-exit')
+    assert.equal(g.onEvent(comment('exit-command','u-exit','keluar')),'accepted')
+    assert.equal(g.snapshot().dialogue?.category,'VIP_EXIT')
+    assert.match(g.snapshot().dialogue?.text??'',/u-exit/)
+  } finally {db.close()}
 })

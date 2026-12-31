@@ -10,18 +10,16 @@ import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 import {createInteractionDirector, type DirectorMetrics} from './director.ts'
 import {createRandomEvents} from './random-events.ts'
 import {createMicroChallenges, type ChallengeEvent, type ChallengeSnapshot} from './challenges.ts'
-import {createDialogueEngine, type DialogueResult} from './dialogue-engine.ts'
+import {createDialogueEngine, type DialogueResult, type DialogueVars} from './dialogue-engine.ts'
 import type {DialogueCategory} from './dialogue-seed.ts'
 import type {DialogueStore} from './dialogue-store.ts'
 import type {ViewerStore} from './viewer-store.ts'
 import {buildWarungFarewellText, computeLiveSessionState, createPaymentPolicy, findDirtyTable, formatMod8Reminder, parseDashCommand, parsePayCommand, resolveCustomerViewerMeta, shouldTimeoutDash, shouldTriggerRepeatOrderGiftCta} from './payment-policy.ts'
 import type {Customer, Phase, Restaurant, Score, TableState} from './types.ts'
-import {appendVipOrder,applyVipGift,nextVipDelivery,resetVipCustomer,tickVipAccess,tickVipAnimation,tickVipDelivery,vipCustomerFor} from './vip.ts'
-
+import {appendVipOrder,applyVipGift,nextVipDelivery,resetVipCustomer,tickVipAccess,tickVipAnimation,tickVipDelivery,vipCustomerFor,vipMenuLabel} from './vip.ts'
 const EGO_TITLES = ['Tamu Baru','Warga Warung','Jempol Sakti','Juragan Kuah','Bos Muda','Sultan Warung'] as const
 export const SEAT_COUNT = 12
 const SEAT_INDICES: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-
 export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'cooldown')=>void, mix:Mix=defaultMix, sourceMode:'simulator'|'tikfinity'='simulator', dialogueStore?:DialogueStore, viewerStore?:ViewerStore):GamePlugin<Restaurant> & {
   hostAction(action:'cook'|'clean'|'close-soon'|'clear-gifts'):boolean
 } {
@@ -34,10 +32,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const dramas=createRandomEvents(Math.max(60,activePreset.dramaIntervalSec??70)*1000)
   const challenges=createMicroChallenges()
   let lastWeatherChangeAt=0,quietSinceAt=0,pendingCleanChallenge=false,spilledSpeechAt=-Infinity
-  const speakChallenge=(text?:string,wonKind?:string,force=false)=>{
+  let cleanCredit:string|undefined,lastDramaSpeechKey='',lastDramaId=0,lastCtaAt=0,lastIdleDialogueAt=0,idleTurn=0,nextIdleDelayMs=16000,lastSpeechAt=-Infinity,lastServedName='teman-teman'
+  const speakChallenge=(text?:string,wonKind?:string,force=false,intent?:string,vars:DialogueVars={})=>{
     if(!text || (!force && dialogueNotice?.category==='SOFT_CTA')) return
-    dialogueNotice={id:++dialogueSeq,text,category:'RANDOM_EVENT'}
-    dialogueMs=5000; lastSpeechAt=clock
+    if(activePreset.v5Dialogue && intent) say('MICRO_CHALLENGE',vars,undefined,undefined,undefined,intent,force)
     if(wonKind==='challenge-joget'){effects.lamp=Math.max(effects.lamp,5000);effects.cheer=Math.max(effects.cheer,5000)}
     else if(wonKind==='challenge-pedas' || wonKind==='challenge-tap-wake') effects.cheer=Math.max(effects.cheer,4000)
     else if(wonKind==='challenge-clean') effects.lamp=Math.max(effects.lamp,4000)
@@ -45,7 +43,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const onChallenge=(ev:ChallengeEvent)=>{
     if(!activePreset.v5Dialogue) return
     const r=challenges.react(ev)
-    if(r.changed) speakChallenge(r.speech,r.wonKind,Boolean(r.wonKind))
+    if(r.changed) speakChallenge(r.speech,r.wonKind,Boolean(r.wonKind),r.speechIntent,r.speechVars)
   }
   const dialogueEngine=dialogueStore?createDialogueEngine(dialogueStore,{blocked}):undefined
   const scores=new Map<string,Score & {servedOrders:number}>((viewerStore?.baksoScores('warung-bakso',sourceMode)??[]).map(s=>[s.id,s]))
@@ -55,7 +53,6 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const returningViewers=new Map<string,boolean>()
   const greetedViewers=new Set<string>()
   let dialogueNotice:Restaurant['dialogue'], dialogueSeq=0, dialogueMs=0
-  let lastDramaId=0,lastCtaAt=0,lastIdleDialogueAt=0,idleTurn=0,nextIdleDelayMs=16000,lastSpeechAt=-Infinity,lastServedName='teman-teman'
   const recentServedNames: string[]=[]
   const stateVars=()=>{
     const dirtyBowls=tables.reduce((s,t)=>s+t.bowls,0)
@@ -87,14 +84,15 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const ROUTINE_MS=55000, S08_COOLDOWN_MS=20000
   let routineAfter=0, lastReminderAt=-Infinity, reminderVariant=0, batchLikes=0, batchOrders=0, ctaExpires=0, lastDebtAt=-Infinity
   let nextNonGiftCta:'follow'|'free'='follow'
-  function say(category:DialogueCategory, vars:Parameters<NonNullable<typeof dialogueEngine>['next']>[1],eventId?:string, ctaIntent?:'gift'|'follow'|'free', ctaContext?:NonNullable<Restaurant['dialogue']>['ctaContext'], subIntent?:string){
+  function say(category:DialogueCategory, vars:Parameters<NonNullable<typeof dialogueEngine>['next']>[1],eventId?:string, ctaIntent?:'gift'|'follow'|'free', ctaContext?:NonNullable<Restaurant['dialogue']>['ctaContext'], subIntent?:string, priority=false){
     if((!activePreset.v5Dialogue&&category!=='PAY_HONEST') || !dialogueEngine) return false
-    if(category!=='SOFT_CTA' && dialogueNotice?.category==='SOFT_CTA') return false
+    if(!priority && category!=='SOFT_CTA' && dialogueNotice?.category==='SOFT_CTA') return false
+    if(category!=='CROWN_COUP' && dialogueNotice?.category==='CROWN_COUP') return false
     const tone = activePreset.dialogueStyle==='tenang' ? 'warm'
       : activePreset.dialogueStyle==='hangat-ramah' ? 'flattery'
       : activePreset.dialogueStyle==='lucu-tongkrongan' ? 'comedy' : 'hype'
-    const band=director.metrics(clock).roomBand
-    const selected:DialogueResult|null=dialogueEngine.next(category,vars,band,tone,band==='hype'?55:78,ctaIntent,subIntent)
+    const speechVars=vars??{},band=director.metrics(clock).roomBand,selectedSubIntent=category==='ROUTINE_SUMMARY'?(Number(speechVars.orders??0)>0?(Number(speechVars.count??0)>0?'mixed':'orders_only'):'likes_only'):subIntent
+    const selected:DialogueResult|null=dialogueEngine.next(category,vars,band,tone,band==='hype'?55:78,ctaIntent,selectedSubIntent)
     if(!selected || !director.speech(category,category==='SOFT_CTA',clock,selected.ctaIntent,dialogueSeq+1)) return false
     dialogueNotice={id:++dialogueSeq,text:selected.text,category,
       ...(selected.ctaIntent && ctaContext?{ctaIntent:selected.ctaIntent,ctaContext}:{}),
@@ -131,6 +129,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     if(vipAnimation?.customerId===c.id && vipAnimation.source===c.source) vipAnimation=undefined
   }
   function leaveVip(c:Customer){
+    say('VIP_EXIT',{name:c.username},undefined,undefined,undefined,'manual',true)
     clearVip(c)
     if(c.phase==='EATING') releaseSeatAndBowl(c)
     else c.seat=null
@@ -255,7 +254,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         t.spilled=true
         if(!wasSpilled && activePreset.v5Dialogue && !giftActive && !reminder && clock-spilledSpeechAt>=15000){
           spilledSpeechAt=clock
-          speakChallenge('Meja penuh mangkuk kotor! Siapa cepat ketik bersih bantu koki?',undefined,true)
+          speakChallenge('Meja penuh mangkuk kotor! Siapa cepat ketik bersih bantu koki?',undefined,true,'clean_open',{dirtyBowls:t.bowls})
         }
       }
     }
@@ -305,10 +304,12 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           lastDramaId=drama.id
           if(drama.kind==='flash-mission') effects.lamp=Math.max(effects.lamp,3000)
           else effects.cheer=Math.max(effects.cheer,1800)
-          if(dialogueNotice?.category!=='SOFT_CTA' && director.speech('RANDOM_EVENT',false,clock,undefined,dialogueSeq+1)){
-            dialogueNotice={id:++dialogueSeq,text:drama.text,category:'RANDOM_EVENT'}
-            dialogueMs=4200
-          }
+        }
+        if(drama){
+          const stage=drama.stage==='ending'?(drama.responded?'success':'ending'):'open'
+          const intent=`${drama.kind.replaceAll('-','_')}_${stage}`
+          const speechKey=`${drama.id}:${intent}`
+          if(lastDramaSpeechKey!==speechKey){lastDramaSpeechKey=speechKey;if(dialogueNotice?.category!=='SOFT_CTA')say('DRAMA_EVENT',{},undefined,undefined,undefined,intent)}
         }
       }
       if(!isClosingOrClosed && clock-lastCtaAt>=180000 && !giftActive && !reminder){
@@ -327,15 +328,6 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       if(!isClosingOrClosed && clock>=routineAfter && (batchLikes || batchOrders) && !dialogueNotice && !giftActive && !reminder && !dramas.snapshot()){
         const namesBatch=recentServedNames.slice(-2).join(' dan ') || 'teman-teman'
         if(say('ROUTINE_SUMMARY',{count:batchLikes,orders:batchOrders,namesBatch})){
-          const nextNotice = dialogueNotice as Restaurant['dialogue']
-          if(nextNotice && (batchLikes===0 || batchOrders===0)){
-            dialogueNotice={
-              ...nextNotice,
-              text: batchLikes>0
-                ? `${batchLikes} like baru masuk. Makasih semua!`
-                : `Mantap! ${batchOrders} porsi siap buat ${namesBatch}!`
-            }
-          }
           batchLikes=0
           batchOrders=0
           recentServedNames.length=0
@@ -352,7 +344,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         const blockNewChallenge=!challenges.snapshot() && (dialogueNotice?.category==='SOFT_CTA' || Boolean(dramas.snapshot()))
         const ch=challenges.tick(ms,{roomBand:band,dirtyBowls:sv.dirtyBowls,spilledCount:tables.filter(t=>t.spilled).length,freeSeats:sv.freeSeats,realCount:customers.filter(c=>!c.npc&&!c.giftGuest).length,weatherAgeMs:clock-lastWeatherChangeAt,quietDurationMs:quietSinceAt?clock-quietSinceAt:0},Boolean(giftActive || blockNewChallenge))
         if(ch.changed){
-          speakChallenge(ch.speech,undefined,Boolean(ch.expiredKind))
+        speakChallenge(ch.speech,undefined,Boolean(ch.expiredKind),ch.speechIntent,ch.speechVars)
           if(ch.expiredKind==='challenge-clean'){
             const dirty=dirtyTable()
             if(dirty>=0){
@@ -377,12 +369,14 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     if(syncClosingSpeech(nextLive)) noticeChanged = true
     for(const [id,due] of nextOrder) if(due<=clock) nextOrder.delete(id)
     const chefStepMs = effects.turbo > 0 ? ms * 2 : ms
+    const priorCleanups=chef.snapshot().cleanups
     const chefChanged=chef.tick(chefStepMs,seat=>{
       if(seat!==null && tables[seat]){
         const side=seat%2
         for(let i=side;i<tables.length;i+=2) if(i===seat || !customers.some(c=>c.seat===i)){tables[i].bowls=0;tables[i].spilled=false}
       }
     })
+    if(cleanCredit && chef.snapshot().cleanups>priorCleanups){say('INTERACTION_RESULT',{name:cleanCredit},undefined,undefined,undefined,'clean_done',true);cleanCredit=undefined}
     let changed=dramaChanged || noticeChanged || chefChanged || sceneAt(clock-ms,mix.mode)!==sceneAt(clock,mix.mode)
       || prevLive.remainingSec !== nextLive.remainingSec
       || prevLive.phase !== nextLive.phase
@@ -467,7 +461,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       if(c.vip && c.phase==='EATING'){
         const access=tickVipAccess(c,ms)
         changed ||= access.changed
-        if(access.expired){leaveVip(c);changed=true;continue}
+        if(access.expired){say('VIP_EXIT',{name:c.username},undefined,undefined,undefined,'expired',true);clearVip(c);if(c.seat!==null)releaseSeatAndBowl(c);advance(c,'LEAVING',3000);changed=true;continue}
       }
       if(c.phase==='PAYING'&&dialogueNotice?.category!=='PAY_HONEST')say('PAY_HONEST',{name:c.username});const phaseStep=(c.phase==='ORDERING'||c.phase==='RECEIVING')?ms*Math.max(effects.turbo>0?2:1,rushMult):ms
       c.remaining=Math.max(0,c.remaining-phaseStep)
@@ -539,6 +533,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       addScore(active.id,active.username,1,active.source,1,false)
       const stats=egoFor(active.id);stats.orders++;updateEgo(active.id);lastServedName=active.username
       try { viewerStore?.touchSessionQuota?.('warung-bakso',sourceMode,'live',active.id,1) } catch {}
+      say('VIP_ORDER',{name:active.username,menu:vipMenuLabel(active.variant)},undefined,undefined,undefined,'served',true)
     })
     vipDelivery=deliveryTick.value
     changed ||= deliveryTick.changed
@@ -693,11 +688,13 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             if(dirty<0) return 'ignored'
             const started=chef.start('clean',dirty)
             if(started){
+              cleanCredit=e.user.username
               onChallenge({kind:'CLEAN',username:e.user.username})
               autoCleanMs=0
               return 'accepted'
             }
             if(challenges.snapshot()?.kind==='challenge-clean' && challenges.snapshot()?.status==='active'){
+              cleanCredit=e.user.username
               pendingCleanChallenge=true
               onChallenge({kind:'CLEAN',username:e.user.username})
               return 'accepted'
@@ -725,6 +722,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             const vip=customerFor(e.source,e.user.id)
             if(vip?.vip && vip.phase==='EATING' && (vip.vipRemainingMs??0)>0){
               weatherOverride={scene:wVote,remainingMs:30000}
+              say('INTERACTION_RESULT',{name:e.user.username,weatherNow:wVote},e.id,undefined,undefined,'weather_changed',true)
               weatherCooldownMs=45000
               weatherVotes.clear()
               weatherVoteBanner={scene:wVote,count:1,target:1}
@@ -741,6 +739,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             for(const v of weatherVotes.values()) if(v===wVote) tally++
             if(tally>=3 || isWeatherChallenge){
               weatherOverride={scene:wVote,remainingMs:30000}
+              say('INTERACTION_RESULT',{name:e.user.username,weatherNow:wVote},e.id,undefined,undefined,'weather_changed',true)
               weatherCooldownMs=45000
               weatherVotes.clear()
               weatherVoteBanner=undefined
@@ -772,6 +771,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
               const nextQueue=appendVipOrder(existing.vipOrderQueue??[],menuNum?.kind==='order'?menuNum.variant:parseVariant(e.data.message))
               if(!nextQueue) return 'full'
               existing.vipOrderQueue=nextQueue
+              say('VIP_ORDER',{name:e.user.username,menu:vipMenuLabel(menuNum?.kind==='order'?menuNum.variant:parseVariant(e.data.message))},e.id,undefined,undefined,'received',true)
               startVipDelivery()
               return 'accepted'
             }
@@ -852,7 +852,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           const eventCoins = (typeof e.data.coins === 'number' ? e.data.coins : estimateGiftCoins(mapped.key)) * e.data.count
           if(activePreset.giftPoints ?? true) addScore(e.user.id,e.user.username,eventCoins*HYPE_RULES_V41.coinToBowls,e.source)
           const gSt=egoFor(e.user.id); gSt.coins+=eventCoins; gSt.gifts+=e.data.count
-          if(activePreset.v5Dialogue){updateEgo(e.user.id);if(dialogueNotice?.category!=='CROWN_COUP') say(eventCoins>=100?'GIFT_SULTAN':eventCoins>=10?'GIFT_MID':'GIFT_SMALL',{name:e.user.username,gift:e.data.giftName??mapped.label},e.id)}
+          if(activePreset.v5Dialogue) updateEgo(e.user.id)
           if(activePreset.v5Dialogue && activePreset.duetEnabled && Math.random()<0.30 && dialogueNotice?.eventId===e.id && dialogueEngine){
             const bonus=dialogueEngine.next('PANTUN',{name:e.user.username},director.metrics(clock).roomBand,undefined,68)
             if(bonus) dialogueNotice.reply=bonus.text
@@ -865,6 +865,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             clearVip(c);c.seat=null;advance(c,'SPAWN',1000)
           })
           const {oneCoinGift,customer:activeVip,milestone}=vipGift
+          if(activePreset.v5Dialogue){if(oneCoinGift&&activeVip)say('VIP_ACCESS',{name:e.user.username,seconds:30*e.data.count},e.id,undefined,undefined,activeVip.vipRemainingMs===30_000*e.data.count?'opened':'extended',true);else if(dialogueNotice?.category!=='CROWN_COUP')say(eventCoins>=100?'GIFT_SULTAN':eventCoins>=10?'GIFT_MID':'GIFT_SMALL',{name:e.user.username,gift:e.data.giftName??mapped.label},e.id)}
           const giftCustomer=activeVip??customers.find(c=>!c.npc&&c.source===e.source&&c.id===e.user.id)??(customers.push({id:e.user.id,source:e.source,username:e.user.username,seat:null,phase:'SPAWN',remaining:1000,giftGuest:true}),customers.at(-1)!)
           if(activeVip&&milestone) vipAnimation={eventId:e.id,source:activeVip.source,customerId:activeVip.id,key:milestone,remainingMs:giftDurationMs(milestone,e.data.count)}
           const sceneKind=mapped.kind
@@ -939,8 +940,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         }
         if(value.sessionDurationSec!==undefined) sessionDurationMs=Math.max(0,value.sessionDurationSec*1000)
         if(value.dramaIntervalSec!==undefined) dramas.setIntervalMs(value.dramaIntervalSec*1000)
-        if(value.dramaEnabled===false){dramas.reset();lastDramaId=0}
-        if(value.v5Dialogue===false){nextNonGiftCta='follow';batchLikes=0;batchOrders=0;routineAfter=clock;dialogueNotice=undefined;dialogueMs=0;dramas.reset();challenges.reset();director.reset();dialogueEngine?.reset();lastDramaId=0;lastCtaAt=clock;lastIdleDialogueAt=clock}
+        if(value.dramaEnabled===false){dramas.reset();lastDramaId=0;lastDramaSpeechKey=''}
+        if(value.v5Dialogue===false){nextNonGiftCta='follow';batchLikes=0;batchOrders=0;routineAfter=clock;dialogueNotice=undefined;dialogueMs=0;dramas.reset();challenges.reset();director.reset();dialogueEngine?.reset();lastDramaId=0;lastDramaSpeechKey='';lastCtaAt=clock;lastIdleDialogueAt=clock}
         if(!activePreset.cooldown) nextOrder.clear()
         if(!activePreset.maxBowls) for(const t of tables){t.bowls=0;t.spilled=false}
         if(!activePreset.autoCleanSec || !activePreset.maxBowls) autoCleanMs=0
@@ -994,5 +995,4 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     }}
   }
 }
-
 export const warungBakso = restaurant
