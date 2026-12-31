@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.27 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — TODO Kontrol Micro-Challenge Tanpa Reset
+
+- **Selesai:** Permintaan kontrol tantangan dicatat sebagai backlog di [`docs/TODO.md`](TODO.md). `AGENTS.md` kini menetapkan `docs/TODO.md` sebagai daftar TODO Markdown dan menjelaskan kaitannya dengan `docs/STATUS.md`.
+- **Kebutuhan terkait:** `WB-SANJUNG-CHALLENGE`.
+- **File utama:** `docs/TODO.md`, `AGENTS.md`, `docs/STATUS.md`.
+- **Keputusan dan dampak:** Belum mengubah kode/runtime. Backlog meminta sakelar Micro-Challenge terpisah dari V5, pengaturan jarak pembukaan awal yang diusulkan 120 detik, pembatalan tantangan aktif tanpa reset sesi, tes live-update, dan sinkronisasi SRS. Catatan mencantumkan lima jenis aktual serta selisih bahwa SRS saat ini belum menyebut `challenge-weather`.
+- **Pemeriksaan:** Review tautan dan isi diff; `git diff --check`.
+- **Keterbatasan:** Belum ada kontrol baru di Dashboard dan belum ada tes perilaku karena pekerjaan ini hanya pencatatan TODO.
+- **Langkah berikutnya dan syarat lulus:** Implementasikan item backlog di branch kerja sesuai instruksi branch, lalu buktikan ON/OFF dan perubahan jarak berlaku tanpa reset, V5 tetap hidup saat tantangan OFF, tidak muncul hasil palsu setelah pembatalan, dan tes/SRS mencakup kelima jenis tantangan.
+
 ## Serah Terima 2026-12-31 — Integrasi Cooldown Follow dari `devtodo` ke `dev`
 
 - **Selesai:** Commit `de95b19` dari `devtodo` diterapkan ke `dev` sebagai `b405afb` tanpa konflik. Penolakan follow pada order reguler dan VIP kini hanya memicu satu ucapan per `(source, userId)` dalam 15 detik jam simulasi; sesi baru menghapus cooldown. Order tanpa follow tetap ditolak, dan penonton lain tetap dapat menerima respons.
