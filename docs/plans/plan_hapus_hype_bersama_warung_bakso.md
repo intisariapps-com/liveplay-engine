@@ -69,7 +69,8 @@ flowchart LR
      | Event | Energi | Aturan / Anti-Spam | Maks per Sesi (per User) |
      | :--- | ---: | :--- | :--- |
      | **`GIFT` (1 koin / Rose)** | **`+1.000` / koin** | Langsung membuka VIP `+30 dtk` per unit | Tanpa batas |
-     | **`FOLLOW`** | **`+150`** | Hanya event `FOLLOW` pertama yang diterima per sesi | `+150` |
+     | **`FOLLOW` (pertama kali)** | **`+150`** | Anti-spam unfollow/refollow: **`1× seumur hidup per akun`** (dicek lewat `follow_bonus_at` / `viewer_profiles.follows`). Unfollow di luar sesi lalu follow lagi = **`+0`**. | `+150` (total seumur hidup) |
+     | **Follower Lama (awal sesi)** | **`+10`** | Modal awal otomatis **`1× per sesi`** saat penonton terverifikasi `followStatus === 'following'` (dijaga flag `follower_bonus_given = 1`). | `+10` / sesi |
      | **`SHARE`** | **`+100`** | Cooldown per user (`30 dtk`) agar tidak spam | Tanpa batas / opsi cap `+300` |
      | **`COMMENT` (valid)** | **`+5`** | Trigger resmi game **atau** obrolan natural (`>= 3` huruf alfabet, bukan angka/emoji/tanda baca saja, tidak duplikat dalam `30 dtk`, cooldown **`1× / 5–10 dtk`** per user) | **Cap `+150`–`+250`** (`30–50` komentar) |
      | **`COMMENT` (random / duplikat)** | **`+0`** | `"p"`, `"."`, `"ok"`, angka acak di luar `1–6`, emoji saja, atau spam teks sama dalam `30 dtk` | `0` |
@@ -117,7 +118,7 @@ flowchart LR
 - [ ] Sesuaikan/pensiunkan tes khusus `hype-tank` Warung Bakso yang tidak relevan lagi.
 
 ### Fase 3: Implementasi Kode (Bertahap & Ramping)
-- [ ] Perluas `games/warung-bakso/vip.ts` & `viewer-store.ts` untuk aturan energi pribadi final (`1.000` energi = VIP `30 dtk`, `LIKE +1`, `JOIN +2`, `COMMENT valid +5` dengan saringan random/cooldown/cap, `SHARE +100`, `FOLLOW +150`, `GIFT 1 koin = +1.000`).
+- [ ] Perluas `games/warung-bakso/vip.ts` & `viewer-store.ts` untuk aturan energi pribadi final (`1.000` energi = VIP `30 dtk`, `LIKE +1`, `JOIN +2`, `COMMENT valid +5` dengan saringan random/cooldown/cap, `SHARE +100`, `FOLLOW +150` **1× seumur hidup**, **Follower Lama `+10` awal sesi**, `GIFT 1 koin = +1.000`, kolom aditif `follow_bonus_at` di `viewer_profiles` & `follower_bonus_given` di `user_session_energy`).
 - [ ] Tambahkan kategori seed FYP-Safe **`VIP_ENERGY_NEAR`** (`near_75`, `near_90`) & **`VIP_ENERGY_UNLOCK`** di `dialogue-seed.ts` / `dialogue-store.ts` (aditif `INSERT OR IGNORE`, otomatis muncul di Tab `Interaksi & S.A.N.J.U.N.G.` & **Salin Prompt AI**).
 - [ ] Lepaskan `createHypeTank()`, `queueHypeBursts()`, `hype.add*()`, dan `hypeOverflowCap` runtime dari `games/warung-bakso/play.ts` (turun dari `999` → ~`930` baris).
 - [ ] Sesuaikan `games/warung-bakso/hype-speech.ts` (hapus `onSnipingCheck` Tangki Hype; pertahankan tracker yang masih dipakai).

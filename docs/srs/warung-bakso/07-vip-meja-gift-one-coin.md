@@ -93,8 +93,13 @@ Implementasi menyimpan hak akses, prioritas antrean, timer, pesanan, animasi VIP
 
 ## 10. Akses Meja VIP 30 Detik dari Energi Like Pribadi (`WB-VIP-ENERGY`)
 
-- **Tabel SQLite:** `user_session_energy(game_id, source, session_id, user_id)` menyimpan `likes`, `energy`, `vip_unlocks`, dan `updated_at`. Setiap sesi baru otomatis dimulai dari **`0` energi** (isolasi `source` dan `session_id`).
-- **Rumus awal (dapat disesuaikan di `games/warung-bakso/vip.ts`):**
+- **Tabel SQLite:** `user_session_energy(game_id, source, session_id, user_id)` menyimpan `likes`, `energy`, `vip_unlocks`, `follower_bonus_given` *(target)*, dan `updated_at`. Setiap sesi baru otomatis dimulai dari **`0` energi** (isolasi `source` dan `session_id`).
+- **Target energi (disepakati di plan `plan_hapus_hype_bersama_warung_bakso.md`):**
+  - `1.000 Energi` = `1× akses meja VIP 30 detik` *(setara 1 Gift Rose / 1 koin)*.
+  - `FOLLOW` baru pertama kali: **`+150` energi (`1× seumur hidup per akun`)** — tahan spam unfollow/refollow lintas sesi.
+  - Follower lama (`followStatus === 'following'`): **modal awal `+10` energi (`1× per sesi`)**.
+  - Event lain target: `LIKE +1/like`, `JOIN +2 (1×/sesi)`, `COMMENT valid +5` (anti-spam & cap), `SHARE +100`.
+- **Implementasi runtime saat ini (sebelum eksekusi plan penghapusan Hype bersama):**
   - `VIP_LIKES_PER_ENERGY = 10` (10 like pribadi = `+1` energi; sisa like tetap tersimpan sehingga tap satuan tidak pernah hilang).
   - `VIP_ENERGY_COST = 15` (setara 1 Gift Rose `1 koin × 15 energi` = `150 like` per pembukaan VIP).
-- **Perilaku:** saat `energy >= 15` dan sesi sedang aktif, `15` energi dipotong secara atomik, `vip_unlocks` bertambah `+1`, dan penonton memperoleh **akses meja VIP `+30 detik`** lewat mekanisme VIP yang sama (`vip = true`, prioritas antrean, pesanan dari meja, fast-lane cuaca, timer berjalan saat duduk). Tidak menambah energi Wave Hype ganda.
+- **Perilaku:** saat ambang energi tercapai dan sesi sedang aktif, energi dipotong secara atomik, `vip_unlocks` bertambah `+1`, dan penonton memperoleh **akses meja VIP `+30 detik`** lewat mekanisme VIP yang sama (`vip = true`, prioritas antrean, pesanan dari meja, fast-lane cuaca, timer berjalan saat duduk). Tidak menambah energi Wave Hype ganda.

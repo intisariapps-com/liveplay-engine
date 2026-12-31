@@ -4,7 +4,13 @@
 
 ## Aksi dan hasil
 
-Satu klik mengirim satu `FOLLOW` dari penonton yang dipilih. Game mencatat status follow untuk profil penonton, menampilkan notifikasi sosial, menyalakan efek lampu selama 10 detik, dan menambah energi Hype sesuai aturan Follow.
+Satu klik mengirim satu `FOLLOW` dari penonton yang dipilih. Game mencatat status follow untuk profil penonton, menampilkan notifikasi sosial, menyalakan efek lampu selama 10 detik, dan menambah energi sesuai aturan Follow.
+
+## Aturan Energi Follow (Target `WB-VIP-ENERGY`)
+
+- **`FOLLOW` baru pertama kali:** memberi **`+150` Energi** tepat **`1× seumur hidup per akun`** (dijaga kolom aditif `viewer_profiles.follow_bonus_at` / riwayat `follows`). Jika penonton unfollow di luar sesi lalu follow lagi di sesi berikutnya, bonus `+150` tidak diberikan ulang (`+0`).
+- **Follower lama / setia:** saat terverifikasi `followStatus === 'following'` pada sesi baru, otomatis menerima **modal awal `+10` Energi (`1× per sesi`)** di `user_session_energy` (dijaga flag `follower_bonus_given = 1`).
+- **Status aktif LIVE:** tetap mengikuti snapshot payload TikFinity terbaru (`followRole`), bukan riwayat `follows` lama.
 
 ## Animasi dan visual
 
