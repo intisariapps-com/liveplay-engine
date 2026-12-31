@@ -137,6 +137,30 @@ const SEED_ENTRIES: readonly PanjatDialogueRow[] = [
   {id: 'pp-qcue-dup-02', category: 'QUEUE_CUE_DUP', speaker: 'chef', tone: 'heboh', template: 'Tenang {username}, posisimu sudah tercatat di antrean! Sambil nunggu boleh bantu ketik NAIK!', weight: 10}
 ]
 
+const villageOpeners = [
+  'Umbul-umbul berkibar.', 'Warga bersorak dari tepi lapangan.',
+  'Lampion bergoyang di gapura.', 'Lapangan kampung ikut meriah.',
+  'Bendera merah putih melambai.', 'Penonton menatap ke arah tiang.'
+] as const
+const villageEndings: Partial<Record<PanjatDialogueCategory, readonly string[]>> = {
+  SOFT_CTA: ['Giliran manjat masih terbuka.', 'Hadiah puncak masih menunggu.', 'Lomba tujuh belasan berlanjut.'],
+  MC_CLIMB: ['{climber} kini di {height} meter.', 'Langkah {climber} mencapai {height} meter.', '{climber} menjaga pijakan di {height} meter.'],
+  MC_CLIMB_NEAR: ['{climber} dekat puncak pada {height} meter.', 'Di {height} meter, {climber} mendekati hadiah.', 'Sedikit lagi untuk {climber} di {height} meter.'],
+  MC_CLIMB_OIL: ['{climber} menghadapi oli {oil} persen.', 'Oli {oil} persen, {climber} cari pijakan.', 'Cengkeraman {climber} diuji oli {oil} persen.'],
+  MC_CLIMB_RIVAL: ['{vipName} menanti giliran saat {climber} di tiang.', 'Di bawah {climber}, {vipName} sudah bersiap.'],
+  WARGA_SORAK: ['Seru sekali lombanya!', 'Hore, meriah sekali!', 'Wah, ikut deg-degan!']
+}
+const villageSeeds = Object.entries(villageEndings).flatMap(([category, endings]): PanjatDialogueRow[] =>
+  villageOpeners.flatMap((opening, i) => endings.map((ending, j) => ({
+    id: `pp-village-${category.toLowerCase()}-${i}-${j}`,
+    category: category as PanjatDialogueCategory,
+    speaker: category === 'WARGA_SORAK' ? 'customer' : 'chef',
+    tone: 'any',
+    template: `${opening} ${ending}`,
+    weight: 10
+  })))
+)
+
 function fillSlots(template: string, slots: Record<string, string | number | undefined>): string {
   const withAlias: Record<string, string | number | undefined> = {
     ...slots,
@@ -176,7 +200,7 @@ export function createPanjatDialogueStore(db: DatabaseSync) {
   const syncSeed = db.prepare(`UPDATE dialogue_entries SET template=?, tone=?, speaker=? WHERE game_id=? AND id=? AND source='seed'`)
   db.exec('BEGIN')
   try {
-    for (const e of SEED_ENTRIES) {
+    for (const e of [...SEED_ENTRIES, ...villageSeeds]) {
       insertSeed.run(GAME_ID, e.id, e.category, e.speaker, e.tone, e.template, e.weight)
       syncSeed.run(e.template, e.tone, e.speaker, GAME_ID, e.id)
     }

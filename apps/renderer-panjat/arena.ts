@@ -1,3 +1,4 @@
+import {createPanjatVillage} from './village.ts'
 import * as T from 'three'
 import type {PanjatTimeOfDay} from '../../packages/client/panjat-pinang.ts'
 
@@ -342,6 +343,7 @@ export function createPanjatArena(
   stars.visible = false
   group.add(stars)
 
+  const village = createPanjatVillage(group)
   scene.add(group)
 
   const fog = new T.FogExp2(LIGHT_PRESET.day.fogHex, 0.016)
@@ -374,7 +376,8 @@ export function createPanjatArena(
     splashClock = 0
   }
 
-  function step(time: number, dt: number, cheering: boolean, windy: boolean, laughing = false, emoteKind: 'dance' | 'jump' | 'cheer' | 'laugh' | null = null) {
+  function step(time: number, dt: number, cheering: boolean, windy: boolean, laughing = false, emoteKind: 'dance' | 'jump' | 'cheer' | 'laugh' | null = null, villageSeconds = time, showVillageEvents = false) {
+    village.step(time, villageSeconds, showVillageEvents && !windy)
     const waveSpeed = windy ? 14 : 4.2
     const waveAmp = windy ? 0.65 : 0.22
     flagMeshes.forEach((f, i) => {
@@ -412,7 +415,7 @@ export function createPanjatArena(
 
     if (cloudGroup.visible) {
       for (const c of clouds) {
-        c.g.position.x = c.baseX + Math.sin(time * (windy ? c.speed * 2.2 : c.speed)) * 1.8
+        c.g.position.x = ((c.baseX + 27 + villageSeconds * c.speed * 2.6) % 54) - 27
       }
     }
 

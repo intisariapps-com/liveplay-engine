@@ -1,4 +1,4 @@
-# LivePlay • Indeks Master SRS (`v0.9.0-beta.7.29`)
+# LivePlay • Indeks Master SRS (`v0.9.0-beta.7.30`)
 
 > **Struktur Modular:** Dokumen SRS telah dipecah bagian demi bagian di folder [`docs/srs/`](srs/) agar mudah diindeks, dicari, dan dibaca selektif per domain tanpa memuat berkas monolitik.  
 > **Bukti Pengujian Aktual:** Lihat [STATUS.md](STATUS.md) (*Verified-Only*).  
@@ -55,3 +55,5 @@ Aturan keyword operator disimpan per game di SQLite; kontrak validasi dan API Wa
 - **Konektor TikFinity & Paritas Simulator:** [SRS-TIKFINITY.md](SRS-TIKFINITY.md) · [SIMULATOR-LIVE-PARITY.md](SIMULATOR-LIVE-PARITY.md)
 - **Lampiran Warung Bakso:** [SRS-HUD-WARUNG.md](SRS-HUD-WARUNG.md) · [SRS-ANIMASI-HIDUP.md](SRS-ANIMASI-HIDUP.md) · [SRS-ANTREAN.md](SRS-ANTREAN.md) · [SRS-SUASANA-OTOMATIS.md](SRS-SUASANA-OTOMATIS.md)
 - **Cloud VM & Performa:** [SRS-CLOUD-VM.md](SRS-CLOUD-VM.md) · [PERFORMANCE.md](PERFORMANCE.md) · [UI-UX.md](UI-UX.md)
+
+Siklus visual kampung 17 Agustus, overlay, dan pacing TTS Panjat Pinang tercatat di [SRS visual Panjat Pinang](srs/panjat-pinang/04-visual-3d-kamera-hud-dan-zona-aman.md) dan [SRS dialog Panjat Pinang](srs/panjat-pinang/05-dialog-mc-sanjung-dan-audio-tts.md).

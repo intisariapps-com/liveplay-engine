@@ -6,6 +6,7 @@ import {
   formatPanjatFailSplash,
   formatPanjatGiftCallout,
   formatPanjatIdleCall,
+  panjatIdleDelayMs,
   formatPanjatQueueVoiceCue,
   formatPanjatSultanCoup,
   formatPanjatWinSummit,
@@ -25,7 +26,7 @@ const GIFT_COOLDOWN_MS = 3200
 const CLIFF_COOLDOWN_MS = 4500
 const QUEUE_CUE_COOLDOWN_MS = 8500
 const CROWD_COOLDOWN_MS = 10000
-const IDLE_COOLDOWN_MS = 12000
+const OPTIONAL_SPEECH_LIMIT = 8
 
 /**
  * Inspektor Server Neural TTS khusus Panjat Pinang 3D (v3.1.0):
@@ -54,6 +55,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
   let lastCliffAt = -Infinity
   let lastCrowdAt = -Infinity
   let lastIdleAt = -Infinity
+  let recentSpeech: number[] = []
   let variant = 0
   let activeEngine: 'neural-edge' | 'azure-tts' = 'neural-edge'
 
@@ -96,6 +98,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
     lastCliffAt = -Infinity
     lastCrowdAt = -Infinity
     lastIdleAt = nowMs
+    recentSpeech = []
   }
 
   async function emit(rawText: string, role: TtsRole, cacheable = false, meta?: {category?: string; entryId?: string}) {
@@ -161,7 +164,10 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
 
     const jobs: Promise<void>[] = []
     const mcStyle = st.interaction?.mcStyle ?? 'heboh'
-    const idleMs = Math.max(6, Math.min(60, st.interaction?.idleCallSec ?? 12)) * 1000
+    recentSpeech = recentSpeech.filter(at => nowMs - at < 60000)
+    const optionalSpeechAvailable = () => recentSpeech.length + jobs.length < OPTIONAL_SPEECH_LIMIT
+    const hasRealClimber = Boolean(st.climber && !st.climber.id.startsWith('demo-'))
+    const idleMs = panjatIdleDelayMs(st.interaction?.idleCallSec ?? 12, hasRealClimber)
     const queueCueMs = st.interaction?.queueCueCooldownSec && st.interaction.queueCueCooldownSec !== 8
       ? Math.max(5, Math.min(60, st.interaction.queueCueCooldownSec)) * 1000
       : QUEUE_CUE_COOLDOWN_MS
@@ -183,7 +189,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
         const climber = st.lastOutcome?.climber ?? st.climber?.username ?? 'Pemanjat'
         const line = pickDbOr('MC_FAIL', {climber, by: st.lastOutcome?.by ?? 'oli tiang'}, mcStyle, formatPanjatFailSplash(climber, st.lastOutcome?.by, variant++))
         jobs.push(emit(line.text, 'chef', false, line))
-        if (!isDemoBot && nowMs - lastCrowdAt >= CROWD_COOLDOWN_MS) {
+        if (!isDemoBot && optionalSpeechAvailable() && nowMs - lastCrowdAt >= CROWD_COOLDOWN_MS) {
           lastCrowdAt = nowMs
           const w = pickDbOr('WARGA_SORAK', {climber}, mcStyle, formatPanjatCrowdReaction('fail', variant++))
           jobs.push(emit(w.text, 'customer', false, w))
@@ -195,7 +201,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
         const climber = st.lastOutcome?.climber ?? st.climber?.username ?? 'Pemanjat'
         const line = pickDbOr('MC_WIN', {climber, prize: st.lastOutcome?.prize ?? 'hadiah puncak'}, mcStyle, formatPanjatWinSummit(climber, st.lastOutcome?.prize, variant++))
         jobs.push(emit(line.text, 'chef', false, line))
-        if (nowMs - lastCrowdAt >= CROWD_COOLDOWN_MS) {
+        if (optionalSpeechAvailable() && nowMs - lastCrowdAt >= CROWD_COOLDOWN_MS) {
           lastCrowdAt = nowMs
           const w = pickDbOr('WARGA_SORAK', {climber}, mcStyle, formatPanjatCrowdReaction('win', variant++))
           jobs.push(emit(w.text, 'customer', false, w))
@@ -257,9 +263,9 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
     }
 
     // P3: Context-Aware Moderator Fokus Pemanjat (70% fokus pemanjat aktif {climber}, 30% rotasi SOFT_CTA umum)
-    if (jobs.length === 0 && activeRequests === 0 && st.runState === 'CLIMBING' && nowMs - lastIdleAt >= idleMs) {
+    if (jobs.length === 0 && optionalSpeechAvailable() && activeRequests === 0 && !gift && st.runState === 'CLIMBING' && nowMs - lastIdleAt >= idleMs) {
       lastIdleAt = nowMs
-      const activeClimber = st.climber?.username
+      const activeClimber = hasRealClimber ? st.climber?.username : undefined
       const topVip = st.queue.find(q => q.vip)?.username
       const cycle = variant++
       let cat: PanjatDialogueCategory = 'SOFT_CTA'
@@ -280,6 +286,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
 
     if (jobs.length > 0) {
       lastIdleAt = nowMs
+      recentSpeech.push(...jobs.map(() => nowMs))
       await Promise.allSettled(jobs)
     }
   }

@@ -35,3 +35,11 @@
   - **Meteran Ketinggian `0–15m` (Kanan-Tengah):** `right: 6%` (tidak terpotong tepi kanan HP).
   - **Papan Juara (`.pp-hof-card`):** `left: 6%` di atas area komentar (`top: 46%`).
   - **Kartu Antrean & Jalur VIP (`.pp-queue`):** Selalu terpasang pada HUD di **KANAN-BAWAH (`right: 6%; bottom: 13%; width: 46%`)**, dengan lapisan `z-index: 20` dan latar pekat agar tidak tertutup elemen permainan. Posisi tetap di atas bar bawah HP (`0%–12%`); kiri-bawah dibiarkan kosong untuk kolom komentar TikTok LIVE. Setiap slot aktif menampilkan `#posisi @username · ANTRE`; baris lanjutan menyebut jumlah penonton lain yang menunggu giliran.
+
+
+## Siklus suasana kampung 17 Agustus
+
+- Arena 3D menampilkan rumah beratap genteng, pagar bambu, pohon pisang, umbul-umbul, bendera merah putih, dan lampion di tepi lapangan. Tiang serta kolam tetap menjadi fokus kamera.
+- Siklus visual memakai waktu sesi 120 detik. Siang berlangsung pada detik 0–39, senja pada 40–79, lalu malam pada 80–119 dengan hujan singkat pada 104–113. Awan melintas penuh dari sisi ke sisi. Vote cuaca aktif mengambil alih suasana dan visual penutupan beralih ke malam. Fase skor dan oli tetap memakai timer gameplay.
+- Setiap 72 detik, kegiatan latar 12 detik bergantian antara arak-arakan bendera, balon merah putih, dan burung. Kegiatan tampil ketika sesi terbuka dan cuaca tenang. Aktivitas ini bersifat visual sehingga Auto Demo tetap OFF secara bawaan dan operator dapat menyalakannya dari Dashboard.
+- Subtitle TTS memakai teks terang dan outline gelap pada latar transparan. Buku 17-an tetap menjadi default supaya daftar perintah dan gift terbaca dalam satu tampilan. Opsi menu ringkas tetap tersedia.

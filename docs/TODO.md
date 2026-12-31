@@ -2,6 +2,12 @@
 
 Daftar ini berisi pekerjaan yang direncanakan dan belum diterapkan. Progres dan bukti tiap serah terima tetap dicatat di [`STATUS.md`](STATUS.md).
 
+## Panjat Pinang — arena kampung 17 Agustus
+
+- [x] Perkaya arena, tambah siklus langit/cuaca, dan hidupkan kegiatan latar.
+- [x] Tambah variasi dialog, rem ucapan berulang, dan ringankan subtitle 9:16.
+- [ ] UAT TikTok LIVE Studio dengan perangkat operator. Periksa keterbacaan subtitle, prioritas gift dan vote cuaca, serta kelancaran render saat sepi dan ramai.
+
 ## Jawaban chat di luar trigger Warung Bakso
 
 Tahap pertama dibatasi pada Warung Bakso. Classifier, bank, serta jalur runtime dengan sakelar OFF bawaan tersedia. Rincian tahap ada di [rencana teruji](plans/plan-database-pusat-chat-luar-trigger.md).

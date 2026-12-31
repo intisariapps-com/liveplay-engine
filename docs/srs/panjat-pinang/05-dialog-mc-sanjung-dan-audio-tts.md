@@ -13,7 +13,7 @@
   - `mcEnabled` (boolean, default `true`): mengaktifkan/jeda komentar reaktif MC & Warga 17-an secara live tanpa reset.
   - `turnWarningTts` (boolean, default `true`): seruan FOMO MC otomatis saat timer giliran menyentuh `<= 15` detik terakhir.
   - `mcStyle` (`'heboh' | 'santai' | 'kompor'`, default `'heboh'`): gaya pembawaan MC 17-an.
-  - `idleCallSec` (`6–60` detik, default `12`): jeda ajakan antre & fokus pemanjat otomatis.
+  - `idleCallSec` (`6–60` detik, default `12`): jeda ajakan antre dan fokus pemanjat otomatis. Tanpa pemanjat nyata, jeda minimal 36 detik untuk kedua jalur TTS. Neural menahan ajakan idle dan sorak tambahan setelah delapan permintaan klip dalam satu menit. Ucapan utama tetap mengikuti prioritas masing-masing.
   - `queueCueCooldownSec` (`5–60` detik, default `8`): cooldown sapaan antrean/VIP.
   - **Kecepatan Bicara (`ratePct`):** slider di `5. Audio & Cuaca` mendukung **`-20%` s/d `+44%`** (backend clamp `-25%..+45%`) serta profil cepat **`🎙️ Komentator 17-an Ngebut` (`+22%` MC, `+18%` Warga)**.
 
@@ -32,3 +32,5 @@
   - **Hidrasi Riwayat Lintas-Sesi (`S27`):** `games/panjat-pinang/play.ts` menerima `viewerStore` opsional untuk menghidrasi `attempts` penonton dari SQLite `viewer_profiles` (`visits + orders`) sehingga deteksi `QUEUE_CUE_2ND` / `QUEUE_CUE_3RD` tetap konsisten lintas restart server.
   - Setiap klip TTS yang dihasilkan `apps/server/tts-panjat.ts` menyertakan metadata kategori & `entryId` pada log `[TTS]` terminal.
 - **Log Ringkasan 15 Detik Multi-Game (`apps/server/monitor.ts`):** Saat `gameId === 'panjat-pinang'`, terminal menampilkan metrik Panjat Pinang (`aksi diterima`, `tinggi`, `oli`, `antre`, `juara`) tanpa label `kursi` / `pelanggan aktif` milik Warung Bakso.
+
+Bank SQLite menambah 102 variasi kalimat bertema kampung untuk ajakan umum, komentar pemanjat, dan sorakan warga. Seed mempertahankan status nonaktif pilihan operator dan seleksi memakai LRU 12 per kategori.

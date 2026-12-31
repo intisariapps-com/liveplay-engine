@@ -1,8 +1,8 @@
 # Backlog & Rencana Perbaikan · Paritas Anti-Static Panjat Pinang vs Warung Bakso
 
 > **Tanggal:** 31 Desember 2026
-> **Branch Kerja:** `codex/liveplay-2026-12-30`
-> **Status:** `BACKLOG` (belum diubah pada kode runtime; dicatat untuk eksekusi bertahap)
+> **Branch Kerja:** `globalttscommentar`
+> **Status:** Implementasi P1–P4 tersedia. Bukti pengujian ada di STATUS. UAT LIVE masih terbuka.
 > **Kebutuhan Terkait:** `S28` (`docs/srs/10-standar-game-baru-anti-static.md`), `PP-HUD`, `PP-TTS`, `PP-VISUAL`
 
 ---
@@ -35,22 +35,22 @@ Analisis perbandingan kode sumber antara `panjat-pinang` dan `warung-bakso` mene
 
 ## 3. Prioritas Perbaikan (Checklist Bertingkat)
 
-- [ ] **P1 · Rotasi Langit & Cuaca Otomatis Independen dari Fase Makro**
-  - [ ] Tambahkan siklus suasana otomatis 90–150 detik (setara `sceneAt()` Warung Bakso) yang tidak terkunci 9–21 menit pada `warmup`/`rivalry`/`chaos`.
-  - [ ] Buat awan melintas penuh di langit + variasi partikel ringan (angin/daun/lampion/hujan singkat) tanpa mengganggu override vote cuaca penonton.
-  - [ ] Tulis tes unit siklus langit & pastikan tidak melanggar kontrak `phase` skor/oli.
-- [ ] **P2 · Aktivitas Latar & *Random Event* 17-an**
-  - [ ] Ekstrak modul *random event* ringan (mis. `games/panjat-pinang/random-events.ts`) dengan interval ~60–90 detik (warga lalu-lalang/arak-arakan mini, burung/balon/kembang api kecil, event sorak kampung).
-  - [ ] Evaluasi ulang perilaku default `autoDemo` saat tiang benar-benar kosong (pemanjat dinamis alami tanpa mengganggu prioritas penonton nyata) dan opsi sakelar Dashboard.
-  - [ ] Pastikan `games/panjat-pinang/play.ts` tetap `< 960` baris.
-- [ ] **P3 · Rem Pengulangan TTS & Ekspansi Bank Kalimat**
-  - [ ] Hubungkan `InteractionDirector` (`games/warung-bakso/director.ts` atau ekstrak helper bersama ke `packages/game-sdk/`) ke `apps/server/tts-panjat.ts` untuk batas kepadatan klip/menit dan rem anti-overload.
-  - [ ] Perbesar jarak jeda idle TTS saat `0` interaksi nyata agar tidak berulang tiap 12 detik.
-  - [ ] Perbanyak variasi kalimat & terapkan pola kombinatorial agar *audio fingerprint* tidak cepat habis dalam 2–5 menit.
-- [ ] **P4 · Ringankan Kotak Overlay Solid (`9:16`)**
-  - [ ] Ubah `.pp-tts-caption` di `apps/renderer-panjat/style.css` menjadi teks transparan ber-outline/shadow kontras tinggi seperti Warung Bakso (`.chef-bubble` / `.spotlight.caption`).
-  - [ ] Evaluasi mode menu ringkas (`ticker-compact` atau `minimal-fyp`) sebagai default atau opsi yang lebih ringan untuk mengurangi luas piksel UI solid.
-- [ ] **P5 · Verifikasi & Sinkronisasi SRS**
-  - [ ] Perbarui `docs/srs/panjat-pinang/` dan `docs/STATUS.md` sebelum atau bersamaan commit implementasi.
-  - [ ] Lulus `pnpm check`, `pnpm build`, unit test Panjat Pinang & `tests/packaging.test.ts`, serta `npm run audit:interactions -- panjat-pinang --json`.
-  - [ ] Rekam evaluasi 9:16 lokal (2–3 menit kondisi sepi) dan catat hasilnya sebelum UAT perangkat nyata TikTok LIVE Studio.
+- [x] **P1 · Rotasi Langit & Cuaca Otomatis Independen dari Fase Makro**
+  - [x] Tambahkan siklus suasana otomatis 90–150 detik (setara `sceneAt()` Warung Bakso) yang tidak terkunci 9–21 menit pada `warmup`/`rivalry`/`chaos`.
+  - [x] Buat awan melintas penuh di langit + variasi partikel ringan (angin/daun/lampion/hujan singkat) tanpa mengganggu override vote cuaca penonton.
+  - [x] Tulis tes unit siklus langit & pastikan tidak melanggar kontrak `phase` skor/oli.
+- [x] **P2 · Aktivitas Latar & *Random Event* 17-an**
+  - [x] Jadwalkan arak-arakan bendera, balon, dan burung secara bergantian di renderer setiap 72 detik.
+  - [x] Pertahankan `autoDemo` OFF secara bawaan karena kegiatan latar memberi gerak pada arena saat tiang kosong. Sakelar Dashboard tetap tersedia.
+  - [x] Pastikan `games/panjat-pinang/play.ts` tetap `< 960` baris.
+- [x] **P3 · Rem Pengulangan TTS & Ekspansi Bank Kalimat**
+  - [x] Batasi ajakan idle dan sorakan tambahan Neural berdasarkan jumlah permintaan klip dalam jendela satu menit.
+  - [x] Perbesar jarak jeda idle TTS saat `0` interaksi nyata agar tidak berulang tiap 12 detik.
+  - [x] Perbanyak variasi kalimat & terapkan pola kombinatorial agar *audio fingerprint* tidak cepat habis dalam 2–5 menit.
+- [x] **P4 · Ringankan Kotak Overlay Solid (`9:16`)**
+  - [x] Ubah `.pp-tts-caption` di `apps/renderer-panjat/style.css` menjadi teks transparan ber-outline/shadow kontras tinggi seperti Warung Bakso (`.chef-bubble` / `.spotlight.caption`).
+  - [x] Pertahankan Buku 17-an sebagai default agar perintah dan gift tetap terbaca serentak. Opsi ringkas tersedia di Dashboard.
+- [x] **P5 · Verifikasi & Sinkronisasi SRS**
+  - [x] Perbarui `docs/srs/panjat-pinang/` dan `docs/STATUS.md` sebelum atau bersamaan commit implementasi.
+  - [x] Lulus `pnpm check`, `pnpm build`, unit test Panjat Pinang & `tests/packaging.test.ts`, serta `npm run audit:interactions -- panjat-pinang --json`.
+  - [x] Rekam evaluasi 9:16 lokal (2–3 menit kondisi sepi) dan catat hasilnya sebelum UAT perangkat nyata TikTok LIVE Studio.

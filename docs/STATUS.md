@@ -1,4 +1,13 @@
-# LivePlay v0.9.0-beta.7.29 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.30 · Status Fitur Teruji (*Verified-Only*)
+
+## Panjat Pinang — arena kampung 17 Agustus
+
+- **Selesai:** Arena 3D menampilkan rumah beratap genteng, pagar bambu, pohon pisang, umbul-umbul, dan bendera merah putih. Langit berputar setiap 120 detik. Kegiatan latar muncul setiap 72 detik, bergantian antara arak-arakan, balon, dan burung.
+- **Kebutuhan:** `S28`, `PP-HUD`, `PP-TTS`, `PP-VISUAL`.
+- **File utama:** `apps/renderer-panjat/village.ts`, `village-cycle.ts`, `apps/server/tts-panjat.ts`, dan `games/panjat-pinang/dialogue-store.ts`.
+- **Keputusan dan dampak:** Suasana visual memakai waktu sesi dan mengutamakan vote aktif. Kegiatan latar memberi gerak saat sepi sehingga Auto Demo tetap OFF secara bawaan. Buku 17-an dipertahankan agar perintah dan gift terlihat serentak. Subtitle TTS transparan dengan outline gelap. Bank bertambah 102 variasi dan jeda idle minimal 36 detik tanpa pemanjat nyata.
+- **Pemeriksaan:** Pemeriksaan tipe, build, dan suite penuh 612/612 lulus. Tes Panjat dan packaging lulus 71/71. Audit interaksi Panjat lulus 16/16 dengan nol error halaman. Rekaman simulator 9:16 selama dua menit memperlihatkan tiga suasana langit tanpa error halaman. Sepuluh frame Chromium diambil dari waktu sesi sintetis yang mencakup cuaca dan kegiatan latar.
+- **Langkah berikutnya:** UAT pada TikTok LIVE Studio untuk kelancaran render, keterbacaan subtitle, prioritas gift, dan keluaran audio pada perangkat operator.
 
 ## Tahap aturan keyword chat luar perintah Warung
 
@@ -664,12 +673,12 @@ Item berikut **belum** dinyatakan lulus produksi hingga diuji langsung oleh pemi
 
 ## 12. Backlog Prioritas Anti-Static Panjat Pinang (31 Desember 2026)
 
-- **Status:** Tercatat sebagai backlog/rencana saja di [plan_panjat_anti_static_parity.md](plans/plan_panjat_anti_static_parity.md); belum ada perubahan kode runtime atau kontrak pada commit ini.
+- **Status:** Rencana awal tercatat di [plan_panjat_anti_static_parity.md](plans/plan_panjat_anti_static_parity.md). Hasil implementasi ada pada entri arena kampung di atas.
 - **Kebutuhan terkait:** `S28`, `PP-HUD`, `PP-TTS`, `PP-VISUAL`.
 - **Ringkasan 4 prioritas perbaikan (paritas terhadap Warung Bakso):**
-  1. [ ] Rotasi langit & cuaca otomatis independen dari fase makro di Panjat Pinang (siklus 90–150 detik seperti `sceneAt()` Warung, awan melintas penuh & partikel hidup).
-  2. [ ] Aktivitas latar & *random event* 17-an tiap ~60–90 detik (warga lalu-lalang/arak-arakan mini, burung/balon/kembang api kecil, serta evaluasi ulang default `autoDemo` saat tiang kosong).
-  3. [ ] Rem pengulangan TTS (`InteractionDirector`), jeda idle lebih panjang saat 0 interaksi nyata, dan ekspansi bank kalimat kombinatorial agar tidak cepat mengulang *audio fingerprint*.
-  4. [ ] Ringankan kotak overlay solid: ubah `.pp-tts-caption` menjadi transparan seperti Warung Bakso dan pertimbangkan mode menu ringkas sebagai default.
+  1. [x] Rotasi langit & cuaca otomatis independen dari fase makro di Panjat Pinang (siklus 90–150 detik seperti `sceneAt()` Warung, awan melintas penuh & partikel hidup).
+  2. [x] Kegiatan latar 17-an tiap 72 detik, bergantian antara arak-arakan, balon, dan burung.
+  3. [x] Batas ucapan tambahan per menit, jeda idle lebih panjang tanpa pemanjat nyata, dan ekspansi bank kalimat.
+  4. [x] Subtitle transparan. Buku 17-an tetap menjadi default dan menu ringkas tersedia sebagai opsi.
 - **Catatan metrik:** `games/panjat-pinang/play.ts` saat ini **945 baris** (sisa kuota **55** dari batas 1.000 baris); implementasi nanti wajib mengekstrak helper/modul terpisah.
 - **Syarat lulus saat nanti dieksekusi:** `pnpm check`, `pnpm build`, tes unit Panjat & `tests/packaging.test.ts`, `npm run audit:interactions -- panjat-pinang --json`, serta evaluasi visual rekaman 9:16 kondisi sepi selama 2–3 menit sebelum UAT LIVE Studio.
