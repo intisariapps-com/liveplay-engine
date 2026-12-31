@@ -1,5 +1,16 @@
 # LivePlay v0.9.0-beta.7.31 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Dua gaya alternatif Papan Menu 9:16
+
+- **Selesai:** Audit tiga opsi aktual menemukan `book` benar-benar menampilkan buku/menu gift, sedangkan `ticker-compact` dan `minimal-fyp` sebelumnya hanya menyembunyikan buku tanpa pengganti. Kini ticker merotasi tiga kartu gift dinamis per halaman; minimal menampilkan satu dari enam perintah warung. Keduanya berganti tiap 6 detik waktu sesi.
+- **ID terkait:** `S28`, `S29`, SRS visual Warung Bakso.
+- **Radius dampak:** Kontrak `menuStyle`/LiveRules tidak berubah; server tetap menyimpan preset dan snapshot memuat `giftMenu` serta `liveSession.elapsedSec`. Renderer Warung Bakso dan pratinjau 9:16 memakai jalur yang sama. Panjat Pinang, DB, endpoint, dan nilai default tidak berubah. Pilihan `book` beserta struktur/styling-nya dipertahankan.
+- **File utama:** `apps/dashboard/settings.tsx`, `apps/renderer/menu-book.ts`, `apps/renderer/style.css`, `tests/warung-menu-style-renderer.test.ts`, SRS visual Warung Bakso, README game, dan indeks `docs/SRS.md`.
+- **Animasi:** Ticker memakai geser/fade panel dan kartu bertahap; minimal memakai fade/naik. `prefers-reduced-motion` mematikan gerak. Rotasi berbasis `elapsedSec` sehingga berhenti saat sesi dijeda. Ticker menampilkan fallback jika katalog gift kosong.
+- **Pemeriksaan:** Tes renderer/menu terarah lulus (7/7); `pnpm check` lulus; `pnpm test` lulus (624/624 dengan `$env:NODE_OPTIONS='--use-system-ca'`); `pnpm build` lulus; tes packaging lulus (2/2); `pnpm e2e` lulus; `git diff --check` lulus.
+- **Batasan:** Simulator dan tes browser memverifikasi konten/state, bukan penilaian visual oleh pemilik pada perangkat LIVE. Tidak ada perubahan versi karena kontrak tidak berubah.
+- **Langkah berikutnya dan syarat lulus:** Commit/push ke branch `dev`, verifikasi SHA remote. UAT lulus bila mode default tetap menampilkan buku dua halaman; ticker menampilkan gift aktif tiga per halaman; minimal menampilkan perintah; dan kedua rotasi berhenti saat sesi dijeda.
+
 ## Serah Terima 2027-01-01 — Hapus panel impor khusus Gameplay Warung Bakso
 
 - **Selesai:** Bagian **Impor Bank S.A.N.J.U.N.G.** di tab Gameplay dihapus. Tab Dialog & Reaksi tetap menyediakan pengelolaan bank; kontrol impor tidak lagi dirender pada Dashboard Warung Bakso. Endpoint dan validasi impor server tidak berubah.

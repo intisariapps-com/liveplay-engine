@@ -38,7 +38,7 @@
 | **Adegan 3D & Karakter** | `index.ts`, `art.ts`, `tables.ts`, `chef.ts`, `sky-props.ts`, `weather.ts`, `stage-life.ts`, `resources.ts`, `display.ts` | `04` |
 | **Animasi Gift & SFX** | `gifts3d.ts`, `gift-weather.ts`, `gift-comedy.ts`, `gift-premium.ts`, `hologram.ts`, `gift-sfx.ts` | `03` |
 | **Kamera & Tata Letak 9:16** | `camera.ts`, `layout.ts`, `safe-zone.ts`, `shop-text-bounds.ts` | `04`, `06` |
-| **HUD, Board & Penutupan** | `hud.ts`, `board.ts`, `closing.ts`, `style.css` | `03`, `04` |
+| **HUD, Board & Penutupan** | `hud.ts`, `board.ts`, `closing.ts`, `menu-book.ts`, `style.css` | `03`, `04` |
 | **Drama 3D & Audio Klien** | `random-events-visual.ts`, `ambience.ts`, `tts.ts` | `05` |
 
 ### C. Dashboard Game (`apps/dashboard/games/warung-bakso/`)

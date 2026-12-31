@@ -86,12 +86,27 @@ export function createMenuBook(stage: HTMLElement) {
   footer.className = 'mb-footer'
   footer.textContent = 'Ketik 1–4 / BAKSO (Pesan) · BAYAR / KELUAR (Selesai)'
 
-  root.append(header, book, footer)
+  const ticker = document.createElement('div')
+  ticker.className = 'mb-ticker'
+  ticker.hidden = true
+  const tickerTitle = document.createElement('div')
+  tickerTitle.className = 'mb-ticker-title'
+  const tickerList = document.createElement('div')
+  tickerList.className = 'mb-ticker-list'
+  ticker.append(tickerTitle, tickerList)
+
+  const minimal = document.createElement('div')
+  minimal.className = 'mb-minimal'
+  minimal.hidden = true
+
+  root.append(header, book, footer, ticker, minimal)
   stage.append(brand, root)
 
   let lastMenuKey = ''
   let lastHeaderKey = ''
   let lastFooterKey = ''
+  let lastTickerKey = ''
+  let lastMinimalIndex = -1
 
   function update(snapshot: Snapshot, online: boolean, footerText?: string, footerWarn = false) {
     const isV4 = snapshot.state?.giftMode === 'v4-hype'
@@ -104,7 +119,9 @@ export function createMenuBook(stage: HTMLElement) {
     brand.hidden = false
     const style = snapshot.state?.menuStyle ?? 'book'
     book.hidden = style !== 'book'
-    footer.hidden = style === 'minimal-fyp'
+    footer.hidden = style !== 'book'
+    ticker.hidden = style !== 'ticker-compact'
+    minimal.hidden = style !== 'minimal-fyp'
     const paused = !online || snapshot.status !== 'running'
     root.classList.toggle('is-paused', paused)
 
@@ -166,6 +183,57 @@ export function createMenuBook(stage: HTMLElement) {
         return row
       })
       rightList.replaceChildren(...rows)
+    }
+
+    const elapsedSec = Math.max(0, snapshot.state?.liveSession?.elapsedSec ?? 0)
+    const pageCount = Math.max(1, Math.ceil(menu.length / 3))
+    const tickerPage = Math.floor(elapsedSec / 6) % pageCount
+    const tickerKey = `${tickerPage}|${mKey}`
+    if (tickerKey !== lastTickerKey) {
+      lastTickerKey = tickerKey
+      const start = tickerPage * 3
+      const items = (menu.length ? menu.slice(start, start + 3) : [{icon:'🎁',gift:'Gift LIVE',action:'Reaksi warung'}])
+      tickerTitle.textContent = menu.length
+        ? `GIFT PILIHAN · ${start + 1}–${Math.min(start + items.length, menu.length)} / ${menu.length}`
+        : 'GIFT PILIHAN'
+      const page = document.createElement('div')
+      page.className = 'mb-ticker-page'
+      const cards = items.map(item => {
+        const card = document.createElement('div')
+        card.className = 'mb-ticker-card'
+        const name = document.createElement('strong')
+        name.className = 'mb-ticker-gift'
+        name.textContent = `${item.icon ?? '🎁'} ${item.gift}`
+        const action = document.createElement('span')
+        action.className = 'mb-ticker-action'
+        action.textContent = item.action
+        card.append(name, action)
+        return card
+      })
+      page.append(...cards)
+      tickerList.replaceChildren(page)
+    }
+
+    const minimalIndex = Math.floor(elapsedSec / 6) % WARUNG_MENU_ITEMS.length
+    if (minimalIndex !== lastMinimalIndex) {
+      lastMinimalIndex = minimalIndex
+      const item = WARUNG_MENU_ITEMS[minimalIndex]
+      const card = document.createElement('div')
+      card.className = 'mb-minimal-card'
+      const order = document.createElement('span')
+      order.className = 'mb-minimal-order'
+      order.textContent = item.num
+      const icon = document.createElement('span')
+      icon.className = 'mb-minimal-icon'
+      icon.textContent = item.icon
+      const label = document.createElement('strong')
+      label.className = 'mb-minimal-label'
+      label.textContent = item.label
+      const action = document.createElement('span')
+      action.className = 'mb-minimal-action'
+      action.textContent = `Ketik ${item.num.slice(0, -1)}`
+      card.append(order, icon, label, action)
+      minimal.replaceChildren(card)
     }
   }
 

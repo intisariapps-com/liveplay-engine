@@ -462,8 +462,8 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
         <label>Gaya Papan Menu 9:16 (Anti-Static)
           <select name="menuStyle" defaultValue={(preset as {menuStyle?: string}).menuStyle ?? 'book'}>
             <option value="book">Buku Menu 2-Halaman (Default)</option>
-            <option value="ticker-compact">Ringkas (Header + Footer 1 Baris)</option>
-            <option value="minimal-fyp">Minimal FYP (Header Status Saja)</option>
+            <option value="ticker-compact">Pita 3 Gift Bergilir (6 detik)</option>
+            <option value="minimal-fyp">Satu Perintah Warung Bergilir (6 detik)</option>
           </select>
         </label>
         <label className="sim-toggle" style={{gridColumn: '1 / -1'}}>
