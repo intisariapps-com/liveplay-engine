@@ -1,4 +1,6 @@
-# LivePlay Engine v0.9.0-beta.7.26
+# LivePlay Engine v0.9.0-beta.7.29
+
+Beta 7.29 menambahkan aturan keyword chat luar perintah Warung Bakso di SQLite dan Dashboard. Operator dapat menambah, menonaktifkan, atau menghapus aturan; aturan berlaku pada komentar berikutnya tanpa reset. Fitur jawaban tetap OFF secara bawaan. Lihat [SRS dialog](docs/srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md) dan [STATUS](docs/STATUS.md).
 
 Beta 7.26 menghapus Tangki Hype bersama khusus Warung Bakso. Gift tetap memicu adegan langsung, poin Sultan, FEVER, dan akses VIP; like pribadi tetap membuka VIP melalui energi SQLite. Hype Panjat Pinang tidak berubah.
 

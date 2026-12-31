@@ -1,4 +1,4 @@
-# LivePlay • Indeks Master SRS (`v0.9.0-beta.7.28`)
+# LivePlay • Indeks Master SRS (`v0.9.0-beta.7.29`)
 
 > **Struktur Modular:** Dokumen SRS telah dipecah bagian demi bagian di folder [`docs/srs/`](srs/) agar mudah diindeks, dicari, dan dibaca selektif per domain tanpa memuat berkas monolitik.  
 > **Bukti Pengujian Aktual:** Lihat [STATUS.md](STATUS.md) (*Verified-Only*).  
@@ -42,6 +42,8 @@ Popup konfirmasi Dashboard memakai standar bersama [DashboardConfirmDialog](../a
 Bank awal S.A.N.J.U.N.G. Warung Bakso berisi sedikitnya 100 kalimat utuh unik aktif per kategori dan sedikitnya 25 entri untuk tiap Gaya Koki; aturan pemilihan dan pengecualian entri operator dijelaskan pada [SRS dialog Warung Bakso](srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md).
 
 Respons chat di luar perintah Warung Bakso memakai lima kategori bank tersebut dan sakelar operator yang bawaan OFF. Prioritas serta jeda ucapan tercatat pada [SRS dialog Warung Bakso](srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md).
+
+Aturan keyword operator disimpan per game di SQLite; kontrak validasi dan API Warung ada di [SRS dialog](srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md) dan [SRS database](srs/09-database-sqlite.md).
 
 ---
 

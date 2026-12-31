@@ -8,7 +8,7 @@ Tahap pertama dibatasi pada Warung Bakso. Classifier, bank, serta jalur runtime 
 
 - [x] Finalkan lima kategori, template bank, dan default sakelar OFF untuk Warung Bakso. Scope `_global` dan hint game lain ditunda hingga implementasi pertama teruji.
 - [x] Bangun bank SQLite Warung, pacing dasar, integrasi setelah parser, dan sakelar Dashboard. Gunakan classifier bersama yang sudah dibuat.
-- [ ] Tambah aturan keyword aman yang dapat dikelola operator lewat API dan Dashboard.
+- [x] Tambah aturan keyword aman yang dapat dikelola operator lewat API dan Dashboard.
 - [ ] Uji isolasi game/sumber, trigger yang tetap berjalan, urutan prioritas TTS, migrasi database lama, dan browser simulator; sisakan UAT audio/LIVE perangkat pemilik.
 
 ### Syarat lulus

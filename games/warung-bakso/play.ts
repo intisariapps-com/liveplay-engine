@@ -723,7 +723,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             }
             if(activePreset.v5Dialogue && activePreset.otherChatReplyEnabled && liveSessionState().phase==='open' &&
               !giftActive && !giftPending.length && !dialogueNotice && !reminder && !dramas.snapshot() && !challenges.snapshot()){
-              const category=classifyOtherChat(e.data.message)
+              const category=classifyOtherChat(e.data.message,dialogueStore?.activeOtherChatKeywords())
               const key=JSON.stringify([e.source,e.user.id])
               if(category!=='DROP_SILENT' && clock-lastOtherSpeechAt>=18000 && clock-(otherSpeechAt.get(key)??-Infinity)>=45000 &&
                 say(category,{name:e.user.username},e.id)){

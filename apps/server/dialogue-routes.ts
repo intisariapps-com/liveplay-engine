@@ -2,6 +2,7 @@ import type {FastifyInstance} from 'fastify'
 import type {DatabaseSync} from 'node:sqlite'
 import type {CustomDialogue, DialogueStore} from '../../games/warung-bakso/dialogue-store.ts'
 import type {PanjatDialogueStore} from '../../games/panjat-pinang/dialogue-store.ts'
+import type {OtherChatKeywordRow} from '../../games/warung-bakso/other-chat-keywords.ts'
 
 export type DialogueRouteStore = {
   gameId: string
@@ -12,6 +13,12 @@ export type DialogueRouteStore = {
   setEnabled: (id: string, enabled: boolean) => boolean
   addCustom: (item: Record<string, unknown>, opts?: {allowBanned?: boolean}) => void
   clearAll?: () => number
+  keywords?: {
+    list: () => OtherChatKeywordRow[]
+    add: (rule:unknown) => OtherChatKeywordRow
+    setEnabled: (id:number,enabled:boolean) => boolean
+    remove: (id:number) => boolean
+  }
 }
 
 function extractPlaceholders(entries: readonly unknown[]): string[] {
@@ -49,7 +56,13 @@ export function adaptWarungDialogueStore(store: DialogueStore): DialogueRouteSto
       }
       store.addCustom(custom, opts)
     },
-    clearAll: () => store.clearAll()
+    clearAll: () => store.clearAll(),
+    keywords: {
+      list: store.listOtherChatKeywords,
+      add: store.addOtherChatKeyword,
+      setEnabled: store.setOtherChatKeywordEnabled,
+      remove: store.deleteOtherChatKeyword
+    }
   }
 }
 
@@ -81,7 +94,7 @@ export function registerDialogueRoutes(
   deps: {db: DatabaseSync; stores: Record<string, DialogueRouteStore>; getActiveGameId: () => string}
 ): void {
   const {db, stores, getActiveGameId} = deps
-  app.post<{Body: {action?: unknown; gameId?: unknown; packGameId?: unknown; entry?: unknown; id?: unknown; enabled?: unknown; entries?: unknown; allowBanned?: unknown}}>(
+  app.post<{Body: {action?: unknown; gameId?: unknown; packGameId?: unknown; entry?: unknown; rule?: unknown; id?: unknown; enabled?: unknown; entries?: unknown; allowBanned?: unknown}}>(
     '/api/dialogue',
     {bodyLimit: 64 * 1024},
     async (req, reply) => {
@@ -90,6 +103,22 @@ export function registerDialogueRoutes(
       const targetGameId = typeof body.gameId === 'string' && body.gameId.trim() ? body.gameId.trim() : getActiveGameId()
       const store = stores[targetGameId]
       if (!store) return reply.code(409).send({result: 'wrong_game'})
+
+      if (typeof body.action==='string' && body.action.startsWith('keyword-')) {
+        if(!store.keywords) return reply.code(400).send({result:'not_supported'})
+        if(body.action==='keyword-list') return {result:'accepted',gameId:store.gameId,rules:store.keywords.list()}
+        if(body.action==='keyword-add') {
+          try{return {result:'accepted',gameId:store.gameId,rule:store.keywords.add(body.rule)}}
+          catch(err){return reply.code(400).send({result:'invalid',detail:err instanceof Error?err.message:'invalid'})}
+        }
+        if(!Number.isSafeInteger(body.id) || (body.id as number)<1) return reply.code(400).send({result:'invalid'})
+        if(body.action==='keyword-toggle'){
+          if(typeof body.enabled!=='boolean') return reply.code(400).send({result:'invalid'})
+          return store.keywords.setEnabled(body.id as number,body.enabled)?{result:'accepted'}:reply.code(404).send({result:'not_found'})
+        }
+        if(body.action==='keyword-delete') return store.keywords.remove(body.id as number)?{result:'accepted'}:reply.code(404).send({result:'not_found'})
+        return reply.code(400).send({result:'invalid'})
+      }
 
       if (body.action === 'list' || body.action === 'export') {
         const entries = store.listAll()

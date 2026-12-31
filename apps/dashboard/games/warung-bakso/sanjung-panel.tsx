@@ -2,6 +2,7 @@ import {useState} from 'react'
 import type {Operator} from '../../config.ts'
 import type {Snapshot} from '../../../../packages/client/index.ts'
 import {SanjungBankIo} from '../../components/sanjung-bank-io.tsx'
+import {OtherChatKeywordsPanel} from './other-chat-keywords-panel.tsx'
 
 const styles=[['heboh-sultan','Heboh-Sultan'],['hangat-ramah','Hangat-Ramah'],['lucu-tongkrongan','Lucu-Tongkrongan'],['tenang','Tenang']] as const
 
@@ -48,6 +49,7 @@ export function SanjungPanel({operator,disabled,applyLive,request,session}:{
       </div>
     </fieldset>
     <SanjungBankIo gameId="warung-bakso" disabled={disabled||busy} request={request} onCountChange={setBankCount} dialogueStyle={preset.dialogueStyle??'heboh-sultan'}/>
+    <OtherChatKeywordsPanel disabled={disabled||busy} request={request}/>
     {notice && <output role="status">{notice}</output>}
   </section>
 }

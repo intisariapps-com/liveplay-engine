@@ -1,4 +1,14 @@
-# LivePlay v0.9.0-beta.7.28 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.29 · Status Fitur Teruji (*Verified-Only*)
+
+## Tahap aturan keyword chat luar perintah Warung
+
+- **Selesai:** Aturan keyword operator disimpan di tabel SQLite `other_chat_keywords` per game dan diterapkan langsung pada komentar Warung berikutnya. API operator menyediakan daftar, tambah, aktif/nonaktif, dan hapus; Dashboard Warung menyediakan kendali yang sama dengan konfirmasi hapus. Mode pencocokan dibatasi ke kata utuh dan kalimat persis.
+- **ID terkait:** `S22`, `S23`, `S24`, `S27`.
+- **File utama:** `games/warung-bakso/other-chat-keywords.ts`, `dialogue-store.ts`, `play.ts`, `apps/server/dialogue-routes.ts`, `apps/dashboard/games/warung-bakso/other-chat-keywords-panel.tsx`, `tests/other-chat-keywords.test.ts`, dan SRS dialog/database.
+- **Keputusan dan dampak:** Aturan `DROP_SILENT` didahulukan, aturan dibatasi 100 per game dan tidak memuat chat penonton. Mode substring ditolak karena dapat cocok di tengah kata lain tanpa pratinjau tabrakan. Parser gameplay tetap menang. Versi engine `0.9.0-beta.7.29`.
+- **Pemeriksaan:** Tes SQLite, API terautentikasi, isolasi Panjat, parser, runtime, dialog lintas-game, dan packaging lulus 14/14; suite penuh `node --test tests/*.test.ts` lulus 609/609. `tsc --noEmit`, `node scripts/build.mjs`, browser Dashboard `node tests/other-chat-keywords-browser.mjs`, dan audit `node scripts/audit-interactions.mjs warung-bakso --json` lulus. Browser memverifikasi tambah, nonaktifkan, dan hapus; audit mencatat nol page error dan anonimitas evaluasi tetap benar.
+- **Keterbatasan:** Audio dan LIVE pada perangkat pemilik belum diuji.
+- **Langkah berikutnya dan syarat lulus:** UAT audio perangkat pemilik saat komentar cepat, gift, dan dialog prioritas. Lulus bila parser tetap menang, respons terbatasi jeda, dan ucapan keyword tidak menyalip gift atau dialog prioritas.
 
 ## Tahap runtime jawaban chat Warung
 

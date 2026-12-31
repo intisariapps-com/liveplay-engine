@@ -22,6 +22,7 @@ test('off-trigger speech is opt-in, respects parser, and throttles repeated view
     assert.equal(first?.category,'OTHER_OFF_MENU')
     assert.equal(send(on,'andi','es teh'),'ignored')
     assert.equal(on.snapshot().dialogue?.id,first?.id)
+    assert.ok(on.tick)
     on.tick(5000)
     assert.equal(on.snapshot().dialogue,undefined)
     assert.equal(send(on,'andi','halo'),'ignored')

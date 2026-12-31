@@ -1,6 +1,6 @@
 {
   "name": "liveplay",
-  "version": "0.9.0-beta.7.28",
+  "version": "0.9.0-beta.7.29",
   "private": true,
   "type": "module",
   "scripts": {

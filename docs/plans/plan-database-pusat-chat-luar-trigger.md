@@ -1,6 +1,6 @@
 # Rencana bertahap: jawaban chat di luar trigger Warung Bakso
 
-Status: bank dan jalur runtime Warung tersedia pada branch `globalttscommentar` dengan sakelar OFF bawaan; keyword operator dan UAT belum selesai.
+Status: bank, jalur runtime, dan aturan keyword operator Warung tersedia pada branch `globalttscommentar` dengan sakelar OFF bawaan; verifikasi browser simulator lulus, UAT audio/LIVE belum selesai.
 
 Dokumen ini merangkum lampiran pemilik `plan-database-pusat-chat-luar-trigger.md` tanpa menyalin contoh chat atau log LIVE ke repo. Sasaran tahap pertama: komentar yang benar-benar tidak dikenali Warung Bakso dapat memperoleh jawaban singkat dari bank SQLite Warung, tanpa mengambil giliran ucapan gameplay. Logika classifier dibuat bersama agar game lain kelak bisa memakainya dengan bank sendiri. Angka log di lampiran bukan hasil verifikasi pada branch ini.
 
@@ -37,9 +37,11 @@ Warung Bakso menjadi game pertama. Game lain kelak dapat memakai classifier dan 
 ### Progres tahap awal
 
 - [x] Petakan prioritas parser Warung dan tes regresi `BAKSO`, `CHAT_GIMMICK`, serta dua komentar yang saat ini menjadi `other`.
-- [x] Buat classifier murni `packages/game-sdk/other-chat-router.ts` dan tes sintetis untuk lima intent, drop dasar, serta keyword terkonfigurasi. Modul ini belum dipanggil oleh runtime game.
+- [x] Buat classifier murni `packages/game-sdk/other-chat-router.ts` dan tes sintetis untuk lima intent, drop dasar, serta keyword terkonfigurasi. Runtime Warung kini memanggilnya setelah parser.
 - [x] Tentukan bank dialog Warung dan pacing, lalu hubungkan classifier ke cabang `other` dengan sakelar operator OFF bawaan. Classifier belum mengklaim mendeteksi seluruh konten sensitif.
-- [ ] Tambah kendali keyword operator, verifikasi browser dan audio, baru rancang adaptasi game berikutnya.
+- [x] Tambah kendali keyword operator dengan SQLite, API, dan Dashboard Warung.
+- [x] Verifikasi browser Dashboard dan audit interaksi Warung dengan data sintetis.
+- [ ] UAT audio/LIVE perangkat pemilik, baru rancang adaptasi game berikutnya.
 
 ## Syarat lulus
 
