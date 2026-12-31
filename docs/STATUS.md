@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.23 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — Rapikan Tab `3. Gameplay` (Opsi A: Hapus Kartu `Modul 8`)
+
+- **Selesai:** Menghapus kartu terpisah **`Modul 8 · BAYAR / KELUAR & 6 Animasi Kabur`** dari Tab `3. Gameplay` Warung Bakso; menyatukan `autoTimeoutMode`, `menuStyle`, dan `dashAnimsEnabled` ke dalam **`Aturan Gameplay (tanpa reset)`** (`LiveRulesPanel` + `readLive`) dengan satu tombol simpan **`Simpan aturan gameplay`**. Tombol **`🔄 Reset Kuota Sesi Penonton`** (`POST /api/viewer/quota/reset`) dipindahkan ke tab **`Database Penonton`**.
+- **ID kebutuhan:** `S26`, `S29`, `WB-MOD8`.
+- **File utama:** `apps/dashboard/config.ts`, `apps/dashboard/settings.tsx`, `apps/dashboard/games/warung-bakso/workspace.tsx`, `apps/dashboard/database-panel.tsx`, `tests/dashboard-multigame.test.ts`, `tests/database-dashboard.test.ts`, `docs/srs/03-dashboard-live-cycle-coins.md`, `docs/srs/09-database-sqlite.md`.
+- **Pemeriksaan Windows lokal:** `tsc --noEmit` lulus (0 error), `node scripts/build.mjs` lulus, tes terarah (`dashboard-multigame`, `database-dashboard`, `dashboard`, `packaging`) lulus `24/24`, dan `git diff --check` bersih. Seluruh berkas `< 1.000` baris (`workspace.tsx` 373, `settings.tsx` 482, `database-panel.tsx` 145, `config.ts` 224, `index.tsx` 898 tidak berubah).
+- **Keterbatasan:** Belum UAT visual manual di browser pemilik pada port `3210` (server lokal perlu memuat bundle Dashboard terbaru).
+- **Langkah berikutnya:** Buka Tab `3. Gameplay` dan Tab `Database Penonton` setelah reload server lokal; lulus bila tidak ada kartu `Modul 8`, ketiga opsi tersimpan lewat `Simpan aturan gameplay`, dan tombol `Reset Kuota Sesi Penonton` berfungsi di `Database Penonton`.
+
 ## Serah Terima 2026-12-31 — FOLLOW Simulator dan Simetri Backup di `dev`
 
 - **Selesai:** Klik **Ikuti** untuk Budi di sumber Simulator mencatat satu FOLLOW ke SQLite, juga bila evaluasi chat anonim dimatikan. Pelanggan yang masih menunggu langsung memperoleh prioritas follower; order berikutnya dengan pilihan status `Tidak diketahui` memakai FOLLOW sintetis tersimpan. Pilihan eksplisit `Belum follow` tetap menolak order ketiga. Tombol **Unduh Backup SQLite** kini sejajar dan sama ukuran dengan kolom tombol kanan di bawahnya. Versi `0.9.0-beta.7.23`.

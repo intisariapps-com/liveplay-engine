@@ -65,31 +65,31 @@ flowchart LR
 - [x] Commit & push SRS + plan ke `origin/dev` sebelum mengubah kode aplikasi.
 
 ### Fase 2: TDD Pre-Flight (Tulis Tes Sebelum/Bersamaan Perubahan)
-- [ ] Tambahkan tes di `tests/dashboard-multigame.test.ts`:
+- [x] Tambahkan tes di `tests/dashboard-multigame.test.ts`:
   - `workspace.tsx` Warung Bakso **tidak lagi** memuat judul kartu `Modul 8`.
   - `LiveRulesPanel` (`settings.tsx`) memuat field `autoTimeoutMode`, `menuStyle`, dan `dashAnimsEnabled`.
   - `readLive()` (`config.ts`) memparsing ketiga field baru dengan validasi nilai aman.
-- [ ] Tambahkan tes di `tests/database-dashboard.test.ts`:
+- [x] Tambahkan tes di `tests/database-dashboard.test.ts`:
   - `database-panel.tsx` memuat tombol **`Reset Kuota Sesi Penonton`** dan memanggil `viewer/quota/reset`.
-- [ ] Jalankan tes untuk mengamati status **RED** sebelum implementasi.
+- [x] Jalankan tes untuk mengamati status **RED** sebelum implementasi.
 
 ### Fase 3: Modifikasi Kode UI
-- [ ] Perbarui `readLive()` di `apps/dashboard/config.ts` agar membaca & memvalidasi `autoTimeoutMode`, `menuStyle`, dan `dashAnimsEnabled`.
-- [ ] Perbarui `LiveRulesPanel` di `apps/dashboard/settings.tsx`:
+- [x] Perbarui `readLive()` di `apps/dashboard/config.ts` agar membaca & memvalidasi `autoTimeoutMode`, `menuStyle`, dan `dashAnimsEnabled`.
+- [x] Perbarui `LiveRulesPanel` di `apps/dashboard/settings.tsx`:
   - Tambahkan dropdown `Mode Waktu Makan Habis (15d)` (`name="autoTimeoutMode"`).
   - Tambahkan dropdown `Gaya Papan Menu 9:16 (Anti-Static)` (`name="menuStyle"`).
   - Tambahkan checkbox `.sim-toggle` `Aktifkan 6 Animasi 3D Komedi DINE_AND_DASH` (`name="dashAnimsEnabled"`).
   - Pastikan semua ikut disimpan lewat tombol **`Simpan aturan gameplay`**.
-- [ ] Hapus seluruh kartu `Modul 8 · BAYAR / KELUAR & 6 Animasi Kabur` dari `apps/dashboard/games/warung-bakso/workspace.tsx` (tetap pertahankan `<LiveRulesPanel .../>`).
-- [ ] Tambahkan tombol **`🔄 Reset Kuota Sesi Penonton`** pada `apps/dashboard/database-panel.tsx` yang memanggil `request('viewer/quota/reset', {})`, menampilkan konfirmasi & pesan status di `note` (tanpa mengubah `apps/dashboard/index.tsx`).
+- [x] Hapus seluruh kartu `Modul 8 · BAYAR / KELUAR & 6 Animasi Kabur` dari `apps/dashboard/games/warung-bakso/workspace.tsx` (tetap pertahankan `<LiveRulesPanel .../>`).
+- [x] Tambahkan tombol **`🔄 Reset Kuota Sesi Penonton`** pada `apps/dashboard/database-panel.tsx` yang memanggil `request('viewer/quota/reset', {})`, menampilkan konfirmasi & pesan status di `note` (tanpa mengubah `apps/dashboard/index.tsx`).
 
 ### Fase 4: Validasi & Pengujian
-- [ ] Jalankan `node node_modules/typescript/bin/tsc --noEmit` (0 error).
-- [ ] Jalankan `node scripts/build.mjs` (lulus).
-- [ ] Jalankan `NODE_OPTIONS=--use-system-ca node --test tests/dashboard-multigame.test.ts tests/database-dashboard.test.ts tests/dashboard.test.ts tests/packaging.test.ts` (lulus 100%).
-- [ ] Periksa `git diff --check` dan batas `< 1.000` baris seluruh berkas yang disentuh.
-- [ ] Perbarui `docs/STATUS.md` dengan ringkasan serah terima dan keterbatasan (belum UAT visual manual di browser pemilik).
+- [x] Jalankan `node node_modules/typescript/bin/tsc --noEmit` (0 error).
+- [x] Jalankan `node scripts/build.mjs` (lulus).
+- [x] Jalankan `NODE_OPTIONS=--use-system-ca node --test tests/dashboard-multigame.test.ts tests/database-dashboard.test.ts tests/dashboard.test.ts tests/packaging.test.ts` (lulus 100%).
+- [x] Periksa `git diff --check` dan batas `< 1.000` baris seluruh berkas yang disentuh.
+- [x] Perbarui `docs/STATUS.md` dengan ringkasan serah terima dan keterbatasan (belum UAT visual manual di browser pemilik).
 
 ### Fase 5: Final Commit & Push
-- [ ] Tinjau diff akhir, stage hanya berkas terkait.
-- [ ] Commit ke `dev` dengan pesan deskriptif, push ke `origin/dev`, dan verifikasi `git rev-parse HEAD === git ls-remote origin refs/heads/dev`.
+- [x] Tinjau diff akhir, stage hanya berkas terkait.
+- [x] Commit ke `dev` dengan pesan deskriptif, push ke `origin/dev`, dan verifikasi `git rev-parse HEAD === git ls-remote origin refs/heads/dev`.

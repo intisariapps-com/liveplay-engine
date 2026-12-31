@@ -95,6 +95,15 @@ export function DatabasePanel({request,gameId,gameTitle,source}:{request:Request
       setNote(`Data ${selectedSource} untuk ${gameTitle} berhasil diimpor. Backup sebelum perubahan: ${body.backupPath}`)
     }catch(error){setNote(error instanceof Error?error.message:'Impor sumber gagal.')}finally{setBusy(false)}
   }
+  async function resetSessionQuota(){
+    if(!window.confirm(`Reset kuota aksi/order sesi penonton untuk ${gameTitle}? Riwayat profil dan log tidak dihapus.`)) return
+    setBusy(true)
+    try{
+      const response=await request('viewer/quota/reset',{})
+      if(!response.ok) throw new Error('Gagal mereset kuota sesi penonton.')
+      setNote('Kuota sesi penonton berhasil direset.')
+    }catch(error){setNote(error instanceof Error?error.message:'Gagal mereset kuota sesi penonton.')}finally{setBusy(false)}
+  }
   return <section className="database-panel panel" aria-label="Database penonton">
     <header className="database-heading"><div><h2>Database Penonton</h2><p>{gameTitle}</p></div>
       <button type="button" className="primary" disabled={busy} onClick={()=>void exportDatabase()}>Unduh Backup SQLite</button>
@@ -121,6 +130,9 @@ export function DatabasePanel({request,gameId,gameTitle,source}:{request:Request
       <button type="button" className="database-danger" disabled={busy} onClick={()=>void clearSource()}>Hapus data sumber</button>
     </div>
     <p className="database-scope-note">File ekspor berisi data privat. Impor dan hapus hanya untuk sumber terpilih saat sesi Siap; backup lokal dibuat otomatis.</p>
+    <div className="row">
+      <button type="button" disabled={busy} onClick={()=>void resetSessionQuota()}>🔄 Reset Kuota Sesi Penonton</button>
+    </div>
     {note&&<p role="status" className="database-note">{note}</p>}
     {activeView==='profiles'&&<section className="database-section" role="tabpanel" aria-label="Profil penonton"><div className="database-table-wrap"><table className="database-table">
       <thead><tr><th>Nama</th><th>Status Follow</th><th>Terakhir terlihat</th><th>Kunjungan</th><th>Komentar</th><th>Pesanan</th><th>Gift</th><th>Koin</th></tr></thead>

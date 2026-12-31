@@ -73,6 +73,8 @@ test('Dashboard menampilkan tab Database dengan pencarian profil, leaderboard, d
   assert.match(panel,/Non-follower/)
   assert.match(panel,/Leaderboard Poin Bakso/)
   assert.match(panel,/Unduh Backup SQLite/)
+  assert.match(panel,/Reset Kuota Sesi Penonton/)
+  assert.match(panel,/viewer\/quota\/reset/)
   const css=readFileSync('apps/dashboard/theme.css','utf8')
   assert.match(css,/\.database-heading\{[^}]*background:transparent/)
 })

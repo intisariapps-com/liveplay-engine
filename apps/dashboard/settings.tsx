@@ -456,6 +456,24 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
             <option value="unlimited">Tanpa Batas · Mode Pesta/Demo</option>
           </select>
         </label>
+        <label>Mode Waktu Makan Habis (15d)
+          <select name="autoTimeoutMode" defaultValue={(preset as {autoTimeoutMode?: string}).autoTimeoutMode ?? 'NEUTRAL_LEAVE'}>
+            <option value="NEUTRAL_LEAVE">NEUTRAL_LEAVE — Keluar Normal (Aman)</option>
+            <option value="GRACE_DASH">GRACE_DASH — 65% Normal / 35% Kabur Lucu</option>
+            <option value="STRICT_PAY">STRICT_PAY — Belum BAYAR = DINE_AND_DASH</option>
+          </select>
+        </label>
+        <label>Gaya Papan Menu 9:16 (Anti-Static)
+          <select name="menuStyle" defaultValue={(preset as {menuStyle?: string}).menuStyle ?? 'book'}>
+            <option value="book">Buku Menu 2-Halaman (Default)</option>
+            <option value="ticker-compact">Ringkas (Header + Footer 1 Baris)</option>
+            <option value="minimal-fyp">Minimal FYP (Header Status Saja)</option>
+          </select>
+        </label>
+        <label className="sim-toggle" style={{gridColumn: '1 / -1'}}>
+          <input type="checkbox" name="dashAnimsEnabled" defaultChecked={(preset as {dashAnimsEnabled?: boolean}).dashAnimsEnabled !== false}/>
+          <span>Aktifkan 6 Animasi 3D Komedi DINE_AND_DASH (Centong, Terpeleset, Cuci Mangkuk, Sorot, Sandal, Kucing)</span>
+        </label>
         <button className="send">Simpan aturan gameplay</button>
       </fieldset>
       <span role="status">{liveInfo}</span>

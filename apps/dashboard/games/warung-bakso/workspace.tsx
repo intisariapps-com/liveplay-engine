@@ -324,53 +324,6 @@ export function WarungBaksoWorkspace({
 
       <div className="tab-scroll-pane" hidden={tab !== 'live'}>
         {operator && !issue && <LiveRulesPanel operator={operator} liveDisabled={unavailable} applyLive={applyLive}/>}
-        {operator && !issue && (
-          <section className="settings panel">
-            <div className="row"><h2>Modul 8 · BAYAR / KELUAR &amp; 6 Animasi Kabur</h2></div>
-            <label>
-              Mode Waktu Makan Habis (15d)
-              <select
-                disabled={unavailable}
-                value={String((operator.preset as {autoTimeoutMode?: string} | undefined)?.autoTimeoutMode ?? 'NEUTRAL_LEAVE')}
-                onChange={e => void applyLive({autoTimeoutMode: e.target.value as 'NEUTRAL_LEAVE' | 'GRACE_DASH' | 'STRICT_PAY'} as never)}
-              >
-                <option value="NEUTRAL_LEAVE">NEUTRAL_LEAVE — Keluar Normal (Aman)</option>
-                <option value="GRACE_DASH">GRACE_DASH — 65% Normal / 35% Kabur Lucu</option>
-                <option value="STRICT_PAY">STRICT_PAY — Belum BAYAR = DINE_AND_DASH</option>
-              </select>
-            </label>
-            <label>
-              Gaya Papan Menu 9:16 (Anti-Static)
-              <select
-                disabled={unavailable}
-                value={String((operator.preset as {menuStyle?: string} | undefined)?.menuStyle ?? 'book')}
-                onChange={e => void applyLive({menuStyle: e.target.value as 'book' | 'ticker-compact' | 'minimal-fyp'} as never)}
-              >
-                <option value="book">Buku Menu 2-Halaman (Default)</option>
-                <option value="ticker-compact">Ringkas (Header + Footer 1 Baris)</option>
-                <option value="minimal-fyp">Minimal FYP (Header Status Saja)</option>
-              </select>
-            </label>
-            <label className="sim-toggle">
-              <input
-                type="checkbox"
-                disabled={unavailable}
-                checked={(operator.preset as {dashAnimsEnabled?: boolean} | undefined)?.dashAnimsEnabled !== false}
-                onChange={e => void applyLive({dashAnimsEnabled: e.target.checked} as never)}
-              />
-              <span>Aktifkan 6 Animasi 3D Komedi DINE_AND_DASH (Centong, Terpeleset, Cuci Mangkuk, Sorot, Sandal, Kucing)</span>
-            </label>
-            <div className="row">
-              <button
-                type="button"
-                disabled={unavailable}
-                onClick={() => void post('viewer/quota/reset', {})}
-              >
-                🔄 Reset Kuota Sesi Penonton
-              </button>
-            </div>
-          </section>
-        )}
       </div>
 
       <div className="tab-scroll-pane" hidden={tab !== 'sanjung'}>
