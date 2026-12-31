@@ -44,6 +44,8 @@ Bank awal S.A.N.J.U.N.G. Warung Bakso berisi sedikitnya 100 kalimat utuh unik ak
 
 Tab Gameplay menyediakan sakelar micro-challenge dan jarak minimum pembukaan-ke-pembukaan tanpa reset atau mematikan fitur V5 lainnya; kontrak lengkap, batas 60–600 detik, dan lima jenis tantangan ada di [SRS dialog Warung Bakso](srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md#4-micro-challenge-interaktif-challenges.ts).
 
+Empat gaya koki bawaan tetap tersedia; gaya custom kini dapat ditambahkan dari panel S.A.N.J.U.N.G. dan memilih entri SQLite dengan tone slug yang sama. Batas dan alur impor tercatat pada [SRS dialog Warung Bakso](srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md#1-bank-dialog-sanjung-sqlite-zero-hardcode-speech).
+
 ---
 
 ## Lampiran SRS Khusus & Referensi Teknis Lainnya

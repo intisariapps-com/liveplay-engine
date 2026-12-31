@@ -49,6 +49,12 @@ Daftar ini berisi pekerjaan yang direncanakan dan belum diterapkan. Progres dan 
 - Default interval minimum start-to-start 120 detik; tantangan aktif 30 detik dan fase hasil 5 detik tercakup dalam interval tersebut.
 - Log LIVE 30 menit yang dievaluasi mencatat 14 aktivasi tantangan. Angka itu menjadi konteks evaluasi, bukan target perilaku yang dijamin.
 
+## Gaya Koki Custom Dinamis S.A.N.J.U.N.G.
+
+- [x] Izinkan slug gaya custom tervalidasi, simpan tone impor di SQLite, dan pilih entri yang tone-nya cocok dengan gaya aktif.
+- [x] Tampilkan tone yang tersedia dari bank pada dropdown, sediakan kontrol untuk menambah/mengaktifkan gaya custom, dan sinkronkan SRS.
+- [x] Uji round-trip impor → daftar tone → pemilihan engine; gaya bawaan tetap kompatibel.
+
 ### Syarat lulus
 
 - Sakelar ON/OFF dan jarak minimum bisa disimpan tanpa reset serta langsung terlihat di seluruh Dashboard.

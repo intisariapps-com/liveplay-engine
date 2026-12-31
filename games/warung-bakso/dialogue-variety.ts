@@ -1,6 +1,6 @@
-import type {DialogueCategory, DialogueEntry} from './dialogue-seed.ts'
+import type {BuiltInTone, DialogueCategory, DialogueEntry} from './dialogue-seed.ts'
 
-type Tone = DialogueEntry['tone']
+type Tone = BuiltInTone
 const leads: Record<Tone, readonly string[]> = {
   warm: ['Nah,', 'Baik,', 'Siap,', 'Begini,', 'Oke,'],
   flattery: ['Wah,', 'Salut,', 'Hebat,', 'Keren,', 'Istimewa,'],

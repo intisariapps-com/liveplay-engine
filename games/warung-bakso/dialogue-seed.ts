@@ -11,6 +11,8 @@ export const dialogueCategories = [
 ] as const
 export type DialogueCategory = typeof dialogueCategories[number]
 export type DialogueSlot = 'A' | 'B' | 'C' | 'D'
+export type BuiltInTone = 'warm' | 'flattery' | 'comedy' | 'hype'
+export type DialogueTone = BuiltInTone | (string & {})
 
 export type DialogueEntry = {
   id: string
@@ -20,7 +22,7 @@ export type DialogueEntry = {
   template: string
   replyTemplate?: string
   speaker: 'chef' | 'customer' | 'duet'
-  tone: 'warm' | 'flattery' | 'comedy' | 'hype'
+  tone: DialogueTone
   roomBand: 'any' | 'quiet' | 'normal' | 'hype'
   weight: number
   cooldownSec: number

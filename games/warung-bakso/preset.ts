@@ -4,7 +4,9 @@ export type TtsEngine = 'browser' | 'neural-edge' | 'azure-tts'
 export type GiftMode = 'v4-hype' | 'v3-legacy'
 export type HypeOverflowCap = 'cap-1-wave' | 'no-overflow' | 'unlimited'
 export type WarungMenuStyle = 'book' | 'ticker-compact' | 'minimal-fyp'
-export type DialogueStyle = 'heboh-sultan'|'hangat-ramah'|'lucu-tongkrongan'|'tenang'
+export type BuiltInDialogueStyle = 'heboh-sultan'|'hangat-ramah'|'lucu-tongkrongan'|'tenang'
+export type DialogueStyle = BuiltInDialogueStyle | (string & {})
+export const isValidDialogueStyle = (v: unknown): v is DialogueStyle => typeof v === 'string' && /^[a-z0-9][a-z0-9_-]{1,31}$/.test(v)
 export type Preset={
   limit:number,cooldown:number,blocked:string,giftId:string,quality:string,
   npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean,
@@ -27,7 +29,7 @@ const isValidTimeoutMode = (v: unknown): boolean => v===undefined || v==='NEUTRA
 const isValidMenuStyle = (v: unknown): boolean => v===undefined || v==='book' || v==='ticker-compact' || v==='minimal-fyp'
 const validV5 = (p:Preset):boolean =>
   (p.v5Dialogue===undefined || typeof p.v5Dialogue==='boolean') &&
-  (p.dialogueStyle===undefined || ['heboh-sultan','hangat-ramah','lucu-tongkrongan','tenang'].includes(p.dialogueStyle)) &&
+  (p.dialogueStyle===undefined || isValidDialogueStyle(p.dialogueStyle)) &&
   (p.dramaEnabled===undefined || typeof p.dramaEnabled==='boolean') &&
   (p.joinEnabled===undefined || typeof p.joinEnabled==='boolean') &&
   (p.duetEnabled===undefined || typeof p.duetEnabled==='boolean') &&

@@ -75,7 +75,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     if(category!=='CROWN_COUP' && dialogueNotice?.category==='CROWN_COUP') return false
     const tone = activePreset.dialogueStyle==='tenang' ? 'warm'
       : activePreset.dialogueStyle==='hangat-ramah' ? 'flattery'
-      : activePreset.dialogueStyle==='lucu-tongkrongan' ? 'comedy' : 'hype'
+      : activePreset.dialogueStyle==='lucu-tongkrongan' ? 'comedy'
+      : !activePreset.dialogueStyle || activePreset.dialogueStyle==='heboh-sultan' ? 'hype'
+      : activePreset.dialogueStyle
     const speechVars=vars??{},band=director.metrics(clock).roomBand,selectedSubIntent=category==='ROUTINE_SUMMARY'?(Number(speechVars.orders??0)>0?(Number(speechVars.count??0)>0?'mixed':'orders_only'):'likes_only'):subIntent
     const selected:DialogueResult|null=dialogueEngine.next(category,vars,band,tone,band==='hype'?55:78,ctaIntent,selectedSubIntent)
     if(!selected || !director.speech(category,isCta,clock,selected.ctaIntent,dialogueSeq+1)) return false

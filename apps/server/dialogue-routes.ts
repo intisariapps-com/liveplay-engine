@@ -28,6 +28,17 @@ function extractPlaceholders(entries: readonly unknown[]): string[] {
   return [...found].sort()
 }
 
+function extractTones(entries: readonly unknown[]): string[] {
+  const found = new Set<string>()
+  for (const row of entries) {
+    if (!row || typeof row !== 'object') continue
+    const rec = row as {tone?: unknown; enabled?: unknown}
+    if (rec.enabled === false) continue
+    if (typeof rec.tone === 'string' && rec.tone.trim()) found.add(rec.tone.trim())
+  }
+  return [...found].sort()
+}
+
 export function adaptWarungDialogueStore(store: DialogueStore): DialogueRouteStore {
   return {
     gameId: store.gameId,
@@ -103,6 +114,7 @@ export function registerDialogueRoutes(
           speakerMap: store.speakerMap,
           categories: store.categories,
           placeholders: extractPlaceholders(entries),
+          tones: extractTones(entries),
           entries,
           count: store.count()
         }

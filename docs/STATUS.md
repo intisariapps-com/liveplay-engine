@@ -1,4 +1,15 @@
-# LivePlay v0.9.0-beta.7.30 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.31 · Status Fitur Teruji (*Verified-Only*)
+
+## Serah Terima 2026-12-31 — Gaya Koki Custom Dinamis S.A.N.J.U.N.G.
+
+- **Selesai:** Gaya custom dapat dibuat dari Dashboard sebagai slug lowercase tervalidasi (`2–32` karakter `[a-z0-9_-]` dengan awalan alfanumerik), dipakai sebagai `dialogueStyle`, dan ditampilkan otomatis dari tone aktif bank SQLite. Impor menormalisasi nama tone (contoh `Gen Z Gaul` → `gen-z-gaul`); engine memprioritaskan entri yang tone-nya cocok. Empat gaya bawaan dipertahankan.
+- **ID terkait:** `S22`, `S23`, `WB-VOICE-PACK`, `WB-CUSTOM-STYLE`.
+- **Radius dampak:** LiveRules/preset Warung Bakso, pemilih S.A.N.J.U.N.G. SQLite, endpoint daftar dialog, props Dashboard, tes dan SRS. Kontrol micro-challenge yang sudah ada tetap utuh; tidak mengubah skema tabel, Panjat Pinang, renderer, atau TTS transport.
+- **File utama:** `games/warung-bakso/preset.ts`, `games/warung-bakso/dialogue-seed.ts`, `games/warung-bakso/dialogue-store.ts`, `games/warung-bakso/dialogue-engine.ts`, `games/warung-bakso/play.ts`, `apps/server/dialogue-routes.ts`, panel Dashboard S.A.N.J.U.N.G. dan `tests/dialogue-multigame-io.test.ts`.
+- **Keputusan/dampak:** Nama display dinormalisasi ke slug agar konsisten antara pilihan operator, metadata SQLite dan filter engine. Engine memprioritaskan tone custom yang sama persis dan tetap memakai kandidat bank tersedia sebagai fallback; agar gaya custom terdengar, impor minimal satu entri aktif dengan tone tersebut. Versi naik ke `0.9.0-beta.7.31` karena kontrak `dialogueStyle` menerima slug custom.
+- **Pemeriksaan:** `pnpm check` lulus; `pnpm build` lulus; `pnpm test` lulus `615/615`; tes terarah dialogue-multigame/S.A.N.J.U.N.G./V6 lulus `26/26`; `node --test tests/packaging.test.ts` lulus `2/2`; `npm run audit:interactions -- warung-bakso --json` lulus; `git diff --check` bersih. `games/warung-bakso/play.ts` `966` baris.
+- **Batasan:** Gaya custom tanpa entri aktif tone sama akan fallback ke ucapan bank yang tersedia, sehingga gaya itu belum terdengar khusus sampai variasi ber-tone sama diimpor.
+- **Langkah berikutnya dan syarat lulus:** Commit/push ke `dev` dan verifikasi SHA remote. UAT pemilik lulus bila gaya baru dari panel muncul sebagai pilihan, entri yang diimpor dengan tone sama terucap, dan empat gaya bawaan tetap berfungsi.
 
 ## Serah Terima 2026-12-31 — Kontrol Live Micro-Challenge Warung Bakso
 

@@ -304,3 +304,45 @@ test('WB-VOICE-PACK: impor multi-kategori >50 entri dan replaceSeed menonaktifka
     db.close()
   }
 })
+
+test('WB-CUSTOM-STYLE: gaya koki custom seperti gen-z-gaul disimpan utuh, diekspor di tones, dan dipilih engine', async () => {
+  const {adaptWarungDialogueStore, registerDialogueRoutes} = await import('../apps/server/dialogue-routes.ts')
+  const {createDialogueStore} = await import('../games/warung-bakso/dialogue-store.ts')
+  const {createDialogueEngine} = await import('../games/warung-bakso/dialogue-engine.ts')
+  const {isLiveRules} = await import('../games/warung-bakso/preset.ts')
+  const Fastify = (await import('fastify')).default
+  const {DatabaseSync} = await import('node:sqlite')
+  assert.equal(isLiveRules({dialogueStyle: 'gen-z-gaul'}), true)
+  assert.equal(isLiveRules({dialogueStyle: 'bad style!'}), false)
+  const db = new DatabaseSync(':memory:')
+  const store = createDialogueStore(db)
+  const app = Fastify()
+  registerDialogueRoutes(app, {db, stores: {'warung-bakso': adaptWarungDialogueStore(store)}, getActiveGameId: () => 'warung-bakso'})
+  try {
+    const impRes = await app.inject({
+      method: 'POST',
+      url: '/api/dialogue',
+      payload: {
+        action: 'import',
+        gameId: 'warung-bakso',
+        packGameId: 'warung-bakso',
+        entries: [
+          {id: 'gz_join_01', category: 'JOIN', subIntent: 'custom_style', speaker: 'chef', tone: 'Gen Z Gaul', template: 'Menyala {name}, langsung gas pesan bakso yuk!', weight: 80}
+        ]
+      }
+    })
+    assert.equal(impRes.statusCode, 200)
+    const listRes = await app.inject({method: 'POST', url: '/api/dialogue', payload: {action: 'list', gameId: 'warung-bakso'}})
+    const listBody = listRes.json() as {tones: string[]; entries: {id: string; tone?: string}[]}
+    assert.ok(listBody.tones.includes('gen-z-gaul'))
+    assert.equal(listBody.entries.find(e => e.id === 'gz_join_01')?.tone, 'gen-z-gaul')
+
+    const engine = createDialogueEngine(store, {random: () => 0.1})
+    const picked = engine.next('JOIN', {name: 'Budi'}, 'normal', 'gen-z-gaul')
+    assert.ok(picked)
+    assert.equal(picked.entryId, 'gz_join_01')
+  } finally {
+    await app.close()
+    db.close()
+  }
+})

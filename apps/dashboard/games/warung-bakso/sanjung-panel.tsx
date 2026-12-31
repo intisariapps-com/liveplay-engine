@@ -3,18 +3,30 @@ import type {Operator} from '../../config.ts'
 import type {Snapshot} from '../../../../packages/client/index.ts'
 import {SanjungBankIo} from '../../components/sanjung-bank-io.tsx'
 
-const styles=[['heboh-sultan','Heboh-Sultan'],['hangat-ramah','Hangat-Ramah'],['lucu-tongkrongan','Lucu-Tongkrongan'],['tenang','Tenang']] as const
+const builtInStyles:[string,string][]=[['heboh-sultan','Heboh-Sultan'],['hangat-ramah','Hangat-Ramah'],['lucu-tongkrongan','Lucu-Tongkrongan'],['tenang','Tenang']]
+const builtInTones=new Set(['warm','flattery','comedy','hype','any'])
+const toStyleSlug=(raw:string)=>raw.trim().toLowerCase().replace(/[^a-z0-9_\s-]+/g,'').replace(/\s+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,32)
+const formatStyleLabel=(slug:string)=>slug.split(/[-_]+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join(' ')
 
 export function SanjungPanel({operator,disabled,applyLive,request,session}:{
   operator:Operator;disabled:boolean
-  applyLive:(rules:{cooldown:number;v5Dialogue?:boolean;dialogueStyle?:'heboh-sultan'|'hangat-ramah'|'lucu-tongkrongan'|'tenang';dramaEnabled?:boolean;joinEnabled?:boolean;duetEnabled?:boolean;dramaIntervalSec?:number;joinCooldownSec?:number})=>Promise<string>
+  applyLive:(rules:{cooldown:number;v5Dialogue?:boolean;dialogueStyle?:string;dramaEnabled?:boolean;joinEnabled?:boolean;duetEnabled?:boolean;dramaIntervalSec?:number;joinCooldownSec?:number})=>Promise<string>
   request:(path:string,body:unknown)=>Promise<Response>
   session?:Snapshot
 }){
   const [bankCount,setBankCount]=useState(0)
+  const [dbTones,setDbTones]=useState<string[]>([])
+  const [newStyle,setNewStyle]=useState('')
   const [notice,setNotice]=useState('')
   const [busy,setBusy]=useState(false)
   const preset=operator.preset
+  const activeStyle=preset.dialogueStyle??'heboh-sultan'
+  const builtInIds=new Set(builtInStyles.map(([id])=>id))
+  const customSlugs=[...new Set([
+    ...dbTones.filter(t=>!builtInTones.has(t)&&!builtInIds.has(t)),
+    ...(!builtInIds.has(activeStyle)?[activeStyle]:[])
+  ])].sort()
+  const styleOptions:[string,string][]=[...builtInStyles,...customSlugs.map(slug=>[slug,`${formatStyleLabel(slug)} (Custom)`] as [string,string])]
 
   async function live(patch:Record<string,unknown>){
     setBusy(true)
@@ -36,7 +48,13 @@ export function SanjungPanel({operator,disabled,applyLive,request,session}:{
       </div>
       <div className="sanjung-fields">
         <label>Gaya koki
-          <select value={preset.dialogueStyle??'heboh-sultan'} onChange={e=>void live({dialogueStyle:e.target.value})}>{styles.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select>
+          <select value={activeStyle} onChange={e=>void live({dialogueStyle:e.target.value})}>{styleOptions.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select>
+        </label>
+        <label>Tambah gaya custom
+          <div style={{display:'flex',gap:'6px'}}>
+            <input type="text" value={newStyle} placeholder="mis. gen-z-gaul" maxLength={32} onChange={e=>setNewStyle(e.target.value)}/>
+            <button type="button" onClick={()=>{const slug=toStyleSlug(newStyle);if(slug.length>=2&&/^[a-z0-9]/.test(slug)){setNewStyle('');void live({dialogueStyle:slug})}else setNotice('Nama gaya minimal 2 huruf/angka (contoh: gen-z-gaul).')}}>Pakai</button>
+          </div>
         </label>
         <label>Jeda drama (detik)
           <input type="number" min="60" max="600" defaultValue={preset.dramaIntervalSec??120} onBlur={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>=60&&n<=600) void live({dramaIntervalSec:n})}}/>
@@ -46,7 +64,7 @@ export function SanjungPanel({operator,disabled,applyLive,request,session}:{
         </label>
       </div>
     </fieldset>
-    <SanjungBankIo gameId="warung-bakso" disabled={disabled||busy} request={request} onCountChange={setBankCount} dialogueStyle={preset.dialogueStyle??'heboh-sultan'}/>
+    <SanjungBankIo gameId="warung-bakso" disabled={disabled||busy} request={request} onCountChange={setBankCount} onTonesChange={setDbTones} dialogueStyle={activeStyle}/>
     {notice && <output role="status">{notice}</output>}
   </section>
 }

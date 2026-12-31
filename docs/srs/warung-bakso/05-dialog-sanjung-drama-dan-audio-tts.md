@@ -15,12 +15,13 @@
 - **Ketetapan Logika Database:** Mengikuti spesifikasi lintas-game `S27` di [07-sanjung-dialogue-viewer-history.md](../07-sanjung-dialogue-viewer-history.md).
 - **Impor JSON:** Satu batch maksimal 500 entri dan body 512 KB. Kata yang diblokir, termasuk `pelit`, ditolak secara bawaan. Dashboard meminta izin operator untuk mengimpor ulang hanya entri yang terkena filter; izin disimpan pada `dialogue_entries.allow_banned` sehingga engine dapat memutar TTS entri itu. Opsi `Nonaktifkan seed bawaan kategori yang diimpor` (`replaceSeed`) hanya mematikan seed pada kategori dengan minimal satu entri custom yang berhasil diimpor; baris seed tidak dihapus, kategori lain tidak berubah, dan opsi default OFF. Batas panjang, placeholder, kategori, dan ID tetap divalidasi.
 - **Popup konfirmasi bank:** izin mengimpor ulang kata yang diblokir dan aksi `Kosongkan Bank` menggunakan `DashboardConfirmDialog` berpenampilan Dashboard, dengan Escape/batal, fokus keyboard, serta pilihan konfirmasi yang jelas; tidak memakai popup browser.
-- **4 Gaya Koki (`dialogueStyle`):**
+- **Gaya Koki (`dialogueStyle`):** empat pilihan bawaan dan nama gaya custom dinamis disimpan sebagai slug lowercase (`[a-z0-9][a-z0-9_-]{1,31}`). Pilihan bawaan tetap:
   - `heboh-sultan` → tone `hype`
   - `lucu-tongkrongan` → tone `comedy`
   - `hangat-ramah` → tone `flattery`
   - `tenang` → tone `warm`
-  *(Impor JSON custom memetakan `speaker` dan `tone`/`dialogueStyle` ke nilai SQLite di atas.)*
+  *(Impor JSON custom memetakan `speaker` dan `tone`/`dialogueStyle` ke nilai SQLite. Tone custom dinormalisasi menjadi slug; gaya aktif memprioritaskan entri bank dengan tone yang sama.)*
+- Dropdown gaya membaca tone aktif dari bank SQLite; gaya custom yang sedang digunakan tetap muncul walau tidak lagi ada pada daftar tone aktif. **Tambah gaya custom** mengaktifkan slug baru tanpa reset sesi; impor entri dengan `tone` yang sama menyediakan variasi ucapan untuk gaya itu. Jika belum ada entri aktif dengan tone sama, engine mempertahankan ketersediaan ucapan dan memakai kandidat yang tersedia sampai bank berisi tone tersebut.
 
 ### 1.1 Logika TTS `BAKSO_FOLLOW_REQUIRED` & Bank Kosong (`TARGET`)
 - **Prioritas & Pemicu:** `BAKSO_FOLLOW_REQUIRED` (`{name}`) dipanggil dengan `priority: true` saat order ke-3+ (reguler/VIP) ditolak karena belum follow (`gate === 'follow_required'`).

@@ -27,10 +27,12 @@ function normalizeCustomSpeaker(raw?: string): 'chef' | 'customer' {
 }
 
 function normalizeCustomTone(raw?: string): DialogueEntry['tone'] {
-  const t = (raw ?? '').trim().toLowerCase()
+  const t = (raw ?? '').trim().toLowerCase().replace(/\s+/g, '-')
+  if (!t || t === 'warm') return 'warm'
   if (t === 'hype' || t === 'heboh' || t === 'heboh-sultan') return 'hype'
   if (t === 'comedy' || t === 'lucu' || t === 'lucu-tongkrongan') return 'comedy'
-  if (t === 'flattery' || t === 'tenang' || t === 'tegas') return 'flattery'
+  if (t === 'flattery' || t === 'hangat-ramah' || t === 'tenang' || t === 'tegas') return 'flattery'
+  if (/^[a-z0-9][a-z0-9_-]{1,31}$/.test(t)) return t
   return 'warm'
 }
 

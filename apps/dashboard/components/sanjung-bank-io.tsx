@@ -22,12 +22,14 @@ export function SanjungBankIo({
   disabled,
   request,
   onCountChange,
+  onTonesChange,
   dialogueStyle
 }: {
   gameId: string
   disabled: boolean
   request: (path: string, body: unknown) => Promise<Response>
   onCountChange?: (count: number) => void
+  onTonesChange?: (tones: string[]) => void
   dialogueStyle?: string
 }) {
   const [entries, setEntries] = useState<BankEntry[]>([])
@@ -61,6 +63,7 @@ export function SanjungBankIo({
       entries?: BankEntry[]
       categories?: string[]
       placeholders?: string[]
+      tones?: string[]
       speakerMap?: Record<string, string>
       count?: number
     }
@@ -71,6 +74,7 @@ export function SanjungBankIo({
     if (body.placeholders?.length) setPlaceholders(body.placeholders)
     if (body.speakerMap) setSpeakerMap(body.speakerMap)
     setCategory(prev => (prev && cats.includes(prev) ? prev : (cats[0] ?? '')))
+    if (Array.isArray(body.tones)) onTonesChange?.(body.tones)
     onCountChange?.(body.count ?? list.length)
   }
 
