@@ -10,6 +10,15 @@
 - **Batasan:** Katalog/ambang dan akses actual tetap sesuai kode saat ini: hanya gift satu koin per unit membuka VIP selama 30 detik per unit. Belum ada bukti LIVE.
 - **Langkah berikutnya dan syarat lulus:** Sepakati kontrak durasi/cap, lalu implementasikan berurutan dengan tes gagal-dulu; lulus bila enam gift yang tervalidasi membuka/menambah VIP tepat sekali, karakter sama menuju kursi prioritas, dan simulator serta audit interaksi lulus. UAT LIVE dilaporkan terpisah.
 
+## Pembaruan 2026-12-31 — Pemetaan timer VIP di atas karakter
+
+- **Selesai:** Menambahkan ke rencana dan TODO spesifikasi badge hitung mundur di atas karakter (`VIP · MM:SS`), sinkronisasi dengan saldo VIP authoritative, perilaku antre/jeda/duduk/habis, aturan safe-zone/nameplate, serta matriks uji visual 9:16.
+- **ID terkait:** `WB-VIP-SEAT-ALL-6-GIFTS` (usulan).
+- **File utama:** `docs/plans/plan-vip-enam-gift-warung-bakso.md`, `docs/TODO.md`.
+- **Pemeriksaan:** Review diff dokumentasi, tautan SRS, dan `git diff --check`; tidak menjalankan tes runtime.
+- **Batasan:** Perubahan hanya rencana; label runtime saat ini belum berubah dan UAT LIVE belum dilakukan.
+- **Langkah berikutnya dan syarat lulus:** Implementasikan badge bersama perluasan VIP; lulus bila waktu yang terlihat cocok dengan saldo authoritative, timer mengikuti state duduk/jeda, dan nama/timer tidak bertabrakan dalam uji safe-zone 9:16.
+
 ## Serah Terima 2026-12-31 — Hapus drama Corgi Lapar
 
 - **Selesai:** Menghapus drama `hungry-corgi` dari pemilih event acak, respons interaksi, seed dialog, dan pengaitan visual. Saat bank SQLite dibuka, entri seed lama dengan sub-intent `hungry_corgi_*` dinonaktifkan; baris custom operator dipertahankan. Gift Corgi tidak berubah.
