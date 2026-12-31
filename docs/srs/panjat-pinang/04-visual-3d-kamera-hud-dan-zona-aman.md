@@ -9,6 +9,8 @@
 - **Tiang Pinang `15m` (`pole.ts`):** Dilengkapi bendera merah-putih, lingkaran hadiah puncak, dan efek kilau oli sesuai `oilLevel`.
 - **Pemanjat & Warga Desa (`climber.ts`, `arena.ts`):** Animasi memanjat, bergelantung 1 tangan (*Cliffhanger*), cipratan lumpur (`FAIL_SPLASH`), perayaan puncak (`WIN_SUMMIT`), dan efek 100% 17-an (`comedy-props.ts`: Kapur Putih 3D, Ember Oli Hitam, Obor/Petasan 17-an, Pusaran Topi, Jetpack Merah-Putih).
 - **VIP di Bundaran Bersorak & Gelembung Komentar Live (`arena.ts`, `vip-crowd-hud.ts`):**
+  - Pemanjat dan warga memakai pola kain rajut yang sama dengan warna baju berbeda. Enam warga dekat kolam punya rambut, ikat kepala, ekspresi wajah, celana, dan sepatu bergaya chibi. Warga latar memakai versi ringan dengan tekstur kain, mata, dan kaki.
+  - Saat tenang, warga di bundaran menapak tanah sambil melirik, berkedip, dan mengayun ringan dengan ritme berbeda. Sorakan, joget, dan lompatan memakai transisi pose bertahap. Gerak berhenti saat sesi dijeda.
   - Penonton berstatus `vip: true` di `state.queue` (maksimal 4 slot: `VIP #1..#4`) otomatis menempati 4 karakter warga paling bersih di sekeliling bundaran lumpur (urutan slot `arena.ts`: `[4, 1, 3, 2]` — menghindari 2 slot depan yang dekat kolom chat TikTok & kartu Antrian).
   - Karakter VIP di bundaran mengenakan **Mahkota Emas 3D + Cincin Aura Emas** (dialokasi sekali di init, *zero allocation* di loop) serta melompat sorak ekstra saat berkomentar.
   - **Label VIP Antrean (`3D → 2D Projection`):** Proyeksi koordinat kepala VIP ke layar 2D menampilkan kapsul **`👑 VIP #1 @Nama`** secara persisten selama VIP menunggu giliran di bundaran.

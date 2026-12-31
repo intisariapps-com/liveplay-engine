@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type {PanjatClimber, PanjatRunState} from '../../packages/client/panjat-pinang.ts'
+import {createCharacterCloth} from './character-cloth.ts'
 import {applySquashStretch, createSpring, secondaryWave} from './spring.ts'
 
 const SHIRT_COLORS = [0xef4444, 0x0ea5e9, 0x10b981, 0xf59e0b, 0xa855f7, 0xec4899, 0x14b8a6, 0xf97316]
@@ -23,7 +24,8 @@ export function createClimberActor(scene: T.Scene) {
   root.add(body)
 
   const skinMat = new T.MeshLambertMaterial({color: 0xffd2a6})
-  const shirtMat = new T.MeshLambertMaterial({color: SHIRT_COLORS[0]})
+  const cloth = createCharacterCloth()
+  const shirtMat = new T.MeshLambertMaterial({color: SHIRT_COLORS[0], map: cloth})
   const bandMat = new T.MeshBasicMaterial({color: 0xdc2626})
   const pantsMat = new T.MeshLambertMaterial({color: 0x1e293b})
   const shoeMat = new T.MeshLambertMaterial({color: 0xffffff})
@@ -524,6 +526,7 @@ export function createClimberActor(scene: T.Scene) {
     }
     for (const g of geos) g.dispose()
     for (const m of mats) m.dispose()
+    cloth.dispose()
   }
 
   return {root, body, headGroup, setComedyTint, expression: () => currentExpr, step, dispose}

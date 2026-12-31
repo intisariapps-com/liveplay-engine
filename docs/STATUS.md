@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.30 · Status Fitur Teruji (*Verified-Only*)
 
+## Panjat Pinang — tekstur dan gerakan NPC
+
+- **Selesai:** Pemanjat dan warga memakai pola kain rajut senada. Warga di bundaran punya detail wajah, rambut, ikat kepala, celana, dan sepatu. Warga latar memiliki mata, kaki, serta tekstur baju dengan geometri ringan.
+- **Kebutuhan:** `PP-VISUAL`, `S28`.
+- **File utama:** `apps/renderer-panjat/character-cloth.ts`, `climber.ts`, `arena.ts`, `village-festival.ts`, dan `tests/panjat-renderer.test.ts`.
+- **Keputusan dan dampak:** Kaki warga di bundaran menapak saat tenang. Kedipan, tatapan, dan ayunan tangan memakai ritme berbeda. Reaksi sorak dan lompat bertransisi bertahap. Tekstur arena dibagi seluruh warga dan dilepas saat arena ditutup.
+- **Pemeriksaan:** Pemeriksaan tipe, build, serta tes renderer, siklus desa, dan packaging lulus 14/14. Audit interaksi lulus 16/16 tanpa error halaman. Sepuluh frame 9:16 dan klip 10 detik memeriksa tekstur dan reaksi warga. Tes arena memeriksa kaki saat tenang, jeda, dan pelepasan aset.
+- **Langkah berikutnya:** Periksa keterbacaan tekstur dan gerakan warga di TikTok LIVE Studio pada perangkat operator.
+
 ## Panjat Pinang — latar lebih ramai di lapangan kampung
 
 - **Selesai:** Dua lapak jajanan, properti lomba makan kerupuk, jalur batu, pot bunga, dan 22 warga animasi mengisi kedua sisi arena serta ruang di belakang gapura.

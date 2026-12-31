@@ -13,7 +13,7 @@ const WOOD = 0x744830
 const SHIRTS = [0xcd3345, 0xdda635, 0x379883, 0x466da8, 0xa96191]
 
 /** Scenery and spectators along the field edge, with shared batches for the small props. */
-export function createVillageFestival(parent: T.Group) {
+export function createVillageFestival(parent: T.Group, cloth: T.Texture) {
   const festival = new T.Group()
   festival.name = 'pasar-dan-warga-17-an'
   parent.add(festival)
@@ -109,24 +109,29 @@ export function createVillageFestival(parent: T.Group) {
     [-8.5,-2.6],[-7.3,-2.8],[7.5,-2.7],[8.7,-2.3],
     [-2.35,-8.7],[-1.55,-8.4],[-0.9,-8.6],[0.9,-8.6],[1.55,-8.4],[2.35,-8.7]
   ]
-  const residents = new T.InstancedMesh(round, material, crowdPositions.length * 5)
+  const shirts = new T.InstancedMesh(round, new T.MeshLambertMaterial({map: cloth}), crowdPositions.length)
+  const residents = new T.InstancedMesh(round, material, crowdPositions.length * 8)
+  shirts.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  shirts.frustumCulled = false
   residents.name = 'warga-kampung-17-an'
   residents.instanceMatrix.setUsage(T.DynamicDrawUsage)
   residents.frustumCulled = false
-  festival.add(residents)
+  festival.add(shirts, residents)
 
   const skinTones = [0xc78354, 0xe1aa77, 0x9b6042, 0xf1b986]
   for (let i = 0; i < crowdPositions.length; i++) {
-    const colors = [SHIRTS[i % SHIRTS.length], skinTones[i % skinTones.length], i % 3 ? 0x222023 : WHITE, skinTones[i % skinTones.length], skinTones[i % skinTones.length]]
+    const skin = skinTones[i % skinTones.length]
+    shirts.setColorAt(i, tint.setHex(SHIRTS[i % SHIRTS.length]))
+    const colors = [skin, i % 3 ? 0x222023 : WHITE, skin, skin, 0x27364c, 0x27364c, 0x231a21, 0x231a21]
     colors.forEach((color, part) => residents.setColorAt(i * colors.length + part, tint.setHex(color)))
   }
 
-  function pose(index: number, x: number, y: number, z: number, sx: number, sy: number, sz: number, lean = 0) {
+  function pose(batch: T.InstancedMesh, index: number, x: number, y: number, z: number, sx: number, sy: number, sz: number, lean = 0) {
     dummy.position.set(x, y, z)
     dummy.scale.set(sx, sy, sz)
     dummy.rotation.set(0, 0, lean)
     dummy.updateMatrix()
-    residents.setMatrixAt(index, dummy.matrix)
+    batch.setMatrixAt(index, dummy.matrix)
   }
 
   let previousTime = -1
@@ -138,13 +143,19 @@ export function createVillageFestival(parent: T.Group) {
       const height = 0.86 + (index % 4) * 0.06
       const sway = Math.sin(time * 1.6 + offset) * 0.08
       const wave = Math.sin(time * 3.1 + offset)
-      const base = index * 5
-      pose(base, x + sway, 0.56 * height, z, 0.28, 0.53 * height, 0.2, -sway)
-      pose(base + 1, x + sway, 1.2 * height, z + 0.015, 0.23, 0.24, 0.22)
-      pose(base + 2, x + sway, 1.37 * height, z, 0.231, 0.12, 0.22)
-      pose(base + 3, x - 0.27 + sway, 0.76 * height, z + 0.06, 0.09, 0.25, 0.09, -0.45)
-      pose(base + 4, x + 0.29 + sway, (0.92 + wave * 0.15) * height, z + 0.05, 0.09, 0.25, 0.09, -0.5 - wave * 0.8)
+      const base = index * 8
+      const lean = sway * 0.72
+      pose(shirts, index, x + sway, 0.66 * height, z, 0.28, 0.39 * height, 0.2, -lean)
+      pose(residents, base, x + sway * 1.35, 1.20 * height, z + 0.015, 0.23, 0.24, 0.22)
+      pose(residents, base + 1, x + sway * 1.35, 1.37 * height, z, 0.231, 0.12, 0.22)
+      pose(residents, base + 2, x - 0.28 + sway, 0.62 * height, z + 0.06, 0.08, 0.23, 0.08, -0.28 + sway)
+      pose(residents, base + 3, x + 0.28 + sway, (0.85 + wave * 0.13) * height, z + 0.05, 0.08, 0.23, 0.08, -0.6 - wave * 0.52)
+      pose(residents, base + 4, x - 0.13, 0.18 * height, z + 0.01, 0.12, 0.185 * height, 0.13)
+      pose(residents, base + 5, x + 0.13, 0.18 * height, z + 0.01, 0.12, 0.185 * height, 0.13)
+      pose(residents, base + 6, x + sway * 1.35 - 0.073, 1.22 * height, z + 0.221, 0.029, 0.036, 0.019)
+      pose(residents, base + 7, x + sway * 1.35 + 0.073, 1.22 * height, z + 0.221, 0.029, 0.036, 0.019)
     })
+    shirts.instanceMatrix.needsUpdate = true
     residents.instanceMatrix.needsUpdate = true
   }
 
