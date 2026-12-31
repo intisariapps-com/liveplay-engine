@@ -1,5 +1,13 @@
 # LivePlay v0.9.0-beta.7.23 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — Sumber Tunggal Global 36 Nama Penonton Sintetis
+
+- **Selesai:** Menyatukan tiga daftar nama demo/simulator terpisah ke satu sumber tunggal **`GLOBAL_FAKE_VIEWER_NAMES` (`36` nama unik natural)** di `packages/game-sdk/fake-viewers.ts`, dipakai ulang oleh Dashboard Simulator (`apps/dashboard/simulator.ts`), NPC Warung Bakso (`games/warung-bakso/phrases.ts`), dan pemanjat demo Panjat Pinang (`games/panjat-pinang/queue.ts`). Berkas baru didaftarkan ke `packaging/stage.ts` dan aturan wajib dicatat di `docs/srs/10-standar-game-baru-anti-static.md`.
+- **ID kebutuhan:** `S28`, `S25`.
+- **Pemeriksaan Windows lokal:** `tsc --noEmit`, `node scripts/build.mjs`, `dashboard.test.ts`, `npc.test.ts`, `panjat-chat-bot.test.ts`, dan `packaging.test.ts` lulus.
+- **Keterbatasan:** Hanya menyamakan pool nama sintetis/demo; data penonton LIVE nyata tidak terpengaruh.
+- **Langkah berikutnya:** Seluruh game baru wajib mengimpor `GLOBAL_FAKE_VIEWER_NAMES` dari `packages/game-sdk/fake-viewers.ts`.
+
 ## Serah Terima 2026-12-31 — Rapikan Tab `3. Gameplay` (Opsi A: Hapus Kartu `Modul 8`)
 
 - **Selesai:** Menghapus kartu terpisah **`Modul 8 · BAYAR / KELUAR & 6 Animasi Kabur`** dari Tab `3. Gameplay` Warung Bakso; menyatukan `autoTimeoutMode`, `menuStyle`, dan `dashAnimsEnabled` ke dalam **`Aturan Gameplay (tanpa reset)`** (`LiveRulesPanel` + `readLive`) dengan satu tombol simpan **`Simpan aturan gameplay`**. Tombol **`🔄 Reset Kuota Sesi Penonton`** (`POST /api/viewer/quota/reset`) dipindahkan ke tab **`Database Penonton`**.

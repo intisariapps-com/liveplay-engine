@@ -8,7 +8,8 @@ import {
   pickRandomViewer,
   simulate
 } from '../apps/dashboard/simulator.ts'
-import {isBaksoOrder, parseVariant} from '../games/warung-bakso/phrases.ts'
+import {isBaksoOrder, npcLabels, parseVariant} from '../games/warung-bakso/phrases.ts'
+import {GLOBAL_FAKE_VIEWER_NAMES} from '../packages/game-sdk/fake-viewers.ts'
 
 test('ID penonton stabil dan ID event selalu berbeda', () => {
   const a = simulate('COMMENT','  Andi ', ' bakso 1 ')
@@ -56,6 +57,13 @@ test('simulator acak: pool nama natural menghindari ID aktif dan pesanan bervari
   assert.ok(new Set(messages).size >= 3, 'burst harus memiliki variasi pesan, bukan hardcode tunggal')
   assert.ok(messages.some(m => parseVariant(m) === 'spicy'), 'burst memuat varian pedas')
   assert.ok(messages.some(m => parseVariant(m) === 'jumbo'), 'burst memuat varian jumbo')
+})
+
+test('GLOBAL_FAKE_VIEWER_NAMES menjadi sumber tunggal 36 nama global lintas game', () => {
+  assert.equal(GLOBAL_FAKE_VIEWER_NAMES.length, 36)
+  assert.equal(new Set(GLOBAL_FAKE_VIEWER_NAMES).size, 36)
+  assert.strictEqual(VIEWER_NAMES, GLOBAL_FAKE_VIEWER_NAMES)
+  assert.strictEqual(npcLabels, GLOBAL_FAKE_VIEWER_NAMES)
 })
 
 import { readConfig } from '../apps/dashboard/config.ts'

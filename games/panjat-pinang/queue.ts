@@ -49,16 +49,11 @@ const SOURCE_RANK: Record<QueueSource, number> = {
   pinang: 1
 }
 
-const NATURAL_DEMO_NAMES = [
-  'Budi', 'Siti', 'Agus', 'Dewi', 'Raka', 'Putri', 'Hendra', 'Rina', 'Fajar',
-  'Nadia', 'Dimas', 'Ayu', 'Bagas', 'Tari', 'Ilham', 'Sari', 'Wawan', 'Lia',
-  'Dedi', 'Mega', 'Eko', 'Yuni', 'Taufik', 'Fitri', 'Reza', 'Wulan', 'Bayu',
-  'Indah', 'Galih', 'Ratna', 'Arif', 'Nisa', 'Joko', 'Maya', 'Rizky', 'Tiara'
-] as const
+import {GLOBAL_FAKE_VIEWER_NAMES} from '../../packages/game-sdk/fake-viewers.ts'
 
 function pickNaturalDemoName(seq: number): string {
-  const idx = Math.abs(seq - 1) % NATURAL_DEMO_NAMES.length
-  return NATURAL_DEMO_NAMES[idx]
+  const idx = Math.abs(seq - 1) % GLOBAL_FAKE_VIEWER_NAMES.length
+  return GLOBAL_FAKE_VIEWER_NAMES[idx]
 }
 
 function colorFromUser(id: string, username: string): number {
