@@ -48,7 +48,7 @@ Bank awal S.A.N.J.U.N.G. Warung Bakso berisi sedikitnya 100 kalimat utuh unik ak
 
 - **Blueprint Sistem 6 Lapisan (`CHANGE-IMPACT-GATE`):** [SRS-SYSTEM-BLUEPRINT.md](SRS-SYSTEM-BLUEPRINT.md)
 - **Batas Permanen Engine Core vs Game Plugin:** [ARCHITECTURE-PERMANENT-BOUNDARIES.md](ARCHITECTURE-PERMANENT-BOUNDARIES.md)
-- **Game Kedua (Panjat Pinang 3D — SRS 6 Bagian):** Kontrol Dashboard dan simulator tercatat di [bagian 06](srs/panjat-pinang/06-dashboard-preset-dan-simulator.md); seluruh indeks dan peta kode ada di [panjat-pinang/README.md](srs/panjat-pinang/README.md) · [Arsip Lama](SRS-PANJAT-PINANG.md)
+- **Game Kedua (Panjat Pinang 3D — SRS 7 Bagian):** Kontrol umum di [bagian 06](srs/panjat-pinang/06-dashboard-preset-dan-simulator.md); peta tombol Interaksi dan spesifikasi mandiri tiap tombol di [bagian 07](srs/panjat-pinang/07-tombol-interaksi-dashboard.md); indeks lengkap ada di [panjat-pinang/README.md](srs/panjat-pinang/README.md) · [Arsip Lama](SRS-PANJAT-PINANG.md)
 - **Konektor TikFinity & Paritas Simulator:** [SRS-TIKFINITY.md](SRS-TIKFINITY.md) · [SIMULATOR-LIVE-PARITY.md](SIMULATOR-LIVE-PARITY.md)
 - **Lampiran Warung Bakso:** [SRS-HUD-WARUNG.md](SRS-HUD-WARUNG.md) · [SRS-ANIMASI-HIDUP.md](SRS-ANIMASI-HIDUP.md) · [SRS-ANTREAN.md](SRS-ANTREAN.md) · [SRS-SUASANA-OTOMATIS.md](SRS-SUASANA-OTOMATIS.md)
 - **Cloud VM & Performa:** [SRS-CLOUD-VM.md](SRS-CLOUD-VM.md) · [PERFORMANCE.md](PERFORMANCE.md) · [UI-UX.md](UI-UX.md)

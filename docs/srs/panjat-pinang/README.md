@@ -57,6 +57,7 @@
 | **04** | **Visual 3D Arena 17-an, Kamera 4-Mode & Safe Zone HP** | Arena & kapur 3D, 4 mode kamera sinkron LIVE Studio (`POST /api/camera`), standar `1080×1920` HP `9:19.5` | [04-visual-3d-kamera-hud-dan-zona-aman.md](04-visual-3d-kamera-hud-dan-zona-aman.md) |
 | **05** | **Dialog MC + Warga 17-an, SQLite, TTS, Ambience & SFX** | Bank SQLite, gaya/cooldown dialog, TTS dua peran, ambience, SFX dan tes audio | [05-dialog-mc-sanjung-dan-audio-tts.md](05-dialog-mc-sanjung-dan-audio-tts.md) |
 | **06** | **Kontrol Dashboard, Preset Live & Simulator** | Tombol/aksi cepat, gift simulator, aturan tanpa reset, kontrol interaksi dan pengaturan audio | [06-dashboard-preset-dan-simulator.md](06-dashboard-preset-dan-simulator.md) |
+| **07** | **Peta Tombol Interaksi Dashboard** | Kontrol identitas, Kirim, tujuh aksi cepat, enam gift, dan kontrol runner; tiap tombol memiliki SRS mandiri | [07-tombol-interaksi-dashboard.md](07-tombol-interaksi-dashboard.md) |
 
 ### Peta verifikasi
 

@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.27 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — SRS tombol Interaksi Dashboard Panjat Pinang
+
+- **Selesai:** Memetakan kontrol panel Interaksi satu per satu: rotasi/pemilihan identitas, Kirim, tujuh aksi cepat, enam baris gift, serta tombol/jeda runner. Setiap tombol atau baris gift memiliki SRS mandiri yang menaut dari indeks.
+- **ID terkait:** `PP-DASHBOARD-CONTROLS`, `PP-SIM-INTERACTION`, `PP-GIFT-SEQUENCE`.
+- **File utama:** `docs/srs/panjat-pinang/07-tombol-interaksi-dashboard.md`, `10–31-*.md`, `docs/srs/panjat-pinang/README.md`, `docs/SRS.md`.
+- **Audit aktual:** Seluruh kiriman panel adalah simulator. Like +100 mengirim `count=100`; NAIK/LICIN/KAPUR bergantung state/cooldown; gift #02 Botol Harapan bernilai 9 koin walau label menyebut VIP, sedangkan runtime mensyaratkan 10 koin. Dokumen menandai selisih itu dengan jelas.
+- **Pemeriksaan:** Review silang label/event/limit terhadap `workspace.tsx`, `gift-sequence-panel.tsx`, `simulator.ts`, `play.ts`, `config.ts`, dan `gifts.ts`; periksa tautan dan `git diff --check`. Dokumentasi saja, tes aplikasi tidak dijalankan.
+- **Batasan:** Pemetaan ini meliputi panel Interaksi yang ditunjukkan pengguna. Tab Dashboard lain tetap dirangkum pada SRS 06 dan domain khususnya; ini bukan klaim audit semua tab.
+- **Langkah berikutnya dan syarat lulus:** Perluas pemetaan satu per satu ke tab Live, S.A.N.J.U.N.G., Suara, Siaran, Core, dan Database bila target “semua tombol Dashboard” mencakup semua tab; lulus bila setiap tombol yang terlihat tertaut ke SRS mandiri dengan event, efek, syarat aktif, batas, dan hasil verifikasi aktual.
+
 ## Serah Terima 2026-12-31 — Standar dan audit struktur SRS per game
 
 - **Selesai:** Menetapkan [standar struktur SRS per game](srs/11-standar-struktur-srs-per-game.md), menautkannya dari `AGENTS.md` dan indeks master, memperbarui peta kode Warung Bakso/Panjat Pinang, serta menambah SRS 06 untuk kontrol Dashboard dan simulator Panjat Pinang.
