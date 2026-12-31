@@ -140,6 +140,35 @@ test('rejected third VIP order uses the SQLite follow-required category when V5 
   db.close()
 })
 
+test('follow rejection speech is limited per viewer and resets with a new session',()=>{
+  const db=new DatabaseSync(':memory:')
+  const dialogue=createDialogueStore(db)
+  const viewer=createViewerStore(db)
+  const g=restaurant({...defaults,v5Dialogue:true,cooldown:0,npc:false,npcCount:0},undefined,undefined,'simulator',dialogue,viewer)
+  g.setSessionId?.('one')
+  for(const id of ['andi','budi']) for(let i=0;i<2;i++) viewer.acceptBaksoOrder('warung-bakso','simulator','one',id)
+  let n=0
+  const order=(userId:string)=>g.onEvent({id:String(++n),source:'simulator',timestamp:n,user:{id:userId,username:userId,followStatus:'not_following'},type:'COMMENT',data:{message:'bakso'}})
+  assert.equal(order('andi'),'ignored')
+  const first=g.snapshot().dialogue
+  assert.equal(first?.category,'BAKSO_FOLLOW_REQUIRED')
+  assert.equal(order('andi'),'ignored')
+  assert.equal(g.snapshot().dialogue?.id,first?.id,'same viewer cannot repeat immediately')
+  assert.equal(order('budi'),'ignored')
+  assert.equal(g.snapshot().dialogue?.eventId,String(n),'another viewer may receive speech')
+  g.tick?.(14999)
+  assert.equal(order('andi'),'ignored')
+  assert.notEqual(g.snapshot().dialogue?.eventId,String(n),'speech remains suppressed before 15 seconds')
+  g.tick?.(1)
+  assert.equal(order('andi'),'ignored')
+  assert.equal(g.snapshot().dialogue?.eventId,String(n),'speech resumes after 15 seconds')
+  g.setSessionId?.('two')
+  for(let i=0;i<2;i++) viewer.acceptBaksoOrder('warung-bakso','simulator','two','andi')
+  assert.equal(order('andi'),'ignored')
+  assert.equal(g.snapshot().dialogue?.eventId,String(n),'new session clears suppression')
+  db.close()
+})
+
 test('waiting service chooses VIP, follower, then other while preserving FIFO',()=>{
   const waiting=(id:string,followStatus:'following'|'not_following',vip=false)=>({id,username:id,source:'simulator',seat:null,phase:'WAITING' as const,remaining:0,followStatus,vip})
   const queue:Customer[]=[waiting('other-1','not_following'),waiting('follower-1','following'),waiting('vip-1','not_following',true),waiting('follower-2','following'),waiting('vip-2','following',true),waiting('other-2','not_following')]

@@ -48,6 +48,6 @@ flowchart TD
 - [x] Tambah unit test di `tests/dialogue-multigame-io.test.ts`; `tsc --noEmit`, `build`, dan `20/20` tes lulus.
 
 ### Pekerjaan Lanjutan (Sesi Berikutnya)
-- [ ] **Cooldown Per-User `BAKSO_FOLLOW_REQUIRED` (`15–20` dtk):** tambahkan cooldown per `(source, userId)` pada penolakan follow di `games/warung-bakso/play.ts` (setelah `play.ts` dirampingkan dari `999` baris atau diekstrak ke helper `order-gate.ts`).
+- [x] **Cooldown Per-User `BAKSO_FOLLOW_REQUIRED` (15 dtk):** ucapan penolakan dibatasi per `(source, userId)` pada jalur order reguler dan VIP; sesi baru menghapus batas.
 - [ ] **Mode `skipDefaultSeed` untuk Build Rilis Kosong:** pastikan instalasi pertama produk rilis dapat dimulai dengan 0 baris dialog dan `dialogue-routes.ts` membaca daftar kategori dari skema statis (`dialogueCategories`) saat DB kosong.
 - [ ] **UAT Visual Browser:** cek tampilan Tab `4. Dialog & Reaksi` di `http://127.0.0.1:3210` setelah restart server lokal.

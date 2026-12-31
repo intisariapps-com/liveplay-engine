@@ -22,7 +22,7 @@
 
 ### 1.1 Logika TTS `BAKSO_FOLLOW_REQUIRED` & Bank Kosong (`TARGET`)
 - **Prioritas & Pemicu:** `BAKSO_FOLLOW_REQUIRED` (`{name}`) dipanggil dengan `priority: true` saat order ke-3+ (reguler/VIP) ditolak karena belum follow (`gate === 'follow_required'`).
-- **Anti-Spam Per User:** Penolakan beruntun dari penonton yang sama wajib memiliki cooldown ucapan (target `15–20` detik) agar antrean TTS tidak penuh mengulang nama yang sama.
+- **Anti-Spam Per User:** Ucapan penolakan beruntun dibatasi 15 detik per `(source, userId)` sejak ucapan berhasil dipilih. Order tetap ditolak selama syarat follow belum terpenuhi. Penonton lain dapat menerima ucapan sendiri; sesi baru menghapus batas sebelumnya.
 - **Bank Kosong (`0` kalimat):** Jika bank dialog kategori tertentu dikosongkan (`Kosongkan Bank` / mode rilis kosong), game tetap berjalan normal tanpa crash dan tidak memutar TTS statis hardcode.
 - **Duet 2 Peran (`duetEnabled`):** Bila kalimat terpilih memiliki `reply`, Koki (Suara 1) dan Pelanggan/Gadis Warung (Suara 2) saling bersahutan di gelembung dialog & TTS.
 - **Anti-Repetisi & Variasi Variabel:** `dialogue-engine.ts` mengisi variabel dinamis (`freeSeats`, `dirtyBowls`, `servedTotal`, `nextMilestone`, `toMilestone`, `lastGuest`, `weatherNow`, `totalLikes`, `userLikes`, `points`) dan melacak tingkat kejenuhan (*saturation*) agar kalimat tidak monoton. Variabel lama `level` dan `wave` masih dapat dibaca pada entri SQLite kustom lama, tetapi tidak diisi dari Tangki Hype bersama.
