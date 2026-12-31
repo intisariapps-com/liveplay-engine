@@ -231,11 +231,9 @@ test('Tab 3 Gameplay Warung Bakso menyatukan kontrol tanpa kartu Modul 8 terpisa
   assert.equal(readLive(fd), null, 'interval di bawah batas harus ditolak')
 })
 
-test('Impor bank S.A.N.J.U.N.G. Warung Bakso berada di Gameplay sebagai panel khusus', () => {
+test('Gameplay Warung Bakso tidak menampilkan panel impor bank S.A.N.J.U.N.G.', () => {
   const ws = readFileSync('apps/dashboard/games/warung-bakso/workspace.tsx', 'utf8')
   const sanjung = readFileSync('apps/dashboard/games/warung-bakso/sanjung-panel.tsx', 'utf8')
-  const bank = readFileSync('apps/dashboard/components/sanjung-bank-io.tsx', 'utf8')
-  assert.match(ws, /tab-scroll-pane" hidden=\{tab !== 'live'\}[\s\S]*?<SanjungImportPanel\b/, 'panel impor harus berada di tab Gameplay')
+  assert.doesNotMatch(ws, /SanjungImportPanel/, 'tab Gameplay tidak boleh merender panel impor bank')
   assert.match(sanjung, /<SanjungBankIo[^>]*hideImporter/, 'tab Dialog & Reaksi hanya mengelola bank, tanpa UI impor')
-  assert.match(bank, /importOnly\?: boolean/, 'komponen bank harus menyediakan tampilan khusus impor')
 })

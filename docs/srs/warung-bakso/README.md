@@ -46,8 +46,8 @@
 | Berkas | Tanggung Jawab Utama | Bagian SRS |
 | :--- | :--- | :---: |
 | `workspace.tsx` | Tab interaksi, aturan gameplay, dialog, audio/cuaca, simulator, dan pratinjau game | `01`–`09`, `28` |
-| `sanjung-panel.tsx` | Kontrol S.A.N.J.U.N.G. dan pengelolaan bank; bagian khusus impor bank berada di Gameplay | `05` |
-| `sanjung-bank-io.tsx` | Tampilan pengelolaan bank pada Dialog & Reaksi serta tampilan impor khusus pada Gameplay | `05` |
+| `sanjung-panel.tsx` | Kontrol S.A.N.J.U.N.G. dan pengelolaan bank pada Dialog & Reaksi | `05` |
+| `sanjung-bank-io.tsx` | Tampilan pengelolaan bank pada Dialog & Reaksi; kontrol impor tidak dipasang pada Dashboard Warung Bakso | `05` |
 
 ### D. Integrasi server dan verifikasi
 

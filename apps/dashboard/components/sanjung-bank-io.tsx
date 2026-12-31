@@ -24,7 +24,6 @@ export function SanjungBankIo({
   onCountChange,
   onTonesChange,
   dialogueStyle,
-  importOnly = false,
   hideImporter = false
 }: {
   gameId: string
@@ -33,7 +32,6 @@ export function SanjungBankIo({
   onCountChange?: (count: number) => void
   onTonesChange?: (tones: string[]) => void
   dialogueStyle?: string
-  importOnly?: boolean
   hideImporter?: boolean
 }) {
   const [entries, setEntries] = useState<BankEntry[]>([])
@@ -291,13 +289,6 @@ export function SanjungBankIo({
     onConfirm={() => void confirmPendingDialog()}
     onCancel={() => setPendingDialog(undefined)}
   />
-
-  if (importOnly) return <div className="sanjung-import-only">
-    {categoryPicker}
-    {importControls}
-    {notice && <output role="status">{notice}</output>}
-    {confirmation}
-  </div>
 
   return (
     <details open className="sanjung-bank" style={{marginTop: '10px'}}>

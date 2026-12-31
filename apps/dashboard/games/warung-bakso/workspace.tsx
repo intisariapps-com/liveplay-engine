@@ -10,7 +10,7 @@ import {Ambience} from '../../ambience.tsx'
 import {TtsVoicePicker} from '../../tts-voice-picker.tsx'
 import type {AudioApiCall} from '../../tts-setup-modal.tsx'
 import {GiftSequencePanel} from '../../components/gift-sequence-panel.tsx'
-import {SanjungImportPanel, SanjungPanel} from './sanjung-panel.tsx'
+import {SanjungPanel} from './sanjung-panel.tsx'
 import {
   advanceGiftCursor,
   markGiftTested,
@@ -313,7 +313,6 @@ export function WarungBaksoWorkspace({
 
       <div className="tab-scroll-pane" hidden={tab !== 'live'}>
         {tab === 'live' && operator && !issue && <LiveRulesPanel operator={operator} liveDisabled={unavailable} applyLive={applyLive}/>}
-        {tab === 'live' && operator && !issue && <SanjungImportPanel disabled={unavailable} request={request} dialogueStyle={operator.preset.dialogueStyle??'heboh-sultan'}/>}
       </div>
 
       <div className="tab-scroll-pane" hidden={tab !== 'sanjung'}>

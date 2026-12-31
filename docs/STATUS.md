@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.31 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Hapus panel impor khusus Gameplay Warung Bakso
+
+- **Selesai:** Bagian **Impor Bank S.A.N.J.U.N.G.** di tab Gameplay dihapus. Tab Dialog & Reaksi tetap menyediakan pengelolaan bank; kontrol impor tidak lagi dirender pada Dashboard Warung Bakso. Endpoint dan validasi impor server tidak berubah.
+- **ID terkait:** `S22`, `S23`, `S29`.
+- **File utama:** `apps/dashboard/games/warung-bakso/workspace.tsx`, `apps/dashboard/games/warung-bakso/sanjung-panel.tsx`, `apps/dashboard/components/sanjung-bank-io.tsx`, `scripts/browser.mjs`, tes Dashboard, SRS Warung Bakso 05/README dan `docs/SRS.md`.
+- **Keputusan/dampak:** Penghapusan panel menghilangkan akses impor JSON, prompt AI, izin kata, dan opsi nonaktif seed dari Dashboard Warung Bakso; data bank dan endpoint backend tidak dihapus.
+- **Pemeriksaan:** TDD membuktikan tes lokasi panel gagal sebelum penghapusan. `pnpm check` lulus; `pnpm test` lulus (619/619); `pnpm build` lulus; `pnpm e2e` lulus, termasuk cek panel impor absen di kedua tab; `git diff --check` lulus.
+- **Batasan:** Belum UAT pada browser pemilik.
+- **Langkah berikutnya dan syarat lulus:** Commit/push ke branch aktif `dev` dan verifikasi SHA remote. UAT lulus bila tab Gameplay tidak menampilkan bagian/tombol impor dan Dialog & Reaksi tetap dapat mengelola bank.
+
 ## Serah Terima 2027-01-01 — Persistensi kontrol micro-challenge
 
 - **Selesai:** Memperbaiki merge `/api/live` Warung Bakso agar `microChallengesEnabled` dan `microChallengeIntervalSec` ikut disimpan dalam preset server. Checkbox OFF tidak dicentang ulang ketika Dashboard membaca ulang status operator.
