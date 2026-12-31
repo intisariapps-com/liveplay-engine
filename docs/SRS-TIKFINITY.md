@@ -49,7 +49,7 @@ TikFinity Desktop harus berjalan pada PC yang sama. [Contoh JavaScript dari TikF
 | `msgId` | ID pesan | Deduplikasi berdasarkan sumber dan ID dalam sesi. Bedakan pengiriman ulang dari komentar baru. |
 | `timestamp` internal | Waktu aplikasi menerima pesan | Mengukur urutan teramati. Waktu asli penonton menekan tombol belum diketahui. Durasi makan mengikuti jam simulasi. |
 | `isModerator`, `isSubscriber`, `userBadges` | Penanda peran saat event terjadi | Opsional. Nilai hilang berarti belum diketahui. Dilarang membuka akses operator dari badge. |
-| `followRole`, `followInfo.followStatus`, `followInfo.followerCount` | Metadata hubungan akun | Belum digunakan. Periksa arti kode serta arah hubungan sebelum menyimpulkan status follower. |
+| `followRole`, `followInfo.followStatus`, `followInfo.followerCount` | Metadata hubungan akun | **Terverifikasi di TikFinity Desktop `2.0.0.0` (flat v1, anonim):** event `chat` mengirim `followRole` dan `followInfo.followStatus` dengan nilai `1` untuk follower (2 sampel) dan `0` untuk non-follower (1 sampel). Nilai `2` (friends) belum teramati langsung. **Target P24 belum dipetakan** di `mapTikFinity()`; nilai hilang/asing/konflik harus menjadi `unknown`, dan nilai `2` memerlukan verifikasi sebelum dipakai sebagai bukti follow. |
 | `topGifterRank`, `isNewGifter`, `giftName`, `diamondCount`, `receiverUserId` | Metadata hadiah yang mungkin ikut dikirim | Periksa penerima saat multi-host. Jangan menghitung pendapatan atau nilai pencairan dari field ini. |
 | `secUid`, `profilePictureUrl`, `userDetails` | ID lain, gambar dan profil | Tidak diperlukan untuk pesanan. Abaikan secara bawaan. |
 

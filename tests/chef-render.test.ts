@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {chefStation,type ChefState,type CounterServicePhase} from '../apps/renderer/chef.ts'
+import {chefStation,sampleVipDelivery,type ChefState,type CounterServicePhase} from '../apps/renderer/chef.ts'
 
 function state(phase:ChefState['phase'],elapsedMs:number){
   return {phase,elapsedMs,durationMs:4000,batches:0,cleanups:0}
@@ -73,4 +73,20 @@ test('S15.2 koki bereaksi otomatis pada ORDERING dan RECEIVING saat idle namun m
   assert.equal(station.chef.position.x,-0.56)
   assert.equal(station.ladle.visible,false)
   assert.deepEqual(station.bowl.position.toArray(),[0,1.28,-2])
+})
+
+test('WB-VIP-ORDER-AT-SEAT lintasan VIP lewat luar gerobak dan koki punya kaki yang melangkah',()=>{
+  const sample=sampleVipDelivery(0,.28)
+  assert.ok(Math.abs(sample.x)>3.45,'jalur antarmeja harus berada di luar lebar gerobak')
+  assert.equal(sample.walking,true)
+  const counterExit=sampleVipDelivery(0,.15)
+  assert.ok(Math.abs(counterExit.x)<3.45)
+  assert.ok(counterExit.y>=1.30,'saat melintasi konter, kaki berada di atas bibir konter')
+  const station=chefStation()
+  station.pose(undefined,0,1,null,null,null,false,false,{seat:0,progress:.28})
+  assert.equal(station.legs.length,2)
+  assert.ok(Math.abs(station.legs[0]!.rotation.x)>0.1)
+  assert.ok(Math.abs(station.legs[1]!.rotation.x)>0.1)
+  station.pose(undefined,0,1,null,null,null,false,false,{seat:0,progress:.51})
+  assert.ok(Math.abs(station.legs[0]!.rotation.x)<0.001,'kaki berhenti saat koki mengantar mangkuk')
 })

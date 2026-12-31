@@ -23,16 +23,23 @@ flowchart LR
 
 - **Kapasitas Pelanggan:** Dibatasi `activePreset.maxCustomers` (default `30`). Penonton yang sama tidak digandakan jika masih aktif di warung.
 - **Prioritas VIP:** Pengirim gift / jalur VIP diprioritaskan pada urutan layanan tanpa memutus pelanggan yang sedang `ORDERING` / `RECEIVING`.
+- **Target prioritas order belum diimplementasikan (`WB-ORDER-PRIORITY`):** Order yang masih menunggu dilayani VIP → follower non-VIP → lainnya, FIFO dalam setiap kelompok; gift susulan tidak mengubah urutan FIFO dan layanan berjalan tidak dipotong. Lihat [SRS order follow](28-follow-gated-order-dan-prioritas.md).
 - **Variasi Pesanan (`OrderVariant`):** `biasa`, `pedas`, `jumbo`, `komplit` — diteruskan ke gelembung pesanan, animasi koki, serta dialog S.A.N.J.U.N.G.
 
 ---
 
 ## 2. Sistem Meja Panjang 12 Kursi Kanan-Kiri (`SEAT_COUNT = 12`), Tumpukan Mangkuk & Tumpah (`S11` & `S14`)
 
+### Poin Bakso dan pesanan tersaji
+
+- Pesanan chat yang diterima belum menambah leaderboard. Satu poin pesanan bertambah ketika Koki menyelesaikan penyerahan dan pelanggan reguler masuk `WALK_TO_SEAT`; untuk pesanan ulang VIP, poin bertambah hanya setelah animasi pengantaran VIP selesai. Keluar lebih awal setelah menerima mangkok tidak menghapus sajian yang sudah tercatat.
+- Gift menambah poin bakso berdasarkan nilai koin (`1` koin = `2` poin; FEVER menggandakan poin gift jika `Poin Gift` aktif). Gift tidak menaikkan `servedOrders`. Like dan follow tidak menambah leaderboard ini.
+- Skor penonton diurutkan lintas sesi dalam sumber yang sama (`simulator` atau `tikfinity`). Papan Sultan dan mahkota karakter memakai skor gabungan yang sama; skor dipertahankan di SQLite sampai reset database. `servedOrders` juga dipakai untuk ungkapan pelanggan langganan, bukan poin gift.
+
 1. **2 Meja Panjang × 6 Kursi Kanan-Kiri (`tables[0..11]`, `SEAT_COUNT = 12`):**
    - **Meja Kiri (`x = -2.95`, `z = 2.85, 4.55, 6.25`):** 3 kursi sisi luar (`x = -3.80`, hadap kanan/+X) + 3 kursi sisi dalam (`x = -2.10`, hadap kiri/-X).
    - **Meja Kanan (`x = +2.95`, `z = 2.85, 4.55, 6.25`):** 3 kursi sisi dalam (`x = +2.10`, hadap kanan/+X) + 3 kursi sisi luar (`x = +3.80`, hadap kiri/-X).
-   - Badan 12 pelanggan berada 100% di luar daun meja panjang; antrean berbaris memanjang kiri→kanan di depan gerobak dan keluar frame kiri untuk pengantre berlebih; jalur keluar (`leaveTarget(seat)`) dipisahkan per sisi/baris agar tidak bertumpuk.
+   - Badan 12 pelanggan berada 100% di luar daun meja panjang; antrean berbaris memanjang kiri→kanan di depan gerobak dan keluar frame kiri untuk pengantre berlebih. Setelah makan/bayar/kabur, semua kursi menuju tepi kiri atau kanan sesuai sisi meja (`leaveTarget(seat)`, `|x| >= 6.7`); kursi sisi dalam memutar lewat ujung depan/belakang meja (`leavePath(seat)`) agar tidak menembus daun meja. Fase `LEAVING` bertahan 3 detik sebelum pelanggan dihapus, sedangkan kursi sudah bebas sejak fase keluar dimulai. Pemisahan target per sisi/baris mencegah tumpang tindih.
    - Setiap pelanggan yang selesai `EATING` meninggalkan `+1` mangkuk kotor (`bowls`) pada slot kursinya; slot dengan `spilled = true` tidak dapat diduduki (`freeSeats` mengecualikan slot tumpah atau terisi).
    - Ambang `busyWithReal` menyesuaikan `SEAT_COUNT` (`realCount >= SEAT_COUNT - 1`) agar NPC otomatis memberi ruang ke penonton nyata.
 2. **Batas Tinggi Mangkuk (`maxBowlStack`, default `15`, `0 = mati`):**
@@ -47,7 +54,7 @@ flowchart LR
 
 - Dikontrol oleh aturan langsung `remindersEnabled` (default `aktif`).
 - Saat pelanggan duduk makan terlalu lama (`8` detik peringatan ringan, `15` detik teguran ramah) atau antrean padat, koki mengeluarkan pengingat singkat (`formatReminder`) dengan cooldown `S08_COOLDOWN_MS = 20.000 ms` agar tidak spam.
-- Status pengingat dapat dinyalakan/dimatikan **tanpa reset sesi** dari Dashboard (`2. Gameplay`).
+- Status pengingat dapat dinyalakan/dimatikan **tanpa reset sesi** dari Dashboard (`3. Gameplay`).
 
 ---
 

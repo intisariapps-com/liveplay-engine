@@ -1,6 +1,5 @@
 import type {DatabaseSync} from 'node:sqlite'
 
-const RETENTION_MS = 30 * 24 * 60 * 60 * 1000
 const IMPACT_WINDOW_MS = 20_000
 
 export type EvalSessionSummary = {
@@ -38,7 +37,7 @@ type ActiveSpeechWindow = {
 }
 
 /**
- * Database evaluasi lokal anonim (SQLite, retensi 30 hari):
+ * Database evaluasi lokal anonim (SQLite, dipertahankan tanpa penghapusan otomatis):
  * - Memisahkan `totalLikesRoom` resmi TikTok vs `totalLikesSession` game.
  * - Menghitung dampak +20 detik pasca ucapan TTS per kategori (`eval_speech_impact`).
  * - Menghitung rerata durasi aktif penonton per sesi secara anonim (userId hanya di RAM).
@@ -80,23 +79,12 @@ export function createEvalStore(db: DatabaseSync) {
 
   const activeWindows: ActiveSpeechWindow[] = []
   const sessionUsers = new Map<string, Map<string, {first: number; last: number}>>()
-  let lastPrune = 0
-
-  function pruneOld(now: number) {
-    if (now - lastPrune < 6 * 60 * 60 * 1000) return
-    lastPrune = now
-    const cutoff = now - RETENTION_MS
-    db.prepare('DELETE FROM eval_session_summary WHERE updated_at < ?').run(cutoff)
-    db.prepare('DELETE FROM eval_speech_impact WHERE emitted_at < ?').run(cutoff)
-  }
-
   function ensureSession(sessionId: string, gameId: string, mode: 'simulator' | 'tikfinity', now: number) {
     if (!sessionId) return
     db.prepare(`
       INSERT OR IGNORE INTO eval_session_summary (session_id, game_id, mode, started_at, updated_at)
       VALUES (?, ?, ?, ?, ?)
     `).run(sessionId, gameId, mode, now, now)
-    pruneOld(now)
   }
 
   function trackUserSpan(sessionId: string, userId: string | undefined, now: number) {

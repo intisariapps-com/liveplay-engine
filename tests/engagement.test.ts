@@ -51,8 +51,9 @@ test('Gelombang A (Opsi 1, 3, 4, 5): badge gelar, emote, varian gratis, dan sora
     id: 'g1', source: 'simulator', timestamp: 3, user: {id: 'u2', username: 'Bima'},
     type: 'GIFT', data: {giftId: '5655', giftName: 'Rose', count: 1, streakId: 's1', final: true}
   }, sid), 'accepted')
+  session.tick(1000);session.tick(1000);session.tick(1000);session.tick(1000)
   assert.ok((session.snapshot().state!.effects.cheer ?? 0) > 0)
-  for (let i = 0; i < 3; i++) session.tick(1000)
+  for (let i = 0; i < 4; i++) session.tick(1000)
   assert.equal(session.snapshot().state!.effects.cheer ?? 0, 0)
 })
 

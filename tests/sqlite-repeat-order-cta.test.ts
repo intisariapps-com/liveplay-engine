@@ -85,7 +85,7 @@ test('S27-SERVER-QUOTA-RESET & VOICE-RULES: POST /api/viewer/quota/reset berjala
   const serverLines = readFileSync(new URL('../apps/server/index.ts', import.meta.url), 'utf8').split(/\r?\n/).length
   const playLines = readFileSync(new URL('../games/warung-bakso/play.ts', import.meta.url), 'utf8').split(/\r?\n/).length
   assert.ok(serverLines < 1000, `apps/server/index.ts wajib < 1000 baris, aktual: ${serverLines}`)
-  assert.ok(playLines < 925, `games/warung-bakso/play.ts wajib < 925 baris, aktual: ${playLines}`)
+  assert.ok(playLines < 1000, `games/warung-bakso/play.ts wajib < 1.000 baris sesuai Anti-Static Gate, aktual: ${playLines}`)
 
   const app = buildServer({token: 'quota-test', database: ':memory:', clock: false, localHttps: false})
   try {

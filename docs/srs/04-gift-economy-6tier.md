@@ -26,7 +26,7 @@ Ucapan ditampilkan melalui `state.thanks` (`{kind, username, giftName?, count?, 
   - Seluruh koin gift tetap dicatat **100% utuh** ke `sultanBoard`, `totalCoins`, dan SQLite `daily_coin_ledger` tanpa pemotongan apa pun.
   - Agar 1 gift Sultan (mis. `Bundaran HI` `16.999k = 254.985⚡` atau `TikTok Universe` `44.999k = 674.985⚡`) tidak menyebabkan *perma-chaos* & spam TTS selama 26–70 menit di LIVE nyata, `overflowBank` mendukung 3 mode **opsional live (tanpa reset)** lewat `hypeOverflowCap`:
     1. **`cap-1-wave` *(Default — Aman LIVE)*:** Membatasi `overflowBank <= 1× nextWaveCap` (maks 1 Wave cadangan pasca Grand Finale), lalu arena kembali segar.
-    2. **`no-overflow` *(Sekali Ledak)*:** Setelah Grand Finale selesai, `overflowBank` disetel `0` (langsung reset bersih untuk Wave baru).
+    2. **`no-overflow` *(1 Ledakan per Aksi)*:** Satu aksi energi yang menembus beberapa level hanya menayangkan satu burst pada level tertinggi; level di bawahnya tetap tercatat terbuka. `overflowBank` selalu `0`, termasuk saat Finale Lock, sehingga tidak ada rentetan burst dari satu aksi atau ledakan susulan akibat energi cadangan pada Wave berikutnya.
     3. **`unlimited` *(Mode Pesta / Demo)*:** Tanpa batas atas `overflowBank` (perilaku legacy untuk uji/pamer Simulator).
 
 ## `S18` · Peta Zona Vertikal `9:16` & Upgrade Visual 13 Animasi Gift

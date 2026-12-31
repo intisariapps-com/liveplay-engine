@@ -1,14 +1,18 @@
 # Warung Bakso 06 — Modul 8: `BAYAR/KELUAR`, `DINE_AND_DASH` & 6 Animasi 3D Komedi
 
 > **Sumber Kode:** `games/warung-bakso/payment-policy.ts`, `games/warung-bakso/play.ts`, `games/warung-bakso/types.ts`, `games/warung-bakso/viewer-store.ts`, `apps/renderer/dash-animations.ts`, `apps/renderer/index.ts`, `apps/dashboard/games/warung-bakso/workspace.tsx`  
-> **ID Spesifikasi:** `WB-MOD8-PAY`, `WB-MOD8-DASH`, `WB-MOD8-RESCUE`
+> **ID Spesifikasi:** `WB-MOD8-PAY`, `WB-PAY-WALK`, `WB-PAY-DIALOG`, `WB-GIFT-ENTRY`, `WB-MOD8-DASH`, `WB-MOD8-RESCUE` · PRD `P22`
 
 ---
 
-## 1. State Machine Pembayaran (`EATING → PAYING | DINE_AND_DASH → LEAVING`)
+## 1. State Machine Pembayaran (`EATING → WALK_TO_CHEF → PAYING → LEAVING`)
 
 - **`EATING` (`paid = false`):** Pelanggan makan di meja (`15 dtk` pada `queueS08` / `5 dtk` non-S08). Pada detik ke-8 `queueS08`, reminder berbunyi natural: *"yuk ketik BAYAR biar sopan—atau ketik KELUAR kalau berani kabur!"*.
-- **`PAYING` (`2.0 dtk`):** Dipicu saat pelanggan mengetik `BAYAR` / `LUNAS` atau mengirim Gift saat `EATING`. Mencatat `honest_pay_count +1`; mencapai `>= 5` menaikkan `reputation_status` menjadi **`TELADAN`**.
+- **Perintah bayar (`WB-PAY-WALK`):** Parser menerima `BAYAR`, variasi pemanjangan huruf, `BAYAL`, `PAY`, `PAYE`, `LUNAS`, `CASH`, `KASIR`, dan `BAYARIN` sebagai token utuh. Pelanggan harus sedang makan.
+- **`WALK_TO_CHEF` (`2.0 dtk`):** Setelah perintah bayar valid, sistem menandai pembayaran dan mencatat `honest_pay_count +1`, lalu pelanggan meninggalkan kursi dan berjalan mengitari sisi luar meja menuju area depan konter. Jalur memakai waypoint supaya tidak memotong meja/gerobak.
+- **`PAYING` (`1.8 dtk`):** Pelanggan berhenti di depan koki, menghadap koki, lalu koki memilih ucapan `PAY_HONEST` dari bank SQLite S.A.N.J.U.N.G. dan TTS memakai alur audio aktif. Kategori bayar tetap aktif walau sakelar dialog V5 dimatikan; toggle audio TTS tetap mengendalikan pemutaran. Jika percobaan ucapan tertahan, fase ini mencoba lagi saat giliran pelanggan diproses. Setelah pose bayar selesai pelanggan masuk `LEAVING`.
+- **Bank bayar (`WB-PAY-DIALOG`):** Minimal 100 template `PAY_HONEST` berbeda ditambahkan sebagai seed ber-ID unik ke `dialogue-seed.ts`. `dialogue-store.ts` memasukkannya dengan `INSERT OR IGNORE`, sehingga seed baru ditambahkan saat bank SQLite dimulai dan dialog operator yang sudah ada tetap dipertahankan. Tidak ada reset database.
+- Gift saat `EATING` hanya menandai pesanan sudah dibayar sesuai logika lama; event itu tidak memicu animasi jalan ke koki.
 - **`DINE_AND_DASH` (`3.5 dtk`):** Dipicu saat pelanggan mengetik `KELUAR` / `KABUR` ketika `paid === false`, atau saat timer `EATING` habis pada mode `STRICT_PAY` (atau 35% probabilitas pada `GRACE_DASH`). Memilih 1 dari 6 animasi 3D komedi secara acak berbobot tanpa mengulang `last_played_anim`, mencatat `dine_dash_count +1`, `unpaid_bowls +1`, serta `payment_incidents`. Mencapai `>= 3` kabur menetapkan `reputation_status = 'BURONAN'`.
 - **3 Mode `auto_timeout_mode` (tanpa memacetkan 4 meja):**
   1. `NEUTRAL_LEAVE` (default aman): habis waktu → `LEAVING` normal.
@@ -38,3 +42,9 @@
 - Tabel `payment_incidents(id PK, game_id, source, session_id, user_id, incident_type, anim_key, rescuer_user_id, occurred_at)`.
 - **Kontrol Dashboard (`workspace.tsx`):** Menyediakan pemilih `autoTimeoutMode`, toggle `dashAnimsEnabled`, dan tombol **Reset Kuota Sesi** (`POST /api/viewer/quota/reset`).
 
+## 5. Urutan Masuk dan Adegan Gift (`WB-GIFT-ENTRY`)
+
+- Setiap gift yang diterima mengaitkan adegan dengan identitas sumber dan ID pengirim. Jika pengirim belum direpresentasikan, sistem membuat karakter presentasi sementara (`giftGuest`) yang masuk lewat jalur spawn; karakter ini tidak dihitung sebagai pelanggan layanan, tidak mengambil kursi, dan tidak menerima pesanan gratis.
+- Adegan gift menunggu karakter keluar dari `SPAWN`/`WALK_TO_QUEUE`. Saat adegan mulai, karakter pengirim bergerak ke area tengah panggung, termasuk VIP yang sedang duduk; efek gift katalog atau efek wave mengikuti adegan pengirim. Setelah adegan, VIP kembali ke kursinya dan guest sementara keluar. Gift diantrekan FIFO dan kapasitas antrean tetap 20; receipt memperlihatkan status `queued` hingga adegan mulai.
+- Karakter presentasi sementara keluar sesudah adegan gift terakhirnya. Jika penonton mengirim komentar/interaksi pelanggan selama hadir, karakter dipromosikan menjadi pelanggan biasa dan mengikuti aturan gameplay yang ada.
+- VIP satu koin tetap memakai aturan sesi dan timer saat ini: 30 detik akses per unit gift, akumulatif. Alur masuk/efek tidak mengubah hitungan akses atau bonus wave. Gift non-VIP hanya mendapat adegan presentasi sementara, bukan hak akses meja.

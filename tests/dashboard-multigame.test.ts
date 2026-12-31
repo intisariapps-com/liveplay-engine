@@ -11,7 +11,8 @@ import {
   resolveUnifiedCommand,
   type GiftSequenceProgress
 } from '../apps/dashboard/components/gift-sequence.ts'
-import {pickRandomGift} from '../apps/dashboard/simulator.ts'
+import {pickRandomGift, simulate} from '../apps/dashboard/simulator.ts'
+import {hasOrderQuantity, isBaksoOrder, parseVariant} from '../games/warung-bakso/phrases.ts'
 
 test('Dashboard multi-game registry memetakan warung-bakso/panjat-pinang ke workspace khusus dan gameId baru ke generic permanen', () => {
   assert.equal(resolveGameWorkspaceKind('warung-bakso'), 'warung-bakso')
@@ -28,6 +29,49 @@ test('Dashboard multi-game registry memetakan warung-bakso/panjat-pinang ke work
   assert.equal(entries[0].kind, 'warung-bakso')
   assert.equal(entries[1].gameId, 'balap-karung')
   assert.equal(entries[1].kind, 'generic')
+})
+
+test('Panel gift Interaksi penonton mempertahankan Daftar 6 Gift Berurutan tanpa tes 13 animasi', () => {
+  const source = readFileSync('apps/dashboard/games/warung-bakso/workspace.tsx', 'utf8')
+  assert.match(source, /<GiftSequencePanel\b/, 'Daftar 6 Gift Berurutan tetap tersedia')
+  assert.doesNotMatch(source, /Tes Cepat 13 Animasi 3D Warung Bakso|V3_GIFTS\.map\(g => \(/, 'tombol tes manual animasi 3D di tab Interaksi penonton dihapus')
+})
+
+test('Panel Interaksi Warung Bakso menyediakan tombol Bakso untuk satu order biasa', () => {
+  const source = readFileSync('apps/dashboard/games/warung-bakso/workspace.tsx', 'utf8')
+  assert.match(source, /Bakso 🍜/, 'tombol harus terlihat terpisah dari Pedas, Jumbo, dan 10 pesanan')
+  assert.match(source, /simulate\('COMMENT',\s*name,\s*'bakso'\)/, 'satu klik mengirim satu komentar order bakso biasa atas nama terpilih')
+  const event = simulate('COMMENT', 'Budi', 'bakso')
+  assert.equal(event.type, 'COMMENT')
+  assert.equal(event.data.message, 'bakso')
+  assert.equal(isBaksoOrder(event.data.message), true)
+  assert.equal(parseVariant(event.data.message), undefined, 'order Bakso tombol ini harus varian biasa')
+  assert.equal(hasOrderQuantity(event.data.message), false, 'Bakso tanpa angka bukan order kuantitas eksplisit')
+  const srs = readFileSync('docs/srs/warung-bakso/27-bakso.md', 'utf8')
+  for (const section of ['## Aksi klik dan hasil', '## Animasi dan visual', '## Dialog database', '## Syarat pemicu dan pembatasan', '## Kriteria penerimaan']) {
+    assert.ok(srs.includes(section), `SRS tombol Bakso harus menjelaskan ${section}`)
+  }
+})
+
+test('Panel Interaksi Panjat Pinang menyediakan aksi cepat KAPUR sebagai komentar simulator', () => {
+  const source = readFileSync('apps/dashboard/games/panjat-pinang/workspace.tsx', 'utf8')
+  assert.match(source, /simulate\('COMMENT',\s*name\.trim\(\),\s*'KAPUR'\)/, 'tombol Kapur harus mengirim komentar KAPUR melalui alur simulator')
+  assert.match(source, /Perintah \(PINANG \/ NAIK \/ LICIN \/ KAPUR/, 'petunjuk perintah harus menyebut KAPUR')
+})
+
+test('kedua dashboard menjelaskan mode no-overflow sebagai satu ledakan per aksi', () => {
+  const warung = readFileSync('apps/dashboard/settings.tsx', 'utf8')
+  const panjat = readFileSync('apps/dashboard/games/panjat-pinang/workspace.tsx', 'utf8')
+  assert.match(warung, /1 Ledakan per Aksi · Tanpa Overflow/)
+  assert.match(panjat, /1 Ledakan per Aksi · Tanpa Overflow/)
+})
+
+test('Daftar 6 Gift tampil sebagai daftar vertikal dengan nama animasi dan nilai koin', () => {
+  const source = readFileSync('apps/dashboard/components/gift-sequence-panel.tsx', 'utf8')
+  assert.match(source, /Animasi yang dipakai:/)
+  assert.match(source, /<ol className="gift-sequence-list">/)
+  assert.match(source, /<li key=\{g\.key\}>/)
+  assert.doesNotMatch(source, /<div className="gift-grid">/)
 })
 
 test('createGiftSequenceRunner mengirim seluruh 13 gift secara berurutan tanpa duplikasi dan berhenti aman saat stop()', async () => {
@@ -132,10 +176,19 @@ test('CSS Dashboard melindungi checkbox di dalam .settings agar tidak terkena wi
   assert.match(css, /\.settings input\[type=checkbox\]\{[^}]*width:17px;height:17px/, 'checkbox di .settings wajib memiliki ukuran eksplisit 17x17px')
 })
 
-test('Dashboard S26: judul 2. Gameplay seragam, tab khusus 3. Interaksi & S.A.N.J.U.N.G. terpisah, dan index.tsx termodularisasi < 900 baris', () => {
+test('Dashboard S26: urutan tab menempatkan Siaran LIVE di nomor 2 dan index.tsx tetap termodularisasi < 900 baris', () => {
   const idx = readFileSync('apps/dashboard/index.tsx', 'utf8')
-  assert.match(idx, /3\. Interaksi (&|&amp;) S\.A\.N\.J\.U\.N\.G\./, 'Sidebar wajib memiliki tab khusus 3. Interaksi & S.A.N.J.U.N.G.')
-  assert.ok(idx.includes('Aturan Gameplay (tanpa reset)'), 'Judul kartu 2. Gameplay wajib seragam: Aturan Gameplay (tanpa reset)')
+  const orderedTabs = [
+    '1. Koneksi &amp; Link',
+    '2. Siaran LIVE',
+    '3. Gameplay',
+    '4. Interaksi &amp; S.A.N.J.U.N.G.',
+    '5. Audio &amp; Cuaca',
+    '6. Simulator &amp; Pantau',
+  ].map((label) => idx.indexOf(label))
+  assert.ok(orderedTabs.every((position) => position >= 0), 'Sidebar wajib menampilkan semua tab dengan nomor yang diperbarui')
+  assert.deepEqual(orderedTabs, [...orderedTabs].sort((a, b) => a - b), 'Urutan sidebar wajib menempatkan Siaran LIVE sebagai tab 2')
+  assert.ok(idx.includes('Aturan Gameplay (tanpa reset)'), 'Judul kartu Gameplay wajib seragam: Aturan Gameplay (tanpa reset)')
   assert.ok(!idx.includes('Aturan Live Panjat Pinang'), 'Tidak boleh ada judul kartu gameplay khusus 1 game yang berbeda')
   const lineCount = idx.split(/\r?\n/).length
   assert.ok(lineCount < 900, `apps/dashboard/index.tsx wajib < 900 baris setelah modularisasi, aktual: ${lineCount}`)

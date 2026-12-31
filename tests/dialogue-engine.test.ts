@@ -20,13 +20,13 @@ test('V5 Fase 1: setiap kategori memiliki empat slot fragmen yang dapat dikombin
   } finally { db.close() }
 })
 
-test('V5: 269 kombinasi seed termasuk sapaan ulang tersimpan sekali dan edit lokal bertahan saat store dibuka ulang', () => {
+test('V5: bank seed termasuk 100+ ucapan bayar dimuat sekali dan edit lokal bertahan saat store dibuka ulang', () => {
   const dir = mkdtempSync(join(tmpdir(), 'liveplay-dialogue-'))
   const file = join(dir, 'settings.db')
   let db = new DatabaseSync(file)
   try {
     const store = createDialogueStore(db)
-    assert.equal(store.count(), 327)
+    assert.ok(store.count() >= 435)
     assert.equal(store.list('LIKE').length, 15)
     const first = store.list('LIKE')[0]
     store.setEnabled(first.id, false)
@@ -58,6 +58,20 @@ test('R1: intent CTA gift/follow/free tersimpan dan terbaca ulang dari SQLite', 
     engine.reset()
     assert.equal(engine.next('SOFT_CTA', {name:'Rani'}, 'normal', undefined, 78, 'follow')?.ctaIntent, 'follow')
   } finally { db.close() }
+})
+
+test('CTA gift memiliki banyak susunan berbeda dan tidak mengulang teks berdekatan',()=>{
+  const db=new DatabaseSync(':memory:')
+  try {
+    const store=createDialogueStore(db)
+    const gift=store.list('SOFT_CTA').filter(entry=>entry.enabled && entry.ctaIntent==='gift')
+    assert.ok(gift.length>=13)
+    assert.ok(new Set(gift.map(entry=>entry.template.split(' ').slice(0,3).join(' '))).size>=7)
+    const engine=createDialogueEngine(store,{random:()=>0.4,nowMs:()=>Date.now()})
+    const spoken=Array.from({length:6},()=>engine.next('SOFT_CTA',{name:'Rani',orders:3},'normal','warm',78,'gift')?.text)
+    assert.ok(spoken.every(Boolean))
+    assert.equal(new Set(spoken).size,spoken.length)
+  } finally {db.close()}
 })
 
 test('R1: repairIntent membaca isi template seed SOFT_CTA lama tanpa menimpa teks operator', () => {

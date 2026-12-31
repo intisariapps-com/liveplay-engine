@@ -304,6 +304,11 @@ test('v0.7.0-beta hud: merender 14 chip gift Helper/Troll + sorotan .is-active, 
       }
     }, true, 2)
 
+    const queueCard = stage.children.find((child: MockEl) => child.className === 'pp-queue')
+    assert.ok(queueCard, 'Kartu antrean wajib selalu terpasang di HUD')
+    assert.equal(queueCard.hidden, false, 'Kartu antrean tidak boleh disembunyikan saat game berjalan')
+    assert.match(queueCard.children[2].children[0].textContent, /#1\s+@Sari.*ANTRE/, 'Nama penonton harus terlihat bersama posisi dan konfirmasi antre')
+
     const allChips: MockEl[] = []
     const walk = (n: MockEl) => {
       if (n.className.includes('pp-chip')) allChips.push(n)
@@ -320,4 +325,3 @@ test('v0.7.0-beta hud: merender 14 chip gift Helper/Troll + sorotan .is-active, 
     else (globalThis as {document?: unknown}).document = prevDoc
   }
 })
-

@@ -7,7 +7,8 @@ import {createViewerStore} from '../games/warung-bakso/viewer-store.ts'
 const gameId = (process.argv[2] || 'warung-bakso').replace(/[^a-z0-9-]/gi, '') || 'warung-bakso'
 const showAll = process.argv.includes('--all')
 const modeFilter = showAll ? null : 'tikfinity'
-const logsDir = join(process.cwd(), 'logs')
+const logsArg = process.argv.find(arg => arg.startsWith('--logs-dir='))
+const logsDir = logsArg ? logsArg.slice('--logs-dir='.length) : join(process.cwd(), 'logs')
 
 function readJsonl(file) {
   const p = join(logsDir, file)
@@ -68,6 +69,10 @@ for (const c of chatRows) {
 
 const selected = speechRows.filter(r => r.stage === 'selected')
 const clips = speechRows.filter(r => r.stage === 'clip_ready')
+const shown = speechRows.filter(r => r.stage === 'shown')
+const started = speechRows.filter(r => r.stage === 'playback_started')
+const finished = speechRows.filter(r => r.stage === 'playback_finished')
+const failed = speechRows.filter(r => r.stage === 'playback_failed')
 const speechBasis = selected.length ? selected : clips
 const uniqueTexts = new Set(speechBasis.map(r => r.text))
 const repPct = speechBasis.length ? ((1 - uniqueTexts.size / speechBasis.length) * 100).toFixed(1) : '0.0'
@@ -99,6 +104,10 @@ if (audience) {
 }
 console.log(`Funnel     : Join ${joins} | Chat ${Object.values(outcomes).reduce((a, b) => a + b, 0)} (diterima ${outcomes.accepted || 0}, other ${outcomes.other || 0}) | Like ${likes.toLocaleString('id-ID')} | Follow ${follows} | Share ${shares} | Gift ${gifts}`)
 console.log(`TTS & Jenuh: Dipilih ${selected.length} | Klip siap ${clips.length} | Unik ${uniqueTexts.size} | Pengulangan ${repPct}%`)
+console.log(`Bukti audio browser: Tampil ${shown.length} | Mulai ${started.length} | Selesai ${finished.length} | Gagal ${failed.length}`)
+if (clips.length && !started.length) console.log('PERIKSA SUMBER GAME: klip siap tanpa bukti browser memutar; cek URL /game, autoplay, audio dan laporan /api/display.')
+if (failed.length) console.log(`Alasan gagal: ${Object.entries(failed.reduce((counts,row)=>({...counts,[row.reason||'unknown']:(counts[row.reason||'unknown']||0)+1}),{})).map(([reason,count])=>`${reason}=${count}`).join(', ')}`)
+console.log('Bukti penonton: perlu rekaman siaran dari perangkat kedua yang dicocokkan dengan waktu dan isi ucapan.')
 console.log(`CTA Intent : ${Object.entries(byIntent).map(([k, v]) => `${k}=${v}`).join(', ') || 'belum ada'}`)
 console.log(`Top Kategori TTS : ${topCats.map(([k, v]) => `${k}(${v})`).join(', ') || '-'}`)
 if (dbImpacts.length && !showAll) {

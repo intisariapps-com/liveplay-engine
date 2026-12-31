@@ -1,5 +1,7 @@
 # SRS 09 · Arsitektur & Skema Database SQLite Lokal (`settings.db`)
 
+> **Target Warung Bakso `P24` belum diimplementasikan:** Simpan kuota **order Bakso yang diterima** per `(game_id, source, session_id, user_id)` terpisah dari `viewer_session_quota.free_actions_used`. Event ditolak/duplikat tidak menambah kuota; sesi baru memulai kuota baru tanpa menghapus audit lintas sesi. Status follow terakhir hanya snapshot bertimestamp, bukan `viewer_profiles.follows` yang menghitung riwayat event FOLLOW. Migrasi aditif dan tidak menghapus data operator. Lihat [SRS order follow](warung-bakso/28-follow-gated-order-dan-prioritas.md).
+
 > Bagian dari [Indeks Master SRS](../SRS.md) · **Mesin:** `node:sqlite` (`DatabaseSync` bawaan Node.js 24, tanpa ORM eksternal)  
 > **Lokasi Berkas Produksi:** `<dataDir>/settings.db` (lokal-only, diabaikan oleh `.gitignore`, dilarang di-commit ke Git)
 
@@ -7,7 +9,7 @@
 
 ## 1. Gambaran Umum & Prinsip Arsitektur
 
-LivePlay menggunakan satu basis data SQLite lokal (`settings.db`) yang terdiri atas **12 tabel** terkelompok dalam **5 domain fungsional**:
+LivePlay menggunakan satu basis data SQLite lokal (`settings.db`) yang terdiri atas **13 tabel** terkelompok dalam **5 domain fungsional**:
 
 ```mermaid
 erDiagram
@@ -86,19 +88,28 @@ erDiagram
     INTEGER follows
     INTEGER gifts
   }
+  bakso_scores {
+    TEXT game_id PK
+    TEXT source PK
+    TEXT user_id PK
+    TEXT username
+    INTEGER points
+    INTEGER served_orders
+    INTEGER updated_at
+  }
   eval_session_summary ||--o{ eval_speech_impact : "session_id"
   daily_coin_ledger ||--o{ daily_coin_events : "date_local, source, game_id"
 ```
 
 ### Prinsip Wajib Database LivePlay
 1. **Isolasi Mutlak `tikfinity` vs `simulator`:** Seluruh tabel metrik, koin, evaluasi, dan penonton memiliki kolom `source` atau `mode` sehingga uji coba simulator tidak pernah mencemari angka LIVE nyata.
-2. **Privasi & Anonimitas Ketat:** Tabel `daily_coin_*`, `eval_*`, `automatic_cta*`, serta seluruh log JSONL di `logs/` **100% bebas `user_id` dan `username` penonton**. Data identitas ringan hanya hidup di `viewer_*` (lokal-only, tidak pernah diunggah/di-commit).
+2. **Privasi & Anonimitas Ketat:** Tabel `daily_coin_*`, `eval_*`, `automatic_cta*`, serta seluruh log JSONL di `logs/` **100% bebas `user_id` dan `username` penonton**. Data identitas ringan hanya hidup lokal di `viewer_*` dan agregat leaderboard `bakso_scores` (tidak pernah diunggah/di-commit).
 3. **Multi-Game Ready (`game_id`):** Semua tabel data bisnis memakai kunci `game_id` (`warung-bakso`, `panjat-pinang`, dan game ke-3+ mendatang).
 4. **Migrasi Non-Destruktif (`CREATE TABLE IF NOT EXISTS`):** Seluruh modul menginisialisasi tabel & indeks secara idempoten saat startup, serta menjaga data kustom operator saat pembaruan seed.
 
 ---
 
-## 2. Rincian Skema 12 Tabel SQLite
+## 2. Rincian Skema 13 Tabel SQLite
 
 ### Domain A — Konfigurasi & Preset (`apps/server/index.ts`)
 
@@ -147,12 +158,13 @@ erDiagram
 
 ### Domain E — Riwayat Penonton & Bukti CTA (`S24` · `games/warung-bakso/viewer-store.ts`)
 
-- **Retensi:** `90` hari (auto-pruning setiap 24 jam).
+- **Retensi:** tidak ada penghapusan otomatis berdasarkan umur pada profil, riwayat, skor, atau log SQLite.
 - **Indeks:** `automatic_cta_export(game_id, source, occurred_at)`, `viewer_events_user(game_id, source, user_id, occurred_at)`, `viewer_speech_user(game_id, source, user_id, occurred_at)`, `viewer_profiles_seen(last_seen)`.
 
 | Tabel | Primary Key | Kolom Utama | Kegunaan |
 | :--- | :--- | :--- | :--- |
 | **`viewer_profiles`** | `(game_id, source, user_id)` | `username`, `first_seen`, `last_seen`, `last_visit_session`, `visits`, `comments`, `orders`, `follows`, `gifts` | Mengenali *returning viewer* lintas sesi dan menghitung tingkatan gelar ego penonton. |
+| **`bakso_scores`** | `(game_id, source, user_id)` | `username`, `points`, `served_orders`, `updated_at` | Agregat leaderboard Bakso lintas sesi; gift menambah poin dan pesanan hanya bertambah saat mangkok tersaji. Tanpa teks event mentah; tidak dipangkas otomatis. |
 | **`viewer_events`** | `(game_id, source, event_id)` | `user_id`, `occurred_at`, `kind`, `outcome`, `comment_text` *(tersanitasi)* | Riwayat interaksi terdeduplikasi per penonton. |
 | **`viewer_speech`** | `(game_id, source, event_id, stage)` | `user_id`, `occurred_at`, `text`, `category` | Menghubungkan ucapan Koki ke event penonton pemicunya. |
 | **`automatic_cta`** | `(game_id, source, utterance_id)` | `occurred_at`, `intent`, `context`, `text`, `shown_at` | Catatan semua CTA otomatis (`follow`/`free`/`gift`) dan waktu penayangannya. |
@@ -199,11 +211,11 @@ Mulai `S27`, **setiap `gameId` yang terdaftar di `games/registry.ts`** (`warung-
 2. **Pilar Bank Dialog S.A.N.J.U.N.G. Wajib SQLite (`dialogue_entries`):**
    - Seluruh dialog rutin & CTA (termasuk `JOIN_NEW`, `JOIN_RETURNING`, `QUEUE_CUE_2ND`, `QUEUE_CUE_3RD`, `QUEUE_CUE_DUP`, `SOFT_CTA`, dan kategori khusus game) wajib bersumber dari SQLite `dialogue_entries(game_id, id)` dengan anti-jenuh LRU — dilarang mengandalkan array statis hardcoded saja.
 3. **Pilar Koin Harian (`daily_coin_ledger` + `daily_coin_events`):**
-   - Wajib terisolasi `tikfinity` vs `simulator` & `game_id`, tahan reset/restart, retensi 30 hari.
+   - Wajib terisolasi `tikfinity` vs `simulator` & `game_id`, tahan reset/restart, serta dipertahankan tanpa penghapusan otomatis.
 4. **Pilar Evaluasi Sesi & Dampak Ucapan (`eval_session_summary` + `eval_speech_impact`):**
-   - Wajib mencatat funnel, `total_likes_room` vs `total_likes_session`, serta dampak `+20` detik pasca setiap klip TTS `clip_ready` untuk semua game.
+   - Wajib mencatat funnel, `total_likes_room` vs `total_likes_session`, serta dampak `+20` detik pasca setiap klip TTS `clip_ready` untuk semua game; rekaman tidak dipangkas otomatis.
 5. **Pilar Privasi & Backup Terstandar:**
-   - Seluruh data identitas penonton (`viewer_profiles`, `viewer_events`) **wajib tetap lokal di `<dataDir>/settings.db`**, diabaikan `.gitignore`, dan dapat diekspor/dihapus per penonton via `npm run viewer:data`.
+   - Seluruh data identitas penonton (`viewer_profiles`, `viewer_events`) **wajib tetap lokal di `<dataDir>/settings.db`**, diabaikan `.gitignore`, tidak dipangkas otomatis, dan tetap dapat diekspor atau dihapus per penonton secara eksplisit via `npm run viewer:data`.
 
 ### 5.1 Integrasi Runtime Lintas-Sesi & Tangga Konversi Repeat Order → Soft CTA Gift (FYP-Safe)
 - **Hidrasi Lintas-Sesi (`warung-bakso` & `panjat-pinang`):** Saat penonton pertama kali muncul di sebuah sesi, plugin game wajib menghidrasi statistik historis (`visits`, `orders`, `gifts`, `totalCoins`, `lastCtaAt`) dari SQLite `viewer_profiles` sehingga riwayat tidak hilang saat server restart.
@@ -214,4 +226,8 @@ Mulai `S27`, **setiap `gameId` yang terdaftar di `games/registry.ts`** (`warung-
   - `gifts >= 1` / `totalCoins >= 10` (`sultan`): bebas dari CTA Gift personal, dialihkan ke pengakuan gelar Sultan.
 - **Evaluasi `voice_rules` & Kuota Sesi Runtime:** Server inti memanggil `voiceRuleEngine.evaluate()` pada event penonton yang diterima (menghormati cooldown per aturan/penonton & filter FYP-Safe), mencatat kuota aksi gratis ke `viewer_session_quota`, dan menyediakan endpoint loopback `POST /api/viewer/quota/reset` bagi operator Dashboard.
 
-
+## 6. Panel Inspeksi Database Dashboard (`S29`)
+- UI Dashboard menyediakan inspeksi profil berhalaman dan pencarian nama, filter `game_id` dan `source`, leaderboard Bakso per sumber, serta jumlah baris tabel.
+- API hanya mengirim data agregat/profil yang diperlukan; tidak menyertakan `user_id` ataupun isi komentar. Semua akses memakai bearer token operator dan dibatasi ke loopback tanpa forwarded/proxy header.
+- Backup `.sqlite` mencakup seluruh DB aktif, bukan hanya profil, dan dibuat lewat SQLite online backup agar konsisten saat server berjalan. File sementara dihapus setelah respons selesai dikirim.
+- Panel bersifat baca-saja. Tidak ada operasi reset, delete, prune, atau edit melalui Dashboard; ekspor menyimpan salinan privat di perangkat operator dan data asli tetap di tempat.

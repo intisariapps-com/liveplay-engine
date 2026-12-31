@@ -1,6 +1,6 @@
 # SRS Khusus Game: Panjat Pinang 3D (`panjat-pinang`)
 
-> **ID Game:** `panjat-pinang` · **Versi Plugin:** `v3.2.0` (`TLG-002`) · **Kontrak Engine:** `LivePlay v0.9.0-beta.7.17`  
+> **ID Game:** `panjat-pinang` · **Versi Plugin:** `v3.2.0` (`TLG-002`) · **Kontrak Engine:** `LivePlay v0.9.0-beta.7.19`
 > **Indeks Master Engine:** [`docs/SRS.md`](../../SRS.md) · **Aturan Wajib Update:** Setiap perubahan logika, animasi 3D, gift 17-an, HUD, kamera, parser, atau audio pada `panjat-pinang` **WAJIB** memperbarui bagian SRS terkait di folder ini (`AGENTS.md` — `CHANGE-IMPACT-GATE` #6).
 
 ---
@@ -37,7 +37,7 @@
 | # | Bagian | Cakupan Utama | Berkas |
 | :-: | :--- | :--- | :--- |
 | **01** | **Gameplay, Tiang Oli 15m, Antrean VIP & 4 Fase** | Fisika tiang 15m, oli, cliffhanger, 8 slot (2 VIP `#1–#2` + shield 4d), 4 fase 17-an, penutupan sesi | [01-gameplay-tiang-oli-antrean-fase.md](01-gameplay-tiang-oli-antrean-fase.md) |
-| **02** | **Parser Chat, Angka Cepat `1–6`, Gimmick & Cuaca** | `PINANG/NAIK/LICIN/KAPUR/KELUAR`, angka `1–6`, gimmick `PROTES/CURANG`, emote, vote cuaca | [02-parser-chat-angka-emote-cuaca.md](02-parser-chat-angka-emote-cuaca.md) |
+| **02** | **Parser Chat, Angka Cepat `1–6`, Gimmick & Cuaca** | `PINANG/NAIK/LICIN/KAPUR/KELUAR`, tombol cepat simulator Dashboard, angka `1–6`, gimmick `PROTES/CURANG`, emote, vote cuaca | [02-parser-chat-angka-emote-cuaca.md](02-parser-chat-angka-emote-cuaca.md) |
 | **03** | **Gift 6-Tier 17-an (Non-Makanan), Hype V3 & Akurasi Like** | Identitas gift 100% non-makanan khas 17-an, pemetaan 46 gift → 3D, Tangki Hype V3, `totalLikes` + *carry* poin | [03-gift-6tier-hype-dan-animasi-3d.md](03-gift-6tier-hype-dan-animasi-3d.md) |
 | **04** | **Visual 3D Arena 17-an, Kamera 4-Mode & Safe Zone HP** | Arena & kapur 3D, 4 mode kamera sinkron LIVE Studio (`POST /api/camera`), standar `1080×1920` HP `9:19.5` | [04-visual-3d-kamera-hud-dan-zona-aman.md](04-visual-3d-kamera-hud-dan-zona-aman.md) |
 | **05** | **Komentator MC + Warga 17-an, Ambience & SFX** | TTS 2-peran (`MC Panjat Pinang` + `Warga Desa`), Ambience `/angin.mp3` & `/hujan.mp3`, SFX 17-an | [05-dialog-mc-sanjung-dan-audio-tts.md](05-dialog-mc-sanjung-dan-audio-tts.md) |

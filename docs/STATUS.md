@@ -1,6 +1,244 @@
-# LivePlay v0.9.0-beta.7.17 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.19 · Status Fitur Teruji (*Verified-Only*)
 
-> **Branch Aktif:** `dev` (bercabang dari `origin/main` @ `e2aefb3`)  
+## Serah Terima 2026-12-31 — Kontrak Order Follow dan Prioritas (Dokumen)
+
+- **Selesai:** Empat keputusan pemilik disahkan sebagai target `P24`: hanya order diterima mengurangi dua jatah sesi; VIP tetap wajib follow mulai order ketiga; prioritas order menunggu VIP → follower non-VIP → lainnya dengan FIFO; dua kategori dialog masing-masing ≥100 kalimat unik aktif. PRD, SRS per-game dan indeks, SQLite, TikFinity, serta plan diselaraskan. Keputusan ini menjaga kesempatan gratis saat order ditolak, memberi aturan VIP yang konsisten, dan mempertahankan layanan berjalan.
+- **ID terkait:** `P24`, `WB-BAKSO-FOLLOW-GATE`, `WB-ORDER-PRIORITY`, `WB-VIP-CTA-100`.
+- **Radius dampak:** Dokumen kontrak/produk/status saja; tidak mengubah tipe SDK, mapper TikFinity, server/SQLite, transport, Dashboard, preview 9:16, game Panjat Pinang, atau tes runtime. Semua klaim baru ditandai **target belum diimplementasikan**.
+- **File utama:** `docs/PRD.md`, `docs/SRS.md`, `docs/srs/warung-bakso/28-follow-gated-order-dan-prioritas.md`, SRS gameplay/parser/VIP/dialog/SQLite terkait, `docs/SRS-TIKFINITY.md`.
+- **Pemeriksaan:** review diff selesai tanpa temuan yang mengubah runtime; seluruh tautan lokal pada PRD, indeks SRS, SRS baru, dan plan ditemukan; `git diff --check` lulus. Tes runtime tidak dijalankan karena perubahan hanya dokumen target.
+- **Keterbatasan:** Belum ada migrasi, mapper, kuota, prioritas, atau dua bank dialog di runtime; nilai TikFinity `2` belum teramati langsung. Tidak ada klaim UAT LIVE.
+- **Langkah berikutnya dan syarat lulus:** Implementasi `P24` pada branch fitur dari `origin/main` terbaru setelah mengintegrasikan kontrak ini; tes perilaku lebih dulu membuktikan kuota/order diterima, VIP wajib follow, FIFO tiga kelompok, kategori SQLite masing-masing ≥100, dan isolasi simulator/TikFinity; kemudian `pnpm check`, `pnpm build`, `pnpm test`, `tests/packaging.test.ts`, serta audit interaksi Warung Bakso lulus.
+
+## Integrasi ke `dev` — 2026-12-31
+
+- **Selesai:** Menggabungkan `codex/liveplay-2026-12-30` ke `dev` dengan merge commit; commit khusus `dev` tetap dipertahankan. Branch sumber tidak dihapus dan tetap tersedia lokal maupun di `origin`.
+- **Pemeriksaan Windows lokal:** `pnpm check`, `NODE_OPTIONS=--use-system-ca pnpm test` (`582/582`), `pnpm build`, `pnpm audit:interactions warung-bakso --json`, `pnpm audit:interactions panjat-pinang --json`, `pnpm run e2e`, dan `git diff --check HEAD^1 HEAD` lulus.
+- **Keterbatasan:** E2E/audit memakai simulator lokal dan mock; bukan UAT TikFinity atau TikTok LIVE nyata.
+- **Langkah berikutnya:** Pemilik menguji kandidat integrasi di simulator/preview; lulus bila Dashboard, tombol Bakso, Gift 6 Berurutan, dan alur VIP tampil serta berjalan sesuai SRS tanpa error konsol.
+
+## Serah Terima 2026-12-31 — Rancangan Follow-Gated Order Bakso dan CTA VIP
+
+- **Selesai:** Menyimpan rancangan awal aturan dua trigger Bakso gratis per sesi, syarat follow pada trigger ketiga+, pencatatan audit lintas sesi, prioritas antrean VIP/follower, dan dua bank dialog minimal 100 kalimat ke [plan terpisah](plans/warung-bakso-follow-gated-orders-and-vip-cta.md).
+- **Kebutuhan terkait:** rancangan `WB-BAKSO-FOLLOW-GATE`, `WB-ORDER-PRIORITY`, `WB-VIP-CTA-100` (ID draft; belum menjadi kontrak SRS).
+- **Radius dampak:** Dokumentasi plan dan status saja. Tidak mengubah PRD/SRS normatif, mapper TikFinity, parser, SQLite, antrean, atau runtime.
+- **File utama:** `docs/plans/warung-bakso-follow-gated-orders-and-vip-cta.md`, `docs/STATUS.md`.
+- **Pemeriksaan:** `git diff --check` dan pemeriksaan tautan lokal pada plan.
+- **Keterbatasan saat serah terima ini:** Bentuk/nilai `followStatus` yang diteruskan TikFinity Desktop `2.0.0.0` sudah terverifikasi secara anonim (`followRole` & `followInfo.followStatus`: `0` = non-follower, `1` = follower; format flat v1). Mapper `mapTikFinity()` belum diimplementasikan. Empat keputusan produk pada saat itu masih menunggu konfirmasi; kini sudah disahkan di bagian serah terima terbaru.
+- **Langkah berikutnya saat itu:** Konfirmasi empat keputusan produk dan sinkronkan PRD/SRS; langkah ini sudah selesai pada serah terima terbaru di atas.
+
+## Serah Terima 2026-12-31 — Tombol Order Bakso Simulator
+
+- **Selesai:** Menambahkan tombol cepat `Bakso 🍜` untuk mengirim satu komentar order biasa (`bakso`) atas nama penonton simulator terpilih, terpisah dari tombol 10 pesanan, random order, Pedas, dan Jumbo. Membuat SRS tunggal `WB-QUICK-BAKSO` yang mendokumentasikan alur klik, visual/animasi yang dipakai, dialog SQLite, prasyarat, dan hasil gagal.
+- **Kebutuhan terkait:** `WB-QUICK-BAKSO`, `WB-INTERACTION-CONTROLS`, `WB-PAY-WALK`, `WB-GIFT-ENTRY`.
+- **Radius dampak:** Panel Interaksi Warung Bakso, tes Dashboard, indeks SRS per-game/master, SRS tombol Bakso dan status. Tidak mengubah parser/order game, scoring, gift, TikFinity atau database.
+- **File utama:** `apps/dashboard/games/warung-bakso/workspace.tsx`, `tests/dashboard-multigame.test.ts`, `docs/srs/warung-bakso/27-bakso.md`, `docs/srs/warung-bakso/09-interaksi-penonton-dashboard.md`.
+- **Pemeriksaan:** `node --test tests/dashboard-multigame.test.ts` lulus (`14/14`), `pnpm check` lulus, `pnpm build` lulus, dan `NODE_OPTIONS=--use-system-ca pnpm test` lulus (`582/582`). `pnpm test` tanpa opsi CA gagal pada sertifikat HTTPS lokal Windows; pengulangan dengan CA sistem lulus. `git diff --check` lulus.
+- **Keterbatasan:** Tes otomatis memeriksa tombol mengirim satu komentar biasa dan isi SRS tersedia; belum menjalankan visual UAT di browser. Dialog tidak dijamin langsung saat klik: SRS mencatat jalur layanan/batch aktual dan batas TTS.
+- **Langkah berikutnya:** Uji tombol pada simulator saat sesi running. Lulus bila satu klik membuat paling banyak satu order Bakso biasa, identitasnya benar, kapasitas/cooldown tetap dipatuhi, dan tombol tidak mengirim event LIVE.
+
+## Serah Terima 2026-12-31 — SRS Satu Berkas per Tombol Aksi Cepat
+
+- **Selesai:** Memisahkan 17 tombol Aksi Cepat menjadi satu SRS mandiri per tombol. Setiap SRS menyebut apa yang terjadi, animasi/visual yang benar-benar tersedia, kategori dialog SQLite (atau ketiadaannya), prasyarat/cooldown, dan acceptance criteria. Berkas `09-interaksi-penonton-dashboard.md` menjadi indeks tombol dan tetap menjelaskan kontrol panel lainnya.
+- **Kebutuhan terkait:** `WB-INTERACTION-CONTROLS`, `WB-QUICK-LIKE`, `WB-QUICK-FOLLOW`, `WB-QUICK-SHARE`, `WB-QUICK-JOIN`, `WB-QUICK-CLEAN`, `WB-QUICK-TEN-ORDERS`, `WB-QUICK-SPICY`, `WB-QUICK-JUMBO`, `WB-QUICK-NGUTANG`, `WB-QUICK-DANCE`, `WB-QUICK-JUMP`, `WB-QUICK-MANTAP`, `WB-QUICK-PAY`, `WB-QUICK-LEAVE`, `WB-QUICK-WEATHER-*`.
+- **Radius dampak:** Dokumentasi SRS/indeks/status saja. Tidak mengubah runtime. Perilaku saat ini dibandingkan dengan Dashboard, simulator, parser, game loop, bank dialog dan renderer; gaps tetap dicatat per tombol.
+- **File utama:** `docs/srs/warung-bakso/09-interaksi-penonton-dashboard.md`, `10-suka.md`–`26-pagi.md`, `docs/srs/warung-bakso/README.md`, `docs/SRS.md`.
+- **Pemeriksaan:** Verifikasi silang source code dan `git diff --check`; tidak menjalankan tes runtime karena tidak ada kode yang berubah.
+- **Keterbatasan:** Implementasi tombol Suka masih satu klik = 100 LIKE dan timer burst per pengguna belum ada. Beberapa aksi memang hanya berbagi visual umum atau belum memiliki dialog khusus; SRS menandainya, bukan mengklaim sudah ada.
+- **Langkah berikutnya:** Implementasikan WB-TAP-TTS-100 dari SRS Suka; lulus dengan tes 1 klik/1 LIKE, burst per pengguna, isolasi A/B/A, satu respons TTS per burst, lalu lanjutkan gap tombol lain hanya jika pemilik memilihnya.
+
+## Serah Terima 2026-12-31 — SRS Lengkap Kontrol Interaksi Penonton
+
+- **Selesai:** Membuat SRS mandiri yang memetakan fungsi setiap kontrol di Interaksi Penonton: identitas/komentar, tombol aksi cepat, cuaca, daftar gift berurutan, dan footer. SRS Tap/LIKE diperjelas: satu klik Suka = satu LIKE, tap beruntun membentuk burst per pengguna setelah jeda 1 detik, dan identitas serta hitungan setiap pengguna harus tetap terpisah.
+- **Kebutuhan terkait:** `WB-INTERACTION-CONTROLS`, `P23`, `WB-TAP-TTS-100`, `WB-VIP-SEAT-1COIN`, `WB-PAY-WALK`, `WB-GIFT-ENTRY`.
+- **Radius dampak:** dokumentasi produk dan SRS saja. Tidak mengubah tombol Dashboard, parser, simulator, state game, TTS atau database. Audit kode menemukan tombol sekarang berlabel `Suka ×100` dan mengirim `count=100` per klik; timer burst per pengguna dan antrean TTS terpisah juga belum diimplementasikan.
+- **File utama:** `docs/PRD.md`, `docs/SRS.md`, `docs/srs/warung-bakso/README.md`, `docs/srs/warung-bakso/08-tap-layar-like-tts.md`, `docs/srs/warung-bakso/09-interaksi-penonton-dashboard.md`.
+- **Pemeriksaan:** Perilaku dibandingkan dengan Dashboard simulator, gift sequence panel, pengiriman event, `play.ts`, `phrases.ts`, dan parser cuaca. `git diff --check` wajib lulus sebelum commit. Tidak menjalankan tes runtime karena perubahan ini dokumentasi saja.
+- **Keterbatasan:** Acceptance criteria baru belum dipenuhi runtime; khususnya satu klik satu like dan burst/timer per `(source,user.id)` masih merupakan target spesifikasi.
+- **Langkah berikutnya:** Implementasikan WB-TAP-TTS-100 dan perubahan simulator mengikuti SRS; lulus bila tes membuktikan 1 klik = 1 LIKE, burst 1 detik idle per pengguna, isolasi A/B/A, satu TTS per burst, dan seluruh kontrol tetap mematuhi prasyaratnya.
+
+## Serah Terima 2026-12-31 — SRS Tap Layar Menjadi TTS (Berkas Mandiri)
+
+- **Selesai:** Memindahkan requirement `WB-TAP-TTS-100` / PRD `P23` ke satu berkas SRS khusus dan menautkannya dari indeks SRS Warung Bakso serta indeks master. Isinya menetapkan satu batch tap diakui satu kali lewat TTS, minimal 100 kalimat SQLite utuh unik lintas `LIKE`/`LIKE_STREAK`, anti-repeat, dan batch tertunda tidak kehilangan hitungan saat dialog prioritas.
+- **Kebutuhan terkait:** `P23`, `WB-TAP-TTS-100`, `S22–S24`.
+- **Radius dampak:** perubahan ini dokumentasi saja: indeks SRS master dan per-game, SRS dialog umum, serta berkas Tap/LIKE TTS baru. Belum ada perubahan ke parser, game runtime, bank seed, scheduler, database lokal, UI, atau TTS.
+- **File utama:** `docs/SRS.md`, `docs/srs/warung-bakso/README.md`, `docs/srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md`, `docs/srs/warung-bakso/08-tap-layar-like-tts.md`.
+- **Pemeriksaan:** Klaim implementasi dibandingkan dengan `play.ts`, `dialogue-seed.ts`, `dialogue-engine.ts`, `dialogue-store.ts`, dan tes like; `git diff --check` lulus. Tidak menjalankan tes runtime karena perubahan hanya dokumen.
+- **Keterbatasan:** runtime saat ini punya kategori LIKE/LIKE_STREAK dan komposisi fragmen SQLite, tetapi belum menjamin 100 baris kalimat utuh atau setiap batch yang tertahan dialog prioritas akhirnya terucap. Kebutuhan ini masih **belum diimplementasikan**.
+- **Langkah berikutnya:** Lanjutkan pemetaan logika interaksi penonton berikutnya. Setelah daftar kebutuhan pemilik selesai, implementasikan `WB-TAP-TTS-100`; lulus bila enam kriteria penerimaan SRS dan tes otomatis terpenuhi.
+
+## Serah Terima 2026-12-31 — Parade Gift Corgi Warung Bakso
+
+- **Selesai:** Animasi Corgi T4 (299 koin) diganti dari lari berulang menjadi satu lintasan 5,5 detik: masuk dari kiri, berhenti dan meloncat di tengah saat koki bereaksi, lalu keluar ke kanan. Jejak debu menjadi emas dan badge berubah menjadi “BAKSO SULTAN!”. Nama di katalog Daftar 6 Gift dan tombol uji SFX diselaraskan menjadi Parade Bakso Sultan.
+- **Kebutuhan terkait:** `S12`, `S18`, `S25`, `WB-GIFT-3D-SYNC`.
+- **Radius dampak:** metadata katalog Warung Bakso, renderer Three.js, pose koki/kamera yang sudah ada, label SFX Dashboard, tes integrasi gift, dan SRS gift. Tidak mengubah event, koin, Hype, VIP, snapshot, API, database, paket runtime, atau animasi Panjat Pinang.
+- **File utama:** `apps/renderer/gift-comedy.ts`, `games/warung-bakso/gifts.ts`, `apps/dashboard/games/warung-bakso/workspace.tsx`, `tests/v3-integration.test.ts`, `tests/gift-catalog.test.ts`, `tests/hud.test.ts`, `docs/srs/warung-bakso/03-gift-6tier-hype-dan-animasi-3d.md`.
+- **Pemeriksaan:** Tes parade terarah lulus (`2/2`); `pnpm check`, `pnpm build`, `NODE_OPTIONS=--use-system-ca pnpm test` (`581/581`), `pnpm audit:interactions warung-bakso`, dan `git diff --check` lulus. Tes penuh tanpa `--use-system-ca` sempat gagal pada HTTPS lokal karena CA, lalu lulus setelah memakai opsi sistem CA.
+- **Keterbatasan:** verifikasi otomatis memeriksa lintasan, lompatan, label katalog dan cleanup Three.js; belum mengonfirmasi keterbacaan badge atau komposisi visual di preview 9:16/perangkat LIVE.
+- **Langkah berikutnya:** UAT visual pemilik pada preview 9:16. Lulus bila lintasan satu kali terlihat utuh, Corgi dan badge tidak tertutup HUD/nama penonton, serta momen tengah dan reaksi koki terbaca.
+
+## Serah Terima 2026-12-31 — Dialog VIP dan Event dari S.A.N.J.U.N.G.
+
+- **Selesai:** Dialog akses VIP baru/diperpanjang, pesanan diterima/berhasil disajikan, dan akses selesai memakai bank SQLite sesuai momen; dialog VIP prioritas tidak tertahan CTA biasa, tetapi tetap menghormati takeover `CROWN_COUP`. Tantangan, buka/hasil drama, perubahan cuaca yang benar-benar aktif, serta selesai bersih meja juga memakai seed bank SQLite. Rekap like/sajian memilih template sesuai isi batch sehingga tidak menyebut angka nol. Kategori baru memiliki template dan fragmen untuk pengelolaan melalui Bank S.A.N.J.U.N.G.
+- **Kebutuhan terkait:** `WB-VIP-DIALOGUE`, `WB-SANJUNG-CHALLENGE`, `WB-SANJUNG-EVENTS`, kebutuhan umum `S22`/`S23`.
+- **Radius dampak:** tipe kategori/variabel dan validasi bank, seed SQLite, seleksi sub-intent, trigger VIP/chat/cuaca/tantangan/drama, state hasil bersih meja, Dashboard Bank S.A.N.J.U.N.G. dinamis, tes, SRS Warung Bakso.
+- **File utama:** `games/warung-bakso/dialogue-seed.ts`, `dialogue-engine.ts`, `dialogue-store.ts`, `play.ts`, `challenges.ts`, `random-events.ts`, `vip.ts`, tes dialog/interaksi/VIP, `docs/srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md`, dan `07-vip-meja-gift-one-coin.md`.
+- **Pemeriksaan:** `pnpm check`, `pnpm build`, `pnpm test` (`580/580`), `pnpm audit:interactions warung-bakso`, `pnpm audit:interactions panjat-pinang`, dan `git diff --check` lulus. Audit Warung Bakso sempat gagal satu komentar order acak sekali, lalu dua pengulangan lulus penuh.
+- **Perlindungan data:** seed ditambahkan secara aditif ke SQLite (`INSERT OR IGNORE`); tidak ada reset atau penghapusan preset, dialog operator, profil, maupun log.
+- **Keterbatasan:** bukti berasal dari tes dan simulator lokal; belum membuktikan penonton LIVE benar-benar mendengar TTS atau UAT tampilan/latensi perangkat. Ucapan selain `PAY_HONEST` tetap membutuhkan V5 Dialogue aktif.
+- **Langkah berikutnya:** Uji pada simulator/preview dengan V5 aktif: satu Rose, perpanjangan gift, pesanan VIP sampai tersaji, `KELUAR`, tantangan, drama, vote cuaca sampai berubah, dan `bersih` sampai animasi selesai. Lulus bila nama/varian/waktu sesuai kejadian, tidak ada ucapan sukses sebelum tindakan selesai, dan audio tidak menimpa dialog prioritas.
+
+## Serah Terima 2026-12-31 — Bayar di Konter dan Adegan Gift Setelah Masuk
+
+- **Selesai:** Perintah bayar `BAYAR`, `PAY`, `BAYAL`, dan alias terkait saat makan memindahkan karakter ke fase jalan menuju koki; koki lalu memberi respons TTS lewat kategori SQLite `PAY_HONEST`, tetap aktif saat dialog V5 mati. Seed memuat 100 variasi unik tambahan, dimasukkan aditif dengan `INSERT OR IGNORE`. Adegan setiap gift sekarang menunggu karakter pengirim keluar dari fase spawn/masuk; saat adegan aktif pengirim difokuskan ke tengah termasuk VIP yang duduk, lalu VIP kembali ke kursi. Gift non-VIP memakai karakter presentasi tanpa pesanan/kursi gratis. Hak akses VIP satu koin dan durasi per gift tidak berubah.
+- **Kebutuhan terkait:** PRD `P22`; SRS `WB-PAY-WALK`, `WB-PAY-DIALOG`, `WB-GIFT-ENTRY`, `WB-VIP-SEAT-1COIN`.
+- **Radius dampak:** parser/status permainan, transisi pelanggan dan FIFO gift, SQLite bank dialog, tipe snapshot, animasi posisi karakter dan jalur bayar, kompatibilitas klien, tes, PRD/SRS.
+- **File utama:** `games/warung-bakso/payment-policy.ts`, `games/warung-bakso/play.ts`, `games/warung-bakso/dialogue-seed.ts`, `games/warung-bakso/types.ts`, `apps/renderer/index.ts`, `apps/renderer/layout.ts`, `packages/client/index.ts`, serta tes dan SRS Warung Bakso.
+- **Pemeriksaan:** `pnpm check`, `pnpm build`, `NODE_OPTIONS=--use-system-ca pnpm test` (`572/572`), `pnpm audit:interactions warung-bakso`, `pnpm run e2e`, dan `git diff --check` lulus.
+- **Perlindungan data:** tidak mengubah atau mereset database lokal. Seed baru hanya ditambahkan saat bank SQLite dimulai; baris preset, dialog lain, profil dan log yang sudah ada dipertahankan.
+- **Keterbatasan:** uji memakai simulator lokal. Tes memverifikasi kategori/dialog yang dipilih, tetapi tidak membuktikan suara benar-benar terdengar ke penonton LIVE atau latensi perangkat TikFinity. Efek gift bergerak ke tengah mengikuti snapshot adegan; kelancaran gerak dan keterbacaan tetap perlu UAT pada preview 9:16.
+- **Langkah berikutnya:** Jalankan simulator dari worktree ini. Uji beberapa alias bayar saat karakter makan, pastikan berjalan ke koki dan dialog berbeda keluar; kirim gift saat karakter baru masuk dan saat VIP duduk, pastikan karakter tampak dulu, efek tampil ketika terpusat, VIP kembali ke meja dan timer tetap akumulatif. Lulus bila perilaku itu terlihat konsisten dan audio terkonfirmasi pada perangkat LIVE pemilik.
+
+## Serah Terima 2026-12-31 — Panel Database Dashboard
+
+- **Selesai:** Menambahkan bagian sidebar `Data → Database Penonton` untuk seluruh game terdaftar. Operator dapat mencari profil dengan filter game/sumber dan halaman 50 baris, membaca metrik kunjungan/interaksi/koin, melihat jumlah baris tiap tabel, serta membuka leaderboard Poin Bakso top 30 yang tetap terpisah antara Simulator dan TikFinity. Tombol ekspor mengunduh backup SQLite utuh saat server berjalan.
+- **Kebutuhan terkait:** PRD `P21`; SRS `S29` pada Dashboard dan database SQLite.
+- **Radius dampak:** API server baca-saja dan backup, pembatasan akses loopback/proxy, Dashboard/sidebar bersama, tipe tab Warung Bakso/Panjat Pinang/generic, packaging runtime, tes, PRD dan SRS. Tidak ada perubahan schema atau isi database.
+- **File utama:** `apps/server/database-routes.ts`, `apps/server/index.ts`, `apps/dashboard/database-panel.tsx`, `apps/dashboard/index.tsx`, `apps/dashboard/theme.css`, `packaging/stage.ts`, `tests/database-dashboard.test.ts`, PRD/SRS.
+- **Pemeriksaan:** `pnpm check`, `pnpm build`, `pnpm test` (`568/568`), `pnpm audit:interactions warung-bakso`, `pnpm audit:interactions panjat-pinang`, tes packaging, dan `git diff --check` lulus.
+- **Perlindungan data:** Dashboard tidak menyediakan hapus, reset, edit, atau pemangkasan. Endpoint memerlukan token operator, ditolak dari request tunnel/proxy, tidak mengirim ID internal/isi komentar ke UI, dan backup diekspor lokal. File backup mencakup profil, skor, preset, serta seluruh tabel/log; pemilik harus menyimpannya sebagai data privat.
+- **Keterbatasan:** Verifikasi memakai SQLite sintetis dan simulator lokal; belum UAT tampilan pada Dashboard pemilik atau TikFinity/LIVE nyata. Menu membaca seluruh profil, tetapi leaderboard khusus Poin Bakso karena hanya game itu yang memiliki skema `bakso_scores`.
+- **Langkah berikutnya:** Jalankan Dashboard dari worktree ini dan UAT manual tab Database; lulus bila pencarian/halaman memuat profil sesuai sumber, leaderboard tidak mencampur sumber, backup dapat dibuka sebagai SQLite serta memuat preset dan log, dan semua data aktif tetap utuh.
+
+## Serah Terima 2026-12-31 — Reset Skor Bakso dan Preservasi Log
+
+- **Selesai:** Leaderboard persisten baru menghitung +1 saat mangkuk berhasil disajikan ke kursi dan +2 per koin gift (pengganda FEVER tetap berlaku jika Poin Gift aktif). Like/follow tetap memengaruhi Hype saja. Sajian reguler dan pengantaran pesanan VIP dicatat masing-masing satu kali; angka pesanan tersaji terpisah dari poin. Papan Simulator dan TikFinity terpisah. Pembersihan lokal mengosongkan `viewer_profiles` (885 → 0), `viewer_session_quota` (47 → 0), dan memastikan `bakso_scores` kosong. Preset, bank dialog, serta semua tabel log tetap utuh. Retensi otomatis log/profil/daily coin/evaluasi dinonaktifkan.
+- **Kebutuhan terkait:** PRD `P03`, `P20`; SRS gameplay Warung Bakso dan SQLite.
+- **Radius dampak:** skor, profil viewer, persistensi SQLite, Hype/ucapan leaderboard, HUD dan TTS, retensi viewer/daily coin/evaluasi, simulator/audit, PRD, SRS, tes. Game Panjat Pinang tidak mengubah gameplay; tabel log SQLite bersama kini tidak dipangkas otomatis.
+- **File utama:** `games/warung-bakso/play.ts`, `games/warung-bakso/viewer-store.ts`, `apps/renderer/hud.ts`, `apps/server/tts.ts`, `apps/server/eval-store.ts`, `apps/server/daily-coins.ts`, tes viewer/score/retensi, PRD dan SRS SQLite/Warung Bakso.
+- **Pemeriksaan:** `pnpm check`, `pnpm build`, `NODE_OPTIONS=--use-system-ca pnpm test` (566/566), `pnpm audit:interactions warung-bakso` (25/25), dan `git diff --check` lulus. Query SQLite baca-saja sebelum reset membuktikan preset 10, dialog 438 + fragmen 351, viewer event 8.451, viewer speech 925, daily coin event 207, ledger 5, CTA 296 + playback 19, dan evaluasi 61 + dampak 2.051 tetap sama sesudah reset.
+- **Keterbatasan:** Simulator lama di port 3210 dari checkout lain dihentikan supaya tidak menulis profil lama kembali; belum LIVE/TikFinity sungguhan. Perlu menjalankan ulang server dari worktree ini sebelum UAT. Tidak ada penghapusan manual per penonton yang diubah; permintaan hapus eksplisit tetap berlaku.
+- **Langkah berikutnya:** Jalankan simulator dari worktree ini dan uji manual: satu Mawar 1 koin memberi 2 poin/VIP; tiap sajian sukses menambah 1 poin dan 1 sajian; likes/follow tidak menambah leaderboard; restart mempertahankan skor; preset/dialog/log lama tetap tersedia.
+
+## Serah Terima 2026-12-31 — Perbaikan Lintasan Koki VIP dan Panel Antrean
+
+- **Selesai:** Lintasan antar VIP tidak lagi melalui lorong tengah di dalam gerobak; koki naik di atas bibir konter, menuju lorong luar `x=±3.85`, mengantar mangkuk di sisi meja lalu kembali. Model koki kini memiliki kaki/sepatu dengan ayunan langkah saat bergerak. Kartu antrean tidak disembunyikan saat kosong: menampilkan `Antre (0)` dan `Belum ada antrean`, lalu memperbarui nama saat ada antrean. Efek milestone personal VIP tidak lagi mengganti efek gift katalog.
+- **Kebutuhan terkait:** `WB-VIP-ORDER-AT-SEAT`, `WB-VIP-SEAT-1COIN`, `S13`.
+- **Radius dampak:** renderer koki dan HUD Warung Bakso, helper game VIP, katalog gift, daftar berkas paket runtime, tes renderer/interaksi dan SRS. Panjat Pinang hanya tersentuh audit paritas, tanpa perubahan perilaku.
+- **File utama:** `apps/renderer/chef.ts`, `apps/renderer/hud.ts`, `apps/renderer/style.css`, `games/warung-bakso/vip.ts`, `games/warung-bakso/play.ts`, `packaging/stage.ts`, tes VIP/renderer/gift, SRS Warung Bakso Bagian 04 dan 07.
+- **Pemeriksaan:** Tes terarah `32/32`; `pnpm check`, `pnpm build`, `NODE_OPTIONS=--use-system-ca pnpm test` (`562/562`), tes packaging, `npm run audit:interactions -- warung-bakso`, `npm run audit:interactions -- panjat-pinang`, dan `git diff --check` lulus.
+- **Keterbatasan:** Tes lintasan membuktikan waypoint dan kondisi jalan, bukan inspeksi visual setiap sudut/kursi. Koki melangkahi bibir konter saat keluar/masuk lorong; kewajaran gerak dan keterbacaan kaki perlu UAT pemilik. Audit simulator tidak membuktikan TikFinity atau LIVE Studio nyata.
+- **Langkah berikutnya:** UAT preview vertikal dengan VIP di kursi dekat dan jauh pada kedua sisi; lulus bila mangkuk sampai tanpa tembus gerobak/meja, kaki tampak sepanjang jalan, serta panel antrean kosong/terisi tetap terbaca di safe zone.
+
+## Serah Terima 2026-12-30 — TODO Pengantaran VIP dan Panel Antrean
+
+- **Selesai:** Mencatat temuan visual dari pemilik pada SRS: jalur koki mengantar VIP menembus gerobak, kaki koki tidak tampak saat berjalan, dan panel antrean hilang ketika kosong. SRS sekarang meminta panel kosong tetap terlihat dengan teks status dan menetapkan batas safe zone 9:16.
+- **Kebutuhan terkait:** `WB-VIP-ORDER-AT-SEAT`, `WB-VIP-SEAT-1COIN`, `S13` (HUD/safe zone).
+- **File utama:** `docs/srs/warung-bakso/07-vip-meja-gift-one-coin.md`, `docs/srs/warung-bakso/04-visual-3d-kamera-hud-dan-zona-aman.md`.
+- **Pemeriksaan:** Perubahan dokumentasi ditinjau dan `git diff --check` bersih; belum ada tes runtime karena permintaan ini hanya menambahkan TODO.
+- **Keterbatasan:** Belum ada perbaikan kode. Jalur koki, pose kaki, dan visibilitas panel kosong tetap bug terbuka; batas safe zone perlu dibuktikan pada pratinjau 9:16. Belum diuji UAT LIVE.
+- **Langkah berikutnya:** Perbaiki lintasan koki dengan waypoint yang mengitari gerobak, pulihkan animasi langkah/kaki, dan pertahankan kartu antrean dalam keadaan kosong; lulus bila tes renderer/interaksi menunjukkan panel kosong dan terisi di safe zone, lalu koki sampai ke kursi VIP tanpa menembus properti.
+
+## Serah Terima 2026-12-30 — Tampilan Daftar Gift Vertikal
+
+- **Selesai:** Daftar 6 Gift Berurutan pada kedua game diubah dari grid kartu kecil menjadi daftar vertikal bernomor dengan satu gift per baris. Nama, animasi, nilai koin, status dicoba, sorotan gift berikutnya, dan progres auto tetap tersedia.
+- **Kebutuhan terkait:** `S25`, `WB-GIFT-3D-SYNC`, `PP-GIFT-17AN`.
+- **Radius dampak:** panel Dashboard bersama Warung Bakso/Panjat Pinang, CSS panel, tes UI, dan SRS. Tidak mengubah event, ekonomi, atau runtime animasi game.
+- **File utama:** `apps/dashboard/components/gift-sequence-panel.tsx`, `apps/dashboard/theme.css`, `tests/dashboard-multigame.test.ts`, dan dokumen SRS gift.
+- **Pemeriksaan:** Tes layout awal gagal pada implementasi grid; tes terarah kemudian lulus. `pnpm check`, `node scripts/build.mjs`, dan `NODE_OPTIONS=--use-system-ca pnpm test` lulus (`553/553`); `git diff --check` bersih. `pnpm run e2e` berhenti sebelum panel gift karena locator mencari heading pengaturan yang tersembunyi.
+- **Keterbatasan:** E2E tidak memberi verifikasi visual panel ini karena berhenti pada locator tersebut; UAT tampilan akhir tetap dilakukan pemilik di Dashboard.
+- **Langkah berikutnya:** Pemilik UAT pada Dashboard 3210 memeriksa enam baris, teks animasi terbaca penuh, tombol urutan/auto tetap dapat dipakai; lulus bila gift tidak lagi tampil sebagai kotak-kotak grid.
+
+## Serah Terima 2026-12-30 — Label Animasi Katalog 6 Gift Berurutan
+
+- **Selesai:** Kartu Warung Bakso dan Panjat Pinang kini menjelaskan animasi yang benar-benar dipakai. Metadata katalog Panjat Pinang juga menentukan gift simulator agar ID, tier, dan koin sama dengan kartu; Kembang Api memakai key `fireworks` (1.088 koin/T5), bukan event Galaxy. Pemakaian scene visual bersama pada tier berbeda disebutkan eksplisit.
+- **Kebutuhan terkait:** `S12`, `S25`, `WB-GIFT-3D-SYNC`, `PP-GIFT-17AN`.
+- **Radius dampak:** metadata katalog UI per-game, resolusi gift Panjat Pinang, panel gift, tes dan SRS kedua game. Tidak mengubah ekonomi runtime/live; hanya menyamakan event simulasi pilihan dengan kartu Panjat Pinang.
+- **File utama:** `games/warung-bakso/gifts.ts`, `games/panjat-pinang/gifts.ts`, `apps/dashboard/games/panjat-pinang/workspace.tsx`, `apps/dashboard/components/gift-sequence-panel.tsx`, tes katalog, dan SRS.
+- **Pemeriksaan:** Tes terarah gift/dashboard/Panjat Pinang lulus `38/38`. Pemeriksaan terintegrasi masih berjalan.
+- **Keterbatasan:** Label animasi menjelaskan adegan yang dipakai; simulator tidak membuktikan hasil TikFinity/LIVE nyata. Beberapa tier sengaja memakai visual renderer inti yang sama.
+- **Langkah berikutnya:** Pemilik UAT jalankan daftar 6 gift pada masing-masing game dan cocokkan kartu dengan animasi serta status gift di frame; lulus bila seluruh enam pasangan tampil sesuai deskripsi dan gift Panjat memakai jumlah koin/tier pada kartu.
+
+## Serah Terima 2026-12-30 — Mode Hype Tanpa Overflow, Satu Ledakan per Aksi
+
+- **Selesai:** Mode `no-overflow` pada Warung Bakso dan Panjat Pinang sekarang mengeluarkan maksimal satu burst untuk tiap aksi energi yang melewati ambang, memilih level tertinggi yang tercapai. Level yang terlewati tetap dibuka, sementara overflow tetap nol dan tidak membuat burst susulan saat Wave berganti. Label dashboard kini menjelaskan batas tersebut.
+- **Kebutuhan terkait:** `S12`, `S25`, `WB-GIFT-3D-SYNC`, `PP-GIFT-17AN`.
+- **File utama:** `games/warung-bakso/hype-tank.ts`, `games/panjat-pinang/hype-tank.ts`, kedua kontrol `hypeOverflowCap` di Dashboard, tes tangki, dan SRS gift kedua game.
+- **Pemeriksaan:** Tes tangki + Panjat Pinang `25/25`; `pnpm check` lulus; `node scripts/build.mjs` lulus; dashboard + packaging `18/18`; `NODE_OPTIONS=--use-system-ca pnpm test` lulus `550/550`; `npm run audit:interactions -- warung-bakso` dan `-- panjat-pinang` keduanya keluar `0`.
+- **Keterbatasan:** Audit otomatis memakai simulator dan tidak membuktikan audio/animasi pada LIVE Studio nyata. Mode `cap-1-wave` dan `unlimited` mempertahankan perilaku burst beruntun yang lama.
+- **Langkah berikutnya:** UAT simulator pada kedua game: pilih “1 Ledakan per Aksi · Tanpa Overflow”, kirim gift besar yang melewati beberapa level, lalu pastikan hanya burst level tertinggi tampil, Wave berganti tanpa burst susulan, dan saldo/poin gift tetap utuh.
+
+## Serah Terima 2026-12-30 — Spesifikasi Akses Meja VIP Gift 1 Koin
+
+- **Selesai:** Ditambahkan rancangan target `WB-VIP-SEAT-1COIN`, `WB-VIP-ORDER-AT-SEAT`, dan `WB-VIP-WEATHER-FASTLANE` ke SRS Warung Bakso Bagian 07 dan PRD P19. Aturannya mencakup penambahan 30 detik per unit gift, VIP prioritas ketika kursi penuh, pesanan dari meja, satu komentar cuaca dari VIP duduk, cooldown 45 detik, `KELUAR`, animasi, dan kriteria penerimaan. Gift VIP memberi poin pribadi, receipt, dan adegan gift; kontribusinya ke Wave Hype bersama dikecualikan, sementara Hype dari event lain tetap berfungsi.
+- **Radius dampak:** Dokumentasi PRD/SRS dan indeks. Tidak mengubah kode atau perilaku runtime; status spesifikasi tetap target/pending.
+- **File utama:** `docs/srs/warung-bakso/07-vip-meja-gift-one-coin.md`, `docs/srs/warung-bakso/README.md`, `docs/SRS.md`, `docs/PRD.md`.
+- **Pemeriksaan:** Pemeriksaan tautan, cakupan ID, dan diff dokumentasi dilakukan; belum ada tes runtime karena belum ada implementasi.
+- **Keterbatasan:** Implementasi state VIP, delivery animation, UI timer/nameplate, dan acceptance tests belum dikerjakan. Durasi aditif tanpa batas berarti gift yang dikirim lebih awal dapat menimbun waktu akses.
+- **Langkah berikutnya:** Implementasikan target P13 dengan tes perilaku dan audit lintas lapisan; lulus bila seluruh kriteria penerimaan di SRS 07 terbukti pada simulator, lalu siapkan daftar UAT LIVE.
+
+## Serah Terima 2026-12-30 — HUD Antrean Panjat Pinang Selalu Terlihat
+
+- **Selesai:** Kartu antrean tetap terpasang di semua state HUD, tampil lebih kontras dan lebar, berada di atas lapisan arena; nama tiap slot aktif sekarang disertai posisi serta tanda `ANTRE`.
+- **Kebutuhan terkait:** `PP-SAFE-ZONE` dan SRS visual Panjat Pinang (`docs/srs/panjat-pinang/04-visual-3d-kamera-hud-dan-zona-aman.md`).
+- **Radius dampak:** renderer HUD/CSS, tes renderer dan safe-zone, SRS. Tidak mengubah kontrak snapshot, server, ekonomi, atau aturan antrean.
+- **File utama:** `apps/renderer-panjat/hud.ts`, `apps/renderer-panjat/style.css`, `tests/panjat-renderer.test.ts`, `tests/panjat-standard-sync.test.ts`, SRS visual Panjat Pinang.
+- **Pemeriksaan:** Tes renderer awal gagal pada label lama `1. @Sari`; sesudah perubahan `node --use-system-ca --test tests/panjat-renderer.test.ts tests/panjat-standard-sync.test.ts` lulus 28/28.
+- **Keterbatasan:** Waiting Pool hanya menampilkan jumlah orang yang menunggu, bukan nama tiap orang. Belum diuji pada siaran LIVE nyata.
+- **Pemeriksaan integrasi:** `pnpm check`, `pnpm build`, `pnpm audit:interactions panjat-pinang`, packaging (2/2), dan suite penuh `node --use-system-ca --test tests/*.test.ts` (547/547) lulus. `pnpm test` tanpa opsi CA gagal pada tes HTTPS viewer karena sertifikat sistem lokal; suite dengan CA Windows lulus. Audit memakai simulator lokal, bukan sesi LIVE.
+- **Langkah berikutnya:** Pemilik UAT melihat preview vertikal dan LIVE Studio; lulus bila label posisi/nama tetap terbaca selama antre dan tidak tertutup UI TikTok.
+
+## Serah Terima 2026-12-30 — Dev Dashboard Auto-Reload
+
+- **Selesai:** `pnpm dev` membangun bundle Dashboard dengan esbuild watch dan memuat ulang browser setelah build sukses. Menjalankan server Simulator sementara di `127.0.0.1:3211` dengan database memori; server normal tidak memasang route reload kecuali diberi kunci dev.
+- **Kebutuhan terkait:** `S25` (Dashboard); alat pengembangan lokal, tidak mengubah kebutuhan game.
+- **Radius dampak:** bundle Dashboard dev-only, server opt-in SSE reload dengan kunci acak dan loopback check, skrip/package command, packaging helper, tes dan panduan. Tidak mengubah state game, API Dashboard produksi, kontrak SDK atau jalur LIVE.
+- **File utama:** `scripts/dev-dashboard.mjs`, `apps/dashboard/dev-reload.ts`, `apps/server/dashboard-dev-reload.ts`, `apps/server/index.ts`, `packaging/stage.ts`, `package.json`, `tests/dashboard-live-reload.test.ts`, `README.md`, `docs/LOCAL.md`.
+- **Pemeriksaan:** Tes route SSE berotorisasi dan shutdown lulus; route tidak terpasang pada server biasa. Uji Playwright lokal membuktikan perubahan file memicu reload (`before: 1`, `after: 2`, SSE `200`). `pnpm check`, `pnpm build`, seluruh unit test (547/547), packaging (2/2), dan E2E Dashboard lulus.
+- **Keterbatasan:** Ini auto-reload satu halaman, bukan HMR: nilai input lokal yang belum dikirim hilang saat reload. Build gagal mempertahankan halaman terbuka dan melaporkan kesalahan di terminal. Data simulator berada di memori dan reset saat `pnpm dev` dihentikan.
+- **Langkah berikutnya:** Pemilik UAT menjalankan `pnpm dev`, membuka `http://127.0.0.1:3211/dashboard`, lalu menyimpan edit file Dashboard; lulus bila build sukses memuat ulang browser dan server normal tetap tidak menyediakan route reload.
+
+## Serah Terima 2026-12-30 — Tambahkan Aksi Cepat KAPUR
+
+- **Selesai:** Menambahkan tombol `🧽 KAPUR` pada chip Interaksi simulator Panjat Pinang dan mencantumkan `KAPUR` pada label serta placeholder input. Tombol mengirim komentar `KAPUR` melalui jalur simulator yang sudah ada.
+- **Kebutuhan terkait:** `PP-PARSER`, `PP-MENU-1-6`, `S25`, `S26`.
+- **Radius dampak:** UI Dashboard Panjat Pinang dan bukti tes/SRS. Tidak mengubah parser, efek kapur runtime, kontrak SDK, server/persistensi, atau game lain.
+- **File utama:** `apps/dashboard/games/panjat-pinang/workspace.tsx`, `tests/dashboard-multigame.test.ts`, `docs/srs/panjat-pinang/02-parser-chat-angka-emote-cuaca.md`, indeks `docs/srs/panjat-pinang/README.md` dan `docs/SRS.md`, `docs/STATUS.md`.
+- **Pemeriksaan:** Tes perilaku UI baru gagal sebelum tombol ditambahkan; sesudahnya panel + standar sinkron game lulus 30/30, `pnpm check`, `pnpm build`, seluruh unit suite (545/545), packaging (2/2), dan E2E Dashboard lulus.
+- **Keterbatasan:** Belum UAT visual pada perangkat pemilik.
+- **Langkah berikutnya:** UAT simulator; lulus bila chip KAPUR terlihat, menambah aksi kapur pada pemanjat aktif, dan mengurangi oli sesuai aturan yang sudah ada.
+
+## Serah Terima 2026-12-30 — Siaran LIVE Menjadi Tab Nomor 2
+
+- **Selesai:** Memindahkan Siaran LIVE ke posisi kedua pada sidebar untuk semua game; urutan menjadi `1. Koneksi & Link`, `2. Siaran LIVE`, `3. Gameplay`, `4. Interaksi & S.A.N.J.U.N.G.`, `5. Audio & Cuaca`, `6. Simulator & Pantau`. ID tab dan konten masing-masing tidak berubah.
+- **Kebutuhan terkait:** `S25`, `S26`.
+- **Radius dampak:** hanya urutan dan label navigasi Dashboard, tes urutan tab, serta SRS Dashboard. Tidak mengubah kontrak, server/persistensi, transport, atau state operator; tab memakai ID yang sama. Berlaku pada seluruh game karena sidebar bersama.
+- **File utama:** `apps/dashboard/index.tsx`, `scripts/browser.mjs`, `tests/dashboard-multigame.test.ts`, `docs/srs/03-dashboard-live-cycle-coins.md`, SRS per-game terkait, `docs/SRS.md`, `docs/STATUS.md`.
+- **Pemeriksaan:** Tes urutan baru gagal pada urutan lama sebelum implementasi; sesudahnya `tests/dashboard-multigame.test.ts` lulus 10/10, `pnpm check`, `pnpm build`, unit suite `node --use-system-ca --test tests/*.test.ts` (544/544), `tests/packaging.test.ts` (2/2), dan `pnpm run e2e` lulus. E2E awal juga menemukan selector tab lama; diperbarui ke tab 2 lalu E2E lulus.
+- **Keterbatasan:** Belum UAT visual pada perangkat pemilik.
+- **Langkah berikutnya:** UAT kedua game; lulus bila tab nomor 2 membuka panel Siaran LIVE dan tombol lain membuka panel yang sama seperti sebelumnya.
+
+## Serah Terima 2026-12-30 — Satu Kontrol Gift pada Interaksi Penonton
+
+- **Selesai:** Menghapus hanya panel tombol manual **Tes Cepat 13 Animasi 3D** dari tab Interaksi penonton Warung Bakso. **Daftar 6 Gift Berurutan** tetap menjadi kontrol simulasi gift; katalog 13 visual key dan seluruh efek runtime tidak berubah.
+- **Kebutuhan terkait:** `S12`, `S25`, `S26`, `P14`.
+- **Radius dampak:** Perubahan hanya UI Dashboard Warung Bakso dan dokumentasi; tidak mengubah katalog/tipe SDK, API/server/persistensi, transport, sinkronisasi operator, atau workspace Panjat Pinang. CSS tidak berubah sehingga anti-stretched input tidak terdampak.
+- **File utama:** `apps/dashboard/games/warung-bakso/workspace.tsx`, `tests/dashboard-multigame.test.ts`, `docs/srs/warung-bakso/03-gift-6tier-hype-dan-animasi-3d.md`, `docs/SRS.md`, `docs/plans/plan_warung_bakso_buku_menu_sanjung.md`, `README.md`.
+- **Pemeriksaan:** Tes baru terbukti gagal sebelum penghapusan; sesudahnya `tests/dashboard-multigame.test.ts` lulus 10/10. `pnpm check`, `pnpm build`, `tests/packaging.test.ts` (2/2), `pnpm run e2e`, dan seluruh unit suite (544/544 dengan `node --use-system-ca`) lulus.
+- **Keterbatasan:** E2E memastikan alur Dashboard/simulator tetap jalan, tetapi tampilan browser belum diperiksa khusus untuk memastikan lipatan hilang pada perangkat pemilik.
+- **Langkah berikutnya:** UAT Dashboard; lulus bila tombol Tes Cepat 13 Animasi tidak tampil, Daftar 6 Gift Berurutan tetap tampil, dan urutan simulasi gift tetap berjalan.
+
+## Serah Terima 2026-12-30 — Nameplate Spawn di Tepi Viewport
+
+- **Selesai:** Nameplate karakter Warung Bakso kini tetap pada jangkar kepala dan disembunyikan jika kotak DOM-nya melampaui viewport; label tidak lagi dijepit masuk ke margin kiri/kanan saat karakter masih di luar frame.
+- **Kebutuhan terkait:** `S18`, `S15.0–S15.7`, `WB-SAFE-ZONE`.
+- **Radius dampak:** tipe/helper renderer `projectSafeLabel`; konsumen hanya nameplate pelanggan `apps/renderer/index.ts` yang memakai `preserveAnchor: true`. Helper label lain yang tidak memakai opsi itu tetap memakai aturan clamp lama. Tidak mengubah API server, persistensi, Dashboard, atau parity game Panjat Pinang.
+- **File utama:** `apps/renderer/safe-zone.ts`, `tests/gift-safe-zone.test.ts`, `docs/srs/warung-bakso/04-visual-3d-kamera-hud-dan-zona-aman.md`, `docs/SRS.md`.
+- **Pemeriksaan:** `node --test tests/gift-safe-zone.test.ts` lulus 8/8. Tes regresi baru terlebih dahulu gagal pada perilaku lama, lalu lulus setelah perbaikan. `pnpm check`, `pnpm build`, `node --test tests/packaging.test.ts`, serta seluruh suite `node --use-system-ca --test tests/*.test.ts` (543/543) lulus. `pnpm test` tanpa opsi CA gagal pada tes HTTPS lokal karena Node tidak mempercayai sertifikat lingkungan (`UNABLE_TO_VERIFY_LEAF_SIGNATURE`); suite yang sama lulus saat CA sistem diaktifkan.
+- **Keterbatasan:** Belum ada inspeksi visual browser atau UAT siaran/perangkat pemilik; tes membuktikan proyeksi tepi dan perilaku renderer secara otomatis.
+- **Langkah berikutnya:** UAT simulator/browser dengan beberapa karakter spawn bersamaan; lulus bila label tetap terpasang ke kepala masing-masing dan baru muncul setelah seluruh kotak label berada di frame.
+
+> **Branch Aktif:** `codex/liveplay-2026-12-30` (bercabang dari `origin/main` @ `8d02c72`)<br>
 > **Kebijakan Dokumen:** Berkas ini **hanya** memuat fitur yang terbukti lulus pemeriksaan otomatis terbaru (`tsc --noEmit`, `node scripts/build.mjs`, `node --test tests/*.test.ts`). Fitur yang belum di-UAT pada perangkat nyata dipisahkan secara tegas di bagian bawah.
 
 ---
@@ -10,7 +248,7 @@
 | ID | Fitur / Subsistem | Berkas Utama | Bukti Verifikasi Terakhir |
 | :--- | :--- | :--- | :--- |
 | **Core / Multi-Game** | Registry multi-game (`warung-bakso`, `panjat-pinang`, + dukungan `gameId` baru otomatis) | `games/registry.ts`, `packages/core/index.ts`, `apps/server/index.ts` | `tests/registry.test.ts`, `tests/game-switcher.test.ts` |
-| **S26 · Alur 1→6, Tab S.A.N.J.U.N.G. & Koin Hari Ini** | Urutan sidebar seragam lintas game `Persiapan (1–4)` (`1. Koneksi & Link`, `2. Gameplay` berjudul seragam **`Aturan Gameplay (tanpa reset)`**, tab khusus **`3. Interaksi & S.A.N.J.U.N.G.`**, `4. Audio & Cuaca`) → `Operasional (5–6)` (`5. Siaran LIVE`, `6. Simulator & Pantau`), 9 opsi live Panjat Pinang (termasuk `Batas Waktu Giliran 30–120d`, `Tingkat Licin Oli`, `Perisai VIP`, `Gaya Daftar Menu`, `VIP Bundaran`), modularisasi `index.tsx` (`849` baris), & SQLite `daily_coin_ledger` | `apps/dashboard/index.tsx`, `apps/dashboard/components/coin-banner.tsx`, `apps/dashboard/components/preview-aside.tsx`, `apps/dashboard/components/panjat-sanjung-panel.tsx`, `apps/dashboard/games/panjat-pinang/workspace.tsx`, `apps/dashboard/games/warung-bakso/workspace.tsx`, `apps/server/daily-coins.ts` | `tests/dashboard-multigame.test.ts`, `tests/dashboard.test.ts`, `tests/panjat-standard-sync.test.ts` (10/10), `tests/packaging.test.ts` |
+| **S26 · Alur 1→6, Tab S.A.N.J.U.N.G. & Koin Hari Ini** | Urutan sidebar seragam lintas game `Persiapan (1–5)` (`1. Koneksi & Link`, `2. Siaran LIVE`, `3. Gameplay` berjudul seragam **`Aturan Gameplay (tanpa reset)`**, tab khusus **`4. Interaksi & S.A.N.J.U.N.G.`**, `5. Audio & Cuaca`) → `Operasional (6)` (`6. Simulator & Pantau`), 9 opsi live Panjat Pinang (termasuk `Batas Waktu Giliran 30–120d`, `Tingkat Licin Oli`, `Perisai VIP`, `Gaya Daftar Menu`, `VIP Bundaran`), modularisasi `index.tsx` (`849` baris), & SQLite `daily_coin_ledger` | `apps/dashboard/index.tsx`, `apps/dashboard/components/coin-banner.tsx`, `apps/dashboard/components/preview-aside.tsx`, `apps/dashboard/components/panjat-sanjung-panel.tsx`, `apps/dashboard/games/panjat-pinang/workspace.tsx`, `apps/dashboard/games/warung-bakso/workspace.tsx`, `apps/server/daily-coins.ts` | `tests/dashboard-multigame.test.ts`, `tests/dashboard.test.ts`, `tests/panjat-standard-sync.test.ts` (10/10), `tests/packaging.test.ts` |
 | **S25 · Dashboard Permanen** | Shell Dashboard permanen untuk semua `gameId`: Kontrol TikTok LIVE, Siklus LIVE Terjadwal, 3 mode tautan tersimpan, kamera 4-mode, & `GenericGameWorkspace` untuk game baru | `apps/dashboard/index.tsx`, `apps/dashboard/components/live-studio-panel.tsx`, `apps/dashboard/components/live-cycle-modal.tsx`, `apps/dashboard/games/generic-workspace.tsx`, `apps/server/live-routes.ts` | `tests/dashboard-multigame.test.ts`, `tests/dashboard.test.ts`, `node scripts/build.mjs` |
 | **S25 · Katalog Gift 6-Tier** | Katalog tunggal berbasis `daftar-gift-tiktok-koin.md` (1 s/d 44.999 koin, lokal RI + Sultan), klasifikasi 6 Tier Psikologi (`T1`–`T6`), menu HUD ringkas 6 kartu FYP-Safe | `packages/game-sdk/gift-catalog.ts`, `games/warung-bakso/gifts.ts`, `games/panjat-pinang/gifts.ts` | `tests/gift-catalog-v2.test.ts`, `tests/gift-catalog.test.ts`, `tests/ui-symmetry.test.ts`, `tests/panjat-renderer.test.ts` |
 | **S20 / S20.1 · HTTPS Lokal & Siklus LIVE** | Auto-HTTPS lokal `mkcert` + fallback HTTP aman, alias `/game.html`, `wss://`, serta pilihan sumber `local-https` / `tunnel` pada jadwal Siklus LIVE | `apps/server/local-https.ts`, `apps/server/live-cycle.ts`, `scripts/setup-local-https.mjs` | `tests/local-https.test.ts`, `tests/live-cycle.test.ts`, `tests/live-cycle-server.test.ts` |
@@ -60,6 +298,10 @@ Item berikut **belum** dinyatakan lulus produksi hingga diuji langsung oleh pemi
 
 ## 6. TODO / Backlog Terjadwal (Panjat Pinang & Lintas-Game)
 
+### Warung Bakso
+
+- [ ] **SRS per gift untuk Daftar 6 Gift Berurutan:** saat ini enam gift hanya dipetakan bersama dalam `docs/srs/warung-bakso/03-gift-6tier-hype-dan-animasi-3d.md`; belum ada enam SRS mandiri. Buat satu file per gift (Mawar, Parfum, Donat, Corgi, Galaxy T5, TikTok Universe T6), masing-masing menjelaskan identitas/tier/koin, trigger dan jalur event, efek Hype/score/VIP yang aktual, animasi/visual dan reuse key, SFX/TTS/dialog bila ada, cooldown/queue/limit, hasil gagal, serta acceptance criteria. Tambahkan keenam file ke README SRS, indeks SRS Warung Bakso, dan `docs/SRS.md`. **Lulus bila** tiap baris katalog punya tepat satu tautan ke SRS gift sendiri dan seluruh detail cocok dengan implementasi serta menyatakan eksplisit bila T5/T6 berbagi visual key.
+
 - [x] **Database S.A.N.J.U.N.G. Multi-Game (SQLite) untuk Panjat Pinang:** `games/panjat-pinang/dialogue-store.ts` terhubung ke `dialogue_entries` SQLite (`game_id = 'panjat-pinang'`, 37+ kalimat 17-an anti-jenuh LRU, kategori & `utteranceId` tampil di log `[TTS]`).
 - [ ] **Opsi LLM API Key pada S.A.N.J.U.N.G.:** dukungan opsional API Key (mis. OpenRouter/Groq) sebagai pengganti/pelengkap bank kalimat SQLite.
 - [x] **Perbaikan Mapping Simulator Lokal Panjat Pinang:** tombol simulator gift Panjat Pinang kini mengirim nama gift 17-an resmi (`Nusantara Coin`, `Botol Harapan`, `Topi`, `Konfeti`, `Kembang Api`, `Bundaran HI`).
@@ -95,3 +337,68 @@ Item berikut **belum** dinyatakan lulus produksi hingga diuji langsung oleh pemi
    - [x] 5 kategori ucapan bayar/kabur (`PAY_HONEST`, `DINE_AND_DASH`, `DASH_RESCUE`, `BURONAN_RETURN`, `BURONAN_REDEEM`) dimigrasikan ke `dialogue-seed.ts` (17 seed FYP-Safe + fragmen 4-slot A/B/C/D, total `327` seed) & `dialogue_entries` SQLite, terhubung langsung ke `games/warung-bakso/play.ts` (`917` baris `< 920`), serta otomatis muncul di Tab `3. Interaksi & S.A.N.J.U.N.G.`, Ekspor JSON, & **Salin Prompt AI** (`tests/tahap11-mod8-sqlite-speech.test.ts`, total `533/533` unit test lulus, `audit:interactions` kedua game lulus).
    - [ ] *(Opsional)* Perluasan ekspor/impor JSON untuk mencakup tabel `voice_rules` Blueprint v2 (`WELCOME_BACK`, `COMEBACK`, `RANK_UP`, `RIVALRY_ALERT`, `HAPPY_HOUR`, `TROLL_TAG`, `ANTI_SPAM`, `NIGHT_CONTEXT`) per `gameId`.
 
+## 7. Serah Terima Perbaikan Animasi Keluar Warung Bakso (30 Desember 2026)
+
+- **Selesai:** Penyebab pelanggan menghilang di tengah adalah `leaveTarget()` yang mengarah ke `x≈±0,55` untuk kursi sisi dalam, lalu state menghapus pelanggan setelah 2 detik. Sekarang seluruh kursi keluar menuju `|x|>=6,7` sesuai sisi meja; kursi sisi dalam memakai titik belok di depan/belakang meja, dan fase `LEAVING` bertahan 3 detik. Kursi tetap langsung bebas saat pelanggan mulai keluar.
+- **Kebutuhan terkait:** `S08`, `S11`, `S14`, `WB-MOD8`.
+- **File utama:** `apps/renderer/layout.ts`, `apps/renderer/index.ts`, `games/warung-bakso/play.ts`, `tests/renderer.test.ts`, `tests/queue.test.ts`, `docs/srs/warung-bakso/01-gameplay-alur-antrean-meja.md`.
+- **Pemeriksaan Windows lokal:** tes reproduksi gagal sebelum perbaikan pada kursi sisi dalam; setelah perbaikan `pnpm check`, `pnpm build`, tes renderer/queue/pembayaran 16/16, `pnpm test` 539/539, `tests/packaging.test.ts` 2/2, dan `npm run audit:interactions -- warung-bakso --json` lulus (`pageErrors=0`, `evalAnonOk=true`, Anti-Static Gate `diff=99,42%`).
+- **Keterbatasan:** Audit browser memeriksa trigger dan render 3D, tetapi belum membuktikan dengan rekaman visual bahwa seluruh 12 pelanggan menyelesaikan lintasan keluar pada PC pemilik. Koneksi LIVE nyata juga belum diuji.
+- **Langkah berikutnya dan syarat lulus:** UAT simulator 9:16 pada 12 kursi dengan `BAYAR`/`KELUAR` dan timeout makan; lulus bila pelanggan sisi dalam memutar ujung meja, semua pelanggan tampak keluar di tepi kiri/kanan tanpa menghilang di tengah atau menembus meja, dan kursi kosong dapat langsung dipakai ulang.
+
+## 8. Bukti Pemutaran Audio dan Variasi Ajakan Gift (30 Desember 2026)
+
+- **Selesai pada kode:** Kontrak laporan display menerima `playback_failed` dengan empat alasan terbatas; renderer melaporkan kegagalan autoplay/media/Web Speech dan timeout awal, server mencatatnya sekali per `utteranceId` pada terminal dan JSONL. `eval:report` kini memisahkan `shown`, `playback_started`, `playback_finished`, dan `playback_failed`, serta menandai klip siap tanpa bukti mulai. Delapan seed gift berbeda susunan ditambahkan melalui SQLite; frekuensi, ambang pesanan ke-3, dan cooldown tetap.
+- **Kebutuhan terkait:** `S06`, `S21`, `S22`, `S24`. Perubahan kontrak tercatat pada `docs/srs/05-audio-tts-ambience.md`; alur dialog Warung Bakso pada `docs/srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md`. Versi naik ke `0.9.0-beta.7.18`.
+- **File utama:** `packages/game-sdk/index.ts`, `apps/renderer/tts.ts`, `apps/server/index.ts`, `apps/server/chat-eval.ts`, `games/warung-bakso/dialogue-seed.ts`, `games/warung-bakso/dialogue-store.ts`, `scripts/eval-report.mjs`, `docs/MANUAL_TESTING.md`.
+- **Bukti tes Windows lokal:** `pnpm check`, `pnpm build`, `pnpm test` (`541/541`), `node --test tests/packaging.test.ts` (`2/2`), dan `npm run audit:interactions -- warung-bakso --json` lulus (`wbPageErrors=0`, `wbEvalAnonOk=true`, Anti-Static Gate `diff=99,39%`). Tes TTS menolak `audio.play()` dan memeriksa alasan; tes server memeriksa deduplikasi laporan gagal. `eval:report` terhadap log LIVE lama menandai `135 clip_ready`, `0 playback_started`, `0 playback_finished` pada sesi terakhir yang tercatat.
+- **Keterbatasan:** Rekaman `record-cta-playback-proof.mjs` belum lulus pada Windows ini: FFmpeg tidak menyediakan filter `flite`; percobaan fallback suara Windows mencapai tes tetapi skenario waktu dipercepat membuat challenge menutupi ucapan. Tidak ada klaim audio sampai LIVE Studio atau perangkat penonton. Log lama tidak dapat membuktikan penyebab nol laporan pemutaran; kode baru akan mencatat alasan browser bila sumber game mandiri melapor.
+- **Langkah berikutnya dan syarat lulus:** UAT pemilik memakai sumber `/game` mandiri dan rekaman siaran dari perangkat kedua sesuai `docs/MANUAL_TESTING.md`. Lulus jika satu `utteranceId` mempunyai `playback_started` dan `playback_finished`, ucapan yang sama terdengar jelas pada rekaman penerima, dan enam ajakan gift yang terdengar tidak mengulang kalimat sama berurutan. Setelah rekaman/log diberikan, agen mencocokkan bukti dan menyatakan lulus atau gagal.
+## 9. Serah Terima Uji Dashboard Simulator Gift (30 Desember 2026)
+
+- **Selesai:** Alur E2E Dashboard diselaraskan dengan tab 1/5/6 dan label tombol jadwal terkini. Assert skor yang tidak dipicu deterministik diganti dengan pemeriksaan sesi kembali berjalan setelah Jeda/Lanjutkan. Tidak ada kontrak produk yang berubah.
+- **Kebutuhan terkait:** `S25`, `S26`, `S12`, `P14`.
+- **File utama:** `scripts/browser.mjs`; dokumen hasil ini `docs/STATUS.md`.
+- **Perintah dan hasil Windows lokal:** `pnpm check` lulus; `pnpm build` lulus; `pnpm test` 538/538 lulus; `npm run audit:interactions -- warung-bakso --json` 25/25 lulus (`pageErrors=0`, `evalAnonOk=true`); `npm run audit:interactions -- panjat-pinang --json` lulus (`pageErrors=0`, `evalAnonOk=true`); `pnpm run e2e` lulus setelah perbaikan alur tes.
+- **Keterbatasan:** E2E ini memeriksa kendali LIVE dengan mock, interaksi Warung Bakso, dan pratinjau browser lokal; pemeriksaan visual semua tier T1–T6 pada kedua game serta UAT TikTok LIVE Studio/TikFinity perangkat pemilik belum dilakukan. Hasil simulator tidak menggantikan UAT perangkat.
+- **Langkah berikutnya dan syarat lulus:** Pemilik menjalankan UAT lokal pada kedua game: buka tab `5. Siaran LIVE` dan pratinjau 9:16, tekan gift T1–T6 di tab `6. Simulator & Pantau`, lalu periksa respons tier, tata letak, dan konsol. Lulus jika kedua game tidak menampilkan error atau overlap dan seluruh enam tier merespons sesuai katalog.
+
+## 10. Integrasi Branch Kerja Hari Ini (30 Desember 2026)
+
+- **Selesai:** Commit E2E Dashboard, perbaikan jalur keluar pelanggan, dan bukti audio/variasi CTA digabung pada satu branch kerja `codex/liveplay-2026-12-30`. Branch `main` tidak diubah. Branch percobaan audio kosong; branch Dashboard lama sudah disalin seluruh commitnya ke riwayat gabungan.
+- **Kebutuhan terkait:** `S06`, `S08`, `S11`, `S12`, `S21`, `S22`, `S24`, `S25`, `S26`.
+- **File utama:** `scripts/browser.mjs`, `apps/renderer/layout.ts`, `apps/renderer/tts.ts`, `apps/server/index.ts`, `games/warung-bakso/dialogue-seed.ts`, serta tes dan SRS terkait pada bagian 7–9 di atas.
+- **Pemeriksaan integrasi Windows lokal:** `pnpm check`, `pnpm test` (`541/541`), `pnpm build`, `pnpm run e2e`, `npm run audit:interactions -- warung-bakso --json` (`wbPageErrors=0`, `wbEvalAnonOk=true`, `diff=99,40%`) dan `npm run audit:interactions -- panjat-pinang --json` (`ppPageErrors=0`, `ppEvalAnonOk=true`, `diff=99,36%`) lulus.
+- **Keterbatasan:** Tes lokal belum menggantikan UAT LIVE Studio/TikFinity dan bukti suara pada perangkat penonton. Rekaman audio dari perangkat kedua masih diperlukan.
+- **Langkah berikutnya dan syarat lulus:** Pemilik menguji branch gabungan sesuai `docs/MANUAL_TESTING.md`; lulus jika animasi keluar mencapai tepi layar, enam tier gift kedua game merespons, dan satu ucapan TTS terdengar pada rekaman penerima serta mempunyai bukti `playback_started`/`playback_finished` di log.
+
+## 10. Nameplate Di Atas Kepala Tanpa Tumpang Tindih (30 Desember 2026)
+
+- **Selesai pada kode:** Titik label dihitung dari batas atas bounding box karakter setelah pose/bobbing diterapkan. Pil memakai jangkar tepi bawah tepat di atas kepala. Batas horizontal dibuka hingga 6–94% dan menyesuaikan setengah lebar label. Collision memakai ukuran DOM aktual; label mempertahankan kolom horizontal kepala dan hanya boleh bergeser ke atas maksimal 9%. Jika tidak ada slot aman, label ditahan tersembunyi daripada berpindah jauh dari pemiliknya.
+- **Kebutuhan terkait:** `S15.2`, `S15.6`, `WB-SAFE-ZONE`.
+- **Peta dampak:** Renderer Three.js + overlay DOM dan Pratinjau 9:16/LIVE ikut berubah melalui renderer yang sama; tidak mengubah kontrak SDK/server, persistensi, transport, game Panjat Pinang, atau endpoint Dashboard. Tes proyeksi dan collision ada di `tests/gift-safe-zone.test.ts`.
+- **File utama:** `apps/renderer/index.ts`, `apps/renderer/safe-zone.ts`, `apps/renderer/style.css`, `tests/gift-safe-zone.test.ts`, `docs/srs/warung-bakso/04-visual-3d-kamera-hud-dan-zona-aman.md`, `docs/SRS.md`.
+- **Tes:** `pnpm check`, `pnpm build`, `pnpm test` (`542/542`; pada Windows gunakan `NODE_OPTIONS=--use-system-ca` agar tes HTTPS lokal mempercayai sertifikat sistem), `node --test tests/packaging.test.ts` (`2/2`), dan `npm run audit:interactions -- warung-bakso --json` lulus. Tes perilaku baru gagal sebelum implementasi.
+- **Keterbatasan:** Belum ada rekaman browser 9:16 setelah patch untuk menilai tampilan aktual dalam kepadatan LIVE pemilik. Saat tidak ada ruang dalam toleransi dekat kepala, sebagian label akan disembunyikan sampai ada ruang.
+- **Langkah berikutnya dan syarat lulus:** Jalankan simulator 9:16 dengan 12 pelanggan pada pratinjau dan `/game`. Lulus jika tiap label yang terlihat tepat di atas kepala pemiliknya, kotak label tidak bertumpuk, posisi kiri/kanan mengikuti karakter, dan nama yang sementara tersembunyi muncul kembali saat ruang tersedia.
+
+## 11. Slot Masuk Karakter dan Kepemilikan Nameplate (30 Desember 2026)
+
+- **Selesai pada kode:** Karakter fase `SPAWN` yang datang bersamaan kini mulai dari titik kiri berbeda menurut indeks antrean (jarak X `0,9` unit), lalu berjalan ke slot antrean masing-masing. Resolver label tidak menggeser label ke samping; kotak nama tetap di kolom kepala karakter sepanjang masuk. Jika tabrakan tidak bisa diselesaikan dengan geser vertikal aman, label tersebut disembunyikan sementara.
+- **Kebutuhan terkait:** `S15.2`, `WB-SAFE-ZONE`.
+- **File utama:** `apps/renderer/layout.ts`, `apps/renderer/safe-zone.ts`, `tests/renderer.test.ts`, `tests/gift-safe-zone.test.ts`, SRS visual Warung Bakso.
+- **Tes:** `tests/renderer.test.ts` membuktikan 10 posisi spawn unik, di luar frame kiri dan menuju slot antrean; `tests/gift-safe-zone.test.ts` memastikan label tetap pada X kepala dan label yang tak muat disembunyikan. Full suite dan build dijalankan ulang setelah perubahan.
+- **Keterbatasan:** Belum ada rekaman visual browser sesudah patch. Pelanggan antrean bagian belakang dapat mulai di luar viewport dan nama baru terlihat ketika karakternya masuk ke dalam frame; ini disengaja agar tidak menumpuk pada titik spawn.
+- **Langkah berikutnya dan syarat lulus:** Uji beberapa pesanan yang datang dalam satu detik pada simulator 9:16. Lulus jika setiap tubuh mulai terpisah, bergerak ke antrean tanpa bertumpuk, label tetap di atas kepala sendiri, dan tidak berpindah ke karakter sebelah.
+
+## 12. Backlog Prioritas Anti-Static Panjat Pinang (31 Desember 2026)
+
+- **Status:** Tercatat sebagai backlog/rencana saja di [plan_panjat_anti_static_parity.md](plans/plan_panjat_anti_static_parity.md); belum ada perubahan kode runtime atau kontrak pada commit ini.
+- **Kebutuhan terkait:** `S28`, `PP-HUD`, `PP-TTS`, `PP-VISUAL`.
+- **Ringkasan 4 prioritas perbaikan (paritas terhadap Warung Bakso):**
+  1. [ ] Rotasi langit & cuaca otomatis independen dari fase makro di Panjat Pinang (siklus 90–150 detik seperti `sceneAt()` Warung, awan melintas penuh & partikel hidup).
+  2. [ ] Aktivitas latar & *random event* 17-an tiap ~60–90 detik (warga lalu-lalang/arak-arakan mini, burung/balon/kembang api kecil, serta evaluasi ulang default `autoDemo` saat tiang kosong).
+  3. [ ] Rem pengulangan TTS (`InteractionDirector`), jeda idle lebih panjang saat 0 interaksi nyata, dan ekspansi bank kalimat kombinatorial agar tidak cepat mengulang *audio fingerprint*.
+  4. [ ] Ringankan kotak overlay solid: ubah `.pp-tts-caption` menjadi transparan seperti Warung Bakso dan pertimbangkan mode menu ringkas sebagai default.
+- **Catatan metrik:** `games/panjat-pinang/play.ts` saat ini **945 baris** (sisa kuota **55** dari batas 1.000 baris); implementasi nanti wajib mengekstrak helper/modul terpisah.
+- **Syarat lulus saat nanti dieksekusi:** `pnpm check`, `pnpm build`, tes unit Panjat & `tests/packaging.test.ts`, `npm run audit:interactions -- panjat-pinang --json`, serta evaluasi visual rekaman 9:16 kondisi sepi selama 2–3 menit sebelum UAT LIVE Studio.

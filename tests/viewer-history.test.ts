@@ -57,8 +57,24 @@ test('profil penonton tersimpan, deduplikasi event, alias baru, hapus, dan backu
     assert.equal(store.history('warung-bakso','tikfinity','42').length,0)
     assert.equal(store.speech('warung-bakso','tikfinity','42').length,0)
     store.prune(Date.now()+91*24*60*60*1000)
-    assert.equal(store.find('warung-bakso','simulator','42'),null,'profil lama dibersihkan setelah 90 hari')
+    assert.ok(store.find('warung-bakso','simulator','42'),'profil tidak dibersihkan otomatis setelah 90 hari')
+    assert.equal(store.history('warung-bakso','simulator','42').length,1,'log event dipertahankan tanpa batas retensi otomatis')
   } finally {db.close();rmSync(dir,{recursive:true,force:true})}
+})
+
+test('skor bakso persisten hanya naik dari poin gift dan layanan yang tercatat',()=>{
+  const db=new DatabaseSync(':memory:')
+  try {
+    const store=createViewerStore(db)
+    store.addBaksoScore('warung-bakso','tikfinity','u1','Budi',2,0)
+    store.addBaksoScore('warung-bakso','tikfinity','u1','Budi',1,1)
+    store.addBaksoScore('warung-bakso','tikfinity','u2','Ayu',8,0)
+    assert.deepEqual(store.baksoScores('warung-bakso','tikfinity'),[
+      {id:'u2',username:'Ayu',points:8,servedOrders:0},
+      {id:'u1',username:'Budi',points:3,servedOrders:1}
+    ])
+    assert.deepEqual(store.baksoScores('warung-bakso','simulator'),[])
+  } finally {db.close()}
 })
 
 test('server simulator menyapa penonton lama setelah restart; eval off menghentikan penyimpanan',async()=>{
@@ -103,6 +119,15 @@ test('server simulator menyapa penonton lama setelah restart; eval off menghenti
         await report('game')
         const rows=speech().filter(row=>row.utterance_id===sessionId+'-'+shownDialogueId)
         assert.deepEqual(rows.map(row=>row.stage),['selected','shown'])
+        const failed={sessionId,displayId:'test-game',kind:'game',frames:1,connected:true,hidden:false,
+          playback:[{utteranceId:sessionId+'-'+shownDialogueId,stage:'playback_failed',reason:'play_rejected'}]}
+        for(let i=0;i<2;i++){
+          const response=await fetch(base+'/api/display',{method:'POST',headers:{origin:base,'content-type':'application/json'},body:JSON.stringify(failed)})
+          assert.equal(response.status,204)
+        }
+        const failedRows=speech().filter(row=>row.utterance_id===sessionId+'-'+shownDialogueId)
+        assert.deepEqual(failedRows.map(row=>row.stage),['selected','shown','playback_failed'])
+        assert.equal(failedRows.at(-1)?.reason,'play_rejected')
 
         const db=new DatabaseSync(path)
         try {assert.equal(createViewerStore(db).speech('warung-bakso','simulator','u1').at(-1)?.category,'JOIN_RETURN')} finally {db.close()}

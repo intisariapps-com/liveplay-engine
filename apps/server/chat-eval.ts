@@ -207,14 +207,14 @@ export function createChatEvaluator({
         appendFileSync(animFile,line,'utf8')
       } catch { /* Logging never interrupts the live session. */ }
     },
-    recordSpeech(input:{sessionId?:string;stage:'selected'|'shown'|'clip_ready'|'playback_started'|'playback_finished';mode:'simulator'|'tikfinity';role:'chef'|'customer';text:string;category?:string;utteranceId?:string;intent?:string;context?:string}){
+    recordSpeech(input:{sessionId?:string;stage:'selected'|'shown'|'clip_ready'|'playback_started'|'playback_finished'|'playback_failed';mode:'simulator'|'tikfinity';role:'chef'|'customer';text:string;category?:string;utteranceId?:string;intent?:string;context?:string;reason?:string}){
       if(!logging) return
       const text=sanitizeCommentText(input.text)
       if(!text) return
       const row={ts:new Date().toISOString(),...(input.sessionId?{sessionId:input.sessionId}:{}),gameId:safeId,mode:input.mode,stage:input.stage,role:input.role,text,
         ...(input.category?{category:input.category}:{}),
         ...(input.utteranceId?{utterance_id:input.utteranceId}:{}),
-        ...(input.intent?{intent:input.intent}:{}),...(input.context?{context:input.context}:{})}
+        ...(input.intent?{intent:input.intent}:{}),...(input.context?{context:input.context}:{}),...(input.reason?{reason:input.reason}:{})}
       try {
         mkdirSync(logsDir,{recursive:true})
         const line=JSON.stringify(row)+'\n'

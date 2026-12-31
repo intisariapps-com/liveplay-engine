@@ -16,7 +16,7 @@ export type ServerTtsState = {
   chef?: {phase?: string}
   tables?: {bowls: number; spilled: boolean}[]
   customers: {source: string; id: string; username: string; phase: string; npc?: boolean; variant?: string}[]
-  scores: {id: string; username: string; points: number}[]
+  scores: {id: string; username: string; points: number; servedOrders?: number}[]
   thanks?: ThanksBanner
   reminder?: {id: string; username: string; text: string}
   tts?: boolean
@@ -272,12 +272,12 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     const rec = customers.find(c => c.phase === 'RECEIVING' && !isNpcEntry(c as {npc?: boolean; source?: string}))
     if (rec && jobs.length === 0) {
       const served = state.servedTotal ?? 0
-      const points = (state.scores ?? []).find(s => s.id === rec.id)?.points ?? 0
-      const serveKey = `${snapshot.sessionId}:serve:${rec.id}:${served}:${points}`
+      const servedOrders = (state.scores ?? []).find(s => s.id === rec.id)?.servedOrders ?? 0
+      const serveKey = `${snapshot.sessionId}:serve:${rec.id}:${served}:${servedOrders}`
       if (serveKey !== lastServeKey && nowMs - lastServeAt >= SERVE_COOLDOWN_MS) {
         lastServeKey = serveKey
         lastServeAt = nowMs
-        const msg = formatServeSpeech(rec.username, rec.variant, points)
+        const msg = formatServeSpeech(rec.username, rec.variant, servedOrders)
         jobs.push(emit(msg, 'chef'))
       }
     }

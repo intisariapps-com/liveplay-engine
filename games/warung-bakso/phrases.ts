@@ -61,10 +61,10 @@ export const callToActionLines = [
 ] as const
 
 /** Naskah sajian yang sama dipakai TTS Neural, suara browser dan balon koki. */
-export function formatServeSpeech(username: string, variant?: string, points = 0): string {
+export function formatServeSpeech(username: string, variant?: string, servedOrders = 0): string {
   const clean = username.trim() || 'Kak'
   const who = clean.length > 14 ? `${clean.slice(0, 13)}…` : clean
-  if (points >= 3) return `Siap ${who}, langganan balik lagi!`
+  if (servedOrders >= 3) return `Siap ${who}, langganan balik lagi!`
   const menu = variant === 'spicy' ? 'Bakso pedas' : variant === 'jumbo' ? 'Bakso jumbo' : 'Bakso hangat'
   return `${menu} buat ${who}, monggo!`
 }

@@ -9,7 +9,9 @@ import {resolveTikTokGift} from '../../packages/game-sdk/gift-catalog.ts'
 import {createLiveStudioController, type LiveStudioController, type LiveStudioStopResult} from './live-studio.ts'
 import {createLiveCycle, type LiveCycleState} from './live-cycle.ts'
 import {createViewerWatchdog, startWatchdogLoop} from './viewer-watchdog.ts'
+import {registerDashboardDevReload} from './dashboard-dev-reload.ts'
 import {registerLiveRoutes, registerSessionApiRoutes} from './live-routes.ts'
+import {registerDatabaseRoutes} from './database-routes.ts'
 import {createViewerBridge} from './viewer-bridge.ts'
 import {createVoiceRuleEngine} from './voice-rule-engine.ts'
 import {MAX_RECORDING_BYTES, isWebmBuffer, saveEvaluationRecording} from './recording.ts'
@@ -84,6 +86,7 @@ interface ServerOptions {
   liveStudio?: LiveStudioController
   liveStudioGraceMs?: number
   localHttps?: boolean
+  dashboardDevReloadKey?: string
 }
 
 export function buildServer({
@@ -109,6 +112,7 @@ export function buildServer({
   tunnelConfig,
   liveStudio = createLiveStudioController(),
   liveStudioGraceMs = 5000,
+  dashboardDevReloadKey,
   localHttps
 }: ServerOptions) {
   if (!token.trim()) throw new Error('Operator token required')
@@ -340,7 +344,7 @@ export function buildServer({
     const {origin, host, authorization} = req.headers
     const port = req.raw.socket.localPort
     const path = req.url.split('?')[0]
-    if((path==='/api/recording' || path.startsWith('/api/live-studio/') || path.startsWith('/api/live-cycle/') || path==='/api/game/switch' || path.startsWith('/api/audio/') || path==='/api/tunnel/config' || path==='/api/viewer/quota/reset') && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
+    if((path==='/api/recording' || path.startsWith('/api/live-studio/') || path.startsWith('/api/live-cycle/') || path==='/api/game/switch' || path.startsWith('/api/audio/') || path==='/api/tunnel/config' || path==='/api/viewer/quota/reset' || path.startsWith('/api/database/')) && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
       return reply.code(403).send({result:'forbidden'})
     }
     const localHost = host === '127.0.0.1:'+port || host === 'localhost:'+port
@@ -390,6 +394,7 @@ export function buildServer({
       if (++requests > requestsPerSecond) return reply.code(429).send({result:'limited'})
       return
     }
+    if (dashboardDevReloadKey && path === '/api/dev/dashboard-reload') return
     if (authorization !== 'Bearer '+currentToken) {
       if(req.url==='/api/operator' && now>=nextAccessHint){
         report?.('[Operator] Tautan ditolak. Ketik link lalu tekan Enter.')
@@ -415,6 +420,7 @@ export function buildServer({
     root:fileURLToPath(new URL('../../dist/', import.meta.url)),
     serve:false
   })
+  if (dashboardDevReloadKey) registerDashboardDevReload(app, dashboardDevReloadKey)
   const audioRoot=fileURLToPath(new URL('../../assets/ambience/',import.meta.url))
   for(const scene of scenes){
     app.get('/'+scene+'.mp3',async(req,reply)=>reply.sendFile(scene+'.mp3',audioRoot))
@@ -735,11 +741,19 @@ export function buildServer({
           displayDiag.dropped('stale')
         }
       }
-      for(const {utteranceId,stage} of body.playback??[]){
+      for(const item of body.playback??[]){
+        const {utteranceId,stage}=item
         if(!utteranceId.startsWith(sessionId+'-')) continue
         const evidence=recentSpeech.get(utteranceId)
         if(!evidence || now-evidence.selectedAt>60000) continue
-        if(stage==='playback_started' && !evidence.playbackDisplay){
+        if(stage==='playback_failed'){
+          if(!evidence.finished && (!evidence.playbackDisplay || evidence.playbackDisplay===body.displayId)){
+            evidence.finished=true
+            chatEval.recordSpeech({sessionId,stage:'playback_failed',mode,role:'chef',text:evidence.text,category:evidence.category,
+              utteranceId,intent:evidence.intent,context:evidence.context,reason:item.reason})
+            report?.(`[TTS] Pemutaran gagal | ${item.reason} | ${utteranceId}`)
+          }
+        } else if(stage==='playback_started' && !evidence.playbackDisplay){
           evidence.playbackDisplay=body.displayId
           recordDelivery(utteranceId,evidence,stage)
         } else if(stage==='playback_finished' && evidence.playbackDisplay===body.displayId && !evidence.finished){
@@ -807,6 +821,7 @@ export function buildServer({
     db,
     report
   })
+  registerDatabaseRoutes(app,db,registry)
   app.post<{Body:{action?:unknown;mode?:unknown;url?:unknown;token?:unknown}}>('/api/tunnel/config',async(req,reply)=>{
     if(!tunnelConfig) return reply.code(404).send({result:'unavailable'})
     const action=req.body?.action

@@ -34,14 +34,23 @@ Seluruh endpoint `/api/live-studio/{status,start,end,stop}` dan `/api/live-cycle
 ## `S26` · Alur Setup Dashboard 1→6, Tab Khusus S.A.N.J.U.N.G. & Koin Hari Ini (*Daily Coin Ledger*)
 - **Urutan Alur Sidebar (`Atas → Bawah = Setup → Siaran`):**
   1. **Pilih Game:** nama ringkas (`Warung Bakso`, `Panjat Pinang`, + game baru) tanpa terpotong.
-  2. **Persiapan:** `1. Koneksi & Link` (`●`), `2. Gameplay` (judul kartu seragam **`Aturan Gameplay (tanpa reset)`** di semua `gameId`; isi opsi menyesuaikan game aktif, termasuk 9 opsi live Panjat Pinang), `3. Interaksi & S.A.N.J.U.N.G.` (tab khusus dialog host/MC, drama acak, sambut penonton, **Bank Komentar SQLite per-`gameId` dengan Impor/Ekspor JSON + Tempel JSON + Tombol "Salin Prompt AI (Gemini/ChatGPT)"** melalui `POST /api/dialogue` multi-game berisolasi `gameId`, validasi atomik + rollback + filter FYP-Safe), dan `4. Audio & Cuaca` (`●`).
-  3. **Operasional:** `5. Siaran LIVE` (badge `LIVE`/`LOOP`/`OFF` + Bar Preflight 3 Langkah interaktif `① Sumber · ② Tautan · ③ Studio`) dan `6. Simulator & Pantau`.
+  2. **Persiapan:** `1. Koneksi & Link` (`●`), `2. Siaran LIVE` (badge `LIVE`/`LOOP`/`OFF` + Bar Preflight 3 Langkah interaktif `① Sumber · ② Tautan · ③ Studio`), `3. Gameplay` (judul kartu seragam **`Aturan Gameplay (tanpa reset)`** di semua `gameId`; isi opsi menyesuaikan game aktif, termasuk 9 opsi live Panjat Pinang), `4. Interaksi & S.A.N.J.U.N.G.` (tab khusus dialog host/MC, drama acak, sambut penonton, **Bank Komentar SQLite per-`gameId` dengan Impor/Ekspor JSON + Tempel JSON + Tombol "Salin Prompt AI (Gemini/ChatGPT)"** melalui `POST /api/dialogue` multi-game berisolasi `gameId`, validasi atomik + rollback + filter FYP-Safe), dan `5. Audio & Cuaca` (`●`).
+  3. **Operasional:** `6. Simulator & Pantau`.
 - **Penyimpanan Permanen Koin Hari Ini (`apps/server/daily-coins.ts` → `settings.db`):**
-  - Tabel SQLite `daily_coin_ledger(date_local, source, game_id, ...)` dan deduplikasi `daily_coin_events` (retensi 30 hari).
+  - Tabel SQLite `daily_coin_ledger(date_local, source, game_id, ...)` dan deduplikasi `daily_coin_events`; log event dipertahankan tanpa penghapusan otomatis berdasarkan umur.
   - Memakai tanggal lokal komputer (`YYYY-MM-DD`); memisahkan mutlak `tikfinity` (LIVE nyata) vs `simulator`; 100% anonim; tahan `Reset`, `switchGame`, ganti ronde Siklus LIVE, dan restart server.
 - **Posisi Tampil Koin (Permanen di Semua Tab):**
   - **Posisi Utama — Di Atas Bar Kontrol Sesi (`Mulai / Jeda / Tutup 30d / Reset`):** kartu `.coin-banner-top` menampilkan **Koin Sesi Ini** (koin, gift, top sesi) sekaligus **Total Koin Hari Ini (SQLite · `YYYY-MM-DD`)** beserta rincian per game secara permanen di semua tab `1→5`.
-  - **Header Navigasi Atas:** pil emas `🪙 Hari ini: X koin` (LIVE) atau `🪙 Simulasi hari ini: Y koin` (Simulator) sebagai indikator cepat global; klik langsung menuju `4. Siaran LIVE`.
+  - **Header Navigasi Atas:** pil emas `🪙 Hari ini: X koin` (LIVE) atau `🪙 Simulasi hari ini: Y koin` (Simulator) sebagai indikator cepat global; klik langsung menuju `2. Siaran LIVE`.
+
+## `S29` · Tab Database Penonton Lokal (Baca-Saja)
+- **Tempat:** sidebar Dashboard → bagian `Data` → tab `Database Penonton`, tersedia untuk semua game terdaftar.
+- **Profil:** `POST /api/database/inspect` menerima `gameId`, `source` (`simulator|tikfinity`), pencarian nama, dan offset halaman. Hasil memuat maksimum 50 profil per halaman, total sesuai filter, nama, waktu terakhir terlihat, kunjungan, komentar, pesanan, gift, likes, dan koin. ID internal dan isi komentar tidak dikirim ke UI.
+- **Leaderboard:** untuk `warung-bakso`, tampilkan 30 skor tertinggi per sumber dengan poin dan pesanan tersaji. Papan Simulator dan TikFinity tidak digabung. Game lain tidak menampilkan leaderboard Bakso.
+- **Ringkasan:** tampilkan jumlah baris tiap tabel SQLite agar operator dapat menilai isi database tanpa membuka SQL.
+- **Ekspor:** `POST /api/database/export` membuat backup konsisten dari SQLite aktif lewat `node:sqlite.backup`, lalu mengunduh berkas `.sqlite` lokal. Backup mencakup semua tabel, termasuk preset, profil, skor, dan log; UI mengingatkan bahwa salinan tersebut privat.
+- **Akses & preservasi:** route memerlukan bearer token Dashboard dan hanya boleh diakses loopback tanpa header proxy/tunnel. Panel tidak mengubah, menghapus, memangkas, atau mereset data. Tidak ada pengiriman ke layanan eksternal. File sementara ekspor dihapus setelah respons selesai dikirim.
+- **Verifikasi:** tes mencakup pencarian, isolasi sumber, validasi game, blokir forwarded request, unduhan SQLite yang dapat dibuka kembali, dan keberadaan kontrol UI.
 
 ## Akurasi Total Suka Resmi (`totalLikesRoom`) & Database Evaluasi (`apps/server/eval-store.ts`)
 - **Pemisahan Sumber Suka:**
@@ -54,4 +63,4 @@ Seluruh endpoint `/api/live-studio/{status,start,end,stop}` dan `/api/live-cycle
 - **Simpan Permanen Jadwal & Mode Eksekusi Simulator (`POST /api/live-cycle/save`, `executionMode: 'live-studio' | 'simulator'`):**
   - Konfigurasi Siklus LIVE + `Auto End LIVE saat Sepi` (`plan`, `source`, `scheduleMode`, `startImmediately`, `operatingWindow`, `lowViewerPolicy`, `executionMode`) disimpan permanen di SQLite (`presets` key `live-cycle/config-v1`) dan otomatis dikembalikan melalui `savedConfig` pada `POST /api/live-cycle/status`.
   - Pada `executionMode: 'simulator'`, Siklus LIVE & Viewer Watchdog berjalan penuh secara lokal (memulai/mengakhiri sesi game, perpindahan `gameId`, dan TTS Watchdog Cek 1/2/3) **tanpa memanggil TikTok LIVE Studio** maupun memerlukan TikFinity nyata.
-  - Modal `Atur jadwal loop...` menyediakan preset uji cepat Simulator (`1 / 2 / 3 mnt`), tombol **`💾 Simpan Jadwal`**, dan Tab `5. Siaran LIVE` menampilkan ringkasan jadwal tersimpan + tombol **`▶ Jalankan Jadwal Tersimpan`** serta panel mini **🧪 Simulasi Penonton (`roomUser`)** (`0` / `3` / `7` / `15` + auto-heartbeat 30 detik) saat `Sumber: Simulator`.
+  - Modal `Atur jadwal loop...` menyediakan preset uji cepat Simulator (`1 / 2 / 3 mnt`), tombol **`💾 Simpan Jadwal`**, dan Tab `2. Siaran LIVE` menampilkan ringkasan jadwal tersimpan + tombol **`▶ Jalankan Jadwal Tersimpan`** serta panel mini **🧪 Simulasi Penonton (`roomUser`)** (`0` / `3` / `7` / `15` + auto-heartbeat 30 detik) saat `Sumber: Simulator`.

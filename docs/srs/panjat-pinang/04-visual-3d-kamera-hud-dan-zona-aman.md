@@ -34,4 +34,4 @@
   - **Fase & Papan HUD Atas (`top >= 13.6%`, margin kiri-kanan `6%`):** `.pp-phase` di `top: 13.6%`, `.pp-hype-hud` / `.pp-gifts` di `left: 6%; right: 6%` (aman dari crop layar HP panjang).
   - **Meteran Ketinggian `0–15m` (Kanan-Tengah):** `right: 6%` (tidak terpotong tepi kanan HP).
   - **Papan Juara (`.pp-hof-card`):** `left: 6%` di atas area komentar (`top: 46%`).
-  - **Kartu Antrean & Jalur VIP (`.pp-queue`):** Dipatok di **KANAN-BAWAH (`right: 6%; bottom: 13%; width: 40%`)** — aman di atas bar bawah HP (`0%–12%`), sementara **kiri-bawah `100%` kosong** untuk kolom komentar TikTok LIVE.
+  - **Kartu Antrean & Jalur VIP (`.pp-queue`):** Selalu terpasang pada HUD di **KANAN-BAWAH (`right: 6%; bottom: 13%; width: 46%`)**, dengan lapisan `z-index: 20` dan latar pekat agar tidak tertutup elemen permainan. Posisi tetap di atas bar bawah HP (`0%–12%`); kiri-bawah dibiarkan kosong untuk kolom komentar TikTok LIVE. Setiap slot aktif menampilkan `#posisi @username · ANTRE`; baris lanjutan menyebut jumlah penonton lain yang menunggu giliran.

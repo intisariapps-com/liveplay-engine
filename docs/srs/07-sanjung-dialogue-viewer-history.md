@@ -1,5 +1,7 @@
 # SRS 07 · Bank Dialog S.A.N.J.U.N.G. V5/V6 & Profil Penonton Lokal (`S22`, `S23`, `S24`)
 
+> **Target Warung Bakso `P24` belum diimplementasikan:** Bank `BAKSO_FOLLOW_REQUIRED` dan `VIP_ACCESS_EXPLAIN` masing-masing memerlukan sekurangnya 100 kalimat utuh unik aktif, seed aditif, dan tetap bisa dikelola melalui antarmuka bank dinamis. Riwayat FOLLOW di profil bukan bukti status follow saat ini. Lihat [SRS order follow](warung-bakso/28-follow-gated-order-dan-prioritas.md).
+
 > Bagian dari [Indeks Master SRS](../SRS.md) · Lihat juga [plan V5](../plans/warung-bakso-psikologi-interaksi-dan-database-komentar.md)
 
 ## `S22` · Bank Dialog S.A.N.J.U.N.G. V5 (`games/warung-bakso/dialogue-*.ts`)
@@ -13,8 +15,8 @@
 - `POST /api/dialogue` (loopback + `Bearer`) menyediakan `list`, `add`, `toggle`, `import` (maks 30 entri), dan `export`.
 
 ## `S24` · Profil Penonton Lokal, Sapaan Kembali & Bukti Playback
-- Saat `evalChat` aktif, `settings.db` mencatat `viewer_profiles`, `viewer_events`, dan `viewer_speech` dengan isolasi `(game_id, source, user_id)` (simulator tidak pernah bercampur dengan TikFinity), deduplikasi `(game_id, source, event_id)`, komentar maks 200 kar dengan penyamaran `@mention`, dan retensi 90 hari.
-- Penonton yang kembali pada sesi baru memicu kategori `JOIN_RETURN`; alat operator lokal tersedia via `node scripts/viewer-data.mjs {backup|list|show|delete|prune|export}`.
+- Saat `evalChat` aktif, `settings.db` mencatat `viewer_profiles`, `viewer_events`, dan `viewer_speech` dengan isolasi `(game_id, source, user_id)` (simulator tidak pernah bercampur dengan TikFinity), deduplikasi `(game_id, source, event_id)`, komentar maks 200 kar dengan penyamaran `@mention`, dan tanpa penghapusan otomatis berdasarkan umur.
+- Penonton yang kembali pada sesi baru memicu kategori `JOIN_RETURN`; alat operator lokal tersedia via `node scripts/viewer-data.mjs {backup|list|show|delete|prune|export}`. `prune` adalah no-op; penghapusan profil/riwayat hanya terjadi lewat perintah `delete` eksplisit.
 - **Bukti Tampil & Playback CTA (`SOFT_CTA`):** setiap ajakan memiliki `utteranceId` dan mencatat tahap `selected`, `shown`, `playback_started`, dan `playback_finished` (divalidasi sesi & layar aktif, mengabaikan preview/duplikat). Rasio Director 3:1 dihitung dari bukti pertama (`shown` atau `playback_started`).
 - **Mitigasi Pacing LIVE:** like & sajian berbagi 1 jatah ucapan rutin per 12 dtk (diringkas sebagai `ROUTINE_SUMMARY`); teguran S08 memotong antrean rutin; kartu HUD `SOFT_CTA` tampil 8 dtk (batas total 20 dtk bila tertahan gift/teguran).
 - `logs/speech-eval-warung-bakso.jsonl` & `logs/chat-eval-*.jsonl` dibatasi 5 MB dan diabaikan Git.

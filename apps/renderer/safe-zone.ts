@@ -25,8 +25,8 @@ export const SAFE_ZONES = {
   labelMinIdlePct: 41.0,
   labelMinWithHologramPct: 55.5,
   labelMaxBottomPct: 72.0,
-  labelMinLeftPct: 24.0,
-  labelMaxLeftPct: 72.0
+  labelMinLeftPct: 6.0,
+  labelMaxLeftPct: 94.0
 } as const
 
 /** Peta koordinat 3D & rasio layar seluruh animasi warung (referensi tunggal saat menambah animasi baru). */
@@ -107,6 +107,9 @@ export function projectHologramAnchor(
 export type SafeLabelOptions = {
   hologramActive: boolean
   headerSafeBottomPct?: number
+  labelWidthPct?: number
+  labelHeightPct?: number
+  preserveAnchor?: boolean
 }
 
 export type SafeLabelProjection = {
@@ -114,6 +117,7 @@ export type SafeLabelProjection = {
   leftPct: number
   topPct: number
   clampedTop: boolean
+  minTopPct?: number
 }
 
 const _proj = new T.Vector3()
@@ -122,7 +126,7 @@ const _proj = new T.Vector3()
  * Memproyeksikan titik 3D ke koordinat persentase layar untuk `.label` / `.helper-tag`:
  * - menyembunyikan otomatis bila objek berada di belakang kamera (`ndc.z > 1` atau `< -1`);
  * - membatasi `leftPct` agar tidak terpotong tepi 9:16;
- * - meng-clamp `topPct` agar TIDAK PERNAH naik menutupi Header Poin, Banner, atau Hologram aktif.
+ * - menyembunyikan label jika jangkar kepala masuk ke Header Poin, Banner, Hologram, atau HUD bawah.
  */
 export function projectSafeLabel(
   worldPos: T.Vector3,
@@ -140,49 +144,80 @@ export function projectSafeLabel(
     return {visible: false, leftPct: 50, topPct: 50, clampedTop: false}
   }
 
-  const leftPct = T.MathUtils.clamp(rawLeft, SAFE_ZONES.labelMinLeftPct, SAFE_ZONES.labelMaxLeftPct)
-  const baseMinTop = options.headerSafeBottomPct ?? SAFE_ZONES.labelMinIdlePct
+  const halfLabelWidth = (options.labelWidthPct ?? 0) / 2
+  // Character nameplates must follow the head anchor; never pull an off-screen
+  // label into view independently of its owner during spawn/exit animations.
+  if (options.preserveAnchor && (rawLeft - halfLabelWidth < 0 || rawLeft + halfLabelWidth > 100)) {
+    return {visible: false, leftPct: rawLeft, topPct: rawTop, clampedTop: false}
+  }
+  const leftPct = options.preserveAnchor
+    ? rawLeft
+    : T.MathUtils.clamp(rawLeft, SAFE_ZONES.labelMinLeftPct + halfLabelWidth, SAFE_ZONES.labelMaxLeftPct - halfLabelWidth)
+  const labelHeightPct = options.labelHeightPct ?? 0
+  const baseMinTop = (options.headerSafeBottomPct ?? SAFE_ZONES.labelMinIdlePct) + labelHeightPct
   const inHologramBand = options.hologramActive && leftPct >= 14 && leftPct <= 86
-  const minTop = inHologramBand ? Math.max(baseMinTop, SAFE_ZONES.labelMinWithHologramPct) : baseMinTop
-  const clampedTop = rawTop < minTop
-  const topPct = T.MathUtils.clamp(rawTop, minTop, SAFE_ZONES.labelMaxBottomPct)
+  const minTop = inHologramBand ? Math.max(baseMinTop, SAFE_ZONES.labelMinWithHologramPct + labelHeightPct) : baseMinTop
+  if (options.preserveAnchor && (rawTop < minTop || rawTop > SAFE_ZONES.labelMaxBottomPct)) {
+    return {visible: false, leftPct, topPct: rawTop, clampedTop: false, minTopPct: minTop}
+  }
 
-  return {visible: true, leftPct, topPct, clampedTop}
+  const clampedTop = rawTop < minTop || rawTop > SAFE_ZONES.labelMaxBottomPct
+  const topPct = T.MathUtils.clamp(rawTop, minTop, SAFE_ZONES.labelMaxBottomPct)
+  return {visible: true, leftPct, topPct, clampedTop, minTopPct: minTop}
 }
 
 export type LabelPlacement = {
   id: string
   leftPct: number
   topPct: number
+  widthPct?: number
+  heightPct?: number
+  minTopPct?: number
   visible: boolean
 }
 
 /**
- * Memisahkan secara ringan label pelanggan yang jatuh pada koordinat layar hampir identik
- * agar nama penonton tidak saling tumpang tindih saat ramai atau saat `antigrav`.
+ * Memisahkan nameplate berdasarkan kotak aktual. Geser hanya sedikit ke atas/dekat
+ * jangkar; bila tidak ada ruang, sembunyikan label agar tidak tertukar pemiliknya.
  */
 export function resolveLabelStack(
   items: readonly LabelPlacement[],
-  minGapY = 3.4,
-  minGapX = 28
+  maxShiftY = 9,
+  maxShiftX = 0
 ): LabelPlacement[] {
   const placed: LabelPlacement[] = []
   const result = items.map(item => ({...item}))
 
   for (const curr of result) {
     if (!curr.visible) continue
-    let guard = 0
-    while (guard < 4) {
-      const clash = placed.find(
-        prev =>
-          Math.abs(prev.leftPct - curr.leftPct) < minGapX &&
-          Math.abs(prev.topPct - curr.topPct) < minGapY
-      )
-      if (!clash) break
-      curr.topPct = Math.min(SAFE_ZONES.labelMaxBottomPct, clash.topPct + minGapY)
-      guard++
+    const width = curr.widthPct ?? 10
+    const height = curr.heightPct ?? 3.4
+    const anchorLeft = curr.leftPct
+    const anchorTop = curr.topPct
+    let found = false
+    for (let dy = 0; dy <= maxShiftY && !found; dy += 0.5) {
+      for (let dx = 0; dx <= maxShiftX && !found; dx += 1.5) {
+        for (const side of dx === 0 ? [0] : [-1, 1]) {
+          const left = anchorLeft + dx * side
+          const top = anchorTop - dy
+          if (left - width / 2 < SAFE_ZONES.labelMinLeftPct || left + width / 2 > SAFE_ZONES.labelMaxLeftPct) continue
+          if (top < (curr.minTopPct ?? SAFE_ZONES.labelMinIdlePct + height) || top > SAFE_ZONES.labelMaxBottomPct) continue
+          const overlaps = placed.some(prev => {
+            const prevWidth = prev.widthPct ?? 10
+            const prevHeight = prev.heightPct ?? 3.4
+            return Math.abs(prev.leftPct - left) < (prevWidth + width) / 2 &&
+              Math.abs((prev.topPct - prevHeight / 2) - (top - height / 2)) < (prevHeight + height) / 2
+          })
+          if (overlaps) continue
+          curr.leftPct = left
+          curr.topPct = top
+          found = true
+          break
+        }
+      }
     }
-    placed.push(curr)
+    if (found) placed.push(curr)
+    else curr.visible = false
   }
 
   return result

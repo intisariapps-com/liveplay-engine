@@ -84,3 +84,14 @@ test('S26 daily-coins bertahan lintas restart SQLite dan otomatis mulai 0 saat p
     rmSync(dir, {recursive: true, force: true})
   }
 })
+
+test('daily-coins mempertahankan log event lebih dari 30 hari',()=>{
+  const db=new DatabaseSync(':memory:')
+  try {
+    const store=createDailyCoinStore(db)
+    const day=new Date(2026,0,1,12)
+    store.record({gameId:'warung-bakso',source:'tikfinity',eventId:'old',coins:1,verified:true,count:1,giftName:'Mawar',now:day})
+    store.record({gameId:'warung-bakso',source:'tikfinity',eventId:'new',coins:1,verified:true,count:1,giftName:'Mawar',now:new Date(day.getTime()+31*86_400_000)})
+    assert.equal(Number(db.prepare('select count(*) n from daily_coin_events').get()?.n),2)
+  } finally {db.close()}
+})

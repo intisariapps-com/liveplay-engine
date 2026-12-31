@@ -1,6 +1,6 @@
 import {useEffect, useMemo, useRef, useState} from 'react'
 import type {PanjatSnapshot} from '../../../../packages/client/panjat-pinang.ts'
-import {panjatGiftMenu} from '../../../../games/panjat-pinang/gifts.ts'
+import {panjatGiftSequenceCatalog} from '../../../../games/panjat-pinang/gifts.ts'
 import {simulatorCatalogGift} from '../../../../packages/game-sdk/gift-catalog.ts'
 import {createPanjatSfx, type PanjatSfxKind} from '../../../renderer-panjat/sfx.ts'
 import type {Operator, TtsAudioStatusDto, TtsEngineChoice} from '../../config.ts'
@@ -17,7 +17,7 @@ import {
   type GiftCatalogItem
 } from '../../components/gift-sequence.ts'
 
-export type PanjatWorkspaceTab = 'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core'
+export type PanjatWorkspaceTab = 'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core' | 'database'
 
 const DURATION_OPTIONS = [
   [4, '4 menit (Uji Cepat)'],
@@ -105,14 +105,15 @@ export function PanjatPinangWorkspace({
   const canRunSequence = !isMismatch && simulator && Boolean(operator) && !issue && status === 'running' && !isClosed && !empty
 
   const giftCatalog = useMemo<GiftCatalogItem[]>(
-    () => panjatGiftMenu().map(g => {
-      const sim = simulatorCatalogGift(g.key)
+    () => panjatGiftSequenceCatalog().map(g => {
+      const sim = simulatorCatalogGift(g.simulatorKey)
       return {
         key: g.key,
+        simulatorKey: g.simulatorKey,
         icon: g.icon,
         label: `${g.gift} (${sim.tier})`,
         triggerName: g.gift,
-        fxShort: g.action,
+        fxShort: g.animation,
         estimateCoins: g.coins ?? sim.coins,
         ids: [sim.giftId, g.key]
       }
@@ -123,7 +124,7 @@ export function PanjatPinangWorkspace({
   async function sendGiftAt(index: number) {
     const entry = giftCatalog[index]
     if (!entry || empty) return
-    const {giftId} = simulatorCatalogGift(entry.key)
+    const {giftId} = simulatorCatalogGift(entry.simulatorKey ?? entry.key)
     const ev = simulateCustomGift(name.trim(), giftId, entry.triggerName, 1)
     await send([ev], autoRandom)
     setTestedGifts(prev => markGiftTested(prev, entry.key))
@@ -195,8 +196,8 @@ export function PanjatPinangWorkspace({
                 <input value={name} onChange={e => rename(e.target.value)} maxLength={24} placeholder="Penonton" required/>
               </label>
               <label className="uc-input">
-                Perintah (PINANG / NAIK / LICIN atau Gift #1–#6)
-                <input value={command} onChange={e => setCommand(e.target.value)} maxLength={120} placeholder="PINANG, NAIK, LICIN, #1..#6, corgi, galaxy" required/>
+                Perintah (PINANG / NAIK / LICIN / KAPUR atau Gift #1–#6)
+                <input value={command} onChange={e => setCommand(e.target.value)} maxLength={120} placeholder="PINANG, NAIK, LICIN, KAPUR, #1..#6, corgi, galaxy" required/>
               </label>
               <button className="send" disabled={empty || !command.trim()}>Kirim</button>
             </div>
@@ -205,6 +206,7 @@ export function PanjatPinangWorkspace({
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'PINANG')], autoRandom)}>💬 PINANG</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'NAIK')], autoRandom)}>⬆️ NAIK</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'LICIN')], autoRandom)}>🛢️ LICIN</button>
+              <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'KAPUR')], autoRandom)}>🧽 KAPUR</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('LIKE', name.trim())], autoRandom)}>❤️ Like +100</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('FOLLOW', name.trim())], autoRandom)}>➕ Follow</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('SHARE', name.trim())], autoRandom)}>↗️ Share</button>
@@ -332,7 +334,7 @@ export function PanjatPinangWorkspace({
             <label>⚡ Batas Overflow Hype (Anti-Spam Sultan)
               <select key={'pp-ov-' + String((operator?.preset as {hypeOverflowCap?: string} | undefined)?.hypeOverflowCap ?? 'cap-1-wave')} name="hypeOverflowCap" defaultValue={String((operator?.preset as {hypeOverflowCap?: string} | undefined)?.hypeOverflowCap ?? 'cap-1-wave')}>
                 <option value="cap-1-wave">Aman LIVE · Maks 1 Wave Cadangan</option>
-                <option value="no-overflow">Sekali Ledak · Tanpa Overflow</option>
+                <option value="no-overflow">1 Ledakan per Aksi · Tanpa Overflow</option>
                 <option value="unlimited">Tanpa Batas · Mode Pesta/Demo</option>
               </select>
             </label>

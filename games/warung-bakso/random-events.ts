@@ -1,6 +1,6 @@
 export const dramaKinds = ['chef-sleepy','hungry-corgi','treat-warung','broth-fortune','sultan-rivalry','flash-mission'] as const
 export type DramaKind = typeof dramaKinds[number]
-export type Drama = {id:number;kind:DramaKind;title:string;text:string;remainingMs:number;responded:boolean}
+export type Drama = {id:number;kind:DramaKind;title:string;text:string;remainingMs:number;responded:boolean;stage?:'active'|'ending'}
 const stories:Record<DramaKind,{title:string;text:string;ending:string}> = {
   'chef-sleepy':{title:'Koki Ngantuk',text:'Tap-tap biar koki semangat lagi!',ending:'Koki bangun dan tersenyum!'},
   'hungry-corgi':{title:'Corgi Lapar',text:'Corgi mengintip mangkuk bakso!',ending:'Corgi pamit sambil mengibaskan ekor!'},
@@ -27,7 +27,7 @@ export function createRandomEvents(intervalMs=70000,random:()=>number=Math.rando
       if(active.remainingMs===0){
         ended++
         if(active.responded) responded++
-        ending={...active,text:active.responded?success[active.kind]:stories[active.kind].ending,remainingMs:4000}
+        ending={...active,text:active.responded?success[active.kind]:stories[active.kind].ending,remainingMs:4000,stage:'ending'}
         active=undefined;changed=true
       }
     } else if(ending){
@@ -39,7 +39,7 @@ export function createRandomEvents(intervalMs=70000,random:()=>number=Math.rando
       if(elapsed>=intervalMs && !giftBusy && overload<0.5){
         elapsed=0
         const kind=dramaKinds[Math.min(5,Math.floor(random()*6))]
-        active={id:++sequence,kind,title:stories[kind].title,text:stories[kind].text,remainingMs:30000,responded:false}
+        active={id:++sequence,kind,title:stories[kind].title,text:stories[kind].text,remainingMs:30000,responded:false,stage:'active'}
         changed=true
       }
     }

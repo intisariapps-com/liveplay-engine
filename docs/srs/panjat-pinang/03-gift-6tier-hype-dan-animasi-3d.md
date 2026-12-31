@@ -9,6 +9,8 @@
 
 Panjat Pinang **tidak menggunakan nama/tema gift makanan atau ATM Warung Bakso** pada menu unggulannya. Seluruh 6 Tier unggulan memakai gift non-makanan resmi dari `packages/game-sdk/gift-catalog.ts`, sementara seluruh 46 gift TikTok tetap diterima otomatis berdasarkan tier koin (*zero lost coins*) dan dipetakan deterministik ke adegan 3D aktif melalui `visualKeyForPanjatResolved()`:
 
+**Daftar 6 Gift Berurutan di simulator** tampil vertikal, bernomor, satu gift per baris; setiap baris menyebut efek animasi dan event simulator yang tepat: Nusantara Coin (1) → kapur putih + tiket antre; Botol Harapan (9) → aura VIP + perisai; Topi (99) → pusaran angin + oli; Konfeti (100) → ledakan kembang api 17-an; Kembang Api (1.088) → jetpack roket merah-putih + tangga; Bundaran HI (16.999) → jetpack roket + finale. Kembang Api memakai simulator key `fireworks` agar ID, koin, dan tier T5 tidak berubah menjadi Galaxy. Finale Bundaran HI memakai visual inti yang juga dipakai beberapa gift tier tinggi; keterangan daftar menyebut pemakaian ulang itu. Deskripsi UI berasal dari `panjatGiftSequenceCatalog()` agar nama gift, key simulator, nilai koin, dan teks animasi menjadi satu sumber.
+
 | Tier | Rentang Koin | Gift Resmi TikTok (Non-Makanan) | Kubu | Efek Khas Panjat Pinang 17-an | Visual 3D Target |
 | :---: | :---: | :--- | :---: | :--- | :--- |
 | **T1** | `1` | `🪙 Nusantara Coin` / `⚡ Petir` | Helper / Troll | **Kapur Tangan & Antre (`+0.8m`)** / **Angin Kencang (`-1.0m`)** | `rose` / `petir` |
@@ -30,8 +32,8 @@ Panjat Pinang **tidak menggunakan nama/tema gift makanan atau ATM Warung Bakso**
   2. **💬 Komentar — Bahan Bakar Menengah Dua Sisi:** `NAIK`/`KAPUR` (`+0.65m`) vs `LICIN` (`-0.45m` & `+5%` oli) + `PINANG` (daftar antre).
   3. **🎁 Gift (T1–T6) — Bahan Bakar Turbo & Status VIP:** Dominasi instan (`+2m` s/d puncak `15m` / Oli `+35%` Cliffhanger) + karakter VIP bermahkota & gelembung komentar di bundaran.
 - **Konversi Universal:** `1 koin = +15⚡` & `+2` skor Sultan; `Follow = +40⚡`; `Chat = +6⚡`; `Like` per milestone (`50`→`73`→maks `1.000`) = `+25⚡` + kurangi oli `-8%` + dorong `+0.5m`.
-- **Proteksi Anti-Infinite-Loop (`hypeOverflowCap` — Opsional Live Tanpa Reset):** Mendukung 3 mode pada `2. Gameplay` (`cap-1-wave` default aman LIVE maks 1 Wave cadangan, `no-overflow` sekali ledak tanpa cadangan, dan `unlimited` khusus mode pesta/demo). Skor Sultan & koin SQLite selalu tercatat 100% utuh.
+- **Proteksi Anti-Infinite-Loop (`hypeOverflowCap` — Opsional Live Tanpa Reset):** Mendukung 3 mode pada `3. Gameplay` (`cap-1-wave` default aman LIVE maks 1 Wave cadangan, `no-overflow` satu ledakan level tertinggi per aksi dan tanpa cadangan, serta `unlimited` khusus mode pesta/demo). Level yang dilewati tetap terbuka, tetapi tidak membuat rentetan burst. Skor Sultan & koin SQLite selalu tercatat 100% utuh.
 - **Akurasi `totalLikes` & Carry Poin Like (`likePerPoint = 50`):**
   - `totalLikes` kumulatif sesi disimpan utuh di `state.totalLikes` (tidak pernah ter-reset oleh milestone).
   - Setiap penonton memiliki akumulator sisa (*carry*): tap kecil `15 + 20 + 15 = 50` menghasilkan **tepat `+1` poin** ke papan Sultan (`×2` saat fase bonus), tanpa hangus.
-- **`Poin Gift` Tunggal:** Mengikuti toggle permanen lintas-game di Dashboard (`2. Gameplay`).
+- **`Poin Gift` Tunggal:** Mengikuti toggle permanen lintas-game di Dashboard (`3. Gameplay`).

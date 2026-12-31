@@ -34,6 +34,10 @@ export type ChallengeEvent =
   | {kind: 'LIKE'; count: number; username: string}
   | {kind: 'COMMENT'; username: string}
 
+type ChallengeSpeechVars = {name?:string;left?:number;lastGuest?:string;dirtyBowls?:number}
+type ChallengeChange = {changed:boolean;speech?:string;speechIntent?:string;speechVars?:ChallengeSpeechVars;wonKind?:ChallengeKind;expiredKind?:ChallengeKind}
+const speechIntent=(kind:ChallengeKind,stage:'open'|'progress'|'won'|'expired')=>`${kind.replace('challenge-','')}_${stage}`
+
 const CHALLENGE_DURATION_MS = 30_000
 const CHALLENGE_RESULT_MS = 5_000
 const DEFAULT_INTERVAL_MS = 65_000
@@ -122,7 +126,7 @@ export function createMicroChallenges(intervalMs = DEFAULT_INTERVAL_MS) {
   let winners: string[] = []
   let lastKind: ChallengeKind | undefined
 
-  function tick(ms: number, ctx: ChallengeContext, giftBusy: boolean): {changed: boolean; speech?: string; expiredKind?: ChallengeKind} {
+  function tick(ms: number, ctx: ChallengeContext, giftBusy: boolean): ChallengeChange {
     if (giftBusy) return {changed: false}
     if (active) {
       active.remainingMs = Math.max(0, active.remainingMs - ms)
@@ -132,7 +136,7 @@ export function createMicroChallenges(intervalMs = DEFAULT_INTERVAL_MS) {
         const spec = specs[expiredKind]
         const expireText = spec.expire()
         active = {...active, status: 'expired', remainingMs: CHALLENGE_RESULT_MS, text: expireText}
-        return {changed: true, speech: expireText, expiredKind}
+        return {changed: true, speech: expireText, speechIntent:speechIntent(expiredKind,'expired'), expiredKind}
       }
       active = undefined
       winners = []
@@ -149,10 +153,10 @@ export function createMicroChallenges(intervalMs = DEFAULT_INTERVAL_MS) {
     const spec = specs[kind]
     const text = spec.open(ctx)
     active = {id: ++seq, kind, label: spec.label, progress: 0, goal: spec.goal, remainingMs: CHALLENGE_DURATION_MS, status: 'active', text}
-    return {changed: true, speech: text}
+    return {changed: true, speech: text, speechIntent:speechIntent(kind,'open'), speechVars:kind==='challenge-clean'?{dirtyBowls:ctx.dirtyBowls}:{}}
   }
 
-  function react(ev: ChallengeEvent): {changed: boolean; speech?: string; wonKind?: ChallengeKind} {
+  function react(ev: ChallengeEvent): ChallengeChange {
     if (!active || active.status !== 'active') return {changed: false}
     let gain = 0
     if (active.kind === 'challenge-joget' && ev.kind === 'EMOTE' && (ev.emote === 'dance' || ev.emote === 'jump' || ev.emote === 'joget' || ev.emote === 'lompat')) gain = 1
@@ -172,11 +176,11 @@ export function createMicroChallenges(intervalMs = DEFAULT_INTERVAL_MS) {
       const wonKind = active.kind
       const winText = spec.win(winners.slice(0, 2).join(' dan '))
       active = {...active, status: 'won', remainingMs: CHALLENGE_RESULT_MS, text: winText}
-      return {changed: true, speech: winText, wonKind}
+      return {changed: true, speech: winText, speechIntent:speechIntent(wonKind,'won'), speechVars:{lastGuest:winners.slice(0,2).join(' dan ')}, wonKind}
     }
     const text = spec.progress(who, active.goal - active.progress)
     active = {...active, text}
-    return {changed: true, speech: text}
+    return {changed: true, speech: text, speechIntent:speechIntent(active.kind,'progress'), speechVars:{name:who,left:active.goal-active.progress}}
   }
 
   function snapshot(): ChallengeSnapshot | undefined {

@@ -22,6 +22,7 @@ test('warung-bakso hostAction clear-gifts langsung menghentikan gift aktif, meng
     })
   }
 
+  game.tick?.(1000);game.tick?.(2000)
   const before = game.snapshot()
   assert.ok(before.giftScene, 'giftScene harus aktif sebelum clear-gifts')
   assert.ok(before.giftQueue && before.giftQueue.pending > 0, 'antrean giftPending harus terisi')

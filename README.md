@@ -1,4 +1,8 @@
-# LivePlay Engine v0.9.0-beta.7.17
+# LivePlay Engine v0.9.0-beta.7.19
+
+Beta 7.19 memisahkan leaderboard Sultan dari aktivitas chat: skor bakso lintas sesi bertambah +1 hanya setelah mangkok tersaji dan +2 per koin gift (gift digandakan saat FEVER bila Poin Gift aktif). Angka tiap pemain dan jumlah sajian disimpan di SQLite terpisah dari profil historis; sumber Simulator dan TikFinity memiliki papan sendiri. Reset awal mengosongkan profil/skor/kuota lama dan mempertahankan preset, bank dialog, serta semua tabel log. Log SQLite tidak dipangkas otomatis berdasarkan umur.
+
+Beta 7.18 menambah catatan kegagalan pemutaran TTS (`playback_failed` dengan alasan terbatas), ringkasan bukti audio browser pada `npm run eval:report`, dan delapan variasi ajakan gift Warung Bakso. Frekuensi ajakan tetap. Bukti audio sampai penonton tetap memerlukan rekaman dari perangkat kedua; lihat [UAT audio](docs/MANUAL_TESTING.md).
 
 Beta 7.17 tidak lagi menganggap Quick Tunnel siap hanya karena `cloudflared` mencetak URL. Dashboard menunggu halaman `/game` publik benar-benar merespons dengan HTML LivePlay (propagasi DNS dapat memakan beberapa menit); bila DNS/HTTP tetap gagal, status menjadi gagal tanpa menawarkan URL yang belum bisa dipakai. Cek URL tunnel aktif di Dashboard sebelum memasukkannya ke LIVE Studio.
 
@@ -8,6 +12,8 @@ Rekam contoh visual V5 30 detik dengan `pnpm record:eval warung-bakso --mock-tik
 Fondasi game interaktif TikTok LIVE lokal. Game pertama Warung Bakso Nusantara. Dashboard React mengendalikan simulator, warung Three.js dan adaptor TikFinity Desktop eksperimental.
 
 Beta 7.10 membatasi teks overlay Warung Bakso selebar proyeksi toko + 16 px, merapikan banner dan menyediakan rekaman 30 detik dari Mock TikFinity lokal. Jalankan `pnpm record:eval warung-bakso --mock-tikfinity --duration=30` dengan `ffmpeg` dan `ffprobe` pada `PATH`; hasilnya ada di `recordings/warung-bakso/latest-mock-tikfinity.webm` (lokal, tidak disimpan ke Git).
+
+Pada Dashboard Warung Bakso, tab **Interaksi penonton** kini menyediakan **Daftar 6 Gift Berurutan** tanpa tombol tes manual per animasi. Ketiga belas efek visual 3D tetap menjadi katalog runtime game.
 
 Beta 7.4 menaruh 13 tombol konsep gift di Dashboard simulator, menjaga menu teks tiga baris per halaman hanya berganti saat tidak ada gift/ucapan aktif, dan menampilkan jumlah gift yang antre di ucapan gift. Beta 7.3 mengantrekan adegan gift satu per satu (maksimal 20 menunggu), menyediakan status penerimaan/kelebihan ringkas di snapshot, dan membedakan gift identik untuk TTS. Beta 7.2 memetakan 13 konsep gift V3 di simulator dengan ID/alias persis, mempertahankan gift lama, dan menyembunyikan nama konsep simulator pada menu mode LIVE sampai katalog akun terverifikasi. Aksi visual V3 belum tersedia; menu overlay masih menunjukkan tiga efek aktual.
 
@@ -22,6 +28,8 @@ Buka [panduan pengembangan lokal](docs/LOCAL.md) untuk menyiapkan clone Git, ena
 
 ## Mulai
 Gunakan Node.js 24 dan pnpm 11 di direktori yang berisi package.json.
+
+Untuk mengembangkan Dashboard dengan rebuild dan reload browser otomatis, jalankan `pnpm dev`, lalu buka `http://127.0.0.1:3211/dashboard`. Perintah ini memakai server simulator sementara dengan database memori dan hanya mendengarkan loopback; hentikan server development sebelum sesi LIVE.
 
     pnpm install --frozen-lockfile
     pnpm check

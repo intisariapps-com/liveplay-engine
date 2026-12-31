@@ -20,6 +20,21 @@ export const PANJAT_CURATED_17AN_MENU: readonly PanjatGiftMenuItem[] = [
   {key: 'galaxy', icon: '🏛️', gift: 'Bundaran HI', action: 'Pesta Kemerdekaan', side: 'helper', coins: 16999}
 ] as const
 
+export type PanjatGiftSequenceItem = PanjatGiftMenuItem & {
+  simulatorKey: string
+  animation: string
+}
+
+/** Data kartu Daftar 6 Gift: visual key game, gift simulator resmi, dan nama animasi yang tampil. */
+export const PANJAT_GIFT_SEQUENCE: readonly PanjatGiftSequenceItem[] = [
+  {key: 'rose', simulatorKey: 'nusantara-coin', icon: '🪙', gift: 'Nusantara Coin', action: 'Kapur & Antre', animation: 'Kapur putih + tiket antre', side: 'helper', coins: 1},
+  {key: 'parfum', simulatorKey: 'botol-harapan', icon: '🍾', gift: 'Botol Harapan', action: 'VIP #1–#2 + Perisai', animation: 'Aura VIP + perisai', side: 'helper', coins: 9},
+  {key: 'topi', simulatorKey: 'topi', icon: '🧢', gift: 'Topi', action: 'Topan & Oli +35%', animation: 'Pusaran angin + oli', side: 'troll', coins: 99},
+  {key: 'confetti', simulatorKey: 'confetti', icon: '🎉', gift: 'Konfeti', action: 'Panggung 17-an 360°', animation: 'Ledakan kembang api 17-an', side: 'troll', coins: 100},
+  {key: 'moneygun', simulatorKey: 'fireworks', icon: '🎆', gift: 'Kembang Api', action: 'Tangga & Roket Puncak', animation: 'Jetpack roket merah-putih + tangga', side: 'helper', coins: 1088},
+  {key: 'galaxy', simulatorKey: 'bundaran-hi', icon: '🏛️', gift: 'Bundaran HI', action: 'Pesta Kemerdekaan', animation: 'Jetpack roket + finale (visual inti dipakai bersama)', side: 'helper', coins: 16999}
+]
+
 export type PanjatGiftSide = 'helper' | 'troll'
 
 export type PanjatGiftEntry = {
@@ -98,6 +113,7 @@ export function simulatorPanjatGift(key: PanjatGiftKey): {giftId: string; giftNa
 
 function visualKeyForPanjatResolved(resolved: ReturnType<typeof resolveTikTokGift>): PanjatGiftKey {
   if (resolved.tier === 'T6') return 'galaxy'
+  if (resolved.key === 'fireworks') return 'moneygun'
   if (resolved.tier === 'T5') return resolved.coins >= 1000 ? 'galaxy' : 'moneygun'
   if (resolved.tier === 'T4') {
     if (resolved.key === 'corgi') return 'corgi'
@@ -136,5 +152,9 @@ export function panjatGiftMenu(filter = ''): PanjatGiftMenuItem[] {
     const g = resolvePanjatGift(filter)
     return [{key: g.key, icon: g.icon, gift: g.label, action: g.fxShort, side: g.side, coins: g.coins}]
   }
-  return PANJAT_CURATED_17AN_MENU.map(item => ({...item}))
+  return PANJAT_CURATED_17AN_MENU.map(({key, icon, gift, action, side, coins}) => ({key, icon, gift, action, side, coins}))
+}
+
+export function panjatGiftSequenceCatalog(): PanjatGiftSequenceItem[] {
+  return PANJAT_GIFT_SEQUENCE.map(item => ({...item}))
 }
