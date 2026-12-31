@@ -1,5 +1,12 @@
 # LivePlay v0.9.0-beta.7.19 · Status Fitur Teruji (*Verified-Only*)
 
+## Integrasi ke `dev` — 2026-12-31
+
+- **Selesai:** Menggabungkan `codex/liveplay-2026-12-30` ke `dev` dengan merge commit; commit khusus `dev` tetap dipertahankan. Branch sumber tidak dihapus dan tetap tersedia lokal maupun di `origin`.
+- **Pemeriksaan Windows lokal:** `pnpm check`, `NODE_OPTIONS=--use-system-ca pnpm test` (`582/582`), `pnpm build`, `pnpm audit:interactions warung-bakso --json`, `pnpm audit:interactions panjat-pinang --json`, `pnpm run e2e`, dan `git diff --check HEAD^1 HEAD` lulus.
+- **Keterbatasan:** E2E/audit memakai simulator lokal dan mock; bukan UAT TikFinity atau TikTok LIVE nyata.
+- **Langkah berikutnya:** Pemilik menguji kandidat integrasi di simulator/preview; lulus bila Dashboard, tombol Bakso, Gift 6 Berurutan, dan alur VIP tampil serta berjalan sesuai SRS tanpa error konsol.
+
 ## Serah Terima 2026-12-31 — Rancangan Follow-Gated Order Bakso dan CTA VIP
 
 - **Selesai:** Menyimpan rancangan awal aturan dua trigger Bakso gratis per sesi, syarat follow pada trigger ketiga+, pencatatan audit lintas sesi, prioritas antrean VIP/follower, dan dua bank dialog minimal 100 kalimat ke [plan terpisah](plans/warung-bakso-follow-gated-orders-and-vip-cta.md).
