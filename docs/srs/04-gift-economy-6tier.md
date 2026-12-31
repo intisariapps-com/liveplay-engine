@@ -19,20 +19,15 @@ Menggantikan daftar gift terfragmentasi lama dengan **Single Source of Truth** b
 Ucapan ditampilkan melalui `state.thanks` (`{kind, username, giftName?, count?, eventId?}`), ditulis sebagai teks DOM dan membeku saat jeda. Gift mendapat adegan 3,5–10 detik dan antrean FIFO (maks 20 pending, selebihnya diringkas `compact`); ucapan sosial terbaru menunggu antrean gift kosong. Cooldown `LIKE` global sesi 6 detik. Filter moderasi memeriksa nama pemain, komentar, dan nama gift sebelum efek/ucapan.
 - Kategori 3D dasar (`flower`, `coffee`, `party`, `rain`) + SFX Web Audio prosedural (`apps/renderer/gift-sfx.ts`, gain tenang `<= 0.16`, cooldown `400 ms`, patuh ducking & previewMuted).
 
-## `S16` · Tangki Akumulasi Energi, Wave Rollover & Overflow Bank
-- **Konversi Energi (`hype-tank.ts`):** `❤️ Tap Like` → `+25⚡` tiap target adaptif (`50..1.000`), `➕ Follow` → `+40⚡`, `💬 Komentar` → `+6⚡`, `🎁 Gift` (`N` koin) → `N × 15⚡`.
-- **Tangga Eskalasi 5 Level & Wave Scaling:** Ambang dasar `100 / 300 / 700 / 1.500 / 3.000 ⚡` naik `+12%` per Wave (maks `2×`). Zona `85%–99%` menandai `sniping: true`; pengirim terakhir mendapat kredit `⚡ Penentu Ledakan`.
-- **Zero Lost Coins & Proteksi Anti-Infinite-Loop (`FINALE_LOCK` 6 dtk & `hypeOverflowCap`):**
-  - Seluruh koin gift tetap dicatat **100% utuh** ke `sultanBoard`, `totalCoins`, dan SQLite `daily_coin_ledger` tanpa pemotongan apa pun.
-  - Agar 1 gift Sultan (mis. `Bundaran HI` `16.999k = 254.985⚡` atau `TikTok Universe` `44.999k = 674.985⚡`) tidak menyebabkan *perma-chaos* & spam TTS selama 26–70 menit di LIVE nyata, `overflowBank` mendukung 3 mode **opsional live (tanpa reset)** lewat `hypeOverflowCap`:
-    1. **`cap-1-wave` *(Default — Aman LIVE)*:** Membatasi `overflowBank <= 1× nextWaveCap` (maks 1 Wave cadangan pasca Grand Finale), lalu arena kembali segar.
-    2. **`no-overflow` *(1 Ledakan per Aksi)*:** Satu aksi energi yang menembus beberapa level hanya menayangkan satu burst pada level tertinggi; level di bawahnya tetap tercatat terbuka. `overflowBank` selalu `0`, termasuk saat Finale Lock, sehingga tidak ada rentetan burst dari satu aksi atau ledakan susulan akibat energi cadangan pada Wave berikutnya.
-    3. **`unlimited` *(Mode Pesta / Demo)*:** Tanpa batas atas `overflowBank` (perilaku legacy untuk uji/pamer Simulator).
+## `S16` · Ekonomi per game
+
+- **Warung Bakso:** Tangki Hype bersama, Wave, dan overflow telah dihapus. Gift membuat satu adegan langsung, receipt, poin Sultan, serta VIP sesuai aturan gift. Like pribadi menambah `user_session_energy` di SQLite (`10 like = 1 energi`, `15 energi = VIP 30 detik`). Koin gift tetap dicatat utuh.
+- **Panjat Pinang:** Tangki Hype, Wave, dan opsi `hypeOverflowCap` tetap aktif sesuai [SRS Panjat Pinang](panjat-pinang/03-gift-6tier-hype-dan-animasi-3d.md).
 
 ## `S18` · Peta Zona Vertikal `9:16` & Upgrade Visual 13 Animasi Gift
 Menjamin **0% tumpang tindih** antar elemen HUD pada layar vertikal `9:16` (`apps/renderer/safe-zone.ts`):
 - **Zona 0 (`0%–12.2%`)**: Ruang aman UI atas TikTok LIVE.
-- **Zona 1 (`12.2%–21.2%`)**: Header Poin `.hype-hud`.
+- **Zona 1 (`12.2%–21.2%`)**: Header Buku Menu Warung Bakso; Panjat Pinang memakai HUD Hype miliknya sendiri.
 - **Zona 2 (`22.0%–28.0%`)**: Slot tunggal `.spotlight` / `.cook-pill` / `.chef-bubble`.
 - **Zona 3 (`37%–46%`)**: Hologram User 3D (`projectHologramAnchor`), lebar maks 50% viewport di bawah papan nama toko.
 - **Zona 4 (`48%–72.5%`)**: Panggung 3D & label pelanggan (`projectSafeLabel`, otomatis sembunyi jika di belakang kamera saat orbit 360°).

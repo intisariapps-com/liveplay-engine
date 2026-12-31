@@ -1,13 +1,13 @@
 # SRS Khusus Game: Warung Bakso Nusantara (`warung-bakso`)
 
-> **ID Game:** `warung-bakso` · **Versi Plugin:** `v5.0.0-beta.4` · **Kontrak Engine:** `LivePlay v0.9.0-beta.7.25`
+> **ID Game:** `warung-bakso` · **Versi Plugin:** `v5.0.0-beta.5` · **Kontrak Engine:** `LivePlay v0.9.0-beta.7.26`
 > **Indeks Master Engine:** [`docs/SRS.md`](../../SRS.md) · **Aturan Wajib Update:** Setiap perubahan logika, animasi, HUD, kamera, parser, atau audio pada `warung-bakso` **WAJIB** memperbarui bagian SRS terkait di folder ini (lihat `AGENTS.md` — `CHANGE-IMPACT-GATE` #6).
 
 ---
 
 ## 1. Peta Modul Sumber Kode (`warung-bakso`)
 
-### A. Lapisan Logika & Simulasi (`games/warung-bakso/` — 17 berkas)
+### A. Lapisan Logika & Simulasi (`games/warung-bakso/`)
 
 | Berkas | Tanggung Jawab Utama | Bagian SRS |
 | :--- | :--- | :---: |
@@ -19,7 +19,6 @@
 | `npc.ts` | Generator NPC acak (`36` nama × `8` warna baju, anti-duplikat nama aktif) | `01` |
 | `phrases.ts` | Parser chat pintar (Unicode, angka pesanan, varian, emote, bersih/keluar, vote cuaca) | `02` |
 | `gifts.ts` | Katalog `V3_GIFTS` (13 visual key 3D), resolusi 6-Tier (`visualKeyForResolved`), poin & durasi | `03` |
-| `hype-tank.ts` | Mesin Tangki Hype V4.1 (`Wave`, 5 Level, `overflowBank`, `sniping`, `likeTarget`) | `03` |
 | `ambience.ts` | Siklus suasana otomatis (`pagi/siang/sore/malam/angin/hujan`) & validasi mix | `02`, `05` |
 | `director.ts` | Interaction Director: metrik ruangan (`quiet/active/hype`), kuota bicara & rasio CTA 3:1 | `05` |
 | `dialogue-seed.ts` | Bank S.A.N.J.U.N.G. V5/V6 termasuk 100+ dialog bayar + kategori & variabel | `05`, `06` |
@@ -27,7 +26,7 @@
 | `dialogue-engine.ts` | Selektor kalimat anti-repetisi berbasis `roomBand`, `tone`, dan `ctaIntent` | `05` |
 | `random-events.ts` | 6 Drama Warung Acak (interval dinamis + cooldown + efek state) | `05` |
 | `challenges.ts` | Micro-Challenge interaktif (`joget`, `pedas`, `tap-wake`, `clean`) | `05` |
-| `viewer-store.ts` | Profil penonton lokal SQLite (kunjungan, pesanan, returning viewer, Sultan) | `05` |
+| `viewer-store.ts` | Profil penonton lokal dan energi pribadi sesi SQLite untuk VIP dari like | `05`, `07` |
 
 ### B. Lapisan Visual 3D, HUD & Audio Klien (`apps/renderer/` — 28 berkas)
 
@@ -36,7 +35,7 @@
 | **Adegan 3D & Karakter** | `index.ts`, `art.ts`, `tables.ts`, `chef.ts`, `sky-props.ts`, `weather.ts`, `stage-life.ts`, `resources.ts`, `display.ts` | `04` |
 | **Animasi Gift & SFX** | `gifts3d.ts`, `gift-weather.ts`, `gift-comedy.ts`, `gift-premium.ts`, `hologram.ts`, `gift-sfx.ts` | `03` |
 | **Kamera & Tata Letak 9:16** | `camera.ts`, `layout.ts`, `safe-zone.ts`, `shop-text-bounds.ts` | `04`, `06` |
-| **HUD, Board & Penutupan** | `hud.ts`, `hype-hud.ts`, `board.ts`, `closing.ts`, `style.css` | `03`, `04` |
+| **HUD, Board & Penutupan** | `hud.ts`, `board.ts`, `closing.ts`, `style.css` | `03`, `04` |
 | **Drama 3D & Audio Klien** | `random-events-visual.ts`, `ambience.ts`, `tts.ts` | `05` |
 
 ---
@@ -47,7 +46,7 @@
 | :-: | :--- | :--- | :--- |
 | **01** | **Gameplay, Alur Antrean, Meja & Penutupan** | State machine 9 fase pelanggan, 4 meja, mangkuk/tumpah (`S11`), auto-clean (`S14`), teguran S08 (`8d/15d`), NPC acak, timer & rolling shutter 30d | [01-gameplay-alur-antrean-meja.md](01-gameplay-alur-antrean-meja.md) |
 | **02** | **Parser Chat, Emote, Perintah & Vote Cuaca** | Normalisasi teks, deteksi pesanan & varian, emote aktif, sorak non-aktif, `bersih`/`keluar`, vote cuaca 3 voter unik, filter kata blokir | [02-parser-chat-interaksi-cuaca.md](02-parser-chat-interaksi-cuaca.md) |
-| **03** | **Gift 6-Tier, Tangki Hype V4.1 & Animasi 3D** | Pemetaan 46 gift (`T1`–`T6`) → 13 adegan 3D (`visualKeyForResolved`), Tangki Hype V4.1, `overflowBank`, FEVER 2×, `Poin Gift`, Hologram, SFX | [03-gift-6tier-hype-dan-animasi-3d.md](03-gift-6tier-hype-dan-animasi-3d.md) |
+| **03** | **Gift 6-Tier & Animasi 3D** | Pemetaan 46 gift (`T1`–`T6`) → 13 adegan 3D (`visualKeyForResolved`), adegan gift langsung, FEVER 2×, Poin Gift, Hologram, SFX; Tangki Hype bersama dihapus | [03-gift-6tier-hype-dan-animasi-3d.md](03-gift-6tier-hype-dan-animasi-3d.md) |
 | **04** | **Visual 3D, Kamera 4-Mode, HUD & Zona Aman** | Dunia 3D warung, Animasi Hidup (`S15`), Auto-Director + 4 mode kamera (`Auto/Wide 3D/Hero/Orbit`), HUD 9:16, zona aman, batas teks kanopi (`S20`) | [04-visual-3d-kamera-hud-dan-zona-aman.md](04-visual-3d-kamera-hud-dan-zona-aman.md) |
 | **05** | **Dialog S.A.N.J.U.N.G., Drama, Tantangan & Audio** | Bank dialog V5/V6, Director rasio CTA 3:1, 6 Drama + visual 3D, Micro-Challenge, Profil Penonton lokal, Ambience sinkron, TTS 2-peran (`S21`) | [05-dialog-sanjung-drama-dan-audio-tts.md](05-dialog-sanjung-drama-dan-audio-tts.md) |
 | **06** | **Peta Rasio Posisi & Koordinat Animasi (Single Source of Truth)** | Batas horizontal Buku Menu (`6%..94%`), zona vertikal anti-bentrok Banner vs Hologram 3D, Sultan Bakso rata kiri (`left: 6%`), dan jangkar 3D semua animasi | [06-peta-rasio-posisi-dan-animasi.md](06-peta-rasio-posisi-dan-animasi.md) |

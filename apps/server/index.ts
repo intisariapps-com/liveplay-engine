@@ -495,7 +495,7 @@ export function buildServer({
     const st = snap.state as {
       giftScene?: {key:string;kind:string;eventId?:string}
       activeGift?: {key:string;eventId?:string}
-      hype?: {crownCoup?:{eventId:string}}
+      crownCoup?: {eventId:string}
       fever?: {active:boolean}
       drama?: {id:number;kind:string}
       challenge?: {label:string;status:string}
@@ -504,7 +504,7 @@ export function buildServer({
     } | null
     if (st?.giftScene?.key) return `gift:${st.giftScene.key}`
     if (st?.activeGift?.key) return `gift:${st.activeGift.key}`
-    if (st?.hype?.crownCoup?.eventId) return `crown_coup:${st.hype.crownCoup.eventId}`
+    if (st?.crownCoup?.eventId) return `crown_coup:${st.crownCoup.eventId}`
     if (st?.drama?.kind) return `drama:${st.drama.kind}#${st.drama.id}`
     if (st?.fever?.active) return 'fever:2x'
     if (st?.challenge?.status === 'active' || st?.challenge?.status === 'won') return `challenge:${st.challenge.status}`

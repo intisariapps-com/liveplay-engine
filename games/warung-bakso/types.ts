@@ -4,7 +4,6 @@ import type {ChallengeSnapshot} from './challenges.ts'
 import type {DialogueCategory} from './dialogue-seed.ts'
 import type {DirectorMetrics} from './director.ts'
 import type {GiftKind} from './gifts.ts'
-import type {HypeSnapshot} from './hype-tank.ts'
 import type {EmoteKind, OrderVariant} from './phrases.ts'
 import type {AutoTimeoutMode, DashAnimKey} from './payment-policy.ts'
 import type {WarungMenuStyle} from './preset.ts'
@@ -48,7 +47,7 @@ export type Restaurant = {
   likeParty?: boolean
   fever?: {pct:number,active:boolean,remainingSec:number}
   giftMode?: 'v4-hype' | 'v3-legacy'
-  hype?: HypeSnapshot & {crownCoup?: {username:string;prevLeader?:string;eventId:string}}
+  crownCoup?: {username:string;prevLeader?:string;eventId:string}
   autoCam?: boolean
   giftPoints?: boolean
   tts?: boolean

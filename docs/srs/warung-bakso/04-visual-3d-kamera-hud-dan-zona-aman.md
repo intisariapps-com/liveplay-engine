@@ -1,6 +1,6 @@
 # Warung Bakso 04 — Visual 3D, Kamera 4-Mode, HUD 9:16 & Zona Aman
 
-> **Sumber Kode:** `apps/renderer/index.ts`, `art.ts`, `tables.ts`, `chef.ts`, `sky-props.ts`, `weather.ts`, `stage-life.ts`, `camera.ts`, `hud.ts`, `hype-hud.ts`, `board.ts`, `layout.ts`, `safe-zone.ts`, `shop-text-bounds.ts`, `style.css`  
+> **Sumber Kode:** `apps/renderer/index.ts`, `art.ts`, `tables.ts`, `chef.ts`, `sky-props.ts`, `weather.ts`, `stage-life.ts`, `camera.ts`, `hud.ts`, `board.ts`, `layout.ts`, `safe-zone.ts`, `shop-text-bounds.ts`, `style.css`
 > **ID Spesifikasi:** `S15.0–S15.7`, `S20`, `S25-CAM-4MODE`, `WB-SAFE-ZONE`
 
 ---

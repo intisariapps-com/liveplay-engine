@@ -14,7 +14,7 @@ test('WB-LIKE-ACCURACY: totalLikes kumulatif utuh tanpa menambah Poin Bakso', ()
   const store = createDialogueStore(db)
   const game = restaurant({...defaults, v5Dialogue: true, npcCount: 0, giftPoints: true}, undefined, undefined, 'simulator', store)
 
-  // Like tetap tercatat untuk Hype, bukan untuk papan Poin Bakso.
+  // Like tercatat untuk energi pribadi, bukan untuk papan Poin Bakso.
   game.onEvent(likeEvent('l1', 'u1', 'Raka', 15, 1000))
   assert.equal(game.snapshot().totalLikes, 15)
   assert.equal(game.snapshot().scores.find(s => s.id === 'u1')?.points ?? 0, 0)
@@ -39,7 +39,7 @@ test('WB-LIKE-ACCURACY: totalLikes kumulatif utuh tanpa menambah Poin Bakso', ()
   assert.equal(game.snapshot().scores.find(s => s.id === 'u2')?.points ?? 0, 0)
 })
 
-test('WB-SANJUNG-HYPE: memicu dialog CROWN_COUP saat #1 Sultan Bakso direbut', () => {
+test('WB-SANJUNG: memicu dialog CROWN_COUP saat #1 Sultan Bakso direbut', () => {
   const db = new DatabaseSync(':memory:')
   const store = createDialogueStore(db)
   const game = restaurant({...defaults, v5Dialogue: true, npcCount: 0, giftPoints: true}, undefined, undefined, 'simulator', store)
@@ -51,40 +51,20 @@ test('WB-SANJUNG-HYPE: memicu dialog CROWN_COUP saat #1 Sultan Bakso direbut', (
   // Dina menyalip Raka lewat dua koin gift (+4 poin) -> wajib memicu dialog CROWN_COUP!
   game.onEvent({id: 'g2', source: 'simulator', timestamp: 6000, type: 'GIFT', user: {id: 'u2', username: 'Dina'}, data: {giftId: 'rose', giftName: 'Rose', count: 2, coins: 1, streakId: 'g2', final: true}})
   const snap = game.snapshot()
-  assert.equal(snap.hype?.crownCoup?.username, 'Dina')
+  assert.equal(snap.crownCoup?.username, 'Dina')
   assert.equal(snap.dialogue?.category, 'CROWN_COUP', 'Perebutan takhta #1 wajib memicu dialog SANJUNG kategori CROWN_COUP')
   assert.match(snap.dialogue?.text ?? '', /Dina/i)
 })
 
-test('WB-SANJUNG-HYPE: memicu dialog SNIPING saat energi Hype masuk zona >=85%', () => {
+test('WB-SANJUNG: FEVER 2x dari Galaxy tetap aktif tanpa Tangki Hype', () => {
   const db = new DatabaseSync(':memory:')
   const store = createDialogueStore(db)
   const game = restaurant({...defaults, v5Dialogue: true, npcCount: 0}, undefined, undefined, 'simulator', store)
 
-  // Wave 1 Lv.1 threshold = 100. 2x Follow = 80⚡ (80%, belum sniping).
-  game.onEvent({id: 'f1', source: 'simulator', timestamp: 1000, type: 'FOLLOW', user: {id: 'u1', username: 'Raka'}, data: {}})
-  game.tick?.(5000)
-  game.onEvent({id: 'f2', source: 'simulator', timestamp: 6000, type: 'FOLLOW', user: {id: 'u2', username: 'Budi'}, data: {}})
-  game.tick?.(5000)
-
-  // Chat BAKSO (+6⚡) -> total 86⚡ (86% >= 85%) -> masuk zona SNIPING!
-  game.onEvent({id: 'c1', source: 'simulator', timestamp: 11000, type: 'COMMENT', user: {id: 'u3', username: 'Siti'}, data: {message: 'bakso'}})
-  const snap = game.snapshot()
-  assert.equal(snap.hype?.sniping, true)
-  assert.equal(snap.dialogue?.category, 'SNIPING', 'Masuk zona sniping >=85% wajib memicu dialog SANJUNG kategori SNIPING')
-})
-
-test('WB-SANJUNG-HYPE: memicu dialog HYPE_BURST saat ledakan level dari Like & FEVER 2x saat aktif', () => {
-  const db = new DatabaseSync(':memory:')
-  const store = createDialogueStore(db)
-  const game = restaurant({...defaults, v5Dialogue: true, npcCount: 0}, undefined, undefined, 'simulator', store)
-
-  // 200 like -> 4x reward (+100⚡) -> meledakkan Lv.1 Chaos Ringan!
+  // Like tidak memicu ledakan Wave bersama.
   game.onEvent(likeEvent('l-burst', 'u1', 'Raka', 200, 1000))
   const sBurst = game.snapshot()
-  assert.ok(sBurst.hype?.unlockedLevels.includes(1), '200 like wajib membuka Lv.1')
-  assert.equal(sBurst.dialogue?.category, 'EGO_SPARK', 'Ledakan Hype dari Like wajib disuarakan oleh SANJUNG (EGO_SPARK)')
-  assert.match(sBurst.dialogue?.text ?? '', /Raka|Lv\.1|meledak|heboh/i)
+  assert.equal('hype' in sBurst,false)
 
   // Reset waktu & kirim Galaxy (1000 koin -> fever +100% -> FEVER 2x aktif!)
   game.tick?.(10000)

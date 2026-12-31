@@ -129,7 +129,7 @@ const PANJAT_TTS_ROLES: readonly GameTtsRoleSpec[] = [
 const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof restaurant>['snapshot']>> = {
   gameId: 'warung-bakso',
   title: 'Warung Bakso Nusantara',
-  version: '5.0.0-beta.4',
+  version: '5.0.0-beta.5',
   ttsRoles: WARUNG_TTS_ROLES,
   capabilities: {closedLabel: 'Warung tutup', cameraModes: true, coreLimitField: true},
   defaultPreset: defaults,

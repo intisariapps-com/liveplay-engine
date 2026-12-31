@@ -12,7 +12,7 @@ Gift bernilai satu koin memberi pengirim jalur pelanggan VIP yang terlihat dan d
 
 Identitas VIP menggunakan pasangan sumber event dan `user.id`, bukan username. Gift harus lolos resolver katalog dan deduplikasi event yang sudah digunakan sistem. Satu unit gift bernilai tepat satu koin memberi `30.000 ms` akses. Untuk event gift berjumlah `count`, setiap unit satu koin menambah `30.000 ms × count`.
 
-Hak VIP **tidak memerlukan mode gift baru** dan berjalan terpisah dari `giftMode` yang sedang dipilih. Untuk event gift dengan nilai satu koin per unit, hak akses VIP dan poin pribadi tetap diberikan tetapi kontribusi ke tangki Hype bersama adalah **nol**. Adegan Rose/gift langsung tetap tampil satu kali. Mode `v4-hype` tetap berlaku bagi semua kontribusi lain dan gift non-VIP. Mode `v3-legacy` tetap menjalankan poin, FEVER, dan adegan legacy yang ada; mode ini memang tidak mengisi tangki Hype bersama. Hitungan koin, gift, receipt, dan efek pribadi tidak boleh digandakan atau hilang.
+Hak VIP **tidak memerlukan mode gift baru** dan berjalan terpisah dari `giftMode` yang sedang dipilih. Setiap gift memicu satu receipt dan satu adegan langsung; gift satu koin per unit juga memberi hak VIP dan poin pribadi. ID mode tersimpan `v4-hype` tetap dikenali untuk kompatibilitas Buku Menu, tetapi Tangki Hype bersama sudah dihapus. Mode `v3-legacy` tetap dikenali. Hitungan koin, gift, receipt, dan efek pribadi tidak boleh digandakan atau hilang.
 
 ## 2. Masa Akses dan Kursi
 
@@ -31,7 +31,7 @@ Hak VIP **tidak memerlukan mode gift baru** dan berjalan terpisah dari `giftMode
 - Untuk mencegah duplikasi animasi, satu VIP hanya boleh memiliki satu pesanan meja yang sedang diproses. Pesanan tambahan yang valid masuk antrean kecil per VIP, urut FIFO; satu pesanan tidak boleh menggandakan pelanggan atau kursi.
 - Jika VIP masih menunggu kursi, pesanan valid boleh disimpan satu kali sebagai pesanan awal dan koki mengantarnya setelah VIP mendapat kursi. Pesanan tambahan menunggu urutan yang sama.
 - Layanan meja memakai animasi koki mengambil mangkuk, berjalan ke meja/kursi VIP, menaruh mangkuk, lalu pelanggan kembali ke pose makan. Gift tetap memainkan receipt/adegan gift dan tidak memotong siklus antar mangkuk yang sudah berjalan.
-- Adegan gift/Hype dan layanan meja adalah dua keluaran dari event yang sama: keduanya harus tercatat sekali. Jika keduanya memakai area visual/kamera yang sama, urutkan atau gabungkan cue tanpa membuang receipt, mempercepat ulang timer, atau mengulang mangkuk.
+- Adegan gift dan layanan meja adalah dua keluaran dari event yang sama: keduanya harus tercatat sekali. Jika keduanya memakai area visual/kamera yang sama, urutkan atau gabungkan cue tanpa membuang receipt, mempercepat ulang timer, atau mengulang mangkuk.
 
 ## 4. Jalur Cepat Komentar Cuaca
 
@@ -53,7 +53,7 @@ Hak VIP **tidak memerlukan mode gift baru** dan berjalan terpisah dari `giftMode
 ## 6. Kriteria Penerimaan
 
 1. Gift satu koin menambah sisa akses tepat 30 detik; gift count N menambah N × 30 detik tanpa batas akumulasi.
-2. Gift yang memberi akses VIP tidak menambah energi/tally tangki Hype bersama; skor pribadi, statistik gift/koin, receipt, dan adegan gift langsung tetap diproses tepat satu kali. Hype yang sudah terisi oleh event lain tetap boleh mencapai dan memainkan Wave.
+2. Gift yang memberi akses VIP tetap menambah skor pribadi dan statistik gift/koin, membuat satu receipt dan satu adegan gift langsung. Snapshot Warung Bakso tidak memiliki Tangki Hype bersama.
 3. Akses tidak berkurang saat VIP menunggu kursi atau game dijeda; berkurang saat duduk. `KELUAR` membatalkan akses segera.
 4. Kursi penuh tidak menghilangkan gift: VIP menunggu di depan antrean reguler, tanpa mengusir pelanggan dan tanpa memotong layanan aktif.
 5. Pesanan valid saat duduk mengantar mangkuk ke kursi VIP dan tidak membuat duplikat pelanggan/kursi. Pesanan berturut-turut mengikuti antrean pesanan VIP.
@@ -94,12 +94,7 @@ Implementasi menyimpan hak akses, prioritas antrean, timer, pesanan, animasi VIP
 ## 10. Akses Meja VIP 30 Detik dari Energi Like Pribadi (`WB-VIP-ENERGY`)
 
 - **Tabel SQLite:** `user_session_energy(game_id, source, session_id, user_id)` menyimpan `likes`, `energy`, `vip_unlocks`, `follower_bonus_given` *(target)*, dan `updated_at`. Setiap sesi baru otomatis dimulai dari **`0` energi** (isolasi `source` dan `session_id`).
-- **Target energi (disepakati di plan `plan_hapus_hype_bersama_warung_bakso.md`):**
-  - `1.000 Energi` = `1× akses meja VIP 30 detik` *(setara 1 Gift Rose / 1 koin)*.
-  - `FOLLOW` baru pertama kali: **`+150` energi (`1× seumur hidup per akun`)** — tahan spam unfollow/refollow lintas sesi.
-  - Follower lama (`followStatus === 'following'`): **modal awal `+10` energi (`1× per sesi`)**.
-  - Event lain target: `LIKE +1/like`, `JOIN +2 (1×/sesi)`, `COMMENT valid +5` (anti-spam & cap), `SHARE +100`.
-- **Implementasi runtime saat ini (sebelum eksekusi plan penghapusan Hype bersama):**
+- **Implementasi runtime saat ini (energi pribadi yang sudah ada):**
   - `VIP_LIKES_PER_ENERGY = 10` (10 like pribadi = `+1` energi; sisa like tetap tersimpan sehingga tap satuan tidak pernah hilang).
   - `VIP_ENERGY_COST = 15` (setara 1 Gift Rose `1 koin × 15 energi` = `150 like` per pembukaan VIP).
-- **Perilaku:** saat ambang energi tercapai dan sesi sedang aktif, energi dipotong secara atomik, `vip_unlocks` bertambah `+1`, dan penonton memperoleh **akses meja VIP `+30 detik`** lewat mekanisme VIP yang sama (`vip = true`, prioritas antrean, pesanan dari meja, fast-lane cuaca, timer berjalan saat duduk). Tidak menambah energi Wave Hype ganda.
+- **Perilaku:** saat ambang energi tercapai dan sesi sedang aktif, energi dipotong secara atomik, `vip_unlocks` bertambah `+1`, dan penonton memperoleh **akses meja VIP `+30 detik`** lewat mekanisme VIP yang sama (`vip = true`, prioritas antrean, pesanan dari meja, fast-lane cuaca, timer berjalan saat duduk). Gift satu koin juga membuka akses VIP langsung sesuai aturan lama.

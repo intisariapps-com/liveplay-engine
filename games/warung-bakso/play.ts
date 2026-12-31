@@ -1,8 +1,7 @@
 import {chefActivity,type ChefSnapshot} from './activity.ts'
 import {defaultMix, sceneAt, validMix, type Mix, type Scene} from './ambience.ts'
 import {npcSpawner} from './npc.ts'
-import {resolveGift,giftMenu,estimateGiftCoins,giftDurationMs,giftFeverGain,isSignatureBypassKey,type GiftKind} from './gifts.ts'
-import {createHypeTank,HYPE_RULES_V41,type HypeBurst,type HypeSnapshot} from './hype-tank.ts'
+import {resolveGift,giftMenu,estimateGiftCoins,giftDurationMs,giftFeverGain,type GiftKind} from './gifts.ts'
 import {createHypeSpeechBridge,createLikeScoreTracker} from './hype-speech.ts'
 import {formatReminder, hasOrderQuantity, isBaksoOrder, mentionsBakso, parseChatGimmick, parseCleanCommand, parseCrowdCheer, parseEmote, parseLeaveCommand, parseMenuNumber, parseVariant, parseWeatherVote, type EmoteKind, type OrderVariant, type WeatherVote} from './phrases.ts'
 import {defaults, isLiveRules} from './preset.ts'
@@ -124,8 +123,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const tables:TableState[]=SEAT_INDICES.map(()=>({bowls:0,spilled:false}))
   const effects = {lamp:0,steam:0,rain:0,flower:0,coffee:0,party:0,cheer:0,turbo:0}
   const LIKE_TARGET = 500, FEVER_DURATION_MS = 15000
-  const hype = createHypeTank(); hype.setOverflowMode(activePreset.hypeOverflowCap ?? 'cap-1-wave')
-  const likeTracker = createLikeScoreTracker(HYPE_RULES_V41.likePerPoint)
+  const likeTracker = createLikeScoreTracker(50)
   const hypeSpeech = createHypeSpeechBridge(say)
   let feverPct = 0, feverRemainingMs = 0, likeProgress = 0, likePartyMs = 0
   function addFever(delta: number) {
@@ -169,28 +167,6 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   function giftTargetReady(scene:GiftScene) {const target=scene.targetCustomerId?customers.find(c=>c.id===scene.targetCustomerId&&(!scene.targetSource||c.source===scene.targetSource)&&!c.npc):undefined;return !scene.targetCustomerId||Boolean(target&&target.phase!=='SPAWN'&&target.phase!=='WALK_TO_QUEUE')}
   function startNextGift() {const next=giftPending[0];if(giftActive||!next||!giftTargetReady(next))return;giftPending.shift();if(thanks&&thanks.kind!=='GIFT')deferredSocial=thanks;startGift(next)}
   function finishGiftGuest(scene:GiftScene) {const guest=customers.find(c=>c.giftGuest&&c.id===scene.targetCustomerId&&c.source===scene.targetSource);if(guest&&!(giftActive?.targetCustomerId===guest.id&&giftActive.targetSource===guest.source)&&!giftPending.some(s=>s.targetCustomerId===guest.id&&s.targetSource===guest.source))advance(guest,'LEAVING',2000)}
-  function queueHypeBursts(bursts: HypeBurst[], actor = 'Penonton', targetCustomerId?:string,targetSource?:string) {
-    const keepCoup = dialogueNotice?.category === 'CROWN_COUP'
-    if (bursts.length) { if (!keepCoup || bursts.some(b => b.isFinale)) hypeSpeech.onHypeBursts(clock, bursts) }
-    else if (!keepCoup) hypeSpeech.onSnipingCheck(clock, hype.snapshot(), actor)
-    for (const b of bursts) {
-      if (b.isFinale) addFever(100)
-      if (b.giftKey === 'coffee') effects.turbo = Math.max(effects.turbo, 5000)
-      const kind: GiftKind = b.giftKey === 'galaxy' || b.giftKey === 'moneygun' ? 'party'
-        : b.giftKey === 'coffee' ? 'coffee'
-          : b.giftKey === 'rose' ? 'flower' : 'rain'
-      const eventId = `hype-${b.wave}-${b.level}-${++hypeEventSeq}`
-      const giftName = `Lv.${b.level} · ${b.label}`
-      const scene: GiftScene = {
-        thanks: {kind: 'GIFT', eventId, username: b.finisher, giftName, count: 1},
-        key: b.giftKey,
-        kind,
-        durationMs: b.durationMs,
-        remainingMs: b.durationMs,...(targetCustomerId?{targetCustomerId,targetSource}:{})
-      }
-      enqueueGiftScene(scene)
-    }
-  }
   const weatherVotes = new Map<string,WeatherVote>()
   let weatherOverride: {scene:WeatherVote, remainingMs:number} | null = null
   let weatherVoteBanner: {scene:WeatherVote, count:number, target:number} | undefined
@@ -374,17 +350,6 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     if(crownCoupMs>0){
       crownCoupMs=Math.max(0,crownCoupMs-ms)
       if(crownCoupMs===0){crownCoup=undefined;changed=true}
-    }
-    if(activePreset.giftMode!=='v3-legacy'){
-      const prevHype=hype.snapshot()
-      const hypeBursts=hype.tick(ms)
-      if(hypeBursts.length){queueHypeBursts(hypeBursts);changed=true}
-      const nextHype=hype.snapshot()
-      if(nextHype.wave!==prevHype.wave || nextHype.energy!==prevHype.energy ||
-         nextHype.overflowBank!==prevHype.overflowBank || nextHype.finaleLockSec!==prevHype.finaleLockSec ||
-         nextHype.likeTarget!==prevHype.likeTarget){
-        changed=true
-      }
     }
     if(likeCooldown>0) likeCooldown=Math.max(0,likeCooldown-ms)
     if(crowdCheerCooldownMs>0) crowdCheerCooldownMs=Math.max(0,crowdCheerCooldownMs-ms)
@@ -803,7 +768,6 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           }
           egoFor(e.user.id)
           addFever(6)
-          if(activePreset.giftMode!=='v3-legacy') queueHypeBursts(hype.addChat(e.user.username), e.user.username)
           return 'accepted'
         }
         case 'LIKE': {
@@ -815,7 +779,6 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           effects.steam=Math.min(8000,effects.steam+1500+100*e.data.count)
           likeProgress+=e.data.count
           if(likeProgress>=LIKE_TARGET){likeProgress%=LIKE_TARGET;effects.party=Math.max(effects.party,15000);effects.cheer=Math.max(effects.cheer,4000);likePartyMs=4000}
-          if(activePreset.giftMode!=='v3-legacy') queueHypeBursts(hype.addLikes(e.user.username,e.data.count), e.user.username)
           applyVipFromLike(customers,viewerStore,orderGate.getSessionId(),e.source,e.user.id,e.user.username,e.data.count,liveSessionState().phase!=='closing',c=>{c.phase='SPAWN';c.remaining=1000;c.seat=null;c.paid=false})
           if(activePreset.v5Dialogue){
             if(clock>=routineAfter && !dialogueNotice && !giftActive && !reminder && !batchLikes && !batchOrders &&
@@ -831,9 +794,6 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(activePreset.v5Dialogue) dramas.react('FOLLOW')
           if(activePreset.v5Dialogue){egoFor(e.user.id).follow=true;updateEgo(e.user.id);say('FOLLOW',{name:e.user.username},e.id)}
           effects.lamp=10000
-          if(activePreset.giftMode!=='v3-legacy'){
-            queueHypeBursts(hype.addFollow(e.user.username), e.user.username)
-          }
           showSocial({kind:'FOLLOW',username:e.user.username,...(activePreset.v5Dialogue?{eventId:e.id}:{})})
           break
         case 'SHARE':
@@ -851,7 +811,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           const mapped=resolveGift(e.data.giftId,e.data.giftName,e.data.coins)
           if(activePreset.v5Dialogue) dramas.react('GIFT')
           const eventCoins = (typeof e.data.coins === 'number' ? e.data.coins : estimateGiftCoins(mapped.key)) * e.data.count
-          if(activePreset.giftPoints ?? true) addScore(e.user.id,e.user.username,eventCoins*HYPE_RULES_V41.coinToBowls,e.source)
+          if(activePreset.giftPoints ?? true) addScore(e.user.id,e.user.username,eventCoins*2,e.source)
           const gSt=egoFor(e.user.id); gSt.coins+=eventCoins; gSt.gifts+=e.data.count
           if(activePreset.v5Dialogue) updateEgo(e.user.id)
           if(activePreset.v5Dialogue && activePreset.duetEnabled && Math.random()<0.30 && dialogueNotice?.eventId===e.id && dialogueEngine){
@@ -872,38 +832,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           const sceneKind=mapped.kind
           const durationMs=giftDurationMs(mapped.key,e.data.count)
           if(mapped.key==='coffee') effects.turbo=Math.max(effects.turbo,5000)
-          if(activePreset.giftMode==='v3-legacy'){
-            addFever(giftFeverGain(mapped.key))
-            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,giftName:oneCoinGift&&activeVip?`${displayGiftName} · VIP +${30*e.data.count}s`:e.data.giftName??displayGiftName,count:e.data.count},key:mapped.key,kind:sceneKind,durationMs,remainingMs:durationMs,targetSource:e.source,targetCustomerId:giftCustomer.id}
-            giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:'queued'}; giftReceiptMs=0
-            enqueueGiftScene(scene); break
-          }
-          // Mode V4.1 Akumulasi Energi: 1 koin = +15⚡ & +2🍜 (x2 saat FEVER) + 3 Signature Bypass
           addFever(giftFeverGain(mapped.key))
-          if(oneCoinGift && activeVip){
-            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,giftName:`${displayGiftName} · VIP +${30*e.data.count}s`,count:e.data.count},key:mapped.key,kind:sceneKind,durationMs,remainingMs:durationMs,targetSource:activeVip.source,targetCustomerId:activeVip.id}
-            giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:'queued'};giftReceiptMs=0
-            enqueueGiftScene(scene)
-            break
-          }
-          const isSignature = isSignatureBypassKey(mapped.key)
-          const bursts = hype.addGift(e.user.username, eventCoins, displayGiftName)
-          if(isSignature){
-            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}) ,count:e.data.count},key:mapped.key,kind:sceneKind,durationMs,remainingMs:durationMs,targetSource:e.source,targetCustomerId:giftCustomer.id}
-            giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:'queued'};giftReceiptMs=0
-            enqueueGiftScene(scene)
-          } else if(bursts.length===0){
-            const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,...(e.data.giftName?{giftName:e.data.giftName}:{}),count:e.data.count},key:mapped.key,kind:sceneKind,durationMs,remainingMs:durationMs,targetSource:e.source,targetCustomerId:giftCustomer.id}
-            giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:'queued'};giftReceiptMs=0
-            enqueueGiftScene(scene)
-          }
-          if(bursts.length>0){
-            if(!giftReceipt){
-              giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:'queued'}
-              giftReceiptMs=0
-            }
-            queueHypeBursts(bursts,e.user.username,giftCustomer.id,e.source)
-          }
+          const scene:GiftScene={thanks:{kind:'GIFT',eventId:e.id,username:e.user.username,giftName:oneCoinGift&&activeVip?`${displayGiftName} · VIP +${30*e.data.count}s`:displayGiftName,count:e.data.count},key:mapped.key,kind:sceneKind,durationMs,remainingMs:durationMs,targetSource:e.source,targetCustomerId:giftCustomer.id}
+          giftReceipt={eventId:e.id,username:e.user.username,giftName:displayGiftName,count:e.data.count,status:'queued'};giftReceiptMs=0
+          enqueueGiftScene(scene)
           break
         }
         default: return 'ignored'
@@ -928,7 +860,6 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           ...(value.autoCam!==undefined?{autoCam:value.autoCam}:{}),
           ...(value.giftPoints!==undefined?{giftPoints:value.giftPoints}:{}),
           ...(value.giftMode!==undefined?{giftMode:value.giftMode}:{}),
-          ...(value.hypeOverflowCap!==undefined?{hypeOverflowCap:value.hypeOverflowCap}:{}),
           ...(value.autoTimeoutMode!==undefined?{autoTimeoutMode:value.autoTimeoutMode}:{}),
           ...(value.dashAnimsEnabled!==undefined?{dashAnimsEnabled:value.dashAnimsEnabled}:{}),
           ...(value.menuStyle!==undefined?{menuStyle:value.menuStyle}:{}),
@@ -946,7 +877,6 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         if(!activePreset.cooldown) nextOrder.clear()
         if(!activePreset.maxBowls) for(const t of tables){t.bowls=0;t.spilled=false}
         if(!activePreset.autoCleanSec || !activePreset.maxBowls) autoCleanMs=0
-        if(value.hypeOverflowCap!==undefined) hype.setOverflowMode(value.hypeOverflowCap)
         return true
       }
       return false
@@ -975,7 +905,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       likeGoal:{count:likeProgress,target:LIKE_TARGET}, totalLikes:likeTracker.total(),
       ...(likePartyMs>0?{likeParty:true}:{}),
       fever:{pct:feverRemainingMs>0?100:Math.round(feverPct),active:feverRemainingMs>0,remainingSec:Math.ceil(feverRemainingMs/1000)},
-      giftMode:activePreset.giftMode??'v4-hype', hype:{...hype.snapshot(),...(crownCoup?{crownCoup}:{})},
+      giftMode:activePreset.giftMode??'v4-hype', ...(crownCoup?{crownCoup}:{}),
       autoCam:activePreset.autoCam??true, giftPoints:activePreset.giftPoints??true,
       tts:activePreset.tts??false, ttsEngine:activePreset.ttsEngine??'neural-edge',
       ...(activePreset.queueS08?{queueS08:true}:{}), ...(thanks?{thanks}:{}), ...(giftReceipt?{giftReceipt}:{}),

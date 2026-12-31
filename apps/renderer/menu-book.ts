@@ -77,7 +77,7 @@ export function createMenuBook(stage: HTMLElement) {
   rightList.className = 'mb-list'
   const freeRow = document.createElement('div')
   freeRow.className = 'mb-free'
-  freeRow.textContent = '❤️ Tap = Hype · ➕ Follow = +40⚡'
+  freeRow.textContent = '❤️ Like → VIP · ➕ Follow → Antrean'
   rightPage.append(rightTitle, rightList, freeRow)
 
   book.append(leftPage, rightPage)

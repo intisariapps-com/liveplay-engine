@@ -449,13 +449,6 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
         <label>Auto-bersih (detik)
           <input name="autoCleanSec" type="number" required min="0" max="60" defaultValue={preset.autoCleanSec??5}/>
         </label>
-        <label>⚡ Batas Overflow Hype (Anti-Spam Sultan)
-          <select name="hypeOverflowCap" defaultValue={(preset as {hypeOverflowCap?: string}).hypeOverflowCap ?? 'cap-1-wave'}>
-            <option value="cap-1-wave">Aman LIVE · Maks 1 Wave Cadangan</option>
-            <option value="no-overflow">1 Ledakan per Aksi · Tanpa Overflow</option>
-            <option value="unlimited">Tanpa Batas · Mode Pesta/Demo</option>
-          </select>
-        </label>
         <label>Mode Waktu Makan Habis (15d)
           <select name="autoTimeoutMode" defaultValue={(preset as {autoTimeoutMode?: string}).autoTimeoutMode ?? 'NEUTRAL_LEAVE'}>
             <option value="NEUTRAL_LEAVE">NEUTRAL_LEAVE — Keluar Normal (Aman)</option>

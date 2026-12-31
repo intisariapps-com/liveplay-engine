@@ -1,4 +1,4 @@
-# LivePlay • Indeks Master SRS (`v0.9.0-beta.7.25`)
+# LivePlay • Indeks Master SRS (`v0.9.0-beta.7.26`)
 
 > **Struktur Modular:** Dokumen SRS telah dipecah bagian demi bagian di folder [`docs/srs/`](srs/) agar mudah diindeks, dicari, dan dibaca selektif per domain tanpa memuat berkas monolitik.  
 > **Bukti Pengujian Aktual:** Lihat [STATUS.md](STATUS.md) (*Verified-Only*).  
@@ -31,7 +31,7 @@ Kontrol gift pada tab Interaksi penonton Warung Bakso hanya memakai Daftar 6 Gif
 
 Kartu Daftar 6 Gift Berurutan menjelaskan animasi yang dipakai dan ditampilkan sebagai daftar vertikal bernomor satu gift per baris, bukan grid kartu. Katalog Panjat Pinang memakai metadata khusus yang menyelaraskan gift simulator, koin/tier, dan label efek, termasuk keterangan saat visual inti dipakai bersama. Rinciannya di [SRS gift Warung Bakso](srs/warung-bakso/03-gift-6tier-hype-dan-animasi-3d.md) dan [SRS gift Panjat Pinang](srs/panjat-pinang/03-gift-6tier-hype-dan-animasi-3d.md).
 
-Mode `hypeOverflowCap=no-overflow` hanya mengeluarkan satu ledakan level tertinggi untuk tiap aksi energi dan tidak menyimpan overflow; spesifikasi per-game ada di [Warung Bakso](srs/warung-bakso/03-gift-6tier-hype-dan-animasi-3d.md) dan [Panjat Pinang](srs/panjat-pinang/03-gift-6tier-hype-dan-animasi-3d.md).
+Tangki Hype bersama Warung Bakso sudah dihapus; gift kini memicu satu adegan langsung dan energi pribadi like tetap tersimpan di SQLite. Mode `hypeOverflowCap=no-overflow` tetap berlaku khusus Panjat Pinang. Lihat [SRS gift Warung Bakso](srs/warung-bakso/03-gift-6tier-hype-dan-animasi-3d.md) dan [SRS gift Panjat Pinang](srs/panjat-pinang/03-gift-6tier-hype-dan-animasi-3d.md).
 
 Bukti kegagalan pemutaran TTS dan pemeriksaan audio siaran dijelaskan pada [SRS audio](srs/05-audio-tts-ambience.md); variasi ajakan gift tercatat pada [SRS dialog Warung Bakso](srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md).
 

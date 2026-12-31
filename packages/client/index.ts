@@ -1,6 +1,5 @@
 import type {ChefSnapshot} from '../../games/warung-bakso/activity.ts'
 import type {Mix,Scene} from '../../games/warung-bakso/ambience.ts'
-import type {HypeSnapshot} from '../../games/warung-bakso/hype-tank.ts'
 import type {OrderVariant} from '../../games/warung-bakso/phrases.ts'
 import type {VipAnimationKey} from '../../games/warung-bakso/vip.ts'
 import {shouldReloadOverlayForGame, type SessionSnapshot} from '../game-sdk/index.ts'
@@ -34,7 +33,7 @@ export type State = {
   fever?: {pct:number,active:boolean,remainingSec:number}
   giftMode?: 'v4-hype' | 'v3-legacy'
   menuStyle?: 'book' | 'ticker-compact' | 'minimal-fyp'
-  hype?: HypeSnapshot & {crownCoup?: {username:string;prevLeader?:string;eventId:string}}
+  crownCoup?: {username:string;prevLeader?:string;eventId:string}
   autoCam?: boolean
   giftPoints?: boolean
   tts?: boolean

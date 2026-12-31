@@ -24,12 +24,8 @@
 - **Anti-Spam Per User:** Penolakan beruntun dari penonton yang sama wajib memiliki cooldown ucapan (target `15–20` detik) agar antrean TTS tidak penuh mengulang nama yang sama.
 - **Bank Kosong (`0` kalimat):** Jika bank dialog kategori tertentu dikosongkan (`Kosongkan Bank` / mode rilis kosong), game tetap berjalan normal tanpa crash dan tidak memutar TTS statis hardcode.
 - **Duet 2 Peran (`duetEnabled`):** Bila kalimat terpilih memiliki `reply`, Koki (Suara 1) dan Pelanggan/Gadis Warung (Suara 2) saling bersahutan di gelembung dialog & TTS.
-- **Anti-Repetisi & Variasi Variabel:** `dialogue-engine.ts` mengisi variabel dinamis (`freeSeats`, `dirtyBowls`, `servedTotal`, `nextMilestone`, `toMilestone`, `lastGuest`, `weatherNow`, `totalLikes`, `userLikes`, `points`, `level`, `wave`) dan melacak tingkat kejenuhan (*saturation*) agar kalimat tidak monoton.
-- **Integrasi 4 Pemicu Hype V4.1 & Akurasi Like (`hype-speech.ts`):**
-  1. **`CROWN_COUP` (`TAKHTA BARU`):** Dipicu otomatis saat pemimpin `#1 Sultan Bakso` berganti (`cooldown 15 dtk`) menyebut nama & skor akurat pemimpin baru.
-  2. **`SNIPING` (`≥ 85%` ambang level):** Dipicu saat energi Hype masuk zona sniping (`cooldown 35 dtk` / 1× per level) agar penonton mendengar eskalasi meski overlay `.hype-hud` tidak ditampilkan.
-  3. **`HYPE_BURST` (`Lv.1 → Lv.5` / Wave Rollover):** Dipicu untuk burst tertinggi per batch (baik dari Like, Follow, Chat, Gift, maupun `overflowBank`) dengan `subIntent: 'hype_burst'`.
-  4. **`FEVER 2×` Aktif:** Dipicu 1× saat `feverRemainingMs` bertransisi `0 → 15.000 ms` dengan `subIntent: 'fever_active'`.
+- **Anti-Repetisi & Variasi Variabel:** `dialogue-engine.ts` mengisi variabel dinamis (`freeSeats`, `dirtyBowls`, `servedTotal`, `nextMilestone`, `toMilestone`, `lastGuest`, `weatherNow`, `totalLikes`, `userLikes`, `points`) dan melacak tingkat kejenuhan (*saturation*) agar kalimat tidak monoton. Variabel lama `level` dan `wave` masih dapat dibaca pada entri SQLite kustom lama, tetapi tidak diisi dari Tangki Hype bersama.
+- **Pemicu skor pribadi dan FEVER (`hype-speech.ts`):** `CROWN_COUP` dipicu saat pemimpin `#1 Sultan Bakso` berganti (`cooldown 15 dtk`); `EGO_SPARK` dengan `subIntent: 'fever_active'` dipicu saat FEVER 2× aktif. Pemicu `SNIPING` dan `hype_burst` dari Tangki Hype bersama telah dihentikan. Kalimat lama di SQLite tetap disimpan agar data operator tidak hilang.
 
 ## 2. Interaction Director & Rasio CTA 3:1 (`director.ts`)
 

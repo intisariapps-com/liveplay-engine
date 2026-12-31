@@ -184,7 +184,7 @@ export function pickIdleTip(timeSec: number): SpotlightCard | null {
 export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec = -1): SpotlightCard | null {
   const state = snapshot.state
   if(state?.likeParty && !state.reminder && state.dialogue?.category!=='SOFT_CTA' &&
-    (!state.thanks || state.thanks.eventId?.startsWith('hype-'))){
+    !state.thanks){
     return {tone:'thanks',icon:'🎉',title:'Pesta Like!',sub:'500 suka terkumpul'}
   }
   if (state?.thanks?.kind === 'GIFT') {
@@ -194,9 +194,6 @@ export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec
     const sub=(t.count??1)+'× '+clipName(t.giftName||'Hadiah',20)+(waiting?` · ${waiting} antre`:'')
     if (state.giftScene?.key === 'drone') return {tone:'thanks',icon:'🎥',title:`SUTRADARA 360°: ${who}`,sub}
     if (state.giftScene?.key === 'corgi') return {tone:'thanks',icon:'🐶',title:`MALING BAKSO! ${who}`,sub}
-    if (t.eventId?.startsWith('hype-')) {
-      return {tone:'thanks',icon:'⚡',title:`PENENTU LEDAKAN: ${who}!`,sub:clipName(t.giftName||'Ledakan Level',24)+(waiting?` · ${waiting} antre`:'')}
-    }
     return {tone:'thanks',icon:'🎁',title:'Makasih '+who+'!',sub}
   }
   if (state?.reminder) {
@@ -206,8 +203,8 @@ export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec
   if(state?.dialogue?.category==='SOFT_CTA'){
     return {tone:'tip',icon:'💬',title:'Ajakan Warung',sub:clipName(state.dialogue.text,78),dialogueId:state.dialogue.id}
   }
-  if (state?.hype?.crownCoup) {
-    const c = state.hype.crownCoup
+  if (state?.crownCoup) {
+    const c = state.crownCoup
     return {tone:'thanks',icon:'👑',title:`TAKHTA BARU: ${clipName(c.username,13)}!`,sub:c.prevLeader?`Menggeser ${clipName(c.prevLeader,14)} dari #1!`:'Pemegang #1 Sultan Bakso!'}
   }
   if (state?.likeParty) {
@@ -542,7 +539,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   }
 
   function update(snapshot: Snapshot, online: boolean, inspecting = false, timeSec = 0) {
-    const isV4 = snapshot.state?.giftMode === 'v4-hype' && Boolean(snapshot.state?.hype)
+    const isV4 = snapshot.state?.giftMode === 'v4-hype'
     giftBoard.hidden = isV4
     feverBar.hidden = isV4
     menuBook.update(snapshot, online)

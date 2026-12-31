@@ -34,7 +34,7 @@ test('WB-VIP-SEAT-1COIN: gift satu koin membuka akses 30 detik dan tidak mengisi
   const s=state(g)
   assert.equal(s.customers.find(c=>c.id==='u1')?.vip,true)
   assert.equal(s.customers.find(c=>c.id==='u1')?.vipRemainingMs,30000)
-  assert.equal(s.hype?.energy,0)
+  assert.equal('hype' in s,false)
   assert.equal(s.scores.find(p=>p.id==='u1')?.points,2)
   assert.equal(s.scores.find(p=>p.id==='u1')?.servedOrders,0,'gift menambah poin bakso, bukan pesanan tersaji')
   assert.equal(s.giftReceipt?.eventId,'gift-1')

@@ -279,18 +279,6 @@ export function WarungBaksoWorkspace({
           />
 
           <div className="live-footer-bar">
-            {session?.state?.hype && session?.state?.giftMode !== 'v3-legacy' && (
-              <div className="lf-group">
-                <strong>⚡ W{session.state.hype.wave}:</strong>
-                <div className="lf-chips">
-                  <span className="lf-score">{session.state.hype.energy}/{session.state.hype.nextThreshold}⚡</span>
-                  {session.state.hype.overflowBank > 0 && (
-                    <span className="lf-score">+{session.state.hype.overflowBank}⚡</span>
-                  )}
-                  <span className="lf-score">❤️ {session.state.hype.likeCount}/{session.state.hype.likeTarget}</span>
-                </div>
-              </div>
-            )}
             <div className="lf-group">
               <strong>Pelanggan ({customers.length}):</strong>
               {customers.length ? (

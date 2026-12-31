@@ -1,4 +1,6 @@
-# LivePlay Engine v0.9.0-beta.7.25
+# LivePlay Engine v0.9.0-beta.7.26
+
+Beta 7.26 menghapus Tangki Hype bersama khusus Warung Bakso. Gift tetap memicu adegan langsung, poin Sultan, FEVER, dan akses VIP; like pribadi tetap membuka VIP melalui energi SQLite. Hype Panjat Pinang tidak berubah.
 
 Beta 7.25 menaikkan batas payload khusus impor Bank Dialog menjadi 64 KB agar satu file JSON berisi 50 kalimat dapat diunggah langsung; respons ukuran berlebih kini dijelaskan di Dashboard.
 

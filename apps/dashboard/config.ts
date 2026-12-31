@@ -188,7 +188,7 @@ export function readCoreConfig(
   }
 }
 
-export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:TtsEngineChoice,queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy',hypeOverflowCap:'cap-1-wave'|'no-overflow'|'unlimited',autoTimeoutMode:'NEUTRAL_LEAVE'|'GRACE_DASH'|'STRICT_PAY',menuStyle:'book'|'ticker-compact'|'minimal-fyp',dashAnimsEnabled:boolean}|null {
+export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:TtsEngineChoice,queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy',autoTimeoutMode:'NEUTRAL_LEAVE'|'GRACE_DASH'|'STRICT_PAY',menuStyle:'book'|'ticker-compact'|'minimal-fyp',dashAnimsEnabled:boolean}|null {
   const num=(key:string)=>{
     const raw=String(data.get(key)??'').trim()
     const val=Number(raw)
@@ -209,8 +209,6 @@ export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:n
   const giftPoints = giftPointsRaw!=='off'
   const giftModeRaw = String(data.get('giftMode')??'v4-hype').trim()
   const giftMode = giftModeRaw==='v3-legacy' ? 'v3-legacy' : 'v4-hype'
-  const ovRaw = String(data.get('hypeOverflowCap')??'cap-1-wave').trim()
-  const hypeOverflowCap = ovRaw==='no-overflow' ? 'no-overflow' : ovRaw==='unlimited' ? 'unlimited' : 'cap-1-wave'
   const timeoutRaw = String(data.get('autoTimeoutMode')??'NEUTRAL_LEAVE').trim()
   const autoTimeoutMode = timeoutRaw==='GRACE_DASH' ? 'GRACE_DASH' : timeoutRaw==='STRICT_PAY' ? 'STRICT_PAY' : 'NEUTRAL_LEAVE'
   const menuRaw = String(data.get('menuStyle')??'book').trim()
@@ -220,5 +218,5 @@ export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:n
   if (npcCount===null || npcCount<0 || npcCount>15) return null
   if (maxBowls===null || maxBowls<0 || maxBowls>15) return null
   if (autoCleanSec===null || autoCleanSec<0 || autoCleanSec>60) return null
-  return {cooldown,npc:npcCount>0,npcCount,maxBowls,autoCleanSec,tts,ttsEngine,queueS08,autoCam,giftPoints,giftMode,hypeOverflowCap,autoTimeoutMode,menuStyle,dashAnimsEnabled}
+  return {cooldown,npc:npcCount>0,npcCount,maxBowls,autoCleanSec,tts,ttsEngine,queueS08,autoCam,giftPoints,giftMode,autoTimeoutMode,menuStyle,dashAnimsEnabled}
 }

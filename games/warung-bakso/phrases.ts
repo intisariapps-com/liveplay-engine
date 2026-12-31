@@ -135,14 +135,6 @@ export function formatThanks(t: ThanksBanner, variant = 0): string {
       return fill(likePhrases[idx], {name: t.username, count: t.count ?? 1})
     case 'GIFT': {
       const rawGift = (t.giftName || 'Hadiah').replace(/\blv\.?\s*\d+\s*[·•-]?\s*/gi, '').replace(/[·•]+/g, ' ').trim() || 'Hadiah'
-      if (t.eventId?.startsWith('hype-')) {
-        const hypeLines = [
-          'Boom! {name} meledakkan efek {gift}, warung langsung heboh!',
-          'Gokil {name}! Warung meledak {gift}, semua bersorak!',
-          'Mantap {name} jadi penentu ledakan {gift} hari ini!'
-        ]
-        return fill(hypeLines[idx % hypeLines.length], {name: t.username, gift: rawGift})
-      }
       return fill(giftPhrases[idx], {name: t.username, count: t.count ?? 1, gift: rawGift})
     }
   }

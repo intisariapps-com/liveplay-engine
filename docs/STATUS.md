@@ -1,4 +1,14 @@
-# LivePlay v0.9.0-beta.7.25 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.26 · Status Fitur Teruji (*Verified-Only*)
+
+## Serah Terima 2026-12-31 — Tangki Hype Bersama Warung Bakso Dihapus
+
+- **Selesai:** Sesuai keputusan pemilik, Warung Bakso tidak lagi membuat Tangki Hype room, Wave, overflow, sniping, atau ledakan level. Gift menghasilkan satu receipt dan satu adegan langsung; poin Sultan, FEVER, VIP dari gift satu koin, energi like pribadi SQLite (`10 like = 1 energi`, `15 energi = VIP 30 detik`), order follow, serta pesta 500 like tetap berjalan. Snapshot Warung Bakso tidak lagi memuat `hype`; kudeta takhta skor pribadi berada di `crownCoup`. Dashboard menghapus kontrol overflow dan indikator Wave. Panjat Pinang tetap memakai Hype miliknya sendiri. File tank dan HUD tank Warung Bakso serta tes Wave lama dihapus; tes perilaku langsung menggantikannya.
+- **ID kebutuhan:** `P19`, `S12`, `S16`, `S18`, `S22`, `WB-VIP-ENERGY`.
+- **File utama:** `games/warung-bakso/play.ts`, `vip.ts`, `viewer-store.ts`, `apps/renderer/hud.ts`, `menu-book.ts`, `apps/dashboard/settings.tsx`, `packages/client/index.ts`, `tests/warung-no-shared-hype.test.ts`, `docs/srs/warung-bakso/03-gift-6tier-hype-dan-animasi-3d.md`.
+- **Keputusan dan dampak:** Rumus energi pribadi yang sudah ada dipertahankan; rumus `1.000 energi` dan bonus FOLLOW/SHARE/COMMENT/JOIN dalam draft plan tidak diterapkan. Preset lama `hypeOverflowCap` tetap diterima tanpa efek runtime; ID `v4-hype` tetap dipakai sebagai format Buku Menu agar preset lama tidak rusak. Kalimat SQLite `SNIPING`/`hype_burst` milik operator tidak dihapus, tetapi pemicunya dimatikan. Versi engine `0.9.0-beta.7.26`, plugin Warung Bakso `5.0.0-beta.5`.
+- **Pemeriksaan Windows lokal:** TDD tes baru gagal saat snapshot masih berisi `hype`, lalu lulus. `tsc --noEmit`, `node scripts/build.mjs`, unit suite dengan CA sistem (`596/596`), `tests/packaging.test.ts` (`2/2`), `node scripts/browser.mjs`, audit interaksi Warung Bakso (`pageErrors=0`, `evalAnonOk=true`, Anti-Static Gate `diff=99.37%`) dan Panjat Pinang (`pageErrors=0`, `evalAnonOk=true`) lulus. Pratinjau sintetis 9:16 pada lebar `270`, `591`, dan `1080` px lulus tanpa Tangki Hype.
+- **Keterbatasan:** Ini bukti simulator, Mock TikFinity, dan browser lokal; belum ada UAT LIVE Studio/TikFinity atau verifikasi suara pada perangkat penerima. Browser aktif di port `3210`/`3211` mungkin perlu reload atau restart Node untuk memuat backend baru.
+- **Langkah berikutnya dan syarat lulus:** UAT pemilik pada runtime `dev` versi 7.26: periksa Buku Menu 9:16 tanpa label Hype, kirim gift T1–T6 dan 150 like sintetis dari satu pengguna, lalu periksa akses VIP serta saldo `user_session_energy` lewat database lokal. Lulus bila tiap gift menghasilkan satu adegan/receipt, VIP dari like aktif 30 detik, dan tidak ada Wave atau error. UAT LIVE tetap menunggu bukti perangkat nyata.
 
 ## Serah Terima 2026-12-31 — Impor Bank Dialog 50 Kalimat Melebihi 8 KB
 

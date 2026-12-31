@@ -1,6 +1,6 @@
-# Warung Bakso 03 — Gift 6-Tier, Tangki Hype V4.1 & Sinkronisasi Animasi 3D
+# Warung Bakso 03 — Gift 6-Tier & Sinkronisasi Animasi 3D
 
-> **Sumber Kode:** `packages/game-sdk/gift-catalog.ts`, `games/warung-bakso/gifts.ts`, `games/warung-bakso/hype-tank.ts`, `apps/renderer/gifts3d.ts`, `gift-weather.ts`, `gift-comedy.ts`, `gift-premium.ts`, `hologram.ts`, `gift-sfx.ts`, `hype-hud.ts`  
+> **Sumber Kode:** `packages/game-sdk/gift-catalog.ts`, `games/warung-bakso/gifts.ts`, `games/warung-bakso/play.ts`, `apps/renderer/gifts3d.ts`, `gift-weather.ts`, `gift-comedy.ts`, `gift-premium.ts`, `hologram.ts`, `gift-sfx.ts`
 > **ID Spesifikasi:** `S12`, `S16`, `S18`, `S25`, `WB-GIFT-3D-SYNC`
 
 ---
@@ -11,7 +11,7 @@ Warung Bakso menggunakan **Katalog Gift 6-Tier Terpadu** (`46` gift resmi TikTok
 
 **Kontrol simulator Dashboard:** tab **Interaksi penonton** memakai **Daftar 6 Gift Berurutan** vertikal bernomor, satu gift per baris, untuk simulasi gift. Tiap baris menampilkan nama, animasi yang dipakai, nilai koin, dan status dicoba. Tombol tes manual per-animasi 13 key tidak ditampilkan; katalog dan efek 3D tetap aktif untuk pemetaan runtime.
 
-**Keterangan animasi pada katalog berurutan:** setiap kartu menyebut efek yang benar-benar dipanggil: Mawar → Hujan Mawar, Parfum → Bakso Jumbo Jatuh, Donat → Topan Bakso, Corgi → Parade Bakso Sultan, Galaxy T5 → Nebula & Salto, dan TikTok Universe T6 → Nebula & Salto. T5 dan T6 memang memakai visual key `galaxy` yang sama; tier, nilai gift, dan dampak Hype tetap mengikuti gift masing-masing. Katalog menyatakan pemakaian ulang scene itu terang-terangan.
+**Keterangan animasi pada katalog berurutan:** setiap kartu menyebut efek yang benar-benar dipanggil: Mawar → Hujan Mawar, Parfum → Bakso Jumbo Jatuh, Donat → Topan Bakso, Corgi → Parade Bakso Sultan, Galaxy T5 → Nebula & Salto, dan TikTok Universe T6 → Nebula & Salto. T5 dan T6 memakai visual key `galaxy` yang sama; tier, nilai gift, poin, dan receipt tetap mengikuti gift masing-masing.
 
 > **Audit & Perbaikan Sinkronisasi (`WB-GIFT-3D-SYNC`):** Sebelumnya, gift non-V3 seperti `nasi-uduk`, `es-teh`, `tumpeng`, `jet`, `bundaran-hi`, `singa`, dan `universe` mengembalikan key mentah yang tidak dikenali oleh `gifts3d.ts`/`gift-premium.ts`/`camera.ts`/`hologram.ts`/`gift-sfx.ts`, sehingga animasi 3D dan SFX tidak keluar. Kini `resolveGift()` **selalu memetakan seluruh 46 gift ke salah satu dari 13 visual key 3D aktif** sambil mempertahankan `label`, `tier`, dan `coins` asli gift. Gift tak dikenal tanpa `explicitCoins` tetap jatuh aman ke `key: 'unknown'` (`rain` / Hujan Bakso).
 
@@ -36,33 +36,9 @@ Warung Bakso menggunakan **Katalog Gift 6-Tier Terpadu** (`46` gift resmi TikTok
 
 ---
 
-## 3. Tangki Hype V4.1 (`games/warung-bakso/hype-tank.ts` — Mesin Backend Aktif, Overlay Kiri-Bawah Dihapus)
+## 3. Gift langsung tanpa Tangki Hype bersama
 
-Tangki Hype tetap aktif **100% di backend** (`hype-tank.ts` & `play.ts`), menggabungkan kontribusi **gratis (Chat, Like, Follow)** dan **saweran (Gift)** menjadi eskalasi berantai lintas Wave, spotlight `PENENTU LEDAKAN`, `TAKHTA BARU`, dan `FEVER 2×`. Overlay DOM `.hype-hud` di kiri-bawah **sengaja tidak dirender** pada layar 9:16 agar area chat TikTok kiri-bawah bersih dan tidak menabrak kartu `👑 Sultan Bakso` — fungsi informasi menu & gift ditampilkan terpadu lewat **Buku Menu 2-Halaman** (`apps/renderer/menu-book.ts`).
-
-| Parameter (`HYPE_RULES_V41`) | Nilai Aktual | Keterangan |
-| :--- | :--- | :--- |
-| Konversi Koin → Energi | `1 koin = 15⚡` | Sekaligus `+2` mangkuk/koin |
-| Follow → Energi | `+40⚡` | Sekaligus `+2` mangkuk |
-| Chat → Energi | `+6⚡` | Sekaligus `+1` mangkuk |
-| Konversi Like → Poin Skor | `50` Like = `+1` poin dasar (`likePerPoint: 50`) | Menggunakan **akumulator sisa (*carry*) per penonton** (`hype-speech.ts`) agar tap kecil (`15+20+15`) tidak hangus; otomatis `×2` saat `FEVER 2×`. Total kumulatif sesi disimpan utuh di `snapshot.totalLikes` |
-| Target Like Wave 1 | `50` Like (`+25⚡`) | Tumbuh `×1.45` per Wave (maks `1.000`) |
-| Ambang 5 Level (Wave 1) | `[100, 300, 700, 1500, 3000]` | Tumbuh `+12%` per Wave (maks `2×`) |
-| Zona Sniping | `>= 85%` ambang berikutnya | Memicu indikator `sniping: true` di HUD |
-| Finale Lock & Overflow | `6.000 ms` lock, drain `160⚡/dtk` | Energi berlebih saat Finale masuk `overflowBank` (tidak hangus) |
-| Idle Decay | Setiap `60.000 ms` (`×0.8`) | Menjaga urgensi bila ruangan pasif |
-
-Dalam mode `hypeOverflowCap=no-overflow`, tiap aksi energi hanya menayangkan satu burst pada level tertinggi yang baru dicapai. Level lain yang ambangnya terlewati tetap terbuka tanpa burst tambahan, dan overflow tidak disimpan untuk Wave berikutnya.
-
-### Urutan 5 Level Burst Hype
-- **Lv.1 (`⚡` Chaos Ringan, 3,5 dtk):** `chili` / `lightning` / `coffee`
-- **Lv.2 (`❄️` Suasana & Komedi, 4,5 dtk):** `snow` / `nightparty` / `giantbakso`
-- **Lv.3 (`🌪️` Donat Topan Bakso, 5,5 dtk):** `tornado`
-- **Lv.4 (`🛸` Spectacle Anti-Grav & Corgi, 6,5 dtk):** `antigrav` / `corgi` / `drone`
-- **Lv.5 (`🌌` Grand Finale Galaxy 2×, 8,0 dtk):** `galaxy` + Wave rollover
-
-### 3 Signature Bypass (`V4_SIGNATURE_BYPASS`)
-Gift `chili` (`1` koin), `drone`/`kacamata` (`199` koin), dan `corgi` (`299` koin) memicu efek 3D instan **sekaligus** menyetor energi penuh ke Tangki Hype.
+Setiap gift yang diterima membuat **satu receipt dan satu adegan 3D langsung** memakai visual key katalog. Adegan menunggu pengirim masuk frame bila perlu. Gift tetap menambah poin Sultan `+2` per koin (`×2` saat FEVER), statistik koin/gift, dan akses VIP `+30 detik` per unit gift satu koin. `LIKE` tetap dihitung utuh pada `snapshot.totalLikes`, pesta 500 like, dan energi pribadi SQLite. `FOLLOW` tetap memberi prioritas antrean dan dialog; `COMMENT` tetap menjalankan perintah game. Tidak ada Wave, overflow, sniping, ledakan level, ataupun saldo energi room. Nilai preset lama `hypeOverflowCap` dapat dibaca demi kompatibilitas tetapi tidak memengaruhi runtime dan tidak tampil di Dashboard. ID mode lama `v4-hype` tetap dipakai untuk format Buku Menu agar preset tersimpan tidak rusak.
 
 ---
 
