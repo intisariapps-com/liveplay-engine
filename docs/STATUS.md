@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.27 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — Rencana VIP dari enam gift Warung Bakso
+
+- **Selesai:** Menulis rencana perluasan akses VIP dari gift satu koin ke enam gift berurutan; memisahkan perilaku runtime saat ini dari usulan, termasuk karakter layanan VIP, prioritas kursi, timer, durasi berbasis tier, cap, dan verifikasi.
+- **ID terkait:** `P19` (usulan perluasan), `WB-VIP-SEAT-ALL-6-GIFTS` (usulan).
+- **File utama:** `docs/plans/plan-vip-enam-gift-warung-bakso.md`, `docs/TODO.md`.
+- **Keputusan/dampak:** Tidak ada perubahan runtime atau SRS kontraktual. Jadwal usulan T1–T6 (30/60/90/180/300/600 detik per unit) dan cap 1.800 detik dicatat sebagai kandidat; perlu disepakati sebelum implementasi.
+- **Pemeriksaan:** Review tautan dan diff dokumentasi serta `git diff --check`; tidak menjalankan tes runtime karena perubahan hanya dokumen.
+- **Batasan:** Katalog/ambang dan akses actual tetap sesuai kode saat ini: hanya gift satu koin per unit membuka VIP selama 30 detik per unit. Belum ada bukti LIVE.
+- **Langkah berikutnya dan syarat lulus:** Sepakati kontrak durasi/cap, lalu implementasikan berurutan dengan tes gagal-dulu; lulus bila enam gift yang tervalidasi membuka/menambah VIP tepat sekali, karakter sama menuju kursi prioritas, dan simulator serta audit interaksi lulus. UAT LIVE dilaporkan terpisah.
+
 ## Serah Terima 2026-12-31 — Hapus drama Corgi Lapar
 
 - **Selesai:** Menghapus drama `hungry-corgi` dari pemilih event acak, respons interaksi, seed dialog, dan pengaitan visual. Saat bank SQLite dibuka, entri seed lama dengan sub-intent `hungry_corgi_*` dinonaktifkan; baris custom operator dipertahankan. Gift Corgi tidak berubah.

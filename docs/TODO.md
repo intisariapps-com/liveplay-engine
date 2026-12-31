@@ -21,6 +21,16 @@ Daftar ini berisi pekerjaan yang direncanakan dan belum diterapkan. Progres dan 
 - Prioritas antrean follower tetap mengikuti pengaturan tersendiri pada semua mode.
 - Tes dan SRS mencakup batas sesi, order yang ditolak, serta pergantian mode ketika sesi sedang berjalan.
 
+## VIP dari enam gift berurutan — Warung Bakso
+
+- [ ] Perluas akses VIP agar semua gift Mawar, Parfum, Donat, Corgi, Galaxy T5, dan TikTok Universe T6 memberi atau menambah akses bagi pengirim yang tervalidasi.
+- [ ] Gunakan karakter layanan VIP yang sama untuk adegan gift dan meja; hindari duplikasi dengan guest presentasi sementara. VIP bergerak ke kursi kosong lewat jalur prioritas, tanpa teleportasi atau mengusir pelanggan.
+- [ ] Tetapkan konversi koin → durasi dan batas saldo sebelum implementasi. Jadwal awal yang diusulkan, masih menunggu keputusan kontrak: T1 30 dtk, T2 60 dtk, T3 90 dtk, T4 180 dtk, T5 300 dtk, T6 600 dtk per unit; batas akumulasi 1.800 dtk.
+- [ ] Pertahankan timer yang berhenti ketika antre atau sesi dijeda, adegan/receipt/statistik satu kali, batas order follow, serta kebijakan VIP FIFO saat kursi penuh.
+- [ ] Sinkronkan PRD P19, SRS 07 dan enam SRS gift bila diperlukan; tambah tes tier, count, cap, deduplikasi, reuse karakter, antrean, timer, dan output event.
+
+**Rencana:** [`plan-vip-enam-gift-warung-bakso.md`](plans/plan-vip-enam-gift-warung-bakso.md). **Lulus bila:** enam gift memiliki akses terukur dari nilai katalog, satu karakter VIP yang bergerak menuju kursi prioritas, tidak menggusur pelanggan, seluruh gate simulator lulus, dan UAT LIVE dicatat terpisah.
+
 ## Tantangan Micro-Challenge Warung Bakso — kontrol live tanpa reset
 
 - [ ] Tambahkan sakelar tantangan mandiri di **Aturan Gameplay (tanpa reset)** agar operator dapat mematikan tantangan tanpa mematikan dialog V5 S.A.N.J.U.N.G. atau drama.
