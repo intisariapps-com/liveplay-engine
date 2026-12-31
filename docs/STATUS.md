@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.19 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — SRS Lengkap Kontrol Interaksi Penonton
+
+- **Selesai:** Membuat SRS mandiri yang memetakan fungsi setiap kontrol di Interaksi Penonton: identitas/komentar, tombol aksi cepat, cuaca, daftar gift berurutan, dan footer. SRS Tap/LIKE diperjelas: satu klik Suka = satu LIKE, tap beruntun membentuk burst per pengguna setelah jeda 1 detik, dan identitas serta hitungan setiap pengguna harus tetap terpisah.
+- **Kebutuhan terkait:** `WB-INTERACTION-CONTROLS`, `P23`, `WB-TAP-TTS-100`, `WB-VIP-SEAT-1COIN`, `WB-PAY-WALK`, `WB-GIFT-ENTRY`.
+- **Radius dampak:** dokumentasi produk dan SRS saja. Tidak mengubah tombol Dashboard, parser, simulator, state game, TTS atau database. Audit kode menemukan tombol sekarang berlabel `Suka ×100` dan mengirim `count=100` per klik; timer burst per pengguna dan antrean TTS terpisah juga belum diimplementasikan.
+- **File utama:** `docs/PRD.md`, `docs/SRS.md`, `docs/srs/warung-bakso/README.md`, `docs/srs/warung-bakso/08-tap-layar-like-tts.md`, `docs/srs/warung-bakso/09-interaksi-penonton-dashboard.md`.
+- **Pemeriksaan:** Perilaku dibandingkan dengan Dashboard simulator, gift sequence panel, pengiriman event, `play.ts`, `phrases.ts`, dan parser cuaca. `git diff --check` wajib lulus sebelum commit. Tidak menjalankan tes runtime karena perubahan ini dokumentasi saja.
+- **Keterbatasan:** Acceptance criteria baru belum dipenuhi runtime; khususnya satu klik satu like dan burst/timer per `(source,user.id)` masih merupakan target spesifikasi.
+- **Langkah berikutnya:** Implementasikan WB-TAP-TTS-100 dan perubahan simulator mengikuti SRS; lulus bila tes membuktikan 1 klik = 1 LIKE, burst 1 detik idle per pengguna, isolasi A/B/A, satu TTS per burst, dan seluruh kontrol tetap mematuhi prasyaratnya.
+
 ## Serah Terima 2026-12-31 — SRS Tap Layar Menjadi TTS (Berkas Mandiri)
 
 - **Selesai:** Memindahkan requirement `WB-TAP-TTS-100` / PRD `P23` ke satu berkas SRS khusus dan menautkannya dari indeks SRS Warung Bakso serta indeks master. Isinya menetapkan satu batch tap diakui satu kali lewat TTS, minimal 100 kalimat SQLite utuh unik lintas `LIKE`/`LIKE_STREAK`, anti-repeat, dan batch tertunda tidak kehilangan hitungan saat dialog prioritas.

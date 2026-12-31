@@ -6,11 +6,12 @@
 
 ## Kebutuhan
 
-- Tap layar TikTok diterima game sebagai event `LIKE`. Jika connector mengirim `count > 1`, hitungan itu adalah satu batch tap dari pengirim, bukan permintaan untuk memutar satu TTS per tap mentah.
-- Setiap batch LIKE yang diterima harus mendapat pengakuan suara TTS saat suara dan S.A.N.J.U.N.G. aktif. Kalimat menyapa pengirim dan menyebut jumlah tap bila tersedia. Event ganda ditolak dengan deduplikasi `(source, eventId)`.
+- Tombol **Suka** di simulator Dashboard mengirim tepat satu event `LIKE` dengan `count=1` pada setiap klik. Penonton boleh mengeklik berulang; setiap klik menambah satu LIKE.
+- Game mengelompokkan tap berurutan menjadi burst per kunci `(source, user.id)`. Burst pengguna ditutup setelah 1 detik tanpa LIKE dari pengguna itu; satu burst mendapat tepat satu respons TTS saat suara dan S.A.N.J.U.N.G. aktif. Jika connector mengirim `count > 1`, tambahkan seluruh hitungan itu ke burst pengguna yang sama, bukan memutar satu TTS per tap mentah.
+- Penghitungan burst pengguna tidak boleh digabung dengan pengguna lain. LIKE dari beberapa pengguna yang datang bersamaan tetap memiliki jumlah, identitas, dan timer burst masing-masing. Event ganda ditolak dengan deduplikasi `(source, eventId)` sebelum dihitung.
 - Sediakan sekurangnya **100 template kalimat unik yang aktif** pada `dialogue_entries` SQLite, gabungan kategori `LIKE` dan `LIKE_STREAK`. Angka 100 harus berasal dari baris kalimat utuh yang tersimpan, bukan hanya jumlah kombinasi fragmen. Seed ditambahkan aditif dan tidak mengubah dialog operator yang sudah ada.
 - Pilih kalimat secara acak dari kandidat yang lolos tone/roomBand dan cooldown; gunakan LRU/anti-repetisi engine. Template mendukung variabel `{name}`, `{count}`, `{totalLikes}`, dan `{userLikes}`. Ucapan harus FYP-Safe dan hasil setelah substitusi tetap tunduk pada batas panjang serta validasi bank S.A.N.J.U.N.G.
-- Like yang masuk saat suara lain/adegan gift berprioritas diproses tidak boleh hilang. Simpan sebagai batch tertunda; gabungkan hitungan selama antrean penuh, lalu ucapkan pada slot berikutnya. Jika batch gabungan mencakup beberapa pengirim, jangan mengaitkan seluruh hitungan kepada satu nama; gunakan sapaan umum dan jumlah total.
+- LIKE yang burst-nya selesai saat suara lain/adegan gift berprioritas diproses tidak boleh hilang. Simpan antrean tertunda dengan agregat per pengguna dan sumber; jangan melebur jumlah beberapa pengirim ke satu nama. Putar respons tiap burst pada slot berikutnya atau rangkum beberapa nama dengan atribusi/count per pengguna yang tetap akurat.
 - TTS satu batch tidak mengubah hitungan like, Hype, FEVER, leaderboard, maupun event challenge yang telah berjalan. Pengaturan suara mati atau V5 nonaktif tetap menghormati mute/disable operator; event tetap dihitung sesuai aturan game.
 
 ## Keadaan Implementasi Saat Ini
@@ -20,9 +21,9 @@
 
 ## Kriteria Penerimaan
 
-1. Saat V5 dan TTS aktif, satu batch LIKE menghasilkan tepat satu respons TTS; `count=25` tidak menghasilkan 25 klip.
+1. Setiap klik tombol Suka simulator menghasilkan satu LIKE; 25 klik menghasilkan 25 LIKE. Setelah 1 detik tanpa tap, burst pengguna itu menghasilkan tepat satu respons TTS, bukan 25 klip.
 2. Tes database membuktikan ada minimal 100 template aktif, unik, valid, FYP-Safe, dan terisolasi untuk `warung-bakso`.
-3. Pemilihan dari bank bervariasi dan anti-repeat; setiap kalimat menyebut nama/count dengan tepat bila hanya satu pengirim.
-4. Beberapa batch yang datang saat dialog gift/prioritas berjalan dikumpulkan dan akhirnya diucapkan tanpa kehilangan hitungan atau menggandakan TTS.
+3. Pemilihan dari bank bervariasi dan anti-repeat; jumlah dan nama cocok dengan burst pengguna yang bersangkutan.
+4. Tap dua pengguna yang berselang-seling menghasilkan dua burst terpisah; jika dialog prioritas menahan respons, keduanya tetap terantre dengan atribusi tepat dan masing-masing akhirnya diucapkan tanpa hitungan hilang atau TTS ganda.
 5. Dengan V5 atau TTS dimatikan, tidak ada playback suara; hitungan like, Hype, FEVER, dan challenge tetap sesuai perilaku sebelumnya.
 6. Restart game tidak menghapus seed operator; tes audit membuktikan kategori dan placeholder tersedia dinamis di Bank S.A.N.J.U.N.G./impor-ekspor.
