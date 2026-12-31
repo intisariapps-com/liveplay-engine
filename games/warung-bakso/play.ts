@@ -26,6 +26,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
 } {
   let activePreset={...preset}
   const orderGate=createOrderGate(viewerStore),paymentPolicy=createPaymentPolicy(viewerStore)
+  const followSpeechAt=new Map<string,number>()
   const chef=chefActivity(),npc=npcSpawner()
   const blocked=activePreset.blocked.toLowerCase().split(',').map(w=>w.trim()).filter(Boolean)
   const director=createInteractionDirector(true),dramas=createRandomEvents(Math.max(60,activePreset.dramaIntervalSec??70)*1000)
@@ -87,6 +88,11 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     return true
   }
   let clock=0
+  function rejectFollow(source:string,userId:string,username:string,eventId:string){
+    const key=JSON.stringify([source,userId])
+    if(clock<(followSpeechAt.get(key)??-Infinity)) return
+    if(say('BAKSO_FOLLOW_REQUIRED',{name:username},eventId,undefined,undefined,undefined,true)) followSpeechAt.set(key,clock+15000)
+  }
   const CLOSING_WINDOW_MS = 30000, CLOSING_FAREWELL_SEC = 14
   let sessionDurationMs = Math.max(0, (activePreset.sessionDurationSec ?? 0) * 1000)
   let lastCallSpoken = false, farewellSpoken = false
@@ -558,7 +564,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   }
   const dirtyTable=()=>findDirtyTable(tables,customers)
   return {
-    setSessionId(id){orderGate.setSessionId(id)},
+    setSessionId(id){orderGate.setSessionId(id);followSpeechAt.clear()},
     acknowledgeDialogue(id:number){return Boolean(activePreset.v5Dialogue && director.acknowledge(id,clock))},
     hostAction(action:'cook'|'clean'|'close-soon'|'clear-gifts'){
       if(action==='clear-gifts'){
@@ -724,7 +730,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
               const status=resolveOrderFollowStatus(e,viewerStore)
               const gate=orderGate.accept(e.source,e.user.id,status)
               if(gate!=='accepted'){
-                if(gate==='follow_required') say('BAKSO_FOLLOW_REQUIRED',{name:e.user.username},e.id,undefined,undefined,undefined,true)
+                if(gate==='follow_required') rejectFollow(e.source,e.user.id,e.user.username,e.id)
                 return 'ignored'
               }
               existing.vipOrderQueue=nextQueue
@@ -750,7 +756,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           const status=resolveOrderFollowStatus(e,viewerStore)
           const gate=orderGate.accept(e.source,e.user.id,status)
           if(gate!=='accepted'){
-            if(gate==='follow_required') say('BAKSO_FOLLOW_REQUIRED',{name:e.user.username},e.id,undefined,undefined,undefined,true)
+            if(gate==='follow_required') rejectFollow(e.source,e.user.id,e.user.username,e.id)
             return 'ignored'
           }
           if(activePreset.cooldown) nextOrder.set(e.user.id,clock+activePreset.cooldown*1000)

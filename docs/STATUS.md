@@ -10,6 +10,16 @@
 - **Keterbatasan:** Kualitas prosodi suara tetap bergantung pada TTS dan setting operator; uji LIVE/UAT penonton nyata belum dilakukan. Bank yang telah dikosongkan secara sengaja tetap kosong sampai server dimulai ulang untuk memuat seed lagi.
 - **Langkah berikutnya dan syarat lulus:** Jalankan UAT simulator dan dengarkan sampel keempat Gaya Koki pada dashboard pengguna setelah restart server; lulus bila tiap kategori yang dipicu menghasilkan kalimat sesuai tone tanpa pengulangan dekat, dan tidak ada TTS yang terpotong.
 
+## Serah Terima — Cooldown Ucapan Penolakan Follow
+
+- **Selesai:** `BAKSO_FOLLOW_REQUIRED` dibatasi 15 detik per `(source, userId)` setelah ucapan berhasil dipilih. Berlaku pada order reguler dan VIP; penolakan order tetap terjadi selama syarat follow belum terpenuhi. Sesi baru menghapus batas lama.
+- **ID kebutuhan:** `P24`, `WB-BAKSO-FOLLOW-GATE`, `S23`.
+- **File utama:** `games/warung-bakso/play.ts`, `tests/follow-gated-order.test.ts`, SRS dialog Warung Bakso, dan plan Tab Dialog & Reaksi.
+- **Keputusan dan dampak:** Cooldown memakai jam simulasi game dan hanya dicatat bila pemilihan ucapan berhasil. Tidak mengubah kuota order, status follow, atau bank SQLite.
+- **Pemeriksaan Cloud:** Tes fokus `10/10` lulus setelah reproduksi gagal pada ucapan kedua. `pnpm check`, `pnpm build`, dan `tests/packaging.test.ts` (`2/2`) lulus. Pemeriksaan ini belum menggantikan UAT Windows lokal.
+- **Keterbatasan:** Bukti otomatis menggunakan simulator; belum UAT suara pada perangkat pemilik.
+- **Langkah berikutnya dan syarat lulus:** UAT audio pada perangkat pemilik dengan dua penonton sintetis. Lulus bila satu penonton tidak diucapkan berulang dalam 15 detik, penonton kedua tetap memperoleh respons, dan order ketiga tanpa follow tetap ditolak.
+
 ## Serah Terima 2026-12-31 — Popup Profesional untuk Bank S.A.N.J.U.N.G.
 
 - **Selesai:** Dua popup native pada `SanjungBankIo` (izin mengimpor ulang kalimat yang terkena filter kata dan mengosongkan bank) serta tiga popup lama di Database Penonton (hapus sumber, ganti data impor, reset kuota) diganti dengan komponen standar bersama `DashboardConfirmDialog`. Dialog berjudul dan menjelaskan konsekuensi, fokus awal pada batal, mengurung navigasi Tab, mendukung Escape dan klik backdrop untuk batal, serta punya tombol aksi aman/destruktif. Izin kata tetap hanya mengirim ulang entri yang ditolak karena filter kata; penolakan lain tidak ikut diloloskan.
