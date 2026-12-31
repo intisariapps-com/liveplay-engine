@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.19 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — Rancangan Follow-Gated Order Bakso dan CTA VIP
+
+- **Selesai:** Menyimpan rancangan awal aturan dua trigger Bakso gratis per sesi, syarat follow pada trigger ketiga+, pencatatan audit lintas sesi, prioritas antrean VIP/follower, dan dua bank dialog minimal 100 kalimat ke [plan terpisah](plans/warung-bakso-follow-gated-orders-and-vip-cta.md).
+- **Kebutuhan terkait:** rancangan `WB-BAKSO-FOLLOW-GATE`, `WB-ORDER-PRIORITY`, `WB-VIP-CTA-100` (ID draft; belum menjadi kontrak SRS).
+- **Radius dampak:** Dokumentasi plan dan status saja. Tidak mengubah PRD/SRS normatif, mapper TikFinity, parser, SQLite, antrean, atau runtime.
+- **File utama:** `docs/plans/warung-bakso-follow-gated-orders-and-vip-cta.md`, `docs/STATUS.md`.
+- **Pemeriksaan:** `git diff --check` dan pemeriksaan tautan lokal pada plan.
+- **Keterbatasan:** Bentuk/nilai `followStatus` yang benar-benar diteruskan TikFinity belum dibuktikan dari payload lokal. Lima keputusan terbuka dicatat di plan untuk pemilik.
+- **Langkah berikutnya:** Pemilik memperbarui plan dan menetapkan lima keputusan terbuka; setelah disetujui, sinkronkan PRD/SRS lalu implementasikan dengan tes perilaku sebelum kode.
+
 ## Serah Terima 2026-12-31 — Tombol Order Bakso Simulator
 
 - **Selesai:** Menambahkan tombol cepat `Bakso 🍜` untuk mengirim satu komentar order biasa (`bakso`) atas nama penonton simulator terpilih, terpisah dari tombol 10 pesanan, random order, Pedas, dan Jumbo. Membuat SRS tunggal `WB-QUICK-BAKSO` yang mendokumentasikan alur klik, visual/animasi yang dipakai, dialog SQLite, prasyarat, dan hasil gagal.
