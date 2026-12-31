@@ -41,11 +41,12 @@ export function SanjungBankIo({
   const [pasteJson, setPasteJson] = useState('')
   const [promptCount, setPromptCount] = useState(15)
   const [allowBanned, setAllowBanned] = useState(false)
+  const [replaceSeed, setReplaceSeed] = useState(false)
   const [rejectedList, setRejectedList] = useState<Array<{id: string; reason: string}>>([])
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [pendingDialog, setPendingDialog] = useState<
-    | {kind: 'allow-banned'; entries: Array<Record<string, unknown>>; packGameId?: string; clearPasteOnSuccess: boolean}
+    | {kind: 'allow-banned'; entries: Array<Record<string, unknown>>; packGameId?: string; replaceSeed: boolean; clearPasteOnSuccess: boolean}
     | {kind: 'clear'}
     | undefined
   >(undefined)
@@ -84,15 +85,19 @@ export function SanjungBankIo({
         result?: string
         detail?: string
         added?: number
+        disabledSeeds?: number
         rejected?: Array<{id: string; reason: string}>
       }
       if (response.ok) {
         const rej = Array.isArray(payload.rejected) ? payload.rejected : []
         setRejectedList(rej)
+        const seedNote = typeof payload.disabledSeeds === 'number' && payload.disabledSeeds > 0
+          ? ` (${payload.disabledSeeds} seed bawaan dinonaktifkan)`
+          : ''
         if (rej.length > 0 && typeof payload.added === 'number') {
-          setNotice(`Berhasil impor ${payload.added} kalimat ke ${gameId}. ${rej.length} kalimat ditolak (lihat rincian di bawah).`)
+          setNotice(`Berhasil impor ${payload.added} kalimat ke ${gameId}${seedNote}. ${rej.length} kalimat ditolak (lihat rincian di bawah).`)
         } else {
-          setNotice(okMsg)
+          setNotice(`${okMsg}${seedNote}`)
         }
         await refresh()
         return {ok: rej.length === 0, rejected: rej, added: payload.added ?? 0}
@@ -101,7 +106,7 @@ export function SanjungBankIo({
       setRejectedList(rej)
       setNotice(
         response.status === 413
-          ? 'Ditolak: ukuran JSON melebihi batas impor 64 KB. Bagi file menjadi beberapa batch.'
+          ? 'Ditolak: ukuran JSON melebihi batas impor 512 KB. Bagi file menjadi beberapa batch.'
           : payload.result === 'wrong_game_pack'
           ? `Ditolak: file JSON milik game lain (wajib gameId "${gameId}").`
           : payload.detail
@@ -133,9 +138,9 @@ export function SanjungBankIo({
           weight: e.weight ?? 10,
           ...(e.ctaIntent !== undefined ? {ctaIntent: e.ctaIntent} : {})
         }))
-      if (!list.length || list.length > 50) throw new Error('range')
+      if (!list.length || list.length > 500) throw new Error('range')
       const first = await mutate(
-        {action: 'import', packGameId: parsed.packGameId, entries: list, allowBanned},
+        {action: 'import', packGameId: parsed.packGameId, entries: list, allowBanned, replaceSeed},
         `Berhasil impor ${list.length} kalimat ke ${gameId}.`
       )
       const banned = allowBanned ? [] : bannedEntriesForRetry(list, first.rejected)
@@ -144,11 +149,12 @@ export function SanjungBankIo({
           kind: 'allow-banned',
           entries: banned,
           packGameId: parsed.packGameId,
+          replaceSeed,
           clearPasteOnSuccess: first.rejected.length === banned.length
         })
       } else if (first.ok) setPasteJson('')
     } catch {
-      setNotice('Format JSON tidak valid (maks 50 entri per impor).')
+      setNotice('Format JSON tidak valid (maks 500 entri per impor).')
     } finally {
       setAllowBanned(false)
     }
@@ -183,7 +189,7 @@ export function SanjungBankIo({
       return
     }
     const retry = await mutate(
-      {action: 'import', packGameId: pending.packGameId, entries: pending.entries, allowBanned: true},
+      {action: 'import', packGameId: pending.packGameId, entries: pending.entries, allowBanned: true, replaceSeed: pending.replaceSeed},
       `Berhasil impor kalimat yang disetujui ke ${gameId}.`
     )
     if (retry.ok && pending.clearPasteOnSuccess) setPasteJson('')
@@ -274,6 +280,15 @@ export function SanjungBankIo({
               >
                 📥 Impor JSON dari Teks
               </button>
+              <label className="sim-toggle" style={{fontSize: '12px'}}>
+                <input
+                  type="checkbox"
+                  checked={replaceSeed}
+                  disabled={busy || disabled}
+                  onChange={e => setReplaceSeed(e.target.checked)}
+                />
+                <span>🔄 Nonaktifkan seed bawaan kategori yang diimpor</span>
+              </label>
               <label className="sim-toggle" style={{fontSize: '12px'}}>
                 <input
                   type="checkbox"

@@ -64,3 +64,9 @@ test('konfirmasi Dashboard memakai dialog bersama yang dapat diakses, bukan popu
   assert.match(dialog, /aria-modal="true"/)
   assert.match(dialog, /aria-labelledby=/)
 })
+
+test('izin kata terlarang mempertahankan pilihan replaceSeed saat retry impor', () => {
+  const bank = readFileSync('apps/dashboard/components/sanjung-bank-io.tsx', 'utf8')
+  assert.match(bank, /kind: 'allow-banned';[^\n]*replaceSeed: boolean/)
+  assert.match(bank, /entries: pending\.entries, allowBanned: true, replaceSeed: pending\.replaceSeed/)
+})

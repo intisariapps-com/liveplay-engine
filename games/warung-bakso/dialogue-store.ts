@@ -194,6 +194,14 @@ export function createDialogueStore(db: DatabaseSync) {
       throw err
     }
   }
-  return {gameId:GAME_ID,categories:dialogueCategories,list,fragments,addCustom,setEnabled,count,clearAll}
+  function disableSeeds(categories: readonly string[]): number {
+    if (categories.length === 0) return 0
+    const valid = categories.filter(c => dialogueCategories.includes(c as DialogueCategory))
+    if (valid.length === 0) return 0
+    const placeholders = valid.map(() => '?').join(',')
+    const res = db.prepare(`UPDATE dialogue_entries SET enabled=0 WHERE game_id=? AND source='seed' AND enabled=1 AND category IN (${placeholders})`).run(GAME_ID, ...valid)
+    return Number(res.changes ?? 0)
+  }
+  return {gameId:GAME_ID,categories:dialogueCategories,list,fragments,addCustom,setEnabled,count,clearAll,disableSeeds}
 }
 export type DialogueStore = ReturnType<typeof createDialogueStore>

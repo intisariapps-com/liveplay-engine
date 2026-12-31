@@ -1,4 +1,14 @@
-# LivePlay v0.9.0-beta.7.28 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.29 · Status Fitur Teruji (*Verified-Only*)
+
+## Serah Terima 2026-12-31 — Impor Voice Pack S.A.N.J.U.N.G. 500 entri
+
+- **Selesai:** Menerapkan patch voice pack: impor hingga 500 entri dengan batas body 512 KB, opsi opt-in menonaktifkan seed hanya pada kategori yang berhasil diisi, dan label dialog-variety yang lebih jelas. Seed tidak dihapus; game lain dan kategori yang tidak diimpor tetap berjalan.
+- **ID terkait:** `S22`, `S23`, `WB-VOICE-PACK`.
+- **File utama:** `apps/dashboard/components/sanjung-bank-io.tsx`, `apps/server/dialogue-routes.ts`, store dialog Warung Bakso/Panjat Pinang, `games/warung-bakso/dialogue-variety.ts`, `tests/dialogue-multigame-io.test.ts`, SRS 07 dan SRS Warung Bakso 05.
+- **Keputusan/dampak:** Versi naik ke `0.9.0-beta.7.29`. Ditambah guard: daftar kategori kosong pada `disableSeeds` adalah no-op supaya tidak mematikan seluruh seed; tes mereproduksi kegagalan pada versi patch awal.
+- **Pemeriksaan:** `pnpm check` lulus; `pnpm test` lulus (611/611; Windows memakai `$env:NODE_OPTIONS='--use-system-ca'`); `pnpm build` lulus; `node --test tests/packaging.test.ts` lulus (2/2); tes dialogue multi-game, S.A.N.J.U.N.G., dan Anti-Static lulus (17/17); `npm run audit:interactions -- warung-bakso` lulus. Hasil diff check dicatat setelah review final.
+- **Batasan:** Impor JSON dan penonaktifan seed diuji lokal; belum ada UAT operator atau pengujian bank voice pack 500 kalimat asli.
+- **Langkah berikutnya dan syarat lulus:** Commit/push ke `dev`, lalu cocokkan SHA remote dan periksa status; lulus bila verifikasi sinkron selesai. UAT Dashboard oleh pemilik masih dapat memeriksa checkbox replaceSeed dan impor paket voice pack nyata.
 
 ## Serah Terima 2026-12-31 — Fase A/B VIP enam gift Warung Bakso
 

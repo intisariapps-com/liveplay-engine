@@ -12,6 +12,7 @@ export type DialogueRouteStore = {
   setEnabled: (id: string, enabled: boolean) => boolean
   addCustom: (item: Record<string, unknown>, opts?: {allowBanned?: boolean}) => void
   clearAll?: () => number
+  disableSeeds?: (categories?: readonly string[]) => number
 }
 
 function extractPlaceholders(entries: readonly unknown[]): string[] {
@@ -49,7 +50,8 @@ export function adaptWarungDialogueStore(store: DialogueStore): DialogueRouteSto
       }
       store.addCustom(custom, opts)
     },
-    clearAll: () => store.clearAll()
+    clearAll: () => store.clearAll(),
+    disableSeeds: categories => store.disableSeeds(categories ?? [])
   }
 }
 
@@ -72,7 +74,8 @@ export function adaptPanjatDialogueStore(store: PanjatDialogueStore): DialogueRo
         replyTemplate: typeof item.replyTemplate === 'string' ? item.replyTemplate : undefined,
         weight: Number(item.weight ?? 10)
       }, opts)
-    }
+    },
+    disableSeeds: categories => store.disableSeeds(categories ?? [])
   }
 }
 
@@ -81,9 +84,9 @@ export function registerDialogueRoutes(
   deps: {db: DatabaseSync; stores: Record<string, DialogueRouteStore>; getActiveGameId: () => string}
 ): void {
   const {db, stores, getActiveGameId} = deps
-  app.post<{Body: {action?: unknown; gameId?: unknown; packGameId?: unknown; entry?: unknown; id?: unknown; enabled?: unknown; entries?: unknown; allowBanned?: unknown}}>(
+  app.post<{Body: {action?: unknown; gameId?: unknown; packGameId?: unknown; entry?: unknown; id?: unknown; enabled?: unknown; entries?: unknown; allowBanned?: unknown; replaceSeed?: unknown}}>(
     '/api/dialogue',
-    {bodyLimit: 64 * 1024},
+    {bodyLimit: 512 * 1024},
     async (req, reply) => {
       const body = req.body
       if (!body || typeof body !== 'object' || Array.isArray(body)) return reply.code(400).send({result: 'invalid'})
@@ -117,9 +120,10 @@ export function registerDialogueRoutes(
         return reply.code(400).send({result: 'wrong_game_pack'})
       }
       const allowBanned = body.allowBanned === true
+      const replaceSeed = body.replaceSeed === true
       const inputs = body.action === 'add'
         ? [body.entry]
-        : body.action === 'import' && Array.isArray(body.entries) && body.entries.length <= 50
+        : body.action === 'import' && Array.isArray(body.entries) && body.entries.length <= 500
           ? body.entries
           : null
       if (!inputs || !inputs.length) return reply.code(400).send({result: 'invalid'})
@@ -138,6 +142,7 @@ export function registerDialogueRoutes(
 
       // Impor batch sebagian: entri yang lolos disimpan, entri yang ditolak dikembalikan beserta alasannya.
       const rejected: Array<{id: string; reason: string}> = []
+      const importedCategories = new Set<string>()
       let added = 0
       db.exec('BEGIN')
       try {
@@ -150,6 +155,7 @@ export function registerDialogueRoutes(
           const entryId = typeof rec.id === 'string' && rec.id.trim() ? rec.id.trim() : '(tanpa-id)'
           try {
             store.addCustom(rec, {allowBanned})
+            if (typeof rec.category === 'string' && rec.category.trim()) importedCategories.add(rec.category.trim())
             added++
           } catch (err) {
             rejected.push({id: entryId, reason: err instanceof Error ? err.message : 'invalid'})
@@ -164,8 +170,9 @@ export function registerDialogueRoutes(
             rejected
           })
         }
+        const disabledSeeds = replaceSeed ? (store.disableSeeds?.([...importedCategories]) ?? 0) : 0
         db.exec('COMMIT')
-        return {result: 'accepted', gameId: store.gameId, added, rejected, count: store.count()}
+        return {result: 'accepted', gameId: store.gameId, added, disabledSeeds, rejected, count: store.count()}
       } catch (err) {
         db.exec('ROLLBACK')
         const detail = err instanceof Error ? err.message : 'invalid'

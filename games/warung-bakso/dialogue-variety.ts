@@ -4,14 +4,14 @@ type Tone = DialogueEntry['tone']
 const leads: Record<Tone, readonly string[]> = {
   warm: ['Nah,', 'Baik,', 'Siap,', 'Begini,', 'Oke,'],
   flattery: ['Wah,', 'Salut,', 'Hebat,', 'Keren,', 'Istimewa,'],
-  comedy: ['Hehe,', 'Waduh,', 'Hihi,', 'Aduh,', 'Lho,'],
+  comedy: ['Eh,', 'Wih,', 'Nih,', 'Yuk,', 'Sip,'],
   hype: ['Wuih,', 'Mantap,', 'Asyik,', 'Gas,', 'Hore,']
 }
 const tones = Object.keys(leads) as Tone[]
 const sensitiveLeads: Record<Tone, readonly string[]> = {
   warm: ['Sebentar,', 'Hmm,', 'Baiklah,', 'Begini,', 'Oke,'],
   flattery: ['Wah,', 'Ya ampun,', 'Eh,', 'Aduhai,', 'Rupanya,'],
-  comedy: ['Hehe,', 'Waduh,', 'Hihi,', 'Aduh,', 'Lho,'],
+  comedy: ['Eits,', 'Waduh,', 'Woi,', 'Aduh,', 'Lho,'],
   hype: ['Wuih,', 'Astaga,', 'Heboh,', 'Gawat,', 'Ramai,']
 }
 const sensitiveCategories = new Set<DialogueCategory>(['DINE_AND_DASH','BURONAN_RETURN','BAKSO_FOLLOW_REQUIRED','VIP_EXIT','ORDER_ACTIVE'])
@@ -77,7 +77,20 @@ function eventCores(category: DialogueCategory, intent: string): readonly string
     ? ['{name} membantu meja jadi bersih.', 'Mangkuk bersih berkat {name}.', 'Koki berterima kasih pada {name}.', 'Meja kinclong, bantuan {name} terasa.', 'Panci siap lagi setelah {name} membantu.']
     : ['Cuaca pilihan {name} kini {weatherNow}.', '{name} mengubah suasana jadi {weatherNow}.', 'Warung sekarang {weatherNow}, terima kasih {name}.', 'Pilihan cuaca {name} sudah aktif.', 'Koki melihat cuaca berubah: {weatherNow}.']
   const [kind, phase] = intent.match(/^(.*)_(open|progress|won|expired|success|ending)$/)?.slice(1) ?? [intent, 'open']
-  const label = kind.replaceAll('_',' ').replaceAll('-',' ')
+  const eventLabels: Record<string, string> = {
+    sultan_rivalry: 'rebutan takhta Sultan',
+    tap_wake: 'lomba tap layar',
+    weather: 'voting cuaca',
+    chef_sleepy: 'abang ngantuk',
+    pedas: 'bakso pedas',
+    joget: 'joget warung',
+    clean: 'bersih meja',
+    treat_warung: 'traktir warung',
+    rush_hour: 'jam ramai',
+    power_outage: 'lampu kedip'
+  }
+  const normalizedKind = kind.replaceAll('-', '_')
+  const label = eventLabels[normalizedKind] ?? kind.replaceAll('_',' ').replaceAll('-',' ')
   if (phase === 'progress') return [`Tantangan ${label} tinggal {left} langkah.`, `Koki mencatat kemajuan ${label}.`, `{name} membantu tantangan ${label}.`, `${label} makin dekat selesai.`, `Terima kasih {name} sudah ikut ${label}.`]
   if (phase === 'won' || phase === 'success') return [`${label} berhasil, warung bersorak.`, `Tantangan ${label} sudah tuntas.`, `Koki senang melihat ${label} berhasil.`, `${label} selesai berkat teman warung.`, `Panci ikut merayakan ${label}.`]
   if (phase === 'expired' || phase === 'ending') return [`Cerita ${label} selesai dulu.`, `Koki menutup sesi ${label}.`, `Terima kasih sudah menemani ${label}.`, `${label} berakhir, panci tetap hangat.`, `Warung siap untuk cerita berikutnya.`]

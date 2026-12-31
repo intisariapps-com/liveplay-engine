@@ -281,7 +281,16 @@ export function createPanjatDialogueStore(db: DatabaseSync) {
     `).run(GAME_ID, id, category, subIntent, speaker, tone, template, reply, Math.round(weight))
   }
 
-  return {gameId: GAME_ID, categories: PANJAT_DIALOGUE_CATEGORIES, list, listAll, count, pick, setEnabled, addCustom}
+  function disableSeeds(categories: readonly string[]): number {
+    if (categories.length === 0) return 0
+    const valid = categories.filter(c => PANJAT_DIALOGUE_CATEGORIES.includes(c as PanjatDialogueCategory))
+    if (valid.length === 0) return 0
+    const placeholders = valid.map(() => '?').join(',')
+    const res = db.prepare(`UPDATE dialogue_entries SET enabled=0 WHERE game_id=? AND source='seed' AND enabled=1 AND category IN (${placeholders})`).run(GAME_ID, ...valid)
+    return Number(res.changes ?? 0)
+  }
+
+  return {gameId: GAME_ID, categories: PANJAT_DIALOGUE_CATEGORIES, list, listAll, count, pick, setEnabled, addCustom, disableSeeds}
 }
 
 export type PanjatDialogueStore = ReturnType<typeof createPanjatDialogueStore>
