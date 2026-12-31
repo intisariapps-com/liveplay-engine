@@ -1,4 +1,6 @@
-# LivePlay Engine v0.9.0-beta.7.23
+# LivePlay Engine v0.9.0-beta.7.24
+
+Beta 7.24 memperbaiki impor JSON bank S.A.N.J.U.N.G.: entri yang valid langsung masuk, penolakan ditampilkan per ID, dan Dashboard meminta izin sebelum mengimpor ulang entri yang memuat kata diblokir.
 
 Beta 7.23 membuat tombol Ikuti di simulator tersimpan sebagai status follow sintetis pengguna untuk prioritas antrean dan order berikutnya. LIVE tetap memakai status dari payload TikFinity terbaru. Lihat [SRS order follow](docs/srs/warung-bakso/28-follow-gated-order-dan-prioritas.md).
 

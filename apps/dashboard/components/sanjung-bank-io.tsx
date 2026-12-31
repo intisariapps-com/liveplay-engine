@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react'
 import {buildAiDialoguePrompt, getCategoryMeta, parseDialogueImportText} from './sanjung-prompt.ts'
+import {bannedEntriesForRetry} from './sanjung-import.ts'
 
 export type BankEntry = {
   id: string
@@ -38,6 +39,8 @@ export function SanjungBankIo({
   const [ctaIntent, setCtaIntent] = useState<'gift' | 'follow' | 'free'>('free')
   const [pasteJson, setPasteJson] = useState('')
   const [promptCount, setPromptCount] = useState(15)
+  const [allowBanned, setAllowBanned] = useState(false)
+  const [rejectedList, setRejectedList] = useState<Array<{id: string; reason: string}>>([])
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -68,25 +71,39 @@ export function SanjungBankIo({
 
   async function mutate(body: Record<string, unknown>, okMsg = 'Bank dialog diperbarui.') {
     setBusy(true)
+    setRejectedList([])
     try {
       const response = await request('dialogue', {...body, gameId})
-      if (response.ok) {
-        setNotice(okMsg)
-        await refresh()
-        return true
+      const payload = await response.json().catch(() => ({})) as {
+        result?: string
+        detail?: string
+        added?: number
+        rejected?: Array<{id: string; reason: string}>
       }
-      const err = await response.json().catch(() => ({})) as {result?: string; detail?: string}
+      if (response.ok) {
+        const rej = Array.isArray(payload.rejected) ? payload.rejected : []
+        setRejectedList(rej)
+        if (rej.length > 0 && typeof payload.added === 'number') {
+          setNotice(`Berhasil impor ${payload.added} kalimat ke ${gameId}. ${rej.length} kalimat ditolak (lihat rincian di bawah).`)
+        } else {
+          setNotice(okMsg)
+        }
+        await refresh()
+        return {ok: rej.length === 0, rejected: rej, added: payload.added ?? 0}
+      }
+      const rej = Array.isArray(payload.rejected) ? payload.rejected : []
+      setRejectedList(rej)
       setNotice(
-        err.result === 'wrong_game_pack'
+        payload.result === 'wrong_game_pack'
           ? `Ditolak: file JSON milik game lain (wajib gameId "${gameId}").`
-          : err.detail
-            ? `Ditolak: ${err.detail}`
+          : payload.detail
+            ? `Ditolak: ${payload.detail}`
             : 'Entri ditolak (cek ID duplikat, kategori, batas karakter, atau aturan FYP-Safe).'
       )
-      return false
+      return {ok: false, rejected: rej, added: payload.added ?? 0}
     } catch {
       setNotice('Gagal menyimpan bank dialog.')
-      return false
+      return {ok: false, rejected: [] as Array<{id: string; reason: string}>, added: 0}
     } finally {
       setBusy(false)
     }
@@ -109,13 +126,22 @@ export function SanjungBankIo({
           ...(e.ctaIntent !== undefined ? {ctaIntent: e.ctaIntent} : {})
         }))
       if (!list.length || list.length > 50) throw new Error('range')
-      const ok = await mutate(
-        {action: 'import', packGameId: parsed.packGameId, entries: list},
+      const first = await mutate(
+        {action: 'import', packGameId: parsed.packGameId, entries: list, allowBanned},
         `Berhasil impor ${list.length} kalimat ke ${gameId}.`
       )
-      if (ok) setPasteJson('')
+      const banned = allowBanned ? [] : bannedEntriesForRetry(list, first.rejected)
+      if (banned.length && window.confirm(`${banned.length} kalimat mengandung kata yang diblokir. Anda mengizinkan semua kalimat tersebut masuk ke bank ${gameId}?`)) {
+        const retry = await mutate(
+          {action: 'import', packGameId: parsed.packGameId, entries: banned, allowBanned: true},
+          `Berhasil impor ${first.added + banned.length} kalimat ke ${gameId} atas izin Anda.`
+        )
+        if (retry.ok && first.rejected.length === banned.length) setPasteJson('')
+      } else if (first.ok) setPasteJson('')
     } catch {
       setNotice('Format JSON tidak valid (maks 50 entri per impor).')
+    } finally {
+      setAllowBanned(false)
     }
   }
 
@@ -216,19 +242,40 @@ export function SanjungBankIo({
             placeholder={`Tempel langsung hasil JSON dari Gemini / ChatGPT untuk kategori ${category || gameId} di sini…`}
           />
           <div style={{display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', justifyContent: 'space-between'}}>
-            <button
-              type="button"
-              className="send"
-              disabled={busy || disabled || !pasteJson.trim()}
-              onClick={() => void importRaw(pasteJson)}
-            >
-              📥 Impor JSON dari Teks
-            </button>
+            <div style={{display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center'}}>
+              <button
+                type="button"
+                className="send"
+                disabled={busy || disabled || !pasteJson.trim()}
+                onClick={() => void importRaw(pasteJson)}
+              >
+                📥 Impor JSON dari Teks
+              </button>
+              <label className="sim-toggle" style={{fontSize: '12px'}}>
+                <input
+                  type="checkbox"
+                  checked={allowBanned}
+                  disabled={busy || disabled}
+                  onChange={e => setAllowBanned(e.target.checked)}
+                />
+                <span>⚠️ Izinkan kata terlarang untuk impor ini</span>
+              </label>
+            </div>
             <details style={{fontSize: '11.5px', color: '#526c62'}}>
               <summary style={{cursor: 'pointer'}}>Lihat contoh format JSON</summary>
               <code>{'{"schemaVersion":1,"gameId":"' + gameId + '","entries":[{"id":"...","category":"' + (category || 'FOLLOW') + '","speaker":"chef","tone":"' + (dialogueStyle || 'heboh') + '","template":"...","weight":12}]}'}</code>
             </details>
           </div>
+          {rejectedList.length > 0 && (
+            <div style={{padding: '8px 10px', borderRadius: '8px', background: '#fff4ec', border: '1px solid #f0c9a8', fontSize: '12px', color: '#7c2d12'}}>
+              <strong>{rejectedList.length} kalimat ditolak:</strong>
+              <ul style={{margin: '4px 0 0', paddingLeft: '18px'}}>
+                {rejectedList.map((r, i) => (
+                  <li key={`${r.id}-${i}`}><code>{r.id}</code>: {r.reason}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
 
         <p style={{margin: 0, fontWeight: 700}}>{shown.length} kalimat dalam kategori {category || '-'}</p>

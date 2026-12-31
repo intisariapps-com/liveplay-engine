@@ -10,7 +10,7 @@ export type DialogueRouteStore = {
   listAll: () => unknown[]
   count: () => number
   setEnabled: (id: string, enabled: boolean) => boolean
-  addCustom: (item: Record<string, unknown>) => void
+  addCustom: (item: Record<string, unknown>, opts?: {allowBanned?: boolean}) => void
   clearAll?: () => number
 }
 
@@ -35,7 +35,7 @@ export function adaptWarungDialogueStore(store: DialogueStore): DialogueRouteSto
     listAll: () => store.categories.flatMap(category => store.list(category)),
     count: () => store.count(),
     setEnabled: (id, enabled) => store.setEnabled(id, enabled),
-    addCustom: item => {
+    addCustom: (item, opts) => {
       const custom: CustomDialogue = {
         id: item.id as string,
         category: item.category as CustomDialogue['category'],
@@ -47,7 +47,7 @@ export function adaptWarungDialogueStore(store: DialogueStore): DialogueRouteSto
         ...(item.ctaIntent !== undefined ? {ctaIntent: item.ctaIntent as CustomDialogue['ctaIntent']} : {}),
         ...(typeof item.replyTemplate === 'string' ? {replyTemplate: item.replyTemplate} : {})
       }
-      store.addCustom(custom)
+      store.addCustom(custom, opts)
     },
     clearAll: () => store.clearAll()
   }
@@ -61,7 +61,7 @@ export function adaptPanjatDialogueStore(store: PanjatDialogueStore): DialogueRo
     listAll: () => store.listAll(),
     count: () => store.count(),
     setEnabled: (id, enabled) => store.setEnabled(id, enabled),
-    addCustom: item => {
+    addCustom: (item, opts) => {
       store.addCustom({
         id: item.id as string,
         category: item.category as string,
@@ -71,7 +71,7 @@ export function adaptPanjatDialogueStore(store: PanjatDialogueStore): DialogueRo
         template: item.template as string,
         replyTemplate: typeof item.replyTemplate === 'string' ? item.replyTemplate : undefined,
         weight: Number(item.weight ?? 10)
-      })
+      }, opts)
     }
   }
 }
@@ -81,7 +81,7 @@ export function registerDialogueRoutes(
   deps: {db: DatabaseSync; stores: Record<string, DialogueRouteStore>; getActiveGameId: () => string}
 ): void {
   const {db, stores, getActiveGameId} = deps
-  app.post<{Body: {action?: unknown; gameId?: unknown; packGameId?: unknown; entry?: unknown; id?: unknown; enabled?: unknown; entries?: unknown}}>(
+  app.post<{Body: {action?: unknown; gameId?: unknown; packGameId?: unknown; entry?: unknown; id?: unknown; enabled?: unknown; entries?: unknown; allowBanned?: unknown}}>(
     '/api/dialogue',
     async (req, reply) => {
       const body = req.body
@@ -115,20 +115,56 @@ export function registerDialogueRoutes(
       if (body.action === 'import' && typeof body.packGameId === 'string' && body.packGameId.trim() && body.packGameId.trim() !== store.gameId) {
         return reply.code(400).send({result: 'wrong_game_pack'})
       }
+      const allowBanned = body.allowBanned === true
       const inputs = body.action === 'add'
         ? [body.entry]
         : body.action === 'import' && Array.isArray(body.entries) && body.entries.length <= 50
           ? body.entries
           : null
       if (!inputs || !inputs.length) return reply.code(400).send({result: 'invalid'})
+
+      if (body.action === 'add') {
+        try {
+          const value = inputs[0]
+          if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Data entri tidak valid')
+          store.addCustom(value as Record<string, unknown>, {allowBanned})
+          return {result: 'accepted', gameId: store.gameId, count: store.count()}
+        } catch (err) {
+          const detail = err instanceof Error ? err.message : 'invalid'
+          return reply.code(400).send({result: 'invalid', detail})
+        }
+      }
+
+      // Impor batch sebagian: entri yang lolos disimpan, entri yang ditolak dikembalikan beserta alasannya.
+      const rejected: Array<{id: string; reason: string}> = []
+      let added = 0
+      db.exec('BEGIN')
       try {
-        db.exec('BEGIN')
         for (const value of inputs) {
-          if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('invalid')
-          store.addCustom(value as Record<string, unknown>)
+          if (!value || typeof value !== 'object' || Array.isArray(value)) {
+            rejected.push({id: '(unknown)', reason: 'Bukan objek entri JSON yang valid'})
+            continue
+          }
+          const rec = value as Record<string, unknown>
+          const entryId = typeof rec.id === 'string' && rec.id.trim() ? rec.id.trim() : '(tanpa-id)'
+          try {
+            store.addCustom(rec, {allowBanned})
+            added++
+          } catch (err) {
+            rejected.push({id: entryId, reason: err instanceof Error ? err.message : 'invalid'})
+          }
+        }
+        if (added === 0) {
+          db.exec('ROLLBACK')
+          return reply.code(400).send({
+            result: 'invalid',
+            detail: rejected[0] ? `${rejected[0].id}: ${rejected[0].reason}` : 'Semua entri ditolak',
+            added: 0,
+            rejected
+          })
         }
         db.exec('COMMIT')
-        return {result: 'accepted', gameId: store.gameId, count: store.count()}
+        return {result: 'accepted', gameId: store.gameId, added, rejected, count: store.count()}
       } catch (err) {
         db.exec('ROLLBACK')
         const detail = err instanceof Error ? err.message : 'invalid'

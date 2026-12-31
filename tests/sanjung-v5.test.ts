@@ -167,9 +167,14 @@ test('S22 bank API perlu token, custom tersimpan dan langsung tersedia',async t=
   assert.equal((await post({action:'toggle',id:'custom_test',enabled:false})).status,200)
   const valid={...entry,id:'rollback_test'}
   const invalid={...entry,id:'rollback_bad',template:'Wajib gift sekarang!'}
-  assert.equal((await post({action:'import',entries:[valid,invalid]})).status,400)
+  const partial=await post({action:'import',entries:[valid,invalid]})
+  assert.equal(partial.status,200)
+  const result=await partial.json() as {added:number;rejected:{id:string;reason:string}[]}
+  assert.equal(result.added,1)
+  assert.equal(result.rejected[0]?.id,'rollback_bad')
   const after=await (await post({action:'list'})).json() as {entries:{id:string}[]}
-  assert.equal(after.entries.some(e=>e.id==='rollback_test'),false)
+  assert.equal(after.entries.some(e=>e.id==='rollback_test'),true)
+  assert.equal(after.entries.some(e=>e.id==='rollback_bad'),false)
 })
 
 test('S23 metrik V5 agregat anonim dibersihkan saat sesi baru',()=>{

@@ -24,6 +24,7 @@ export type DialogueEntry = {
   cooldownSec: number
   enabled: boolean
   source: 'seed' | 'custom'
+  allowBanned?: boolean
 }
 export type DialogueFragment = {
   id: string

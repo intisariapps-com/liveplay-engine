@@ -12,7 +12,7 @@
 ## `S23` · Integrasi S.A.N.J.U.N.G. V5/V6 Opt-In
 - `Preset` Warung Bakso menyediakan `v5Dialogue` (bawaan `false`), `dialogueStyle`, `dramaEnabled`, `joinEnabled`, `duetEnabled`, dan `dramaIntervalSec` (`60–600`, bawaan `70`), semuanya dapat diubah live via `POST /api/live`.
 - Director mengatur pacing ruang (`quiet`/`normal`/`hype`), rasio hiburan:ajakan `3:1`, rem ajakan 90 detik saat `overload >= 0.5`, serta micro-challenge komentar gratis 30 detik (`challenges.ts`) dan 6 drama interaktif.
-- `POST /api/dialogue` (loopback + `Bearer`) menyediakan `list`, `add`, `toggle`, `import` (maks `50` entri per impor, memetakan `speaker` & `tone` dan mengembalikan `detail` bila gagal), `export`, dan `clear` (`Kosongkan Bank`).
+- `POST /api/dialogue` (loopback + `Bearer`) menyediakan `list`, `add`, `toggle`, `import` (maks `50` entri per impor, memetakan `speaker` & `tone`, **impor sebagian**: entri valid langsung masuk sementara entri gagal dikembalikan dalam `rejected: [{id, reason}]`, serta opsi eksplisit `allowBanned: true` atas izin pengguna untuk melewati filter kata terlarang), `export`, dan `clear` (`Kosongkan Bank`). Dashboard meminta izin saat menemukan entri dengan alasan kata terlarang, lalu mengirim ulang hanya entri itu bila operator menyetujui. Penolakan lain tetap ditampilkan dan tidak dilewati oleh izin ini.
 - **UI/UX Tab `4. Dialog & Reaksi` & Prompt AI Dinamis Per Kategori (`TARGET`):**
   1. **Alur 3 Blok Atas → Bawah:** (1) Pengaturan Suasana (`v5Dialogue`, `dramaEnabled`, `joinEnabled`, `duetEnabled`, `Gaya koki`, jeda), (2) Pilih **Kategori** dulu (dengan kartu info momen & placeholder khusus kategori itu) → **Salin Prompt AI** dinamis & **Impor JSON** bersih (tombol file tanpa teks `Choose file` mentah, format teknis di `<details>`), (3) Daftar Kalimat berbadge `speaker` (`Koki`/`Tamu`) + `tone`, tombol aktif/nonaktif semua per kategori, tambah manual, dan utilitas Ekspor/Kosongkan Bank di bawah.
   2. **Prompt AI Dinamis (`buildAiDialoguePrompt`):** otomatis terkunci ke **1 kategori terpilih**, hanya mencantumkan **placeholder yang benar-benar dikirim runtime** untuk kategori tersebut, menyertakan **Gaya koki** aktif, batas `<= 68` karakter mentah (`warung-bakso`), dan jumlah kalimat pilihan (`15`/`30`/`50`).
@@ -33,7 +33,7 @@
    - **Trigger Humor / Gimmick Chat (`CHAT_GIMMICK`):** dipisahkan via `subIntent` (mis. `ngutang` di `warung-bakso`, `licin`/`curang` di `panjat-pinang`).
    - **Drama Spontan:** `RANDOM_EVENT`.
 2. **Tidak Masuk Database (Tetap di Kode):** aturan regex parser (`phrases.ts`), label status teknis HUD, serta rumus ekonomi/fisika.
-3. **Gate Validasi Mutlak:** isolasi `(game_id, id)`, panjang hasil substitusi `<= 78` karakter (`reply <= 68`), bebas HTML/kata tekanan gift (`banned`), metadata lengkap (`speaker`, `tone`, `roomBand`, `weight`, `cooldownSec`, `source: 'seed'|'custom'`).
+3. **Gate Validasi:** isolasi `(game_id, id)`, panjang hasil substitusi `<= 78` karakter (`reply <= 68`), bebas HTML, metadata lengkap (`speaker`, `tone`, `roomBand`, `weight`, `cooldownSec`, `source: 'seed'|'custom'`). Kata tekanan gift diblokir secara bawaan; operator dapat memberi izin eksplisit untuk entri impor yang terdeteksi.
 4. **Status Paritas Multi-Game:** saat ini aktif penuh pada `warung-bakso`; migrasi mesin bersama ke `panjat-pinang` dijadwalkan pada fase berikutnya (saat ini `panjat-pinang` masih memakai array statis di `games/panjat-pinang/phrases.ts`).
 
 ---

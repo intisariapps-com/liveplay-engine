@@ -3,7 +3,7 @@ import test from 'node:test'
 import {buildServer} from '../apps/server/index.ts'
 import {buildAiDialoguePrompt, parseDialogueImportText} from '../apps/dashboard/components/sanjung-prompt.ts'
 
-test('Tahap 8: POST /api/dialogue mendukung multi-game (warung-bakso & panjat-pinang) dengan isolasi gameId dan rollback atomik', async t => {
+test('Tahap 8: POST /api/dialogue mendukung multi-game, isolasi gameId, dan impor sebagian', async t => {
   const app = buildServer({token: 'test', clock: false})
   const url = await app.listen({host: '127.0.0.1', port: 0})
   t.after(() => app.close())
@@ -62,8 +62,8 @@ test('Tahap 8: POST /api/dialogue mendukung multi-game (warung-bakso & panjat-pi
   assert.ok(afterImp.entries.some(e => e.id === 'pp_ai_001'))
   assert.equal((await post('/api/dialogue', {action: 'toggle', id: 'pp_ai_001', enabled: false})).status, 200)
 
-  // 5. Impor dengan 1 kalimat hard-sell wajib rollback atomik (entri valid di batch sama tidak boleh masuk)
-  const badImp = await post('/api/dialogue', {
+  // 5. Impor sebagian: entri valid masuk, entri hard-sell ditolak beserta alasan; allowBanned=true mengizinkan atas izin pengguna
+  const partialImp = await post('/api/dialogue', {
     action: 'import',
     packGameId: 'panjat-pinang',
     entries: [
@@ -71,9 +71,26 @@ test('Tahap 8: POST /api/dialogue mendukung multi-game (warung-bakso & panjat-pi
       {id: 'pp_rb_bad', category: 'MC_CLIMB', subIntent: 'ai', template: 'Wajib kirim gift sekarang juga!', weight: 10}
     ]
   })
-  assert.equal(badImp.status, 400)
-  const afterRb = await (await post('/api/dialogue', {action: 'list'})).json() as {entries: {id: string}[]}
-  assert.equal(afterRb.entries.some(e => e.id === 'pp_rb_ok'), false)
+  assert.equal(partialImp.status, 200)
+  const partialBody = await partialImp.json() as {added: number; rejected: {id: string; reason: string}[]}
+  assert.equal(partialBody.added, 1)
+  assert.equal(partialBody.rejected.length, 1)
+  assert.equal(partialBody.rejected[0]?.id, 'pp_rb_bad')
+  const afterPartial = await (await post('/api/dialogue', {action: 'list'})).json() as {entries: {id: string}[]}
+  assert.equal(afterPartial.entries.some(e => e.id === 'pp_rb_ok'), true)
+  assert.equal(afterPartial.entries.some(e => e.id === 'pp_rb_bad'), false)
+
+  const overrideImp = await post('/api/dialogue', {
+    action: 'import',
+    packGameId: 'panjat-pinang',
+    allowBanned: true,
+    entries: [
+      {id: 'pp_rb_bad', category: 'MC_CLIMB', subIntent: 'ai', template: 'Wajib kirim gift sekarang juga!', weight: 10}
+    ]
+  })
+  assert.equal(overrideImp.status, 200)
+  const afterOverride = await (await post('/api/dialogue', {action: 'list'})).json() as {entries: {id: string}[]}
+  assert.equal(afterOverride.entries.some(e => e.id === 'pp_rb_bad'), true)
 })
 
 test('Tahap 8: buildAiDialoguePrompt & parseDialogueImportText mendukung blok kode markdown dari Gemini/ChatGPT', () => {

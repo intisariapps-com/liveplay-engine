@@ -23,6 +23,7 @@
 - **Pelacakan Terminal & Evaluasi:** Setiap aksi animasi (`gift:<key>`, `panjat:<runState>`) tercatat pada `[Animasi]` + `logs/anim-eval-panjat-pinang.jsonl` dan `npm run eval:report panjat-pinang`.
 - **Database S.A.N.J.U.N.G. Panjat Pinang (`games/panjat-pinang/dialogue-store.ts` → SQLite `dialogue_entries`):**
   - Menggunakan tabel `dialogue_entries` di `settings.db` terisolasi pada `game_id = 'panjat-pinang'`.
+  - Impor JSON menampilkan alasan penolakan per entri; kata tekanan gift hanya dapat dilewati setelah izin eksplisit operator di Dashboard. Validasi ID, kategori, panjang, dan bobot tetap berlaku.
   - Menyediakan **60+ kalimat 17-an unik** lintas-tone (`heboh | santai | kompor`) untuk kategori **`MC_CLIMB`**, **`MC_CLIMB_NEAR`** (`>= 10m`), **`MC_CLIMB_OIL`** (`oli >= 30%`), **`MC_CLIMB_RIVAL`** (ada VIP di bundaran), `MC_CLIFFHANGER`, `MC_FAIL`, `MC_WIN`, `MC_VIP_WELCOME`, `MC_FOMO_15S`, `WARGA_SORAK`, `SOFT_CTA` dengan algoritma **anti-jenuh (LRU 12 kalimat terakhir)** dan fallback lintas-tone agar tidak terjebak pengulangan audio fingerprint.
   - **Nama Pemanjat Demo Natural (`PP-NATURAL-BOT`):** pemanjat demo menggunakan pool 36 nama natural Indonesia acak tanpa angka belakang (tetap bertanda `id.startsWith('demo-')` secara internal).
   - **Peredam Spam TTS Bot Demo (`apps/server/tts-panjat.ts`):** saat pemanjat yang jatuh adalah bot demo (`demo-*`), `MC_FAIL` & `WARGA_SORAK` menerapkan cooldown ekstra `>= 25` detik agar siaran sepi tidak memicu pola loop audio berulang; untuk penonton nyata tetap instan (`2.2` detik).
@@ -30,4 +31,3 @@
   - **Hidrasi Riwayat Lintas-Sesi (`S27`):** `games/panjat-pinang/play.ts` menerima `viewerStore` opsional untuk menghidrasi `attempts` penonton dari SQLite `viewer_profiles` (`visits + orders`) sehingga deteksi `QUEUE_CUE_2ND` / `QUEUE_CUE_3RD` tetap konsisten lintas restart server.
   - Setiap klip TTS yang dihasilkan `apps/server/tts-panjat.ts` menyertakan metadata kategori & `entryId` pada log `[TTS]` terminal.
 - **Log Ringkasan 15 Detik Multi-Game (`apps/server/monitor.ts`):** Saat `gameId === 'panjat-pinang'`, terminal menampilkan metrik Panjat Pinang (`aksi diterima`, `tinggi`, `oli`, `antre`, `juara`) tanpa label `kursi` / `pelanggan aktif` milik Warung Bakso.
-

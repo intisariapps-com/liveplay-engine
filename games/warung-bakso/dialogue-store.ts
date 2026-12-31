@@ -34,6 +34,24 @@ function normalizeCustomTone(raw?: string): DialogueEntry['tone'] {
   return 'warm'
 }
 
+function validateTemplateReason(value: string, maxLength: number, allowBanned = false): string | null {
+  if (!value) return 'Teks kalimat kosong'
+  if (/[<>\r\n\t]/.test(value)) return 'Mengandung karakter HTML (<>) atau baris baru'
+  if (!allowBanned) {
+    const m = value.match(banned)
+    if (m) return `Mengandung kata terlarang "${m[0]}"`
+  }
+  const slots = [...value.matchAll(/\{([^{}]+)\}/g)].map(match => match[1])
+  const badSlot = slots.find(slot => !allowedSlots.has(slot))
+  if (badSlot) return `Placeholder "{${badSlot}}" tidak dikenal`
+  if (value.replace(/\{[^{}]+\}/g, '').includes('{') || value.replace(/\{[^{}]+\}/g, '').includes('}')) {
+    return 'Format kurung kurawal placeholder tidak valid'
+  }
+  const worst = value.replace(/\{(\w+)\}/g, (_, key: string) => maxSlotValues[key] ?? '')
+  if (worst.length > maxLength) return `Terlalu panjang (${worst.length}/${maxLength} karakter setelah placeholder diperluas)`
+  return null
+}
+
 function safeTemplate(value: string, maxLength: number): boolean {
   if (!value || /[<>\r\n\t]/.test(value) || banned.test(value)) return false
   const slots = [...value.matchAll(/\{([^{}]+)\}/g)].map(match => match[1])
@@ -43,8 +61,8 @@ function safeTemplate(value: string, maxLength: number): boolean {
   return worst.length <= maxLength
 }
 
-export function isSafeDialogueText(text: string): boolean {
-  return text.length <= 78 && !/[<>\r\n\t]/.test(text) && !banned.test(text)
+export function isSafeDialogueText(text: string, allowBanned = false): boolean {
+  return text.length <= 78 && !/[<>\r\n\t]/.test(text) && (allowBanned || !banned.test(text))
 }
 
 export function createDialogueStore(db: DatabaseSync) {
@@ -54,7 +72,7 @@ export function createDialogueStore(db: DatabaseSync) {
       sub_intent TEXT NOT NULL, speaker TEXT NOT NULL, tone TEXT NOT NULL,
       room_band TEXT NOT NULL, template TEXT NOT NULL, reply_template TEXT,
       weight INTEGER NOT NULL, cooldown_sec INTEGER NOT NULL,
-      enabled INTEGER NOT NULL, source TEXT NOT NULL,
+      enabled INTEGER NOT NULL, source TEXT NOT NULL, allow_banned INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (game_id, id)
     );
     CREATE TABLE IF NOT EXISTS dialogue_fragments (
@@ -68,6 +86,9 @@ export function createDialogueStore(db: DatabaseSync) {
   const columns = db.prepare('PRAGMA table_info(dialogue_entries)').all() as {name:string}[]
   if (!columns.some(column => column.name === 'cta_intent')) {
     db.exec("ALTER TABLE dialogue_entries ADD COLUMN cta_intent TEXT")
+  }
+  if (!columns.some(column => column.name === 'allow_banned')) {
+    db.exec('ALTER TABLE dialogue_entries ADD COLUMN allow_banned INTEGER NOT NULL DEFAULT 0')
   }
   const addSeed = db.prepare(`INSERT OR IGNORE INTO dialogue_entries
     (game_id,id,category,sub_intent,cta_intent,speaker,tone,room_band,template,reply_template,weight,cooldown_sec,enabled,source)
@@ -100,7 +121,7 @@ export function createDialogueStore(db: DatabaseSync) {
   }
 
   function list(category: DialogueCategory): DialogueEntry[] {
-    const rows = db.prepare(`SELECT id,category,sub_intent,cta_intent,speaker,tone,room_band,template,reply_template,weight,cooldown_sec,enabled,source
+    const rows = db.prepare(`SELECT id,category,sub_intent,cta_intent,speaker,tone,room_band,template,reply_template,weight,cooldown_sec,enabled,source,allow_banned
       FROM dialogue_entries WHERE game_id=? AND category=? ORDER BY id`).all(GAME_ID,category)
     return rows.map(row => ({
       id: String(row.id), category: row.category as DialogueCategory,
@@ -109,7 +130,7 @@ export function createDialogueStore(db: DatabaseSync) {
       tone: row.tone as DialogueEntry['tone'], roomBand: row.room_band as DialogueEntry['roomBand'],
       template: String(row.template), replyTemplate: row.reply_template == null ? undefined : String(row.reply_template),
       weight: Number(row.weight), cooldownSec: Number(row.cooldown_sec),
-      enabled: Boolean(row.enabled), source: row.source as DialogueEntry['source']
+      enabled: Boolean(row.enabled), source: row.source as DialogueEntry['source'], allowBanned: Boolean(row.allow_banned)
     }))
   }
   function fragments(category: DialogueCategory): DialogueFragment[] {
@@ -120,24 +141,34 @@ export function createDialogueStore(db: DatabaseSync) {
       compatTag:row.compat_tag as DialogueFragment['compatTag'], enabled:Boolean(row.enabled)
     }))
   }
-  function addCustom(input: CustomDialogue): void {
+  function addCustom(input: CustomDialogue, opts?: {allowBanned?: boolean}): void {
     if ((input.category==='SOFT_CTA' && !['gift','follow','free'].includes(input.ctaIntent ?? '')) ||
         (input.ctaIntent!==undefined && (input.category!=='SOFT_CTA' || !['gift','follow','free'].includes(input.ctaIntent)))) {
       throw new Error('Intent CTA harus gift, follow, atau free')
     }
-    if (!/^[a-z0-9_-]{3,48}$/.test(input.id) || !dialogueCategories.includes(input.category) ||
-      !/^[a-z0-9_-]{1,40}$/.test(input.subIntent) || !Number.isInteger(input.weight) ||
-      input.weight < 1 || input.weight > 100 || !safeTemplate(input.template,78) ||
-      (input.replyTemplate !== undefined && !safeTemplate(input.replyTemplate,68))) {
-      throw new Error('Kalimat custom tidak aman atau terlalu panjang')
+    if (!/^[a-z0-9_-]{3,48}$/.test(input.id)) throw new Error('ID tidak valid (huruf kecil, angka, _ atau -, 3-48 kar)')
+    if (!dialogueCategories.includes(input.category)) throw new Error(`Kategori "${input.category}" tidak dikenal`)
+    if (!/^[a-z0-9_-]{1,40}$/.test(input.subIntent)) throw new Error('subIntent tidak valid')
+    if (!Number.isInteger(input.weight) || input.weight < 1 || input.weight > 100) throw new Error('Bobot harus angka 1-100')
+    const tplErr = validateTemplateReason(input.template, 78, opts?.allowBanned)
+    if (tplErr) throw new Error(tplErr)
+    if (input.replyTemplate !== undefined) {
+      const replyErr = validateTemplateReason(input.replyTemplate, 68, opts?.allowBanned)
+      if (replyErr) throw new Error(`Balasan duet: ${replyErr}`)
     }
-    db.prepare(`INSERT INTO dialogue_entries
-      (game_id,id,category,sub_intent,cta_intent,speaker,tone,room_band,template,reply_template,weight,cooldown_sec,enabled,source)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
-      GAME_ID,input.id,input.category,input.subIntent,input.ctaIntent ?? null,
-      normalizeCustomSpeaker(input.speaker),normalizeCustomTone(input.tone),'any',input.template,
-      input.replyTemplate ?? null,input.weight,180,1,'custom'
-    )
+    try {
+      db.prepare(`INSERT INTO dialogue_entries
+        (game_id,id,category,sub_intent,cta_intent,speaker,tone,room_band,template,reply_template,weight,cooldown_sec,enabled,source,allow_banned)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+        GAME_ID,input.id,input.category,input.subIntent,input.ctaIntent ?? null,
+        normalizeCustomSpeaker(input.speaker),normalizeCustomTone(input.tone),'any',input.template,
+        input.replyTemplate ?? null,input.weight,180,1,'custom',opts?.allowBanned ? 1 : 0
+      )
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : ''
+      if (/UNIQUE|PRIMARY/i.test(msg)) throw new Error(`ID "${input.id}" sudah ada di database`)
+      throw err
+    }
   }
   function setEnabled(id: string, enabled: boolean): boolean {
     const result = db.prepare('UPDATE dialogue_entries SET enabled=? WHERE game_id=? AND id=?').run(enabled ? 1 : 0,GAME_ID,id)

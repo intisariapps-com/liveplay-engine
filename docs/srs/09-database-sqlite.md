@@ -71,6 +71,7 @@ erDiagram
     TEXT template
     INTEGER enabled
     TEXT source
+    INTEGER allow_banned
   }
   dialogue_fragments {
     TEXT game_id PK
@@ -155,7 +156,7 @@ erDiagram
 
 | Tabel | Primary Key | Kolom Utama | Kegunaan |
 | :--- | :--- | :--- | :--- |
-| **`dialogue_entries`** | `(game_id, id)` | `category`, `sub_intent`, `cta_intent`, `speaker`, `tone`, `room_band`, `template`, `reply_template`, `weight`, `cooldown_sec`, `enabled`, `source` (`'seed'\|'custom'`) | Menyimpan `330+` template dialog (termasuk `CHAT_GIMMICK` `ngutang`/`mie_ayam`/`tanya_menu`, `EGO_SPARK` `hype_burst`/`fever_active`, `CROWN_COUP`, `SNIPING`, `SOFT_CTA`). Validasi `isSafeDialogueText()` (`<= 78` karakter, bebas kata blokir). |
+| **`dialogue_entries`** | `(game_id, id)` | `category`, `sub_intent`, `cta_intent`, `speaker`, `tone`, `room_band`, `template`, `reply_template`, `weight`, `cooldown_sec`, `enabled`, `source` (`'seed'\|'custom'`), `allow_banned` (`0` bawaan) | Menyimpan `330+` template dialog (termasuk `CHAT_GIMMICK` `ngutang`/`mie_ayam`/`tanya_menu`, `EGO_SPARK` `hype_burst`/`fever_active`, `CROWN_COUP`, `SNIPING`, `SOFT_CTA`). Kata diblokir tetap ditolak kecuali operator memberi izin eksplisit per entri impor; izin tersimpan untuk pemutaran TTS. Migrasi menambah kolom tanpa menghapus entri lama. |
 | **`dialogue_fragments`** | `(game_id, id)` | `category`, `slot` (`A/B/C/D`), `text`, `compat_tag`, `enabled` | Fragmen 4-slot untuk kombinasi kalimat dinamis anti-repetisi. |
 
 ---

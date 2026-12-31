@@ -1,4 +1,14 @@
-# LivePlay v0.9.0-beta.7.23 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.24 · Status Fitur Teruji (*Verified-Only*)
+
+## Serah Terima 2026-12-31 — Impor JSON S.A.N.J.U.N.G. dengan Izin Kata Diblokir
+
+- **Selesai:** Berkas `Untitled-1.json` diperiksa secara lokal: 50 entri `RANDOM_EVENT` Warung Bakso, satu entri (`warung_bakso_ai_008`) memuat kata `pelit`. Impor sebelumnya membatalkan satu batch penuh; sekarang API menyimpan entri valid dan mengembalikan `rejected` per ID. Dashboard meminta izin eksplisit saat penolakan berasal dari kata terlarang dan, bila disetujui, mengirim ulang hanya entri itu. Checkbox izin sebelum impor juga tersedia. Berkas contoh pengguna tetap lokal dan tidak masuk Git.
+- **ID kebutuhan:** `S22`, `S23`, `S27`, `P15`.
+- **File utama:** `apps/dashboard/components/sanjung-bank-io.tsx`, `apps/dashboard/components/sanjung-import.ts`, `apps/server/dialogue-routes.ts`, kedua `games/*/dialogue-store.ts`, `tests/dialogue-multigame-io.test.ts`, `tests/sanjung-import.test.ts`, `tests/sanjung-v5.test.ts`, SRS 07 dan SRS dialog kedua game.
+- **Keputusan dan dampak:** Izin hanya melewati filter kata yang diblokir pada entri terkait; validasi ID, kategori, panjang, placeholder, bobot, dan isolasi `gameId` tetap berlaku. Izin disimpan pada kolom baru SQLite `allow_banned` (migrasi aditif) agar engine Warung Bakso dapat memutar entri yang disetujui. API `import` kini merespons keberhasilan sebagian dengan `added` dan `rejected`; versi dinaikkan ke `0.9.0-beta.7.24`. Dashboard tidak mengubah state operator karena bank dialog diambil ulang segera setelah mutasi. Pratinjau 9:16 membaca bank yang sama setelah penyegaran.
+- **Pemeriksaan Windows lokal:** Impor berkas asli pada SQLite memori memberi `49` diterima dan `1` ditolak tanpa izin; pengiriman ulang dengan izin memberi `1` diterima (`0` penolakan tersisa, flag izin tersimpan). Tes SQLite membuktikan entri yang diizinkan terpilih engine dan migrasi menjaga entri lama. `pnpm check`, `pnpm build`, tes impor fokus `6/6`, `tests/packaging.test.ts` `2/2`, `pnpm run e2e`, dan audit interaksi kedua game lulus. Suite penuh dengan CA sistem `598/600`: dua tes lama gagal karena `games/warung-bakso/play.ts` tepat `1000` baris sedangkan gerbang meminta `< 1000`; berkas itu tidak diubah dalam pekerjaan ini. `git diff --check` lulus.
+- **Keterbatasan:** Dialog izin belum diuji manual pada browser/perangkat pemilik; impor lokal tidak membuktikan kelayakan kalimat untuk platform LIVE. Kegagalan batas baris `play.ts` masih perlu dibenahi terpisah.
+- **Langkah berikutnya dan syarat lulus:** UAT Dashboard simulator pada tab Dialog & Reaksi: pilih berkas JSON yang sama, setujui dialog izin, lalu pastikan 50 ID muncul sekali tanpa duplikat dan ucapan dari kategori `RANDOM_EVENT` dapat dipilih. Lulus bila tidak ada penolakan tersisa dan impor ulang yang sama tidak merusak bank.
 
 ## Serah Terima 2026-12-31 — UI/UX Tab `4. Dialog & Reaksi` & Prompt AI Dinamis Per Kategori
 

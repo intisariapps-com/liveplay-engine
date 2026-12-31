@@ -257,22 +257,23 @@ export function createPanjatDialogueStore(db: DatabaseSync) {
     return Number(res.changes ?? 0) > 0
   }
 
-  function addCustom(entry: {id: string; category: string; subIntent?: string; speaker?: string; tone?: string; template: string; replyTemplate?: string; weight?: number}): void {
+  function addCustom(entry: {id: string; category: string; subIntent?: string; speaker?: string; tone?: string; template: string; replyTemplate?: string; weight?: number}, opts?: {allowBanned?: boolean}): void {
     const id = String(entry.id ?? '').trim()
     const category = String(entry.category ?? '').trim() as PanjatDialogueCategory
     const template = String(entry.template ?? '').trim()
     const weight = Number(entry.weight ?? 10)
-    if (!/^[a-zA-Z0-9_-]{3,48}$/.test(id)) throw new Error('invalid_id')
-    if (!PANJAT_DIALOGUE_CATEGORIES.includes(category)) throw new Error('invalid_category')
-    if (!template || template.length > 120 || !isFypSafeText(template)) throw new Error('invalid_template')
-    if (!Number.isFinite(weight) || weight < 1 || weight > 100) throw new Error('invalid_weight')
+    if (!/^[a-zA-Z0-9_-]{3,48}$/.test(id)) throw new Error('ID tidak valid')
+    if (!PANJAT_DIALOGUE_CATEGORIES.includes(category)) throw new Error(`Kategori "${category}" tidak dikenal`)
+    if (!template || template.length > 120) throw new Error('Kalimat kosong atau melebihi 120 karakter')
+    if (!opts?.allowBanned && !isFypSafeText(template)) throw new Error('Mengandung kata terlarang FYP-Safe')
+    if (!Number.isFinite(weight) || weight < 1 || weight > 100) throw new Error('Bobot harus 1-100')
     const rawSpeaker = String(entry.speaker ?? '').trim().toLowerCase()
     const speaker = rawSpeaker === 'customer' || rawSpeaker === 'warga' || category === 'WARGA_SORAK' ? 'customer' : 'chef'
     const rawTone = String(entry.tone ?? 'any').trim().toLowerCase()
     const tone = rawTone === 'heboh' || rawTone === 'santai' || rawTone === 'kompor' ? rawTone : 'any'
     const subIntent = String(entry.subIntent ?? 'custom').trim().slice(0, 32) || 'custom'
     const reply = typeof entry.replyTemplate === 'string' && entry.replyTemplate.trim() ? entry.replyTemplate.trim().slice(0, 100) : null
-    if (reply && !isFypSafeText(reply)) throw new Error('invalid_reply')
+    if (reply && !opts?.allowBanned && !isFypSafeText(reply)) throw new Error('Balasan mengandung kata terlarang FYP-Safe')
     db.prepare(`
       INSERT INTO dialogue_entries
         (game_id, id, category, sub_intent, speaker, tone, room_band, template, reply_template, weight, cooldown_sec, enabled, source)

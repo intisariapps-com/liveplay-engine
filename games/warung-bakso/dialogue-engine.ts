@@ -21,7 +21,7 @@ function render(template: string, vars: DialogueVars): string {
 function candidateFromEntry(e: DialogueEntry, vars: DialogueVars): Candidate | null {
   const text = render(e.template,vars)
   const reply = e.replyTemplate ? render(e.replyTemplate,vars) : undefined
-  if (!isSafeDialogueText(text) || (reply && (reply.length > 68 || !isSafeDialogueText(reply)))) return null
+  if (!isSafeDialogueText(text, e.allowBanned) || (reply && (reply.length > 68 || !isSafeDialogueText(reply, e.allowBanned)))) return null
   return {text,reply,entryId:e.id,source:'template',ctaIntent:e.ctaIntent,weight:e.weight,subIntent:e.subIntent,cooldownSec:e.cooldownSec,fragmentIds:[],tone:e.tone}
 }
 function combinations(fragments: readonly DialogueFragment[], vars: DialogueVars): Candidate[] {
