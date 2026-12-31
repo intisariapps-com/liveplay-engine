@@ -12,7 +12,7 @@ import {createGiftPremium} from '../apps/renderer/gift-premium.ts'
 import {chefStation} from '../apps/renderer/chef.ts'
 import {defaults} from '../games/warung-bakso/preset.ts'
 
-test('V3-9 integrasi seluruh 13 konsep gift simulator berjalan berurutan dan pulih bersih tanpa menambah skor/pelanggan', () => {
+test('V3-9 seluruh 13 konsep gift tetap sesuai katalog dan gift satu koin mempertahankan VIP tanpa skor legacy', () => {
   const session = createSession({gameId: 'warung-bakso', create: () => restaurant({...defaults, giftPoints: false, giftMode: 'v3-legacy'})})
   session.start()
   const sid = session.snapshot().sessionId
@@ -37,6 +37,7 @@ test('V3-9 integrasi seluruh 13 konsep gift simulator berjalan berurutan dan pul
     assert.equal(res, 'accepted')
   }
 
+  session.tick(1000);session.tick(1000);session.tick(1000);session.tick(1000)
   const seenKeys: string[] = []
   for (let stepIdx = 0; stepIdx < V3_GIFTS.length; stepIdx++) {
     const st = session.snapshot().state!
@@ -62,9 +63,10 @@ test('V3-9 integrasi seluruh 13 konsep gift simulator berjalan berurutan dan pul
   assert.deepEqual(seenKeys, V3_GIFTS.map(g => g.key))
   const finalState = session.snapshot().state!
   assert.equal(finalState.giftScene, undefined)
-  assert.equal(finalState.servedTotal, 0)
-  assert.equal(finalState.customers.length, 0)
-  assert.equal(finalState.scores.length, 0)
+  assert.equal(finalState.servedTotal, 1,'VIP memperoleh satu layanan awal saat mendapat kursi')
+  assert.equal(finalState.customers.length, 1)
+  assert.equal(finalState.customers[0]?.vip,true)
+  assert.equal(finalState.scores[0]?.points, 1, '13 gift tanpa Poin Gift tidak menambah skor; satu layanan VIP tetap dihitung')
 
   rig.reset()
   fxBase.dispose()
@@ -72,4 +74,21 @@ test('V3-9 integrasi seluruh 13 konsep gift simulator berjalan berurutan dan pul
   fxComedy.dispose()
   fxPremium.dispose()
   assert.equal(scene.children.length, 0)
+})
+
+test('Corgi T4 menampilkan satu parade masuk, aksi tengah, lalu keluar selama satu adegan', () => {
+  const scene = new T.Scene()
+  const fx = createGiftComedy(scene)
+  assert.equal(V3_GIFTS.find(g => g.key === 'corgi')?.fxShort, 'Parade Bakso Sultan')
+  fx.update('corgi')
+  fx.step(10)
+  const corgi = scene.getObjectByName('gift-comedy-corgi')
+  assert.ok(corgi?.visible)
+  assert.ok(Math.abs(corgi.position.x + 4.6) < 0.01, 'parade dimulai di tepi kiri')
+  fx.step(12.45)
+  assert.ok(Math.abs(corgi.position.x) < 0.01, 'Corgi berhenti di tengah untuk aksi utama')
+  assert.ok(corgi.position.y > 0.5, 'aksi tengah memiliki lompatan yang terlihat')
+  fx.step(15.4)
+  assert.ok(corgi.position.x > 4, 'Corgi meneruskan parade keluar kanan tanpa mengulang dari kiri')
+  fx.dispose()
 })

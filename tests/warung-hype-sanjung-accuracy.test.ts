@@ -4,18 +4,17 @@ import {DatabaseSync} from 'node:sqlite'
 import {createDialogueStore} from '../games/warung-bakso/dialogue-store.ts'
 import {restaurant} from '../games/warung-bakso/play.ts'
 import {defaults} from '../games/warung-bakso/preset.ts'
-import {HYPE_RULES_V41} from '../games/warung-bakso/hype-tank.ts'
 
 function likeEvent(id: string, userId: string, username: string, count: number, ts = 1000) {
   return {id, source: 'simulator' as const, timestamp: ts, type: 'LIKE' as const, user: {id: userId, username}, data: {count}}
 }
 
-test('WB-LIKE-ACCURACY: totalLikes kumulatif sesi utuh (>500) & carry poin Like per penonton tanpa hangus', () => {
+test('WB-LIKE-ACCURACY: totalLikes kumulatif utuh tanpa menambah Poin Bakso', () => {
   const db = new DatabaseSync(':memory:')
   const store = createDialogueStore(db)
   const game = restaurant({...defaults, v5Dialogue: true, npcCount: 0, giftPoints: true}, undefined, undefined, 'simulator', store)
 
-  // Tap kecil-kecil: 15 + 20 + 15 = 50 like -> harus tepat +1 poin Sultan Bakso!
+  // Like tetap tercatat untuk Hype, bukan untuk papan Poin Bakso.
   game.onEvent(likeEvent('l1', 'u1', 'Raka', 15, 1000))
   assert.equal(game.snapshot().totalLikes, 15)
   assert.equal(game.snapshot().scores.find(s => s.id === 'u1')?.points ?? 0, 0)
@@ -26,19 +25,18 @@ test('WB-LIKE-ACCURACY: totalLikes kumulatif sesi utuh (>500) & carry poin Like 
 
   game.onEvent(likeEvent('l3', 'u1', 'Raka', 15, 3000))
   assert.equal(game.snapshot().totalLikes, 50)
-  assert.equal(game.snapshot().scores.find(s => s.id === 'u1')?.points, 1, '50 like akumulasi (15+20+15) wajib bernilai tepat +1 poin')
+  assert.equal(game.snapshot().scores.find(s => s.id === 'u1')?.points ?? 0, 0)
 
   // Lintas 500 like (pesta like) -> totalLikes TIDAK boleh di-modulo reset ke 0!
   game.onEvent(likeEvent('l4', 'u2', 'Dina', 525, 4000))
   const snap = game.snapshot()
   assert.equal(snap.totalLikes, 575, 'totalLikes sesi wajib kumulatif utuh tanpa modulo reset 500')
-  const expectedDina = Math.floor(525 / HYPE_RULES_V41.likePerPoint)
-  assert.equal(snap.scores.find(s => s.id === 'u2')?.points, expectedDina, '525 like Dina wajib menghasilkan floor(525/50)=10 poin')
+  assert.equal(snap.scores.find(s => s.id === 'u2')?.points ?? 0, 0)
 
-  // Sisa carry Dina = 25; ditambah 25 lagi -> wajib +1 poin tambahan (total 11)
+  // Like berikutnya juga tidak menambah skor leaderboard.
   game.onEvent(likeEvent('l5', 'u2', 'Dina', 25, 5000))
   assert.equal(game.snapshot().totalLikes, 600)
-  assert.equal(game.snapshot().scores.find(s => s.id === 'u2')?.points, expectedDina + 1, 'Sisa carry 25 + 25 wajib menghasilkan +1 poin')
+  assert.equal(game.snapshot().scores.find(s => s.id === 'u2')?.points ?? 0, 0)
 })
 
 test('WB-SANJUNG-HYPE: memicu dialog CROWN_COUP saat #1 Sultan Bakso direbut', () => {
@@ -46,12 +44,12 @@ test('WB-SANJUNG-HYPE: memicu dialog CROWN_COUP saat #1 Sultan Bakso direbut', (
   const store = createDialogueStore(db)
   const game = restaurant({...defaults, v5Dialogue: true, npcCount: 0, giftPoints: true}, undefined, undefined, 'simulator', store)
 
-  // Raka jadi #1 lewat Follow (+2 poin)
-  game.onEvent({id: 'f1', source: 'simulator', timestamp: 1000, type: 'FOLLOW', user: {id: 'u1', username: 'Raka'}, data: {}})
+  // Raka jadi #1 lewat satu koin gift (+2 poin).
+  game.onEvent({id: 'g1', source: 'simulator', timestamp: 1000, type: 'GIFT', user: {id: 'u1', username: 'Raka'}, data: {giftId: 'rose', giftName: 'Rose', count: 1, coins: 1, streakId: 'g1', final: true}})
   game.tick?.(5000)
 
-  // Dina menyalip Raka lewat 200 like (+4 poin) -> wajib memicu dialog CROWN_COUP!
-  game.onEvent(likeEvent('l-coup', 'u2', 'Dina', 200, 6000))
+  // Dina menyalip Raka lewat dua koin gift (+4 poin) -> wajib memicu dialog CROWN_COUP!
+  game.onEvent({id: 'g2', source: 'simulator', timestamp: 6000, type: 'GIFT', user: {id: 'u2', username: 'Dina'}, data: {giftId: 'rose', giftName: 'Rose', count: 2, coins: 1, streakId: 'g2', final: true}})
   const snap = game.snapshot()
   assert.equal(snap.hype?.crownCoup?.username, 'Dina')
   assert.equal(snap.dialogue?.category, 'CROWN_COUP', 'Perebutan takhta #1 wajib memicu dialog SANJUNG kategori CROWN_COUP')

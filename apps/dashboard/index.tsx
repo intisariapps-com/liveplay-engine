@@ -5,6 +5,7 @@ import {pickRandomOrder, pickRandomViewer, type simulate, type simulateCustomGif
 import {startPreviewRecording, type RecordingHandle} from './recorder.ts'
 import {operatorToken, syncOperatorToken} from './access.ts'
 import {AccessPanel, CoreSettingsPanel, TunnelPanel, useOperator} from './settings.tsx'
+import {DatabasePanel, DatabaseTab} from './database-panel.tsx'
 import {
   buildGameMenuEntries,
   EmptyGameWorkspace,
@@ -74,7 +75,7 @@ function Icon({path}: {path: string}) {
 function request(path: string, body: unknown) {
   return fetch('/api/' + path, {
     method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + token},
-    body: JSON.stringify(body), signal: AbortSignal.timeout(path === 'operator' ? 2800 : path === 'live-studio/status' ? 25000 : path.startsWith('live-studio/') || path === 'live-cycle/arm' || path === 'live-cycle/stop' ? 30000 : 5000)
+    body: JSON.stringify(body), signal: AbortSignal.timeout(path === 'operator' ? 2800 : path === 'live-studio/status' ? 25000 : path === 'database/export' ? 60000 : path.startsWith('database/') ? 15000 : path.startsWith('live-studio/') || path === 'live-cycle/arm' || path === 'live-cycle/stop' ? 30000 : 5000)
   })
 }
 
@@ -129,7 +130,7 @@ function Dashboard() {
   const [copiedFlash, setCopiedFlash] = useState(false)
   const [selectedGameId, setSelectedGameId] = useState<string>('')
   const [pendingSwitchGame, setPendingSwitchGame] = useState<{gameId: string; title: string} | null>(null)
-  const [tab, setTab] = useState<'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core'>('main')
+  const [tab, setTab] = useState<'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core' | 'database'>('main')
   const [autoRandom, setAutoRandom] = useState(true)
   const [previewSound, setPreviewSound] = useState(false)
   const [camMode, setCamMode] = useState<'default' | 'iso' | 'closeup' | 'orbit'>('default')
@@ -599,17 +600,24 @@ function Dashboard() {
                   <span className="sb-text">1. Koneksi &amp; Link</span>
                   <span className={'sb-dot ' + (sourceReady && linkReady ? 'ok' : '')} title={sourceReady && linkReady ? 'Koneksi & Tautan siap' : 'Perlu cek koneksi/tautan'}/>
                 </button>
+                <button type="button" role="tab" aria-selected={tab === 'broadcast'} className={tab === 'broadcast' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('broadcast')}>
+                  <span className="sb-ico">📡</span>
+                  <span className="sb-text">2. Siaran LIVE</span>
+                  <span className={'sb-badge ' + (studioStatus?.label === 'live' ? 'live' : cycleActive ? 'loop' : '')}>
+                    {studioStatus?.label === 'live' ? 'LIVE' : cycleActive ? 'LOOP' : 'OFF'}
+                  </span>
+                </button>
                 <button type="button" role="tab" aria-selected={tab === 'live'} className={tab === 'live' ? 'sb-item active' : 'sb-item'} title="Aturan Gameplay (tanpa reset)" onClick={() => setTab('live')}>
                   <span className="sb-ico">⚙️</span>
-                  <span className="sb-text">2. Gameplay</span>
+                  <span className="sb-text">3. Gameplay</span>
                 </button>
                 <button type="button" role="tab" aria-selected={tab === 'sanjung'} className={tab === 'sanjung' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('sanjung')}>
                   <span className="sb-ico">💬</span>
-                  <span className="sb-text">3. Interaksi &amp; S.A.N.J.U.N.G.</span>
+                  <span className="sb-text">4. Interaksi &amp; S.A.N.J.U.N.G.</span>
                 </button>
                 <button type="button" role="tab" aria-selected={tab === 'sound'} className={tab === 'sound' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('sound')}>
                   <span className="sb-ico">🔊</span>
-                  <span className="sb-text">4. Audio &amp; Cuaca</span>
+                  <span className="sb-text">5. Audio &amp; Cuaca</span>
                   <span className={'sb-dot ' + (ttsReady ? 'ok' : '')} title={ttsReady ? 'Suara TTS aktif' : 'Suara TTS mati'}/>
                 </button>
               </div>
@@ -618,19 +626,14 @@ function Dashboard() {
             <div className="sb-section" role="tablist" aria-label="Operasional siaran">
               <div className="sb-title">Operasional</div>
               <div className="sb-list">
-                <button type="button" role="tab" aria-selected={tab === 'broadcast'} className={tab === 'broadcast' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('broadcast')}>
-                  <span className="sb-ico">📡</span>
-                  <span className="sb-text">5. Siaran LIVE</span>
-                  <span className={'sb-badge ' + (studioStatus?.label === 'live' ? 'live' : cycleActive ? 'loop' : '')}>
-                    {studioStatus?.label === 'live' ? 'LIVE' : cycleActive ? 'LOOP' : 'OFF'}
-                  </span>
-                </button>
                 <button type="button" role="tab" aria-selected={tab === 'main'} className={tab === 'main' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('main')}>
                   <span className="sb-ico">🎮</span>
                   <span className="sb-text">6. Simulator &amp; Pantau</span>
                 </button>
               </div>
             </div>
+
+            <DatabaseTab active={tab==='database'} onSelect={()=>setTab('database')}/>
           </>
         )}
       </nav>
@@ -844,6 +847,9 @@ function Dashboard() {
                 <TunnelPanel operator={operator} localUrl={url} externalGameActive={externalGameActive} onControl={controlTunnel} request={request} onLinkModeSaved={setLinkModeLocal}/>
                 <CoreSettingsPanel key={activeServerGameId} operator={operator} disabled={unavailable || status !== 'ready'} apply={apply}/>
               </>}
+            </div>
+            <div className="tab-scroll-pane" hidden={tab !== 'database'}>
+              {operator && !issue && <DatabasePanel request={request} gameId={currentMenuEntry.gameId} gameTitle={currentMenuEntry.title} source={operator.mode}/>}
             </div>
           </>
         )}

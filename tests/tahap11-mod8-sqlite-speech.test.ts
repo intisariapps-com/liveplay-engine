@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
-import {createDialogueStore} from '../games/warung-bakso/dialogue-store.ts'
+import {createDialogueStore,isSafeDialogueText} from '../games/warung-bakso/dialogue-store.ts'
 import {dialogueCategories, seedDialogueEntries} from '../games/warung-bakso/dialogue-seed.ts'
 import {isFypSafePaymentText} from '../games/warung-bakso/payment-policy.ts'
 import {restaurant} from '../games/warung-bakso/play.ts'
@@ -23,7 +23,11 @@ test('Tahap 11: 5 kategori Modul 8 terdaftar di dialogueCategories, ter-seed ke 
   for (const cat of MOD8_CATS) {
     assert.ok((dialogueCategories as readonly string[]).includes(cat), `Kategori ${cat} wajib terdaftar di dialogueCategories`)
     const seeds = seedDialogueEntries.filter(e => e.category === cat)
-    assert.ok(seeds.length >= 3, `Kategori ${cat} wajib punya minimal 3 kalimat seed, aktual ${seeds.length}`)
+    assert.ok(seeds.length >= (cat==='PAY_HONEST'?100:3), `Kategori ${cat} wajib memiliki bank yang cukup`)
+    if(cat==='PAY_HONEST'){
+      assert.ok(new Set(seeds.map(s=>s.template)).size>=100,'Ucapan bayar harus terdiri dari 100 kalimat berbeda')
+      assert.ok(seeds.every(s=>isSafeDialogueText(s.template.replace('{name}','N'.repeat(14)))),'Semua ucapan bayar harus lolos batas TTS 78 karakter')
+    }
     for (const s of seeds) {
       assert.equal(isFypSafePaymentText(s.template), true, `Kalimat ${s.id} wajib FYP-Safe`)
     }
@@ -34,6 +38,7 @@ test('Tahap 11: 5 kategori Modul 8 terdaftar di dialogueCategories, ter-seed ke 
     for (const cat of MOD8_CATS) {
       assert.ok(store.list(cat).length >= 3, `SQLite dialogue_entries wajib memiliki >=3 entri kategori ${cat}`)
     }
+    assert.ok(store.list('PAY_HONEST').filter(row=>row.source==='seed').length>=100,'Bank SQLite harus memuat 100+ seed ucapan bayar')
   } finally {
     db.close()
   }
@@ -57,8 +62,10 @@ test('Tahap 11: Warung Bakso memicu ucapan SQLite PAY_HONEST & DINE_AND_DASH saa
     assert.equal(eater2?.phase, 'EATING')
     game2.onEvent({id: 'e3', source: 'simulator', timestamp: Date.now(), type: 'COMMENT', user: {id: 'u2', username: 'Siti'}, data: {message: 'bayar'}})
     const snap2 = game2.snapshot()
-    assert.equal(snap2.customers.find(c => c.id === 'u2')?.phase, 'PAYING')
-    assert.equal(snap2.dialogue?.category, 'PAY_HONEST', 'Ucapan bayar wajib datang dari kategori SQLite PAY_HONEST')
+    assert.equal(snap2.customers.find(c => c.id === 'u2')?.phase, 'WALK_TO_CHEF')
+    game2.tick?.(2000)
+    assert.equal(game2.snapshot().customers.find(c => c.id === 'u2')?.phase, 'PAYING')
+    assert.equal(game2.snapshot().dialogue?.category, 'PAY_HONEST', 'Ucapan bayar wajib datang dari kategori SQLite PAY_HONEST')
   } finally {
     db.close()
   }

@@ -192,7 +192,7 @@ export function createGiftComedy(scene: T.Scene) {
   const corgi = corgiRig.group
 
   // Badge 3D proporsional di atas Corgi agar tidak bertabrakan dengan HUD
-  const corgiBadge = createFloatingBadgeSprite('🐶 MALING BAKSO!')
+  const corgiBadge = createFloatingBadgeSprite('🐶 BAKSO SULTAN!')
   corgiBadge.sprite.position.set(0.15, 1.38, 0)
   corgiBadge.sprite.scale.set(1.85, 0.44, 1)
   corgi.add(corgiBadge.sprite)
@@ -223,7 +223,7 @@ export function createGiftComedy(scene: T.Scene) {
   // 14 kepulan debu lari di belakang kaki Corgi (S18)
   const corgiDust = new T.InstancedMesh(
     new T.DodecahedronGeometry(0.18, 0),
-    new T.MeshBasicMaterial({color: 0xfef3c7, transparent: true, opacity: 0.72}),
+    new T.MeshBasicMaterial({color: 0xfacc15, transparent: true, opacity: 0.78}),
     14
   )
   corgiDust.name = 'gift-comedy-corgi-dust'
@@ -237,12 +237,15 @@ export function createGiftComedy(scene: T.Scene) {
 
   const dummy = new T.Object3D()
   let active: GiftComedyKey | null = null
+  let corgiStartedAt: number | undefined
 
   function update(giftKey: string | null | undefined) {
-    active =
+    const next =
       giftKey === 'chili' || giftKey === 'giantbakso' || giftKey === 'antigrav' || giftKey === 'corgi'
         ? giftKey
         : null
+    if (next !== active) corgiStartedAt = undefined
+    active = next
     chili.visible = active === 'chili'
     chiliRing.visible = active === 'chili'
     chiliFlames.visible = active === 'chili'
@@ -320,10 +323,22 @@ export function createGiftComedy(scene: T.Scene) {
       ufo.rotation.y = time * 2.4
       ufo.position.y = 4.65 + Math.sin(time * 2.6) * 0.2
     } else if (active === 'corgi') {
-      const phase = ((time * 0.72) % 1 + 1) % 1
-      corgi.position.x = -4.6 + phase * 9.2
-      corgi.position.z = 1.15 + Math.sin(time * 4.2) * 0.65
-      corgi.position.y = Math.abs(Math.sin(time * 16)) * 0.26
+      corgiStartedAt ??= time
+      const elapsed = ((time - corgiStartedAt) % 5.5 + 5.5) % 5.5
+      const runInEnd = 2.2
+      const centerHoldEnd = 3.2
+      if (elapsed < runInEnd) {
+        corgi.position.x = -4.6 + (elapsed / runInEnd) * 4.6
+      } else if (elapsed < centerHoldEnd) {
+        corgi.position.x = 0
+      } else {
+        corgi.position.x = ((elapsed - centerHoldEnd) / (5.5 - centerHoldEnd)) * 4.6
+      }
+      const centerJump = elapsed >= runInEnd && elapsed < centerHoldEnd
+        ? Math.abs(Math.sin((elapsed - runInEnd) * Math.PI * 2)) * 0.72
+        : 0
+      corgi.position.z = 1.15 + Math.sin(elapsed * 4.2) * 0.65
+      corgi.position.y = centerJump + Math.abs(Math.sin(elapsed * 16)) * 0.12
       corgi.rotation.y = Math.cos(time * 4.2) * 0.22
       const legPhase = time * 18
       corgiRig.legs.forEach((leg, idx) => {
@@ -334,10 +349,8 @@ export function createGiftComedy(scene: T.Scene) {
       })
       corgiRig.tail.rotation.z = 0.38 + Math.sin(time * 22) * 0.48
       corgiBadge.step(time)
-      // Jaga ukuran badge corgi proporsional agar tak bertabrakan dengan HUD
-      corgiBadge.sprite.scale.multiplyScalar(0.78)
       for (let i = 0; i < corgiDust.count; i++) {
-        const age = (time * 3.2 + i * 0.22) % 1
+        const age = (elapsed * 0.58 + i * 0.22) % 1
         dummy.position.set(
           corgi.position.x - 0.65 - age * 1.8,
           0.18 + age * 0.55,

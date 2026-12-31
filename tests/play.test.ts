@@ -49,7 +49,10 @@ test('pause membekukan makan dan efek, streak final dihitung satu kali',()=>{
   gift.final=true
   assert.equal(send('a','GIFT',gift),'accepted')
   assert.equal(send('a','GIFT',gift),'duplicate')
-  assert.ok(state().effects.steam>0 && state().effects.lamp>0 && (state().effects.flower??0)>0)
+  s.tick(1000);s.tick(1000)
+  assert.ok(state().effects.steam>0 && state().effects.lamp>0)
+  s.tick(1000);s.tick(1000)
+  assert.ok((state().effects.flower??0)>0)
   s.pause()
   const frozen=s.snapshot()
   s.tick(1000)
@@ -57,8 +60,8 @@ test('pause membekukan makan dan efek, streak final dihitung satu kali',()=>{
   s.resume()
   for(let i=0;i<15;i++) s.tick(1000)
   assert.equal(state().scores.find(x=>x.id==='Adi')?.points,1)
-  // V4.1: Follow (+2 porsi) + Rose 2x1 koin (+4 porsi) = 6 porsi
-  assert.equal(state().scores.find(x=>x.id==='a')?.points,6)
+  // Follow hanya menambah Hype; skor berisi satu mangkuk tersaji (+1) dan Rose 2 koin (+4).
+  assert.equal(state().scores.find(x=>x.id==='a')?.points,5)
   assert.deepEqual(state().effects,{steam:0,lamp:0,rain:0})
   s.reset()
   assert.deepEqual(state().scores,[])

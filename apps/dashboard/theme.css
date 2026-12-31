@@ -125,6 +125,19 @@ fieldset{border:0;padding:0;min-width:0}
 .gift-grid button.gift-item.active-seq{background:#0d3935;color:#fffbe8;border-color:#facc15}
 .gift-grid button.gift-item.active-seq .gi-num{background:#facc15;color:#113e39}
 .gift-grid button.gift-item.active-seq .gi-sub{color:#fde68a}
+.gift-sequence-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+.gift-sequence-list li{border-bottom:1px solid #ead7b9}
+.gift-sequence-list button.gift-item{width:100%;min-width:0;min-height:34px;padding:3px 7px;border:0;border-left:3px solid transparent;border-radius:0;background:transparent;color:#4a2218;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"main coins" "fx done";align-items:center;gap:1px 9px;text-align:left}
+.gift-sequence-list button.gift-item:enabled:hover{background:#fef3c7}
+.gift-sequence-list button.gift-item.is-next{background:#fff1dc;border-left-color:#c2410c;box-shadow:none}
+.gift-sequence-list button.gift-item.is-tested{background:#f0fdf4}
+.gift-sequence-list button.gift-item.active-seq{background:#e2eee5;color:#0d3935;border-left-color:#c79016;box-shadow:none}
+.gift-row-main{grid-area:main;display:flex;align-items:center;gap:6px;min-width:0}
+.gift-sequence-list .gi-num{font-size:10.5px;padding:1px 5px}
+.gift-sequence-list .gi-name{font-size:12px;white-space:normal;overflow:visible;text-overflow:clip}
+.gift-row-coins{grid-area:coins;color:#78350f;font-size:11px;font-weight:800;white-space:nowrap}
+.gift-sequence-list .gi-sub{grid-area:fx;width:auto;white-space:normal;overflow:visible;text-overflow:clip;font-size:11px}
+.gift-row-done{grid-area:done;color:#15803d;font-size:10.5px;font-weight:850;white-space:nowrap}
 .gi-top{display:flex;align-items:center;gap:4px;width:100%}
 .gi-num{padding:0 4px;border-radius:4px;background:#f3e2c3;color:#78350f;font-size:10px;font-weight:800;flex:none}
 .gi-name{font-size:11.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
@@ -188,6 +201,7 @@ aside h2{font-size:14px}
 .tunnel-url input{flex:1;min-width:0;height:32px;padding:0 8px;background:#f7f8f3;color:var(--teal);font:11.5px/1.2 ui-monospace,Consolas,monospace}
 .tunnel-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .tab-scroll-pane{flex:1;min-height:0;overflow-y:auto}
+.database-panel{display:flex;flex-direction:column;gap:10px}.database-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.database-heading h2,.database-section h3{margin:0;color:var(--teal)}.database-heading p{margin:3px 0 0;color:#526c62;font-size:12px}.database-safety{margin:0;padding:8px 10px;border:1px solid #e7d7af;border-radius:9px;background:#fff8e7;color:#72552a;font-size:11.5px}.database-toolbar{display:flex;align-items:end;gap:8px;flex-wrap:wrap}.database-toolbar label{display:grid;gap:3px;font-size:11.5px;font-weight:700;color:#486158}.database-toolbar select,.database-toolbar input{height:33px;padding:0 9px}.database-search{flex:1;min-width:min(220px,100%)}.database-note{margin:0;color:#176047;font-size:12px}.database-stats{display:flex;flex-wrap:wrap;gap:5px}.database-stats strong,.database-stats span{padding:4px 7px;border-radius:7px;background:#eff5ed;color:#32564a;font-size:10.5px}.database-section{display:flex;flex-direction:column;gap:6px}.database-section h3{font-size:13px}.database-table-wrap{overflow:auto;border:1px solid #e1e4d9;border-radius:9px;background:#fff}.database-table{width:100%;border-collapse:collapse;font-size:11.5px}.database-table th,.database-table td{padding:6px 8px;border-bottom:1px solid #edf0e9;text-align:left;white-space:nowrap}.database-table th{position:sticky;top:0;background:#f4f7f1;color:#31564a;font-size:10.5px}.database-table tbody tr:last-child td{border-bottom:0}.database-pagination{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:11px;color:#526c62}.database-pagination span{margin-right:auto}
 .empty-game-panel{display:flex;flex-direction:column;gap:10px}
 .empty-game-badge{align-self:flex-start;padding:3px 9px;border-radius:999px;background:#e7efe6;color:var(--teal);font-size:11.5px;font-weight:800}
 .empty-game-guide{padding:12px 14px;border-radius:11px;background:#f4f5ef;border:1px dashed #b9c5ba}

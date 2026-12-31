@@ -8,6 +8,7 @@
 Browser `/game` menyelaraskan pencahayaan 3D, warna langit, lampu warung otomatis (`malam`/`hujan`/`petir`), rintik hujan, dan kilat singkat dengan `state.ambience.scene` sambil memutar klip audio lokal dengan transisi 1,2 detik (`pagi`/`warung` → `warung.mp3`, `angin`/`malam` → `angin.mp3`, `hujan`/`petir` → `hujan.mp3`).
 
 ## `S06` · TTS Browser & Backend Neural TTS Modular (Seragam Lintas Game)
+Laporan `POST /api/display` dari halaman game mandiri membawa `playback_started`, `playback_finished`, atau `playback_failed`. Kegagalan hanya menerima alasan `play_rejected`, `media_error`, `start_timeout`, atau `speech_error`; alasan browser mentah tidak disimpan. Server mencatat kegagalan sekali per `utteranceId` di `logs/speech-eval-<gameId>.jsonl` dan terminal. `npm run eval:report` menampilkan jumlah tampil/mulai/selesai/gagal. Tahap ini membuktikan peristiwa browser, bukan keluaran LIVE Studio atau penerimaan perangkat penonton. Keduanya perlu rekaman siaran terpisah.
 `state.tts` dan `state.ttsEngine` (`'azure-tts' | 'neural-edge' | 'browser'`) mengikuti preset dan dapat diubah langsung tanpa reset di tab **`3. Audio & Cuaca`** dengan tata letak seragam pada `warung-bakso`, `panjat-pinang`, dan `GenericGameWorkspace`:
 1. **Kartu Suara Ucapan (TTS):** toggle 1-klik aktif/mati (`POST /api/live {tts}`).
 2. **Panel `TtsVoicePicker`:** pemilih mesin suara (`Azure` / `Edge` / `Browser`), mode Manual/Acak, kolom peran dinamis `ttsRoles`, tes suara & duet, serta pengaturan API Key Azure.

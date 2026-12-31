@@ -149,8 +149,11 @@ export function createTts(
     }
   }
 
-  function playback(utteranceId:string|undefined,stage:PlaybackReport['stage']){
+  function playback(utteranceId:string|undefined,stage:'playback_started'|'playback_finished'){
     if(utteranceId && !isPreview) onPlayback?.({utteranceId,stage})
+  }
+  function playbackFailed(utteranceId:string|undefined,reason:'play_rejected'|'media_error'|'start_timeout'|'speech_error'){
+    if(utteranceId && !isPreview) onPlayback?.({utteranceId,stage:'playback_failed',reason})
   }
 
   function flush() {
@@ -192,9 +195,9 @@ export function createTts(
         if(current===utter && started) playback(next.utteranceId,'playback_finished')
         finish()
       }
-      utter.onerror = finish
+      utter.onerror = () => {playbackFailed(next.utteranceId,'speech_error');finish()}
       clearFallback()
-      fallbackTimer = setTimeout(finish, FALLBACK_END_MS)
+      fallbackTimer = setTimeout(()=>{if(!started) playbackFailed(next.utteranceId,'start_timeout');finish()}, FALLBACK_END_MS)
       // Jangan menahan proses Node.js test saat timer aktif
       if (typeof fallbackTimer === 'object' && 'unref' in fallbackTimer) fallbackTimer.unref()
       if (synth.paused && typeof synth.resume === 'function') {
@@ -203,6 +206,7 @@ export function createTts(
       setSpeaking(true)
       synth.speak(utter)
     } catch {
+      playbackFailed(next.utteranceId,'speech_error')
       current = null
       clearFallback()
       setSpeaking(false)
@@ -250,13 +254,14 @@ export function createTts(
         if(currentAudio===audio && started) playback(next.utteranceId,'playback_finished')
         finish()
       }
-      audio.onerror = finish
+      audio.onerror = () => {playbackFailed(next.utteranceId,'media_error');finish()}
       clearClipTimer()
-      clipTimer = setTimeout(finish, FALLBACK_END_MS)
+      clipTimer = setTimeout(()=>{if(!started) playbackFailed(next.utteranceId,'start_timeout');finish()}, FALLBACK_END_MS)
       if (typeof clipTimer === 'object' && 'unref' in clipTimer) clipTimer.unref()
       setSpeaking(true)
-      void Promise.resolve(audio.play()).catch(finish)
+      void Promise.resolve(audio.play()).catch(()=>{playbackFailed(next.utteranceId,'play_rejected');finish()})
     } catch {
+      playbackFailed(next.utteranceId,'media_error')
       currentAudio = null
       clearClipTimer()
       if (!current) setSpeaking(false)

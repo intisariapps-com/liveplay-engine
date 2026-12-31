@@ -7,7 +7,7 @@
 
 ## 1. Bank Dialog S.A.N.J.U.N.G. V5/V6 (`S22`, `S23`)
 
-- **Bank Awal:** `344+` kalimat terkurasi di `dialogue-seed.ts` (termasuk kategori `CHAT_GIMMICK` dengan `subIntent: 'ngutang'` serta **5 kategori Modul 8 Bayar/Kabur**: `PAY_HONEST`, `DINE_AND_DASH`, `DASH_RESCUE`, `BURONAN_RETURN`, `BURONAN_REDEEM` — sesuai SOP 5 Langkah *Zero Hardcode Speech*), disimpan di SQLite (`dialogue-store.ts`) dengan dukungan tambah, nonaktifkan, impor/ekspor JSON, dan tombol **Salin Prompt AI** di Tab `3. Interaksi & S.A.N.J.U.N.G.`.
+- **Bank Awal:** `344+` kalimat terkurasi di `dialogue-seed.ts`, termasuk sekurangnya 100 variasi `PAY_HONEST` berbeda untuk ucapan koki sesudah pelanggan berjalan ke konter. Baris baru dimasukkan secara aditif ke SQLite melalui `dialogue-store.ts` tanpa menimpa dialog operator. Kategori `CHAT_GIMMICK` dan lima kategori Modul 8 lain tetap mengikuti SOP 5 Langkah *Zero Hardcode Speech*; Dashboard mendukung tambah, nonaktifkan, impor/ekspor JSON, serta tombol **Salin Prompt AI**.
 - **Ketetapan Logika Database:** Mengikuti spesifikasi lintas-game `S27` di [07-sanjung-dialogue-viewer-history.md](../07-sanjung-dialogue-viewer-history.md).
 - **4 Gaya Koki (`dialogueStyle`):**
   - `heboh-sultan` → tone `hype`
@@ -22,12 +22,11 @@
   3. **`HYPE_BURST` (`Lv.1 → Lv.5` / Wave Rollover):** Dipicu untuk burst tertinggi per batch (baik dari Like, Follow, Chat, Gift, maupun `overflowBank`) dengan `subIntent: 'hype_burst'`.
   4. **`FEVER 2×` Aktif:** Dipicu 1× saat `feverRemainingMs` bertransisi `0 → 15.000 ms` dengan `subIntent: 'fever_active'`.
 
----
-
 ## 2. Interaction Director & Rasio CTA 3:1 (`director.ts`)
 
 - **Deteksi Suasana Ruangan (`roomBand`):** Mengklasifikasikan aktivitas ruangan ke `quiet`, `active`, atau `hype` berdasarkan laju chat, pesanan, like, dan gift.
 - **Disiplin Rasio CTA 3:1:** Ajakan (`SOFT_CTA`) diseimbangkan ketat antara CTA gratis (`follow` / `free` seperti ketik `BAKSO` atau tap layar) dan CTA `gift`, dengan bukti pengiriman `shown`/`playback` serta fallback terukur saat klip neural `clip_ready` terkirim ke LIVE Studio (mencegah `SOFT_CTA:gift` terkunci `0×`).
+- **Variasi CTA Gift:** Delapan seed `soft_cta_gift_var_001–008` menambah susunan ucapan dengan empat nada. Seed baru masuk SQLite tanpa mengubah teks atau status aktif entri lama milik operator. Mesin dialog tetap memakai cooldown/LRU yang sama; ambang pesanan, rasio director, dan frekuensi CTA tidak berubah.
 - **Jeda Anti-Jenuh `ROUTINE_SUMMARY`:** Interval rekap rutin dinaikkan ke `55` detik (`ROUTINE_MS = 55000`) dan teks `challenges.ts` menggunakan pool variasi rotatif agar tidak repetitif.
 - **Pembersihan Teks TTS & Evaluasi Permanen:** `normalizeSpeechText()` menghapus artefak `·`, pengumuman Hype Burst memakai kalimat natural tanpa kata `"kirim/atas"`, server menyimpan `logs/anim-eval-<gameId>.jsonl` + `sessionId` + `totalLikesRoom`, dan rapor sesi dapat dicetak kapan saja lewat `npm run eval:report [gameId]`.
 - **Sapaan Penonton Masuk (`joinGreetEnabled`, `joinCooldownSec` default `20` dtk):** Menyambut penonton baru atau *returning viewer* tanpa menabrak dialog prioritas tinggi (`SOFT_CTA` / `RANDOM_EVENT` / `closingSpeech`).
@@ -48,6 +47,20 @@ Tantangan singkat berdurasi terbatas (~30 detik) yang muncul sebagai banner di b
 - `challenge-joget`: Minta penonton mengetik `joget` untuk pesta lampu & sorak.
 - `challenge-pedas`: Minta pesanan/emote `pedas` untuk bonus sorak koki.
 - `challenge-tap-wake`: Ajak penonton tap layar saat ruangan sunyi (`quiet`).
+
+### 4.1 Ucapan Tantangan dari Bank SQLite (`WB-SANJUNG-CHALLENGE`)
+
+- Teks banner tantangan tetap mengikuti status dan variabel tantangan aktual (jenis, progres, pemenang, jumlah mangkuk); ucapan TTS untuk pembukaan, progres, kemenangan, dan kedaluwarsa harus dipilih dari bank S.A.N.J.U.N.G. SQLite, bukan dari string speech langsung di `challenges.ts`.
+- Pilihan bank memakai sub-intent per jenis tantangan dan fase. Variabel penonton diproses lewat sanitizer dialog yang ada; ucapan tidak boleh menyebut tantangan berhasil bila hasil belum terjadi.
+- Dialog tantangan tunduk pada V5, filter FYP-Safe, giliran bicara, cooldown, anti-repetisi, dan batas TTS yang sama. Satu interaksi tidak menghasilkan beberapa ucapan.
+- Setiap sub-intent memiliki beberapa seed berbeda agar tidak mengulang teks identik; Dashboard dapat mengelolanya melalui Bank S.A.N.J.U.N.G.
+
+### 4.2 Event dan hasil interaksi dari SQLite (`WB-SANJUNG-EVENTS`)
+
+- Dialog buka/hasil/selesai dari Drama Warung Acak memakai kategori `DRAMA_EVENT` dengan sub-intent berdasarkan event dan fase; teks HUD drama tetap mencerminkan event aktual.
+- Ucapan perubahan cuaca hanya diputar setelah override aktif (VIP atau quorum 3 voter), bukan pada setiap vote. Selesai membersihkan meja hanya diucapkan setelah animasi koki selesai membersihkan meja yang diminta penonton.
+- Rekap like/pesanan memakai teks hasil seleksi bank `ROUTINE_SUMMARY`; runtime tidak mengganti teks terpilih dengan kalimat statis.
+- Seluruh event hasil tunduk pada giliran bicara, prioritas, cooldown, V5, filter FYP-Safe, dan anti-repetisi; aksi yang gagal/ditolak tidak boleh diumumkan sebagai berhasil.
 
 ---
 

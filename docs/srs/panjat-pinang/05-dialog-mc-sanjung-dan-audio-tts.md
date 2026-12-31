@@ -9,13 +9,13 @@
 - **Suara 1 (`chef` → MC Panjat Pinang):** Komentator lomba, pengumuman VIP salip antrean, drama *Cliffhanger*, kudeta takhta Sultan, dan perayaan juara puncak.
 - **Suara 2 (`customer` → Warga Desa):** Sorakan penonton, tawa saat pemanjat jatuh ke lumpur, dan reaksi lucu 17-an.
 - **Sinkronisasi Multi-Provider (`S21`):** Menggunakan `Azure AI Speech` / `neural-edge` melalui `apps/server/tts-router.ts` dan disimpan pada kunci SQLite `panjat-pinang/audio-v1`.
-- **Pengaturan Tab Khusus `3. Interaksi & S.A.N.J.U.N.G.` (`interaction` pada `PanjatPreset` & `PanjatLiveRules`):**
+- **Pengaturan Tab Khusus `4. Interaksi & S.A.N.J.U.N.G.` (`interaction` pada `PanjatPreset` & `PanjatLiveRules`):**
   - `mcEnabled` (boolean, default `true`): mengaktifkan/jeda komentar reaktif MC & Warga 17-an secara live tanpa reset.
   - `turnWarningTts` (boolean, default `true`): seruan FOMO MC otomatis saat timer giliran menyentuh `<= 15` detik terakhir.
   - `mcStyle` (`'heboh' | 'santai' | 'kompor'`, default `'heboh'`): gaya pembawaan MC 17-an.
   - `idleCallSec` (`6–60` detik, default `12`): jeda ajakan antre & fokus pemanjat otomatis.
   - `queueCueCooldownSec` (`5–60` detik, default `8`): cooldown sapaan antrean/VIP.
-  - **Kecepatan Bicara (`ratePct`):** slider di `4. Audio & Cuaca` mendukung **`-20%` s/d `+44%`** (backend clamp `-25%..+45%`) serta profil cepat **`🎙️ Komentator 17-an Ngebut` (`+22%` MC, `+18%` Warga)**.
+  - **Kecepatan Bicara (`ratePct`):** slider di `5. Audio & Cuaca` mendukung **`-20%` s/d `+44%`** (backend clamp `-25%..+45%`) serta profil cepat **`🎙️ Komentator 17-an Ngebut` (`+22%` MC, `+18%` Warga)**.
 
 ## 2. Ambience Sinkron & SFX 17-an
 - **Ambience (`ambience.ts`):** Memutar `/angin.mp3` dan `/hujan.mp3` sinkron dengan cuaca aktif (`day/sunset/night/storm`) dan preset Dashboard (`3. Audio & Cuaca`).
@@ -30,5 +30,4 @@
   - **Hidrasi Riwayat Lintas-Sesi (`S27`):** `games/panjat-pinang/play.ts` menerima `viewerStore` opsional untuk menghidrasi `attempts` penonton dari SQLite `viewer_profiles` (`visits + orders`) sehingga deteksi `QUEUE_CUE_2ND` / `QUEUE_CUE_3RD` tetap konsisten lintas restart server.
   - Setiap klip TTS yang dihasilkan `apps/server/tts-panjat.ts` menyertakan metadata kategori & `entryId` pada log `[TTS]` terminal.
 - **Log Ringkasan 15 Detik Multi-Game (`apps/server/monitor.ts`):** Saat `gameId === 'panjat-pinang'`, terminal menampilkan metrik Panjat Pinang (`aksi diterima`, `tinggi`, `oli`, `antre`, `juara`) tanpa label `kursi` / `pelanggan aktif` milik Warung Bakso.
-
 

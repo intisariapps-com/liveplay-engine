@@ -28,6 +28,20 @@ function lerpNum(a: number, b: number, t: number) {
   return a + (b - a) * Math.max(0, Math.min(1, t))
 }
 
+export function sampleVipDelivery(seat:number,progress:number){
+  const [tx,tz]=tables[seat]??tables[0]
+  const side=tx<0?-1:1
+  const outer=side*3.85
+  const seatPoint:[number,number,number]=[tx,0,tz+.48]
+  const path:[[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number]]=[
+    [-.56,.96,-2.46],[-.56,1.30,-2.46],[outer,1.30,-2.46],[outer,0,-1.2],[outer,0,tz],seatPoint,seatPoint,[outer,0,tz],[outer,0,-1.2],[outer,1.30,-2.46],[-.56,1.30,-2.46],[-.56,.96,-2.46]
+  ]
+  const scaled=Math.max(0,Math.min(.999999,progress))*11
+  const segment=Math.floor(scaled),local=scaled-segment
+  const a=path[segment]!,b=path[segment+1]!
+  return {x:lerpNum(a[0],b[0],local),y:lerpNum(a[1],b[1],local)+Math.abs(Math.sin(local*Math.PI))*0.08,z:lerpNum(a[2],b[2],local),yaw:Math.atan2(b[0]-a[0],b[2]-a[2]),walking:segment!==5}
+}
+
 export function sampleChefClean(seat: number, p: number): ChefCleanSample {
   const [tx] = tables[seat] ?? tables[0]
   const side = tx < 0 ? -1 : 1
@@ -66,6 +80,17 @@ export function sampleChefClean(seat: number, p: number): ChefCleanSample {
 
 export function chefStation(){
   const group=new T.Group(),chef=actor(-1),bowl=meal()
+  const legs=[-1,1].map(side=>{
+    const leg=new T.Group()
+    leg.position.set(side*.15,.38,0)
+    const pants=new T.Mesh(new T.CylinderGeometry(.075,.095,.30,8),new T.MeshLambertMaterial({color:0xeee6cf}))
+    pants.position.y=-.14
+    const shoe=new T.Mesh(new T.BoxGeometry(.15,.075,.23),new T.MeshLambertMaterial({color:0x392825}))
+    shoe.position.set(0,-.31,.07)
+    leg.add(pants,shoe)
+    chef.add(leg)
+    return leg
+  })
   const {arm,hand,ladle,cloth,glints}=kitchenTools()
   chef.scale.setScalar(1.03)
   // Ekspresi wajah koki untuk Cabai (merah + mulut terbuka) dan Salju (kebiruan menggigil)
@@ -102,7 +127,8 @@ export function chefStation(){
     giftKind: ChefGiftKind = null,
     giftKey: string | null = null,
     turbo = false,
-    closingFarewell = false
+    closingFarewell = false,
+    vipDelivery?: {seat:number;progress:number}
   ){
     const phase=action?.phase??'idle'
     const tAnim = turbo ? time * 2 : time
@@ -311,8 +337,18 @@ export function chefStation(){
       reach=0.88
       target.set(-0.12,2.18,-2.05)
     }
+    let walking=false
+    if(vipDelivery){
+      const sample=sampleVipDelivery(vipDelivery.seat,vipDelivery.progress)
+      x=sample.x;y=sample.y;z=sample.z;yaw=sample.yaw;lean=.06*Math.sin(time*5);rise=0
+      walking=sample.walking
+      bowl.position.set(.43,.72,.28)
+      reach=.7
+      target.set(x+.32,y+.68,z+.38)
+    }
     chef.position.set(x,y+rise,z)
     chef.rotation.set(lean,yaw,0)
+    legs.forEach((leg,index)=>{leg.rotation.x=walking ? .48*Math.sin(time*11+index*Math.PI) : 0})
     shoulder.set(.34,.68,0).multiplyScalar(1.03).applyQuaternion(chef.quaternion).add(chef.position)
     hand.position.set(.34,.49,.112).multiplyScalar(1.03).applyQuaternion(chef.quaternion).add(chef.position).lerp(target,reach)
     arm.position.copy(shoulder)
@@ -321,5 +357,5 @@ export function chefStation(){
     arm.quaternion.setFromUnitVectors(up,direction.normalize())
   }
   pose(undefined,0,0)
-  return {group,pose,chef,bowl,cloth,glints,ladle,hand}
+  return {group,pose,chef,bowl,cloth,glints,ladle,hand,legs}
 }

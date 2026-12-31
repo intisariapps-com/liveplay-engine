@@ -3,7 +3,8 @@ export const dialogueCategories = [
   'JOIN', 'JOIN_RETURN', 'ROUTINE_SUMMARY', 'ORDER_ACTIVE', 'ORDER_ONE', 'LIKE', 'LIKE_STREAK', 'SERVE', 'SERVE_LOYAL',
   'FOLLOW', 'SHARE', 'GIFT_SMALL', 'GIFT_MID', 'GIFT_SULTAN',
   'EGO_SPARK','CROWN_COUP','SNIPING','RANDOM_EVENT','IDLE_FUN','SOFT_CTA','PANTUN','CHAT_GIMMICK',
-  'PAY_HONEST','DINE_AND_DASH','DASH_RESCUE','BURONAN_RETURN','BURONAN_REDEEM'
+  'PAY_HONEST','DINE_AND_DASH','DASH_RESCUE','BURONAN_RETURN','BURONAN_REDEEM',
+  'VIP_ACCESS','VIP_ORDER','VIP_EXIT','MICRO_CHALLENGE','DRAMA_EVENT','INTERACTION_RESULT'
 ] as const
 export type DialogueCategory = typeof dialogueCategories[number]
 export type DialogueSlot = 'A' | 'B' | 'C' | 'D'
@@ -135,6 +136,14 @@ const specs: readonly Spec[] = [
 
 /** Bank utama + ajakan situasional/perintah game yang diucapkan koki. */
 const commandPromptEntries: readonly DialogueEntry[] = [
+  {id:'soft_cta_gift_var_001',category:'SOFT_CTA',subIntent:'gift_var_1',ctaIntent:'gift',template:'Ada yang ingin bikin panci berkilau? Rose kecil juga seru!',speaker:'chef',tone:'warm',roomBand:'any',weight:10,cooldownSec:180,enabled:true,source:'seed'},
+  {id:'soft_cta_gift_var_002',category:'SOFT_CTA',subIntent:'gift_var_2',ctaIntent:'gift',template:'Kalau ingin ikut meramaikan, hadiah kecil bisa jadi kejutan koki!',speaker:'chef',tone:'warm',roomBand:'any',weight:10,cooldownSec:180,enabled:true,source:'seed'},
+  {id:'soft_cta_gift_var_003',category:'SOFT_CTA',subIntent:'gift_var_3',ctaIntent:'gift',template:'Koki siap aksi lucu kalau ada hadiah singgah di warung!',speaker:'chef',tone:'comedy',roomBand:'any',weight:10,cooldownSec:180,enabled:true,source:'seed'},
+  {id:'soft_cta_gift_var_004',category:'SOFT_CTA',subIntent:'gift_var_4',ctaIntent:'gift',template:'Panci penasaran, kejutan gift apa yang mampir berikutnya?',speaker:'chef',tone:'comedy',roomBand:'any',weight:10,cooldownSec:180,enabled:true,source:'seed'},
+  {id:'soft_cta_gift_var_005',category:'SOFT_CTA',subIntent:'gift_var_5',ctaIntent:'gift',template:'Lagi ramai nih! Rose bisa bikin suasana tambah meriah!',speaker:'chef',tone:'hype',roomBand:'any',weight:10,cooldownSec:180,enabled:true,source:'seed'},
+  {id:'soft_cta_gift_var_006',category:'SOFT_CTA',subIntent:'gift_var_6',ctaIntent:'gift',template:'Siap lihat kejutan koki? Hadiah yang datang ikut jadi cerita!',speaker:'chef',tone:'hype',roomBand:'any',weight:10,cooldownSec:180,enabled:true,source:'seed'},
+  {id:'soft_cta_gift_var_007',category:'SOFT_CTA',subIntent:'gift_var_7',ctaIntent:'gift',template:'Terima kasih sudah menemani warung. Kalau mau, Rose juga disambut!',speaker:'chef',tone:'flattery',roomBand:'any',weight:10,cooldownSec:180,enabled:true,source:'seed'},
+  {id:'soft_cta_gift_var_008',category:'SOFT_CTA',subIntent:'gift_var_8',ctaIntent:'gift',template:'Kehadiranmu sudah seru. Bila berkenan, gift menambah kejutan!',speaker:'chef',tone:'flattery',roomBand:'any',weight:10,cooldownSec:180,enabled:true,source:'seed'},
   {id:'soft_cta_cmd_001',category:'SOFT_CTA',subIntent:'cmd_bakso',ctaIntent:'free',template:'Ada {freeSeats} kursi kosong! Ketik bakso sekarang!',speaker:'chef',tone:'warm',roomBand:'any',weight:16,cooldownSec:75,enabled:true,source:'seed'},
   {id:'soft_cta_cmd_002',category:'SOFT_CTA',subIntent:'cmd_pedas',ctaIntent:'free',template:'Tantangan pedas! Siapa berani ketik bakso pedas?',speaker:'chef',tone:'hype',roomBand:'any',weight:14,cooldownSec:90,enabled:true,source:'seed'},
   {id:'soft_cta_cmd_003',category:'SOFT_CTA',subIntent:'cmd_jumbo',ctaIntent:'free',template:'Kurang {toMilestone} porsi ke {nextMilestone}! Ketik jumbo!',speaker:'chef',tone:'warm',roomBand:'any',weight:14,cooldownSec:90,enabled:true,source:'seed'},
@@ -187,6 +196,100 @@ const commandPromptEntries: readonly DialogueEntry[] = [
   {id:'buronan_red_002',category:'BURONAN_REDEEM',subIntent:'tebus_salut',template:'Mantap {name} resmi bebas buronan! Warung kasih tepuk tangan!',speaker:'chef',tone:'flattery',roomBand:'any',weight:16,cooldownSec:30,enabled:true,source:'seed'},
   {id:'buronan_red_003',category:'BURONAN_REDEEM',subIntent:'tebus_damai',template:'Resmi lunas Kak {name}! Buku catatan bersih, makin berkah!',speaker:'chef',tone:'warm',roomBand:'any',weight:16,cooldownSec:30,enabled:true,source:'seed'}
 ]
+
+const interactionDialogueSpecs: readonly {category:DialogueCategory;subIntent:string;tone:DialogueEntry['tone'];templates:readonly string[]}[] = [
+  {category:'VIP_ACCESS',subIntent:'opened',tone:'flattery',templates:[
+    'Selamat, {name}! Akses VIP {seconds} detik tercatat dan mulai saat kamu duduk.',
+    'Kursi VIP siap untuk {name}! {seconds} detik mulai saat duduk.',
+    'Makasih, {name}! Hak meja VIP {seconds} detik menunggu saat kamu duduk.'
+  ]},
+  {category:'VIP_ACCESS',subIntent:'extended',tone:'flattery',templates:[
+    'Makasih {name}, waktu VIP bertambah {seconds} detik. Silakan lanjut pesan!',
+    'Meja {name} tetap hangat! Akses VIP bertambah {seconds} detik.',
+    'Kursimu aman, {name}! Koki tambah {seconds} detik lagi.'
+  ]},
+  {category:'VIP_ORDER',subIntent:'received',tone:'warm',templates:[
+    'Pesanan meja VIP {name} masuk: {menu}. Koki segera antar!',
+    'Siap, {name}! {menu} sedang disiapkan untuk meja VIP.',
+    'Koki terima pesanan {menu} dari {name}. Tunggu sebentar ya!'
+  ]},
+  {category:'VIP_ORDER',subIntent:'served',tone:'flattery',templates:[
+    'Monggo {name}, {menu} sudah sampai di mejamu. Selamat menikmati!',
+    'Pesanan {menu} berhasil diantar untuk {name}. Masih hangat!',
+    'Satu sajian VIP untuk {name} selesai! Silakan disantap.'
+  ]},
+  {category:'VIP_EXIT',subIntent:'manual',tone:'warm',templates:[
+    'Terima kasih mampir, {name}! Sampai jumpa di warung lagi.',
+    'Kursi VIP {name} sudah kosong. Hati-hati dan mampir lagi ya!',
+    'Makasih sudah duduk di meja kami, {name}. Sampai ketemu lagi!'
+  ]},
+  {category:'VIP_EXIT',subIntent:'expired',tone:'warm',templates:[
+    'Waktu VIP {name} sudah selesai. Terima kasih sudah mampir!',
+    'Sesi meja VIP {name} berakhir. Koki senang melayanimu!',
+    'Terima kasih, {name}! Waktu duduk VIP-mu selesai, sampai jumpa!'
+  ]},
+  {category:'INTERACTION_RESULT',subIntent:'weather_changed',tone:'hype',templates:[
+    'Request {name} berhasil! Suasana warung berubah jadi {weatherNow}.',
+    'Cuaca pilihan {name} aktif sekarang: {weatherNow}!'
+  ]},
+  {category:'INTERACTION_RESULT',subIntent:'clean_done',tone:'warm',templates:[
+    'Meja sudah bersih! Terima kasih sudah bantu, {name}!',
+    'Kinclong lagi berkat {name}! Koki lanjut melayani.'
+  ]},
+  ...([
+    ['joget','KETIK JOGET'],['pedas','BAKSO PEDAS'],['clean','KETIK BERSIH'],['weather','PILIH CUACA'],['tap-wake','TAP / KOMENTAR']
+  ] as const).flatMap(([kind,label]) => [
+    {category:'MICRO_CHALLENGE' as const,subIntent:`${kind}_open`,tone:'hype' as const,templates:[
+      `${label}! Tantangan dimulai, siapa yang mau meramaikan warung?`,
+      `Koki buka tantangan ${label}! Ayo ikut, waktunya terbatas!`
+    ]},
+    {category:'MICRO_CHALLENGE' as const,subIntent:`${kind}_progress`,tone:'warm' as const,templates:[
+      'Makasih {name}! Tinggal {left} lagi untuk menyelesaikan tantangan!',
+      'Bagus, {name}! Kurang {left} langkah lagi, ayo kita tuntaskan!'
+    ]},
+    {category:'MICRO_CHALLENGE' as const,subIntent:`${kind}_won`,tone:'hype' as const,templates:[
+      'Berhasil! Terima kasih {lastGuest}, tantangan warung selesai!',
+      'Tantangan tuntas berkat {lastGuest}! Warung ikut bersorak!'
+    ]},
+    {category:'MICRO_CHALLENGE' as const,subIntent:`${kind}_expired`,tone:'comedy' as const,templates:[
+      `Waktu tantangan ${label} habis. Koki coba lagi nanti ya!`,
+      `Tantangan ${label} selesai dulu. Terima kasih sudah ikut meramaikan!`
+    ]}
+  ])
+  ,...([
+    ['chef-sleepy','Koki hampir tidur, tap layar bareng yuk!','Koki kembali semangat berkat suasana warung!','Koki belum sempat bangun, kita coba lagi nanti.'],
+    ['hungry-corgi','Corgi mampir mengintip mangkuk bakso!','Corgi kenyang dan ikut berjoget!','Corgi pamit sambil mengibaskan ekor.'],
+    ['treat-warung','Warung mengadakan pesta kecil untuk semua!','Semua meja ikut bersorak bersama!','Pesta warung selesai, terima kasih sudah menemani.'],
+    ['broth-fortune','Koki membaca ramalan dari kuah hangat!','Ramalan kuah disambut hangat oleh penonton!','Ramalan selesai, kuah kembali mengepul.'],
+    ['sultan-rivalry','Papan Sultan memanas, dua nama saling mengejar!','Persaingan Sultan berlangsung seru dan sportif!','Papan kembali tenang, siapa unggul berikutnya?'],
+    ['flash-mission','Misi kilat dimulai, warung siap beraksi!','Misi kilat berhasil, lampu warung berpesta!','Waktu misi habis, koki siap coba lagi.']
+  ] as const).flatMap(([kind,open,success,ending]) => [
+    {category:'DRAMA_EVENT' as const,subIntent:`${kind.replaceAll('-','_')}_open`,tone:'comedy' as const,templates:[open,`Kejadian baru di warung: ${open}`]},
+    {category:'DRAMA_EVENT' as const,subIntent:`${kind.replaceAll('-','_')}_success`,tone:'hype' as const,templates:[success,`Berhasil! ${success}`]},
+    {category:'DRAMA_EVENT' as const,subIntent:`${kind.replaceAll('-','_')}_ending`,tone:'warm' as const,templates:[ending,`Cerita warung berakhir: ${ending}`]}
+  ])
+]
+const interactionDialogueEntries: readonly DialogueEntry[] = interactionDialogueSpecs.flatMap(spec => spec.templates.map((template,index)=>({
+  id:`${spec.category.toLowerCase()}_${spec.subIntent}_${String(index+1).padStart(2,'0')}`,
+  category:spec.category,subIntent:spec.subIntent,template,speaker:'chef' as const,tone:spec.tone,
+  roomBand:'any' as const,weight:12,cooldownSec:45,enabled:true,source:'seed' as const
+})))
+const routineSummaryEntries: readonly DialogueEntry[] = [
+  {subIntent:'likes_only',templates:['Makasih! {count} like masuk, warung makin meriah.','Wih, {count} like dari kalian! Koki makin semangat.','Terima kasih untuk {count} like, teman-teman!']},
+  {subIntent:'orders_only',templates:['Mantap! {orders} porsi berhasil disajikan untuk {namesBatch}.','Koki sudah mengantar {orders} porsi. Makasih {namesBatch}!','{orders} sajian selesai! Terima kasih sudah antre, {namesBatch}.']},
+  {subIntent:'mixed',templates:['Makasih! {count} like dan {orders} sajian tersaji, {namesBatch}!','Warung ramai: {count} like, {orders} sajian. Makasih {namesBatch}!','Kalian hebat! {count} like dan {orders} sajian berhasil disajikan.']}
+].flatMap(spec=>spec.templates.map((template,index)=>({
+  id:`routine_summary_${spec.subIntent}_${String(index+1).padStart(2,'0')}`,category:'ROUTINE_SUMMARY' as const,subIntent:spec.subIntent,
+  template,speaker:'chef' as const,tone:'warm' as const,roomBand:'any' as const,weight:14,cooldownSec:45,enabled:true,source:'seed' as const
+})))
+const paymentOpenings = ['Sip {name},','Makasih {name},','Terima kasih {name},','Asyik {name},','Keren {name},','Mantap {name},','Siap {name},','Wih {name},','Baik sekali {name},','Noted {name},']
+const paymentClosings = ['makasih ya!','senang melayanimu!','sehat selalu ya!','warung ikut senang!','baksonya berkesan!','sampai jumpa lagi!','koki ikut bahagia!','salam hangat selalu!','rezekimu lancar ya!','terima kasih banyak!']
+const paymentThankYouSeeds: readonly DialogueEntry[] = paymentOpenings.flatMap((opening, i) => paymentClosings.map((closing, j) => ({
+  id:`pay_honest_var_${String(i*10+j+1).padStart(3,'0')}`,
+  category:'PAY_HONEST',subIntent:'bayar_jujur',template:`${opening} bayaranmu sudah kami terima, ${closing}`,
+  speaker:'chef',tone:i%2===0?'warm':'flattery',roomBand:'any',weight:10,cooldownSec:35,enabled:true,source:'seed'
+})))
+
 export const seedDialogueEntries: readonly DialogueEntry[] = [
   ...specs.flatMap(spec =>
     spec.openings.flatMap((opening, i) => spec.closings.map((closing, j) => ({
@@ -206,7 +309,10 @@ export const seedDialogueEntries: readonly DialogueEntry[] = [
       ...(spec.category==='SOFT_CTA' ? {ctaIntent: j===0?'follow' as const:j===1?'free' as const:'gift' as const} : {})
     })))
   ),
-  ...commandPromptEntries
+  ...commandPromptEntries,
+  ...interactionDialogueEntries,
+  ...routineSummaryEntries,
+  ...paymentThankYouSeeds
 ]
 
 /** Empat slot pada setiap kategori; setiap frasa punya tag keserasian. */
@@ -242,5 +348,18 @@ export const seedDialogueFragments: readonly DialogueFragment[] = [
       enabled: true
     })))
   }),
-  ...gimmickFragments
+  ...gimmickFragments,
+  ...([
+    ['VIP_ACCESS','Wih,','Kak {name},','waktu meja VIP-mu bertambah,','silakan lanjut menikmati!'],
+    ['VIP_ORDER','Siap,','Kak {name},','pesanan mejamu sedang disiapkan,','koki segera mengantar!'],
+    ['VIP_EXIT','Makasih,','Kak {name},','waktu di meja VIP sudah selesai,','sampai jumpa lagi!'],
+    ['MICRO_CHALLENGE','Ayo,','teman-teman warung,','tantangannya makin seru,','kita tuntaskan bersama!'],
+    ['DRAMA_EVENT','Wih,','warung sedang ramai,','ada kejadian baru,','semua ikut menyimak!'],
+    ['INTERACTION_RESULT','Mantap,','Kak {name},','aksi berhasil,','terima kasih sudah ikut!']
+  ] as const).flatMap(([category,a,b,c,d])=>[
+    {id:`${category.toLowerCase()}_a_seed`,category:category as DialogueCategory,slot:'A' as const,text:a,compatTag:'warm' as const,enabled:true},
+    {id:`${category.toLowerCase()}_b_seed`,category:category as DialogueCategory,slot:'B' as const,text:b,compatTag:'warm' as const,enabled:true},
+    {id:`${category.toLowerCase()}_c_seed`,category:category as DialogueCategory,slot:'C' as const,text:c,compatTag:'warm' as const,enabled:true},
+    {id:`${category.toLowerCase()}_d_seed`,category:category as DialogueCategory,slot:'D' as const,text:d,compatTag:'warm' as const,enabled:true}
+  ])
 ]

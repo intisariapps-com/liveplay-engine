@@ -121,24 +121,32 @@ export function createHypeTank() {
     const excess = Math.max(0, nextTotal - maxEnergy)
     energy = cappedEnergy
 
+    const newlyUnlocked: HypeLevel[] = []
     for (let i = 0; i < 5; i++) {
       const level = (i + 1) as HypeLevel
       if (!unlocked.has(level) && energy >= thresholds[i]) {
         unlocked.add(level)
         idleMs = 0
-        const meta = LEVEL_META[level]
-        lastFinisher = {level, label: meta.label, username: who, wave}
-        bursts.push({
-          level,
-          label: meta.label,
-          icon: meta.icon,
-          finisher: who,
-          wave,
-          giftKey: pickGiftKey(level),
-          durationMs: meta.durationMs,
-          isFinale: level === 5
-        })
+        newlyUnlocked.push(level)
       }
+    }
+
+    // Tanpa overflow: satu aksi hanya menayangkan ledakan level tertinggi yang dicapai.
+    // Level di bawahnya tetap tercatat terbuka, tetapi tidak membuat rentetan animasi.
+    const burstLevels = overflowMode === 'no-overflow' ? newlyUnlocked.slice(-1) : newlyUnlocked
+    for (const level of burstLevels) {
+      const meta = LEVEL_META[level]
+      lastFinisher = {level, label: meta.label, username: who, wave}
+      bursts.push({
+        level,
+        label: meta.label,
+        icon: meta.icon,
+        finisher: who,
+        wave,
+        giftKey: pickGiftKey(level),
+        durationMs: meta.durationMs,
+        isFinale: level === 5
+      })
     }
 
     if (unlocked.has(5)) {

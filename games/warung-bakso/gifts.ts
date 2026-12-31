@@ -10,11 +10,11 @@ export type GiftMenuItem = {key?:string;icon?:string;gift:string;action:string;r
 
 const WARUNG_TIER_FX: Record<GiftTierId, string> = {
   T1: 'Hujan Mawar',
-  T2: 'Bakso Jumbo',
+  T2: 'Bakso Jumbo Jatuh',
   T3: 'Topan Bakso',
-  T4: 'Corgi Maling',
-  T5: 'Nebula & Salto',
-  T6: 'Sultan Legenda'
+  T4: 'Parade Bakso Sultan',
+  T5: 'Nebula & Salto (Galaxy)',
+  T6: 'Nebula & Salto (Galaxy; scene sama dengan T5)'
 }
 
 type GiftEntry = {
@@ -45,7 +45,7 @@ export const V3_GIFTS = [
   {key:'chili',icon:'🌶️',label:'Cabai Mercon',marqueeGift:'Cabai',fxShort:'Koki Pedas',row:1,simulatorId:'chili',kind:'rain',estimateCoins:1,points:2,durationMs:3500,feverGain:8,aliases:['cabai mercon','cabai','chili','chilli','gg']},
   {key:'giantbakso',icon:'🏀',label:'Bakso Jumbo',marqueeGift:'Parfum',fxShort:'Bakso Raksasa',row:1,simulatorId:'giantbakso',kind:'rain',estimateCoins:20,points:10,durationMs:4500,feverGain:16,aliases:['bakso jumbo','parfum','perfume','hand heart']},
   {key:'antigrav',icon:'🛸',label:'Anti-Gravitasi',marqueeGift:'Topi',fxShort:'Anti-Gravitasi',row:1,simulatorId:'antigrav',kind:'rain',estimateCoins:99,points:25,durationMs:6000,feverGain:24,aliases:['anti-gravitasi','topi','hat and mustache','cap','ufo']},
-  {key:'corgi',icon:'🐶',label:'Corgi Pencuri',marqueeGift:'Corgi',fxShort:'Maling Bakso',row:2,simulatorId:'corgi',ids:['6267'],kind:'rain',estimateCoins:299,points:40,durationMs:5500,feverGain:32,aliases:['corgi pencuri','dog']},
+  {key:'corgi',icon:'🐶',label:'Corgi Bakso Sultan',marqueeGift:'Corgi',fxShort:'Parade Bakso Sultan',row:2,simulatorId:'corgi',ids:['6267'],kind:'rain',estimateCoins:299,points:40,durationMs:5500,feverGain:32,aliases:['corgi pencuri','dog']},
   {key:'rose',icon:'🌹',label:'Rose',marqueeGift:'Rose',fxShort:'Hujan Mawar',row:2,simulatorId:'5655',kind:'flower',estimateCoins:1,points:2,durationMs:3500,feverGain:8,aliases:['mawar','flower','heart','love'],primary:true},
   {key:'coffee',icon:'☕',label:'Coffee',marqueeGift:'Coffee',fxShort:'Turbo Kopi',row:2,simulatorId:'coffee',kind:'coffee',estimateCoins:1,points:2,durationMs:5000,feverGain:10,aliases:['kopi','tea','teh'],primary:true},
   {key:'drone',icon:'🎥',label:'Sutradara 360°',marqueeGift:'Kacamata',fxShort:'Sutradara 360°',row:2,simulatorId:'drone',kind:'rain',estimateCoins:199,points:30,durationMs:8000,feverGain:35,aliases:['sutradara 360°','kacamata','sunglasses','camera']},
@@ -68,7 +68,7 @@ export const V4_COIN_TIERS = [
 export const V4_SIGNATURE_BYPASS = [
   {key: 'chili' as V3GiftKey, icon: '🌶️', label: 'Cabai', coins: 1, fxShort: 'Koki Pedas +15⚡'},
   {key: 'drone' as V3GiftKey, icon: '🎥', label: 'Kacamata', coins: 199, fxShort: 'Kamera 360° +2.985⚡'},
-  {key: 'corgi' as V3GiftKey, icon: '🐶', label: 'Corgi', coins: 299, fxShort: 'Maling Bakso +4.485⚡'}
+  {key: 'corgi' as V3GiftKey, icon: '🐶', label: 'Corgi', coins: 299, fxShort: 'Parade Bakso Sultan +4.485⚡'}
 ] as const
 
 const SIGNATURE_KEYS = new Set<string>(V4_SIGNATURE_BYPASS.map(s => s.key))

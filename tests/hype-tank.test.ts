@@ -111,6 +111,22 @@ test('V4.1 Bagian 1: Kondisi Batas Overflow Bank (Zero Lost Coins), FINALE_LOCK 
   assert.equal(tank.snapshot().overflowBank, 7342 - 160)
 })
 
+test('no-overflow emits one highest-level burst per event and never chains a stored burst', () => {
+  const tank = createHypeTank()
+  tank.setOverflowMode('no-overflow')
+
+  const bursts = tank.addGift('Sultan', 500, 'Money Gun')
+  assert.equal(bursts.length, 1, 'satu gift yang menembus banyak level hanya boleh mengeluarkan satu ledakan')
+  assert.equal(bursts[0].level, 5, 'ledakan tunggal mewakili level tertinggi yang dicapai')
+  assert.equal(bursts[0].isFinale, true)
+  assert.deepEqual(tank.snapshot().unlockedLevels, [1, 2, 3, 4, 5], 'level yang dilompati tetap tercatat terbuka')
+  assert.equal(tank.snapshot().overflowBank, 0, 'energi sisa tidak dibawa ke wave berikutnya')
+
+  assert.deepEqual(tank.tick(6000), [], 'pergantian wave tidak boleh memicu ledakan susulan dari gift yang sama')
+  assert.equal(tank.snapshot().wave, 2)
+  assert.equal(tank.snapshot().overflowBank, 0)
+})
+
 test('V4.1 Bagian 2: integrasi play.ts (3 Signature Bypass, Wave Rollover tanpa reset Sultan Bakso, Kudeta Takhta & toggle giftMode)', async () => {
   const {createSession} = await import('../packages/core/index.ts')
   const {restaurant} = await import('../games/warung-bakso/play.ts')
@@ -125,17 +141,17 @@ test('V4.1 Bagian 2: integrasi play.ts (3 Signature Bypass, Wave Rollover tanpa 
   const sid = s.snapshot().sessionId
   assert.equal(s.snapshot().state?.giftMode, 'v4-hype')
 
-  // Follow -> +40⚡ & +2 porsi ke Dimas (#1 pertama)
+  // Follow -> +40⚡ ke Hype; tidak menambah Poin Bakso.
   s.dispatch({id: 'f1', source: 'simulator', timestamp: 1, user: {id: 'u1', username: 'Dimas'}, type: 'FOLLOW', data: {}}, sid)
   assert.equal(s.snapshot().state?.hype?.energy, 40)
-  assert.equal(s.snapshot().state?.scores[0]?.username, 'Dimas')
-  assert.equal(s.snapshot().state?.scores[0]?.points, 2)
+  assert.equal(s.snapshot().state?.scores.length, 0)
 
-  // Signature Bypass Cabai (1 koin) -> langsung picu chili + setor +15⚡ (total 55⚡)
+  // Signature Bypass Cabai (1 koin) -> memicu chili, membuka VIP, dan tidak menambah Hype bersama
   const chili = simulatorGift('chili')
   s.dispatch({id: 'ch1', source: 'simulator', timestamp: 2, user: {id: 'u2', username: 'Sari'}, type: 'GIFT', data: {...chili, count: 1, streakId: 'ch1', final: true}}, sid)
+  s.tick(1000);s.tick(1000);s.tick(1000);s.tick(1000)
   assert.equal(s.snapshot().state?.giftScene?.key, 'chili')
-  assert.equal(s.snapshot().state?.hype?.energy, 55)
+  assert.equal(s.snapshot().state?.hype?.energy, 40)
 
   // SultanRaka kirim Money Gun (500 koin = +7.500⚡ & +1.000 porsi) -> Kudeta Takhta + Lv.5 Finale + overflowBank!
   const mg = simulatorGift('moneygun')
@@ -143,7 +159,7 @@ test('V4.1 Bagian 2: integrasi play.ts (3 Signature Bypass, Wave Rollover tanpa 
   const stFinale = s.snapshot().state!
   assert.equal(stFinale.hype?.finaleLockSec, 6)
   assert.ok((stFinale.hype?.overflowBank ?? 0) > 4000, 'sisa energi Money Gun wajib masuk overflowBank')
-  assert.equal(stFinale.hype?.crownCoup?.username, 'SultanRaka', 'pergantian #1 wajib memicu Kudeta Takhta')
+  assert.equal(stFinale.scores[0]?.username, 'SultanRaka', 'gift dengan poin tertinggi menjadi #1')
   assert.equal(stFinale.fever?.active, true, 'Lv.5 wajib mengaktifkan FEVER 2x')
 
   // Lewati 6 detik FINALE_LOCK -> masuk Wave 2, tetapi skor SultanRaka TIDAK reset!

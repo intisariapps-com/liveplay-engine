@@ -1,7 +1,6 @@
 import {backup, type DatabaseSync} from 'node:sqlite'
 import type {LiveEvent} from '../../packages/game-sdk/index.ts'
 
-const RETENTION_MS=90*24*60*60*1000
 
 export type ViewerSegment='new'|'returning'|'regular'|'sultan'
 export type ReputationStatus='TELADAN'|'NETRAL'|'BURONAN'
@@ -99,6 +98,11 @@ export function createViewerStore(db:DatabaseSync){
       session_id TEXT NOT NULL, user_id TEXT NOT NULL, incident_type TEXT NOT NULL,
       anim_key TEXT, rescuer_user_id TEXT, occurred_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS bakso_scores (
+      game_id TEXT NOT NULL, source TEXT NOT NULL, user_id TEXT NOT NULL, username TEXT NOT NULL,
+      points INTEGER NOT NULL DEFAULT 0, served_orders INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL,
+      PRIMARY KEY(game_id,source,user_id)
+    );
     CREATE INDEX IF NOT EXISTS automatic_cta_export ON automatic_cta(game_id,source,occurred_at);
     CREATE INDEX IF NOT EXISTS viewer_events_user ON viewer_events(game_id,source,user_id,occurred_at);
     CREATE INDEX IF NOT EXISTS viewer_speech_user ON viewer_speech(game_id,source,user_id,occurred_at);
@@ -156,17 +160,8 @@ export function createViewerStore(db:DatabaseSync){
     FROM viewer_events WHERE game_id=? AND source=? AND user_id=? ORDER BY occurred_at,event_id`).all(gameId,source,userId)
   const speech=(gameId:string,source:LiveEvent['source'],userId:string)=>db.prepare(`SELECT event_id AS eventId,occurred_at AS occurredAt,stage,text,category
     FROM viewer_speech WHERE game_id=? AND source=? AND user_id=? ORDER BY occurred_at,event_id`).all(gameId,source,userId)
-  let lastPrune=0
-  function prune(now=Date.now()){
-    if(now-lastPrune<24*60*60*1000) return
-    db.prepare('DELETE FROM viewer_events WHERE occurred_at<?').run(now-RETENTION_MS)
-    db.prepare('DELETE FROM automatic_cta_playback WHERE occurred_at<?').run(now-RETENTION_MS)
-    db.prepare('DELETE FROM automatic_cta WHERE occurred_at<?').run(now-RETENTION_MS)
-    db.prepare('DELETE FROM viewer_speech WHERE occurred_at<?').run(now-RETENTION_MS)
-    db.prepare('DELETE FROM viewer_session_quota WHERE updated_at<?').run(now-RETENTION_MS)
-    db.prepare('DELETE FROM viewer_profiles WHERE last_seen<?').run(now-RETENTION_MS)
-    lastPrune=now
-  }
+  // Preserve stored history indefinitely. This no-op keeps the existing store API compatible.
+  function prune(_now=Date.now()){}
   function record(gameId:string,event:LiveEvent,sessionId:string,outcome:string,orderAccepted=false,coins=0){
     if(!/^[a-z0-9-]{1,48}$/.test(gameId) || !event.user.id.trim() || !event.user.username.trim() || !event.id.trim()) return false
     const now=Date.now()
@@ -274,6 +269,26 @@ export function createViewerStore(db:DatabaseSync){
     db.prepare(`INSERT OR IGNORE INTO viewer_profiles(game_id,source,user_id,username,first_seen,last_seen,visits,last_visit_date)
       VALUES(?,?,?,?,?,?,1,?)`).run(gameId,source,userId,safeName,now,now,localDateIso(now))
   }
+  function addBaksoScore(gameId:string,source:LiveEvent['source'],userId:string,username:string,points:number,servedOrders=0){
+    if(!/^[a-z0-9-]{1,48}$/.test(gameId)||!userId.trim()||!username.trim()||!Number.isSafeInteger(points)||points<0||!Number.isSafeInteger(servedOrders)||servedOrders<0) return null
+    const now=Date.now()
+    const safeName=username.replace(/[\r\n\t<>]/g,' ').trim().slice(0,64) || 'Penonton'
+    db.prepare(`INSERT INTO bakso_scores(game_id,source,user_id,username,points,served_orders,updated_at)
+      VALUES(?,?,?,?,?,?,?) ON CONFLICT(game_id,source,user_id) DO UPDATE SET
+      username=excluded.username,points=bakso_scores.points+excluded.points,
+      served_orders=bakso_scores.served_orders+excluded.served_orders,updated_at=excluded.updated_at`)
+      .run(gameId,source,userId,safeName,points,servedOrders,now)
+    const row=db.prepare(`SELECT user_id AS id,username,points,served_orders AS servedOrders FROM bakso_scores
+      WHERE game_id=? AND source=? AND user_id=?`).get(gameId,source,userId) as {id:string;username:string;points:number;servedOrders:number}
+    return {id:String(row.id),username:String(row.username),points:Number(row.points),servedOrders:Number(row.servedOrders)}
+  }
+  function baksoScores(gameId:string,source:LiveEvent['source']){
+    return (db.prepare(`SELECT user_id AS id,username,points,served_orders AS servedOrders FROM bakso_scores
+      WHERE game_id=? AND source=? AND points>0 ORDER BY points DESC,served_orders DESC,updated_at DESC,username COLLATE NOCASE LIMIT 30`)
+      .all(gameId,source) as Array<{id:unknown;username:unknown;points:unknown;servedOrders:unknown}>).map(row=>({
+        id:String(row.id),username:String(row.username),points:Number(row.points),servedOrders:Number(row.servedOrders)
+      }))
+  }
   function listEnabledDashAnims():string[]{
     return (db.prepare(`SELECT anim_key FROM dash_animations WHERE enabled=1 ORDER BY anim_key`).all() as Array<{anim_key:string}>).map(r=>String(r.anim_key))
   }
@@ -327,10 +342,9 @@ export function createViewerStore(db:DatabaseSync){
       .run(nowMs,gameId,source,userId)
   }
   return {
-    find,list,history,speech,record,audienceBreakdown,touchSessionQuota,resetSessionQuota,markViewerCtaAt,
+    find,list,history,speech,record,audienceBreakdown,touchSessionQuota,resetSessionQuota,markViewerCtaAt,baksoScores,addBaksoScore,
     listEnabledDashAnims,markDashAnimPlayed,recordPaymentIncident,recordHonestPay,recordDineDash,recordCleanRecord,
     recordSpeechForEvent,recordAutomaticCta,markAutomaticCtaShown,recordAutomaticCtaPlayback,remove,prune,backup:saveBackup
   }
 }
 export type ViewerStore=ReturnType<typeof createViewerStore>
-
