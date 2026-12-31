@@ -26,7 +26,7 @@ Perbaikan jalur keluar pelanggan Warung Bakso (tepi kiri/kanan, belok di ujung m
 
 Perilaku jangkar nameplate di atas kepala, slot spawn karakter, dan pencegahan tumpang tindih tercatat pada [SRS visual Warung Bakso](srs/warung-bakso/04-visual-3d-kamera-hud-dan-zona-aman.md); nameplate disembunyikan sampai seluruh kotaknya masuk viewport agar tidak tampak terpisah dari karakter saat spawn/keluar.
 
-Pemicu bayar `PAY/BAYAL`, jalan pelanggan ke koki, bank minimal 100 dialog bayar SQLite, dan urutan karakter masuk → gift di pusat adegan → keluar tercatat pada [SRS Modul 8 Warung Bakso](srs/warung-bakso/06-payment-dine-dash.md). Enam gift unggulan membuka akses VIP T1–T6 dengan durasi 30/60/90/180/300/600 detik per unit dan cap 30 menit sesuai [SRS VIP](srs/warung-bakso/07-vip-meja-gift-one-coin.md); gift lain tidak otomatis memenuhi syarat.
+Pemicu bayar `PAY/BAYAL`, jalan pelanggan ke koki, bank minimal 100 dialog bayar SQLite, dan urutan karakter masuk → gift di pusat adegan → keluar tercatat pada [SRS Modul 8 Warung Bakso](srs/warung-bakso/06-payment-dine-dash.md). Enam gift unggulan membuka akses VIP T1–T6 dengan durasi 30/60/90/180/300/600 detik per unit dan cap 30 menit sesuai [SRS VIP](srs/warung-bakso/07-vip-meja-gift-one-coin.md); gift lain tidak otomatis memenuhi syarat. Nameplate VIP menampilkan saldo snapshot sebagai `VIP · MM:SS` (pecahan detik dibulatkan ke atas), tidak berkurang saat antre/jeda, serta tetap berada dalam pengukuran safe-zone 9:16.
 
 Kontrol gift pada tab Interaksi penonton Warung Bakso hanya memakai Daftar 6 Gift Berurutan; spesifikasi visual key dan perilaku gift runtime tetap di [SRS gift Warung Bakso](srs/warung-bakso/03-gift-6tier-hype-dan-animasi-3d.md).
 

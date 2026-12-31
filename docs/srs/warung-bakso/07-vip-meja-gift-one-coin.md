@@ -44,7 +44,9 @@ Hak VIP **tidak memerlukan mode gift baru** dan berjalan terpisah dari `giftMode
 
 ## 5. Umpan Balik dan Animasi
 
-- Receipt gift menyebut bahwa pengirim memperoleh akses VIP meja dan durasi yang ditambahkan. Tampilan karakter/nameplate menandai status VIP dan sisa akses ketika duduk atau menunggu prioritas.
+- Receipt gift menyebut bahwa pengirim memperoleh akses VIP meja dan durasi yang ditambahkan. Nameplate karakter menandai status dengan mahkota/nama, lalu badge kedua `VIP · MM:SS`. Sisa menit dan detik berasal dari `vipRemainingMs` pada snapshot authoritative; detik dibulatkan ke atas agar sisa pecahan detik tidak tampak habis lebih awal. Rentang saldo yang berlaku adalah `00:01`–`30:00`.
+- Timer tetap terlihat selama VIP menunggu, berjalan turun hanya ketika duduk, dan berhenti saat simulasi dijeda karena snapshot authoritative tidak mengurangi saldo. Saat keluar atau saldo mencapai nol, state VIP dihapus dan badge hilang bersama nameplate VIP.
+- Badge memakai angka tabular dan kapsul kontras di baris kedua nameplate. Pengukuran lebar/tinggi label yang sudah ada tetap mengikutsertakan badge untuk safe-zone dan penyelesaian tumpang tindih pada viewport 9:16.
 - Adegan prioritas menunjukkan karakter masuk jalur VIP. Ketika kursi kosong, koki menyapa/menandai VIP dan karakter menuju kursi. Adegan order dari meja menunjukkan koki membawa mangkuk langsung kepada pelanggan, bukan ke konter.
 - Untuk semua gift, adegan efek menunggu karakter pengirim masuk frame dan tertaut pada sumber + ID penonton. Pengirim bergerak ke area tengah selama efek berjalan, termasuk VIP yang sedang duduk; VIP kembali ke kursi setelah adegan. Enam gift unggulan tetap menambah akses sesuai tier/count/cap; animasi tidak menunda atau menggandakan penambahan waktu. Detail guest presentasi sementara dan batas antrean ada di [Modul 8](06-payment-dine-dash.md#5-urutan-masuk-dan-adegan-gift-wb-gift-entry).
 - Saat durasi diperpanjang, indikator timer berubah dan receipt menyebut tambahan yang berhasil diterapkan. Pada `KELUAR`/habis waktu, karakter berdiri, berpamitan, dan keluar melalui jalur aman; label dan kursi dibersihkan setelah fase keluar dimulai sesuai aturan kursi.
@@ -60,6 +62,7 @@ Hak VIP **tidak memerlukan mode gift baru** dan berjalan terpisah dari `giftMode
 6. Satu target cuaca dari VIP duduk mengaktifkan cuaca pada satu komentar ketika cooldown siap; voter biasa tetap butuh tiga orang unik.
 7. Cooldown tetap melindungi perubahan cuaca; komentar ambigu dan target tidak valid tidak mengubah suasana.
 8. Semua animasi, label VIP, timer, dan receipt menghilang dengan benar setelah keluar/timeout, reset, sesi ditutup, atau reconnect.
+9. Nameplate menampilkan `VIP · MM:SS` dari saldo snapshot (contoh `VIP · 00:30`, `VIP · 01:00`, `VIP · 30:00`); sisa pecahan detik dibulatkan ke atas. Timer tidak bergerak saat antre/jeda, turun saat duduk, dan badge diukur dalam safe-zone 9:16.
 
 ## 7. Catatan Implementasi
 
@@ -87,6 +90,7 @@ Implementasi menyimpan hak akses, prioritas antrean, timer, pesanan, animasi VIP
 - [x] **WB-VIP-ORDER-AT-SEAT:** Rig koki punya kaki dan sepatu; ayunan kaki aktif saat berjalan dan berhenti saat koki menaruh mangkuk.
 - [x] **WB-VIP-SEAT-1COIN:** Kartu antrean tetap dirender pada jumlah nol dengan teks `Belum ada antrean`, lalu memuat nomor/nama saat ada pelanggan menunggu.
 - [x] **WB-VIP-SEAT-1COIN:** Posisi tetap pada safe zone 9:16 (`left: 6%`, `bottom: 13%`, `width: 40%`) dan sejajar dengan kartu Sultan; aturan itu diperiksa tes CSS.
+- [x] **WB-VIP-SEAT-ALL-6-GIFTS:** Badge timer nameplate memakai format `VIP · MM:SS`, angka tabular, dan kapsul kontras; waktu diformat dari `vipRemainingMs` authoritative dengan pembulatan ke atas.
 - [ ] **UAT pemilik:** Periksa preview Dashboard/siaran uji untuk memastikan gerak naik-turun melalui bibir konter terlihat wajar, kaki tidak tertutup konter, dan kartu antrean tidak bertabrakan dengan elemen UI pada perangkat sasaran.
 
 **Kriteria implementasi:** Tes renderer membuktikan waypoint luar gerobak dan gerak kaki; tes HUD membuktikan kartu kosong/terisi dan anchor safe zone; build, paket, serta audit interaksi simulator kedua game lulus. UAT visual tetap terbuka dan belum membuktikan kompatibilitas siaran LIVE.

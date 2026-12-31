@@ -5,10 +5,19 @@ import {position, tables, projectSeat, leavePath, leaveTarget, paymentPath, gift
 import {sampleChefClean} from '../apps/renderer/chef.ts'
 import {actor, actorRig} from '../apps/renderer/art.ts'
 import {createTableStacks} from '../apps/renderer/tables.ts'
+import {formatVipTimerLabel} from '../apps/renderer/vip-label.ts'
 
 function dist([ax, az]: [number, number], [bx, bz]: [number, number]) {
   return Math.hypot(ax - bx, az - bz)
 }
+
+test('WB-VIP-SEAT-ALL-6-GIFTS: timer nameplate VIP memakai format menit:detik stabil', () => {
+  assert.equal(formatVipTimerLabel(30_000), 'VIP · 00:30')
+  assert.equal(formatVipTimerLabel(60_000), 'VIP · 01:00')
+  assert.equal(formatVipTimerLabel(90_500), 'VIP · 01:31', 'sisa parsial dibulatkan ke atas agar tidak tampil 00 sebelum habis')
+  assert.equal(formatVipTimerLabel(1_800_000), 'VIP · 30:00', 'cap VIP 30 menit muat tanpa jam')
+  assert.equal(formatVipTimerLabel(-1), 'VIP · 00:00')
+})
 
 test('dua belas kursi unik di kanan-kiri 2 meja panjang dan di luar lajur antrean', () => {
   assert.equal(new Set(tables.map((_,i)=>String(projectSeat(i)))).size, 12)

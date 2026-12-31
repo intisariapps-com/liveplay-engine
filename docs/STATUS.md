@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.31 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — Badge timer VIP `MM:SS`
+
+- **Selesai:** Nameplate VIP kini menampilkan badge `VIP · MM:SS` dari `vipRemainingMs` authoritative, dengan pembulatan ke atas untuk sisa pecahan detik. Badge memakai angka tabular dan kapsul kontras; kalkulasi safe-zone yang telah mengukur keseluruhan nameplate tetap mencakup baris timer. Tes formatter mencakup 30 detik, satu menit, pembulatan pecahan, cap 30 menit, dan nilai negatif.
+- **ID terkait:** `WB-VIP-SEAT-ALL-6-GIFTS`, `WB-VIP-SEAT-1COIN`, `S18`.
+- **File utama:** `apps/renderer/vip-label.ts`, `apps/renderer/index.ts`, `apps/renderer/style.css`, `tests/renderer.test.ts`, `docs/srs/warung-bakso/07-vip-meja-gift-one-coin.md`, `docs/SRS.md`.
+- **Keputusan/dampak:** Tampilan mengambil saldo dari snapshot game dan tidak membuat timer klien terpisah. Maka jeda/antrean mengikuti timer runtime yang sama, sedangkan state VIP yang habis/keluar menghapus badge melalui jalur nameplate yang sudah ada.
+- **Pemeriksaan:** Tes renderer/safe-zone/VIP/UI terkait lulus (35/35); `pnpm check`, `pnpm build`, dan `pnpm test` lulus (617/617); `node --test tests/packaging.test.ts` lulus (2/2); `git diff --check` lulus. `node scripts/audit-interactions.mjs warung-bakso --json` exit 0, tetapi tidak mengeluarkan laporan JSON (hanya peringatan SQLite), jadi bukti audit browser belum dapat diklaim.
+- **Batasan:** Tes formatter dan simulator tidak membuktikan rendering pada perangkat LIVE pemilik. UAT visual 9:16 masih diperlukan.
+- **Langkah berikutnya dan syarat lulus:** UAT pemilik pada preview 9:16 untuk memastikan nama/timer tetap terbaca dan tidak bertabrakan. Tes kode dan build lokal lulus; audit interaksi belum dapat diverifikasi karena skrip selesai tanpa mencetak laporannya.
+
 ## Serah Terima 2026-12-31 — Gaya Koki Custom Dinamis S.A.N.J.U.N.G.
 
 - **Selesai:** Gaya custom dapat dibuat dari Dashboard sebagai slug lowercase tervalidasi (`2–32` karakter `[a-z0-9_-]` dengan awalan alfanumerik), dipakai sebagai `dialogueStyle`, dan ditampilkan otomatis dari tone aktif bank SQLite. Impor menormalisasi nama tone (contoh `Gen Z Gaul` → `gen-z-gaul`); engine memprioritaskan entri yang tone-nya cocok. Empat gaya bawaan dipertahankan.

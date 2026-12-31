@@ -25,6 +25,7 @@ import {createTts} from './tts.ts'
 import {createHud, playerBadge} from './hud.ts'
 import {createRandomEventsVisual} from './random-events-visual.ts'
 import {createClosingOverlay} from './closing.ts'
+import {formatVipTimerLabel} from './vip-label.ts'
 import {createSignBoard} from './board.ts'
 import {createStageLife} from './stage-life.ts'
 import {actorRig,market,meal,flowers,kitchenTools} from './art.ts'
@@ -291,7 +292,7 @@ function refresh(s:Snapshot){
     const leadIcon=repLabel ? repLabel+' ' : badge ? badge.icon+' ' : (!isNpc && isBasicTitle ? '🍜 ' : '')
     const nextLabel=`${p.vip?'👑 ':leadIcon}${shortName}${variantIcon}${emoteIcon}`
     if(v.label.textContent!==nextLabel) v.label.textContent=nextLabel
-    if(p.vip) v.label.dataset.vip=`VIP ${Math.ceil((p.vipRemainingMs??0)/1000)}s`
+    if(p.vip) v.label.dataset.vip=formatVipTimerLabel(p.vipRemainingMs??0)
     else delete v.label.dataset.vip
     if(egoTitle && !isBasicTitle) v.label.dataset.title=egoTitle
     else delete v.label.dataset.title

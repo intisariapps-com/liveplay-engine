@@ -27,3 +27,11 @@ test('Tahap 10: index.ts menampilkan Tamu Baru 1 baris ringkas (🍜) dan kelas 
   assert.match(idx, /Tamu Baru/, 'index.ts wajib memperlakukan Tamu Baru 1 baris ringkas')
   assert.match(idx, /in-queue/, 'index.ts wajib menambahkan kelas in-queue untuk pelanggan di antrean')
 })
+
+test('WB-VIP-SEAT-ALL-6-GIFTS: nameplate memakai formatter VIP MM:SS dan badge angka tabular', () => {
+  const idx = fs.readFileSync(path.join(ROOT, 'apps/renderer/index.ts'), 'utf8')
+  const css = fs.readFileSync(path.join(ROOT, 'apps/renderer/style.css'), 'utf8')
+  assert.match(idx, /formatVipTimerLabel\(p\.vipRemainingMs\s*\?\?\s*0\)/, 'nameplate harus membaca saldo VIP snapshot')
+  assert.match(css, /\.label\[data-vip\]::after\{[^}]*font-variant-numeric:tabular-nums/, 'timer harus memakai angka tabular')
+  assert.match(css, /\.label\[data-vip\]::after\{[^}]*border-radius:999px/, 'timer harus tampil sebagai badge ringkas')
+})
