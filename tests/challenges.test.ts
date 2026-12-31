@@ -77,6 +77,34 @@ test('WB-CHALLENGE-SPILLED: challenge-clean tidak muncul jika spilledCount=0 wal
   assert.equal(ch2.snapshot()?.kind, 'challenge-clean', 'Ada meja penuh maxBowls (spilledCount>=1) -> wajib ajukan challenge-clean')
 })
 
+test('WB-CHALLENGE-INTERVAL: jeda minimum dihitung dari awal tantangan sebelumnya dan dapat diubah langsung', () => {
+  const ch = createMicroChallenges(180_000)
+  const ctx = {roomBand: 'quiet' as const, dirtyBowls: 0, freeSeats: 2, realCount: 1, weatherAgeMs: 0, quietDurationMs: 10_000}
+  ch.tick(20_000, ctx, false)
+  assert.equal(ch.snapshot()?.kind, 'challenge-joget')
+  ch.setMinIntervalMs(120_000)
+  ch.react({kind: 'EMOTE', emote: 'joget', username: 'A'})
+  ch.react({kind: 'EMOTE', emote: 'joget', username: 'B'})
+  ch.tick(35_000, ctx, false) // tantangan + banner hasil selesai setelah 35 detik
+  ch.tick(84_999, ctx, false)
+  assert.equal(ch.snapshot(), undefined, 'belum boleh ada pembukaan baru sebelum 120 detik sejak pembukaan pertama')
+  ch.tick(1, ctx, false)
+  assert.equal(ch.snapshot()?.kind, 'challenge-pedas', 'tantangan berikutnya boleh mulai tepat pada batas minimum')
+})
+
+test('WB-CHALLENGE-INTERVAL: cancel menghapus tantangan tanpa hasil palsu dan jadwal mulai ulang penuh', () => {
+  const ch = createMicroChallenges(120_000)
+  const ctx = {roomBand: 'quiet' as const, dirtyBowls: 0, freeSeats: 2, realCount: 1, weatherAgeMs: 0, quietDurationMs: 10_000}
+  const opened = ch.tick(20_000, ctx, false)
+  assert.equal(opened.changed, true)
+  ch.cancel()
+  assert.equal(ch.snapshot(), undefined)
+  ch.tick(119_999, ctx, false)
+  assert.equal(ch.snapshot(), undefined, 'setelah diaktifkan kembali harus menunggu interval penuh')
+  ch.tick(1, ctx, false)
+  assert.ok(ch.snapshot(), 'challenge baru boleh dibuka sesudah jeda penuh')
+})
+
 test('WB-CLEAN-TTS: challenge-clean mengembalikan expiredKind saat timeout agar koki turun membersihkan meja', () => {
   const ch = createMicroChallenges(65_000)
   const ctx = {roomBand: 'normal' as const, dirtyBowls: 2, freeSeats: 2, realCount: 1, weatherAgeMs: 0, quietDurationMs: 0}

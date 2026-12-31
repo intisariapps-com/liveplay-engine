@@ -31,6 +31,15 @@ test('S14 defaults baru memakai maxBowls=3, autoCleanSec=5 dan preset lama tetap
   assert.ok(snap.tables.every(t => t.bowls === 0 && !t.spilled))
 })
 
+test('WB-CHALLENGE-LIVE: tantangan aktif secara default dan interval menerima batas 60–600 detik', () => {
+  assert.equal(defaults.microChallengesEnabled, true)
+  assert.equal(defaults.microChallengeIntervalSec, 120)
+  assert.equal(isLiveRules({microChallengesEnabled: false, microChallengeIntervalSec: 60}), true)
+  assert.equal(isLiveRules({microChallengeIntervalSec: 600}), true)
+  assert.equal(isLiveRules({microChallengeIntervalSec: 59}), false)
+  assert.equal(isLiveRules({microChallengeIntervalSec: 601}), false)
+})
+
 test('S14 auto-clean membersihkan meja kosong kotor sebelum sempat tumpah', () => {
   const game = restaurant({...defaults, maxBowls: 3, autoCleanSec: 5})
   assert.equal(game.onEvent(orderEvent('u1')), 'accepted')

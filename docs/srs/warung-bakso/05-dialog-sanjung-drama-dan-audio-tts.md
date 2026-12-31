@@ -55,7 +55,14 @@ Tantangan singkat berdurasi terbatas (~30 detik) yang muncul sebagai banner di b
 - `challenge-clean`: Minta penonton mengetik `bersih` saat mangkuk kotor menumpuk (`>= 2` mangkuk).
 - `challenge-joget`: Minta penonton mengetik `joget` untuk pesta lampu & sorak.
 - `challenge-pedas`: Minta pesanan/emote `pedas` untuk bonus sorak koki.
+- `challenge-weather`: Minta penonton mengetik permintaan cuaca (`hujan`/`malam`) untuk mengubah suasana.
 - `challenge-tap-wake`: Ajak penonton tap layar saat ruangan sunyi (`quiet`).
+
+Kontrol live tersedia di **Aturan Gameplay (tanpa reset)** dan tidak mengubah `v5Dialogue` atau `dramaEnabled`:
+- `microChallengesEnabled` bawaan `true`; OFF membatalkan challenge aktif dan menghapus banner/status pada snapshot berikutnya tanpa ucapan menang/kedaluwarsa. OFF juga membatalkan efek bersih tertunda dari challenge. Dialog V5, drama, antrean, serta sesi tetap berjalan.
+- `microChallengeIntervalSec` bawaan `120`, valid `60–600` detik. Interval mengukur jarak minimum dari awal satu challenge ke awal berikutnya; durasi aktif/hasil termasuk dalam hitungan. Kondisi yang belum layak, ruang hype, gift/reminder sibuk, atau sesi tertutup dapat memperpanjang jarak.
+- Ketika ON kembali setelah OFF, challenge yang dibatalkan tidak dipulihkan. Challenge baru menunggu interval penuh dan kondisi pembuka yang layak. Pengaturan berlaku langsung tanpa reset sesi.
+- Pada sesi baru, pembuka pertama tetap memiliki jeda awal 20 detik. Kontrol ini hanya berlaku ketika V5 aktif karena engine challenge berada di alur V5.
 
 ### 4.1 Ucapan Tantangan dari Bank SQLite (`WB-SANJUNG-CHALLENGE`)
 

@@ -30,7 +30,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const chef=chefActivity(),npc=npcSpawner()
   const blocked=activePreset.blocked.toLowerCase().split(',').map(w=>w.trim()).filter(Boolean)
   const director=createInteractionDirector(true),dramas=createRandomEvents(Math.max(60,activePreset.dramaIntervalSec??70)*1000)
-  const challenges=createMicroChallenges()
+  const challenges=createMicroChallenges((activePreset.microChallengeIntervalSec??120)*1000)
   let lastWeatherChangeAt=0,quietSinceAt=0,pendingCleanChallenge=false,spilledSpeechAt=-Infinity
   let cleanCredit:string|undefined,lastDramaSpeechKey='',lastDramaId=0,lastCtaAt=0,lastIdleDialogueAt=0,idleTurn=0,nextIdleDelayMs=16000,lastSpeechAt=-Infinity,lastServedName='teman-teman'
   const speakChallenge=(text?:string,wonKind?:string,force=false,intent?:string,vars:DialogueVars={})=>{
@@ -321,8 +321,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           noticeChanged=true
         }
       }
-      if(isClosingOrClosed){
-        if(challenges.snapshot()){challenges.reset();noticeChanged=true}
+      if(activePreset.microChallengesEnabled===false){
+        if(challenges.snapshot() || pendingCleanChallenge){challenges.cancel();pendingCleanChallenge=false;noticeChanged=true}
+      } else if(isClosingOrClosed){
+        if(challenges.snapshot()){challenges.cancel();pendingCleanChallenge=false;noticeChanged=true}
       } else if(!giftActive && !reminder){
         const band=director.metrics(clock).roomBand
         if(band==='quiet'){if(!quietSinceAt) quietSinceAt=clock} else quietSinceAt=0
@@ -897,12 +899,16 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           ...(value.dramaEnabled!==undefined?{dramaEnabled:value.dramaEnabled}:{}),
           ...(value.joinEnabled!==undefined?{joinEnabled:value.joinEnabled}:{}),
           ...(value.duetEnabled!==undefined?{duetEnabled:value.duetEnabled}:{}),
-          ...(value.dramaIntervalSec!==undefined?{dramaIntervalSec:value.dramaIntervalSec}:{})
+          ...(value.dramaIntervalSec!==undefined?{dramaIntervalSec:value.dramaIntervalSec}:{}),
+          ...(value.microChallengesEnabled!==undefined?{microChallengesEnabled:value.microChallengesEnabled}:{}),
+          ...(value.microChallengeIntervalSec!==undefined?{microChallengeIntervalSec:value.microChallengeIntervalSec}:{})
         }
         if(value.sessionDurationSec!==undefined) sessionDurationMs=Math.max(0,value.sessionDurationSec*1000)
         if(value.dramaIntervalSec!==undefined) dramas.setIntervalMs(value.dramaIntervalSec*1000)
+        if(value.microChallengeIntervalSec!==undefined) challenges.setMinIntervalMs(value.microChallengeIntervalSec*1000)
+        if(value.microChallengesEnabled===false){challenges.cancel();pendingCleanChallenge=false}
         if(value.dramaEnabled===false){dramas.reset();lastDramaId=0;lastDramaSpeechKey=''}
-        if(value.v5Dialogue===false){nextNonGiftCta='follow';batchLikes=0;batchOrders=0;routineAfter=clock;dialogueNotice=undefined;dialogueMs=0;dramas.reset();challenges.reset();director.reset();dialogueEngine?.reset();lastDramaId=0;lastDramaSpeechKey='';lastCtaAt=clock;lastIdleDialogueAt=clock}
+        if(value.v5Dialogue===false){nextNonGiftCta='follow';batchLikes=0;batchOrders=0;routineAfter=clock;dialogueNotice=undefined;dialogueMs=0;dramas.reset();challenges.cancel();pendingCleanChallenge=false;director.reset();dialogueEngine?.reset();lastDramaId=0;lastDramaSpeechKey='';lastCtaAt=clock;lastIdleDialogueAt=clock}
         if(!activePreset.cooldown) nextOrder.clear()
         if(!activePreset.maxBowls) for(const t of tables){t.bowls=0;t.spilled=false}
         if(!activePreset.autoCleanSec || !activePreset.maxBowls) autoCleanMs=0

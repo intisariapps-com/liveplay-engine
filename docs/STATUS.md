@@ -1,4 +1,15 @@
-# LivePlay v0.9.0-beta.7.29 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.30 · Status Fitur Teruji (*Verified-Only*)
+
+## Serah Terima 2026-12-31 — Kontrol Live Micro-Challenge Warung Bakso
+
+- **Selesai:** `Aturan Gameplay (tanpa reset)` kini memuat sakelar mandiri micro-challenge (bawaan ON) dan interval minimum pembukaan-ke-pembukaan `60–600` detik (bawaan `120`). OFF membatalkan state dan efek bersih tertunda tanpa ucapan menang/kedaluwarsa palsu; V5, drama, antrean, dan sesi tidak ikut dimatikan. Interval berubah live tanpa reset; ON kembali menunggu interval penuh dan tidak memulihkan challenge lama. SRS mencatat lima jenis, termasuk `challenge-weather`.
+- **ID terkait:** `WB-SANJUNG-CHALLENGE`, `S26`, `S29`.
+- **Radius dampak:** preset dan validator Warung Bakso, LiveRules Dashboard, operator state, scheduler game, challenge HUD snapshot, tes dan SRS. Tidak mengubah SDK/transport, game Panjat Pinang, preview 9:16, CSS global, atau database.
+- **File utama:** `games/warung-bakso/challenges.ts`, `games/warung-bakso/play.ts`, `games/warung-bakso/preset.ts`, `apps/dashboard/config.ts`, `apps/dashboard/settings.tsx`, `apps/dashboard/games/warung-bakso/workspace.tsx`, tes challenge/Dashboard, `docs/TODO.md`, SRS Warung Bakso 05 dan `docs/SRS.md`.
+- **Keputusan/dampak:** Interval menjadi start-to-start, sehingga durasi aktif 30 detik dan hasil 5 detik termasuk hitungan. Tantangan pertama setelah sesi/reset tetap menunggu 20 detik; ON setelah OFF menunggu interval penuh. Versi naik ke `0.9.0-beta.7.30` karena kontrak LiveRules berubah.
+- **Pemeriksaan:** `pnpm check` lulus; `pnpm build` lulus; `pnpm test` lulus `614/614`; `node --test tests/packaging.test.ts` lulus `2/2`; `npm run audit:interactions -- warung-bakso --json` lulus; tes terarah challenge/preset/Dashboard lulus `34/34`; `git diff --check` bersih. `games/warung-bakso/play.ts` tetap `964` baris.
+- **Batasan:** Tes lokal tidak membuktikan operator UAT pada Dashboard/stream LIVE.
+- **Langkah berikutnya dan syarat lulus:** Commit/push branch `dev`, verifikasi SHA remote sama dengan HEAD, lalu pemilik dapat UAT dengan mematikan challenge saat banner aktif; lulus bila banner hilang tanpa hasil palsu sementara dialog/drama V5 tetap berjalan, dan ON tidak membuka challenge sebelum interval penuh.
 
 ## Serah Terima 2026-12-31 — Impor Voice Pack S.A.N.J.U.N.G. 500 entri
 

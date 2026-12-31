@@ -42,6 +42,8 @@ Popup konfirmasi Dashboard memakai standar bersama [DashboardConfirmDialog](../a
 
 Bank awal S.A.N.J.U.N.G. Warung Bakso berisi sedikitnya 100 kalimat utuh unik aktif per kategori dan sedikitnya 25 entri untuk tiap Gaya Koki; aturan pemilihan dan pengecualian entri operator dijelaskan pada [SRS dialog Warung Bakso](srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md).
 
+Tab Gameplay menyediakan sakelar micro-challenge dan jarak minimum pembukaan-ke-pembukaan tanpa reset atau mematikan fitur V5 lainnya; kontrak lengkap, batas 60–600 detik, dan lima jenis tantangan ada di [SRS dialog Warung Bakso](srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md#4-micro-challenge-interaktif-challenges.ts).
+
 ---
 
 ## Lampiran SRS Khusus & Referensi Teknis Lainnya

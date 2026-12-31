@@ -70,7 +70,8 @@ export type Configuration = {
     limit:number,cooldown:number,quality:'low'|'medium'|'high',blocked:string,giftId:string,
     npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngineChoice,queueS08?:boolean,
     sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:'v4-hype'|'v3-legacy',
-    v5Dialogue?:boolean,dialogueStyle?:'heboh-sultan'|'hangat-ramah'|'lucu-tongkrongan'|'tenang',dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number
+    v5Dialogue?:boolean,dialogueStyle?:'heboh-sultan'|'hangat-ramah'|'lucu-tongkrongan'|'tenang',dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number,
+    microChallengesEnabled?:boolean,microChallengeIntervalSec?:number
   }
 }
 export type TunnelState = {
@@ -188,7 +189,7 @@ export function readCoreConfig(
   }
 }
 
-export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:TtsEngineChoice,queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy',autoTimeoutMode:'NEUTRAL_LEAVE'|'GRACE_DASH'|'STRICT_PAY',menuStyle:'book'|'ticker-compact'|'minimal-fyp',dashAnimsEnabled:boolean}|null {
+export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:TtsEngineChoice,queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy',autoTimeoutMode:'NEUTRAL_LEAVE'|'GRACE_DASH'|'STRICT_PAY',menuStyle:'book'|'ticker-compact'|'minimal-fyp',dashAnimsEnabled:boolean,microChallengesEnabled:boolean,microChallengeIntervalSec:number}|null {
   const num=(key:string)=>{
     const raw=String(data.get(key)??'').trim()
     const val=Number(raw)
@@ -198,6 +199,7 @@ export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:n
   const npcCount = num('npcCount')
   const maxBowls = num('maxBowls')
   const autoCleanSec = num('autoCleanSec')
+  const microChallengeIntervalSec = num('microChallengeIntervalSec') ?? (data.has('microChallengeIntervalSec') ? null : 120)
   const tts = String(data.get('tts')??'').trim()==='on'
   const ttsEngineRaw = String(data.get('ttsEngine')??'').trim()
   const ttsEngine: TtsEngineChoice =
@@ -214,9 +216,11 @@ export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:n
   const menuRaw = String(data.get('menuStyle')??'book').trim()
   const menuStyle = menuRaw==='ticker-compact' ? 'ticker-compact' : menuRaw==='minimal-fyp' ? 'minimal-fyp' : 'book'
   const dashAnimsEnabled = String(data.get('dashAnimsEnabled')??'').trim()==='on'
+  const microChallengesEnabled = String(data.get('microChallengesEnabled')??'on').trim()==='on'
   if (cooldown===null || cooldown<0 || cooldown>120) return null
   if (npcCount===null || npcCount<0 || npcCount>15) return null
   if (maxBowls===null || maxBowls<0 || maxBowls>15) return null
   if (autoCleanSec===null || autoCleanSec<0 || autoCleanSec>60) return null
-  return {cooldown,npc:npcCount>0,npcCount,maxBowls,autoCleanSec,tts,ttsEngine,queueS08,autoCam,giftPoints,giftMode,autoTimeoutMode,menuStyle,dashAnimsEnabled}
+  if (microChallengeIntervalSec===null || microChallengeIntervalSec<60 || microChallengeIntervalSec>600) return null
+  return {cooldown,npc:npcCount>0,npcCount,maxBowls,autoCleanSec,tts,ttsEngine,queueS08,autoCam,giftPoints,giftMode,autoTimeoutMode,menuStyle,dashAnimsEnabled,microChallengesEnabled,microChallengeIntervalSec}
 }

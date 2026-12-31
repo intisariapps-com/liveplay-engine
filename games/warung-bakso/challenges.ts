@@ -40,7 +40,7 @@ const speechIntent=(kind:ChallengeKind,stage:'open'|'progress'|'won'|'expired')=
 
 const CHALLENGE_DURATION_MS = 30_000
 const CHALLENGE_RESULT_MS = 5_000
-const DEFAULT_INTERVAL_MS = 65_000
+export const DEFAULT_MICRO_CHALLENGE_INTERVAL_MS = 120_000
 
 const CLEAN_OPENS = [
   (n: number) => `Waduh, ${n} mangkuk kotor numpuk! Siapa pahlawan pertama ketik bersih?`,
@@ -119,8 +119,10 @@ function pickKind(ctx: ChallengeContext, lastKind?: ChallengeKind): ChallengeKin
   return candidates.find(k => k !== lastKind) ?? candidates[0]
 }
 
-export function createMicroChallenges(intervalMs = DEFAULT_INTERVAL_MS) {
-  let cooldown = 20_000
+export function createMicroChallenges(intervalMs = DEFAULT_MICRO_CHALLENGE_INTERVAL_MS) {
+  let minIntervalMs = intervalMs
+  let sinceLastStartMs = 0
+  let hasStarted = false
   let seq = 0
   let active: ChallengeSnapshot | undefined
   let winners: string[] = []
@@ -128,6 +130,7 @@ export function createMicroChallenges(intervalMs = DEFAULT_INTERVAL_MS) {
 
   function tick(ms: number, ctx: ChallengeContext, giftBusy: boolean): ChallengeChange {
     if (giftBusy) return {changed: false}
+    sinceLastStartMs += ms
     if (active) {
       active.remainingMs = Math.max(0, active.remainingMs - ms)
       if (active.remainingMs > 0) return {changed: false}
@@ -143,11 +146,12 @@ export function createMicroChallenges(intervalMs = DEFAULT_INTERVAL_MS) {
       return {changed: true}
     }
     if (ctx.roomBand === 'hype') return {changed: false}
-    cooldown = Math.max(0, cooldown - ms)
-    if (cooldown > 0) return {changed: false}
+    const waitMs = hasStarted ? minIntervalMs : 20_000
+    if (sinceLastStartMs < waitMs) return {changed: false}
     const kind = pickKind(ctx, lastKind)
     if (!kind) return {changed: false}
-    cooldown = intervalMs
+    sinceLastStartMs = 0
+    hasStarted = true
     lastKind = kind
     winners = []
     const spec = specs[kind]
@@ -188,12 +192,24 @@ export function createMicroChallenges(intervalMs = DEFAULT_INTERVAL_MS) {
   }
 
   function reset() {
-    cooldown = 20_000
+    sinceLastStartMs = 0
+    hasStarted = false
     seq = 0
     active = undefined
     winners = []
     lastKind = undefined
   }
 
-  return {tick, react, snapshot, reset}
+  function cancel() {
+    sinceLastStartMs = 0
+    hasStarted = true
+    active = undefined
+    winners = []
+  }
+
+  function setMinIntervalMs(value: number) {
+    minIntervalMs = value
+  }
+
+  return {tick, react, snapshot, reset, cancel, setMinIntervalMs}
 }

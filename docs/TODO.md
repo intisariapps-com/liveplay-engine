@@ -34,19 +34,19 @@ Daftar ini berisi pekerjaan yang direncanakan dan belum diterapkan. Progres dan 
 
 ## Tantangan Micro-Challenge Warung Bakso — kontrol live tanpa reset
 
-- [ ] Tambahkan sakelar tantangan mandiri di **Aturan Gameplay (tanpa reset)** agar operator dapat mematikan tantangan tanpa mematikan dialog V5 S.A.N.J.U.N.G. atau drama.
-- [ ] Tambahkan pengaturan **Jarak minimum antar pembukaan tantangan**. Usulan awal: 120 detik; jarak dapat lebih lama bila kondisi tantangan belum terpenuhi atau sesi sedang sibuk.
-- [ ] Pertahankan perilaku lama secara bawaan (tantangan aktif) dan terapkan kedua pengaturan langsung saat sesi berjalan tanpa reset.
-- [ ] Saat operator mematikan tantangan, batalkan tantangan aktif dan bersihkan banner/statusnya tanpa ucapan hasil palsu; ucapan V5, drama, pesanan, dan sesi tetap berjalan.
-- [ ] Saat operator mengaktifkannya kembali, izinkan tantangan baru setelah jeda yang ditetapkan; jangan memulihkan tantangan yang dibatalkan.
-- [ ] Sinkronkan SRS `WB-SANJUNG-CHALLENGE` dengan perilaku dan kelima jenis yang ada. SRS saat ini belum mencantumkan `challenge-weather`.
-- [ ] Tambahkan tes untuk default kompatibel, perubahan saat sesi berjalan, pembatalan state aktif, batas validasi interval, serta penjadwalan start-to-start. Audit agar tidak ada tantangan baru setelah OFF.
+- [x] Tambahkan sakelar tantangan mandiri di **Aturan Gameplay (tanpa reset)** agar operator dapat mematikan tantangan tanpa mematikan dialog V5 S.A.N.J.U.N.G. atau drama.
+- [x] Tambahkan pengaturan **Jarak minimum antar pembukaan tantangan**, default 120 detik dan rentang 60–600 detik; kondisi yang belum layak atau sesi sibuk dapat memperpanjang jeda aktual.
+- [x] Pertahankan tantangan aktif secara bawaan dan terapkan pengaturan live tanpa reset; Dashboard operator langsung disinkronkan setelah server menerima perubahan.
+- [x] OFF membatalkan tantangan aktif dan membersihkan banner/status tanpa ucapan hasil palsu atau efek bersih tertunda; dialog V5, drama, pesanan, dan sesi tetap berjalan.
+- [x] ON kembali tidak memulihkan tantangan yang dibatalkan dan menunggu interval penuh sebelum pembukaan selanjutnya.
+- [x] Sinkronkan SRS `WB-SANJUNG-CHALLENGE` untuk kelima jenis termasuk `challenge-weather`.
+- [x] Tes default, validasi interval, perubahan interval live, pembatalan, dan jadwal minimum start-to-start. Audit cabang OFF agar tidak membuka tantangan baru.
 
 ### Catatan perilaku saat ini
 
-- Belum ada sakelar atau interval tantangan mandiri di Dashboard. Tantangan berjalan di cabang V5; menonaktifkan V5 juga mematikan perilaku V5 lain.
+- Dashboard kini menyediakan sakelar mandiri dan jarak minimum; kontrol hanya mengatur challenge, sementara V5/drama tetap independen.
 - Ada 5 jenis: `challenge-joget`, `challenge-pedas`, `challenge-clean`, `challenge-weather`, dan `challenge-tap-wake`.
-- Kode memakai cooldown internal bawaan 65 detik, tantangan aktif 30 detik, dan fase hasil 5 detik. Karena cooldown dihitung setelah tantangan selesai, jarak awal-ke-awal minimum aktual sekitar 100 detik, dan bisa lebih lama karena syarat kelayakan.
+- Default interval minimum start-to-start 120 detik; tantangan aktif 30 detik dan fase hasil 5 detik tercakup dalam interval tersebut.
 - Log LIVE 30 menit yang dievaluasi mencatat 14 aktivasi tantangan. Angka itu menjadi konteks evaluasi, bukan target perilaku yang dijamin.
 
 ### Syarat lulus

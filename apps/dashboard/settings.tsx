@@ -388,7 +388,7 @@ export function CoreSettingsPanel({operator,disabled,apply}:{
 
 export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
   operator:Operator, liveDisabled:boolean,
-  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge'|'azure-tts',queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy'})=>Promise<string>
+  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge'|'azure-tts',queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy',microChallengesEnabled:boolean,microChallengeIntervalSec:number})=>Promise<string>
 }) {
   const [liveInfo,notifyLive] = useState('')
   const {preset} = operator
@@ -399,7 +399,10 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
     <form onChange={()=>notifyLive('')} onSubmit={async e=>{
       e.preventDefault()
       if (liveDisabled) return
-      const rules = readLive(new FormData(e.currentTarget))
+      const data = new FormData(e.currentTarget)
+      const challengeToggle = e.currentTarget.elements.namedItem('microChallengesEnabled') as HTMLInputElement|null
+      data.set('microChallengesEnabled', challengeToggle?.checked ? 'on' : 'off')
+      const rules = readLive(data)
       notifyLive(rules ? await applyLive(rules) : 'Periksa nilai aturan langsung.')
     }}>
       <fieldset disabled={liveDisabled}>
@@ -466,6 +469,13 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
         <label className="sim-toggle" style={{gridColumn: '1 / -1'}}>
           <input type="checkbox" name="dashAnimsEnabled" defaultChecked={(preset as {dashAnimsEnabled?: boolean}).dashAnimsEnabled !== false}/>
           <span>Aktifkan 6 Animasi 3D Komedi DINE_AND_DASH (Centong, Terpeleset, Cuci Mangkuk, Sorot, Sandal, Kucing)</span>
+        </label>
+        <label className="sim-toggle" style={{gridColumn: '1 / -1'}}>
+          <input key={'micro-challenges-'+String((preset as {microChallengesEnabled?: boolean}).microChallengesEnabled !== false)} type="checkbox" name="microChallengesEnabled" defaultChecked={(preset as {microChallengesEnabled?: boolean}).microChallengesEnabled !== false}/>
+          <span>Aktifkan micro-challenge (mandiri dari dialog V5 dan drama)</span>
+        </label>
+        <label>Jarak minimum antar pembukaan tantangan (detik)
+          <input key={'micro-challenge-interval-'+String((preset as {microChallengeIntervalSec?: number}).microChallengeIntervalSec ?? 120)} name="microChallengeIntervalSec" type="number" required min="60" max="600" step="1" defaultValue={(preset as {microChallengeIntervalSec?: number}).microChallengeIntervalSec ?? 120}/>
         </label>
         <button className="send">Simpan aturan gameplay</button>
       </fieldset>
