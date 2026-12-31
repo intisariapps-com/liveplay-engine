@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.27 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — TODO mode jatah order follow
+
+- **Selesai:** Menambahkan backlog tiga kebijakan order non-follower (0 bebas, 2 bebas sebagai default saat ini, dan tanpa batas) serta menegaskan prioritas antrean follower diatur secara terpisah.
+- **ID terkait:** `P24`, `WB-BAKSO-FOLLOW-GATE`, `WB-ORDER-PRIORITY`.
+- **File utama:** `docs/TODO.md`.
+- **Keputusan dan dampak:** Ini pencatatan rencana saja; perilaku runtime belum berubah. Sebelum implementasi, dampak mengganti mode pada kuota sesi yang sudah berjalan harus ditentukan dan diuji.
+- **Pemeriksaan:** Review diff dokumentasi dan `git diff --check`; tidak perlu tes runtime.
+- **Langkah berikutnya dan syarat lulus:** Implementasikan pilihan mode di Gameplay tanpa reset di branch aktif; lulus bila tes membuktikan ketiga mode, default 2 order, perubahan saat sesi berlangsung, dan prioritas antrean independen.
+
 ## Serah Terima 2026-12-31 — Koreksi Aturan Branch dan Worktree
 
 - **Selesai:** `AGENTS.md` kini menetapkan branch/worktree aktif sebagai bawaan. Branch khusus, termasuk `codex/follow-gated-orders`, atau worktree lain hanya dipakai jika pemilik memintanya secara langsung.

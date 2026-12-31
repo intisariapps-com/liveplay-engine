@@ -2,6 +2,25 @@
 
 Daftar ini berisi pekerjaan yang direncanakan dan belum diterapkan. Progres dan bukti tiap serah terima tetap dicatat di [`STATUS.md`](STATUS.md).
 
+## Kebijakan follow dan jatah order non-follower — Warung Bakso
+
+- [ ] Tambahkan pilihan kebijakan order di **Aturan Gameplay (tanpa reset)**:
+  - **0 order bebas:** wajib follow sejak order pertama.
+  - **2 order bebas:** aturan saat ini; mulai order ketiga wajib follow.
+  - **Tanpa batas:** semua penonton boleh order tanpa syarat follow.
+- [ ] Simpan dan terapkan perubahan kebijakan saat sesi berjalan tanpa reset; pertahankan **2 order bebas** sebagai default kompatibel.
+- [ ] Pisahkan kebijakan syarat follow dari **prioritas antrean follower**; pengaturan prioritas tetap dapat diatur terpisah dan tidak otomatis berubah saat mode jatah order diganti.
+- [ ] Tentukan dan uji dampak pergantian mode terhadap kuota yang sudah terpakai pada sesi berjalan; jangan menghapus riwayat order atau mengubah data pengguna secara diam-diam.
+- [ ] Sinkronkan kontrak SRS Warung Bakso, konfigurasi tersimpan, UI, serta versi bila kontrak perilaku berubah.
+- [ ] Tambahkan tes perilaku ketiga mode, default kompatibel, perubahan tanpa reset, dan prioritas antrean yang tetap independen.
+
+### Syarat lulus
+
+- Operator dapat memilih dan menyimpan ketiga mode di Gameplay tanpa reset, dan perubahan segera tersinkron ke seluruh konsumen Dashboard.
+- Mode **0** menolak order non-follower pertama; mode **2** menerima dua order lalu mensyaratkan follow mulai order ketiga; mode **tanpa batas** menerima order tanpa syarat follow.
+- Prioritas antrean follower tetap mengikuti pengaturan tersendiri pada semua mode.
+- Tes dan SRS mencakup batas sesi, order yang ditolak, serta pergantian mode ketika sesi sedang berjalan.
+
 ## Tantangan Micro-Challenge Warung Bakso — kontrol live tanpa reset
 
 - [ ] Tambahkan sakelar tantangan mandiri di **Aturan Gameplay (tanpa reset)** agar operator dapat mematikan tantangan tanpa mematikan dialog V5 S.A.N.J.U.N.G. atau drama.
