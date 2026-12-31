@@ -374,7 +374,8 @@ function refresh(s:Snapshot){
   if(ttsNeural){
     tts.playClip(running && online, ttsEnabled, s.ttsClip, display.displayId, state?.reminder?state.reminder.id+'|'+state.reminder.text:undefined)
   }else{
-    tts.update(running && online, ttsEnabled, state?.thanks, state?.reminder, !!state?.tables?.some(t=>t.spilled), inspecting, state?.dialogue, s.sessionId, state?.closingSpeech)
+    if(s.ttsClip?.engine==='browser') tts.playClip(running && online,ttsEnabled,s.ttsClip,display.displayId)
+    else tts.update(running && online, ttsEnabled, state?.thanks, state?.reminder, !!state?.tables?.some(t=>t.spilled), inspecting, state?.dialogue, s.sessionId, state?.closingSpeech)
   }
   hud!.update(s, online, inspecting, Math.floor(time))
   closingOverlay.update(s)

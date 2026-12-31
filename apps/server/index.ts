@@ -244,7 +244,11 @@ export function buildServer({
           daysSinceLastVisit:Math.floor((Date.now()-prof.lastSeen)/86_400_000),
           reputationStatus:prof.reputationStatus,trollCount:prof.trollCount
         }) : null
-        if(ruleHit) report?.(`[VoiceRule] ${ruleHit.ruleCode}: ${ruleHit.text}`)
+        if(ruleHit){
+          const ttsEnabled=Boolean((preset as {tts?:boolean}).tts)
+          if(ttsEnabled) serverTts.enqueue(ruleHit.text,'chef')
+          report?.(`[VoiceRule] ${ruleHit.ruleCode}: ${ruleHit.text}${ttsEnabled?'':' | TTS mati; aktifkan Suara Ucapan (TTS) di tab Audio & Cuaca.'}`)
+        }
       }
     }
     if(result==='accepted' && trackV5 && before?.director){
@@ -562,13 +566,13 @@ export function buildServer({
     const dbTag = clipCategory
       ? ` | ${clipCategory}${meta?.intent ? ':' + meta.intent : ''}${animTag}${shortUid ? ' | ' + shortUid : ''}`
       : shortUid ? `${animTag} | ${shortUid}` : animTag
-    report?.('[TTS] Klip neural siap ('+roleLabel+', 48kHz)'+dbTag)
+    report?.(ttsClip.engine==='browser'?'[TTS] Ucapan browser dikirim ('+roleLabel+')'+dbTag:'[TTS] Klip neural siap ('+roleLabel+', 48kHz)'+dbTag)
     if(ttsClip.text && entry.gameId==='panjat-pinang' && ttsClip.role==='chef'){
       evalStore.recordSpeech(current.sessionId,entry.gameId,mode,clipCategory)
     }
     sendWs({...withServerMeta(current),ttsClip:ownerDisplayId?{...ttsClip,ownerDisplayId}:ttsClip})
   }
-  const serverTts=createServerTts(ttsRouter,{onClip:emitTtsClip})
+  const serverTts=createServerTts(ttsRouter,{onClip:emitTtsClip,onError:(error,_text,role)=>report?.(`[TTS] Sintesis ${role} gagal: ${error.message}`)})
   const panjatDialogueStore=createPanjatDialogueStore(db)
   const panjatTts=createPanjatServerTts(ttsRouter,{onClip:emitTtsClip,dialogueStore:panjatDialogueStore})
   function activeServerTtsEngine(): ServerTtsEngine {

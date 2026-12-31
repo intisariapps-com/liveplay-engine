@@ -1,4 +1,14 @@
-# LivePlay v0.9.0-beta.7.34 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.35 · Status Fitur Teruji (*Verified-Only*)
+
+## Serah Terima 2027-01-01 — Pengucapan VoiceRule melalui TTS
+
+- **Selesai:** Menyambungkan hasil `voiceRuleEngine.evaluate()` ke antrean suara; sebelumnya server hanya menulis `[VoiceRule] ...` ke terminal. Neural/Azure disintesis backend dan browser memakai Web Speech API. Antrean dibuang jika sesi berhenti atau TTS OFF; saat OFF terminal sekarang menyebut pengaturan yang perlu diaktifkan. Kegagalan provider TTS dilaporkan dengan alasan tanpa menghentikan game.
+- **ID terkait:** `S06`, `S21`, `S27`.
+- **Radius dampak:** Event dispatch server, antrean/sintesis TTS, WS clip, pemutar browser, diagnostic terminal, tes TTS, SRS audio. Default `tts=false` tetap; fitur tidak menyalakan audio tanpa pengaturan operator.
+- **Keputusan/dampak:** VoiceRule hanya diucapkan ketika toggle **Suara Ucapan (TTS)** aktif. Browser menerima teks, tanpa meminta berkas MP3; klip backend tetap memakai provider yang dipilih. Klip tidak tertinggal setelah TTS mati atau lifecycle dibersihkan.
+- **Pemeriksaan:** Tes terarah TTS/server/browser/VoiceRule lulus (28/28); `pnpm check` lulus; `pnpm test` lulus (644/644); `pnpm build` lulus; `pnpm e2e` lulus; `node --test tests/packaging.test.ts` lulus (2/2); `git diff --check` lulus.
+- **Batasan:** Pemutar perangkat dan koneksi TikFinity LIVE belum UAT.
+- **Langkah berikutnya dan syarat lulus:** UAT simulator dengan TTS ON pada Neural/Browser dan TTS OFF; lulus bila ON mengucapkan sekali, OFF diam sambil memberi petunjuk, dan kegagalan provider tampak di terminal.
 
 ## Serah Terima 2027-01-01 — Integrasi `globalttscommentar` ke `dev`
 

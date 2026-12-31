@@ -38,6 +38,43 @@ test('V3-2 server TTS membuat dua klip untuk gift identik dengan ID berbeda',asy
   engine.dispose()
 })
 
+test('server TTS mengucapkan announcement VoiceRule sekali dan mengirim teks ke browser engine', async () => {
+  const calls: {text:string;role:TtsRole}[]=[]
+  const clips:TtsClip[]=[]
+  const engine=createServerTts({id:'voice-rule-mock',async synthesize(text,role){calls.push({text,role});return Buffer.from(text)}},{onClip:clip=>clips.push(clip)})
+  await engine.inspect(snap('running'),500)
+  assert.equal(engine.enqueue('Halo Budi, selamat datang lagi!'),true)
+  await engine.inspect(snap('running'),1000)
+  assert.deepEqual(calls,[{text:'Halo Budi, selamat datang lagi!',role:'chef'}])
+  assert.equal(clips.length,1)
+  assert.equal(clips[0].text,'Halo Budi, selamat datang lagi!')
+  await engine.inspect(snap('running'),1100)
+  assert.equal(calls.length,1)
+
+  assert.equal(engine.enqueue('Selamat datang kembali, Rina!'),true)
+  await engine.inspect(snap('running',{ttsEngine:'browser'}),1200)
+  assert.equal(clips.length,2)
+  assert.equal(clips[1].engine,'browser')
+  assert.equal(clips[1].text,'Selamat datang kembali, Rina!')
+  engine.dispose()
+})
+
+test('server TTS membuang announcement yang tiba saat TTS mati dan melaporkan error provider', async () => {
+  const clips:TtsClip[]=[]
+  const errors:string[]=[]
+  const engine=createServerTts({id:'voice-rule-fail',async synthesize(){throw new Error('network down')}},{onClip:clip=>clips.push(clip),onError:error=>errors.push(error.message)})
+  await engine.inspect(snap('running'),500)
+  assert.equal(engine.enqueue('Halo Budi!'),true)
+  await engine.inspect(snap('running',{tts:false}),1000)
+  await engine.inspect(snap('running'),1100)
+  assert.equal(clips.length,0)
+
+  assert.equal(engine.enqueue('Halo Siti!'),true)
+  await engine.inspect(snap('running'),1200)
+  assert.deepEqual(errors,['network down'])
+  engine.dispose()
+})
+
 test('server-tts mensintesis dialog P1/P2/P3 dengan role Ardi/Gadis, cache LRU, dan cooldown', async () => {
   const calls: {text: string; role: TtsRole}[] = []
   const clips: TtsClip[] = []

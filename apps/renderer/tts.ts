@@ -32,7 +32,7 @@ export type SpeechSynthLike = {
 
 export type ReminderLike = {id: string; username: string; text: string}
 export type ChefSpeechInput = {key: string; text: string; kind: 'serve' | 'idle'}
-export type TtsClipInput = {id: string; url: string; role: 'chef' | 'customer'; text?: string; utteranceId?:string; reminderKey?:string; ownerDisplayId?: string}
+export type TtsClipInput = {id: string; url: string; role: 'chef' | 'customer'; text?: string; utteranceId?:string; reminderKey?:string; ownerDisplayId?: string; engine?:'browser'|'neural-edge'|'azure-tts'}
 export type AudioClipLike = {
   src: string
   volume: number
@@ -429,7 +429,7 @@ export function createTts(
   }
 
   function playClip(active: boolean, enabled: boolean, clip?: TtsClipInput, localDisplayId?: string, activeReminderKey?:string) {
-    if (previewMuted || !makeAudio) return
+    if (previewMuted || (!makeAudio && clip?.engine!=='browser')) return
     if (!active || !enabled) {
       if (wasEnabled || currentAudio || clipQueue.length > 0) stopSpeech()
       wasEnabled = false
@@ -448,7 +448,7 @@ export function createTts(
       }
     }
     wasEnabled = true
-    if (!clip || !clip.id || !clip.url || clip.id === lastClipId) return
+    if (!clip || !clip.id || clip.id === lastClipId) return
     if (!isPreview && clip.ownerDisplayId && localDisplayId && clip.ownerDisplayId !== localDisplayId) {
       return
     }
@@ -456,6 +456,11 @@ export function createTts(
     if(activeReminderKey && !clip.reminderKey) return
     if(clip.reminderKey) stopSpeech(false)
     lastClipId = clip.id
+    if(clip.engine==='browser'){
+      if(clip.text) enqueue(clip.text,clip.role,clip.utteranceId)
+      return
+    }
+    if(!clip.url) return
     clipQueue.push(clip)
     if (clipQueue.length > MAX_QUEUE) clipQueue.splice(0, clipQueue.length - MAX_QUEUE)
     flushClip()

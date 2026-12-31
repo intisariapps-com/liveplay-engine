@@ -1,10 +1,12 @@
-# LivePlay Engine v0.9.0-beta.7.34
+# LivePlay Engine v0.9.0-beta.7.35
 
 Beta 7.33 menambahkan pilihan jatah order non-follower Warung Bakso: wajib follow dari order pertama, dua order bebas (default), atau tanpa batas. Prioritas antrean VIP → follower → lainnya tetap terpisah. Lihat [SRS order follow](docs/srs/warung-bakso/28-follow-gated-order-dan-prioritas.md).
 
 Beta 7.29 menambahkan aturan keyword chat luar perintah Warung Bakso di SQLite dan Dashboard. Operator dapat menambah, menonaktifkan, atau menghapus aturan; aturan berlaku pada komentar berikutnya tanpa reset. Fitur jawaban tetap OFF secara bawaan. Lihat [SRS dialog](docs/srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md) dan [STATUS](docs/STATUS.md).
 
 Beta 7.34 mengintegrasikan balasan chat berbasis keyword yang opt-in dan pembaruan visual serta suasana kampung Panjat Pinang 17-an ke branch `dev`.
+
+Beta 7.35 menghubungkan pemicu VoiceRule ke antrean TTS, mendukung engine browser dan server, serta mencatat kegagalan sintesis di terminal.
 
 Beta 7.26 menghapus Tangki Hype bersama khusus Warung Bakso. Gift tetap memicu adegan langsung, poin Sultan, FEVER, dan akses VIP; like pribadi tetap membuka VIP melalui energi SQLite. Hype Panjat Pinang tidak berubah.
 

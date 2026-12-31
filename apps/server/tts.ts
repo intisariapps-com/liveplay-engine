@@ -47,6 +47,7 @@ export type TtsClip = {
   utteranceId?: string
   reminderKey?: string
   ownerDisplayId?: string
+  engine?: 'browser' | ServerTtsEngine
 }
 
 export interface TtsProvider {
@@ -58,6 +59,7 @@ export interface TtsProvider {
 export type ServerTtsOptions = {
   onClip(clip: TtsClip): void
   timeoutMs?: number
+  onError?(error: Error, text: string, role: TtsRole): void
 }
 
 const MAX_CACHE_ENTRIES = 64
@@ -88,6 +90,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
   const textCache = new Map<string, Buffer>()
   const clipStore = new Map<string, Buffer>()
   const inFlightKeys = new Set<string>()
+  const announcements: Array<{text:string;role:TtsRole}> = []
   let activeRequests = 0
   let disposed = false
 
@@ -132,6 +135,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
 
   function resetTracking(nowMs = -Infinity) {
     epoch++
+    announcements.length=0
     lastDialogueId = -1
     lastThanksKey = ''
     lastReminderKey = ''
@@ -174,8 +178,9 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
         setCache(cacheKey, audio)
         options.onClip(storeClip(audio, role, text, utteranceId, reminderKey))
       }
-    } catch {
+    } catch (error) {
       // Fail-soft: kegagalan/timeout provider TTS tidak boleh mengganggu permainan
+      options.onError?.(error instanceof Error ? error : new Error(String(error)),text,role)
     } finally {
       clearTimeout(timer)
       inFlightKeys.delete(cacheKey)
@@ -191,12 +196,21 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     }
     const state = snapshot.state
     const engine = state?.ttsEngine ?? 'neural-edge'
-    if (snapshot.status !== 'running' || !state || !state.tts || engine === 'browser') {
+    if (snapshot.status !== 'running' || !state || !state.tts) {
+      announcements.length=0
       if(snapshot.status!=='running') epoch++
       return
     }
-    activeEngine = engine
     activeGameId = snapshot.gameId || 'warung-bakso'
+
+    const announcement=announcements.shift()
+    if(announcement){
+      if(engine==='browser') options.onClip({id:randomUUID(),url:'',role:announcement.role,text:announcement.text,engine:'browser'})
+      else await emit(announcement.text,announcement.role)
+      return
+    }
+    if(engine==='browser') return
+    activeEngine=engine
 
     const jobs: Promise<void>[] = []
 
@@ -322,7 +336,17 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     clipStore.clear()
     textCache.clear()
     inFlightKeys.clear()
+    announcements.length=0
   }
 
-  return {inspect, getClip, reset, dispose}
+  function enqueue(text:string,role:TtsRole='chef'):boolean {
+    if(disposed) return false
+    const clean=normalizeSpeechText(text).trim()
+    if(!clean) return false
+    announcements.push({text:clean,role})
+    if(announcements.length>8) announcements.shift()
+    return true
+  }
+
+  return {inspect, enqueue, getClip, reset, dispose}
 }

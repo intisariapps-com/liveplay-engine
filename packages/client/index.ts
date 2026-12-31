@@ -53,7 +53,7 @@ export type State = {
 }
 export type Snapshot = SessionSnapshot<State> & {
   cameraMode?: 'default'|'iso'|'closeup'|'orbit'
-  ttsClip?: {id:string,url:string,role:'chef'|'customer',text?:string,utteranceId?:string,reminderKey?:string,ownerDisplayId?:string}
+  ttsClip?: {id:string,url:string,role:'chef'|'customer',text?:string,utteranceId?:string,reminderKey?:string,ownerDisplayId?:string,engine?:'browser'|'neural-edge'|'azure-tts'}
 }
 type Cursor = Pick<Snapshot,'sessionId'|'seq'|'ttsClip'|'cameraMode'>
 export function acceptSnapshot(last:Cursor|undefined, next:Cursor) {
