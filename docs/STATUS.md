@@ -271,6 +271,10 @@ Item berikut **belum** dinyatakan lulus produksi hingga diuji langsung oleh pemi
 
 ## 6. TODO / Backlog Terjadwal (Panjat Pinang & Lintas-Game)
 
+### Warung Bakso
+
+- [ ] **SRS per gift untuk Daftar 6 Gift Berurutan:** saat ini enam gift hanya dipetakan bersama dalam `docs/srs/warung-bakso/03-gift-6tier-hype-dan-animasi-3d.md`; belum ada enam SRS mandiri. Buat satu file per gift (Mawar, Parfum, Donat, Corgi, Galaxy T5, TikTok Universe T6), masing-masing menjelaskan identitas/tier/koin, trigger dan jalur event, efek Hype/score/VIP yang aktual, animasi/visual dan reuse key, SFX/TTS/dialog bila ada, cooldown/queue/limit, hasil gagal, serta acceptance criteria. Tambahkan keenam file ke README SRS, indeks SRS Warung Bakso, dan `docs/SRS.md`. **Lulus bila** tiap baris katalog punya tepat satu tautan ke SRS gift sendiri dan seluruh detail cocok dengan implementasi serta menyatakan eksplisit bila T5/T6 berbagi visual key.
+
 - [x] **Database S.A.N.J.U.N.G. Multi-Game (SQLite) untuk Panjat Pinang:** `games/panjat-pinang/dialogue-store.ts` terhubung ke `dialogue_entries` SQLite (`game_id = 'panjat-pinang'`, 37+ kalimat 17-an anti-jenuh LRU, kategori & `utteranceId` tampil di log `[TTS]`).
 - [ ] **Opsi LLM API Key pada S.A.N.J.U.N.G.:** dukungan opsional API Key (mis. OpenRouter/Groq) sebagai pengganti/pelengkap bank kalimat SQLite.
 - [x] **Perbaikan Mapping Simulator Lokal Panjat Pinang:** tombol simulator gift Panjat Pinang kini mengirim nama gift 17-an resmi (`Nusantara Coin`, `Botol Harapan`, `Topi`, `Konfeti`, `Kembang Api`, `Bundaran HI`).
