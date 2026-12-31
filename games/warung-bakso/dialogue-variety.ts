@@ -18,6 +18,11 @@ const sensitiveCategories = new Set<DialogueCategory>(['DINE_AND_DASH','BURONAN_
 
 // Inti kalimat ditulis per kejadian; awalan memberi empat pembawaan koki tanpa mengubah fakta game.
 const cores: Partial<Record<DialogueCategory, readonly string[]>> = {
+  OTHER_OFF_MENU: ['{name}, menu itu belum tersedia.', 'Warung ini menyajikan bakso, {name}.', '{name}, coba lihat Buku Menu warung.', 'Pilihan itu belum ada di sini, {name}.', 'Koki baru menyiapkan bakso, {name}.'],
+  OTHER_HOW_TO: ['{name}, ketik BAKSO untuk pesan.', 'Cara mainnya mudah, {name}: ketik BAKSO.', '{name}, lihat perintah di Buku Menu.', 'Mau ikut, {name}? Ketik BAKSO.', 'Koki siap menerima pesanan {name}.'],
+  OTHER_GREET_BYE: ['Halo {name}, selamat mampir.', 'Hai {name}, senang bertemu.', 'Sampai jumpa lagi, {name}.', 'Terima kasih sudah datang, {name}.', '{name}, semoga harimu menyenangkan.'],
+  OTHER_PRAISE: ['Terima kasih, {name}.', 'Senang kamu suka suasananya, {name}.', 'Koki menghargai kata baikmu, {name}.', 'Makasih sudah menemani, {name}.', 'Wah, {name} ikut tersenyum hari ini.'],
+  OTHER_RANDOM_SAFE: ['Koki mendengar kamu, {name}.', 'Warung ramai obrolan hari ini, {name}.', 'Seru juga ceritamu, {name}.', 'Koki ikut tersenyum, {name}.', 'Asyik, {name} mampir di sini.'],
   JOIN: ['{name} datang, kursi dekat panci sudah siap.', '{name} mampir, koki langsung menyapa.', 'Warung makin hangat sejak {name} tiba.', '{name} hadir pas kuah baru mengepul.', 'Ada {name} di pintu, silakan masuk.'],
   JOIN_RETURN: ['{name} kembali, koki ingat wajahmu.', 'Kursi langganan {name} sudah menunggu.', '{name} mampir lagi, senang bertemu.', 'Panci menyambut kedatangan {name} lagi.', 'Warung terasa akrab saat {name} kembali.'],
   ORDER_ACTIVE: ['{name}, pesananmu masih dalam antrean.', 'Koki sedang menyiapkan mangkuk {name}.', '{name}, kuahnya sedang kami panaskan.', 'Pesanan {name} sudah tercatat, tunggu ya.', 'Sebentar {name}, baksonya sedang disiapkan.'],

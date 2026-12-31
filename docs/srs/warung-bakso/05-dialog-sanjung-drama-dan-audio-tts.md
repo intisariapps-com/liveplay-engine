@@ -7,6 +7,8 @@
 
 ## 1. Bank Dialog S.A.N.J.U.N.G. V5/V6 (`S22`, `S23`)
 
+Lima kategori `OTHER_OFF_MENU`, `OTHER_HOW_TO`, `OTHER_GREET_BYE`, `OTHER_PRAISE`, dan `OTHER_RANDOM_SAFE` telah ditambahkan ke bank SQLite Warung. Seed aditif menyediakan 100+ template aktif per kategori, empat tone, dan fragmen fallback. Saat ini kategori belum dipicu runtime; ucapan chat di luar trigger tetap nonaktif sampai pacing dan kendali operator terpasang. Bank Panjat Pinang tidak berubah.
+
 > **`WB-VIP-CTA-100`:** Kategori `BAKSO_FOLLOW_REQUIRED` dan `VIP_ACCESS_EXPLAIN` masing-masing memiliki 100 kalimat utuh unik aktif di SQLite. Penolakan order harus jujur; ajakan VIP bersifat opsional dan tidak menyiratkan gift menghapus syarat follow. Seed aditif dan seleksi tetap memakai engine/cooldown/LRU. Lihat [SRS order follow](28-follow-gated-order-dan-prioritas.md).
 
 - **Bank Awal (`WB-SANJUNG-100`):** Ke-35 kategori Warung Bakso memiliki sedikitnya 100 template utuh unik aktif setelah seed SQLite dimuat, termasuk `PAY_HONEST`. Setiap kategori memiliki sedikitnya 25 entri untuk setiap tone `warm`, `flattery`, `comedy`, dan `hype`; kategori dengan 100 seed lama dapat berisi lebih dari 100 baris karena penambahan tone bersifat aditif. Variasi disusun dari inti kejadian di `dialogue-variety.ts`, didaftarkan melalui `dialogue-seed.ts`, lalu dimasukkan dengan `INSERT OR IGNORE` oleh `dialogue-store.ts`. Teks kustom, status nonaktif, dan izin kata operator tidak ditimpa. Hitungan ini berlaku untuk bank awal setelah inisialisasi; operator tetap boleh menonaktifkan atau mengosongkan bank.

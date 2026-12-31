@@ -7,7 +7,8 @@ export const dialogueCategories = [
   'EGO_SPARK','CROWN_COUP','SNIPING','RANDOM_EVENT','IDLE_FUN','SOFT_CTA','PANTUN','CHAT_GIMMICK',
   'PAY_HONEST','DINE_AND_DASH','DASH_RESCUE','BURONAN_RETURN','BURONAN_REDEEM',
   'VIP_ACCESS','VIP_ORDER','VIP_EXIT','MICRO_CHALLENGE','DRAMA_EVENT','INTERACTION_RESULT',
-  'BAKSO_FOLLOW_REQUIRED','VIP_ACCESS_EXPLAIN'
+  'BAKSO_FOLLOW_REQUIRED','VIP_ACCESS_EXPLAIN',
+  'OTHER_OFF_MENU','OTHER_HOW_TO','OTHER_GREET_BYE','OTHER_PRAISE','OTHER_RANDOM_SAFE'
 ] as const
 export type DialogueCategory = typeof dialogueCategories[number]
 export type DialogueSlot = 'A' | 'B' | 'C' | 'D'
@@ -363,13 +364,30 @@ const originalDialogueEntries: readonly DialogueEntry[] = [
   ...orderFollowSeeds
 ]
 
+const otherChatEntries: readonly DialogueEntry[] = ([
+    ['OTHER_OFF_MENU','Yang itu belum ada, {name}. Di sini coba ketik BAKSO ya.','Boleh tanya menu lain, {name}; warung ini menyajikan bakso.','Wah {name}, pilihan itu belum tersedia di warung ini.'],
+    ['OTHER_HOW_TO','Halo {name}, untuk pesan cukup ketik BAKSO.','Mau ikut, {name}? Ketik BAKSO untuk masuk antrean.','{name}, lihat Buku Menu lalu pilih perintah yang tersedia ya.'],
+    ['OTHER_GREET_BYE','Halo {name}, selamat mampir di warung.','Hai {name}, semoga betah menonton.','Sampai jumpa lagi, {name}.'],
+    ['OTHER_PRAISE','Terima kasih, {name}. Koki senang mendengarnya.','Senang kamu suka suasananya, {name}.','Makasih sudah menemani warung, {name}.'],
+    ['OTHER_RANDOM_SAFE','Hehe, seru juga ya {name}.','Koki dengar kamu, {name}.','Wah, obrolannya ramai hari ini, {name}.']
+  ] as const).flatMap(([category,...templates])=>templates.map((template,index):DialogueEntry=>({
+    id:`other_${category.toLowerCase()}_${index+1}`,category,subIntent:'general',template,
+    speaker:'chef',tone:'warm',roomBand:'any',weight:10,cooldownSec:0,enabled:true,source:'seed'
+  })))
+const allBaseEntries=[...originalDialogueEntries,...otherChatEntries]
 export const seedDialogueEntries: readonly DialogueEntry[] = [
-  ...originalDialogueEntries,
-  ...expandDialogueVariety(originalDialogueEntries)
+  ...allBaseEntries,
+  ...expandDialogueVariety(allBaseEntries)
 ]
 
 /** Empat slot pada setiap kategori; setiap frasa punya tag keserasian. */
 const gimmickFragments: readonly DialogueFragment[] = [
+  ...(['OTHER_OFF_MENU','OTHER_HOW_TO','OTHER_GREET_BYE','OTHER_PRAISE','OTHER_RANDOM_SAFE'] as const).flatMap(category=>([
+    {id:`${category.toLowerCase()}_a_1`,category,slot:'A' as const,text:'Halo,',compatTag:'warm' as const,enabled:true},
+    {id:`${category.toLowerCase()}_b_1`,category,slot:'B' as const,text:'Kak {name},',compatTag:'warm' as const,enabled:true},
+    {id:`${category.toLowerCase()}_c_1`,category,slot:'C' as const,text:'koki mendengar chatmu.',compatTag:'warm' as const,enabled:true},
+    {id:`${category.toLowerCase()}_d_1`,category,slot:'D' as const,text:'Santai di warung ya.',compatTag:'warm' as const,enabled:true}
+  ])),
   {id:'chat_gimmick_a_1',category:'CHAT_GIMMICK',slot:'A',text:'Waduh,',compatTag:'warm',enabled:true},
   {id:'chat_gimmick_b_1',category:'CHAT_GIMMICK',slot:'B',text:'Kak {name} bercanda lagi nih,',compatTag:'warm',enabled:true},
   {id:'chat_gimmick_c_1',category:'CHAT_GIMMICK',slot:'C',text:'panci koki sampai ikutan senyum.',compatTag:'warm',enabled:true},

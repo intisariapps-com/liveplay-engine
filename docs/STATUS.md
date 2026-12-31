@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.27 · Status Fitur Teruji (*Verified-Only*)
 
+## Tahap bank SQLite jawaban chat Warung
+
+- **Selesai:** Lima kategori `OTHER_*` disediakan pada bank dialog SQLite Warung dengan 100+ variasi aktif, tone, dan fragmen. Seed idempoten, pilihan nonaktif operator bertahan, dan bank Panjat Pinang terisolasi.
+- **ID terkait:** `S22`, `S23`, `S27`.
+- **File utama:** `games/warung-bakso/dialogue-seed.ts`, `dialogue-variety.ts`, `tests/other-chat-bank.test.ts`, dan SRS dialog Warung.
+- **Keputusan dan dampak:** Kategori memakai bank game yang ada. Belum ada pemicu runtime, sehingga game tidak mengucapkan jawaban baru.
+- **Pemeriksaan:** Tes bank, variasi 100, engine, tipe, build, dan packaging diperiksa pada tahap ini.
+- **Keterbatasan:** Belum ada pacing, sakelar operator, atau UAT audio.
+- **Langkah berikutnya dan syarat lulus:** Hubungkan classifier ke cabang `other` setelah parser dengan prioritas terendah dan sakelar OFF bawaan; tes memastikan gift/dialog gameplay tetap menang serta penonton berulang dibatasi.
+
 ## Tahap 1–2 jawaban chat luar trigger Warung Bakso
 
 - **Selesai:** Jalur komentar Warung dipetakan. `BAKSO` dan `mie ayam` tetap ditangani parser (`mie ayam` sebagai `CHAT_GIMMICK`), sedangkan contoh sintetis `es teh` dan `halo` saat ini menuju `other`. Classifier bersama dibuat untuk lima intent dan drop dasar, tanpa menyambungkannya ke runtime game.
