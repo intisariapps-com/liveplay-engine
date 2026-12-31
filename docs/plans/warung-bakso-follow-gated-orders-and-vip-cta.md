@@ -59,13 +59,24 @@ Dialog disimpan di SQLite S.A.N.J.U.N.G. melalui seed aditif serta punya accepta
 - [SRS Database SQLite](../srs/09-database-sqlite.md) dan [SRS Profil/Bank Dialog](../srs/07-sanjung-dialogue-viewer-history.md): status follow, kuota sesi, jejak audit, ekspor, dan jumlah bank.
 - [SRS Interaksi Dashboard](../srs/warung-bakso/09-interaksi-penonton-dashboard.md): perilaku tombol Bakso serta feedback yang benar.
 
+## Bukti Verifikasi Payload TikFinity Desktop `2.0.0.0` (Anonim · 31 Desember 2026)
+
+Pengujian lokal baca-saja ke `ws://127.0.0.1:21213/` (TikFinity Desktop `2.0.0.0`, format flat v1 tanpa `data.user` bertingkat) membuktikan bahwa event `chat` menyertakan **`followRole`** dan **`followInfo.followStatus`**:
+
+- **Follower:** `followRole = 1`, `followInfo.followStatus = 1` *(terbukti dari 2 sampel akun follower anonim).*
+- **Non-Follower:** `followRole = 0`, `followInfo.followStatus = 0` *(terbukti dari 1 sampel akun non-follower anonim).*
+- **Friends (`2`):** belum teramati langsung pada uji ini; sesuai kontrak TikTok-Live-Connector v1 tetap dipetakan sebagai `following`.
+- **Hilang / nilai asing:** wajib dinormalkan sebagai `unknown` (tidak dianggap follower).
+
+*(Catatan: `mapTikFinity()` di `packages/connectors/tikfinity/index.ts` belum membaca field ini hingga tahap implementasi dimulai. Tidak ada username, `userId`, atau isi komentar nyata yang disimpan di dokumen ini.)*
+
 ## Hal yang perlu dikonfirmasi pemilik saat memperbarui plan
 
 1. Apakah trigger ke-3 dihitung dari komentar valid yang dikirim, walaupun order kemudian ditolak karena penuh/cooldown, atau hanya dari order yang diterima?
 2. Apakah VIP tetap wajib follow setelah dua trigger, atau gift VIP menjadi pengecualian eksplisit?
 3. Prioritas yang dikehendaki: VIP selalu di atas follower non-VIP, atau hanya kelompok VIP+follower yang didahulukan?
 4. Apakah target 100 kalimat berlaku untuk masing-masing dari dua kategori dialog (rekomendasi rancangan ini), atau 100 total gabungan?
-5. Verifikasi payload: pastikan bentuk/nilai field follow aktual dari TikFinity sebelum mengandalkannya; jika tidak ada, status harus `unknown` dan kebijakan fallback perlu ditentukan.
+5. ~~Verifikasi payload: pastikan bentuk/nilai field follow aktual dari TikFinity sebelum mengandalkannya.~~ **Selesai (31 Desember 2026):** `followRole` dan `followInfo.followStatus` terverifikasi aktif (`0` = non-follower, `1` = follower) pada TikFinity Desktop `2.0.0.0` flat v1.
 
 ## Syarat lulus kandidat implementasi
 

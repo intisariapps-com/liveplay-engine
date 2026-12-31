@@ -14,7 +14,7 @@
 - **Radius dampak:** Dokumentasi plan dan status saja. Tidak mengubah PRD/SRS normatif, mapper TikFinity, parser, SQLite, antrean, atau runtime.
 - **File utama:** `docs/plans/warung-bakso-follow-gated-orders-and-vip-cta.md`, `docs/STATUS.md`.
 - **Pemeriksaan:** `git diff --check` dan pemeriksaan tautan lokal pada plan.
-- **Keterbatasan:** Bentuk/nilai `followStatus` yang benar-benar diteruskan TikFinity belum dibuktikan dari payload lokal. Lima keputusan terbuka dicatat di plan untuk pemilik.
+- **Keterbatasan:** Bentuk/nilai `followStatus` yang diteruskan TikFinity Desktop `2.0.0.0` sudah terverifikasi secara anonim (`followRole` & `followInfo.followStatus`: `0` = non-follower, `1` = follower; format flat v1). Mapper `mapTikFinity()` belum diimplementasikan. Empat keputusan produk lainnya di plan tetap menunggu konfirmasi pemilik.
 - **Langkah berikutnya:** Pemilik memperbarui plan dan menetapkan lima keputusan terbuka; setelah disetujui, sinkronkan PRD/SRS lalu implementasikan dengan tes perilaku sebelum kode.
 
 ## Serah Terima 2026-12-31 — Tombol Order Bakso Simulator
