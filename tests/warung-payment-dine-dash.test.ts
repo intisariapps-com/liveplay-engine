@@ -8,11 +8,12 @@ import {
   DASH_ANIMATION_KEYS,
   MOD8_TTS_TEMPLATES,
   createPaymentPolicy,
+  eatReminderThresholdMs,
   isFypSafePaymentText,
   parsePayCommand
 } from '../games/warung-bakso/payment-policy.ts'
 import {warungBakso} from '../games/warung-bakso/play.ts'
-import {defaults} from '../games/warung-bakso/preset.ts'
+import {defaults, isLiveRules, isPreset} from '../games/warung-bakso/preset.ts'
 
 function makeEvent(id: string, userId: string, username: string, message: string) {
   return {id, source: 'simulator' as const, timestamp: Date.now(), type: 'COMMENT' as const, user: {id: userId, username}, data: {message}}
@@ -130,6 +131,52 @@ test('WB-MOD8-DASH: KELUAR/KABUR saat paid=false memicu DINE_AND_DASH (3.5 dtk),
   } finally {
     db.close()
   }
+})
+
+test('WB-MOD8-POSE: mode pose memilih acak, pose spesifik, dan off keluar normal tanpa mencatat kabur', () => {
+  assert.equal(defaults.dashAnimationMode, 'random')
+  for (const key of DASH_ANIMATION_KEYS) assert.equal(isPreset({...defaults, dashAnimationMode:key}), true)
+  assert.equal(isLiveRules({dashAnimationMode:'random',eatDurationSec:60}), true)
+  assert.equal(isLiveRules({dashAnimationMode:'not-a-pose'}), false)
+  assert.equal(isPreset({...defaults,eatDurationSec:4}), false)
+  assert.equal(isPreset({...defaults,eatDurationSec:61}), false)
+  const db = new DatabaseSync(':memory:')
+  try {
+    const store = createViewerStore(db)
+    const fixed = warungBakso({...defaults, queueS08:true, dashAnimationMode:'SLIP_FALL'}, undefined, undefined, 'simulator', undefined, store)
+    advanceToEating(fixed, 'u-fixed', 'SariPose')
+    fixed.onEvent(makeEvent('dash-fixed', 'u-fixed', 'SariPose', 'KELUAR'))
+    assert.equal(fixed.snapshot().customers.find(c=>c.id==='u-fixed')?.dashAnim, 'SLIP_FALL')
+
+    const off = warungBakso({...defaults, queueS08:true, dashAnimationMode:'off'}, undefined, undefined, 'simulator', undefined, store)
+    advanceToEating(off, 'u-off', 'BudiNormal')
+    off.onEvent(makeEvent('dash-off', 'u-off', 'BudiNormal', 'KELUAR'))
+    const leaving = off.snapshot().customers.find(c=>c.id==='u-off')
+    assert.equal(leaving?.phase, 'LEAVING')
+    assert.equal(leaving?.dashAnim, undefined)
+    assert.equal(store.history('warung-bakso', 'simulator', 'u-off').length, 0)
+  } finally { db.close() }
+})
+
+test('WB-MOD8-EAT-DURATION: durasi dapat diatur dan ambang reminder proporsional minimal 3 detik', () => {
+  assert.equal(eatReminderThresholdMs(5), 3000)
+  assert.equal(eatReminderThresholdMs(15), 8000)
+  assert.equal(eatReminderThresholdMs(60), 32000)
+
+  const game = warungBakso({...defaults, queueS08:true, eatDurationSec:8, autoTimeoutMode:'NEUTRAL_LEAVE'}, undefined, undefined, 'simulator')
+  advanceToEating(game, 'u-duration', 'RakaDurasi')
+  game.tick?.(7900)
+  assert.equal(game.snapshot().customers.find(c=>c.id==='u-duration')?.phase, 'EATING')
+  game.tick?.(200)
+  assert.equal(game.snapshot().customers.find(c=>c.id==='u-duration')?.phase, 'LEAVING')
+
+  const off = warungBakso({...defaults, queueS08:true, eatDurationSec:5, dashAnimationMode:'random', autoTimeoutMode:'STRICT_PAY'}, undefined, undefined, 'simulator')
+  advanceToEating(off, 'u-off-timeout', 'NinaNormal')
+  assert.equal(off.configure?.({dashAnimationMode:'off'}), true, 'pose dapat dimatikan saat sesi berjalan')
+  off.tick?.(5100)
+  const normalExit=off.snapshot().customers.find(c=>c.id==='u-off-timeout')
+  assert.equal(normalExit?.phase, 'LEAVING', 'mode off juga menonaktifkan DINE_AND_DASH otomatis')
+  assert.equal(normalExit?.dashAnim, undefined)
 })
 
 test('WB-MOD8-TIMEOUT: 3 mode autoTimeoutMode (NEUTRAL_LEAVE, GRACE_DASH, STRICT_PAY) tidak memacetkan meja', () => {

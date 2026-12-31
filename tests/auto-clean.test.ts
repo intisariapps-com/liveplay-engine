@@ -216,20 +216,24 @@ test('S14-LONG-TABLE: 1x BERSIH menyapu seluruh slot kosong kotor di 1 meja panj
   )
 })
 
-test('S14-AUTOCLEAN-REGISTRY: mergeLiveRules menyimpan 5 field baru & sampleChefClean keluar lewat samping gerobak (|x|>=3.5)', async () => {
+test('S14-AUTOCLEAN-REGISTRY: mergeLiveRules menyimpan live rules Mod8 & sampleChefClean keluar lewat samping gerobak (|x|>=3.5)', async () => {
   const {getGame} = await import('../games/registry.ts')
   const {sampleChefClean} = await import('../apps/renderer/chef.ts')
   const wb = getGame('warung-bakso')!
   const merged = wb.mergeLiveRules!(wb.defaultPreset, {
     hypeOverflowCap: 'no-overflow',
     autoTimeoutMode: 'STRICT_PAY',
-    dashAnimsEnabled: false,
+    dashAnimsEnabled: true,
+    dashAnimationMode: 'SLIP_FALL',
+    eatDurationSec: 27,
     menuStyle: 'minimal-fyp',
     joinCooldownSec: 45
   }) as Record<string, unknown>
   assert.equal(merged.hypeOverflowCap, 'no-overflow')
   assert.equal(merged.autoTimeoutMode, 'STRICT_PAY')
-  assert.equal(merged.dashAnimsEnabled, false)
+  assert.equal(merged.dashAnimsEnabled, true)
+  assert.equal(merged.dashAnimationMode, 'SLIP_FALL')
+  assert.equal(merged.eatDurationSec, 27)
   assert.equal(merged.menuStyle, 'minimal-fyp')
   assert.equal(merged.joinCooldownSec, 45)
 
@@ -238,4 +242,6 @@ test('S14-AUTOCLEAN-REGISTRY: mergeLiveRules menyimpan 5 field baru & sampleChef
   assert.ok(sideLeft.x <= -3.5, `Koki wajib lewat samping kiri gerobak (aktual x=${sideLeft.x})`)
   const sideRight = sampleChefClean(1, 0.14)
   assert.ok(sideRight.x >= 3.5, `Koki wajib lewat samping kanan gerobak (aktual x=${sideRight.x})`)
+  const legacyMerged=wb.mergeLiveRules!(wb.defaultPreset,{dashAnimsEnabled:false}) as Record<string,unknown>
+  assert.equal(legacyMerged.dashAnimationMode,'off','boolean lama tetap memetakan ke mode pose baru')
 })

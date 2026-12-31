@@ -1,4 +1,5 @@
 import type {AutoTimeoutMode} from './payment-policy.ts'
+import {isDashAnimationMode, type DashAnimationMode} from './dash-animation-config.ts'
 
 export type TtsEngine = 'browser' | 'neural-edge' | 'azure-tts'
 export type GiftMode = 'v4-hype' | 'v3-legacy'
@@ -11,14 +12,14 @@ export type Preset={
   limit:number,cooldown:number,blocked:string,giftId:string,quality:string,
   npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean,
   sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:GiftMode,hypeOverflowCap?:HypeOverflowCap,
-  autoTimeoutMode?:AutoTimeoutMode,dashAnimsEnabled?:boolean,menuStyle?:WarungMenuStyle,
+  autoTimeoutMode?:AutoTimeoutMode,dashAnimsEnabled?:boolean,dashAnimationMode?:DashAnimationMode,eatDurationSec?:number,menuStyle?:WarungMenuStyle,
   v5Dialogue?:boolean,dialogueStyle?:DialogueStyle,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number,
   microChallengesEnabled?:boolean,microChallengeIntervalSec?:number
 }
-export type LiveRules={cooldown?:number,npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean,sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:GiftMode,hypeOverflowCap?:HypeOverflowCap,autoTimeoutMode?:AutoTimeoutMode,dashAnimsEnabled?:boolean,menuStyle?:WarungMenuStyle,v5Dialogue?:boolean,dialogueStyle?:DialogueStyle,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number,microChallengesEnabled?:boolean,microChallengeIntervalSec?:number}
-export const defaults:Preset={limit:30,cooldown:0,blocked:'',giftId:'',quality:'medium',npc:false,npcCount:0,maxBowls:3,autoCleanSec:5,tts:false,ttsEngine:'neural-edge',queueS08:false,sessionDurationSec:0,autoKillLiveStudio:false,autoCam:true,giftPoints:true,giftMode:'v4-hype',autoTimeoutMode:'NEUTRAL_LEAVE',dashAnimsEnabled:true,menuStyle:'book',v5Dialogue:false,dialogueStyle:'heboh-sultan',dramaEnabled:true,joinEnabled:false,duetEnabled:true,dramaIntervalSec:70,joinCooldownSec:20,microChallengesEnabled:true,microChallengeIntervalSec:120}
+export type LiveRules={cooldown?:number,npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean,sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:GiftMode,hypeOverflowCap?:HypeOverflowCap,autoTimeoutMode?:AutoTimeoutMode,dashAnimsEnabled?:boolean,dashAnimationMode?:DashAnimationMode,eatDurationSec?:number,menuStyle?:WarungMenuStyle,v5Dialogue?:boolean,dialogueStyle?:DialogueStyle,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number,microChallengesEnabled?:boolean,microChallengeIntervalSec?:number}
+export const defaults:Preset={limit:30,cooldown:0,blocked:'',giftId:'',quality:'medium',npc:false,npcCount:0,maxBowls:3,autoCleanSec:5,tts:false,ttsEngine:'neural-edge',queueS08:false,sessionDurationSec:0,autoKillLiveStudio:false,autoCam:true,giftPoints:true,giftMode:'v4-hype',autoTimeoutMode:'NEUTRAL_LEAVE',dashAnimsEnabled:true,dashAnimationMode:'random',menuStyle:'book',v5Dialogue:false,dialogueStyle:'heboh-sultan',dramaEnabled:true,joinEnabled:false,duetEnabled:true,dramaIntervalSec:70,joinCooldownSec:20,microChallengesEnabled:true,microChallengeIntervalSec:120}
 const v5Keys=['v5Dialogue','dialogueStyle','dramaEnabled','joinEnabled','duetEnabled','dramaIntervalSec','joinCooldownSec']
-const mod8Keys=['autoTimeoutMode','dashAnimsEnabled','menuStyle']
+const mod8Keys=['autoTimeoutMode','dashAnimsEnabled','dashAnimationMode','eatDurationSec','menuStyle']
 const challengeKeys=['microChallengesEnabled','microChallengeIntervalSec']
 const presetKeys=new Set(['limit','cooldown','blocked','giftId','quality','npc','npcCount','maxBowls','autoCleanSec','tts','ttsEngine','queueS08','sessionDurationSec','autoKillLiveStudio','autoCam','giftPoints','giftMode','hypeOverflowCap',...mod8Keys,...v5Keys,...challengeKeys])
 const liveKeys=new Set(['cooldown','npc','npcCount','maxBowls','autoCleanSec','tts','ttsEngine','queueS08','sessionDurationSec','autoKillLiveStudio','autoCam','giftPoints','giftMode','hypeOverflowCap',...mod8Keys,...v5Keys,...challengeKeys])
@@ -27,6 +28,7 @@ const isValidTtsEngine = (v: unknown): boolean => v===undefined || v==='browser'
 const isValidOverflowCap = (v: unknown): boolean => v===undefined || v==='cap-1-wave' || v==='no-overflow' || v==='unlimited'
 const isValidTimeoutMode = (v: unknown): boolean => v===undefined || v==='NEUTRAL_LEAVE' || v==='GRACE_DASH' || v==='STRICT_PAY'
 const isValidMenuStyle = (v: unknown): boolean => v===undefined || v==='book' || v==='ticker-compact' || v==='minimal-fyp'
+const isValidEatDuration = (v: unknown): boolean => v===undefined || (Number.isInteger(v) && Number(v)>=5 && Number(v)<=60)
 const validV5 = (p:Preset):boolean =>
   (p.v5Dialogue===undefined || typeof p.v5Dialogue==='boolean') &&
   (p.dialogueStyle===undefined || isValidDialogueStyle(p.dialogueStyle)) &&
@@ -60,7 +62,7 @@ export function isPreset(input:unknown):input is Preset {
     (p.autoCam===undefined || typeof p.autoCam==='boolean') &&
     (p.giftPoints===undefined || typeof p.giftPoints==='boolean') &&
     (p.giftMode===undefined || p.giftMode==='v4-hype' || p.giftMode==='v3-legacy') &&
-    isValidOverflowCap(p.hypeOverflowCap) && isValidTimeoutMode(p.autoTimeoutMode) && isValidMenuStyle(p.menuStyle) &&
+    isValidOverflowCap(p.hypeOverflowCap) && isValidTimeoutMode(p.autoTimeoutMode) && isValidMenuStyle(p.menuStyle) && isDashAnimationMode(p.dashAnimationMode ?? 'random') && isValidEatDuration(p.eatDurationSec) &&
     (p.dashAnimsEnabled===undefined || typeof p.dashAnimsEnabled==='boolean') && validV5(p)
 }
 
@@ -82,6 +84,6 @@ export function isLiveRules(input:unknown):input is LiveRules {
     (r.autoCam===undefined || typeof r.autoCam==='boolean') &&
     (r.giftPoints===undefined || typeof r.giftPoints==='boolean') &&
     (r.giftMode===undefined || r.giftMode==='v4-hype' || r.giftMode==='v3-legacy') &&
-    isValidOverflowCap(r.hypeOverflowCap) && isValidTimeoutMode(r.autoTimeoutMode) && isValidMenuStyle(r.menuStyle) &&
+    isValidOverflowCap(r.hypeOverflowCap) && isValidTimeoutMode(r.autoTimeoutMode) && isValidMenuStyle(r.menuStyle) && (r.dashAnimationMode===undefined || isDashAnimationMode(r.dashAnimationMode)) && isValidEatDuration(r.eatDurationSec) &&
     (r.dashAnimsEnabled===undefined || typeof r.dashAnimsEnabled==='boolean') && validV5(r as Preset)
 }

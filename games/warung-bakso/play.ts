@@ -13,7 +13,8 @@ import {createDialogueEngine, type DialogueResult, type DialogueVars} from './di
 import type {DialogueCategory} from './dialogue-seed.ts'
 import type {DialogueStore} from './dialogue-store.ts'
 import type {ViewerStore} from './viewer-store.ts'
-import {buildWarungFarewellText, computeLiveSessionState, createPaymentPolicy, findDirtyTable, formatMod8Reminder, parseDashCommand, parsePayCommand, resolveCustomerViewerMeta, shouldTimeoutDash, shouldTriggerRepeatOrderGiftCta} from './payment-policy.ts'
+import {buildWarungFarewellText, computeLiveSessionState, createPaymentPolicy, eatReminderThresholdMs, findDirtyTable, formatMod8Reminder, parseDashCommand, parsePayCommand, resolveCustomerViewerMeta, shouldTimeoutDash, shouldTriggerRepeatOrderGiftCta} from './payment-policy.ts'
+import type {DashAnimationMode} from './dash-animation-config.ts'
 import type {Customer, Phase, Restaurant, Score, TableState} from './types.ts'
 import {appendVipOrder,applyVipFromLike,applyVipGift,nextVipDelivery,resetVipCustomer,tickVipAccess,tickVipAnimation,tickVipDelivery,vipAccessTierForGift,vipCustomerFor,vipMenuLabel} from './vip.ts'
 import {createOrderGate,nextWaitingOrder,resolveOrderFollowStatus} from './order-gate.ts'
@@ -25,6 +26,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   hostAction(action:'cook'|'clean'|'close-soon'|'clear-gifts'):boolean
 } {
   let activePreset={...preset}
+  const eatDurationSec=()=>activePreset.eatDurationSec ?? (activePreset.queueS08?15:5)
+  const dashAnimationMode=():DashAnimationMode=>activePreset.dashAnimationMode ?? (activePreset.dashAnimsEnabled===false?'off':'random')
   const orderGate=createOrderGate(viewerStore),paymentPolicy=createPaymentPolicy(viewerStore)
   const followSpeechAt=new Map<string,number>()
   const chef=chefActivity(),npc=npcSpawner()
@@ -264,7 +267,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   }
   function startDineDash(c:Customer) {
     if(c.phase!=='EATING') return false
-    const res=paymentPolicy.recordDineDash(sourceMode,'live',c.id,c.username)
+    const mode=dashAnimationMode()
+    if(mode==='off') return finishEating(c)
+    const res=paymentPolicy.recordDineDash(sourceMode,'live',c.id,c.username,Math.random,mode)
     c.dashAnim=res.animKey
     c.reputationBadge=res.reputationStatus
     if(c.vip) clearVip(c)
@@ -485,7 +490,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         case 'WALK_TO_SEAT':
           c.eatMs=0
           c.warned=false
-          advance(c,'EATING',activePreset.queueS08 && !c.npc?15000:5000)
+          advance(c,'EATING',(c.npc?5:eatDurationSec())*1000)
           break
         case 'WALK_TO_CHEF':
           advance(c,'PAYING',1800)
@@ -493,7 +498,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           break
         case 'EATING':
           if(c.vip){c.remaining=5000;break}
-          if(!c.npc && !c.paid && shouldTimeoutDash(activePreset.autoTimeoutMode ?? 'NEUTRAL_LEAVE')) startDineDash(c)
+          if(!c.npc && !c.paid && dashAnimationMode()!=='off' && shouldTimeoutDash(activePreset.autoTimeoutMode ?? 'NEUTRAL_LEAVE')) startDineDash(c)
           else finishEating(c)
           break
         case 'PAYING':
@@ -538,12 +543,12 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         const activeWarned=customers.filter(p=>p.phase==='EATING' && !p.npc && p.warned).length
         if(!reminder && allSeatsTakenByReal && waitingReal>activeWarned && clock-lastReminderAt>=S08_COOLDOWN_MS && clock-lastSpeechAt>=3500){
           const target=customers
-            .filter(p=>p.phase==='EATING' && !p.npc && !p.warned && (p.eatMs??0)>=8000 && p.remaining>0)
+            .filter(p=>p.phase==='EATING' && !p.npc && !p.warned && (p.eatMs??0)>=eatReminderThresholdMs(eatDurationSec()) && p.remaining>0)
             .sort((a,b)=>(b.eatMs??0)-(a.eatMs??0))[0]
           if(target){
             target.warned=true; lastReminderAt=clock
             const label=target.username.replace(/[\r\n\t]+/g,' ').trim().slice(0,20)||'Kak'
-            const text=activePreset.dashAnimsEnabled===false ? formatReminder(label,reminderVariant++) : formatMod8Reminder(label)
+            const text=dashAnimationMode()==='off' ? formatReminder(label,reminderVariant++) : formatMod8Reminder(label)
             reminder={id:target.id,username:target.username,text}
             reminderMs=4000; changed=true
           }
@@ -662,7 +667,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             if(eating?.vip){leaveVip(eating);return 'accepted'}
             if(!eating) return 'ignored'
             if(eating.phase!=='EATING') return 'ignored'
-            if(!eating.paid && activePreset.dashAnimsEnabled!==false) return startDineDash(eating) ? 'accepted' : 'ignored'
+            if(!eating.paid && dashAnimationMode()!=='off') return startDineDash(eating) ? 'accepted' : 'ignored'
             return finishEating(eating) ? 'accepted' : 'ignored'
           }
           if(menuNum?.kind==='clean' || parseCleanCommand(e.data.message)){
@@ -894,7 +899,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           ...(value.giftPoints!==undefined?{giftPoints:value.giftPoints}:{}),
           ...(value.giftMode!==undefined?{giftMode:value.giftMode}:{}),
           ...(value.autoTimeoutMode!==undefined?{autoTimeoutMode:value.autoTimeoutMode}:{}),
-          ...(value.dashAnimsEnabled!==undefined?{dashAnimsEnabled:value.dashAnimsEnabled}:{}),
+          ...(value.dashAnimsEnabled!==undefined && value.dashAnimationMode===undefined?{dashAnimsEnabled:value.dashAnimsEnabled,dashAnimationMode:value.dashAnimsEnabled?'random':'off'}:{}),
+          ...(value.dashAnimationMode!==undefined?{dashAnimationMode:value.dashAnimationMode,dashAnimsEnabled:value.dashAnimationMode!=='off'}:{}),
+          ...(value.eatDurationSec!==undefined?{eatDurationSec:value.eatDurationSec}:{}),
           ...(value.menuStyle!==undefined?{menuStyle:value.menuStyle}:{}),
           ...(value.v5Dialogue!==undefined?{v5Dialogue:value.v5Dialogue}:{}),
           ...(value.dialogueStyle!==undefined?{dialogueStyle:value.dialogueStyle}:{}),
@@ -925,6 +932,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       const scene = (liveSession.phase==='closing' || liveSession.phase==='closed') && mix.mode==='auto' ? 'malam' : baseScene
       return {
       autoTimeoutMode: activePreset.autoTimeoutMode ?? 'NEUTRAL_LEAVE',
+      dashAnimationMode: dashAnimationMode(),
+      eatDurationSec: eatDurationSec(),
       menuStyle: activePreset.menuStyle ?? 'book',
       chef:chef.snapshot(),
       activity:{kind:customers.some(p=>!p.npc&&!p.giftGuest)?'serving':'idle',startedAtMs,durationMs:null},

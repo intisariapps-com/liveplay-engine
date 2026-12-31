@@ -388,7 +388,7 @@ export function CoreSettingsPanel({operator,disabled,apply}:{
 
 export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
   operator:Operator, liveDisabled:boolean,
-  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge'|'azure-tts',queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy',microChallengesEnabled:boolean,microChallengeIntervalSec:number})=>Promise<string>
+  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge'|'azure-tts',queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy',eatDurationSec:number,dashAnimationMode:string,microChallengesEnabled:boolean,microChallengeIntervalSec:number})=>Promise<string>
 }) {
   const [liveInfo,notifyLive] = useState('')
   const {preset} = operator
@@ -452,12 +452,15 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
         <label>Auto-bersih (detik)
           <input name="autoCleanSec" type="number" required min="0" max="60" defaultValue={preset.autoCleanSec??5}/>
         </label>
-        <label>Mode Waktu Makan Habis (15d)
+        <label>Mode saat durasi makan habis
           <select name="autoTimeoutMode" defaultValue={(preset as {autoTimeoutMode?: string}).autoTimeoutMode ?? 'NEUTRAL_LEAVE'}>
             <option value="NEUTRAL_LEAVE">NEUTRAL_LEAVE — Keluar Normal (Aman)</option>
             <option value="GRACE_DASH">GRACE_DASH — 65% Normal / 35% Kabur Lucu</option>
             <option value="STRICT_PAY">STRICT_PAY — Belum BAYAR = DINE_AND_DASH</option>
           </select>
+        </label>
+        <label>Durasi makan (5–60 detik)
+          <input name="eatDurationSec" type="number" required min="5" max="60" step="1" defaultValue={(preset as {eatDurationSec?: number}).eatDurationSec ?? (preset.queueS08 ? 15 : 5)}/>
         </label>
         <label>Gaya Papan Menu 9:16 (Anti-Static)
           <select name="menuStyle" defaultValue={(preset as {menuStyle?: string}).menuStyle ?? 'book'}>
@@ -466,9 +469,17 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
             <option value="minimal-fyp">Satu Perintah Warung Bergilir (6 detik)</option>
           </select>
         </label>
-        <label className="sim-toggle" style={{gridColumn: '1 / -1'}}>
-          <input type="checkbox" name="dashAnimsEnabled" defaultChecked={(preset as {dashAnimsEnabled?: boolean}).dashAnimsEnabled !== false}/>
-          <span>Aktifkan 6 Animasi 3D Komedi DINE_AND_DASH (Centong, Terpeleset, Cuci Mangkuk, Sorot, Sandal, Kucing)</span>
+        <label>Gaya pose kabur (DINE_AND_DASH)
+          <select name="dashAnimationMode" defaultValue={(preset as {dashAnimationMode?: string;dashAnimsEnabled?: boolean}).dashAnimationMode ?? ((preset as {dashAnimsEnabled?: boolean}).dashAnimsEnabled === false ? 'off' : 'random')}>
+            <option value="random">Acak anti-repeat (default)</option>
+            <option value="CHEF_LADLE_CHASE">Zig-zag panik</option>
+            <option value="SLIP_FALL">Miring terpeleset</option>
+            <option value="DISHWASH_PENALTY">Gerak gosok cepat</option>
+            <option value="SNEAK_SPOTLIGHT">Jalan jinjit</option>
+            <option value="LEFT_SHOE_DASH">Lari terpincang</option>
+            <option value="PET_CHASE">Lompat panik</option>
+            <option value="off">Mati — keluar normal</option>
+          </select>
         </label>
         <label className="sim-toggle" style={{gridColumn: '1 / -1'}}>
           <input key={'micro-challenges-'+String((preset as {microChallengesEnabled?: boolean}).microChallengesEnabled !== false)} type="checkbox" name="microChallengesEnabled" defaultChecked={(preset as {microChallengesEnabled?: boolean}).microChallengesEnabled !== false}/>

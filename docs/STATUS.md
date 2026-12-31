@@ -1,4 +1,15 @@
-# LivePlay v0.9.0-beta.7.31 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.32 · Status Fitur Teruji (*Verified-Only*)
+
+## Serah Terima 2027-01-01 — Durasi makan dan gaya pose DINE_AND_DASH
+
+- **Selesai:** Menutup TODO `eatDurationSec` dan perapian kontrol DINE_AND_DASH. Durasi makan dapat diatur 5–60 detik (default efektif 15 detik saat S08 aktif, 5 detik saat mati; NPC tetap 5 detik); reminder S08 tetap di 8/15 durasi dengan minimum 3 detik. Checkbox animasi diganti dropdown `random`, enam pose spesifik, dan `off` yang membuat jalur manual maupun timeout keluar normal tanpa penalti kabur.
+- **ID terkait:** `P22`, `WB-MOD8-DASH`, `WB-MOD8-PAY`, `S26`, `S29`.
+- **Radius dampak:** Preset/live rules Warung Bakso, POST `/api/live`, state makan dan teguran, pemilihan animasi/persistensi insiden SQLite, Dashboard Gameplay, SRS/PRD. Panjat Pinang dan schema SQLite tidak berubah. `dashAnimsEnabled` lama tetap diterima untuk preset lama; mode baru menjadi sumber keputusan dan menyelaraskan nilai kompatibilitas saat disimpan.
+- **File utama:** `games/warung-bakso/dash-animation-config.ts`, `preset.ts`, `payment-policy.ts`, `play.ts`, `games/registry.ts`, `packaging/stage.ts`, `apps/dashboard/config.ts`, `apps/dashboard/settings.tsx`, tes Modul 8/Dashboard/live settings, `docs/srs/warung-bakso/06-payment-dine-dash.md`, `docs/PRD.md`.
+- **Keputusan/dampak:** Nilai baru memengaruhi pelanggan yang mulai makan setelah pengaturan disimpan; pelanggan yang sedang makan mempertahankan timer awal. Pilihan pose khusus mengirim key pose yang sama ke snapshot dan incident log. Versi engine naik ke `0.9.0-beta.7.32` karena LiveRules menerima dua field baru.
+- **Pemeriksaan:** Tes terarah Modul 8/Dashboard/API lulus (40/40; HTTPS lokal memakai `$env:NODE_OPTIONS='--use-system-ca'`); `pnpm check` lulus; `pnpm test` lulus (626/626); `pnpm build` lulus; tes packaging lulus (2/2); `pnpm e2e` lulus; `git diff --check` lulus.
+- **Batasan:** Belum UAT visual/operasional di perangkat LIVE pemilik.
+- **Langkah berikutnya dan syarat lulus:** UAT setelah commit/push; lulus bila tiga mode pose berperilaku sesuai, durasi baru berlaku ke pelanggan baru tanpa reset, serta sesi/SQLite lama tetap dapat dimuat.
 
 ## Serah Terima 2027-01-01 — Dua gaya alternatif Papan Menu 9:16
 
@@ -647,11 +658,11 @@ Item berikut **belum** dinyatakan lulus produksi hingga diuji langsung oleh pemi
 
 ### Warung Bakso
 
-- [ ] **Durasi Makan Configurable (`eatDurationSec`) & Perapian Kontrol `DINE_AND_DASH`:**
+- [x] **Durasi Makan Configurable (`eatDurationSec`) & Perapian Kontrol `DINE_AND_DASH`:** selesai pada serah terima 2027-01-01 di bagian atas dokumen.
   - Tambah opsi live opsional **`eatDurationSec`** (rentang `5–60` detik, default `15` detik saat `queueS08` aktif / `5` detik saat mati) di preset Warung Bakso (`games/warung-bakso/preset.ts`), `apps/dashboard/config.ts` (`readLive`), dan **`Aturan Gameplay (tanpa reset)`** (`apps/dashboard/settings.tsx`).
   - Ganti nilai hardcode `15000` (baris `493`) dan ambang teguran `8000` (baris `545`) di `games/warung-bakso/play.ts` agar mengikuti `eatDurationSec` (ambang teguran proporsional, min `3` dtk). VIP tetap memakai timer saldo gift (`+30` dtk/unit).
   - Selaraskan penjagaan `dashAnimsEnabled !== false` pada jalur timeout `STRICT_PAY` / `GRACE_DASH` di `play.ts` baris `501` dan **ubah checkbox menjadi dropdown `Gaya Pose Kabur (DINE_AND_DASH)`** dengan pilihan **`random`** (*Acak Anti-Repeat — Default Aman FYP*), **6 pose spesifik** (`CHEF_LADLE_CHASE` / `Lari Zig-Zag`, `SLIP_FALL` / `Miring Terpeleset`, `DISHWASH_PENALTY` / `Gosok Mangkuk`, `SNEAK_SPOTLIGHT` / `Jalan Mengendap`, `LEFT_SHOE_DASH` / `Lari Terpincang`, `PET_CHASE` / `Lompat Panik`), dan **`off`** (*Mati — Keluar Normal*), tanpa menyiratkan properti 3D tambahan sebelum benar-benar dibuat.
-  - **Lulus bila:** input tersimpan lewat `Simpan aturan gameplay` tanpa reset, `play.ts` tetap `< 1.000` baris, unit test durasi makan & teguran + `tsc --noEmit` + `build` lulus, dan SRS Warung Bakso diperbarui.
+  - **Lulus:** input tersimpan lewat `Simpan aturan gameplay` tanpa reset; default durasi mengikuti S08; reminder proporsional minimum 3 detik; pose `random`, enam pilihan khusus dan `off` bekerja; tes, `tsc --noEmit`, build, dan SRS lulus.
 
 - [ ] **Verifikasi & Perapian Visual 3 Gaya Papan Menu (`menuStyle`):**
   - Uji visual langsung di pratinjau `9:16` (dan/atau tangkapan layar Playwright) untuk ketiga mode **`book`**, **`ticker-compact`**, dan **`minimal-fyp`** di `apps/renderer/menu-book.ts`.

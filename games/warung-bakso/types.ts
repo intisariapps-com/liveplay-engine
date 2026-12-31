@@ -5,7 +5,7 @@ import type {DialogueCategory} from './dialogue-seed.ts'
 import type {DirectorMetrics} from './director.ts'
 import type {GiftKind} from './gifts.ts'
 import type {EmoteKind, OrderVariant} from './phrases.ts'
-import type {AutoTimeoutMode, DashAnimKey} from './payment-policy.ts'
+import type {AutoTimeoutMode, DashAnimKey, DashAnimationMode} from './payment-policy.ts'
 import type {WarungMenuStyle} from './preset.ts'
 import type {ReputationStatus} from './viewer-store.ts'
 import type {VipAnimationKey} from './vip.ts'
@@ -24,6 +24,8 @@ export type Score = {id:string, username:string, points:number, servedOrders?:nu
 export type TableState = {bowls:number, spilled:boolean}
 export type Restaurant = {
   autoTimeoutMode?: AutoTimeoutMode
+  dashAnimationMode?: DashAnimationMode
+  eatDurationSec?: number
   menuStyle?: WarungMenuStyle
   chef:ChefSnapshot
   activity:{kind:'idle'|'serving',startedAtMs:number,durationMs:null}

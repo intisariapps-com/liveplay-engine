@@ -1,6 +1,6 @@
 # SRS Khusus Game: Warung Bakso Nusantara (`warung-bakso`)
 
-> **ID Game:** `warung-bakso` · **Versi Plugin:** `v5.0.0-beta.5` · **Kontrak Engine:** `LivePlay v0.9.0-beta.7.27`
+> **ID Game:** `warung-bakso` · **Versi Plugin:** `v5.0.0-beta.5` · **Kontrak Engine:** `LivePlay v0.9.0-beta.7.32`
 > **Indeks Master Engine:** [`docs/SRS.md`](../../SRS.md) · **Aturan Wajib Update:** Setiap perubahan logika, animasi, HUD, kamera, parser, atau audio pada `warung-bakso` **WAJIB** memperbarui bagian SRS terkait di folder ini (lihat `AGENTS.md` — `CHANGE-IMPACT-GATE` #6).
 > **Standar Struktur:** [`Standar Struktur SRS Per Game`](../11-standar-struktur-srs-per-game.md)
 
@@ -20,6 +20,7 @@
 | `npc.ts` | Generator NPC acak (`36` nama × `8` warna baju, anti-duplikat nama aktif) | `01` |
 | `phrases.ts` | Parser chat pintar (Unicode, angka pesanan, varian, emote, bersih/keluar, vote cuaca) | `02` |
 | `payment-policy.ts`, `presentation.ts`, `vip.ts` | Kebijakan bayar, state presentasi sementara, dan akses VIP | `06`, `07` |
+| `dash-animation-config.ts` | Katalog enam pose DINE_AND_DASH, mode `random`/pose khusus/`off`, dan validator | `06` |
 | `gifts.ts` | Katalog `V3_GIFTS` (13 visual key 3D), resolusi 6-Tier (`visualKeyForResolved`), poin & durasi | `03` |
 | `ambience.ts` | Siklus suasana otomatis (`pagi/siang/sore/malam/angin/hujan`) & validasi mix | `02`, `05` |
 | `director.ts` | Interaction Director: metrik ruangan (`quiet/active/hype`), kuota bicara & rasio CTA 3:1 | `05` |

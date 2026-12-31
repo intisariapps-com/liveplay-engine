@@ -154,7 +154,12 @@ const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof resta
       ...(rules.giftMode !== undefined ? {giftMode: rules.giftMode} : {}),
       ...(rules.hypeOverflowCap !== undefined ? {hypeOverflowCap: rules.hypeOverflowCap} : {}),
       ...(rules.autoTimeoutMode !== undefined ? {autoTimeoutMode: rules.autoTimeoutMode} : {}),
-      ...(rules.dashAnimsEnabled !== undefined ? {dashAnimsEnabled: rules.dashAnimsEnabled} : {}),
+      ...(rules.dashAnimationMode !== undefined
+        ? {dashAnimationMode: rules.dashAnimationMode, dashAnimsEnabled: rules.dashAnimationMode !== 'off'}
+        : rules.dashAnimsEnabled !== undefined
+          ? {dashAnimationMode: rules.dashAnimsEnabled ? 'random' as const : 'off' as const, dashAnimsEnabled: rules.dashAnimsEnabled}
+          : {}),
+      ...(rules.eatDurationSec !== undefined ? {eatDurationSec: rules.eatDurationSec} : {}),
       ...(rules.menuStyle !== undefined ? {menuStyle: rules.menuStyle} : {}),
       ...(rules.v5Dialogue !== undefined ? {v5Dialogue: rules.v5Dialogue} : {}),
       ...(rules.dialogueStyle !== undefined ? {dialogueStyle: rules.dialogueStyle} : {}),

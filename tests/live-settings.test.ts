@@ -55,7 +55,7 @@ test('live configure mengubah cooldown dan npc tanpa reset sesi', () => {
   }), 'accepted')
 })
 
-test('POST /api/live memperbarui cooldown dan npc saat sesi running dan bertahan di SQLite', async () => {
+test('POST /api/live memperbarui cooldown, npc, durasi makan, dan pose tanpa reset', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'liveplay-live-'))
   const db = join(dir, 'settings.db')
   const token = 'secret-live-token'
@@ -63,9 +63,9 @@ test('POST /api/live memperbarui cooldown dan npc saat sesi running dan bertahan
   const origin = await app.listen({host: '127.0.0.1', port: 0})
   try {
     const auth = {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'}
-    const start = await fetch(origin + '/api/session/start', {method: 'POST', headers: auth, body: '{}'})
-    assert.equal(start.status, 200)
-
+    const started = await fetch(origin + '/api/session/start', {method:'POST',headers:auth,body:'{}'})
+    assert.equal(started.status,200)
+    const sessionBefore = (await (await fetch(origin + '/api/operator', {method:'POST',headers:auth,body:'{}'})).json()).sessionId
     // Tolak tanpa token
     const unauth = await fetch(origin + '/api/live', {
       method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({cooldown: 5, npc: true})
@@ -80,15 +80,19 @@ test('POST /api/live memperbarui cooldown dan npc saat sesi running dan bertahan
 
     // Terima saat running
     const ok = await fetch(origin + '/api/live', {
-      method: 'POST', headers: auth, body: JSON.stringify({cooldown: 15, npc: true})
+      method: 'POST', headers: auth, body: JSON.stringify({cooldown: 15, npc: true, eatDurationSec: 27, dashAnimationMode: 'SLIP_FALL'})
     })
     assert.equal(ok.status, 200)
 
     const op = await fetch(origin + '/api/operator', {method: 'POST', headers: auth, body: '{}'})
-    const data = await op.json() as {preset: {cooldown: number, npc?: boolean}}
+    const data = await op.json() as {sessionId?: string, preset: {cooldown: number, npc?: boolean, eatDurationSec?: number, dashAnimationMode?: string, dashAnimsEnabled?: boolean}}
     assert.equal(data.preset.cooldown, 15)
     assert.equal(data.preset.npc, true)
     assert.equal((data.preset as {npcCount?:number}).npcCount,1)
+    assert.equal(data.preset.eatDurationSec,27)
+    assert.equal(data.preset.dashAnimationMode,'SLIP_FALL')
+    assert.equal(data.preset.dashAnimsEnabled,true)
+    assert.equal(data.sessionId,sessionBefore,'perubahan aturan tidak boleh mereset sesi')
   } finally {
     await app.close()
     rmSync(dir, {recursive: true, force: true})

@@ -44,6 +44,8 @@ Bank awal S.A.N.J.U.N.G. Warung Bakso berisi sedikitnya 100 kalimat utuh unik ak
 
 Tab Gameplay menyediakan sakelar micro-challenge dan jarak minimum pembukaan-ke-pembukaan tanpa reset atau mematikan fitur V5 lainnya; kontrak lengkap, batas 60–600 detik, dan lima jenis tantangan ada di [SRS dialog Warung Bakso](srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md#4-micro-challenge-interaktif-challenges.ts).
 
+Durasi makan Warung Bakso (`5–60` detik) serta pilihan pose DINE_AND_DASH (`random`, enam pose spesifik, atau `off` untuk keluar normal) tersimpan tanpa reset; nilai default durasi mengikuti S08 dan teguran tetap proporsional. Lihat [SRS Modul 8 Warung Bakso](srs/warung-bakso/06-payment-dine-dash.md).
+
 Pilihan `menuStyle` Warung Bakso kini memiliki tiga konten terpetakan: `book` tetap default, `ticker-compact` merotasi tiga gift dinamis per halaman, dan `minimal-fyp` merotasi satu dari enam perintah warung. Detail interval 6 detik sesi, fallback katalog, jeda rotasi, dan animasi HUD ada di [SRS visual Warung Bakso](srs/warung-bakso/04-visual-3d-kamera-hud-dan-zona-aman.md).
 
 Empat gaya koki bawaan tetap tersedia; gaya custom kini dapat ditambahkan dari panel S.A.N.J.U.N.G. dan memilih entri SQLite dengan tone slug yang sama. Batas dan alur impor tercatat pada [SRS dialog Warung Bakso](srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md#1-bank-dialog-sanjung-sqlite-zero-hardcode-speech).
