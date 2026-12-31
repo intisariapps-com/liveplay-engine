@@ -477,6 +477,7 @@ export function createPanjatArena(
     const geos = new Set<T.BufferGeometry>()
     const mats = new Set<T.Material>()
     group.traverse(obj => {
+      if (obj instanceof T.InstancedMesh) obj.dispose()
       const m = obj as T.Mesh
       if (m.geometry) geos.add(m.geometry)
       if (m.material) {
@@ -486,8 +487,6 @@ export function createPanjatArena(
     })
     for (const g of geos) g.dispose()
     for (const m of mats) m.dispose()
-    rainMesh.dispose()
-    stars.dispose()
   }
 
   function syncVipSlots(vips: readonly {id: string; username: string}[], talkingUserIds: ReadonlySet<string>) {

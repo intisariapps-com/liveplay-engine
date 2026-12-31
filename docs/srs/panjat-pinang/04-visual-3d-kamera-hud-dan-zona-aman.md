@@ -39,7 +39,7 @@
 
 ## Siklus suasana kampung 17 Agustus
 
-- Arena 3D menampilkan rumah beratap genteng, pagar bambu, pohon pisang, umbul-umbul, bendera merah putih, dan lampion di tepi lapangan. Tiang serta kolam tetap menjadi fokus kamera.
+- Arena 3D menampilkan rumah beratap genteng, pagar bambu, pohon pisang, umbul-umbul, bendera merah putih, dan lampion di tepi lapangan. Dua lapak jajanan, jalur batu, pot bunga, properti lomba makan kerupuk, dan 22 warga yang melambaikan tangan mengisi sisi kiri dan kanan arena, termasuk saat sesi sepi. Jalur pandang ke tiang dan kolam tetap terbuka. Warga berhenti bergerak saat sesi dijeda.
 - Siklus visual memakai waktu sesi 120 detik. Siang berlangsung pada detik 0–39, senja pada 40–79, lalu malam pada 80–119 dengan hujan singkat pada 104–113. Awan melintas penuh dari sisi ke sisi. Vote cuaca aktif mengambil alih suasana dan visual penutupan beralih ke malam. Fase skor dan oli tetap memakai timer gameplay.
 - Setiap 72 detik, kegiatan latar 12 detik bergantian antara arak-arakan bendera, balon merah putih, dan burung. Kegiatan tampil ketika sesi terbuka dan cuaca tenang. Aktivitas ini bersifat visual sehingga Auto Demo tetap OFF secara bawaan dan operator dapat menyalakannya dari Dashboard.
 - Subtitle TTS memakai teks terang dan outline gelap pada latar transparan. Buku 17-an tetap menjadi default supaya daftar perintah dan gift terbaca dalam satu tampilan. Opsi menu ringkas tetap tersedia.

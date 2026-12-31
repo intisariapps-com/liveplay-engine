@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.30 · Status Fitur Teruji (*Verified-Only*)
 
+## Panjat Pinang — latar lebih ramai di lapangan kampung
+
+- **Selesai:** Dua lapak jajanan, properti lomba makan kerupuk, jalur batu, pot bunga, dan 22 warga animasi mengisi kedua sisi arena serta ruang di belakang gapura.
+- **Kebutuhan:** `S28`, `PP-VISUAL`.
+- **File utama:** `apps/renderer-panjat/village-festival.ts`, `village.ts`, `arena.ts`, dan `tests/panjat-renderer.test.ts`.
+- **Keputusan dan dampak:** Warga bergerak mengikuti waktu renderer dan berhenti saat jeda. Properti kecil dan warga memakai tiga batch instans 3D yang dilepas saat arena ditutup. Penempatan menyisakan ruang pandang ke pemanjat.
+- **Pemeriksaan:** Pemeriksaan tipe, build, serta tes renderer, siklus desa, dan packaging lulus 14/14. Tes arena mencakup gerakan, jeda, dan pelepasan batch warga. Audit interaksi Panjat lulus 16/16 tanpa error halaman. Sepuluh frame 9:16 memeriksa beberapa sudut kamera dan suasana cuaca.
+- **Langkah berikutnya:** Periksa tampilan dan kelancaran pada TikTok LIVE Studio perangkat operator. Lulus bila latar terbaca di 9:16 dan pemanjat tetap mudah dilihat saat kamera berpindah.
+
 ## Panjat Pinang — arena kampung 17 Agustus
 
 - **Selesai:** Arena 3D menampilkan rumah beratap genteng, pagar bambu, pohon pisang, umbul-umbul, dan bendera merah putih. Langit berputar setiap 120 detik. Kegiatan latar muncul setiap 72 detik, bergantian antara arak-arakan, balon, dan burung.

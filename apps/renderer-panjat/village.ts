@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {createVillageFestival} from './village-festival.ts'
 import {panjatVillageEvent} from './village-cycle.ts'
 
 /** Low-poly scenery lives at the edge of the field, outside the player and VIP paths. */
@@ -6,6 +7,7 @@ export function createPanjatVillage(parent: T.Group) {
   const village = new T.Group()
   village.name = 'kampung-17-agustus'
   parent.add(village)
+  const festival = createVillageFestival(village)
 
   const materials = new Map<number, T.MeshLambertMaterial>()
   const cube = new T.BoxGeometry(1, 1, 1)
@@ -111,6 +113,7 @@ export function createPanjatVillage(parent: T.Group) {
   }
 
   function step(time: number, sessionSeconds: number, showEvents: boolean) {
+    festival.step(time)
     bunting.rotation.x = Math.sin(time * 1.8) * 0.12
     const event = showEvents ? panjatVillageEvent(sessionSeconds) : undefined
     parade.visible = event?.kind === 'parade'

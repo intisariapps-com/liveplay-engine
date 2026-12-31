@@ -30,9 +30,22 @@ test('v0.5.0-beta arena: membangun kolam lumpur, gapura, 6 penonton, 3 waktu har
   assert.equal(stars.visible, true)
   assert.match(fakeStage.style.background, /#020617/)
 
+  const residents = scene.getObjectByName('warga-kampung-17-an')
+  assert.ok(residents instanceof T.InstancedMesh)
+  let disposed = false
+  residents.addEventListener('dispose', () => { disposed = true })
+  const pose = new T.Matrix4()
+  residents.getMatrixAt(4, pose)
   arena.triggerSplash()
   arena.step(1.2, 0.25, true, true)
+  const nextPose = new T.Matrix4()
+  residents.getMatrixAt(4, nextPose)
+  assert.equal(pose.equals(nextPose), false)
+  arena.step(1.2, 0, true, true)
+  residents.getMatrixAt(4, pose)
+  assert.equal(pose.equals(nextPose), true)
   arena.dispose()
+  assert.equal(disposed, true)
   assert.equal(scene.children.length, 0)
 })
 
