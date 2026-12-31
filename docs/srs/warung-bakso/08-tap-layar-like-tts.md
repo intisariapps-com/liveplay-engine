@@ -1,7 +1,7 @@
 # Warung Bakso 08 — Tap Layar / LIKE Menjadi TTS
 
-> **Sumber Kode:** `games/warung-bakso/play.ts`, `dialogue-seed.ts`, `dialogue-store.ts`, `dialogue-engine.ts`, `apps/renderer/tts.ts`, `apps/server/tts.ts`  
-> **ID Spesifikasi:** `P23`, `WB-TAP-TTS-100`, `S22–S24`  
+> **Sumber Kode:** `games/warung-bakso/play.ts`, `dialogue-seed.ts`, `dialogue-store.ts`, `dialogue-engine.ts`, `apps/renderer/tts.ts`, `apps/server/tts.ts`
+> **ID Spesifikasi:** `P23`, `WB-TAP-TTS-100`, `S22–S24`
 > **Indeks:** [SRS Warung Bakso](README.md) · [SRS Master](../../SRS.md)
 
 ## Kebutuhan
