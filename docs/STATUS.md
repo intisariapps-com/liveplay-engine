@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.21 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — TODO Mode Jatah Order dan Prioritas Follower
+
+- **Selesai:** Tiga pilihan jatah non-follower dicatat di [`docs/TODO.md`](TODO.md): `0` order bebas (wajib follow sejak awal), `2` order bebas (aturan sekarang), atau tanpa batas. Prioritas follower di antrean dicatat sebagai kontrol terpisah agar kebijakan gate dan urutan layanan tidak tercampur.
+- **Kebutuhan terkait:** `P24`, `WB-BAKSO-FOLLOW-GATE`, `WB-ORDER-PRIORITY`.
+- **File utama:** `docs/TODO.md`, `AGENTS.md`, `docs/STATUS.md`.
+- **Keputusan dan dampak:** Belum ada perubahan runtime atau kontrak. Backlog mempertahankan jumlah order diterima yang telah terpakai saat operator mengubah mode, bukti follow terverifikasi sebagai syarat gate, VIP di depan antrean, FIFO dan larangan menyela layanan berjalan. TODO juga memuat item Micro-Challenge yang sudah ada agar daftar tetap utuh di branch kerja ini.
+- **Pemeriksaan:** Review tautan dan isi diff; `git diff --check`.
+- **Keterbatasan:** Pilihan baru belum tersedia di Dashboard; implementasi perlu memperbarui kontrak `P24`, PRD, SRS, tes, dan versi.
+- **Langkah berikutnya dan syarat lulus:** Implementasikan kontrol pada branch `codex/follow-gated-orders`; tes semua tiga mode dan perubahan saat sesi aktif, status `unknown`, FIFO/prioritas VIP, lalu luluskan `pnpm check`, tes terkait, `pnpm build`, `tests/packaging.test.ts`, dan audit interaksi Warung Bakso.
+
 ## Serah Terima 2026-12-31 — Kelola Data Penonton per Sumber (Implementasi Lokal)
 
 - **Selesai:** Panel Database menambah tombol **Ekspor sumber JSON**, **Impor sumber JSON**, dan **Hapus data sumber** untuk game dan sumber Simulator/TikFinity yang dipilih. Hitungan tabel kini mengikuti filter. Impor/hapus hanya saat sesi `ready`, membuat backup SQLite penuh lokal sebelum perubahan, lalu mengganti/menghapus baris dalam satu transaksi. Backup SQLite lengkap yang sudah ada tetap tersedia. Versi engine `0.9.0-beta.7.21`.
