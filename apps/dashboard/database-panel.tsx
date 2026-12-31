@@ -1,9 +1,15 @@
 import {useCallback, useEffect, useRef, useState} from 'react'
 
-type UserRow={username:string;lastSeen:number;visits:number;comments:number;orders:number;gifts:number;totalLikes:number;totalCoins:number}
+type UserRow={username:string;lastSeen:number;visits:number;comments:number;orders:number;follows?:number;gifts:number;totalLikes:number;totalCoins:number;followStatus?:'following'|'not_following'|'unknown';followObservedAt?:number}
 type LeaderRow={username:string;points:number;servedOrders:number}
 type DatabaseView={users:UserRow[];totalUsers:number;offset:number;pageSize:number;leaderboard:LeaderRow[]}
 type Request=(path:string,body:unknown)=>Promise<Response>
+
+function formatFollowStatus(status?:UserRow['followStatus']){
+  if(status==='following') return 'Follower'
+  if(status==='not_following') return 'Non-follower'
+  return 'Belum diketahui'
+}
 
 export function DatabaseTab({active,onSelect}:{active:boolean;onSelect:()=>void}){
   return <div className="sb-section" role="tablist" aria-label="Data lokal"><div className="sb-title">Data</div><div className="sb-list">
@@ -117,8 +123,8 @@ export function DatabasePanel({request,gameId,gameTitle,source}:{request:Request
     <p className="database-scope-note">File ekspor berisi data privat. Impor dan hapus hanya untuk sumber terpilih saat sesi Siap; backup lokal dibuat otomatis.</p>
     {note&&<p role="status" className="database-note">{note}</p>}
     {activeView==='profiles'&&<section className="database-section" role="tabpanel" aria-label="Profil penonton"><div className="database-table-wrap"><table className="database-table">
-      <thead><tr><th>Nama</th><th>Terakhir terlihat</th><th>Kunjungan</th><th>Komentar</th><th>Pesanan</th><th>Gift</th><th>Koin</th></tr></thead>
-      <tbody>{view?.users.length?view.users.map((user,index)=><tr key={`${user.username}-${user.lastSeen}-${index}`}><td>{user.username}</td><td>{formatTime(user.lastSeen)}</td><td>{user.visits}</td><td>{user.comments}</td><td>{user.orders}</td><td>{user.gifts}</td><td>{user.totalCoins.toLocaleString('id-ID')}</td></tr>):<tr><td colSpan={7}>{busy?'Memuat…':'Tidak ada profil untuk filter ini.'}</td></tr>}</tbody>
+      <thead><tr><th>Nama</th><th>Status Follow</th><th>Terakhir terlihat</th><th>Kunjungan</th><th>Komentar</th><th>Pesanan</th><th>Gift</th><th>Koin</th></tr></thead>
+      <tbody>{view?.users.length?view.users.map((user,index)=><tr key={`${user.username}-${user.lastSeen}-${index}`}><td>{user.username}</td><td><span className={`follow-badge follow-${user.followStatus??'unknown'}`}>{formatFollowStatus(user.followStatus)}</span></td><td>{formatTime(user.lastSeen)}</td><td>{user.visits}</td><td>{user.comments}</td><td>{user.orders}</td><td>{user.gifts}</td><td>{user.totalCoins.toLocaleString('id-ID')}</td></tr>):<tr><td colSpan={8}>{busy?'Memuat…':'Tidak ada profil untuk filter ini.'}</td></tr>}</tbody>
     </table></div><div className="database-pagination"><span>{view?`${view.totalUsers===0?0:offset+1}–${Math.min(offset+(view.users.length),view.totalUsers)} dari ${view.totalUsers}`:'Belum dimuat'}</span>
       <button type="button" disabled={busy||offset===0} onClick={()=>void load(Math.max(0,offset-50))}>Sebelumnya</button><button type="button" disabled={busy||!view||offset+view.pageSize>=view.totalUsers} onClick={()=>void load(offset+50)}>Berikutnya</button>
     </div></section>}

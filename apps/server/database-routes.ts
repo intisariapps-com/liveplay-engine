@@ -90,8 +90,8 @@ export function registerDatabaseRoutes(app:FastifyInstance,db:DatabaseSync,regis
     const query=search?` AND username LIKE ? ESCAPE '\\'`:''
     const pattern='%'+search.replace(/[\\%_]/g,'\\$&')+'%'
     const args=[gameId,source,...(search?[pattern]:[])]
-    const users=db.prepare(`SELECT username,last_seen AS lastSeen,visits,comments,orders,gifts,
-      total_likes AS totalLikes,total_coins AS totalCoins
+    const users=db.prepare(`SELECT username,last_seen AS lastSeen,visits,comments,orders,follows,gifts,
+      total_likes AS totalLikes,total_coins AS totalCoins,follow_status AS followStatus,follow_observed_at AS followObservedAt
       FROM viewer_profiles WHERE game_id=? AND source=?${query}
       ORDER BY last_seen DESC,username COLLATE NOCASE LIMIT ? OFFSET ?`).all(...args,PAGE_SIZE,offset)
     const totalUsers=Number((db.prepare(`SELECT COUNT(*) AS count FROM viewer_profiles WHERE game_id=? AND source=?${query}`).get(...args) as {count?:unknown})?.count??0)

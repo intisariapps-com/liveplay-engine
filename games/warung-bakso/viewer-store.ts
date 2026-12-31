@@ -127,7 +127,9 @@ export function createViewerStore(db:DatabaseSync){
     ['custom_nickname', 'TEXT'],
     ['honest_pay_count', 'INTEGER NOT NULL DEFAULT 0'],
     ['dine_dash_count', 'INTEGER NOT NULL DEFAULT 0'],
-    ['unpaid_bowls', 'INTEGER NOT NULL DEFAULT 0']
+    ['unpaid_bowls', 'INTEGER NOT NULL DEFAULT 0'],
+    ['follow_status', "TEXT NOT NULL DEFAULT 'unknown'"],
+    ['follow_observed_at', 'INTEGER NOT NULL DEFAULT 0']
   ])
   const seedDash = db.prepare(`INSERT OR IGNORE INTO dash_animations(anim_key, weight, enabled, last_played_at) VALUES (?, 10, 1, 0)`)
   const defaultDashKeys = ['CHEF_LADLE_CHASE','SLIP_FALL','DISHWASH_PENALTY','SNEAK_SPOTLIGHT','LEFT_SHOE_DASH','PET_CHASE']
@@ -143,7 +145,8 @@ export function createViewerStore(db:DatabaseSync){
     const row=db.prepare(`SELECT username,first_seen AS firstSeen,last_seen AS lastSeen,visits,comments,orders,follows,gifts,
       last_visit_session AS lastVisitSession,total_likes AS totalLikes,total_coins AS totalCoins,total_wins AS totalWins,
       last_cta_at AS lastCtaAt,visit_days AS visitDays,last_visit_date AS lastVisitDate,rank_title AS rankTitle,
-      reputation_status AS reputationStatus,helper_count AS helperCount,troll_count AS trollCount,custom_nickname AS customNickname
+      reputation_status AS reputationStatus,helper_count AS helperCount,troll_count AS trollCount,custom_nickname AS customNickname,
+      follow_status AS followStatus,follow_observed_at AS followObservedAt
       FROM viewer_profiles WHERE game_id=? AND source=? AND user_id=?`).get(gameId,source,userId)
     return row ? {
       username:String(row.username),firstSeen:Number(row.firstSeen),lastSeen:Number(row.lastSeen),
@@ -156,7 +159,9 @@ export function createViewerStore(db:DatabaseSync){
       rankTitle:String(row.rankTitle??'Warga'),
       reputationStatus:(String(row.reputationStatus??'NETRAL') as ReputationStatus),
       helperCount:Number(row.helperCount??0),trollCount:Number(row.trollCount??0),
-      customNickname:row.customNickname==null?null:String(row.customNickname)
+      customNickname:row.customNickname==null?null:String(row.customNickname),
+      followStatus:(row.followStatus==='following'||row.followStatus==='not_following'?row.followStatus:'unknown') as 'following'|'not_following'|'unknown',
+      followObservedAt:Number(row.followObservedAt??0)
     } : null
   }
   const list=(gameId:string,source:LiveEvent['source'])=>db.prepare(`SELECT user_id AS userId,username,last_seen AS lastSeen,visits,comments,orders
@@ -186,16 +191,24 @@ export function createViewerStore(db:DatabaseSync){
       const visit=previous?.lastVisitSession!==sessionId ? 1 : 0
       const dayInc=previous && previous.lastVisitDate && previous.lastVisitDate!==today ? 1 : 0
       const order=orderAccepted ? 1 : 0
-      db.prepare(`INSERT INTO viewer_profiles(game_id,source,user_id,username,first_seen,last_seen,last_visit_session,visits,comments,orders,follows,gifts,total_likes,total_coins,visit_days,last_visit_date)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?) ON CONFLICT(game_id,source,user_id) DO UPDATE SET
+      const observedFollow=event.user.followStatus==='following'||event.user.followStatus==='not_following'
+        ? event.user.followStatus
+        : event.type==='FOLLOW'&&outcome==='accepted'
+          ? 'following'
+          : 'unknown'
+      const followObservedAt=observedFollow!=='unknown' ? now : 0
+      db.prepare(`INSERT INTO viewer_profiles(game_id,source,user_id,username,first_seen,last_seen,last_visit_session,visits,comments,orders,follows,gifts,total_likes,total_coins,visit_days,last_visit_date,follow_status,follow_observed_at)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?) ON CONFLICT(game_id,source,user_id) DO UPDATE SET
         username=excluded.username,last_seen=excluded.last_seen,
         last_visit_session=CASE WHEN excluded.visits>0 THEN excluded.last_visit_session ELSE viewer_profiles.last_visit_session END,
         visits=viewer_profiles.visits+excluded.visits,comments=viewer_profiles.comments+excluded.comments,
         orders=viewer_profiles.orders+excluded.orders,follows=viewer_profiles.follows+excluded.follows,gifts=viewer_profiles.gifts+excluded.gifts,
         total_likes=viewer_profiles.total_likes+excluded.total_likes,total_coins=viewer_profiles.total_coins+excluded.total_coins,
-        visit_days=viewer_profiles.visit_days+?,last_visit_date=excluded.last_visit_date`)
+        visit_days=viewer_profiles.visit_days+?,last_visit_date=excluded.last_visit_date,
+        follow_status=CASE WHEN excluded.follow_status IN ('following','not_following') THEN excluded.follow_status ELSE viewer_profiles.follow_status END,
+        follow_observed_at=CASE WHEN excluded.follow_status IN ('following','not_following') THEN excluded.follow_observed_at ELSE viewer_profiles.follow_observed_at END`)
         .run(gameId,event.source,event.user.id,username,now,now,visit?sessionId:null,visit,event.type==='COMMENT'?1:0,order,
-          event.type==='FOLLOW'&&outcome==='accepted'?1:0,event.type==='GIFT'&&outcome==='accepted'?1:0,likeInc,coinInc,today,dayInc)
+          event.type==='FOLLOW'&&outcome==='accepted'?1:0,event.type==='GIFT'&&outcome==='accepted'?1:0,likeInc,coinInc,today,observedFollow,followObservedAt,dayInc)
       db.exec('COMMIT')
     } catch (error){db.exec('ROLLBACK');throw error}
     prune(now)

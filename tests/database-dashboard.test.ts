@@ -14,8 +14,9 @@ test('Dashboard database menginspeksi profil, leaderboard terpisah per sumber, d
   const db=new DatabaseSync(path)
   db.exec('CREATE TABLE presets(game TEXT PRIMARY KEY,config TEXT NOT NULL)')
   const store=createViewerStore(db)
-  store.record('warung-bakso',{id:'join-1',source:'tikfinity',timestamp:1,user:{id:'u1',username:'Rani'},type:'JOIN',data:{}},'s1','accepted')
-  store.record('warung-bakso',{id:'join-2',source:'simulator',timestamp:2,user:{id:'u2',username:'Budi'},type:'JOIN',data:{}},'s2','accepted')
+  store.record('warung-bakso',{id:'join-1',source:'tikfinity',timestamp:1,user:{id:'u1',username:'Rani',followStatus:'following'},type:'JOIN',data:{}},'s1','accepted')
+  store.record('warung-bakso',{id:'join-2',source:'simulator',timestamp:2,user:{id:'u2',username:'Budi',followStatus:'not_following'},type:'JOIN',data:{}},'s2','accepted')
+  store.record('warung-bakso',{id:'chat-1',source:'tikfinity',timestamp:3,user:{id:'u1',username:'Rani',followStatus:'unknown'},type:'COMMENT',data:{message:'bakso'}},'s1','accepted')
   store.addBaksoScore('warung-bakso','tikfinity','u1','Rani',4,2)
   store.addBaksoScore('warung-bakso','simulator','u2','Budi',9,3)
   db.prepare('INSERT INTO presets(game,config) VALUES(?,?)').run('test-preserved','{"ok":true}')
@@ -26,16 +27,19 @@ test('Dashboard database menginspeksi profil, leaderboard terpisah per sumber, d
     const post=(route:string,body:unknown,headers:Record<string,string>={})=>fetch(base+'/api/'+route,{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json',...headers},body:JSON.stringify(body)})
     const inspected=await post('database/inspect',{gameId:'warung-bakso',source:'tikfinity',search:'rani',offset:0})
     assert.equal(inspected.status,200)
-    const data=await inspected.json() as {users:Array<{username:string;visits:number}>;totalUsers:number;leaderboard:Array<{username:string}>;tableCounts:Record<string,number>}
+    const data=await inspected.json() as {users:Array<{username:string;visits:number;followStatus:string;followObservedAt:number;follows:number}>;totalUsers:number;leaderboard:Array<{username:string}>;tableCounts:Record<string,number>}
     assert.equal(data.totalUsers,1)
     assert.equal(data.users[0]?.username,'Rani')
     assert.equal(data.users[0]?.visits,1)
+    assert.equal(data.users[0]?.followStatus,'following','unknown tidak boleh menimpa status follower sebelumnya')
+    assert.ok((data.users[0]?.followObservedAt??0)>0)
     assert.equal('userId' in data.users[0]!,false)
     assert.deepEqual(data.leaderboard.map(row=>row.username),['Rani'])
     assert.equal(data.tableCounts.viewer_profiles,1,'jumlah tabel mengikuti game dan sumber terpilih')
     const simulator=await post('database/inspect',{gameId:'warung-bakso',source:'simulator',offset:0})
-    const simData=await simulator.json() as {users:Array<{username:string}>;leaderboard:Array<{username:string}>}
+    const simData=await simulator.json() as {users:Array<{username:string;followStatus:string}>;leaderboard:Array<{username:string}>}
     assert.deepEqual(simData.users.map(row=>row.username),['Budi'])
+    assert.equal(simData.users[0]?.followStatus,'not_following')
     assert.deepEqual(simData.leaderboard.map(row=>row.username),['Budi'])
     const wildcard=await post('database/inspect',{gameId:'warung-bakso',source:'tikfinity',search:'%',offset:0})
     assert.equal((await wildcard.json() as {totalUsers:number}).totalUsers,0,'wildcard input is treated literally')
@@ -51,7 +55,7 @@ test('Dashboard database menginspeksi profil, leaderboard terpisah per sumber, d
     const copy=new DatabaseSync(backupPath)
     try {
       assert.equal(Number((copy.prepare('SELECT COUNT(*) AS c FROM viewer_profiles').get() as {c:number}).c),2)
-      assert.equal(Number((copy.prepare('SELECT COUNT(*) AS c FROM viewer_events').get() as {c:number}).c),2)
+      assert.equal(Number((copy.prepare('SELECT COUNT(*) AS c FROM viewer_events').get() as {c:number}).c),3)
       assert.equal(String((copy.prepare('SELECT config FROM presets WHERE game=?').get('test-preserved') as {config:string}).config),'{"ok":true}')
     } finally {copy.close()}
     assert.equal((await (await post('database/inspect',{gameId:'warung-bakso',source:'tikfinity',offset:0})).json() as {totalUsers:number}).totalUsers,1,'export must leave the live database intact')
@@ -65,8 +69,12 @@ test('Dashboard menampilkan tab Database dengan pencarian profil, leaderboard, d
   assert.match(source,/DatabasePanel/)
   const panel=readFileSync('apps/dashboard/database-panel.tsx','utf8')
   assert.match(panel,/Cari nama penonton/)
+  assert.match(panel,/Status Follow/)
+  assert.match(panel,/Non-follower/)
   assert.match(panel,/Leaderboard Poin Bakso/)
   assert.match(panel,/Unduh Backup SQLite/)
+  const css=readFileSync('apps/dashboard/theme.css','utf8')
+  assert.match(css,/\.database-heading\{[^}]*background:transparent/)
 })
 
 test('Data sumber dapat diekspor, dihapus, dan diimpor tanpa menyentuh sumber lain atau preset',async()=>{

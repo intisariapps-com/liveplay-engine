@@ -87,6 +87,8 @@ erDiagram
     INTEGER orders
     INTEGER follows
     INTEGER gifts
+    TEXT follow_status
+    INTEGER follow_observed_at
   }
   bakso_scores {
     TEXT game_id PK
@@ -163,7 +165,7 @@ erDiagram
 
 | Tabel | Primary Key | Kolom Utama | Kegunaan |
 | :--- | :--- | :--- | :--- |
-| **`viewer_profiles`** | `(game_id, source, user_id)` | `username`, `first_seen`, `last_seen`, `last_visit_session`, `visits`, `comments`, `orders`, `follows`, `gifts` | Mengenali *returning viewer* lintas sesi dan menghitung tingkatan gelar ego penonton. |
+| **`viewer_profiles`** | `(game_id, source, user_id)` | `username`, `first_seen`, `last_seen`, `last_visit_session`, `visits`, `comments`, `orders`, `follows`, `gifts`, `follow_status`, `follow_observed_at` | Mengenali *returning viewer* lintas sesi, menghitung tingkatan gelar ego penonton, dan menyimpan snapshot status follow terbaru (`following` / `not_following` / `unknown`) terpisah dari hitungan event `FOLLOW` historis (`follows`). |
 | **`bakso_scores`** | `(game_id, source, user_id)` | `username`, `points`, `served_orders`, `updated_at` | Agregat leaderboard Bakso lintas sesi; gift menambah poin dan pesanan hanya bertambah saat mangkok tersaji. Tanpa teks event mentah; tidak dipangkas otomatis. |
 | **`viewer_events`** | `(game_id, source, event_id)` | `user_id`, `occurred_at`, `kind`, `outcome`, `comment_text` *(tersanitasi)* | Riwayat interaksi terdeduplikasi per penonton. |
 | **`viewer_speech`** | `(game_id, source, event_id, stage)` | `user_id`, `occurred_at`, `text`, `category` | Menghubungkan ucapan Koki ke event penonton pemicunya. |
@@ -227,8 +229,9 @@ Mulai `S27`, **setiap `gameId` yang terdaftar di `games/registry.ts`** (`warung-
 - **Evaluasi `voice_rules` & Kuota Sesi Runtime:** Server inti memanggil `voiceRuleEngine.evaluate()` pada event penonton yang diterima (menghormati cooldown per aturan/penonton & filter FYP-Safe), mencatat kuota aksi gratis ke `viewer_session_quota`, dan menyediakan endpoint loopback `POST /api/viewer/quota/reset` bagi operator Dashboard.
 
 ## 6. Panel Inspeksi Database Dashboard (`S29`)
-- UI Dashboard menyediakan tab Profil berhalaman dan tab Leaderboard Bakso per sumber di bagian atas panel, serta filter `game_id` dan `source`. Hitungan tabel tetap tersedia pada respons inspeksi untuk diagnosis, tetapi tidak ditampilkan sebagai chip teknis di UI.
-- API hanya mengirim data agregat/profil yang diperlukan; tidak menyertakan `user_id` ataupun isi komentar. Semua akses memakai bearer token operator dan dibatasi ke loopback tanpa forwarded/proxy header.
+- UI Dashboard menyediakan tab Profil berhalaman (termasuk kolom **Status Follow**: `Follower` / `Non-follower` / `Belum diketahui`) dan tab Leaderboard Bakso per sumber di bagian atas panel, serta filter `game_id` dan `source`. Hitungan tabel tetap tersedia pada respons inspeksi untuk diagnosis, tetapi tidak ditampilkan sebagai chip teknis di UI.
+- Status follow pada `viewer_profiles` disimpan aditif pada kolom `follow_status` (`following` | `not_following` | `unknown`, default `'unknown'`) dan `follow_observed_at` (`INTEGER NOT NULL DEFAULT 0`). Event `FOLLOW` yang diterima atau snapshot eksplisit `event.user.followStatus` memperbarui kolom tersebut tanpa menghapus data profil lama; nilai `unknown` tidak menimpa snapshot terverifikasi sebelumnya.
+- API hanya mengirim data agregat/profil yang diperlukan (`followStatus`, `followObservedAt`, `follows`, tanpa `user_id` ataupun isi komentar). Semua akses memakai bearer token operator dan dibatasi ke loopback tanpa forwarded/proxy header.
 - Backup `.sqlite` mencakup seluruh DB aktif, bukan hanya profil, dan dibuat lewat SQLite online backup agar konsisten saat server berjalan. File sementara dihapus setelah respons selesai dikirim.
 - Tombol **Ekspor sumber JSON** menghasilkan arsip `liveplay-source-v1` berisi hanya baris `(game_id,source)` pada tabel penonton, CTA, kuota, insiden bayar, skor, dan koin harian. Arsip ini tidak memuat preset, bank dialog, atau sumber/game lain. Batas impor 10 MB/100.000 baris; game/sumber pada arsip harus sama dengan pilihan panel, dan nama tabel/kolom serta nilai divalidasi.
 - Tombol **Impor sumber JSON** dan **Hapus data sumber** hanya dapat dipakai saat sesi `ready`; sesi `running`, `paused`, atau `destroyed` ditolak. Keduanya menampilkan konfirmasi, membuat backup SQLite penuh ke `<dataDir>/backups/` sebelum perubahan, lalu mengganti/menghapus baris sumber terpilih dalam satu transaksi. Kesalahan impor membatalkan seluruh transaksi. Backup lokal hanya untuk pemulihan manual dan tidak dikirim ke layanan luar.
