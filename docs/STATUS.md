@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.27 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — Koreksi Aturan Branch dan Worktree
+
+- **Selesai:** `AGENTS.md` kini menetapkan branch/worktree aktif sebagai bawaan. Branch khusus, termasuk `codex/follow-gated-orders`, atau worktree lain hanya dipakai jika pemilik memintanya secara langsung.
+- **Kebutuhan terkait:** Tata kerja repo; tidak mengubah ID kebutuhan runtime.
+- **File utama:** `AGENTS.md`, `docs/STATUS.md`.
+- **Keputusan dan dampak:** Instruksi lama yang memaksa pekerjaan follow-gated ke branch khusus dihapus. Pekerjaan berikutnya mengikuti branch aktif kecuali ada permintaan branch/worktree eksplisit. Tidak ada branch yang dipindah, dibuat, dihapus, atau digabung dalam koreksi ini.
+- **Pemeriksaan:** Review diff dan `git diff --check`; dokumentasi saja.
+- **Keterbatasan:** Worktree `codex/follow-gated-orders` yang sudah ada tetap tidak berubah; aturan aktif di branch `dev` kini menyatakan bahwa pemakaiannya harus diminta langsung.
+- **Langkah berikutnya dan syarat lulus:** Lanjutkan perubahan pada branch/worktree aktif. Gunakan branch/worktree lain hanya setelah pemilik menyebutkannya secara langsung.
+
 ## Serah Terima 2026-12-31 — TODO Kontrol Micro-Challenge Tanpa Reset
 
 - **Selesai:** Permintaan kontrol tantangan dicatat sebagai backlog di [`docs/TODO.md`](TODO.md). `AGENTS.md` kini menetapkan `docs/TODO.md` sebagai daftar TODO Markdown dan menjelaskan kaitannya dengan `docs/STATUS.md`.
