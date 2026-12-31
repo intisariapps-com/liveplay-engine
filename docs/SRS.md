@@ -1,6 +1,6 @@
 # LivePlay • Indeks Master SRS (`v0.9.0-beta.7.27`)
 
-> **Struktur Modular:** Dokumen SRS telah dipecah bagian demi bagian di folder [`docs/srs/`](srs/) agar mudah diindeks, dicari, dan dibaca selektif per domain tanpa memuat berkas monolitik.  
+> **Struktur Modular:** Dokumen SRS telah dipecah per domain di folder [`docs/srs/`](srs/). README setiap game mengikuti [Standar Struktur SRS Per Game](srs/11-standar-struktur-srs-per-game.md), dengan peta kode, indeks domain, spesifikasi mandiri, dan verifikasi.
 > **Bukti Pengujian Aktual:** Lihat [STATUS.md](STATUS.md) (*Verified-Only*).  
 > **Peta Arsitektur & Audit `CHANGE-IMPACT-GATE`:** Lihat [SRS-SYSTEM-BLUEPRINT.md](SRS-SYSTEM-BLUEPRINT.md) dan [ARCHITECTURE-PERMANENT-BOUNDARIES.md](ARCHITECTURE-PERMANENT-BOUNDARIES.md).
 
@@ -20,6 +20,7 @@
 | **08** | **Peta Status, Revisi Historis Beta 7 & Roadmap** | `S05`, `S07`, `S10`, Fase 9 | [08-roadmap-and-revisions.md](srs/08-roadmap-and-revisions.md) |
 | **09** | **Arsitektur & Skema Database SQLite Lokal (`13+` Tabel)** | `S22–S27`, `eval-store`, `settings.db` | [09-database-sqlite.md](srs/09-database-sqlite.md) |
 | **10** | **Standar Permanen Game Baru — Anti-Static & Blueprint Kode/Animasi** | `S28`, `ANTI_STATIC_CONTRACT` | [10-standar-game-baru-anti-static.md](srs/10-standar-game-baru-anti-static.md) |
+| **11** | **Standar Struktur SRS Per Game** | Struktur modular, peta sumber kode, kriteria penerimaan, dan verifikasi berbasis kode aktual | [11-standar-struktur-srs-per-game.md](srs/11-standar-struktur-srs-per-game.md) |
 
 Perbaikan jalur keluar pelanggan Warung Bakso (tepi kiri/kanan, belok di ujung meja, fase `LEAVING` 3 detik) tercatat pada [SRS gameplay Warung Bakso](srs/warung-bakso/01-gameplay-alur-antrean-meja.md).
 
@@ -47,7 +48,7 @@ Bank awal S.A.N.J.U.N.G. Warung Bakso berisi sedikitnya 100 kalimat utuh unik ak
 
 - **Blueprint Sistem 6 Lapisan (`CHANGE-IMPACT-GATE`):** [SRS-SYSTEM-BLUEPRINT.md](SRS-SYSTEM-BLUEPRINT.md)
 - **Batas Permanen Engine Core vs Game Plugin:** [ARCHITECTURE-PERMANENT-BOUNDARIES.md](ARCHITECTURE-PERMANENT-BOUNDARIES.md)
-- **Game Kedua (Panjat Pinang 3D — SRS 5 Bagian):** Parser chat dan aksi cepat simulator `KAPUR` didokumentasikan pada [panjat-pinang/README.md](srs/panjat-pinang/README.md) · [Arsip Lama](SRS-PANJAT-PINANG.md)
+- **Game Kedua (Panjat Pinang 3D — SRS 6 Bagian):** Kontrol Dashboard dan simulator tercatat di [bagian 06](srs/panjat-pinang/06-dashboard-preset-dan-simulator.md); seluruh indeks dan peta kode ada di [panjat-pinang/README.md](srs/panjat-pinang/README.md) · [Arsip Lama](SRS-PANJAT-PINANG.md)
 - **Konektor TikFinity & Paritas Simulator:** [SRS-TIKFINITY.md](SRS-TIKFINITY.md) · [SIMULATOR-LIVE-PARITY.md](SIMULATOR-LIVE-PARITY.md)
 - **Lampiran Warung Bakso:** [SRS-HUD-WARUNG.md](SRS-HUD-WARUNG.md) · [SRS-ANIMASI-HIDUP.md](SRS-ANIMASI-HIDUP.md) · [SRS-ANTREAN.md](SRS-ANTREAN.md) · [SRS-SUASANA-OTOMATIS.md](SRS-SUASANA-OTOMATIS.md)
 - **Cloud VM & Performa:** [SRS-CLOUD-VM.md](SRS-CLOUD-VM.md) · [PERFORMANCE.md](PERFORMANCE.md) · [UI-UX.md](UI-UX.md)

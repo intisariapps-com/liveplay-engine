@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.27 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — Standar dan audit struktur SRS per game
+
+- **Selesai:** Menetapkan [standar struktur SRS per game](srs/11-standar-struktur-srs-per-game.md), menautkannya dari `AGENTS.md` dan indeks master, memperbarui peta kode Warung Bakso/Panjat Pinang, serta menambah SRS 06 untuk kontrol Dashboard dan simulator Panjat Pinang.
+- **ID terkait:** Dokumentasi lintas-game; `TLG-002`, `PP-DASHBOARD-CONTROLS`, `PP-LIVE-RULES`.
+- **File utama:** `AGENTS.md`, `docs/SRS.md`, `docs/srs/11-standar-struktur-srs-per-game.md`, `docs/srs/warung-bakso/README.md`, `docs/srs/panjat-pinang/README.md`, `docs/srs/panjat-pinang/06-dashboard-preset-dan-simulator.md`.
+- **Audit aktual:** Peta Panjat sebelumnya melewatkan modul SQLite dialog, like-fuel, beberapa modul renderer, dan Dashboard; metadata kontrak engine tertinggal di beta.7.19. Indeks master masih menyebut Panjat lima bagian. `queue.ts` menerapkan kapasitas total 8 + pool 25 dan prioritas sumber, bukan partisi tetap 2 VIP + 6 reguler seperti klaim lama. Ambang runtime VIP adalah `coins >= 10`, sehingga label katalog Botol Harapan 9 koin `VIP #1–#2` juga tidak sesuai; SRS kini membedakan label katalog dari efek runtime. Bagian Panjat 01–05 mendapat kriteria penerimaan dan tes terkait. Peta Warung kini mencakup modul kebijakan bayar/presentasi/VIP/variasi dialog/order gate dan Dashboard.
+- **Pemeriksaan:** Cocokkan peta/label kontrol dengan registry, preset, `workspace.tsx`, modul game/renderer, dan tes Panjat; review tautan dan `git diff --check`. Tidak mengubah runtime, jadi tes aplikasi tidak dijalankan.
+- **Batasan:** Ini audit dokumentasi terhadap sumber lokal; tidak membuktikan kompatibilitas TikFinity LIVE, output audio perangkat, atau UAT pemilik.
+- **Langkah berikutnya dan syarat lulus:** Saat perubahan game berikutnya, pertahankan peta kode dan indeks ini; lulus bila file/label/enum/limit tercantum cocok dengan kode dan tes, serta bukti implementasi tetap dicatat terpisah di STATUS.
+
 ## Serah Terima 2026-12-31 — TODO mode jatah order follow
 
 - **Selesai:** Menambahkan backlog tiga kebijakan order non-follower (0 bebas, 2 bebas sebagai default saat ini, dan tanpa batas) serta menegaskan prioritas antrean follower diatur secara terpisah.

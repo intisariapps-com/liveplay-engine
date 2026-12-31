@@ -35,3 +35,12 @@
   - **Meteran Ketinggian `0–15m` (Kanan-Tengah):** `right: 6%` (tidak terpotong tepi kanan HP).
   - **Papan Juara (`.pp-hof-card`):** `left: 6%` di atas area komentar (`top: 46%`).
   - **Kartu Antrean & Jalur VIP (`.pp-queue`):** Selalu terpasang pada HUD di **KANAN-BAWAH (`right: 6%; bottom: 13%; width: 46%`)**, dengan lapisan `z-index: 20` dan latar pekat agar tidak tertutup elemen permainan. Posisi tetap di atas bar bawah HP (`0%–12%`); kiri-bawah dibiarkan kosong untuk kolom komentar TikTok LIVE. Setiap slot aktif menampilkan `#posisi @username · ANTRE`; baris lanjutan menyebut jumlah penonton lain yang menunggu giliran.
+
+## Kriteria penerimaan dan verifikasi
+
+1. Mode kamera yang dipilih berlaku di Dashboard, pratinjau, dan klien game melalui kontrak bersama.
+2. Kamera otomatis mengikuti tinggi dan state lomba saat Auto-Cam aktif; override manual/gift mengikuti aturan director.
+3. HUD, nameplate, antrean, dan efek gift tetap berada pada batas safe zone yang ditetapkan.
+4. Renderer dapat memproses state kosong, climbing, cliffhanger, gagal, dan menang tanpa error halaman.
+
+**Tes terkait:** `tests/panjat-renderer.test.ts`, `tests/camera-sync.test.ts`, `tests/camera-rig.test.ts`, `tests/gift-safe-zone.test.ts`, `tests/anti-static-gate.test.ts`.

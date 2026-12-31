@@ -32,3 +32,12 @@
   - **Hidrasi Riwayat Lintas-Sesi (`S27`):** `games/panjat-pinang/play.ts` menerima `viewerStore` opsional untuk menghidrasi `attempts` penonton dari SQLite `viewer_profiles` (`visits + orders`) sehingga deteksi `QUEUE_CUE_2ND` / `QUEUE_CUE_3RD` tetap konsisten lintas restart server.
   - Setiap klip TTS yang dihasilkan `apps/server/tts-panjat.ts` menyertakan metadata kategori & `entryId` pada log `[TTS]` terminal.
 - **Log Ringkasan 15 Detik Multi-Game (`apps/server/monitor.ts`):** Saat `gameId === 'panjat-pinang'`, terminal menampilkan metrik Panjat Pinang (`aksi diterima`, `tinggi`, `oli`, `antre`, `juara`) tanpa label `kursi` / `pelanggan aktif` milik Warung Bakso.
+
+## Kriteria penerimaan dan verifikasi
+
+1. Ucapan game dipilih dari SQLite dengan kategori, speaker, tone, cooldown, dan placeholder yang tersedia melalui Dashboard.
+2. Pengaturan MC, provider TTS, ambience, dan volume menerima nilai valid serta tidak mengirim ucapan palsu saat audio tidak berhasil dibuat/diputar.
+3. SFX terpicu pada state game yang sesuai dan diturunkan volumenya saat TTS berjalan.
+4. Evaluasi audio/log Panjat Pinang tetap terisolasi dari label ringkasan Warung Bakso.
+
+**Tes terkait:** `tests/panjat-audio-tts.test.ts`, `tests/panjat-queue-tts.test.ts`, `tests/server-tts.test.ts`, `tests/dialogue-multigame-io.test.ts`, `tests/tts.test.ts`.

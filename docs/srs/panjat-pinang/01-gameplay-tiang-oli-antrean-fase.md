@@ -9,7 +9,7 @@
 
 ```mermaid
 flowchart LR
-  Q["Antrean 8 Slot\n(2 VIP #1-#2 + 6 Reguler)"] --> CLIMB["CLIMBING\n(Tiang 0m -> 15m)"]
+  Q["Antrean Aktif Maks 8\n(VIP diprioritaskan)"] --> CLIMB["CLIMBING\n(Tiang 0m -> 15m)"]
   CLIMB -- "Oli tinggi / Sabotase" --> CLIFF["CLIFFHANGER\n(Bergelantung 1 tangan)"]
   CLIFF -- "NAIK / Kapur / Helper" --> CLIMB
   CLIFF -- "Gagal diselamatkan" --> FAIL["FAIL_SPLASH\n(Jatuh ke kolam lumpur)"]
@@ -20,9 +20,9 @@ flowchart LR
 ```
 
 ## 2. Sistem Antrean Terbatas & Jalur VIP (`queue.ts`)
-- **Kapasitas Aktif:** Maksimal **`8` slot aktif** (`2` Slot VIP `#1–#2` + `6` Slot Reguler `#3–#8`) + **`25` Waiting Pool**.
-- **Hak Eksklusif VIP (`coins >= 10`, mis. `🍾 Botol Harapan` / Tier 2+):**
-  - Langsung menyalip ke **Slot `#1–#2`** di atas antrean reguler.
+- **Kapasitas:** Maksimal **`8` slot aktif** + **`25` Waiting Pool**. VIP disisipkan menurut prioritas sumber; ketika antrean aktif penuh, VIP boleh menggeser peserta gratis terbawah ke Waiting Pool, tetapi peserta berbayar tidak digusur. Runtime tidak membatasi antrean menjadi partisi tetap 2 slot VIP + 6 reguler; `vipSlots`/`regularSlots` di config belum dipakai `queue.ts` untuk membatasi partisi.
+- **Hak VIP (`coins >= 10` pada event gift):**
+  - Langsung mendapat prioritas di atas peserta reguler.
   - Memulai panjatan dengan **Perisai Anti-Troll `4` detik (`vipShieldSec: 4`)** + bonus kapur cengkeraman.
 - **Batasan Waktu Bermain Per Giliran (*Turn Countdown & Anti-Stall*):**
   - **Tujuan:** Mencegah duel ketat (`NAIK` vs `LICIN` atau gift Helper vs Troll) membuat 1 pemanjat bertahan terlalu lama di tiang sehingga antrean VIP & reguler macet.
@@ -36,3 +36,11 @@ flowchart LR
 - **Tinggi Puncak:** `15.0` meter. Kadar oli `0%–100%` (Kesat → Licin → Ekstrem).
 - **4 Fase Lomba 17-an:** `warmup` (Pemanasan FYP) → `rivalry` (Duel Kubu) → `chaos` (Tiang Licin) → `final_push` (Poin Ganda & Penentuan Juara).
 - **Penutupan Sesi:** Mendukung durasi LIVE terbatas, transisi `closing`, dan tirai penutupan (`apps/renderer-panjat/closing.ts`) + sinkronisasi `autoKillLiveStudio`.
+
+## Kriteria penerimaan dan verifikasi
+
+1. Antrean menahan maksimal 8 slot aktif dan 25 waiting pool; VIP tidak menggeser peserta berbayar.
+2. Giliran mengikuti batas konfigurasi, warning dan sudden-death, lalu berakhir lewat kemenangan, jatuh, atau handover sesuai state.
+3. Fase, fisika oli/tinggi, dan penutupan sesi memberi snapshot yang konsisten dengan HUD.
+
+**Tes terkait:** `tests/panjat-v3-queue.test.ts`, `tests/panjat-queue.test.ts`, `tests/panjat-physics.test.ts`, `tests/panjat-pacing.test.ts`, `tests/panjat-closing.test.ts`.
