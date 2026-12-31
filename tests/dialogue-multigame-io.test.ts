@@ -159,3 +159,27 @@ test('S23: POST /api/dialogue memetakan speaker/tone saat impor dan mendukung cl
     db.close()
   }
 })
+
+test('S23: impor 50 entri JSON melebihi body limit umum 8 KB tetap diterima', async () => {
+  const {adaptWarungDialogueStore, registerDialogueRoutes} = await import('../apps/server/dialogue-routes.ts')
+  const {createDialogueStore} = await import('../games/warung-bakso/dialogue-store.ts')
+  const Fastify = (await import('fastify')).default
+  const {DatabaseSync} = await import('node:sqlite')
+  const db = new DatabaseSync(':memory:')
+  const store = createDialogueStore(db)
+  const app = Fastify({bodyLimit: 8192})
+  registerDialogueRoutes(app, {db, stores: {'warung-bakso': adaptWarungDialogueStore(store)}, getActiveGameId: () => 'warung-bakso'})
+  try {
+    const payload = {action: 'import', gameId: 'warung-bakso', packGameId: 'warung-bakso', entries: Array.from({length: 50}, (_, i) => ({
+      id: `large_pack_${String(i).padStart(3, '0')}`, category: 'RANDOM_EVENT', subIntent: 'ai_pack',
+      speaker: 'chef', tone: 'lucu-tongkrongan', template: `Halo {name}, ${'bakso '.repeat(7)}${i}!`, weight: 12
+    }))}
+    assert.ok(Buffer.byteLength(JSON.stringify(payload)) > 8192)
+    const res = await app.inject({method: 'POST', url: '/api/dialogue', payload})
+    assert.equal(res.statusCode, 200)
+    assert.equal(res.json().added, 50)
+  } finally {
+    await app.close()
+    db.close()
+  }
+})

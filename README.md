@@ -1,4 +1,6 @@
-# LivePlay Engine v0.9.0-beta.7.24
+# LivePlay Engine v0.9.0-beta.7.25
+
+Beta 7.25 menaikkan batas payload khusus impor Bank Dialog menjadi 64 KB agar satu file JSON berisi 50 kalimat dapat diunggah langsung; respons ukuran berlebih kini dijelaskan di Dashboard.
 
 Beta 7.24 memperbaiki impor JSON bank S.A.N.J.U.N.G.: entri yang valid langsung masuk, penolakan ditampilkan per ID, dan Dashboard meminta izin sebelum mengimpor ulang entri yang memuat kata diblokir.
 

@@ -83,6 +83,7 @@ export function registerDialogueRoutes(
   const {db, stores, getActiveGameId} = deps
   app.post<{Body: {action?: unknown; gameId?: unknown; packGameId?: unknown; entry?: unknown; id?: unknown; enabled?: unknown; entries?: unknown; allowBanned?: unknown}}>(
     '/api/dialogue',
+    {bodyLimit: 64 * 1024},
     async (req, reply) => {
       const body = req.body
       if (!body || typeof body !== 'object' || Array.isArray(body)) return reply.code(400).send({result: 'invalid'})

@@ -94,7 +94,9 @@ export function SanjungBankIo({
       const rej = Array.isArray(payload.rejected) ? payload.rejected : []
       setRejectedList(rej)
       setNotice(
-        payload.result === 'wrong_game_pack'
+        response.status === 413
+          ? 'Ditolak: ukuran JSON melebihi batas impor 64 KB. Bagi file menjadi beberapa batch.'
+          : payload.result === 'wrong_game_pack'
           ? `Ditolak: file JSON milik game lain (wajib gameId "${gameId}").`
           : payload.detail
             ? `Ditolak: ${payload.detail}`

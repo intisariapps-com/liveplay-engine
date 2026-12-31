@@ -1,4 +1,14 @@
-# LivePlay v0.9.0-beta.7.24 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.25 · Status Fitur Teruji (*Verified-Only*)
+
+## Serah Terima 2026-12-31 — Impor Bank Dialog 50 Kalimat Melebihi 8 KB
+
+- **Selesai:** Penyebab pesan penolakan umum ditemukan pada `413 Payload Too Large`: file JSON 50 entri sekitar 16 KB melewati batas umum server 8 KB sebelum mencapai validasi dialog. Endpoint `/api/dialogue` kini menerima body hingga 64 KB dan Dashboard menjelaskan penolakan `413` secara khusus. Lima puluh entri dari berkas lokal pemilik diimpor ke SQLite server `3210` dalam batch `15/15/15/5`; seluruh 50 ID terverifikasi ada, `0` ditolak, dan izin untuk entri `pelit` tersimpan. Berkas sumber tetap di Downloads dan tidak masuk Git.
+- **ID kebutuhan:** `S22`, `S23`, `S27`, `P15`.
+- **File utama:** `apps/server/dialogue-routes.ts`, `apps/dashboard/components/sanjung-bank-io.tsx`, `tests/dialogue-multigame-io.test.ts`, `docs/srs/07-sanjung-dialogue-viewer-history.md`.
+- **Keputusan dan dampak:** Batas 64 KB berlaku hanya pada endpoint dialog; batas umum server tetap 8 KB. Kontrak batas payload dan versi naik ke `0.9.0-beta.7.25`. Pembatas 50 entri, izin kata, dan validasi per entri tetap berlaku.
+- **Pemeriksaan Windows lokal:** Tes reproduksi batch 50 entri >8 KB gagal `413` sebelum perbaikan, lalu lulus `200` dan `added=50`. `pnpm check`, `pnpm build`, tes fokus `7/7`, `tests/packaging.test.ts` `2/2`, `pnpm run e2e`, dan audit interaksi Warung Bakso lulus. Suite penuh dengan CA sistem `599/601`; dua tes batas baris `play.ts` yang tidak terkait masih gagal.
+- **Keterbatasan:** Data lokal aktif bergantung pada server SQLite di PC pemilik; ini bukan bukti LIVE/TikFinity. Dua tes suite penuh dari serah terima sebelumnya masih gagal karena batas baris `play.ts` yang tidak terkait impor.
+- **Langkah berikutnya dan syarat lulus:** Muat ulang Dashboard `3210` dengan server versi 7.25, ekspor bank dialog Warung Bakso, dan periksa 50 ID baru. Lulus bila semua muncul satu kali dan impor file 50 entri baru yang valid tidak menghasilkan `413`.
 
 ## Serah Terima 2026-12-31 — Impor JSON S.A.N.J.U.N.G. dengan Izin Kata Diblokir
 
