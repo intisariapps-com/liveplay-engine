@@ -1,7 +1,10 @@
 import type {OrderVariant} from './phrases.ts'
 import type {Customer, Restaurant} from './types.ts'
+import type {ViewerStore} from './viewer-store.ts'
 
 export const VIP_ACCESS_PER_COIN_MS = 30_000
+export const VIP_LIKES_PER_ENERGY = 10
+export const VIP_ENERGY_COST = 15
 export const VIP_ORDER_QUEUE_LIMIT = 3
 export const VIP_MILESTONES = [
   {coins:1,key:'rose'},
@@ -69,4 +72,31 @@ export function applyVipGift(customers:Customer[],source:string,id:string,userna
   const previousCoins=active?.vipCoins??0
   if(active) active.vipCoins=previousCoins+eventCoins
   return {oneCoinGift,customer:active,milestone:active?vipAnimationCrossed(previousCoins,active.vipCoins??previousCoins):undefined}
+}
+
+export function applyVipFromLike(
+  customers:Customer[],
+  store:ViewerStore|undefined,
+  sessionId:string,
+  source:'simulator'|'tikfinity',
+  id:string,
+  username:string,
+  likeCount:number,
+  liveOpen:boolean,
+  reopen:(c:Customer)=>void
+){
+  if(!store||!liveOpen||likeCount<=0) return {unlockedCount:0,customer:undefined as Customer|undefined}
+  try{
+    store.addUserLikesForEnergy('warung-bakso',source,sessionId,id,likeCount,VIP_LIKES_PER_ENERGY)
+    const consumed=store.consumeUserEnergyForVip('warung-bakso',source,sessionId,id,VIP_ENERGY_COST)
+    if(consumed.unlockedCount<=0) return {unlockedCount:0,customer:undefined as Customer|undefined}
+    let customer=vipCustomerFor(customers,source,id)
+    if(customer?.phase==='LEAVING'){reopen(customer);customer=vipCustomerFor(customers,source,id)}
+    if(!customer){customer={id,source,username,seat:null,phase:'SPAWN',remaining:1000};customers.push(customer)}
+    if(!customer.vip){customer.vip=true;customer.vipCoins=0;customer.vipRemainingMs=0;customer.vipOrderQueue=[]}
+    customer.vipRemainingMs=(customer.vipRemainingMs??0)+VIP_ACCESS_PER_COIN_MS*consumed.unlockedCount
+    return {unlockedCount:consumed.unlockedCount,customer}
+  }catch{
+    return {unlockedCount:0,customer:undefined as Customer|undefined}
+  }
 }

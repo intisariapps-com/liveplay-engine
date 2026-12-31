@@ -90,3 +90,11 @@ Implementasi menyimpan hak akses, prioritas antrean, timer, pesanan, animasi VIP
 - [ ] **UAT pemilik:** Periksa preview Dashboard/siaran uji untuk memastikan gerak naik-turun melalui bibir konter terlihat wajar, kaki tidak tertutup konter, dan kartu antrean tidak bertabrakan dengan elemen UI pada perangkat sasaran.
 
 **Kriteria implementasi:** Tes renderer membuktikan waypoint luar gerobak dan gerak kaki; tes HUD membuktikan kartu kosong/terisi dan anchor safe zone; build, paket, serta audit interaksi simulator kedua game lulus. UAT visual tetap terbuka dan belum membuktikan kompatibilitas siaran LIVE.
+
+## 10. Akses Meja VIP 30 Detik dari Energi Like Pribadi (`WB-VIP-ENERGY`)
+
+- **Tabel SQLite:** `user_session_energy(game_id, source, session_id, user_id)` menyimpan `likes`, `energy`, `vip_unlocks`, dan `updated_at`. Setiap sesi baru otomatis dimulai dari **`0` energi** (isolasi `source` dan `session_id`).
+- **Rumus awal (dapat disesuaikan di `games/warung-bakso/vip.ts`):**
+  - `VIP_LIKES_PER_ENERGY = 10` (10 like pribadi = `+1` energi; sisa like tetap tersimpan sehingga tap satuan tidak pernah hilang).
+  - `VIP_ENERGY_COST = 15` (setara 1 Gift Rose `1 koin × 15 energi` = `150 like` per pembukaan VIP).
+- **Perilaku:** saat `energy >= 15` dan sesi sedang aktif, `15` energi dipotong secara atomik, `vip_unlocks` bertambah `+1`, dan penonton memperoleh **akses meja VIP `+30 detik`** lewat mekanisme VIP yang sama (`vip = true`, prioritas antrean, pesanan dari meja, fast-lane cuaca, timer berjalan saat duduk). Tidak menambah energi Wave Hype ganda.

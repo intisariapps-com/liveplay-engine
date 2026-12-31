@@ -1,5 +1,13 @@
 # LivePlay v0.9.0-beta.7.23 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — Database Energi Pribadi Per Sesi (`WB-VIP-ENERGY`)
+
+- **Selesai:** Menambah tabel SQLite baru **`user_session_energy`** (`likes`, `energy`, `vip_unlocks`, `updated_at`) dengan PK `(game_id, source, session_id, user_id)` sehingga saldo **otomatis mulai `0` pada setiap sesi baru**. Ketika seorang penonton mencapai **`15` energi** (bawaan `10 like = 1 energi` / `150 like = 15 energi`, setara 1 Gift Rose), energi dipotong atomik dan penonton mendapat **akses meja VIP `30 detik`**. Tabel ini ikut tercakup dalam `resetSessionQuota()` dan `SOURCE_TABLES` (`Ekspor/Impor/Hapus sumber JSON`).
+- **ID kebutuhan:** `WB-VIP-ENERGY`, `WB-VIP-SEAT-1COIN`, `S29`.
+- **File utama:** `games/warung-bakso/viewer-store.ts`, `games/warung-bakso/vip.ts`, `games/warung-bakso/order-gate.ts`, `games/warung-bakso/play.ts` (`999` baris, `< 1.000`), `apps/server/database-routes.ts`, `tests/vip-user-energy.test.ts`, `docs/srs/09-database-sqlite.md`, `docs/srs/warung-bakso/07-vip-meja-gift-one-coin.md`.
+- **Keterbatasan:** Ambang `VIP_LIKES_PER_ENERGY = 10` & `VIP_ENERGY_COST = 15` masih berupa konstanta di `vip.ts` (belum ada input Dashboard); UAT perangkat LIVE nyata belum dilakukan.
+- **Langkah berikutnya:** Uji simulasi 150 like (atau sesuaikan angka `VIP_LIKES_PER_ENERGY`) dan lanjutkan penentuan apakah energi ikut ditampilkan sebagai kolom di tab `Database Penonton`.
+
 ## Serah Terima 2026-12-31 — Sumber Tunggal Global 36 Nama Penonton Sintetis
 
 - **Selesai:** Menyatukan tiga daftar nama demo/simulator terpisah ke satu sumber tunggal **`GLOBAL_FAKE_VIEWER_NAMES` (`36` nama unik natural)** di `packages/game-sdk/fake-viewers.ts`, dipakai ulang oleh Dashboard Simulator (`apps/dashboard/simulator.ts`), NPC Warung Bakso (`games/warung-bakso/phrases.ts`), dan pemanjat demo Panjat Pinang (`games/panjat-pinang/queue.ts`). Berkas baru didaftarkan ke `packaging/stage.ts` dan aturan wajib dicatat di `docs/srs/10-standar-game-baru-anti-static.md`.

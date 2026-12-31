@@ -20,6 +20,7 @@ export function createOrderGate(store?:ViewerStore){
   const local=new Map<string,number>()
   return {
     setSessionId(id:string){sessionId=id;local.clear()},
+    getSessionId(){return sessionId},
     accept(source:LiveEvent['source'],userId:string,status:LiveEvent['user']['followStatus']){
       const key=JSON.stringify([source,userId])
       try {

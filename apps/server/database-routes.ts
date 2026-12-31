@@ -8,7 +8,7 @@ import type {GameRegistry} from '../../games/registry.ts'
 
 const SOURCES = new Set(['simulator','tikfinity'])
 const PAGE_SIZE = 50
-const SOURCE_TABLES = ['viewer_profiles','viewer_events','viewer_speech','automatic_cta','automatic_cta_playback','viewer_session_quota','bakso_order_quota','payment_incidents','bakso_scores','daily_coin_ledger','daily_coin_events'] as const
+const SOURCE_TABLES = ['viewer_profiles','viewer_events','viewer_speech','automatic_cta','automatic_cta_playback','viewer_session_quota','bakso_order_quota','user_session_energy','payment_incidents','bakso_scores','daily_coin_ledger','daily_coin_events'] as const
 type Scope={gameId:string;source:string}
 type Archive={format:string;gameId:string;source:string;tables:Record<string,Array<Record<string,unknown>>>}
 

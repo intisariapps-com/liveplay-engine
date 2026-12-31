@@ -16,7 +16,7 @@ import type {DialogueStore} from './dialogue-store.ts'
 import type {ViewerStore} from './viewer-store.ts'
 import {buildWarungFarewellText, computeLiveSessionState, createPaymentPolicy, findDirtyTable, formatMod8Reminder, parseDashCommand, parsePayCommand, resolveCustomerViewerMeta, shouldTimeoutDash, shouldTriggerRepeatOrderGiftCta} from './payment-policy.ts'
 import type {Customer, Phase, Restaurant, Score, TableState} from './types.ts'
-import {appendVipOrder,applyVipGift,nextVipDelivery,resetVipCustomer,tickVipAccess,tickVipAnimation,tickVipDelivery,vipCustomerFor,vipMenuLabel} from './vip.ts'
+import {appendVipOrder,applyVipFromLike,applyVipGift,nextVipDelivery,resetVipCustomer,tickVipAccess,tickVipAnimation,tickVipDelivery,vipCustomerFor,vipMenuLabel} from './vip.ts'
 import {createOrderGate,nextWaitingOrder,resolveOrderFollowStatus} from './order-gate.ts'
 import {dialogueStateVars,egoTier} from './presentation.ts'
 const EGO_TITLES = ['Tamu Baru','Warga Warung','Jempol Sakti','Juragan Kuah','Bos Muda','Sultan Warung'] as const
@@ -816,6 +816,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           likeProgress+=e.data.count
           if(likeProgress>=LIKE_TARGET){likeProgress%=LIKE_TARGET;effects.party=Math.max(effects.party,15000);effects.cheer=Math.max(effects.cheer,4000);likePartyMs=4000}
           if(activePreset.giftMode!=='v3-legacy') queueHypeBursts(hype.addLikes(e.user.username,e.data.count), e.user.username)
+          applyVipFromLike(customers,viewerStore,orderGate.getSessionId(),e.source,e.user.id,e.user.username,e.data.count,liveSessionState().phase!=='closing',c=>{c.phase='SPAWN';c.remaining=1000;c.seat=null;c.paid=false})
           if(activePreset.v5Dialogue){
             if(clock>=routineAfter && !dialogueNotice && !giftActive && !reminder && !batchLikes && !batchOrders &&
               say(liked.userTotal>=30?'LIKE_STREAK':'LIKE',{name:e.user.username,count:e.data.count,totalLikes:liked.totalLikes,userLikes:liked.userTotal},e.id)){

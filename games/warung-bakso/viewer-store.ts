@@ -88,6 +88,12 @@ export function createViewerStore(db:DatabaseSync){
       accepted_orders INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL,
       PRIMARY KEY(game_id,source,session_id,user_id)
     );
+    CREATE TABLE IF NOT EXISTS user_session_energy (
+      game_id TEXT NOT NULL, source TEXT NOT NULL, session_id TEXT NOT NULL, user_id TEXT NOT NULL,
+      likes INTEGER NOT NULL DEFAULT 0, energy INTEGER NOT NULL DEFAULT 0,
+      vip_unlocks INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL,
+      PRIMARY KEY(game_id,source,session_id,user_id)
+    );
     CREATE TABLE IF NOT EXISTS voice_rules (
       game_id TEXT NOT NULL, rule_code TEXT NOT NULL, threshold INTEGER NOT NULL DEFAULT 1,
       cooldown_sec INTEGER NOT NULL DEFAULT 60, priority INTEGER NOT NULL DEFAULT 50,
@@ -253,10 +259,50 @@ export function createViewerStore(db:DatabaseSync){
     if(sessionId){
       db.prepare('DELETE FROM viewer_session_quota WHERE game_id=? AND source=? AND session_id=?').run(gameId,source,sessionId)
       db.prepare('DELETE FROM bakso_order_quota WHERE game_id=? AND source=? AND session_id=?').run(gameId,source,sessionId)
+      db.prepare('DELETE FROM user_session_energy WHERE game_id=? AND source=? AND session_id=?').run(gameId,source,sessionId)
     } else {
       db.prepare('DELETE FROM viewer_session_quota WHERE game_id=? AND source=?').run(gameId,source)
       db.prepare('DELETE FROM bakso_order_quota WHERE game_id=? AND source=?').run(gameId,source)
+      db.prepare('DELETE FROM user_session_energy WHERE game_id=? AND source=?').run(gameId,source)
     }
+  }
+  function getUserSessionEnergy(gameId:string,source:LiveEvent['source'],sessionId:string,userId:string){
+    const row=db.prepare('SELECT likes,energy,vip_unlocks AS vipUnlocks FROM user_session_energy WHERE game_id=? AND source=? AND session_id=? AND user_id=?')
+      .get(gameId,source,sessionId,userId) as {likes?:number;energy?:number;vipUnlocks?:number}|undefined
+    return {likes:Number(row?.likes??0),energy:Number(row?.energy??0),vipUnlocks:Number(row?.vipUnlocks??0)}
+  }
+  function addUserLikesForEnergy(gameId:string,source:LiveEvent['source'],sessionId:string,userId:string,likeCount:number,likesPerEnergy:number){
+    if(likeCount<=0||likesPerEnergy<=0) return getUserSessionEnergy(gameId,source,sessionId,userId)
+    const now=Date.now()
+    db.exec('BEGIN')
+    try{
+      const prev=getUserSessionEnergy(gameId,source,sessionId,userId)
+      const totalLikes=prev.likes+likeCount
+      const gained=Math.floor(totalLikes/likesPerEnergy)-Math.floor(prev.likes/likesPerEnergy)
+      const nextEnergy=prev.energy+Math.max(0,gained)
+      db.prepare(`INSERT INTO user_session_energy(game_id,source,session_id,user_id,likes,energy,vip_unlocks,updated_at)
+        VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(game_id,source,session_id,user_id) DO UPDATE SET
+        likes=excluded.likes,energy=excluded.energy,updated_at=excluded.updated_at`)
+        .run(gameId,source,sessionId,userId,totalLikes,nextEnergy,prev.vipUnlocks,now)
+      db.exec('COMMIT')
+      return {likes:totalLikes,energy:nextEnergy,vipUnlocks:prev.vipUnlocks}
+    }catch(err){db.exec('ROLLBACK');throw err}
+  }
+  function consumeUserEnergyForVip(gameId:string,source:LiveEvent['source'],sessionId:string,userId:string,cost:number){
+    if(cost<=0) return {unlockedCount:0,energy:getUserSessionEnergy(gameId,source,sessionId,userId).energy,vipUnlocks:getUserSessionEnergy(gameId,source,sessionId,userId).vipUnlocks}
+    const now=Date.now()
+    db.exec('BEGIN')
+    try{
+      const prev=getUserSessionEnergy(gameId,source,sessionId,userId)
+      const unlockedCount=Math.floor(prev.energy/cost)
+      if(unlockedCount<=0){db.exec('COMMIT');return {unlockedCount:0,energy:prev.energy,vipUnlocks:prev.vipUnlocks}}
+      const nextEnergy=prev.energy-unlockedCount*cost
+      const nextUnlocks=prev.vipUnlocks+unlockedCount
+      db.prepare(`UPDATE user_session_energy SET energy=?,vip_unlocks=?,updated_at=? WHERE game_id=? AND source=? AND session_id=? AND user_id=?`)
+        .run(nextEnergy,nextUnlocks,now,gameId,source,sessionId,userId)
+      db.exec('COMMIT')
+      return {unlockedCount,energy:nextEnergy,vipUnlocks:nextUnlocks}
+    }catch(err){db.exec('ROLLBACK');throw err}
   }
   function remove(gameId:string,source:LiveEvent['source'],userId:string){
     db.exec('BEGIN')
@@ -376,7 +422,7 @@ export function createViewerStore(db:DatabaseSync){
       .run(nowMs,gameId,source,userId)
   }
   return {
-    find,list,history,speech,record,audienceBreakdown,touchSessionQuota,resetSessionQuota,acceptedBaksoOrders,acceptBaksoOrder,markViewerCtaAt,baksoScores,addBaksoScore,
+    find,list,history,speech,record,audienceBreakdown,touchSessionQuota,resetSessionQuota,getUserSessionEnergy,addUserLikesForEnergy,consumeUserEnergyForVip,acceptedBaksoOrders,acceptBaksoOrder,markViewerCtaAt,baksoScores,addBaksoScore,
     listEnabledDashAnims,markDashAnimPlayed,recordPaymentIncident,recordHonestPay,recordDineDash,recordCleanRecord,
     recordSpeechForEvent,recordAutomaticCta,markAutomaticCtaShown,recordAutomaticCtaPlayback,remove,prune,backup:saveBackup
   }
