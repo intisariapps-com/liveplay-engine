@@ -5,7 +5,7 @@ import {
 } from '../../packages/game-sdk/gift-catalog.ts'
 
 export type GiftKind = 'flower' | 'coffee' | 'party' | 'rain'
-export type GiftMapping = {key:string;kind:GiftKind;label:string;action:string;tier?:GiftTierId;coins?:number}
+export type GiftMapping = {key:string;kind:GiftKind;label:string;action:string;tier?:GiftTierId;coins?:number;catalogKey?:string}
 export type GiftMenuItem = {key?:string;icon?:string;gift:string;action:string;row?:1|2;tier?:GiftTierId;coins?:number}
 
 const WARUNG_TIER_FX: Record<GiftTierId, string> = {
@@ -117,24 +117,24 @@ export function resolveGift(giftId:string,giftName?:string,explicitCoins?:number
   const exact=byId(id)
   if(legacyParty.has(id)) {
     const resolved=resolveTikTokGift(giftId,giftName,explicitCoins)
-    return {key:'legacy-party',kind:'party',label:giftName?.trim()||resolved.name,action:ACTION.party,tier:resolved.tier,coins:resolved.coins}
+    return {key:'legacy-party',kind:'party',label:giftName?.trim()||resolved.name,action:ACTION.party,tier:resolved.tier,coins:resolved.coins,catalogKey:resolved.known?resolved.key:undefined}
   }
   const named=exact??(name?byName(name):undefined)??byName(id)
   if(named) {
     const resolved=resolveTikTokGift(giftId,giftName??named.label,explicitCoins)
-    return {key:named.key,kind:named.kind,label:exact?.label??giftName?.trim()??named.label,action:ACTION[named.kind],tier:resolved.tier,coins:resolved.coins}
+    return {key:named.key,kind:named.kind,label:exact?.label??giftName?.trim()??named.label,action:ACTION[named.kind],tier:resolved.tier,coins:resolved.coins,catalogKey:resolved.known?resolved.key:undefined}
   }
   if(name && legacyParty.has(name)) {
     const resolved=resolveTikTokGift(giftId,giftName,explicitCoins)
-    return {key:'legacy-party',kind:'party',label:giftName?.trim()||resolved.name,action:ACTION.party,tier:resolved.tier,coins:resolved.coins}
+    return {key:'legacy-party',kind:'party',label:giftName?.trim()||resolved.name,action:ACTION.party,tier:resolved.tier,coins:resolved.coins,catalogKey:resolved.known?resolved.key:undefined}
   }
   const resolved=resolveTikTokGift(giftId,giftName,explicitCoins)
   if (!resolved.known && explicitCoins === undefined) {
-    return {key:'unknown',kind:'rain',label:giftName?.trim()||`Hadiah ${giftId}`,action:ACTION.rain,tier:resolved.tier,coins:resolved.coins}
+    return {key:'unknown',kind:'rain',label:giftName?.trim()||`Hadiah ${giftId}`,action:ACTION.rain,tier:resolved.tier,coins:resolved.coins,catalogKey:undefined}
   }
   const visualKey = visualKeyForResolved(resolved)
   const v3 = V3_GIFTS.find(g => g.key === visualKey)!
-  return {key:v3.key,kind:v3.kind,label:giftName?.trim()||resolved.name,action:ACTION[v3.kind],tier:resolved.tier,coins:resolved.coins}
+  return {key:v3.key,kind:v3.kind,label:giftName?.trim()||resolved.name,action:ACTION[v3.kind],tier:resolved.tier,coins:resolved.coins,catalogKey:resolved.known?resolved.key:undefined}
 }
 
 export function estimateGiftCoins(key:string):number {

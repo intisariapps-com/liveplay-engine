@@ -14,6 +14,7 @@ test('WB-SANJUNG-INTERACTION: bank SQLite memiliki variasi untuk VIP, drama, tan
     const expected:{category:string;subIntent:string;minimum:number}[]=[
       {category:'VIP_ACCESS',subIntent:'opened',minimum:3},
       {category:'VIP_ACCESS',subIntent:'extended',minimum:3},
+      {category:'VIP_ACCESS_EXPLAIN',subIntent:'optional_access',minimum:100},
       {category:'VIP_ORDER',subIntent:'received',minimum:3},
       {category:'VIP_ORDER',subIntent:'served',minimum:3},
       {category:'VIP_EXIT',subIntent:'expired',minimum:3},
@@ -27,6 +28,7 @@ test('WB-SANJUNG-INTERACTION: bank SQLite memiliki variasi untuk VIP, drama, tan
       assert.ok(entries.length>=item.minimum,`${item.category}/${item.subIntent} butuh variasi; ada ${entries.length}`)
     }
     assert.equal(store.list('DRAMA_EVENT').some(entry=>entry.enabled && entry.subIntent.startsWith('hungry_corgi_')),false)
+    assert.equal(store.list('VIP_ACCESS_EXPLAIN').some(entry=>entry.enabled&&/gift satu koin/i.test(entry.template)),false,'CTA VIP harus mencakup enam gift unggulan, bukan hanya Mawar')
     for(const category of ['VIP_ACCESS','VIP_ORDER','VIP_EXIT','MICRO_CHALLENGE','DRAMA_EVENT','INTERACTION_RESULT'] as const)
       for(const entry of store.list(category)) assert.equal(isSafeDialogueText(entry.template),true,`${entry.id} harus lolos batas dan filter FYP-Safe`)
     const engine=createDialogueEngine(store,{random:()=>0})
@@ -35,6 +37,18 @@ test('WB-SANJUNG-INTERACTION: bank SQLite memiliki variasi untuk VIP, drama, tan
     assert.match(vip.text,/Budi/)
     assert.match(vip.text,/30/)
   } finally {db.close()}
+})
+
+test('WB-SANJUNG-INTERACTION: seed CTA VIP lama diperbarui tanpa menyentuh kalimat custom operator',()=>{
+  const db=new DatabaseSync(':memory:')
+  try{
+    const store=createDialogueStore(db)
+    db.prepare("UPDATE dialogue_entries SET template='Kak {name}, gift satu koin membuka meja VIP.' WHERE game_id='warung-bakso' AND id='vip_access_explain_001' AND source='seed'").run()
+    store.addCustom({id:'operator_vip_old',category:'VIP_ACCESS_EXPLAIN',subIntent:'optional_access',speaker:'chef',tone:'warm',template:'Gift satu koin ini boleh dipilih, Kak {name}.',weight:10})
+    const migrated=createDialogueStore(db)
+    assert.match(migrated.list('VIP_ACCESS_EXPLAIN').find(entry=>entry.id==='vip_access_explain_001')?.template??'',/gift unggulan/)
+    assert.match(migrated.list('VIP_ACCESS_EXPLAIN').find(entry=>entry.id==='operator_vip_old')?.template??'',/gift satu koin/i)
+  }finally{db.close()}
 })
 
 test('WB-SANJUNG-INTERACTION: cuaca baru diberi ucapan database setelah perubahan berhasil',()=>{

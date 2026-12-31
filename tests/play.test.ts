@@ -60,8 +60,8 @@ test('pause membekukan makan dan efek, streak final dihitung satu kali',()=>{
   s.resume()
   for(let i=0;i<15;i++) s.tick(1000)
   assert.equal(state().scores.find(x=>x.id==='Adi')?.points,1)
-  // Follow hanya menambah Hype; skor berisi satu mangkuk tersaji (+1) dan Rose 2 koin (+4).
-  assert.equal(state().scores.find(x=>x.id==='a')?.points,5)
+  // Follow tidak menambah skor; gift Rose 2 koin memberi 4 poin, tanpa order gratis.
+  assert.equal(state().scores.find(x=>x.id==='a')?.points,4)
   assert.deepEqual(state().effects,{steam:0,lamp:0,rain:0})
   s.reset()
   assert.deepEqual(state().scores,[])

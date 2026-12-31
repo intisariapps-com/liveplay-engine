@@ -21,7 +21,7 @@ Ucapan ditampilkan melalui `state.thanks` (`{kind, username, giftName?, count?, 
 
 ## `S16` · Ekonomi per game
 
-- **Warung Bakso:** Tangki Hype bersama, Wave, dan overflow telah dihapus. Gift membuat satu adegan langsung, receipt, poin Sultan, serta VIP sesuai aturan gift. Like pribadi menambah `user_session_energy` di SQLite (`10 like = 1 energi`, `15 energi = VIP 30 detik`). Koin gift tetap dicatat utuh.
+- **Warung Bakso:** Tangki Hype bersama, Wave, dan overflow telah dihapus. Gift membuat satu adegan langsung, receipt, poin Sultan, serta VIP dari enam gift unggulan T1–T6 (`30/60/90/180/300/600 detik per unit`, cap 30 menit). Like pribadi menambah `user_session_energy` di SQLite (`10 like = 1 energi`, `15 energi = VIP 30 detik`). Koin gift tetap dicatat utuh.
 - **Panjat Pinang:** Tangki Hype, Wave, dan opsi `hypeOverflowCap` tetap aktif sesuai [SRS Panjat Pinang](panjat-pinang/03-gift-6tier-hype-dan-animasi-3d.md).
 
 ## `S18` · Peta Zona Vertikal `9:16` & Upgrade Visual 13 Animasi Gift

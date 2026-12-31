@@ -1,27 +1,27 @@
-# Warung Bakso 07 — Akses Meja VIP dari Gift 1 Koin
+# Warung Bakso 07 — Akses Meja VIP dari Enam Gift Unggulan
 
 > **Status:** Implementasi simulator tersedia; tes unit, build, dan audit interaksi lulus. UAT visual pemilik masih diperlukan.
-> **ID Spesifikasi:** `WB-VIP-SEAT-1COIN`, `WB-VIP-ORDER-AT-SEAT`, `WB-VIP-WEATHER-FASTLANE`, `WB-GIFT-ENTRY` · PRD `P19`, `P22`
+> **ID Spesifikasi:** `WB-VIP-SEAT-1COIN`, `WB-VIP-SEAT-ALL-6-GIFTS`, `WB-VIP-ORDER-AT-SEAT`, `WB-VIP-WEATHER-FASTLANE`, `WB-GIFT-ENTRY` · PRD `P19`, `P22`
 > **Terkait:** [Gameplay/meja](01-gameplay-alur-antrean-meja.md), [parser dan vote cuaca](02-parser-chat-interaksi-cuaca.md), [gift](03-gift-6tier-hype-dan-animasi-3d.md), [PRD P19](../../PRD.md).
 
 ## 1. Tujuan dan Batas
 
-Gift bernilai satu koin memberi pengirim jalur pelanggan VIP yang terlihat dan dapat digunakan langsung dari meja. Komentar untuk bermain tetap gratis; gift memberi hak layanan/meja dan jalur cepat cuaca, bukan kewajiban membeli makanan. Hak duduk bersifat sementara di state sesi game, bukan saldo atau hak permanen di database.
+Enam gift unggulan—Mawar, Parfum, Donat, Corgi, Galaxy T5, dan TikTok Universe T6—memberi pengirim jalur pelanggan VIP yang terlihat dan dapat digunakan dari meja. Komentar untuk bermain tetap gratis; gift memberi hak duduk dan jalur cepat cuaca, bukan order/mangkuk gratis. Hak duduk bersifat sementara di state sesi game, bukan saldo atau hak permanen di database.
 
 > **P24:** Hak VIP tidak mengecualikan syarat follow setelah dua order Bakso yang diterima dalam satu sesi. Prioritas layanan order menunggu ialah VIP → follower non-VIP → lainnya, FIFO per kelompok. Gift tidak boleh dijelaskan sebagai cara menghapus syarat follow. Lihat [SRS order follow](28-follow-gated-order-dan-prioritas.md).
 
-Identitas VIP menggunakan pasangan sumber event dan `user.id`, bukan username. Gift harus lolos resolver katalog dan deduplikasi event yang sudah digunakan sistem. Satu unit gift bernilai tepat satu koin memberi `30.000 ms` akses. Untuk event gift berjumlah `count`, setiap unit satu koin menambah `30.000 ms × count`.
+Identitas VIP menggunakan pasangan sumber event dan `user.id`, bukan username. Gift harus lolos resolver katalog dan deduplikasi event yang sudah digunakan sistem. Hanya kunci katalog `rose`, `parfum`, `donat`, `corgi`, `galaxy`, dan `universe` yang dapat membuka VIP; gift lain pada tier sama tidak memenuhi syarat. Durasi per unit T1–T6 adalah `30.000`, `60.000`, `90.000`, `180.000`, `300.000`, dan `600.000 ms`. `count` mengalikan tambahan, saldo dibatasi maksimum `1.800.000 ms`, dan tier mengikuti koin aktual yang sudah divalidasi resolver.
 
-Hak VIP **tidak memerlukan mode gift baru** dan berjalan terpisah dari `giftMode` yang sedang dipilih. Setiap gift memicu satu receipt dan satu adegan langsung; gift satu koin per unit juga memberi hak VIP dan poin pribadi. ID mode tersimpan `v4-hype` tetap dikenali untuk kompatibilitas Buku Menu, tetapi Tangki Hype bersama sudah dihapus. Mode `v3-legacy` tetap dikenali. Hitungan koin, gift, receipt, dan efek pribadi tidak boleh digandakan atau hilang.
+Hak VIP **tidak memerlukan mode gift baru** dan berjalan terpisah dari `giftMode` yang sedang dipilih. Setiap gift memicu satu receipt dan satu adegan; enam gift unggulan juga memberi hak VIP serta poin pribadi. Gift VIP tidak mengakibatkan pesanan atau mangkuk gratis. ID mode tersimpan `v4-hype` tetap dikenali untuk kompatibilitas Buku Menu, tetapi Tangki Hype bersama sudah dihapus. Mode `v3-legacy` tetap dikenali. Hitungan koin, gift, receipt, dan efek pribadi tidak boleh digandakan atau hilang.
 
 ## 2. Masa Akses dan Kursi
 
-- Saat penonton belum aktif di warung, gift pertama membuat satu pelanggan VIP prioritas dengan saldo akses awal `30.000 ms`.
-- Ketika VIP sudah duduk, setiap gift satu koin **menambahkan** 30 detik ke sisa akses. Durasi tidak di-reset dan tidak memiliki batas akumulasi. Contoh: sisa 1 detik + satu gift = 31 detik. Gift yang masuk sebelum timer habis menjaga pelanggan tetap aktif; gift setelah akses habis dapat membuka sesi akses baru.
+- Saat penonton belum aktif di warung, salah satu dari enam gift membuat satu pelanggan VIP. Jika kursi bersih tersedia, karakter langsung mengambil jalur berjalan ke kursi; jika kursi penuh, karakter menunggu pada antrean VIP FIFO. Gift tidak menghitung order tersaji atau menambah mangkuk.
+- Setiap gift unggulan **menambahkan** durasi sesuai tier dan jumlah unit ke sisa akses, sampai cap 1.800 detik. Saldo tidak di-reset. Gift setelah akses habis dapat membuka sesi akses baru.
 - Timer akses hanya berkurang saat VIP sudah duduk. Waktu menunggu kursi tidak menghabiskan hak duduk. Jeda simulasi membekukan timer; waktu sesi tidak berkurang saat game dijeda.
-- Bila kursi bersih tersedia dan koki tidak sedang menyelesaikan layanan lain, VIP memperoleh layanan berikutnya. Bila kursi penuh, VIP masuk jalur prioritas di depan antrean pelanggan reguler. VIP tidak boleh mengambil kursi dari pelanggan yang sedang duduk dan tidak memotong pesanan `ORDERING`/`RECEIVING` yang sudah berlangsung.
+- Bila kursi bersih tersedia dan koki tidak sedang memeriksa/membersihkan meja itu, karakter VIP berjalan menuju kursi tanpa menunggu order reguler. Bila kursi penuh, VIP menunggu FIFO sebelum antrean pelanggan reguler. VIP tidak boleh mengambil kursi dari pelanggan yang sedang duduk dan tidak memotong pesanan `ORDERING`/`RECEIVING` yang sudah berlangsung.
 - Saat kursi dibebaskan, VIP yang menunggu dipilih sebelum pelanggan reguler berikutnya. Jika beberapa VIP menunggu, urutannya FIFO berdasarkan event gift pertama yang membuat mereka menunggu; gift susulan hanya menambah waktu dan tidak mengubah posisi.
-- `KELUAR` membatalkan sisa akses dan pesanan yang belum mulai, lalu menjalankan animasi keluar yang berlaku. Akses yang mencapai nol melakukan pamit otomatis dengan animasi yang sama. Kursi dilepas sesuai aturan fase keluar meja yang berlaku.
+- `KELUAR` membatalkan sisa akses/pesanan VIP dan melepas kursi segera. Jika receipt/adegan gift pengirim masih aktif atau menunggu antrean, karakter tetap sebagai guest presentasi sampai adegan terkait selesai, kemudian keluar; tanpa adegan tertunda karakter langsung memakai animasi keluar. Akses yang mencapai nol melakukan pamit otomatis dengan aturan sama.
 - Jika sesi LIVE menutup pesanan atau game di-reset/diakhiri, hak meja tidak dapat menahan penutupan sesi. State akses tidak dipulihkan dari SQLite setelah restart.
 
 ## 3. Pesan Bakso dari Meja VIP
@@ -46,14 +46,14 @@ Hak VIP **tidak memerlukan mode gift baru** dan berjalan terpisah dari `giftMode
 
 - Receipt gift menyebut bahwa pengirim memperoleh akses VIP meja dan durasi yang ditambahkan. Tampilan karakter/nameplate menandai status VIP dan sisa akses ketika duduk atau menunggu prioritas.
 - Adegan prioritas menunjukkan karakter masuk jalur VIP. Ketika kursi kosong, koki menyapa/menandai VIP dan karakter menuju kursi. Adegan order dari meja menunjukkan koki membawa mangkuk langsung kepada pelanggan, bukan ke konter.
-- Untuk semua gift, adegan efek menunggu karakter pengirim masuk frame dan tertaut pada sumber + ID penonton. Pengirim bergerak ke area tengah selama efek berjalan, termasuk VIP yang sedang duduk; VIP kembali ke kursi setelah adegan. Gift satu koin tetap menambah akses 30 detik per unit; animasi tidak menunda atau menggandakan penambahan waktunya. Detail FIFO, guest presentasi sementara dan batas antrean ada di [Modul 8](06-payment-dine-dash.md#5-urutan-masuk-dan-adegan-gift-wb-gift-entry).
-- Saat durasi diperpanjang, indikator timer berubah dan receipt menyebut tambahan 30 detik per unit. Pada `KELUAR`/habis waktu, karakter berdiri, berpamitan, dan keluar melalui jalur aman; label dan kursi dibersihkan setelah fase keluar dimulai sesuai aturan kursi.
+- Untuk semua gift, adegan efek menunggu karakter pengirim masuk frame dan tertaut pada sumber + ID penonton. Pengirim bergerak ke area tengah selama efek berjalan, termasuk VIP yang sedang duduk; VIP kembali ke kursi setelah adegan. Enam gift unggulan tetap menambah akses sesuai tier/count/cap; animasi tidak menunda atau menggandakan penambahan waktu. Detail guest presentasi sementara dan batas antrean ada di [Modul 8](06-payment-dine-dash.md#5-urutan-masuk-dan-adegan-gift-wb-gift-entry).
+- Saat durasi diperpanjang, indikator timer berubah dan receipt menyebut tambahan yang berhasil diterapkan. Pada `KELUAR`/habis waktu, karakter berdiri, berpamitan, dan keluar melalui jalur aman; label dan kursi dibersihkan setelah fase keluar dimulai sesuai aturan kursi.
 - Jalur cepat cuaca menampilkan nama VIP, cuaca terpilih, serta durasi override. Jika cooldown menolak permintaan, jangan menampilkan bahwa cuaca berhasil berubah.
 
 ## 6. Kriteria Penerimaan
 
-1. Gift satu koin menambah sisa akses tepat 30 detik; gift count N menambah N × 30 detik tanpa batas akumulasi.
-2. Gift yang memberi akses VIP tetap menambah skor pribadi dan statistik gift/koin, membuat satu receipt dan satu adegan gift langsung. Snapshot Warung Bakso tidak memiliki Tangki Hype bersama.
+1. Enam gift unggulan memetakan ke T1–T6 dan menambah 30/60/90/180/300/600 detik per unit; count berlaku dan saldo tidak melewati 1.800 detik. Gift lain pada tier sama tidak membuka VIP.
+2. Gift yang memberi akses VIP tetap menambah skor pribadi dan statistik gift/koin, membuat satu receipt dan satu adegan gift langsung, tetapi tidak memberi order/mangkuk gratis. Snapshot Warung Bakso tidak memiliki Tangki Hype bersama.
 3. Akses tidak berkurang saat VIP menunggu kursi atau game dijeda; berkurang saat duduk. `KELUAR` membatalkan akses segera.
 4. Kursi penuh tidak menghilangkan gift: VIP menunggu di depan antrean reguler, tanpa mengusir pelanggan dan tanpa memotong layanan aktif.
 5. Pesanan valid saat duduk mengantar mangkuk ke kursi VIP dan tidak membuat duplikat pelanggan/kursi. Pesanan berturut-turut mengikuti antrean pesanan VIP.
@@ -70,7 +70,7 @@ Implementasi menyimpan hak akses, prioritas antrean, timer, pesanan, animasi VIP
 - Dialog database membedakan tiga momen: akses meja VIP mulai/bertambah, pesanan VIP diterima atau berhasil diantar, dan akses VIP berakhir/penonton keluar.
 - Ucapan akses menyebut nama dan tambahan waktunya; ucapan pesanan menyebut nama dan varian bila tersedia. Ucapan sajian hanya dipicu setelah delivery dinyatakan berhasil, bukan saat komentar baru masuk.
 - Perpanjangan gift beruntun tetap satu ucapan ringkas dan tidak membuat akses/gift dihitung dua kali. Antrean VIP penuh atau komentar tidak valid tidak boleh mendapat ucapan seolah pesanan diterima.
-- Dialog VIP memakai SQLite dan aturan V5, sanitasi, seleksi anti-repetisi, serta Interaction Director yang ada. Event gift tetap memakai dialog kategori gift bila bukan gift satu koin pemberi akses VIP.
+- Dialog VIP memakai SQLite dan aturan V5, sanitasi, seleksi anti-repetisi, serta Interaction Director yang ada. Event gift tetap memakai dialog kategori gift bila bukan salah satu dari enam gift unggulan pemberi akses VIP.
 - Dialog exit/timeout hanya muncul ketika akses memang berakhir; perubahan sesi/reset tidak membuat klaim bahwa penonton keluar manual.
 - Seed baru masuk secara aditif (`INSERT OR IGNORE`); entri operator dan data lokal yang sudah tersimpan tidak ditimpa atau dihapus.
 
@@ -97,4 +97,4 @@ Implementasi menyimpan hak akses, prioritas antrean, timer, pesanan, animasi VIP
 - **Implementasi runtime saat ini (energi pribadi yang sudah ada):**
   - `VIP_LIKES_PER_ENERGY = 10` (10 like pribadi = `+1` energi; sisa like tetap tersimpan sehingga tap satuan tidak pernah hilang).
   - `VIP_ENERGY_COST = 15` (setara 1 Gift Rose `1 koin × 15 energi` = `150 like` per pembukaan VIP).
-- **Perilaku:** saat ambang energi tercapai dan sesi sedang aktif, energi dipotong secara atomik, `vip_unlocks` bertambah `+1`, dan penonton memperoleh **akses meja VIP `+30 detik`** lewat mekanisme VIP yang sama (`vip = true`, prioritas antrean, pesanan dari meja, fast-lane cuaca, timer berjalan saat duduk). Gift satu koin juga membuka akses VIP langsung sesuai aturan lama.
+- **Perilaku:** saat ambang energi tercapai dan sesi sedang aktif, energi dipotong secara atomik, `vip_unlocks` bertambah `+1`, dan penonton memperoleh **akses meja VIP `+30 detik`** lewat mekanisme VIP yang sama (`vip = true`, prioritas antrean, pesanan dari meja, fast-lane cuaca, timer berjalan saat duduk). Enam gift unggulan memberi durasi tier sesuai Bagian 1. Konsumsi energi dibatasi oleh kapasitas sisa sampai cap 1.800 detik; energi yang belum dapat ditukar tetap tersimpan.

@@ -25,10 +25,10 @@ test('V3-4 Rose, Coffee, fallback berganti sesuai antrean tanpa mengubah permain
   for(let i=0;i<5;i++) s.tick(1000)
   assert.deepEqual(s.snapshot().state?.giftScene,{eventId:'u',key:'unknown',kind:'rain',targetSource:'simulator',targetCustomerId:'ayu'})
   const state=s.snapshot().state!
-  assert.equal(state.servedTotal,1,'VIP menerima satu layanan awal ketika mendapat kursi')
+  assert.equal(state.servedTotal,0,'VIP gift duduk tanpa otomatis menerima mangkuk gratis')
   assert.equal(state.customers.length,1)
   assert.equal(state.customers[0]?.vip,true)
-  assert.equal(state.scores[0]?.points,1,'VIP mendapat satu poin setelah sajian awal tersaji; gift dimatikan dari poin')
+  assert.equal(state.scores.length,0,'akses VIP tidak memberi poin order gratis saat gift dimatikan dari poin')
   assert.ok(state.tables.every(t=>t.bowls===0))
   s.pause()
   const frozen=s.snapshot()

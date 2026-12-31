@@ -1,8 +1,11 @@
 import type {OrderVariant} from './phrases.ts'
+import type {GiftTierId} from '../../packages/game-sdk/gift-catalog.ts'
 import type {Customer, Restaurant} from './types.ts'
 import type {ViewerStore} from './viewer-store.ts'
 
-export const VIP_ACCESS_PER_COIN_MS = 30_000
+export const VIP_ACCESS_MS_BY_TIER:Readonly<Record<GiftTierId,number>>={T1:30_000,T2:60_000,T3:90_000,T4:180_000,T5:300_000,T6:600_000}
+export const VIP_ACCESS_MAX_MS = 1_800_000
+export const VIP_ACCESS_BASE_MS = 30_000
 export const VIP_LIKES_PER_ENERGY = 10
 export const VIP_ENERGY_COST = 15
 export const VIP_ORDER_QUEUE_LIMIT = 3
@@ -18,6 +21,12 @@ export const VIP_MILESTONES = [
 export type VipAnimationKey = typeof VIP_MILESTONES[number]['key']
 export type VipOrderQueue = (OrderVariant|undefined)[]
 export const vipMenuLabel=(variant?:OrderVariant)=>variant==='spicy'?'Bakso Pedas':variant==='jumbo'?'Bakso Jumbo':'Bakso'
+
+const VIP_SEQUENTIAL_GIFT_TIERS:Readonly<Record<string,GiftTierId>>={rose:'T1',parfum:'T2',donat:'T3',corgi:'T4',galaxy:'T5',universe:'T6'}
+export function vipAccessTierForGift(catalogKey:string|undefined,tier:GiftTierId|undefined):GiftTierId|undefined {
+  if(!catalogKey||!tier||VIP_SEQUENTIAL_GIFT_TIERS[catalogKey]!==tier) return undefined
+  return tier
+}
 
 export function vipAnimationCrossed(previousCoins:number,nextCoins:number):VipAnimationKey|undefined {
   let crossed:VipAnimationKey|undefined
@@ -59,19 +68,22 @@ export function tickVipDelivery(current:Restaurant['vipDelivery'],customers:Cust
   if(current.elapsedMs>=current.durationMs){active.variant=current.variant;onServed(active);return {value:undefined,changed:true}}
   return {value:current,changed:true}
 }
-export function applyVipGift(customers:Customer[],source:string,id:string,username:string,count:number,eventCoins:number,liveOpen:boolean,reopen:(c:Customer)=>void){
-  const oneCoinGift=eventCoins/Math.max(1,count)===1
+export function applyVipGift(customers:Customer[],source:string,id:string,username:string,count:number,eventCoins:number,tier:GiftTierId|undefined,liveOpen:boolean,reopen:(c:Customer)=>void){
   let customer=vipCustomerFor(customers,source,id)
-  if(oneCoinGift&&liveOpen){
+  let accessMsAdded=0
+  if(tier&&liveOpen){
     if(customer?.phase==='LEAVING'){reopen(customer);customer=vipCustomerFor(customers,source,id)}
     if(!customer){customer={id,source,username,seat:null,phase:'SPAWN',remaining:1000};customers.push(customer)}
     if(!customer.vip){customer.vip=true;customer.vipCoins=0;customer.vipRemainingMs=0;customer.vipOrderQueue=[]}
-    customer.vipRemainingMs=(customer.vipRemainingMs??0)+VIP_ACCESS_PER_COIN_MS*count
+    customer.giftGuest=false
+    const units=Number.isSafeInteger(count)?Math.max(1,count):1
+    accessMsAdded=Math.min(VIP_ACCESS_MS_BY_TIER[tier]*units,Math.max(0,VIP_ACCESS_MAX_MS-(customer.vipRemainingMs??0)))
+    customer.vipRemainingMs=(customer.vipRemainingMs??0)+accessMsAdded
   }
   const active=customer?.vip?customer:undefined
   const previousCoins=active?.vipCoins??0
   if(active) active.vipCoins=previousCoins+eventCoins
-  return {oneCoinGift,customer:active,milestone:active?vipAnimationCrossed(previousCoins,active.vipCoins??previousCoins):undefined}
+  return {accessMsAdded,customer:active,milestone:active?vipAnimationCrossed(previousCoins,active.vipCoins??previousCoins):undefined}
 }
 
 export function applyVipFromLike(
@@ -88,13 +100,16 @@ export function applyVipFromLike(
   if(!store||!liveOpen||likeCount<=0) return {unlockedCount:0,customer:undefined as Customer|undefined}
   try{
     store.addUserLikesForEnergy('warung-bakso',source,sessionId,id,likeCount,VIP_LIKES_PER_ENERGY)
-    const consumed=store.consumeUserEnergyForVip('warung-bakso',source,sessionId,id,VIP_ENERGY_COST)
+    const existing=vipCustomerFor(customers,source,id)
+    const remainingCapacity=Math.floor(Math.max(0,VIP_ACCESS_MAX_MS-(existing?.vipRemainingMs??0))/VIP_ACCESS_BASE_MS)
+    const consumed=store.consumeUserEnergyForVip('warung-bakso',source,sessionId,id,VIP_ENERGY_COST,remainingCapacity)
     if(consumed.unlockedCount<=0) return {unlockedCount:0,customer:undefined as Customer|undefined}
-    let customer=vipCustomerFor(customers,source,id)
+    let customer=existing
     if(customer?.phase==='LEAVING'){reopen(customer);customer=vipCustomerFor(customers,source,id)}
     if(!customer){customer={id,source,username,seat:null,phase:'SPAWN',remaining:1000};customers.push(customer)}
     if(!customer.vip){customer.vip=true;customer.vipCoins=0;customer.vipRemainingMs=0;customer.vipOrderQueue=[]}
-    customer.vipRemainingMs=(customer.vipRemainingMs??0)+VIP_ACCESS_PER_COIN_MS*consumed.unlockedCount
+    customer.giftGuest=false
+    customer.vipRemainingMs=(customer.vipRemainingMs??0)+VIP_ACCESS_BASE_MS*consumed.unlockedCount
     return {unlockedCount:consumed.unlockedCount,customer}
   }catch{
     return {unlockedCount:0,customer:undefined as Customer|undefined}

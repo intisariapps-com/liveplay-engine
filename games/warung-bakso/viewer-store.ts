@@ -288,13 +288,13 @@ export function createViewerStore(db:DatabaseSync){
       return {likes:totalLikes,energy:nextEnergy,vipUnlocks:prev.vipUnlocks}
     }catch(err){db.exec('ROLLBACK');throw err}
   }
-  function consumeUserEnergyForVip(gameId:string,source:LiveEvent['source'],sessionId:string,userId:string,cost:number){
+  function consumeUserEnergyForVip(gameId:string,source:LiveEvent['source'],sessionId:string,userId:string,cost:number,maxUnlockCount=Number.MAX_SAFE_INTEGER){
     if(cost<=0) return {unlockedCount:0,energy:getUserSessionEnergy(gameId,source,sessionId,userId).energy,vipUnlocks:getUserSessionEnergy(gameId,source,sessionId,userId).vipUnlocks}
     const now=Date.now()
     db.exec('BEGIN')
     try{
       const prev=getUserSessionEnergy(gameId,source,sessionId,userId)
-      const unlockedCount=Math.floor(prev.energy/cost)
+      const unlockedCount=Math.min(Math.floor(prev.energy/cost),Number.isSafeInteger(maxUnlockCount)?Math.max(0,maxUnlockCount):Number.MAX_SAFE_INTEGER)
       if(unlockedCount<=0){db.exec('COMMIT');return {unlockedCount:0,energy:prev.energy,vipUnlocks:prev.vipUnlocks}}
       const nextEnergy=prev.energy-unlockedCount*cost
       const nextUnlocks=prev.vipUnlocks+unlockedCount

@@ -8,7 +8,7 @@
 - **Daftar berurutan:** 3/6, Donat, tier `T3`, contoh nilai `30` koin; nilai live mengikuti event/catalog aktual.
 - **Trigger:** simulator atau TikFinity mengirim Donat. Alias `Donat`, `Donut`, dan `Doughnut` dipetakan oleh `resolveGift()` ke key `tornado` (`rain`).
 - **Efek:** satu receipt dan satu Topan Bakso. Jika `giftPoints` aktif, Skor Sultan `2 × koin aktual × jumlah`, dikali dua bila FEVER aktif; FEVER bertambah `18` per gift event dan mencapai mode 2× pada ambang 100 selama 15 detik.
-- **VIP:** contoh 30 koin tidak memenuhi jalur VIP satu koin; jalur VIP tetap mengikuti nilai aktual per unit.
+- **VIP:** Donat katalog T3 membuka/menambah VIP selama 90 detik per unit, hingga saldo maksimal 30 menit. Gift lain pada T3 tidak otomatis membuka VIP.
 - **Visual/audio:** `gift-weather.ts` menjalankan topan bakso; SFX memakai key `tornado`. Durasi dasar visual key `5.000 ms`, dengan skala count dan batas maksimum 10 detik untuk bagian yang diskalakan.
 - **Dialog:** dengan S.A.N.J.U.N.G. aktif, nilai minimal 10 koin memilih `GIFT_MID`; teks menyebut nama gift event bila tersedia. TTS tunduk pada pengaturan/audio.
 
@@ -20,5 +20,5 @@ Tidak ada cooldown per Donat. Satu adegan aktif dan paling banyak 20 adegan pend
 
 1. Ketiga alias Donat yang didukung menyelesaikan ke `tornado` dan menghasilkan satu receipt/adegan.
 2. Skor memakai koin aktual dan count serta FEVER saat pemberian skor.
-3. Donat 30 koin tidak memakai VIP satu koin.
+3. Donat T3 memberi 90 detik per unit dan karakter layanan VIP tanpa order/mangkuk gratis.
 4. Antrean penuh menghasilkan receipt compact tanpa adegan; tidak ada Hype bersama.

@@ -24,6 +24,15 @@ test('WB-VIP-ENERGY: energi pribadi per user & sesi otomatis 0 di sesi baru, iso
   }
 })
 
+test('WB-VIP-ENERGY: consume menghormati kapasitas akses tanpa menghabiskan energi yang belum dapat ditukar',()=>{
+  const db=new DatabaseSync(':memory:')
+  try{
+    const store=createViewerStore(db)
+    store.addUserLikesForEnergy('warung-bakso','simulator','cap-s1','u-cap',300,VIP_LIKES_PER_ENERGY)
+    assert.deepEqual(store.consumeUserEnergyForVip('warung-bakso','simulator','cap-s1','u-cap',VIP_ENERGY_COST,1),{unlockedCount:1,energy:15,vipUnlocks:1})
+  }finally{db.close()}
+})
+
 test('WB-VIP-ENERGY: 150 like (15 energi = setara 1 Rose) membuka akses VIP 30 detik & memotong saldo energi', () => {
   const db = new DatabaseSync(':memory:')
   try {

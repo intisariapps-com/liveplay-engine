@@ -43,7 +43,7 @@ const cores: Partial<Record<DialogueCategory, readonly string[]>> = {
   BURONAN_RETURN: ['{name} kembali, koki masih ingat catatan.', 'Kursi {name} ada, urusan lama belum beres.', '{name} mampir lagi, koki mengangkat alis.', 'Panci mengenali {name} dari kunjungan lalu.', 'Koki menyapa {name}, semoga hari ini lunas.'],
   BURONAN_REDEEM: ['Catatan {name} lunas, koki lega.', '{name} menebus tagihan, statusnya bersih.', 'Koki berterima kasih pada {name} yang lunas.', 'Nama {name} kembali bersih di buku warung.', 'Urusan {name} beres, selamat datang lagi.'],
   BAKSO_FOLLOW_REQUIRED: ['{name}, dua order awal habis; ikuti dulu ya.', '{name}, lanjut pesan setelah follow warung.', 'Dua porsi awal tercatat, {name}; follow dulu.', '{name}, jatah awal selesai; ikuti lalu pesan.', 'Koki tunggu status follow {name} untuk lanjut.'],
-  VIP_ACCESS_EXPLAIN: ['{name}, meja VIP opsional lewat gift satu koin.', 'Gift satu koin membuka meja VIP untuk {name}.', '{name}, main gratis tetap ada; VIP itu pilihan.', 'Meja VIP bisa dibuka gift satu koin, {name}.', 'Kalau ingin VIP, {name} bisa pilih gift satu koin.']
+  VIP_ACCESS_EXPLAIN: ['{name}, meja VIP opsional lewat gift unggulan.', 'Gift dari Daftar 6 membuka meja VIP untuk {name}.', '{name}, main gratis tetap ada; VIP itu pilihan.', 'Meja VIP bisa dibuka gift unggulan, {name}.', 'Kalau ingin VIP, {name} bisa pilih salah satu gift unggulan.']
 }
 
 const intentSpecific = new Set<DialogueCategory>(['ROUTINE_SUMMARY','CHAT_GIMMICK','SOFT_CTA','VIP_ACCESS','VIP_ORDER','VIP_EXIT','MICRO_CHALLENGE','DRAMA_EVENT','INTERACTION_RESULT'])
@@ -55,7 +55,7 @@ function eventCores(category: DialogueCategory, intent: string): readonly string
     return ['{count} like dan {orders} sajian tercatat.', '{count} like menyertai {orders} sajian hari ini.', '{count} like dan {orders} sajian untuk {namesBatch}.', 'Koki senang: {count} like, {orders} sajian.', 'Terima kasih: {count} like, {orders} sajian.']
   }
   if (category === 'SOFT_CTA') {
-    if (intent === 'gift') return ['Meja VIP opsional lewat gift satu koin.', 'Gift satu koin membuka kursi VIP.', 'Kalau ingin VIP, ada pilihan satu koin.', 'Main gratis tetap bisa tanpa gift.', 'Kursi VIP adalah pilihan tambahan.']
+    if (intent === 'gift') return ['Meja VIP opsional lewat gift unggulan.', 'Gift dari Daftar 6 membuka kursi VIP.', 'Kalau ingin VIP, cek pilihan gift unggulan.', 'Main gratis tetap bisa tanpa gift.', 'Kursi VIP adalah pilihan tambahan.']
     if (intent === 'follow') return ['Ikuti warung kalau ingin kabar berikutnya.', 'Mau jadi teman warung? Silakan follow.', 'Dua order awal gratis, lanjut setelah follow.', 'Follow warung kalau ingin kembali pesan.', 'Koki senang menyambut teman baru.']
     return ['Ketik BAKSO untuk pesan gratis.', 'Ada kursi kosong, ketik BAKSO ya.', 'Mau suasana baru? Pilih cuaca di chat.', 'Koki siap melayani pesanan berikutnya.', 'Tap layar kalau suka suasana warung.']
   }

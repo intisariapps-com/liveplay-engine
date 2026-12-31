@@ -23,14 +23,14 @@ Daftar ini berisi pekerjaan yang direncanakan dan belum diterapkan. Progres dan 
 
 ## VIP dari enam gift berurutan — Warung Bakso
 
-- [ ] Perluas akses VIP agar semua gift Mawar, Parfum, Donat, Corgi, Galaxy T5, dan TikTok Universe T6 memberi atau menambah akses bagi pengirim yang tervalidasi.
-- [ ] Gunakan karakter layanan VIP yang sama untuk adegan gift dan meja; hindari duplikasi dengan guest presentasi sementara. VIP bergerak ke kursi kosong lewat jalur prioritas, tanpa teleportasi atau mengusir pelanggan.
-- [ ] Tetapkan konversi koin → durasi dan batas saldo sebelum implementasi. Jadwal awal yang diusulkan, masih menunggu keputusan kontrak: T1 30 dtk, T2 60 dtk, T3 90 dtk, T4 180 dtk, T5 300 dtk, T6 600 dtk per unit; batas akumulasi 1.800 dtk.
-- [ ] Pertahankan timer yang berhenti ketika antre atau sesi dijeda, adegan/receipt/statistik satu kali, batas order follow, serta kebijakan VIP FIFO saat kursi penuh.
+- [x] Perluas akses VIP ke gift Mawar, Parfum, Donat, Corgi, Galaxy T5, dan TikTok Universe T6 berdasarkan identitas katalog; gift lain di tier sama tidak otomatis mendapat VIP.
+- [x] Gunakan satu karakter layanan VIP untuk adegan gift/meja; langsung menuju kursi kosong, menunggu FIFO saat penuh, tidak menggusur pelanggan, dan tidak memberi order/mangkuk gratis.
+- [x] Kunci konversi koin → durasi: T1 30 dtk, T2 60 dtk, T3 90 dtk, T4 180 dtk, T5 300 dtk, T6 600 dtk per unit; batas kumulatif 1.800 dtk. Corgi katalog adalah 299 koin.
+- [x] Pertahankan timer yang berhenti ketika antre atau sesi dijeda, adegan/receipt/statistik satu kali, batas order follow, serta kebijakan VIP FIFO saat kursi penuh.
 - [ ] Petakan ulang hitung mundur di atas kepala karakter menjadi badge VIP `MM:SS` yang rapi, tersinkron dengan saldo authoritative, aman untuk nama panjang/multi-VIP, dan lolos uji overlap safe-zone 9:16.
-- [ ] Sinkronkan PRD P19, SRS 07 dan enam SRS gift bila diperlukan; tambah tes tier, count, cap, deduplikasi, reuse karakter, antrean, timer, dan output event.
+- [x] Sinkronkan PRD P19, SRS 07 dan enam SRS gift; tes tier, count, cap, deduplikasi, reuse karakter, antrean, timer, dan output event.
 
-**Rencana:** [`plan-vip-enam-gift-warung-bakso.md`](plans/plan-vip-enam-gift-warung-bakso.md). **Lulus bila:** enam gift memiliki akses terukur dari nilai katalog, satu karakter VIP yang bergerak menuju kursi prioritas, tidak menggusur pelanggan, seluruh gate simulator lulus, dan UAT LIVE dicatat terpisah.
+**Rencana:** [`plan-vip-enam-gift-warung-bakso.md`](plans/plan-vip-enam-gift-warung-bakso.md). **Fase A/B selesai; Fase C tersisa:** badge timer `MM:SS` di atas karakter dan verifikasi visual 9:16. **Lulus bila:** badge cocok dengan saldo authoritative, mengikuti pause/seat state, dan tidak overlap.
 
 ## Tantangan Micro-Challenge Warung Bakso — kontrol live tanpa reset
 

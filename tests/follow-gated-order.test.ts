@@ -185,7 +185,7 @@ test('waiting service chooses VIP, follower, then other while preserving FIFO',(
   const gift=simulatorGift('rose')
   assert.equal(g.onEvent({id:'gift-vip',source:'simulator',timestamp:10,user:{id:'vip',username:'vip'},type:'GIFT',data:{...gift,giftName:'Rose',count:1,coins:1,streakId:'gift-vip',final:true}}),'accepted')
   for(let i=0;i<6;i++)g.tick?.(500)
-  assert.equal(g.snapshot().customers.find(c=>c.phase==='ORDERING')?.id,'vip')
+  assert.equal(g.snapshot().customers.find(c=>c.phase==='ORDERING')?.id,'follower','gift VIP duduk tanpa order gratis; antrean order reguler tetap memproses follower')
 })
 
 test('quota atomically separates source and session; unknown status cannot spend a third slot',()=>{

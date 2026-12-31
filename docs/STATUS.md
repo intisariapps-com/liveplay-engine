@@ -1,13 +1,23 @@
-# LivePlay v0.9.0-beta.7.27 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.28 · Status Fitur Teruji (*Verified-Only*)
+
+## Serah Terima 2026-12-31 — Fase A/B VIP enam gift Warung Bakso
+
+- **Selesai:** Mengunci kontrak T1–T6 (`30/60/90/180/300/600` detik per unit; cap 1.800 detik) dan menerapkan keenam gift katalog. Karakter VIP yang sama langsung menuju kursi kosong atau menunggu FIFO; gift tidak memberi order/mangkuk gratis. Receipt dan gift scene menunggu karakter selesai berjalan ke kursi.
+- **ID terkait:** `P19`, `P22`, `WB-VIP-SEAT-ALL-6-GIFTS`.
+- **File utama:** `games/warung-bakso/gifts.ts`, `games/warung-bakso/vip.ts`, `games/warung-bakso/play.ts`, `tests/warung-vip.test.ts`, SRS Warung Bakso 03/06/07, enam SRS gift, `docs/PRD.md`, `docs/SRS.md`, `package.json`.
+- **Keputusan/dampak:** Hanya kunci katalog enam gift unggulan membuka VIP; hadiah lain pada tier yang sama tidak. Corgi dikoreksi menjadi 299 koin T4. Durasi gift ditambah menurut tier dan count, tetapi saldo per penonton tidak melebihi 30 menit. Versi naik ke `0.9.0-beta.7.28`.
+- **Pemeriksaan:** `pnpm check` lulus; `pnpm test` lulus (606/606; pada Windows gunakan `$env:NODE_OPTIONS='--use-system-ca'` agar tes HTTPS memakai CA sistem); `pnpm build` lulus; `node --test tests/packaging.test.ts` lulus (2/2); `npm run audit:interactions -- warung-bakso` lulus. Build dan tes penuh dilakukan setelah kedua fase sesuai arahan pemilik.
+- **Batasan:** Fase C belum dikerjakan: badge timer kepala `VIP · MM:SS` masih format runtime lama. Bukti simulator tidak membuktikan payload/harga TikFinity LIVE atau UAT visual perangkat pemilik.
+- **Langkah berikutnya dan syarat lulus:** Lanjutkan Fase C untuk merapikan badge timer kepala karakter; lulus bila timer terbaca konsisten di semua state VIP dan tampilan 9:16 tetap FYP-Safe. Setelah itu pemilik melakukan UAT simulator/live terpisah; hasil lokal di atas tidak membuktikan payload TikFinity LIVE atau UAT perangkat.
 
 ## Serah Terima 2026-12-31 — Rencana VIP dari enam gift Warung Bakso
 
-- **Selesai:** Menulis rencana perluasan akses VIP dari gift satu koin ke enam gift berurutan; memisahkan perilaku runtime saat ini dari usulan, termasuk karakter layanan VIP, prioritas kursi, timer, durasi berbasis tier, cap, dan verifikasi.
+- **Selesai saat dicatat:** Menulis rencana perluasan akses VIP dari gift satu koin ke enam gift berurutan. Implementasi dan keputusan kontrak berikutnya dicatat pada serah terima Fase A/B di bawah.
 - **ID terkait:** `P19` (usulan perluasan), `WB-VIP-SEAT-ALL-6-GIFTS` (usulan).
 - **File utama:** `docs/plans/plan-vip-enam-gift-warung-bakso.md`, `docs/TODO.md`.
-- **Keputusan/dampak:** Tidak ada perubahan runtime atau SRS kontraktual. Jadwal usulan T1–T6 (30/60/90/180/300/600 detik per unit) dan cap 1.800 detik dicatat sebagai kandidat; perlu disepakati sebelum implementasi.
+- **Keputusan/dampak:** Pada saat entri ini dibuat belum ada perubahan runtime; kontrak kandidat tersebut kemudian dikunci dan diterapkan pada serah terima Fase A/B di bawah.
 - **Pemeriksaan:** Review tautan dan diff dokumentasi serta `git diff --check`; tidak menjalankan tes runtime karena perubahan hanya dokumen.
-- **Batasan:** Katalog/ambang dan akses actual tetap sesuai kode saat ini: hanya gift satu koin per unit membuka VIP selama 30 detik per unit. Belum ada bukti LIVE.
+- **Batasan saat dicatat:** Kode saat itu hanya membuka VIP dari gift satu koin; perilaku terkini ada pada serah terima Fase A/B. LIVE belum diverifikasi.
 - **Langkah berikutnya dan syarat lulus:** Sepakati kontrak durasi/cap, lalu implementasikan berurutan dengan tes gagal-dulu; lulus bila enam gift yang tervalidasi membuka/menambah VIP tepat sekali, karakter sama menuju kursi prioritas, dan simulator serta audit interaksi lulus. UAT LIVE dilaporkan terpisah.
 
 ## Pembaruan 2026-12-31 — Pemetaan timer VIP di atas karakter

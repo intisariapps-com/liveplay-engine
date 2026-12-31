@@ -8,7 +8,7 @@
 - **Daftar berurutan:** 5/6, Galaxy, tier `T5`, contoh katalog `1.000` koin. Galaxy dengan coin value lebih rendah masih dapat memakai visual key lain menurut ambang resolver; entri Daftar 6 adalah Galaxy 1.000.
 - **Trigger:** ID `5269`/`11046` atau nama Galaxy dari simulator/TikFinity; dipetakan ke key `galaxy` (`party`) dengan tier dan koin event dipertahankan.
 - **Efek:** satu receipt dan satu adegan Nebula & Salto. Jika `giftPoints` aktif, skor Sultan memakai `2 × koin aktual × jumlah`, dengan multiplier FEVER 2× bila aktif. FEVER bertambah `100`, sehingga mencapai FEVER 2× 15 detik ketika belum aktif. Satu gift tidak membuat saldo Hype bersama.
-- **VIP:** Galaxy T5 bukan gift satu koin; tidak membuka akses VIP satu koin.
+- **VIP:** Galaxy T5 membuka/menambah VIP selama 300 detik per unit, hingga saldo maksimal 30 menit. Universe T6 memakai identitas katalog/tier tersendiri meskipun visual key berbagi `galaxy`.
 - **Visual/audio:** `gift-premium.ts` menjalankan nebula/aksi koki, `hologram.ts` menampilkan treatment Galaxy; SFX key `galaxy`. Durasi dasar `7.000 ms`, disesuaikan count.
 - **Dialog:** S.A.N.J.U.N.G. aktif memilih `GIFT_SULTAN` untuk event ≥100 koin; dialog tunduk prioritas. TTS bergantung pengaturan/audio.
 

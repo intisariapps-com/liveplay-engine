@@ -8,7 +8,7 @@
 - **Daftar berurutan:** 2/6, Parfum, tier `T2`, contoh nilai `20` koin; nilai event live mengikuti katalog/event aktual.
 - **Trigger:** simulator memilih Parfum atau event TikFinity masuk; `resolveGift()` memetakan ID, nama, alias, tier, dan koin ke key `giantbakso` (`rain`).
 - **Efek:** satu receipt dan satu adegan Bakso Jumbo Jatuh/Bakso Raksasa. Jika `giftPoints` aktif, Poin Sultan `2 × koin aktual × jumlah`, dikali dua ketika FEVER aktif. Tambahan FEVER `16` per event gift; ambang 100 memulai FEVER 2× selama 15 detik.
-- **VIP:** Parfum contoh 20 koin, sehingga tidak membuka VIP satu koin. Aturan VIP hanya berlaku bila jumlah koin aktual per unit memang satu.
+- **VIP:** Parfum katalog T2 membuka/menambah VIP selama 60 detik per unit, hingga saldo maksimal 30 menit. Gift lain pada T2 tidak otomatis membuka VIP.
 - **Visual/audio:** `gift-comedy.ts` menjalankan adegan bakso raksasa; SFX key `giantbakso` memakai nada rendah pendek. Durasi dasar `4.500 ms`, dapat meningkat menurut count dengan rumus runtime dan batas 10 detik untuk komponen count.
 - **Dialog:** S.A.N.J.U.N.G. aktif memilih `GIFT_MID` pada nilai event minimal 10 koin; ucapan dapat ditahan prioritas dialog lain. TTS tergantung konfigurasi runtime/audio.
 
@@ -20,5 +20,5 @@ Tidak ada cooldown khusus Parfum. Adegan serial, antrean maksimum 20, dan adegan
 
 1. Parfum T2 menghasilkan key `giantbakso`, satu receipt, dan satu adegan jika antrean tersedia.
 2. Skor mengikuti koin event, count, dan pengali FEVER; nilai contoh katalog tidak mengganti nilai event eksplisit.
-3. Gift 20 koin tidak membuka VIP satu koin.
+3. Parfum T2 memberi 60 detik per unit dan karakter layanan VIP tanpa order/mangkuk gratis.
 4. Receipt mengikuti status antrean dan tidak ada saldo Hype bersama.

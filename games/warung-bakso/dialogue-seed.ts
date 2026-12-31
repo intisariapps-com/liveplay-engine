@@ -312,16 +312,16 @@ const vipOpenings=[
   'Pilihan VIP tersedia;', 'Kak {name}, kalau tertarik,', 'Biar makin seru, Kak {name},'
 ] as const
 const vipClosings=[
-  'gift satu koin membuka meja VIP.',
-  'gift satu koin memberi akses meja.',
-  'gift satu koin memberi prioritas.',
-  'meja VIP opsional lewat gift satu koin.',
+  'gift unggulan membuka VIP.',
+  'gift pilihan memberi akses.',
+  'gift unggulan memberi prioritas meja.',
+  'meja VIP opsional lewat gift.',
   'main gratis tetap ada; VIP lewat gift.',
-  'gift satu koin membuka jalur VIP.',
-  'gift satu koin untuk akses meja VIP.',
+  'gift pilihan membuka jalur VIP.',
+  'gift unggulan untuk akses meja.',
   'tanpa gift pun dua order awal gratis.',
-  'meja VIP lewat gift satu koin, opsional.',
-  'gift satu koin membuka VIP 30 detik.'
+  'meja VIP tetap opsional.',
+  'gift unggulan menambah waktu.'
 ] as const
 const orderFollowSeeds: readonly DialogueEntry[] = [
   ...followOpenings.flatMap((opening,i)=>followClosings.map((closing,j)=>({
@@ -409,7 +409,7 @@ export const seedDialogueFragments: readonly DialogueFragment[] = [
     ['DRAMA_EVENT','Wih,','warung sedang ramai,','ada kejadian baru,','semua ikut menyimak!'],
     ['INTERACTION_RESULT','Mantap,','Kak {name},','aksi berhasil,','terima kasih sudah ikut!'],
     ['BAKSO_FOLLOW_REQUIRED','Kak,','dua order gratis terpakai,','ikuti warung dulu,','lalu pesan lagi ya!'],
-    ['VIP_ACCESS_EXPLAIN','Kalau ingin,','meja VIP tersedia,','gift satu koin bisa membuka,','main biasa tetap gratis!']
+    ['VIP_ACCESS_EXPLAIN','Kalau ingin,','meja VIP tersedia,','gift unggulan bisa membuka,','main biasa tetap gratis!']
   ] as const).flatMap(([category,a,b,c,d])=>[
     {id:`${category.toLowerCase()}_a_seed`,category:category as DialogueCategory,slot:'A' as const,text:a,compatTag:'warm' as const,enabled:true},
     {id:`${category.toLowerCase()}_b_seed`,category:category as DialogueCategory,slot:'B' as const,text:b,compatTag:'warm' as const,enabled:true},

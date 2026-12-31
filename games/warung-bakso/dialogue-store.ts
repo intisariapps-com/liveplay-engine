@@ -100,6 +100,9 @@ export function createDialogueStore(db: DatabaseSync) {
     for (const e of seedDialogueEntries) addSeed.run(GAME_ID,e.id,e.category,e.subIntent,e.ctaIntent ?? null,e.speaker,e.tone,e.roomBand,e.template,e.replyTemplate ?? null,e.weight,e.cooldownSec,1,'seed')
     // Retire only built-in Corgi Lapar drama lines from existing local banks; keep operator-authored rows intact.
     db.prepare("UPDATE dialogue_entries SET enabled=0 WHERE game_id=? AND source='seed' AND sub_intent LIKE 'hungry_corgi_%' AND enabled=1").run(GAME_ID)
+    // Refresh outdated built-in VIP CTA wording only; operator-authored rows are untouched.
+    db.prepare("UPDATE dialogue_entries SET template=replace(template,'gift satu koin','gift unggulan') WHERE game_id=? AND source='seed' AND category='VIP_ACCESS_EXPLAIN' AND template LIKE '%gift satu koin%'").run(GAME_ID)
+    db.prepare("UPDATE dialogue_fragments SET text=replace(text,'gift satu koin','gift unggulan') WHERE game_id=? AND id='vip_access_explain_c_seed' AND text LIKE '%gift satu koin%'").run(GAME_ID)
     // Repair seed metadata only; preserve operator text, custom rows and enabled flags.
     const readSeedTemplate=db.prepare("SELECT template FROM dialogue_entries WHERE game_id=? AND id=? AND source='seed'")
     const repairIntent=db.prepare("UPDATE dialogue_entries SET cta_intent=? WHERE game_id=? AND id=? AND source='seed'")
