@@ -7,7 +7,7 @@ const styles=[['heboh-sultan','Heboh-Sultan'],['hangat-ramah','Hangat-Ramah'],['
 
 export function SanjungPanel({operator,disabled,applyLive,request,session}:{
   operator:Operator;disabled:boolean
-  applyLive:(rules:{cooldown:number;v5Dialogue?:boolean;dialogueStyle?:'heboh-sultan'|'hangat-ramah'|'lucu-tongkrongan'|'tenang';dramaEnabled?:boolean;joinEnabled?:boolean;duetEnabled?:boolean;dramaIntervalSec?:number;joinCooldownSec?:number})=>Promise<string>
+  applyLive:(rules:{cooldown:number;v5Dialogue?:boolean;otherChatReplyEnabled?:boolean;dialogueStyle?:'heboh-sultan'|'hangat-ramah'|'lucu-tongkrongan'|'tenang';dramaEnabled?:boolean;joinEnabled?:boolean;duetEnabled?:boolean;dramaIntervalSec?:number;joinCooldownSec?:number})=>Promise<string>
   request:(path:string,body:unknown)=>Promise<Response>
   session?:Snapshot
 }){
@@ -30,6 +30,7 @@ export function SanjungPanel({operator,disabled,applyLive,request,session}:{
     <fieldset className="sanjung-group" disabled={disabled||busy}>
       <div className="sanjung-toggles">
         <label className="sim-toggle"><input type="checkbox" checked={Boolean(preset.v5Dialogue)} onChange={e=>void live({v5Dialogue:e.target.checked})}/><span>Aktifkan dialog V5</span></label>
+        <label className="sim-toggle"><input type="checkbox" checked={Boolean(preset.otherChatReplyEnabled)} onChange={e=>void live({otherChatReplyEnabled:e.target.checked})}/><span>Jawab chat di luar perintah</span></label>
         <label className="sim-toggle"><input type="checkbox" checked={preset.dramaEnabled??true} onChange={e=>void live({dramaEnabled:e.target.checked})}/><span>Drama warung acak</span></label>
         <label className="sim-toggle"><input type="checkbox" checked={Boolean(preset.joinEnabled)} onChange={e=>void live({joinEnabled:e.target.checked})}/><span>Sambut penonton masuk</span></label>
         <label className="sim-toggle"><input type="checkbox" checked={preset.duetEnabled??true} onChange={e=>void live({duetEnabled:e.target.checked})}/><span>Duet Gadis</span></label>

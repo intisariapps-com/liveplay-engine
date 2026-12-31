@@ -1,6 +1,6 @@
 # Rencana bertahap: jawaban chat di luar trigger Warung Bakso
 
-Status: tahap 1–2 dimulai pada branch `globalttscommentar`. Router klasifikasi tersedia sebagai modul bersama; jawaban TTS belum dihubungkan ke game.
+Status: bank dan jalur runtime Warung tersedia pada branch `globalttscommentar` dengan sakelar OFF bawaan; keyword operator dan UAT belum selesai.
 
 Dokumen ini merangkum lampiran pemilik `plan-database-pusat-chat-luar-trigger.md` tanpa menyalin contoh chat atau log LIVE ke repo. Sasaran tahap pertama: komentar yang benar-benar tidak dikenali Warung Bakso dapat memperoleh jawaban singkat dari bank SQLite Warung, tanpa mengambil giliran ucapan gameplay. Logika classifier dibuat bersama agar game lain kelak bisa memakainya dengan bank sendiri. Angka log di lampiran bukan hasil verifikasi pada branch ini.
 
@@ -38,8 +38,8 @@ Warung Bakso menjadi game pertama. Game lain kelak dapat memakai classifier dan 
 
 - [x] Petakan prioritas parser Warung dan tes regresi `BAKSO`, `CHAT_GIMMICK`, serta dua komentar yang saat ini menjadi `other`.
 - [x] Buat classifier murni `packages/game-sdk/other-chat-router.ts` dan tes sintetis untuk lima intent, drop dasar, serta keyword terkonfigurasi. Modul ini belum dipanggil oleh runtime game.
-- [ ] Tentukan bank dialog Warung dan pacing sebelum menghubungkan classifier ke cabang `other`. Uji bahwa filter moderasi yang dibutuhkan lengkap; classifier tahap ini belum mengklaim mendeteksi seluruh konten sensitif.
-- [ ] Tambah kendali operator, verifikasi browser dan audio, baru rancang adaptasi game berikutnya.
+- [x] Tentukan bank dialog Warung dan pacing, lalu hubungkan classifier ke cabang `other` dengan sakelar operator OFF bawaan. Classifier belum mengklaim mendeteksi seluruh konten sensitif.
+- [ ] Tambah kendali keyword operator, verifikasi browser dan audio, baru rancang adaptasi game berikutnya.
 
 ## Syarat lulus
 

@@ -4,10 +4,11 @@ Daftar ini berisi pekerjaan yang direncanakan dan belum diterapkan. Progres dan 
 
 ## Jawaban chat di luar trigger Warung Bakso
 
-Tahap pertama dibatasi pada Warung Bakso. Classifier bersama dan tes parser awal sudah tersedia; bank serta TTS belum terhubung. Rincian tahap ada di [rencana teruji](plans/plan-database-pusat-chat-luar-trigger.md).
+Tahap pertama dibatasi pada Warung Bakso. Classifier, bank, serta jalur runtime dengan sakelar OFF bawaan tersedia. Rincian tahap ada di [rencana teruji](plans/plan-database-pusat-chat-luar-trigger.md).
 
-- [ ] Finalkan kategori, template, keyword aman, dan default sakelar untuk Warung Bakso. Scope `_global` dan hint game lain ditunda hingga implementasi pertama teruji.
-- [ ] Bangun bank SQLite Warung, pacing, integrasi setelah parser, lalu API dan Dashboard operator. Gunakan classifier bersama yang sudah dibuat.
+- [x] Finalkan lima kategori, template bank, dan default sakelar OFF untuk Warung Bakso. Scope `_global` dan hint game lain ditunda hingga implementasi pertama teruji.
+- [x] Bangun bank SQLite Warung, pacing dasar, integrasi setelah parser, dan sakelar Dashboard. Gunakan classifier bersama yang sudah dibuat.
+- [ ] Tambah aturan keyword aman yang dapat dikelola operator lewat API dan Dashboard.
 - [ ] Uji isolasi game/sumber, trigger yang tetap berjalan, urutan prioritas TTS, migrasi database lama, dan browser simulator; sisakan UAT audio/LIVE perangkat pemilik.
 
 ### Syarat lulus

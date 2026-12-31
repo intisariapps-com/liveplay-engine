@@ -10,11 +10,11 @@ export type Preset={
   npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean,
   sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:GiftMode,hypeOverflowCap?:HypeOverflowCap,
   autoTimeoutMode?:AutoTimeoutMode,dashAnimsEnabled?:boolean,menuStyle?:WarungMenuStyle,
-  v5Dialogue?:boolean,dialogueStyle?:DialogueStyle,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number
+  v5Dialogue?:boolean,otherChatReplyEnabled?:boolean,dialogueStyle?:DialogueStyle,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number
 }
-export type LiveRules={cooldown?:number,npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean,sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:GiftMode,hypeOverflowCap?:HypeOverflowCap,autoTimeoutMode?:AutoTimeoutMode,dashAnimsEnabled?:boolean,menuStyle?:WarungMenuStyle,v5Dialogue?:boolean,dialogueStyle?:DialogueStyle,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number}
+export type LiveRules={cooldown?:number,npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean,sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:GiftMode,hypeOverflowCap?:HypeOverflowCap,autoTimeoutMode?:AutoTimeoutMode,dashAnimsEnabled?:boolean,menuStyle?:WarungMenuStyle,v5Dialogue?:boolean,otherChatReplyEnabled?:boolean,dialogueStyle?:DialogueStyle,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number}
 export const defaults:Preset={limit:30,cooldown:0,blocked:'',giftId:'',quality:'medium',npc:false,npcCount:0,maxBowls:3,autoCleanSec:5,tts:false,ttsEngine:'neural-edge',queueS08:false,sessionDurationSec:0,autoKillLiveStudio:false,autoCam:true,giftPoints:true,giftMode:'v4-hype',autoTimeoutMode:'NEUTRAL_LEAVE',dashAnimsEnabled:true,menuStyle:'book',v5Dialogue:false,dialogueStyle:'heboh-sultan',dramaEnabled:true,joinEnabled:false,duetEnabled:true,dramaIntervalSec:70,joinCooldownSec:20}
-const v5Keys=['v5Dialogue','dialogueStyle','dramaEnabled','joinEnabled','duetEnabled','dramaIntervalSec','joinCooldownSec']
+const v5Keys=['v5Dialogue','otherChatReplyEnabled','dialogueStyle','dramaEnabled','joinEnabled','duetEnabled','dramaIntervalSec','joinCooldownSec']
 const mod8Keys=['autoTimeoutMode','dashAnimsEnabled','menuStyle']
 const presetKeys=new Set(['limit','cooldown','blocked','giftId','quality','npc','npcCount','maxBowls','autoCleanSec','tts','ttsEngine','queueS08','sessionDurationSec','autoKillLiveStudio','autoCam','giftPoints','giftMode','hypeOverflowCap',...mod8Keys,...v5Keys])
 const liveKeys=new Set(['cooldown','npc','npcCount','maxBowls','autoCleanSec','tts','ttsEngine','queueS08','sessionDurationSec','autoKillLiveStudio','autoCam','giftPoints','giftMode','hypeOverflowCap',...mod8Keys,...v5Keys])
@@ -25,6 +25,7 @@ const isValidTimeoutMode = (v: unknown): boolean => v===undefined || v==='NEUTRA
 const isValidMenuStyle = (v: unknown): boolean => v===undefined || v==='book' || v==='ticker-compact' || v==='minimal-fyp'
 const validV5 = (p:Preset):boolean =>
   (p.v5Dialogue===undefined || typeof p.v5Dialogue==='boolean') &&
+  (p.otherChatReplyEnabled===undefined || typeof p.otherChatReplyEnabled==='boolean') &&
   (p.dialogueStyle===undefined || ['heboh-sultan','hangat-ramah','lucu-tongkrongan','tenang'].includes(p.dialogueStyle)) &&
   (p.dramaEnabled===undefined || typeof p.dramaEnabled==='boolean') &&
   (p.joinEnabled===undefined || typeof p.joinEnabled==='boolean') &&

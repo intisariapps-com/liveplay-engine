@@ -1,4 +1,14 @@
-# LivePlay v0.9.0-beta.7.27 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.28 · Status Fitur Teruji (*Verified-Only*)
+
+## Tahap runtime jawaban chat Warung
+
+- **Selesai:** Classifier dipanggil setelah parser Warung untuk komentar yang belum dikenali. Sakelar Dashboard `Jawab chat di luar perintah` bawaan OFF; hanya bekerja bersama V5. Respons dilewati saat gift, dialog, reminder, drama, tantangan, atau penutupan aktif, dengan jeda 18 detik global dan 45 detik per penonton per sumber.
+- **ID terkait:** `S22`, `S23`, `S24`, `S27`.
+- **File utama:** `games/warung-bakso/play.ts`, `preset.ts`, `apps/dashboard/games/warung-bakso/sanjung-panel.tsx`, `tests/other-chat-runtime.test.ts`, dan SRS dialog Warung.
+- **Keputusan dan dampak:** Respons tetap opt-in agar upgrade tidak menambah ucapan pada sesi lama. Chat di luar perintah memakai bank Warung dan tidak dikutip langsung oleh TTS. Versi engine `0.9.0-beta.7.28`.
+- **Pemeriksaan:** Tes runtime sintetis untuk sakelar, parser, pengulangan, dan gift serta tes classifier/bank, dialog, dan packaging lulus 17/17; `pnpm check`, `pnpm build`, dan `git diff --check` lulus.
+- **Keterbatasan:** Tes audio perangkat pemilik dan LIVE belum dijalankan. Pengaturan keyword operator dan verifikasi browser tetap pekerjaan berikutnya.
+- **Langkah berikutnya dan syarat lulus:** Tambah aturan keyword terkelola dengan validasi dan isolasi Warung, lalu uji API serta Dashboard. Lulus bila perubahan operator tersimpan tanpa mengubah bank Panjat Pinang atau trigger gameplay.
 
 ## Tahap bank SQLite jawaban chat Warung
 

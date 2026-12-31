@@ -7,7 +7,7 @@
 
 ## 1. Bank Dialog S.A.N.J.U.N.G. V5/V6 (`S22`, `S23`)
 
-Lima kategori `OTHER_OFF_MENU`, `OTHER_HOW_TO`, `OTHER_GREET_BYE`, `OTHER_PRAISE`, dan `OTHER_RANDOM_SAFE` telah ditambahkan ke bank SQLite Warung. Seed aditif menyediakan 100+ template aktif per kategori, empat tone, dan fragmen fallback. Saat ini kategori belum dipicu runtime; ucapan chat di luar trigger tetap nonaktif sampai pacing dan kendali operator terpasang. Bank Panjat Pinang tidak berubah.
+Lima kategori `OTHER_OFF_MENU`, `OTHER_HOW_TO`, `OTHER_GREET_BYE`, `OTHER_PRAISE`, dan `OTHER_RANDOM_SAFE` telah ditambahkan ke bank SQLite Warung. Seed aditif menyediakan 100+ template aktif per kategori, empat tone, dan fragmen fallback. Respons hanya dipertimbangkan setelah parser komentar Warung tidak mengenali perintah dan operator mengaktifkan **Jawab chat di luar perintah** bersama dialog V5. Sakelar bawaan OFF. Respons dibuang saat gift, dialog lain, reminder, drama, tantangan, atau penutupan aktif; tidak ada antrean. Jeda minimal 18 detik antarrespons ruangan dan 45 detik per `(source,userId)` memakai jam sesi, lalu direset ketika sesi baru ditetapkan. Teks komentar mentah tidak masuk template TTS. Bank Panjat Pinang tidak berubah.
 
 > **`WB-VIP-CTA-100`:** Kategori `BAKSO_FOLLOW_REQUIRED` dan `VIP_ACCESS_EXPLAIN` masing-masing memiliki 100 kalimat utuh unik aktif di SQLite. Penolakan order harus jujur; ajakan VIP bersifat opsional dan tidak menyiratkan gift menghapus syarat follow. Seed aditif dan seleksi tetap memakai engine/cooldown/LRU. Lihat [SRS order follow](28-follow-gated-order-dan-prioritas.md).
 
