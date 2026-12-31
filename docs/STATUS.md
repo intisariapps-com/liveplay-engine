@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.27 · Status Fitur Teruji (*Verified-Only*)
 
+## Review rencana bank pusat chat luar trigger
+
+- **Selesai:** Lampiran plan pemilik ditelaah terhadap branch `globalttscommentar` dan diringkas menjadi [rencana teruji](plans/plan-database-pusat-chat-luar-trigger.md) serta item di [TODO](TODO.md). Tidak ada perubahan runtime atau instalasi fitur.
+- **ID terkait:** `S22–S24`, `S27`, `S28`.
+- **Keputusan dan dampak:** Scope `_global` diperlakukan sebagai bank dialog, bukan game registry; integrasi ditempatkan setelah parser kedua game, dengan default awal OFF dan uji migrasi/isolasi sebelum mengaktifkan TTS. Contoh log LIVE dari lampiran tidak dimasukkan ke repo.
+- **Pemeriksaan:** Review struktur store, route, registry, dan jalur komentar kedua game; diff dokumentasi dan tautan lokal diperiksa sebelum commit.
+- **Keterbatasan:** Rancangan belum diimplementasikan atau diuji pada simulator/LIVE. Angka empiris lampiran belum diverifikasi ulang pada branch ini.
+- **Langkah berikutnya dan syarat lulus:** Finalkan kontrak tahap pertama di rencana, lalu tulis tes migrasi dan classifier sintetis sebelum kode runtime. Lulus bila lima kategori, drop, isolasi, dan fallback teruji tanpa menyalin chat LIVE nyata.
+
 ## Serah Terima 2026-12-31 — TODO mode jatah order follow
 
 - **Selesai:** Menambahkan backlog tiga kebijakan order non-follower (0 bebas, 2 bebas sebagai default saat ini, dan tanpa batas) serta menegaskan prioritas antrean follower diatur secara terpisah.
