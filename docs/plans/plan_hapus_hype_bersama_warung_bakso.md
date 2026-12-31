@@ -63,15 +63,22 @@ flowchart LR
 
 ## 4. Keputusan Desain (Diperbarui Bertahap)
 
-1. **Rumus Energi Pribadi (`user_session_energy`, reset `0` tiap sesi):**
-   - **Ditetapkan pemilik:**
-     - **`GIFT` 1 koin (Rose) = `+1.000` Energi** → **`1.000 Energi = akses VIP 30 detik`**.
-     - **`LIKE` = `+1` Energi per like** (`1.000 like = 1.000 Energi = VIP 30 detik`).
-   - **Rekomendasi poin event lain (menunggu konfirmasi angka final):**
-     - `FOLLOW`: **`+500` energi** *(sekali saat diterima)*
-     - `SHARE`: **`+300` energi** *(bonus jangkauan LIVE)*
-     - `COMMENT`: **`+50` energi** *(komentar valid, anti-spam)*
-     - `JOIN`: **`+20` energi** *(sekali per sesi)*
+1. **Rumus Energi Pribadi Final (`user_session_energy`, reset `0` tiap sesi):**
+   - **Target:** **`1.000 Energi` = `1× Akses Meja VIP 30 detik`** *(setara 1 Gift Rose / 1 koin; dipotong atomik `-1.000`, sisa energi tetap tersimpan).*
+   - **Tabel Poin Per Event (Ditetapkan Pemilik):**
+     | Event | Energi | Aturan / Anti-Spam | Maks per Sesi (per User) |
+     | :--- | ---: | :--- | :--- |
+     | **`GIFT` (1 koin / Rose)** | **`+1.000` / koin** | Langsung membuka VIP `+30 dtk` per unit | Tanpa batas |
+     | **`FOLLOW`** | **`+150`** | Hanya event `FOLLOW` pertama yang diterima per sesi | `+150` |
+     | **`SHARE`** | **`+100`** | Cooldown per user (`30 dtk`) agar tidak spam | Tanpa batas / opsi cap `+300` |
+     | **`COMMENT` (valid)** | **`+5`** | Trigger resmi game **atau** obrolan natural (`>= 3` huruf alfabet, bukan angka/emoji/tanda baca saja, tidak duplikat dalam `30 dtk`, cooldown **`1× / 5–10 dtk`** per user) | **Cap `+150`–`+250`** (`30–50` komentar) |
+     | **`COMMENT` (random / duplikat)** | **`+0`** | `"p"`, `"."`, `"ok"`, angka acak di luar `1–6`, emoji saja, atau spam teks sama dalam `30 dtk` | `0` |
+     | **`JOIN` (`member`)** | **`+2`** | Sekali saat pertama masuk sesi (`session_id` sama) | `+2` |
+     | **`LIKE`** | **`+1` / like** | Tanpa cap; setiap tap dihitung utuh | Tanpa batas |
+   - **Kriteria `COMMENT valid`:**
+     - *Trigger game resmi:* order (`bakso`/`baso`/`pedas`/`jumbo`/`urat`/`komplit`/`1–4`), aksi/emote (`5`/`bersih`, `6`/`joget`, `lompat`, `mantap`), selesai makan (`bayar`/`pay`/`lunas`, `keluar`/`kabur`), gimmick & vote cuaca (`ngutang`/`kasbon`, `hujan`/`malam`/`pagi`).
+     - *Obrolan natural:* minimal `3` huruf alfabet, bukan noise/angka acak/emoji saja, tidak duplikat dalam `30 dtk`, lolos cooldown `5–10 dtk`.
+   - **Catatan kehadiran penonton:** TikFinity/TikTok tidak mengirim event `leave` maupun ping penonton pasif; `JOIN` (`member`) hanya dipakai 1× per sesi untuk bonus `+2`, sedangkan status aktif hanya memakai perkiraan timeout lokal.
 2. **Pengganti bar Tangki Hype 5-Level di bagian atas layar 9:16 (`apps/renderer/hud.ts`):**
    - **Opsi 1:** Hapus bar Tangki Hype sepenuhnya (layar 3D makin lega).
    - **Opsi 2:** Ganti dengan **bar ringkas progres sesi** (mis. Total Like Room resmi + jumlah VIP aktif / nama VIP terdekat).
