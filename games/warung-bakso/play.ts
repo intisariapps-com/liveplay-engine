@@ -17,6 +17,8 @@ import type {ViewerStore} from './viewer-store.ts'
 import {buildWarungFarewellText, computeLiveSessionState, createPaymentPolicy, findDirtyTable, formatMod8Reminder, parseDashCommand, parsePayCommand, resolveCustomerViewerMeta, shouldTimeoutDash, shouldTriggerRepeatOrderGiftCta} from './payment-policy.ts'
 import type {Customer, Phase, Restaurant, Score, TableState} from './types.ts'
 import {appendVipOrder,applyVipGift,nextVipDelivery,resetVipCustomer,tickVipAccess,tickVipAnimation,tickVipDelivery,vipCustomerFor,vipMenuLabel} from './vip.ts'
+import {createOrderGate,nextWaitingOrder} from './order-gate.ts'
+import {dialogueStateVars,egoTier} from './presentation.ts'
 const EGO_TITLES = ['Tamu Baru','Warga Warung','Jempol Sakti','Juragan Kuah','Bos Muda','Sultan Warung'] as const
 export const SEAT_COUNT = 12
 const SEAT_INDICES: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
@@ -24,7 +26,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   hostAction(action:'cook'|'clean'|'close-soon'|'clear-gifts'):boolean
 } {
   let activePreset={...preset}
-  const paymentPolicy=createPaymentPolicy(viewerStore)
+  const orderGate=createOrderGate(viewerStore),paymentPolicy=createPaymentPolicy(viewerStore)
   const chef=chefActivity()
   const npc=npcSpawner()
   const blocked=activePreset.blocked.toLowerCase().split(',').map(w=>w.trim()).filter(Boolean)
@@ -34,7 +36,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   let lastWeatherChangeAt=0,quietSinceAt=0,pendingCleanChallenge=false,spilledSpeechAt=-Infinity
   let cleanCredit:string|undefined,lastDramaSpeechKey='',lastDramaId=0,lastCtaAt=0,lastIdleDialogueAt=0,idleTurn=0,nextIdleDelayMs=16000,lastSpeechAt=-Infinity,lastServedName='teman-teman'
   const speakChallenge=(text?:string,wonKind?:string,force=false,intent?:string,vars:DialogueVars={})=>{
-    if(!text || (!force && dialogueNotice?.category==='SOFT_CTA')) return
+    if(!text || (!force && (dialogueNotice?.category==='SOFT_CTA'||dialogueNotice?.category==='VIP_ACCESS_EXPLAIN'))) return
     if(activePreset.v5Dialogue && intent) say('MICRO_CHALLENGE',vars,undefined,undefined,undefined,intent,force)
     if(wonKind==='challenge-joget'){effects.lamp=Math.max(effects.lamp,5000);effects.cheer=Math.max(effects.cheer,5000)}
     else if(wonKind==='challenge-pedas' || wonKind==='challenge-tap-wake') effects.cheer=Math.max(effects.cheer,4000)
@@ -54,14 +56,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const greetedViewers=new Set<string>()
   let dialogueNotice:Restaurant['dialogue'], dialogueSeq=0, dialogueMs=0
   const recentServedNames: string[]=[]
-  const stateVars=()=>{
-    const dirtyBowls=tables.reduce((s,t)=>s+t.bowls,0)
-    const freeSeats=SEAT_INDICES.filter(i=>!tables[i].spilled && !customers.some(p=>p.seat===i)).length
-    const nextMilestone=Math.max(10,(Math.floor(servedTotal/10)+1)*10)
-    const rawScene=weatherOverride && mix.mode==='auto' ? weatherOverride.scene : sceneAt(clock,mix.mode)
-    const weatherNow=rawScene==='hujan'?'hujan':rawScene==='malam'?'malam':rawScene==='angin'?'berangin':'cerah'
-    return {freeSeats,dirtyBowls,servedTotal,nextMilestone,toMilestone:nextMilestone-servedTotal,lastGuest:lastServedName,weatherNow}
-  }
+  const stateVars=()=>dialogueStateVars(tables,customers,servedTotal,lastServedName,weatherOverride&&mix.mode==='auto'?weatherOverride.scene:sceneAt(clock,mix.mode))
   function egoFor(id:string){
     let stats=ego.get(id)
     if(!stats){
@@ -72,34 +67,26 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     }
     return stats
   }
-  function updateEgo(id:string){
-    const e=egoFor(id)
-    const rank=[...scores.values()].sort((a,b)=>b.points-a.points).findIndex(s=>s.id===id)
-    const next=e.coins>=199 || (scores.size>=2 && rank===0) ? 5
-      : e.coins>=50 || (scores.size>=3 && rank>=0 && rank<=2) ? 4
-      : e.coins>=10 || e.orders>=8 ? 3 : e.likes>=50 || e.orders>=3 ? 2
-      : e.follow || e.orders>=2 ? 1 : 0
-    e.tier=Math.max(e.tier,next)
-  }
+  function updateEgo(id:string){const e=egoFor(id);e.tier=Math.max(e.tier,egoTier(e,scores,id))}
   const ROUTINE_MS=55000, S08_COOLDOWN_MS=20000
   let routineAfter=0, lastReminderAt=-Infinity, reminderVariant=0, batchLikes=0, batchOrders=0, ctaExpires=0, lastDebtAt=-Infinity
   let nextNonGiftCta:'follow'|'free'='follow'
   function say(category:DialogueCategory, vars:Parameters<NonNullable<typeof dialogueEngine>['next']>[1],eventId?:string, ctaIntent?:'gift'|'follow'|'free', ctaContext?:NonNullable<Restaurant['dialogue']>['ctaContext'], subIntent?:string, priority=false){
     if((!activePreset.v5Dialogue&&category!=='PAY_HONEST') || !dialogueEngine) return false
-    if(!priority && category!=='SOFT_CTA' && dialogueNotice?.category==='SOFT_CTA') return false
+    const isCta=category==='SOFT_CTA'||category==='VIP_ACCESS_EXPLAIN';if(!priority && !isCta && (dialogueNotice?.category==='SOFT_CTA'||dialogueNotice?.category==='VIP_ACCESS_EXPLAIN')) return false
     if(category!=='CROWN_COUP' && dialogueNotice?.category==='CROWN_COUP') return false
     const tone = activePreset.dialogueStyle==='tenang' ? 'warm'
       : activePreset.dialogueStyle==='hangat-ramah' ? 'flattery'
       : activePreset.dialogueStyle==='lucu-tongkrongan' ? 'comedy' : 'hype'
     const speechVars=vars??{},band=director.metrics(clock).roomBand,selectedSubIntent=category==='ROUTINE_SUMMARY'?(Number(speechVars.orders??0)>0?(Number(speechVars.count??0)>0?'mixed':'orders_only'):'likes_only'):subIntent
     const selected:DialogueResult|null=dialogueEngine.next(category,vars,band,tone,band==='hype'?55:78,ctaIntent,selectedSubIntent)
-    if(!selected || !director.speech(category,category==='SOFT_CTA',clock,selected.ctaIntent,dialogueSeq+1)) return false
+    if(!selected || !director.speech(category,isCta,clock,selected.ctaIntent,dialogueSeq+1)) return false
     dialogueNotice={id:++dialogueSeq,text:selected.text,category,
       ...(selected.ctaIntent && ctaContext?{ctaIntent:selected.ctaIntent,ctaContext}:{}),
       ...(activePreset.duetEnabled && selected.reply ? {reply:selected.reply}: {}),...(eventId?{eventId}:{})}
-    dialogueMs=category==='SOFT_CTA'?8000:4200
+    dialogueMs=isCta?8000:4200
     lastSpeechAt=clock
-    if(category==='SOFT_CTA') ctaExpires=clock+20000
+    if(isCta) ctaExpires=clock+20000
     return true
   }
   let clock=0
@@ -292,7 +279,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     const isClosingOrClosed = prevLive.phase !== 'open'
     if(!activePreset.v5Dialogue&&dialogueNotice?.category==='PAY_HONEST'&&dialogueMs>0){dialogueMs=Math.max(0,dialogueMs-ms);if(dialogueMs===0){dialogueNotice=undefined;noticeChanged=true}}
     if(activePreset.v5Dialogue){
-      const ctaCovered=dialogueNotice?.category==='SOFT_CTA' && Boolean(giftActive || reminder)
+      const ctaCovered=(dialogueNotice?.category==='SOFT_CTA'||dialogueNotice?.category==='VIP_ACCESS_EXPLAIN') && Boolean(giftActive || reminder)
       if(dialogueMs>0){
         if(!ctaCovered || clock>=ctaExpires) dialogueMs=Math.max(0,dialogueMs-ms)
         if(dialogueMs===0 || (ctaCovered && clock>=ctaExpires)){dialogueNotice=undefined;dialogueMs=0;noticeChanged=true}
@@ -309,14 +296,14 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           const stage=drama.stage==='ending'?(drama.responded?'success':'ending'):'open'
           const intent=`${drama.kind.replaceAll('-','_')}_${stage}`
           const speechKey=`${drama.id}:${intent}`
-          if(lastDramaSpeechKey!==speechKey){lastDramaSpeechKey=speechKey;if(dialogueNotice?.category!=='SOFT_CTA')say('DRAMA_EVENT',{},undefined,undefined,undefined,intent)}
+          if(lastDramaSpeechKey!==speechKey){lastDramaSpeechKey=speechKey;if(dialogueNotice?.category!=='SOFT_CTA'&&dialogueNotice?.category!=='VIP_ACCESS_EXPLAIN')say('DRAMA_EVENT',{},undefined,undefined,undefined,intent)}
         }
       }
       if(!isClosingOrClosed && clock-lastCtaAt>=180000 && !giftActive && !reminder){
         const metrics=director.metrics(clock)
         const intent=director.canGiftCta(clock) && (metrics.roomBand==='hype' || metrics.ego>=0.5) ? 'gift' : nextNonGiftCta
         const context=intent==='gift' ? (metrics.roomBand==='hype'?'hype':'interaction') : 'periodic'
-        if(say('SOFT_CTA',{name:'Kak'},undefined,intent,context) ||
+        if(say(intent==='gift'?'VIP_ACCESS_EXPLAIN':'SOFT_CTA',{name:'Kak'},undefined,intent,context,intent==='gift'?'optional_access':undefined) ||
           (intent!=='follow' && say('SOFT_CTA',{name:'Kak'},undefined,'follow','periodic')) ||
           (intent!=='free' && say('SOFT_CTA',{name:'Kak'},undefined,'free','periodic'))){
           lastCtaAt=clock
@@ -341,7 +328,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         const band=director.metrics(clock).roomBand
         if(band==='quiet'){if(!quietSinceAt) quietSinceAt=clock} else quietSinceAt=0
         const sv=stateVars()
-        const blockNewChallenge=!challenges.snapshot() && (dialogueNotice?.category==='SOFT_CTA' || Boolean(dramas.snapshot()))
+        const blockNewChallenge=!challenges.snapshot() && ((dialogueNotice?.category==='SOFT_CTA'||dialogueNotice?.category==='VIP_ACCESS_EXPLAIN') || Boolean(dramas.snapshot()))
         const ch=challenges.tick(ms,{roomBand:band,dirtyBowls:sv.dirtyBowls,spilledCount:tables.filter(t=>t.spilled).length,freeSeats:sv.freeSeats,realCount:customers.filter(c=>!c.npc&&!c.giftGuest).length,weatherAgeMs:clock-lastWeatherChangeAt,quietDurationMs:quietSinceAt?clock-quietSinceAt:0},Boolean(giftActive || blockNewChallenge))
         if(ch.changed){
         speakChallenge(ch.speech,undefined,Boolean(ch.expiredKind),ch.speechIntent,ch.speechVars)
@@ -492,7 +479,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             if(recentServedNames.length>4) recentServedNames.shift()
             if(activePreset.v5Dialogue){
               const nowMs=Date.now()
-              if(shouldTriggerRepeatOrderGiftCta({totalOrders:st.orders,gifts:st.gifts,totalCoins:st.coins,lastCtaAt:st.lastCtaAt,nowMs,canGiftCta:director.canGiftCta(clock)}) && say('SOFT_CTA',{name:c.username,orders:st.orders},undefined,'gift','interaction')){
+              if(shouldTriggerRepeatOrderGiftCta({totalOrders:st.orders,gifts:st.gifts,totalCoins:st.coins,lastCtaAt:st.lastCtaAt,nowMs,canGiftCta:director.canGiftCta(clock)}) && say('VIP_ACCESS_EXPLAIN',{name:c.username,orders:st.orders},undefined,'gift','interaction','optional_access')){
                 st.lastCtaAt=nowMs; routineAfter=clock+ROUTINE_MS; try { viewerStore?.markViewerCtaAt?.('warung-bakso',sourceMode,c.id,nowMs) } catch {}
               } else if(clock>=routineAfter && !dialogueNotice && !giftActive && !reminder && !batchLikes && !batchOrders && say(st.orders>=2?'SERVE_LOYAL':'SERVE',{name:c.username,menu:c.variant||'Bakso'})){
                 routineAfter=clock+ROUTINE_MS
@@ -539,7 +526,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     changed ||= deliveryTick.changed
     startVipDelivery()
     if(!customers.some(c=>c.phase==='ORDERING'||c.phase==='RECEIVING')){
-      const first=customers.find(c=>c.phase==='WAITING'&&c.vip&&!c.giftGuest)??customers.find(c=>c.phase==='WAITING'&&!c.npc&&!c.giftGuest)??customers.find(c=>c.phase==='WAITING'&&!c.giftGuest)
+      const first=nextWaitingOrder(customers)
       if(first){advance(first,'ORDERING',2000);changed=true}
     }
     if(activePreset.queueS08){
@@ -608,6 +595,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   }
   const dirtyTable=()=>findDirtyTable(tables,customers)
   return {
+    setSessionId(id){orderGate.setSessionId(id)},
     acknowledgeDialogue(id:number){return Boolean(activePreset.v5Dialogue && director.acknowledge(id,clock))},
     hostAction(action:'cook'|'clean'|'close-soon'|'clear-gifts'){
       if(action==='clear-gifts'){
@@ -770,7 +758,13 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             if(existing.vip){
               const nextQueue=appendVipOrder(existing.vipOrderQueue??[],menuNum?.kind==='order'?menuNum.variant:parseVariant(e.data.message))
               if(!nextQueue) return 'full'
+              const gate=orderGate.accept(e.source,e.user.id,e.user.followStatus)
+              if(gate!=='accepted'){
+                if(gate==='follow_required') say('BAKSO_FOLLOW_REQUIRED',{name:e.user.username},e.id,undefined,undefined,undefined,true)
+                return 'ignored'
+              }
               existing.vipOrderQueue=nextQueue
+              existing.followStatus=e.user.followStatus??'unknown'
               say('VIP_ORDER',{name:e.user.username,menu:vipMenuLabel(menuNum?.kind==='order'?menuNum.variant:parseVariant(e.data.message))},e.id,undefined,undefined,'received',true)
               startVipDelivery()
               return 'accepted'
@@ -789,12 +783,17 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(liveSessionState().phase==='closing') return 'ignored'
           if(nextOrder.has(e.user.id)) { explain?.('cooldown'); return 'ignored' }
           if(customers.filter(p=>!p.npc&&!p.giftGuest).length>=activePreset.limit) return 'full'
+          const gate=orderGate.accept(e.source,e.user.id,e.user.followStatus)
+          if(gate!=='accepted'){
+            if(gate==='follow_required') say('BAKSO_FOLLOW_REQUIRED',{name:e.user.username},e.id,undefined,undefined,undefined,true)
+            return 'ignored'
+          }
           if(activePreset.cooldown) nextOrder.set(e.user.id,clock+activePreset.cooldown*1000)
           if(!customers.some(p=>!p.npc&&!p.giftGuest)) startedAtMs=clock
           npc.onRealOrder()
           const variant=menuNum?.kind==='order' ? menuNum.variant : parseVariant(e.data.message)
           customers.push({
-            id:e.user.id,username:e.user.username,source:e.source,phase:'SPAWN',remaining:1000,seat:null,
+            id:e.user.id,username:e.user.username,source:e.source,phase:'SPAWN',remaining:1000,seat:null,followStatus:e.user.followStatus??'unknown',
             ...(variant?{variant}:{})
           })
           if(activePreset.v5Dialogue) dramas.react('COMMENT')
@@ -964,7 +963,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       giftMenu:giftMenu(activePreset.giftId,sourceMode),
       ambience:{...mix,scene},
       tables:tables.map(({bowls,spilled})=>({bowls,spilled})),
-      customers:customers.map(({remaining,eatMs,warned,emoteMs,orderReplyAt,...rest})=>rest.npc?rest:{...rest,...resolveCustomerViewerMeta(viewerStore?.find?.('warung-bakso',sourceMode,rest.id),ego.get(rest.id)?.orders??0)}),
+      customers:customers.map(({remaining,eatMs,warned,emoteMs,orderReplyAt,followStatus,...rest})=>rest.npc?rest:{...rest,...resolveCustomerViewerMeta(viewerStore?.find?.('warung-bakso',sourceMode,rest.id),ego.get(rest.id)?.orders??0)}),
       effects:{
         lamp:effects.lamp, steam:effects.steam, rain:effects.rain,
         ...(effects.flower>0?{flower:effects.flower}:{}), ...(effects.coffee>0?{coffee:effects.coffee}:{}),

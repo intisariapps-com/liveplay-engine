@@ -1,4 +1,6 @@
-# LivePlay Engine v0.9.0-beta.7.19
+# LivePlay Engine v0.9.0-beta.7.20
+
+Beta 7.20 menambahkan kuota dua order Bakso diterima per sesi sebelum status follow diperlukan, termasuk untuk VIP; layanan menunggu mendahulukan VIP lalu follower, dengan FIFO per kelompok. Simulator menyediakan pilihan status follow sintetis. Dua kategori dialog SQLite baru masing-masing berisi 100 kalimat aktif. Hasil pengujian lokal dan batas UAT tercatat di [STATUS](docs/STATUS.md).
 
 Beta 7.19 memisahkan leaderboard Sultan dari aktivitas chat: skor bakso lintas sesi bertambah +1 hanya setelah mangkok tersaji dan +2 per koin gift (gift digandakan saat FEVER bila Poin Gift aktif). Angka tiap pemain dan jumlah sajian disimpan di SQLite terpisah dari profil historis; sumber Simulator dan TikFinity memiliki papan sendiri. Reset awal mengosongkan profil/skor/kuota lama dan mempertahankan preset, bank dialog, serta semua tabel log. Log SQLite tidak dipangkas otomatis berdasarkan umur.
 

@@ -83,6 +83,11 @@ export function createViewerStore(db:DatabaseSync){
       free_actions_used INTEGER NOT NULL DEFAULT 0, unlocked_until INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL,
       PRIMARY KEY(game_id,source,session_id,user_id)
     );
+    CREATE TABLE IF NOT EXISTS bakso_order_quota (
+      game_id TEXT NOT NULL, source TEXT NOT NULL, session_id TEXT NOT NULL, user_id TEXT NOT NULL,
+      accepted_orders INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL,
+      PRIMARY KEY(game_id,source,session_id,user_id)
+    );
     CREATE TABLE IF NOT EXISTS voice_rules (
       game_id TEXT NOT NULL, rule_code TEXT NOT NULL, threshold INTEGER NOT NULL DEFAULT 1,
       cooldown_sec INTEGER NOT NULL DEFAULT 60, priority INTEGER NOT NULL DEFAULT 50,
@@ -221,9 +226,24 @@ export function createViewerStore(db:DatabaseSync){
       unlocked_until=MAX(viewer_session_quota.unlocked_until,excluded.unlocked_until),updated_at=excluded.updated_at`)
       .run(gameId,source,sessionId,userId,Math.max(0,inc),Math.max(0,unlockedUntil),now)
   }
+  function acceptedBaksoOrders(gameId:string,source:LiveEvent['source'],sessionId:string,userId:string):number{
+    const row=db.prepare('SELECT accepted_orders AS count FROM bakso_order_quota WHERE game_id=? AND source=? AND session_id=? AND user_id=?').get(gameId,source,sessionId,userId) as {count:number}|undefined
+    return row?.count??0
+  }
+  function acceptBaksoOrder(gameId:string,source:LiveEvent['source'],sessionId:string,userId:string){
+    db.prepare(`INSERT INTO bakso_order_quota(game_id,source,session_id,user_id,accepted_orders,updated_at)
+      VALUES(?,?,?,?,1,?) ON CONFLICT(game_id,source,session_id,user_id) DO UPDATE SET
+      accepted_orders=bakso_order_quota.accepted_orders+1,updated_at=excluded.updated_at`)
+      .run(gameId,source,sessionId,userId,Date.now())
+  }
   function resetSessionQuota(gameId:string,source:LiveEvent['source'],sessionId?:string){
-    if(sessionId) db.prepare('DELETE FROM viewer_session_quota WHERE game_id=? AND source=? AND session_id=?').run(gameId,source,sessionId)
-    else db.prepare('DELETE FROM viewer_session_quota WHERE game_id=? AND source=?').run(gameId,source)
+    if(sessionId){
+      db.prepare('DELETE FROM viewer_session_quota WHERE game_id=? AND source=? AND session_id=?').run(gameId,source,sessionId)
+      db.prepare('DELETE FROM bakso_order_quota WHERE game_id=? AND source=? AND session_id=?').run(gameId,source,sessionId)
+    } else {
+      db.prepare('DELETE FROM viewer_session_quota WHERE game_id=? AND source=?').run(gameId,source)
+      db.prepare('DELETE FROM bakso_order_quota WHERE game_id=? AND source=?').run(gameId,source)
+    }
   }
   function remove(gameId:string,source:LiveEvent['source'],userId:string){
     db.exec('BEGIN')
@@ -231,6 +251,7 @@ export function createViewerStore(db:DatabaseSync){
       db.prepare('DELETE FROM viewer_events WHERE game_id=? AND source=? AND user_id=?').run(gameId,source,userId)
       db.prepare('DELETE FROM viewer_speech WHERE game_id=? AND source=? AND user_id=?').run(gameId,source,userId)
       db.prepare('DELETE FROM viewer_session_quota WHERE game_id=? AND source=? AND user_id=?').run(gameId,source,userId)
+      db.prepare('DELETE FROM bakso_order_quota WHERE game_id=? AND source=? AND user_id=?').run(gameId,source,userId)
       const deleted=db.prepare('DELETE FROM viewer_profiles WHERE game_id=? AND source=? AND user_id=?').run(gameId,source,userId)
       db.exec('COMMIT')
       return deleted.changes>0
@@ -342,7 +363,7 @@ export function createViewerStore(db:DatabaseSync){
       .run(nowMs,gameId,source,userId)
   }
   return {
-    find,list,history,speech,record,audienceBreakdown,touchSessionQuota,resetSessionQuota,markViewerCtaAt,baksoScores,addBaksoScore,
+    find,list,history,speech,record,audienceBreakdown,touchSessionQuota,resetSessionQuota,acceptedBaksoOrders,acceptBaksoOrder,markViewerCtaAt,baksoScores,addBaksoScore,
     listEnabledDashAnims,markDashAnimPlayed,recordPaymentIncident,recordHonestPay,recordDineDash,recordCleanRecord,
     recordSpeechForEvent,recordAutomaticCta,markAutomaticCtaShown,recordAutomaticCtaPlayback,remove,prune,backup:saveBackup
   }

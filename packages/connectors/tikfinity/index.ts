@@ -1,6 +1,6 @@
 type TikEvent = {
   id:string
-  user:{id:string,username:string}
+  user:{id:string,username:string,followStatus?:'following'|'not_following'|'unknown'}
   source:'tikfinity'|'simulator'
   timestamp:number
 } & (
@@ -20,6 +20,15 @@ function identifier(value:unknown) {
   if (positive(value)) return String(value)
   return typeof value === 'string' && value.trim() && value.length<=128 ? value : null
 }
+function followStatus(data:Record<string,unknown>):'following'|'not_following'|'unknown'{
+  const role=data.followRole
+  const nested=record(data.followInfo)?data.followInfo.followStatus:undefined
+  if(role===1 && (nested===1 || nested===undefined)) return 'following'
+  if(role===0 && (nested===0 || nested===undefined)) return 'not_following'
+  if(role===undefined && nested===1) return 'following'
+  if(role===undefined && nested===0) return 'not_following'
+  return 'unknown'
+}
 
 // Flat TikTok-Live-Connector v1 payloads only. Never synthesize user or message IDs.
 export function mapTikFinity(frame: unknown, timestamp=Date.now(), source:'tikfinity'|'simulator'='tikfinity'):TikEvent|null {
@@ -33,7 +42,7 @@ export function mapTikFinity(frame: unknown, timestamp=Date.now(), source:'tikfi
   switch (frame.event) {
     case 'chat':
       if (typeof d.comment !== 'string' || !d.comment.trim() || d.comment.length>280) return null
-      return {...base,type:'COMMENT',data:{message:d.comment}}
+      return {...base,user:{...base.user,followStatus:followStatus(d)},type:'COMMENT',data:{message:d.comment}}
     case 'follow':
       return {...base,type:'FOLLOW',data:{}}
     case 'share':

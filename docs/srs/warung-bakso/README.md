@@ -1,6 +1,6 @@
 # SRS Khusus Game: Warung Bakso Nusantara (`warung-bakso`)
 
-> **ID Game:** `warung-bakso` · **Versi Plugin:** `v5.0.0-beta.3` · **Kontrak Engine:** `LivePlay v0.9.0-beta.7.19`
+> **ID Game:** `warung-bakso` · **Versi Plugin:** `v5.0.0-beta.4` · **Kontrak Engine:** `LivePlay v0.9.0-beta.7.20`
 > **Indeks Master Engine:** [`docs/SRS.md`](../../SRS.md) · **Aturan Wajib Update:** Setiap perubahan logika, animasi, HUD, kamera, parser, atau audio pada `warung-bakso` **WAJIB** memperbarui bagian SRS terkait di folder ini (lihat `AGENTS.md` — `CHANGE-IMPACT-GATE` #6).
 
 ---
@@ -54,6 +54,6 @@
 | **07** | **Akses Meja VIP Gift 1 Koin** | Durasi akses aditif 30 detik per unit gift, antrean prioritas saat meja penuh, order dari meja, jalur cepat satu komentar cuaca, animasi dan acceptance criteria | [07-vip-meja-gift-one-coin.md](07-vip-meja-gift-one-coin.md) |
 | **08** | **Tap Layar / LIKE Menjadi TTS** | Satu klik Suka simulator = satu LIKE; burst ditutup setelah 1 detik tanpa tap per pengguna, dihitung terpisah, dan mendapat satu TTS dari bank minimal 100 kalimat (`P23`, `WB-TAP-TTS-100`) | [08-tap-layar-like-tts.md](08-tap-layar-like-tts.md) |
 | **09** | **Interaksi Penonton Dashboard** | Indeks panel Interaksi penonton dan 18 SRS mandiri, satu untuk tiap tombol aksi cepat; tiap tombol mencatat hasil, animasi/visual, status dialog SQLite, prasyarat dan acceptance criteria (`WB-INTERACTION-CONTROLS`) | [09-interaksi-penonton-dashboard.md](09-interaksi-penonton-dashboard.md) |
-| **28** | **Order Berulang, Follow & Prioritas (target)** | Dua order diterima tanpa follow per sesi; mulai order ketiga wajib follow termasuk VIP; layanan VIP → follower → lainnya, FIFO; dua bank dialog ≥100 kalimat per kategori (`P24`) | [28-follow-gated-order-dan-prioritas.md](28-follow-gated-order-dan-prioritas.md) |
+| **28** | **Order Berulang, Follow & Prioritas** | Dua order diterima tanpa follow per sesi; mulai order ketiga wajib follow termasuk VIP; layanan VIP → follower → lainnya, FIFO; dua bank dialog ≥100 kalimat per kategori (`P24`) | [28-follow-gated-order-dan-prioritas.md](28-follow-gated-order-dan-prioritas.md) |
 
 SRS aksi cepat per tombol (lihat [indeks dan daftar kontrol lengkap](09-interaksi-penonton-dashboard.md)): [Suka](10-suka.md) · [Ikuti](11-ikuti.md) · [Bagikan](12-bagikan.md) · [Gabung](13-gabung.md) · [Bersih](14-bersih.md) · [10 pesanan](15-sepuluh-pesanan.md) · [Bakso](27-bakso.md) · [Pedas](16-pedas.md) · [Jumbo](17-jumbo.md) · [Ngutang](18-ngutang.md) · [Joget](19-joget.md) · [Lompat](20-lompat.md) · [Mantap](21-mantap.md) · [Bayar](22-bayar.md) · [Keluar](23-keluar.md) · [Hujan](24-hujan.md) · [Malam](25-malam.md) · [Pagi](26-pagi.md).

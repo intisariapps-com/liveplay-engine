@@ -1,6 +1,6 @@
 # SRS 09 · Arsitektur & Skema Database SQLite Lokal (`settings.db`)
 
-> **Target Warung Bakso `P24` belum diimplementasikan:** Simpan kuota **order Bakso yang diterima** per `(game_id, source, session_id, user_id)` terpisah dari `viewer_session_quota.free_actions_used`. Event ditolak/duplikat tidak menambah kuota; sesi baru memulai kuota baru tanpa menghapus audit lintas sesi. Status follow terakhir hanya snapshot bertimestamp, bukan `viewer_profiles.follows` yang menghitung riwayat event FOLLOW. Migrasi aditif dan tidak menghapus data operator. Lihat [SRS order follow](warung-bakso/28-follow-gated-order-dan-prioritas.md).
+> **Warung Bakso `P24`:** Tabel `bakso_order_quota` menyimpan jumlah **order Bakso yang diterima** per `(game_id, source, session_id, user_id)` terpisah dari `viewer_session_quota.free_actions_used`. Event ditolak/duplikat tidak menambah kuota; sesi baru memulai kuota baru tanpa menghapus audit lintas sesi. Tombol Reset Kuota Sesi mengosongkan kedua kuota untuk game/sumber yang dipilih, sementara `viewer_events` tetap menjadi audit. Status follow diambil dari snapshot event, bukan `viewer_profiles.follows` yang menghitung riwayat FOLLOW. Migrasi aditif dan tidak menghapus data operator. Lihat [SRS order follow](warung-bakso/28-follow-gated-order-dan-prioritas.md).
 
 > Bagian dari [Indeks Master SRS](../SRS.md) · **Mesin:** `node:sqlite` (`DatabaseSync` bawaan Node.js 24, tanpa ORM eksternal)  
 > **Lokasi Berkas Produksi:** `<dataDir>/settings.db` (lokal-only, diabaikan oleh `.gitignore`, dilarang di-commit ke Git)

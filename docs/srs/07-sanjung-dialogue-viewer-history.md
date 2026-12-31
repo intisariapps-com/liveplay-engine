@@ -1,6 +1,6 @@
 # SRS 07 · Bank Dialog S.A.N.J.U.N.G. V5/V6 & Profil Penonton Lokal (`S22`, `S23`, `S24`)
 
-> **Target Warung Bakso `P24` belum diimplementasikan:** Bank `BAKSO_FOLLOW_REQUIRED` dan `VIP_ACCESS_EXPLAIN` masing-masing memerlukan sekurangnya 100 kalimat utuh unik aktif, seed aditif, dan tetap bisa dikelola melalui antarmuka bank dinamis. Riwayat FOLLOW di profil bukan bukti status follow saat ini. Lihat [SRS order follow](warung-bakso/28-follow-gated-order-dan-prioritas.md).
+> **Warung Bakso `P24`:** Bank `BAKSO_FOLLOW_REQUIRED` dan `VIP_ACCESS_EXPLAIN` masing-masing memiliki 100 kalimat utuh unik aktif, seed aditif, dan dapat dikelola melalui antarmuka bank dinamis. Riwayat FOLLOW di profil bukan bukti status follow saat ini. Lihat [SRS order follow](warung-bakso/28-follow-gated-order-dan-prioritas.md).
 
 > Bagian dari [Indeks Master SRS](../SRS.md) · Lihat juga [plan V5](../plans/warung-bakso-psikologi-interaksi-dan-database-komentar.md)
 

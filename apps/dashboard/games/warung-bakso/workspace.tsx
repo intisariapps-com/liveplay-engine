@@ -91,7 +91,12 @@ export function WarungBaksoWorkspace({
 }) {
   const [nextGiftIdx, setNextGiftIdx] = useState(0)
   const [testedGifts, setTestedGifts] = useState<Set<string>>(() => new Set())
+  const [followStatus, setFollowStatus] = useState<'following'|'not_following'|'unknown'>('unknown')
   const warungSfxRef = useRef<ReturnType<typeof createGiftSfx> | null>(null)
+
+  const sendViewerEvents=(events:ReturnType<typeof simulate>[],rotateViewer=true)=>
+    send(events.map(event=>event.type==='COMMENT'
+      ? {...event,user:{...event.user,followStatus}} : event),rotateViewer)
 
   function playWarungSfxTest(key: string) {
     if (!warungSfxRef.current) warungSfxRef.current = createGiftSfx()
@@ -150,7 +155,7 @@ export function WarungBaksoWorkspace({
     setTestedGifts(prev => markGiftTested(prev, entry.key))
     setNextGiftIdx(advanceGiftCursor(idx, giftCatalog.length))
     const g = simulatorCatalogGift(entry.key)
-    await send([simulateCustomGift(name, g.giftId, g.giftName, 1)])
+    await sendViewerEvents([simulateCustomGift(name, g.giftId, g.giftName, 1)])
   }
 
   async function handleUnifiedSubmit() {
@@ -163,14 +168,14 @@ export function WarungBaksoWorkspace({
       }
     }
     if (parsed.kind === 'social') {
-      await send([simulate(parsed.action, name)])
+      await sendViewerEvents([simulate(parsed.action, name)])
       return
     }
     if (parsed.kind === 'burst') {
-      await send(burst(new Set(activeViewerIds)))
+      await sendViewerEvents(burst(new Set(activeViewerIds)))
       return
     }
-    await send([simulate('COMMENT', name, parsed.kind === 'comment' ? parsed.text : message)])
+    await sendViewerEvents([simulate('COMMENT', name, parsed.kind === 'comment' ? parsed.text : message)])
   }
 
   return (
@@ -199,6 +204,14 @@ export function WarungBaksoWorkspace({
 
           <form onSubmit={e => { e.preventDefault(); void handleUnifiedSubmit() }}>
             <fieldset disabled={!canSimulate}>
+              <label className="sim-follow-choice">
+                Status follow (simulator)
+                <select value={followStatus} onChange={e=>setFollowStatus(e.target.value as typeof followStatus)}>
+                  <option value="unknown">Tidak diketahui</option>
+                  <option value="not_following">Belum follow</option>
+                  <option value="following">Sudah follow</option>
+                </select>
+              </label>
               <div className="unified-cmd">
                 <label className="uc-name">
                   Nama penonton
@@ -224,23 +237,23 @@ export function WarungBaksoWorkspace({
                     type="button"
                     className="mini-chip"
                     disabled={kind !== 'BURST' && empty}
-                    onClick={() => void send(kind === 'BURST' ? burst(new Set(activeViewerIds)) : kind === 'BERSIH' ? [simulate('COMMENT', name, 'bersih')] : [simulate(kind, name)])}
+                    onClick={() => void sendViewerEvents(kind === 'BURST' ? burst(new Set(activeViewerIds)) : kind === 'BERSIH' ? [simulate('COMMENT', name, 'bersih')] : [simulate(kind, name)])}
                   >
                     {text}
                   </button>
                 ))}
-                <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name, 'bakso')])}>Bakso 🍜</button>
-                <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name, 'bakso pedas')])}>Pedas 🌶️</button>
-                <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name, 'bakso jumbo')])}>Jumbo</button>
-                <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name, 'ngutang bang')])}>Ngutang 🗯️</button>
-                <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void send([simulate('COMMENT', targetFor('emote'), 'joget')], false)}>Joget 💃</button>
-                <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void send([simulate('COMMENT', targetFor('emote'), 'lompat')], false)}>Lompat 🦘</button>
-                <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void send([simulate('COMMENT', targetFor('emote'), 'mantap')], false)}>Mantap 👍</button>
-                <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void send([simulate('COMMENT', targetFor('leave'), 'bayar')], false)}>Bayar 💳</button>
-                <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void send([simulate('COMMENT', targetFor('leave'), 'keluar')], false)}>Keluar</button>
-                <button type="button" className="mini-chip" onClick={() => void send(voteBurst('hujan'))}>Hujan 3×</button>
-                <button type="button" className="mini-chip" onClick={() => void send(voteBurst('malam'))}>Malam 3×</button>
-                <button type="button" className="mini-chip" onClick={() => void send(voteBurst('pagi'))}>Pagi 3×</button>
+                <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendViewerEvents([simulate('COMMENT', name, 'bakso')])}>Bakso 🍜</button>
+                <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendViewerEvents([simulate('COMMENT', name, 'bakso pedas')])}>Pedas 🌶️</button>
+                <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendViewerEvents([simulate('COMMENT', name, 'bakso jumbo')])}>Jumbo</button>
+                <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendViewerEvents([simulate('COMMENT', name, 'ngutang bang')])}>Ngutang 🗯️</button>
+                <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void sendViewerEvents([simulate('COMMENT', targetFor('emote'), 'joget')], false)}>Joget 💃</button>
+                <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void sendViewerEvents([simulate('COMMENT', targetFor('emote'), 'lompat')], false)}>Lompat 🦘</button>
+                <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void sendViewerEvents([simulate('COMMENT', targetFor('emote'), 'mantap')], false)}>Mantap 👍</button>
+                <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void sendViewerEvents([simulate('COMMENT', targetFor('leave'), 'bayar')], false)}>Bayar 💳</button>
+                <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void sendViewerEvents([simulate('COMMENT', targetFor('leave'), 'keluar')], false)}>Keluar</button>
+                <button type="button" className="mini-chip" onClick={() => void sendViewerEvents(voteBurst('hujan'))}>Hujan 3×</button>
+                <button type="button" className="mini-chip" onClick={() => void sendViewerEvents(voteBurst('malam'))}>Malam 3×</button>
+                <button type="button" className="mini-chip" onClick={() => void sendViewerEvents(voteBurst('pagi'))}>Pagi 3×</button>
               </div>
             </fieldset>
           </form>

@@ -79,7 +79,18 @@ try {
   assert.equal(closeCalls,0)
   console.log('OK popup jadwal jam lokal 2–12 sesi; arm menunggu slot; stop-loop membatalkan start')
   await page.getByRole('tab',{name:/6\. Simulator & Pantau/}).click()
+  const followChoice=page.getByRole('combobox',{name:'Status follow (simulator)'})
+  const simulatedComments=[]
+  page.on('request',request=>{if(request.url().endsWith('/api/simulate') && request.method()==='POST'){
+    const event=request.postDataJSON()?.event
+    if(event?.type==='COMMENT') simulatedComments.push(event)
+  }})
+  await followChoice.selectOption('following')
+  assert.equal(await followChoice.inputValue(),'following')
   await click('Kirim')
+  assert.equal(simulatedComments.at(-1)?.user?.followStatus,'following')
+  await followChoice.selectOption('not_following')
+  await followChoice.selectOption('unknown')
   await game.getByText(/Budi/).first().waitFor()
   await click('Suka ×100')
   await click('Hadiah')
