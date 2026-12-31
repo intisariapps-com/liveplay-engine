@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.26 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — SRS Mandiri Daftar 6 Gift Berurutan
+
+- **Selesai:** Enam SRS mandiri dibuat untuk Mawar T1 (1 koin), Parfum T2 (20), Donat T3 (30), Corgi T4 (299), Galaxy T5 (1.000), dan TikTok Universe T6 (44.999). Setiap file mencatat trigger/pemetaan visual key, score dan FEVER aktual, VIP, visual/SFX/dialog, antrean/batas, kegagalan, serta acceptance criteria. Indeks Warung Bakso dan master `docs/SRS.md` menautkan daftar tersebut.
+- **ID kebutuhan:** `S12`, `S16`, `S18`, `S25`, `WB-GIFT-ENTRY`.
+- **File utama:** `docs/srs/warung-bakso/gift-mawar.md`, `gift-parfum.md`, `gift-donat.md`, `gift-corgi.md`, `gift-galaxy-t5.md`, `gift-tiktok-universe-t6.md`, `docs/srs/warung-bakso/README.md`, `docs/SRS.md`.
+- **Keputusan dan dampak:** Koin tabel adalah contoh katalog; event memakai nilai aktual. Galaxy T5 dan Universe T6 berbagi visual key `galaxy`, tetapi tier dan receipt tetap terpisah. Dokumen menyebut skor sebagai `2 × koin aktual × jumlah` dengan FEVER multiplier jika aktif, dan tidak menggambarkan Hype room bersama. Tidak ada perubahan runtime.
+- **Pemeriksaan:** Dokumentasi ditinjau terhadap katalog, resolver gift, plugin Warung Bakso, VIP, dialog, dan renderer. `git diff --check` serta pemeriksaan tautan lokal lulus. Tidak ada tes runtime dijalankan karena perubahan hanya dokumentasi.
+- **Keterbatasan:** Pemetaan menerangkan runtime yang ada; nilai koin dan ketersediaan audio pada siaran tetap mengikuti event TikFinity dan perangkat pemilik. Ini bukan bukti UAT LIVE.
+- **Langkah berikutnya dan syarat lulus:** Pada UAT simulator, kirim keenam gift berurutan. Lulus bila masing-masing mempertahankan identitas/tier receipt, memicu visual key yang dispesifikasikan sekali, dan Universe T6 memakai scene `galaxy` yang sama seperti Galaxy T5.
+
 ## Serah Terima 2026-12-31 — Tangki Hype Bersama Warung Bakso Dihapus
 
 - **Selesai:** Sesuai keputusan pemilik, Warung Bakso tidak lagi membuat Tangki Hype room, Wave, overflow, sniping, atau ledakan level. Gift menghasilkan satu receipt dan satu adegan langsung; poin Sultan, FEVER, VIP dari gift satu koin, energi like pribadi SQLite (`10 like = 1 energi`, `15 energi = VIP 30 detik`), order follow, serta pesta 500 like tetap berjalan. Snapshot Warung Bakso tidak lagi memuat `hype`; kudeta takhta skor pribadi berada di `crownCoup`. Dashboard menghapus kontrol overflow dan indikator Wave. Panjat Pinang tetap memakai Hype miliknya sendiri. File tank dan HUD tank Warung Bakso serta tes Wave lama dihapus; tes perilaku langsung menggantikannya.
@@ -438,7 +448,7 @@ Item berikut **belum** dinyatakan lulus produksi hingga diuji langsung oleh pemi
   - Pastikan perpindahan gaya melalui **`Simpan aturan gameplay`** langsung terlihat tanpa reset sesi, posisi elemen (header, footer, papan nama `WARUNG BAKSO NUSANTARA`) tetap simetris, tidak memotong/menutupi karakter 3D, dan aman di zona FYP TikTok.
   - Perbaiki ketidaksesuaian visual bila ditemukan saat cek langsung, lalu dokumentasikan bukti hasilnya di `docs/STATUS.md`.
 
-- [ ] **SRS per gift untuk Daftar 6 Gift Berurutan:** saat ini enam gift hanya dipetakan bersama dalam `docs/srs/warung-bakso/03-gift-6tier-hype-dan-animasi-3d.md`; belum ada enam SRS mandiri. Buat satu file per gift (Mawar, Parfum, Donat, Corgi, Galaxy T5, TikTok Universe T6), masing-masing menjelaskan identitas/tier/koin, trigger dan jalur event, efek Hype/score/VIP yang aktual, animasi/visual dan reuse key, SFX/TTS/dialog bila ada, cooldown/queue/limit, hasil gagal, serta acceptance criteria. Tambahkan keenam file ke README SRS, indeks SRS Warung Bakso, dan `docs/SRS.md`. **Lulus bila** tiap baris katalog punya tepat satu tautan ke SRS gift sendiri dan seluruh detail cocok dengan implementasi serta menyatakan eksplisit bila T5/T6 berbagi visual key.
+- [x] **SRS per gift untuk Daftar 6 Gift Berurutan:** dibuat enam SRS mandiri untuk Mawar, Parfum, Donat, Corgi, Galaxy T5, dan TikTok Universe T6. Masing-masing mencatat identitas/tier/koin, jalur trigger/pemetaan, score/FEVER/VIP aktual, visual/SFX/dialog, queue/limit, hasil gagal, dan acceptance criteria. Keenamnya ditautkan dari indeks README Warung Bakso dan `docs/SRS.md`; T5/T6 secara eksplisit berbagi visual key `galaxy`. **Lulus bila** keenam baris daftar memiliki satu tautan SRS masing-masing dan rincian sesuai implementasi.
 
 - [x] **Database S.A.N.J.U.N.G. Multi-Game (SQLite) untuk Panjat Pinang:** `games/panjat-pinang/dialogue-store.ts` terhubung ke `dialogue_entries` SQLite (`game_id = 'panjat-pinang'`, 37+ kalimat 17-an anti-jenuh LRU, kategori & `utteranceId` tampil di log `[TTS]`).
 - [ ] **Opsi LLM API Key pada S.A.N.J.U.N.G.:** dukungan opsional API Key (mis. OpenRouter/Groq) sebagai pengganti/pelengkap bank kalimat SQLite.

@@ -55,4 +55,17 @@
 | **09** | **Interaksi Penonton Dashboard** | Indeks panel Interaksi penonton dan 18 SRS mandiri, satu untuk tiap tombol aksi cepat; tiap tombol mencatat hasil, animasi/visual, status dialog SQLite, prasyarat dan acceptance criteria (`WB-INTERACTION-CONTROLS`) | [09-interaksi-penonton-dashboard.md](09-interaksi-penonton-dashboard.md) |
 | **28** | **Order Berulang, Follow & Prioritas** | Dua order diterima tanpa follow per sesi; mulai order ketiga wajib follow termasuk VIP; layanan VIP → follower → lainnya, FIFO; dua bank dialog ≥100 kalimat per kategori (`P24`) | [28-follow-gated-order-dan-prioritas.md](28-follow-gated-order-dan-prioritas.md) |
 
+### SRS mandiri — Daftar 6 Gift Berurutan
+
+| Urutan | Gift / tier / contoh koin | SRS mandiri |
+| :-: | :--- | :--- |
+| 1 | Mawar / T1 / 1 | [gift-mawar.md](gift-mawar.md) |
+| 2 | Parfum / T2 / 20 | [gift-parfum.md](gift-parfum.md) |
+| 3 | Donat / T3 / 30 | [gift-donat.md](gift-donat.md) |
+| 4 | Corgi / T4 / 299 | [gift-corgi.md](gift-corgi.md) |
+| 5 | Galaxy / T5 / 1.000 | [gift-galaxy-t5.md](gift-galaxy-t5.md) |
+| 6 | TikTok Universe / T6 / 44.999 | [gift-tiktok-universe-t6.md](gift-tiktok-universe-t6.md) |
+
+Setiap nilai koin di tabel adalah contoh katalog; event yang membawa nilai koin aktual mempertahankan nilai itu pada skor dan receipt. Galaxy T5 dan TikTok Universe T6 berbagi visual key `galaxy`, dengan tier dan identitas receipt masing-masing tetap terpisah.
+
 SRS aksi cepat per tombol (lihat [indeks dan daftar kontrol lengkap](09-interaksi-penonton-dashboard.md)): [Suka](10-suka.md) · [Ikuti](11-ikuti.md) · [Bagikan](12-bagikan.md) · [Gabung](13-gabung.md) · [Bersih](14-bersih.md) · [10 pesanan](15-sepuluh-pesanan.md) · [Bakso](27-bakso.md) · [Pedas](16-pedas.md) · [Jumbo](17-jumbo.md) · [Ngutang](18-ngutang.md) · [Joget](19-joget.md) · [Lompat](20-lompat.md) · [Mantap](21-mantap.md) · [Bayar](22-bayar.md) · [Keluar](23-keluar.md) · [Hujan](24-hujan.md) · [Malam](25-malam.md) · [Pagi](26-pagi.md).
