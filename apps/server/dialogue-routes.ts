@@ -120,9 +120,10 @@ export function registerDialogueRoutes(
         }
         db.exec('COMMIT')
         return {result: 'accepted', gameId: store.gameId, count: store.count()}
-      } catch {
+      } catch (err) {
         db.exec('ROLLBACK')
-        return reply.code(400).send({result: 'invalid'})
+        const detail = err instanceof Error ? err.message : 'invalid'
+        return reply.code(400).send({result: 'invalid', detail})
       }
     }
   )

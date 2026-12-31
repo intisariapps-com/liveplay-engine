@@ -9,7 +9,7 @@ export function buildAiDialoguePrompt(
   const catList = categories.length ? categories.join(', ') : 'SOFT_CTA'
   const phList = placeholders.length ? placeholders.join(', ') : '{name}'
   const sampleCat = categories[0] ?? 'SOFT_CTA'
-  const maxLen = gameId === 'warung-bakso' ? 78 : 110
+  const maxLen = gameId === 'warung-bakso' ? 68 : 110
   const speakerInfo = speakerMap
     ? Object.entries(speakerMap).map(([k, v]) => `"${k}" (${v})`).join(', ')
     : '"chef" (Suara 1), "customer" (Suara 2)'
@@ -22,7 +22,7 @@ export function buildAiDialoguePrompt(
     `3. "category" WAJIB salah satu dari: ${catList}.`,
     `4. Placeholder aktual yang tersedia: ${phList}.`,
     `5. Slot "speaker" (opsional): ${speakerInfo}.`,
-    `6. Panjang "template" maksimal ${maxLen} karakter, "id" unik huruf/angka/underscore (contoh: "${gameId.replace(/-/g, '_')}_ai_001").`,
+    `6. Panjang "template" maksimal ${maxLen} karakter mentah (termasuk placeholder; bila memuat {name}, sistem menguji batas 78 karakter setelah {name} diperluas menjadi 14 karakter), "id" unik huruf/angka/underscore (contoh: "${gameId.replace(/-/g, '_')}_ai_001").`,
     `7. 100% FYP-Safe (Kebijakan Integritas TikTok LIVE): DILARANG keras memakai kata hard-sell/memaksa seperti "wajib gift", "harus koin", "harus sawer", atau engagement-bait berulang.`,
     ``,
     `FORMAT JSON WAJIB:`,
