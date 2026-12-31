@@ -104,6 +104,16 @@ try {
   await click('Ya, reset')
   await page.getByRole('button',{name:'Mulai'}).waitFor()
   await game.locator('.label').waitFor({state:'detached'})
+  await page.getByRole('tab',{name:'Database Penonton'}).click()
+  await page.getByRole('region',{name:'Database penonton'}).waitFor()
+  await page.getByRole('button',{name:'Impor sumber JSON'}).waitFor()
+  await page.getByRole('button',{name:'Hapus data sumber'}).waitFor()
+  const sourceDownload=page.waitForEvent('download')
+  await page.getByRole('button',{name:'Ekspor sumber JSON'}).click()
+  assert.match((await sourceDownload).suggestedFilename(),/liveplay-warung-bakso-simulator-.*\.json/)
+  await page.getByRole('region',{name:'Database penonton'}).getByRole('combobox',{name:'Sumber'}).selectOption('tikfinity')
+  await page.getByText('Kelola Warung Bakso Nusantara · TikFinity').waitFor()
+  console.log('OK Database: kontrol ekspor/impor/hapus mengikuti sumber terpilih')
   // Verify standalone /game heartbeat updates header status pill without leaking private headers.
   const standalone=await browser.newPage({viewport:{width:270,height:480},deviceScaleFactor:.5})
   let privateHeaders=false

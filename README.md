@@ -1,4 +1,6 @@
-# LivePlay Engine v0.9.0-beta.7.20
+# LivePlay Engine v0.9.0-beta.7.21
+
+Beta 7.21 menambah ekspor, impor, dan hapus data penonton per game/sumber di Dashboard. Impor/hapus hanya saat sesi siap dan membuat backup SQLite lokal sebelum perubahan; baca [STATUS](docs/STATUS.md) dan [SRS database](docs/srs/09-database-sqlite.md).
 
 Beta 7.20 menambahkan kuota dua order Bakso diterima per sesi sebelum status follow diperlukan, termasuk untuk VIP; layanan menunggu mendahulukan VIP lalu follower, dengan FIFO per kelompok. Simulator menyediakan pilihan status follow sintetis. Dua kategori dialog SQLite baru masing-masing berisi 100 kalimat aktif. Hasil pengujian lokal dan batas UAT tercatat di [STATUS](docs/STATUS.md).
 

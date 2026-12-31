@@ -1,4 +1,15 @@
-# LivePlay v0.9.0-beta.7.20 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.21 · Status Fitur Teruji (*Verified-Only*)
+
+## Serah Terima 2026-12-31 — Kelola Data Penonton per Sumber (Implementasi Lokal)
+
+- **Selesai:** Panel Database menambah tombol **Ekspor sumber JSON**, **Impor sumber JSON**, dan **Hapus data sumber** untuk game dan sumber Simulator/TikFinity yang dipilih. Hitungan tabel kini mengikuti filter. Impor/hapus hanya saat sesi `ready`, membuat backup SQLite penuh lokal sebelum perubahan, lalu mengganti/menghapus baris dalam satu transaksi. Backup SQLite lengkap yang sudah ada tetap tersedia. Versi engine `0.9.0-beta.7.21`.
+- **ID kebutuhan:** `P21`, `S29`, `P24` (kuota Bakso ikut sumber yang dipilih).
+- **Radius dampak:** API database dan SQLite lokal, Dashboard Database Penonton, tes endpoint/UI, PRD/SRS umum dan SRS Warung Bakso. Tidak mengubah SDK, mapper TikFinity, transport klien, preview 9:16, atau aturan gameplay Panjat Pinang. Semua mutasi berasal dari Dashboard tetapi tidak mengubah state `operator`; panel memuat ulang hasil segera setelah respons. Tidak ada selektor CSS lebar penuh untuk checkbox/radio.
+- **File utama:** `apps/server/database-routes.ts`, `apps/server/index.ts`, `apps/dashboard/database-panel.tsx`, `apps/dashboard/theme.css`, `tests/database-dashboard.test.ts`, `docs/srs/09-database-sqlite.md`.
+- **Keputusan dan dampak:** Arsip terpilih memakai JSON berversi `liveplay-source-v1` agar impor dapat divalidasi per tabel/kolom/game/sumber; backup SQLite penuh tetap sarana pemulihan manual. Data sumber lain, preset, dan bank dialog tidak ikut terhapus. Sesi aktif/jeda tidak dapat dimutasi agar state permainan tidak berbeda dari SQLite.
+- **Pemeriksaan Windows lokal:** TDD: endpoint baru mula-mula gagal `404`, lalu tes `tests/database-dashboard.test.ts` lulus (`3/3`), termasuk round-trip, backup, rollback, isolasi sumber, serta penolakan sesi aktif/jeda. `pnpm check` dan `pnpm build` lulus; `NODE_OPTIONS=--use-system-ca pnpm test` lulus (`590/590`); `tests/packaging.test.ts` lulus (`2/2`); `pnpm run e2e` lulus termasuk kontrol Database per sumber dan unduhan JSON. Audit interaksi Warung Bakso lulus; Panjat Pinang sempat gagal satu kasus emote saat kedua audit berjalan paralel, lalu lulus saat dijalankan sendiri (`pageErrors=0`, `evalAnonOk=true`). `git diff --check` lulus. Uji browser memakai data sintetis dan server lokal.
+- **Keterbatasan:** Impor JSON maksimal 10 MB/100.000 baris dan hanya mencakup tabel data yang memiliki `game_id` serta `source` dalam kontrak S29; evaluasi sesi global dan preset tidak ikut. Backup lokal memerlukan pengelolaan/pemulihan manual. UAT LIVE belum dilakukan.
+- **Langkah berikutnya dan syarat lulus:** UAT pemilik dengan data sintetis: ekspor Simulator, hapus lalu impor kembali; pastikan profil/skor/kuota kembali, TikFinity dan preset tidak berubah, dan sesi aktif menolak mutasi. Lulus bila hasil panel dan game konsisten tanpa error; data LIVE asli jangan dipakai untuk percobaan pertama.
 
 ## Serah Terima 2026-12-31 — Branch dan Worktree Lanjutan
 

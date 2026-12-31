@@ -31,4 +31,6 @@ Order yang **masih menunggu** dipilih berurutan: (1) VIP dengan akses aktif, (2)
 
 Lihat [parser](02-parser-chat-interaksi-cuaca.md), [gameplay](01-gameplay-alur-antrean-meja.md), [VIP](07-vip-meja-gift-one-coin.md), [dialog](05-dialog-sanjung-drama-dan-audio-tts.md), dan [SQLite](../09-database-sqlite.md).
 
+Penghapusan data sumber dari Dashboard saat sesi `ready` juga menghapus `bakso_order_quota`, `viewer_session_quota`, profil, audit penonton, dan skor Bakso hanya untuk `(game_id,source)` terpilih. Impor arsip JSON sumber memulihkan kumpulan baris tersebut secara atomik; status follow tetap berasal dari event baru, bukan hitungan `viewer_profiles.follows` yang diimpor.
+
 **Batas bukti:** Tes otomatis memeriksa mapper, kuota, kategori dialog, dan prioritas. Status follow LIVE `2` tetap dianggap `unknown` hingga ada payload terverifikasi; audio yang benar-benar terdengar pada perangkat penerima dan kelancaran siaran LIVE memerlukan UAT pemilik.
