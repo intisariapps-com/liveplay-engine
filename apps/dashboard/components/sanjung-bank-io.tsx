@@ -1,6 +1,7 @@
 import {useEffect, useState} from 'react'
 import {buildAiDialoguePrompt, getCategoryMeta, parseDialogueImportText} from './sanjung-prompt.ts'
 import {bannedEntriesForRetry} from './sanjung-import.ts'
+import {DashboardConfirmDialog} from './dashboard-confirm-dialog.tsx'
 
 export type BankEntry = {
   id: string
@@ -43,6 +44,11 @@ export function SanjungBankIo({
   const [rejectedList, setRejectedList] = useState<Array<{id: string; reason: string}>>([])
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
+  const [pendingDialog, setPendingDialog] = useState<
+    | {kind: 'allow-banned'; entries: Array<Record<string, unknown>>; packGameId?: string; clearPasteOnSuccess: boolean}
+    | {kind: 'clear'}
+    | undefined
+  >(undefined)
 
   async function refresh() {
     const res = await request('dialogue', {action: 'list', gameId})
@@ -133,12 +139,13 @@ export function SanjungBankIo({
         `Berhasil impor ${list.length} kalimat ke ${gameId}.`
       )
       const banned = allowBanned ? [] : bannedEntriesForRetry(list, first.rejected)
-      if (banned.length && window.confirm(`${banned.length} kalimat mengandung kata yang diblokir. Anda mengizinkan semua kalimat tersebut masuk ke bank ${gameId}?`)) {
-        const retry = await mutate(
-          {action: 'import', packGameId: parsed.packGameId, entries: banned, allowBanned: true},
-          `Berhasil impor ${first.added + banned.length} kalimat ke ${gameId} atas izin Anda.`
-        )
-        if (retry.ok && first.rejected.length === banned.length) setPasteJson('')
+      if (banned.length) {
+        setPendingDialog({
+          kind: 'allow-banned',
+          entries: banned,
+          packGameId: parsed.packGameId,
+          clearPasteOnSuccess: first.rejected.length === banned.length
+        })
       } else if (first.ok) setPasteJson('')
     } catch {
       setNotice('Format JSON tidak valid (maks 50 entri per impor).')
@@ -167,9 +174,23 @@ export function SanjungBankIo({
     setNotice(`Diekspor ${picked.length} kalimat (${gameId}).`)
   }
 
-  async function clearBank() {
-    if (!window.confirm(`Kosongkan seluruh bank dialog "${gameId}" sekarang? Anda bisa mengisinya kembali lewat Salin Prompt AI -> Impor JSON.`)) return
-    await mutate({action: 'clear'}, `Bank dialog "${gameId}" dikosongkan.`)
+  async function confirmPendingDialog() {
+    const pending = pendingDialog
+    setPendingDialog(undefined)
+    if (!pending) return
+    if (pending.kind === 'clear') {
+      await mutate({action: 'clear'}, `Bank dialog "${gameId}" dikosongkan.`)
+      return
+    }
+    const retry = await mutate(
+      {action: 'import', packGameId: pending.packGameId, entries: pending.entries, allowBanned: true},
+      `Berhasil impor kalimat yang disetujui ke ${gameId}.`
+    )
+    if (retry.ok && pending.clearPasteOnSuccess) setPasteJson('')
+  }
+
+  function clearBank() {
+    setPendingDialog({kind: 'clear'})
   }
 
   async function copyAiPrompt() {
@@ -346,12 +367,24 @@ export function SanjungBankIo({
           <button type="button" onClick={() => exportPack(false)} disabled={busy}>
             📦 Ekspor Semua ({entries.length})
           </button>
-          <button type="button" onClick={() => void clearBank()} disabled={disabled || busy || entries.length === 0}>
+          <button type="button" onClick={clearBank} disabled={disabled || busy || entries.length === 0}>
             🗑️ Kosongkan Bank
           </button>
         </div>
         {notice && <output role="status">{notice}</output>}
       </div>
+      {pendingDialog && (
+        <DashboardConfirmDialog
+          title={pendingDialog.kind === 'clear' ? 'Kosongkan bank dialog?' : 'Izinkan kalimat yang diblokir?'}
+          description={pendingDialog.kind === 'clear'
+            ? `Seluruh bank dialog ${gameId} akan dikosongkan. Anda dapat mengisinya kembali lewat Salin Prompt AI lalu Impor JSON.`
+            : `${pendingDialog.entries.length} kalimat mengandung kata yang diblokir. Jika disetujui, hanya kalimat tersebut yang dikirim ulang dan disimpan dengan izin Anda di bank ${gameId}.`}
+          confirmLabel={pendingDialog.kind === 'clear' ? 'Kosongkan bank' : 'Izinkan dan impor'}
+          destructive={pendingDialog.kind === 'clear'}
+          onConfirm={() => void confirmPendingDialog()}
+          onCancel={() => setPendingDialog(undefined)}
+        />
+      )}
     </details>
   )
 }

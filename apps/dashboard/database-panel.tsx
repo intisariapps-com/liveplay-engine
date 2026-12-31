@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react'
+import {DashboardConfirmDialog} from './components/dashboard-confirm-dialog.tsx'
 
 type UserRow={username:string;lastSeen:number;visits:number;comments:number;orders:number;follows?:number;gifts:number;totalLikes:number;totalCoins:number;followStatus?:'following'|'not_following'|'unknown';followObservedAt?:number}
 type LeaderRow={username:string;points:number;servedOrders:number}
@@ -26,6 +27,12 @@ export function DatabasePanel({request,gameId,gameTitle,source}:{request:Request
   const [offset,setOffset]=useState(0)
   const [busy,setBusy]=useState(false)
   const [note,setNote]=useState('')
+  const [pendingConfirm,setPendingConfirm]=useState<
+    | {kind:'clear-source'}
+    | {kind:'import-source';archive:unknown;fileName:string}
+    | {kind:'reset-quota'}
+    | undefined
+  >(undefined)
   const [activeView,setActiveView]=useState<'profiles'|'leaderboard'>('profiles')
   const fileInput=useRef<HTMLInputElement>(null)
   const load=useCallback(async(nextOffset=0,nextSearch=search,nextSource=selectedSource)=>{
@@ -68,7 +75,9 @@ export function DatabasePanel({request,gameId,gameTitle,source}:{request:Request
     }catch(error){setNote(error instanceof Error?error.message:'Ekspor sumber gagal.')}finally{setBusy(false)}
   }
   async function clearSource(){
-    if(!window.confirm(`Hapus seluruh data ${gameTitle} dari sumber ${selectedSource}? Server membuat backup SQLite lokal sebelum menghapus. Hentikan sesi berjalan terlebih dahulu.`)) return
+    setPendingConfirm({kind:'clear-source'})
+  }
+  async function performClearSource(){
     setBusy(true)
     try{
       const response=await request('database/clear-scope',{gameId,source:selectedSource})
@@ -85,7 +94,9 @@ export function DatabasePanel({request,gameId,gameTitle,source}:{request:Request
     if(!archive||typeof archive!=='object'||(archive as {format?:string}).format!=='liveplay-source-v1'||(archive as {gameId?:string}).gameId!==gameId||(archive as {source?:string}).source!==selectedSource){
       setNote('File impor harus berasal dari game dan sumber yang sedang dipilih.');return
     }
-    if(!window.confirm(`Ganti seluruh data ${gameTitle} dari sumber ${selectedSource} dengan isi ${file.name}? Server membuat backup SQLite lokal sebelum mengganti. Hentikan sesi berjalan terlebih dahulu.`)) return
+    setPendingConfirm({kind:'import-source',archive,fileName:file.name})
+  }
+  async function performImportSource(archive:unknown){
     setBusy(true)
     try{
       const response=await request('database/import-scope',{gameId,source:selectedSource,archive})
@@ -96,13 +107,23 @@ export function DatabasePanel({request,gameId,gameTitle,source}:{request:Request
     }catch(error){setNote(error instanceof Error?error.message:'Impor sumber gagal.')}finally{setBusy(false)}
   }
   async function resetSessionQuota(){
-    if(!window.confirm(`Reset kuota aksi/order sesi penonton untuk ${gameTitle}? Riwayat profil dan log tidak dihapus.`)) return
+    setPendingConfirm({kind:'reset-quota'})
+  }
+  async function performResetSessionQuota(){
     setBusy(true)
     try{
       const response=await request('viewer/quota/reset',{})
       if(!response.ok) throw new Error('Gagal mereset kuota sesi penonton.')
       setNote('Kuota sesi penonton berhasil direset.')
     }catch(error){setNote(error instanceof Error?error.message:'Gagal mereset kuota sesi penonton.')}finally{setBusy(false)}
+  }
+  async function confirmPendingAction(){
+    const pending=pendingConfirm
+    setPendingConfirm(undefined)
+    if(!pending) return
+    if(pending.kind==='clear-source') await performClearSource()
+    else if(pending.kind==='reset-quota') await performResetSessionQuota()
+    else await performImportSource(pending.archive)
   }
   return <section className="database-panel panel" aria-label="Database penonton">
     <header className="database-heading"><div><h2>Database Penonton</h2><p>{gameTitle}</p></div>
@@ -141,5 +162,17 @@ export function DatabasePanel({request,gameId,gameTitle,source}:{request:Request
       <button type="button" disabled={busy||offset===0} onClick={()=>void load(Math.max(0,offset-50))}>Sebelumnya</button><button type="button" disabled={busy||!view||offset+view.pageSize>=view.totalUsers} onClick={()=>void load(offset+50)}>Berikutnya</button>
     </div></section>}
     {gameId==='warung-bakso'&&activeView==='leaderboard'&&<section className="database-section" role="tabpanel" aria-label={`Leaderboard Poin Bakso · ${selectedSource==='tikfinity'?'TikFinity':'Simulator'}`}><div className="database-table-wrap"><table className="database-table"><thead><tr><th>#</th><th>Nama</th><th>Poin</th><th>Pesanan tersaji</th></tr></thead><tbody>{view?.leaderboard.length?view.leaderboard.map((row,index)=><tr key={`${row.username}-${index}`}><td>{index+1}</td><td>{row.username}</td><td>{row.points.toLocaleString('id-ID')}</td><td>{row.servedOrders}</td></tr>):<tr><td colSpan={4}>Belum ada skor untuk sumber ini.</td></tr>}</tbody></table></div></section>}
+    {pendingConfirm&&<DashboardConfirmDialog
+      title={pendingConfirm.kind==='clear-source'?'Hapus data sumber?':pendingConfirm.kind==='import-source'?'Ganti data dari file?':'Reset kuota sesi penonton?'}
+      description={pendingConfirm.kind==='clear-source'
+        ? `Seluruh data ${gameTitle} dari sumber ${selectedSource} akan dihapus. Server membuat backup SQLite lokal terlebih dahulu. Hentikan sesi berjalan sebelum melanjutkan.`
+        : pendingConfirm.kind==='import-source'
+          ? `Seluruh data ${gameTitle} dari sumber ${selectedSource} akan diganti dengan isi ${pendingConfirm.fileName}. Server membuat backup SQLite lokal terlebih dahulu. Hentikan sesi berjalan sebelum melanjutkan.`
+          : `Kuota aksi/order sesi penonton untuk ${gameTitle} akan direset. Riwayat profil dan log tidak dihapus.`}
+      confirmLabel={pendingConfirm.kind==='clear-source'?'Hapus data':pendingConfirm.kind==='import-source'?'Ganti data':'Reset kuota'}
+      destructive
+      onConfirm={()=>void confirmPendingAction()}
+      onCancel={()=>setPendingConfirm(undefined)}
+    />}
   </section>
 }

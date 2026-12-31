@@ -12,6 +12,7 @@
 - **Bank Awal:** `344+` kalimat terkurasi di `dialogue-seed.ts`, termasuk sekurangnya 100 variasi `PAY_HONEST` berbeda untuk ucapan koki sesudah pelanggan berjalan ke konter. Baris baru dimasukkan secara aditif ke SQLite melalui `dialogue-store.ts` tanpa menimpa dialog operator. Kategori `CHAT_GIMMICK` dan lima kategori Modul 8 lain tetap mengikuti SOP 5 Langkah *Zero Hardcode Speech*; Dashboard mendukung tambah, nonaktifkan, impor/ekspor JSON, serta tombol **Salin Prompt AI**.
 - **Ketetapan Logika Database:** Mengikuti spesifikasi lintas-game `S27` di [07-sanjung-dialogue-viewer-history.md](../07-sanjung-dialogue-viewer-history.md).
 - **Impor JSON:** Satu batch maksimal 50 entri dan body 64 KB. Kata yang diblokir, termasuk `pelit`, ditolak secara bawaan. Dashboard meminta izin operator untuk mengimpor ulang hanya entri yang terkena filter; izin disimpan pada `dialogue_entries.allow_banned` sehingga engine dapat memutar TTS entri itu. Batas panjang, placeholder, kategori, dan ID tetap divalidasi.
+- **Popup konfirmasi bank:** izin mengimpor ulang kata yang diblokir dan aksi `Kosongkan Bank` menggunakan `DashboardConfirmDialog` berpenampilan Dashboard, dengan Escape/batal, fokus keyboard, serta pilihan konfirmasi yang jelas; tidak memakai popup browser.
 - **4 Gaya Koki (`dialogueStyle`):**
   - `heboh-sultan` → tone `hype`
   - `lucu-tongkrongan` → tone `comedy`

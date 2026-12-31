@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {readFileSync} from 'node:fs'
 import {bannedEntriesForRetry} from '../apps/dashboard/components/sanjung-import.ts'
 import {DatabaseSync} from 'node:sqlite'
 import {createDialogueStore, isSafeDialogueText} from '../games/warung-bakso/dialogue-store.ts'
@@ -49,4 +50,17 @@ test('database dialog lama mendapat kolom izin tanpa menghapus entri', () => {
   } finally {
     db.close()
   }
+})
+
+test('konfirmasi Dashboard memakai dialog bersama yang dapat diakses, bukan popup browser', () => {
+  const bank = readFileSync('apps/dashboard/components/sanjung-bank-io.tsx', 'utf8')
+  const database = readFileSync('apps/dashboard/database-panel.tsx', 'utf8')
+  const dialog = readFileSync('apps/dashboard/components/dashboard-confirm-dialog.tsx', 'utf8')
+  assert.doesNotMatch(bank, /window\.(?:alert|confirm|prompt)\s*\(/)
+  assert.doesNotMatch(database, /window\.(?:alert|confirm|prompt)\s*\(/)
+  assert.match(bank, /<DashboardConfirmDialog\b/)
+  assert.match(database, /<DashboardConfirmDialog\b/)
+  assert.match(dialog, /role="alertdialog"/)
+  assert.match(dialog, /aria-modal="true"/)
+  assert.match(dialog, /aria-labelledby=/)
 })

@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.26 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — Popup Profesional untuk Bank S.A.N.J.U.N.G.
+
+- **Selesai:** Dua popup native pada `SanjungBankIo` (izin mengimpor ulang kalimat yang terkena filter kata dan mengosongkan bank) serta tiga popup lama di Database Penonton (hapus sumber, ganti data impor, reset kuota) diganti dengan komponen standar bersama `DashboardConfirmDialog`. Dialog berjudul dan menjelaskan konsekuensi, fokus awal pada batal, mengurung navigasi Tab, mendukung Escape dan klik backdrop untuk batal, serta punya tombol aksi aman/destruktif. Izin kata tetap hanya mengirim ulang entri yang ditolak karena filter kata; penolakan lain tidak ikut diloloskan.
+- **ID kebutuhan:** `S22`, `S23`, `S27`.
+- **File utama:** `apps/dashboard/components/dashboard-confirm-dialog.tsx`, `sanjung-bank-io.tsx`, `database-panel.tsx`, `apps/dashboard/theme.css`, `scripts/browser.mjs`, `tests/sanjung-import.test.ts`, `docs/srs/07-sanjung-dialogue-viewer-history.md`, SRS dialog Warung Bakso dan Panjat Pinang, serta `.agents/skills/coding-standards/SKILL.md`.
+- **Keputusan dan dampak:** `DashboardConfirmDialog` menjadi standar popup konfirmasi Dashboard untuk pekerjaan berikutnya. Tidak memakai `window.alert/confirm/prompt` pada alur baru; pemanggil memasok judul, akibat, label tombol, dan apakah aksi destruktif. Alur impor, izin persetujuan, dan pengosongan bank tetap sama.
+- **Pemeriksaan:** `pnpm check` lulus; `pnpm build` lulus; tes fokus `tests/sanjung-import.test.ts` `4/4` lulus, `tests/packaging.test.ts` `2/2` lulus; browser E2E lulus termasuk batal via Escape, batal impor kata, persetujuan impor kata, konfirmasi kosongkan bank, dan batal reset kuota Database. Pencarian seluruh `apps/dashboard` tidak menemukan pemanggilan native `window.alert/confirm/prompt`.
+- **Keterbatasan:** Tes browser memakai simulator dan database memori; popup belum diuji UAT pada perangkat pemilik.
+- **Langkah berikutnya dan syarat lulus:** Gunakan `DashboardConfirmDialog` untuk setiap popup konfirmasi Dashboard berikutnya. Lulus bila semua popup baru menjelaskan dampak, memiliki aksi batal aman, dan tidak memakai API dialog bawaan browser.
+
 ## Serah Terima 2026-12-31 — SRS Mandiri Daftar 6 Gift Berurutan
 
 - **Selesai:** Enam SRS mandiri dibuat untuk Mawar T1 (1 koin), Parfum T2 (20), Donat T3 (30), Corgi T4 (299), Galaxy T5 (1.000), dan TikTok Universe T6 (44.999). Setiap file mencatat trigger/pemetaan visual key, score dan FEVER aktual, VIP, visual/SFX/dialog, antrean/batas, kegagalan, serta acceptance criteria. Indeks Warung Bakso dan master `docs/SRS.md` menautkan daftar tersebut.

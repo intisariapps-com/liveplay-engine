@@ -37,6 +37,8 @@ Tangki Hype bersama Warung Bakso sudah dihapus; gift kini memicu satu adegan lan
 
 Bukti kegagalan pemutaran TTS dan pemeriksaan audio siaran dijelaskan pada [SRS audio](srs/05-audio-tts-ambience.md); variasi ajakan gift tercatat pada [SRS dialog Warung Bakso](srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md).
 
+Popup konfirmasi Dashboard memakai standar bersama [DashboardConfirmDialog](../apps/dashboard/components/dashboard-confirm-dialog.tsx), termasuk izin kata dan pengosongan bank S.A.N.J.U.N.G.; jangan menambah `window.alert`, `window.confirm`, atau `window.prompt` untuk alur Dashboard baru.
+
 ---
 
 ## Lampiran SRS Khusus & Referensi Teknis Lainnya
