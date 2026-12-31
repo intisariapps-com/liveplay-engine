@@ -79,6 +79,10 @@ flowchart LR
      - *Trigger game resmi:* order (`bakso`/`baso`/`pedas`/`jumbo`/`urat`/`komplit`/`1–4`), aksi/emote (`5`/`bersih`, `6`/`joget`, `lompat`, `mantap`), selesai makan (`bayar`/`pay`/`lunas`, `keluar`/`kabur`), gimmick & vote cuaca (`ngutang`/`kasbon`, `hujan`/`malam`/`pagi`).
      - *Obrolan natural:* minimal `3` huruf alfabet, bukan noise/angka acak/emoji saja, tidak duplikat dalam `30 dtk`, lolos cooldown `5–10 dtk`.
    - **Catatan kehadiran penonton:** TikFinity/TikTok tidak mengirim event `leave` maupun ping penonton pasif; `JOIN` (`member`) hanya dipakai 1× per sesi untuk bonus `+2`, sedangkan status aktif hanya memakai perkiraan timeout lokal.
+   - **Dialog SQLite S.A.N.J.U.N.G. baru (SOP 5 Langkah — Zero Hardcode Speech):**
+     - **`VIP_ENERGY_NEAR`** — memberi tahu penonton bahwa ia hampir mencapai `1.000` energi (`sub_intent: 'near_75'` pada `>= 750` energi, `'near_90'` pada `>= 900` energi; dipicu maks 1× per ambang per sesi dengan cooldown anti-spam). Placeholder: `{name}`, `{energy}`, `{remaining}`.
+     - **`VIP_ENERGY_UNLOCK`** *(atau `VIP_ACCESS` `sub_intent: 'energy_opened'`)* — mengapresiasi penonton saat energi mencapai `1.000` dan membuka akses meja VIP `30 detik`.
+     - Kategori lama **`SNIPING`** tidak lagi dipicu oleh Tangki Hype gabungan (baris SQLite tetap dibiarkan aman tanpa menghapus data kustom operator).
 2. **Pengganti bar Tangki Hype 5-Level di bagian atas layar 9:16 (`apps/renderer/hud.ts`):**
    - **Opsi 1:** Hapus bar Tangki Hype sepenuhnya (layar 3D makin lega).
    - **Opsi 2:** Ganti dengan **bar ringkas progres sesi** (mis. Total Like Room resmi + jumlah VIP aktif / nama VIP terdekat).
@@ -110,7 +114,8 @@ flowchart LR
 - [ ] Sesuaikan/pensiunkan tes khusus `hype-tank` Warung Bakso yang tidak relevan lagi.
 
 ### Fase 3: Implementasi Kode (Bertahap & Ramping)
-- [ ] Perluas `games/warung-bakso/vip.ts` & `viewer-store.ts` untuk aturan energi pribadi final.
+- [ ] Perluas `games/warung-bakso/vip.ts` & `viewer-store.ts` untuk aturan energi pribadi final (`1.000` energi = VIP `30 dtk`, `LIKE +1`, `JOIN +2`, `COMMENT valid +5` dengan saringan random/cooldown/cap, `SHARE +100`, `FOLLOW +150`, `GIFT 1 koin = +1.000`).
+- [ ] Tambahkan kategori seed FYP-Safe **`VIP_ENERGY_NEAR`** (`near_75`, `near_90`) & **`VIP_ENERGY_UNLOCK`** di `dialogue-seed.ts` / `dialogue-store.ts` (aditif `INSERT OR IGNORE`, otomatis muncul di Tab `Interaksi & S.A.N.J.U.N.G.` & **Salin Prompt AI**).
 - [ ] Lepaskan `createHypeTank()`, `queueHypeBursts()`, `hype.add*()`, dan `hypeOverflowCap` runtime dari `games/warung-bakso/play.ts` (turun dari `999` → ~`930` baris).
 - [ ] Sesuaikan `games/warung-bakso/hype-speech.ts` (hapus `onSnipingCheck` Tangki Hype; pertahankan tracker yang masih dipakai).
 - [ ] Hapus dropdown `hypeOverflowCap` dari `apps/dashboard/settings.tsx` & `apps/dashboard/config.ts` (jaga kompatibilitas mundur `preset.ts`).
