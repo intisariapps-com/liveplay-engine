@@ -1,6 +1,6 @@
 # SRS Khusus Game: Warung Bakso Nusantara (`warung-bakso`)
 
-> **ID Game:** `warung-bakso` · **Versi Plugin:** `v5.0.0-beta.5` · **Kontrak Engine:** `LivePlay v0.9.0-beta.7.32`
+> **ID Game:** `warung-bakso` · **Versi Plugin:** `v5.0.0-beta.5` · **Kontrak Engine:** `LivePlay v0.9.0-beta.7.33`
 > **Indeks Master Engine:** [`docs/SRS.md`](../../SRS.md) · **Aturan Wajib Update:** Setiap perubahan logika, animasi, HUD, kamera, parser, atau audio pada `warung-bakso` **WAJIB** memperbarui bagian SRS terkait di folder ini (lihat `AGENTS.md` — `CHANGE-IMPACT-GATE` #6).
 > **Standar Struktur:** [`Standar Struktur SRS Per Game`](../11-standar-struktur-srs-per-game.md)
 
@@ -77,7 +77,7 @@ Kontrak registry/SDK, route Dashboard, SQLite, dan transport bersama dijelaskan 
 | **07** | **Akses Meja VIP Enam Gift Unggulan** | Durasi akses T1–T6 berbasis katalog, cap akumulasi 30 menit, langsung ke kursi kosong/FIFO saat penuh, order dari meja, jalur cepat satu komentar cuaca dan acceptance criteria | [07-vip-meja-gift-one-coin.md](07-vip-meja-gift-one-coin.md) |
 | **08** | **Tap Layar / LIKE Menjadi TTS** | Satu klik Suka simulator = satu LIKE; burst ditutup setelah 1 detik tanpa tap per pengguna, dihitung terpisah, dan mendapat satu TTS dari bank minimal 100 kalimat (`P23`, `WB-TAP-TTS-100`) | [08-tap-layar-like-tts.md](08-tap-layar-like-tts.md) |
 | **09** | **Interaksi Penonton Dashboard** | Indeks panel Interaksi penonton dan 18 SRS mandiri, satu untuk tiap tombol aksi cepat; tiap tombol mencatat hasil, animasi/visual, status dialog SQLite, prasyarat dan acceptance criteria (`WB-INTERACTION-CONTROLS`) | [09-interaksi-penonton-dashboard.md](09-interaksi-penonton-dashboard.md) |
-| **28** | **Order Berulang, Follow & Prioritas** | Dua order diterima tanpa follow per sesi; mulai order ketiga wajib follow termasuk VIP; layanan VIP → follower → lainnya, FIFO; dua bank dialog ≥100 kalimat per kategori (`P24`) | [28-follow-gated-order-dan-prioritas.md](28-follow-gated-order-dan-prioritas.md) |
+| **28** | **Order Berulang, Follow & Prioritas** | Opsi `0`/`2`/tanpa batas order non-follower; prioritas layanan VIP → follower → lainnya tetap terpisah dan FIFO; dua bank dialog ≥100 kalimat per kategori (`P24`) | [28-follow-gated-order-dan-prioritas.md](28-follow-gated-order-dan-prioritas.md) |
 
 ### SRS mandiri — Daftar 6 Gift Berurutan
 

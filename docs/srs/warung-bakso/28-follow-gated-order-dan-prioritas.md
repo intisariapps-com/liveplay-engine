@@ -7,7 +7,8 @@
 
 - Kuota dua order Bakso gratis tanpa syarat follow berlaku per `(gameId, source, sessionId, user.id)`. Satu trigger komentar yang berhasil **diterima masuk antrean order** memakai satu jatah; penyajian tidak perlu selesai. Varian pesanan Bakso yang dikenali parser mengikuti aturan sama. `GamePlugin.setSessionId()` menerima ID sesi dari core setiap inisialisasi/reset.
 - Komentar bukan order, event duplikat, dan percobaan yang ditolak karena kapasitas, cooldown, atau order aktif tidak memakai jatah. Penolakan tidak boleh ditampilkan sebagai order diterima. Penghitungan dan penerimaan harus atomik agar dua komentar serentak tidak melampaui jatah.
-- Mulai calon order diterima ketiga dalam sesi yang sama, pengirim harus memiliki status `following` **terverifikasi pada payload event saat itu**. VIP tetap wajib follow. Status `unknown`, hilang, dan nilai asing tidak memenuhi syarat. Kuota kembali dua pada `sessionId` baru, sementara audit lintas sesi tetap tersimpan.
+- Operator memilih `nonFollowerOrderLimit`: `0` berarti wajib follow sejak order pertama, `2` berarti dua order diterima bebas lalu order ketiga dan seterusnya wajib follow (default), dan `'unlimited'` berarti status follow tidak membatasi penerimaan order. Nilai tersimpan sebagai aturan live/preset tanpa reset; kuota audit tetap menghitung order diterima pada ketiga mode.
+- Saat mode `0` atau `2`, setiap order yang melewati jatah membutuhkan status `following` **terverifikasi pada payload event saat itu**. VIP tetap mengikuti aturan jatah yang sama. Status `unknown`, hilang, dan nilai asing tidak memenuhi syarat. Pada `'unlimited'`, status apa pun tidak menolak order atas dasar follow. Jatah kembali berdasarkan nilai batas pada `sessionId` baru, sementara audit lintas sesi tetap tersimpan.
 - Mapper TikFinity menormalkan `followRole`/`followInfo.followStatus` flat v1: `0` → `not_following`, `1` → `following`; nilai `2` (friends) harus diverifikasi sebelum dipakai sebagai bukti follow pada runtime, karena belum teramati langsung pada TikFinity Desktop `2.0.0.0`. Field yang bertentangan atau tidak dikenal → `unknown`. Event FOLLOW historis dan `viewer_profiles.follows` bukan bukti status LIVE saat ini. Simulator harus dapat menguji ketiga keadaan secara sintetis. Dalam sumber Simulator saja, tombol **Ikuti** mencatat FOLLOW untuk pengguna dan mengubah prioritas pelanggan yang sudah menunggu. Pada order simulator berikutnya, pilihan `Tidak diketahui` memakai FOLLOW tersimpan sebagai status sintetis `following`; pilihan eksplisit `Belum follow` tetap menguji penolakan. Sumber TikFinity selalu menuntut snapshot event terbaru dan tidak membaca FOLLOW historis.
 - Deduplikasi `(source, eventId)` terjadi sebelum kuota atau order berubah. Data penonton LIVE dan simulator tidak dicampur; identitas dan snapshot follow tetap lokal, tidak masuk repo.
 
@@ -23,9 +24,9 @@ Order yang **masih menunggu** dipilih berurutan: (1) VIP dengan akses aktif, (2)
 
 ## Kriteria penerimaan
 
-1. Dua order diterima tanpa follow; order ketiga ditolak untuk `not_following`/`unknown` dan diterima untuk `following`, termasuk saat pengirim VIP. Penolakan kapasitas/cooldown/order aktif tidak menghabiskan jatah.
+1. Mode `0` menolak order pertama tanpa follow; mode `2` menerima dua order dan mensyaratkan follow mulai order ketiga; mode `'unlimited'` tidak membatasi order berdasarkan follow. Aturan berlaku untuk VIP dan status `unknown` hanya ditolak ketika suatu mode mewajibkan follow. Penolakan kapasitas/cooldown/order aktif tidak menghabiskan jatah.
 2. Duplikat dan komentar serentak tidak menggandakan order, kuota, dialog, atau audit; sesi baru mengulang jatah dan riwayat lama tetap ada.
-3. Antrean campuran memilih VIP → follower non-VIP → lainnya, FIFO stabil per kelompok, tanpa memotong layanan aktif atau kursi terisi.
+3. Ketiga mode order tidak mengubah prioritas antrean yang tetap memilih VIP → follower non-VIP → lainnya, FIFO stabil per kelompok, tanpa memotong layanan aktif atau kursi terisi.
 4. Tes SQLite membuktikan ≥100 baris kalimat utuh unik aktif **untuk masing-masing** kategori, seed aditif, dan kategori/placeholder tersedia melalui UI bank dinamis.
 5. Tes simulator dan Mock TikFinity memeriksa status `0`, `1`, hilang, asing, konflik, isolasi sumber, serta respons penolakan yang jujur. UAT LIVE tetap terpisah dari bukti simulator.
 

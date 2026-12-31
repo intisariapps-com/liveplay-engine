@@ -190,7 +190,7 @@ export function readCoreConfig(
   }
 }
 
-export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:TtsEngineChoice,queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy',autoTimeoutMode:'NEUTRAL_LEAVE'|'GRACE_DASH'|'STRICT_PAY',menuStyle:'book'|'ticker-compact'|'minimal-fyp',dashAnimsEnabled:boolean,dashAnimationMode:DashAnimationMode,eatDurationSec:number,microChallengesEnabled:boolean,microChallengeIntervalSec:number}|null {
+export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:TtsEngineChoice,queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy',autoTimeoutMode:'NEUTRAL_LEAVE'|'GRACE_DASH'|'STRICT_PAY',menuStyle:'book'|'ticker-compact'|'minimal-fyp',dashAnimsEnabled:boolean,dashAnimationMode:DashAnimationMode,eatDurationSec:number,nonFollowerOrderLimit:0|2|'unlimited',microChallengesEnabled:boolean,microChallengeIntervalSec:number}|null {
   const num=(key:string)=>{
     const raw=String(data.get(key)??'').trim()
     const val=Number(raw)
@@ -208,6 +208,8 @@ export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:n
     ttsEngineRaw==='browser' ? 'browser' : ttsEngineRaw==='azure-tts' ? 'azure-tts' : 'neural-edge'
   const queueS08 = String(data.get('queueS08')??'').trim()==='on'
   const eatDurationSec = eatDurationRaw === null ? (queueS08 ? 15 : 5) : num('eatDurationSec')
+  const orderLimitRaw=String(data.get('nonFollowerOrderLimit')??'2').trim()
+  const nonFollowerOrderLimit=orderLimitRaw==='unlimited'?'unlimited':orderLimitRaw==='0'?0:orderLimitRaw==='2'?2:null
   const autoCamRaw = String(data.get('autoCam')??'on').trim()
   const autoCam = autoCamRaw!=='off'
   const giftPointsRaw = String(data.get('giftPoints')??'on').trim()
@@ -228,7 +230,8 @@ export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:n
   if (maxBowls===null || maxBowls<0 || maxBowls>15) return null
   if (autoCleanSec===null || autoCleanSec<0 || autoCleanSec>60) return null
   if (eatDurationSec===null || eatDurationSec<5 || eatDurationSec>60) return null
+  if (nonFollowerOrderLimit===null) return null
   if (dashRaw && !isDashAnimationMode(dashRaw)) return null
   if (microChallengeIntervalSec===null || microChallengeIntervalSec<60 || microChallengeIntervalSec>600) return null
-  return {cooldown,npc:npcCount>0,npcCount,maxBowls,autoCleanSec,tts,ttsEngine,queueS08,autoCam,giftPoints,giftMode,autoTimeoutMode,menuStyle,dashAnimsEnabled,dashAnimationMode,eatDurationSec,microChallengesEnabled,microChallengeIntervalSec}
+  return {cooldown,npc:npcCount>0,npcCount,maxBowls,autoCleanSec,tts,ttsEngine,queueS08,autoCam,giftPoints,giftMode,autoTimeoutMode,menuStyle,dashAnimsEnabled,dashAnimationMode,eatDurationSec,nonFollowerOrderLimit,microChallengesEnabled,microChallengeIntervalSec}
 }

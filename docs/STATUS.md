@@ -1,4 +1,15 @@
-# LivePlay v0.9.0-beta.7.32 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.33 · Status Fitur Teruji (*Verified-Only*)
+
+## Serah Terima 2027-01-01 — Opsi jatah order non-follower
+
+- **Selesai:** Aturan Gameplay menyimpan tiga mode `nonFollowerOrderLimit`: `0` order bebas (wajib follow sejak order pertama), `2` (default; order ketiga wajib follow), atau `unlimited`. Syarat order dan prioritas layanan tetap independen; antrean tidak berubah dari VIP → follower → lainnya, FIFO per kelompok.
+- **ID terkait:** `P24`, `WB-BAKSO-FOLLOW-GATE`, `WB-ORDER-PRIORITY`.
+- **Radius dampak:** Kontrak Preset/LiveRules, POST `/api/live` dan status operator, Dashboard Gameplay, order gate serta jalur order reguler/VIP, tes, SRS P24. Skema SQLite tidak berubah: counter order diterima tetap mencatat ketiga mode.
+- **File utama:** `games/warung-bakso/preset.ts`, `order-gate.ts`, `play.ts`, `games/registry.ts`, `apps/dashboard/config.ts`, `apps/dashboard/settings.tsx`, workspace Warung Bakso, tes follow-gated/live-settings/Dashboard, `docs/srs/warung-bakso/28-follow-gated-order-dan-prioritas.md`.
+- **Keputusan/dampak:** Nilai default tetap aturan sebelumnya (`2`). Mode tanpa batas tidak menghapus audit counter. Perubahan live tidak reset sesi; prioritas follower tetap bekerja dalam semua mode.
+- **Pemeriksaan:** TDD menambahkan tes mode sebelum implementasi dan melihatnya gagal pada gate yang masih hardcode dua. `pnpm check` lulus; tes terarah follow/Dashboard/API lulus (43/43); `pnpm test` lulus (628/628); `pnpm build` lulus; `pnpm e2e` lulus termasuk pemeriksaan tiga opsi pada tab Gameplay; `git diff --check` lulus.
+- **Batasan:** Simulator/API saja; belum UAT di sesi TikFinity LIVE perangkat pemilik.
+- **Langkah berikutnya dan syarat lulus:** UAT setelah push; opsi `0` menolak order non-follower pertama, `2` menolak mulai order ketiga, `unlimited` menerima order tanpa cek follow, dan FIFO prioritas tetap VIP → follower → lainnya.
 
 ## Serah Terima 2027-01-01 — Durasi makan dan gaya pose DINE_AND_DASH
 
@@ -657,6 +668,8 @@ Item berikut **belum** dinyatakan lulus produksi hingga diuji langsung oleh pemi
 ## 6. TODO / Backlog Terjadwal (Panjat Pinang & Lintas-Game)
 
 ### Warung Bakso
+
+- [x] **Opsi jatah order non-follower (`nonFollowerOrderLimit`):** tersedia mode `0` (wajib follow dari order pertama), `2` (dua order bebas, default), dan `unlimited`. Prioritas FIFO VIP → follower → lainnya tetap terpisah; detail dan bukti di serah terima terbaru.
 
 - [x] **Durasi Makan Configurable (`eatDurationSec`) & Perapian Kontrol `DINE_AND_DASH`:** selesai pada serah terima 2027-01-01 di bagian atas dokumen.
   - Tambah opsi live opsional **`eatDurationSec`** (rentang `5–60` detik, default `15` detik saat `queueS08` aktif / `5` detik saat mati) di preset Warung Bakso (`games/warung-bakso/preset.ts`), `apps/dashboard/config.ts` (`readLive`), dan **`Aturan Gameplay (tanpa reset)`** (`apps/dashboard/settings.tsx`).

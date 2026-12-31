@@ -1,4 +1,6 @@
-# LivePlay Engine v0.9.0-beta.7.26
+# LivePlay Engine v0.9.0-beta.7.33
+
+Beta 7.33 menambahkan pilihan jatah order non-follower Warung Bakso: wajib follow dari order pertama, dua order bebas (default), atau tanpa batas. Prioritas antrean VIP → follower → lainnya tetap terpisah. Lihat [SRS order follow](docs/srs/warung-bakso/28-follow-gated-order-dan-prioritas.md).
 
 Beta 7.26 menghapus Tangki Hype bersama khusus Warung Bakso. Gift tetap memicu adegan langsung, poin Sultan, FEVER, dan akses VIP; like pribadi tetap membuka VIP melalui energi SQLite. Hype Panjat Pinang tidak berubah.
 

@@ -160,6 +160,7 @@ const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof resta
           ? {dashAnimationMode: rules.dashAnimsEnabled ? 'random' as const : 'off' as const, dashAnimsEnabled: rules.dashAnimsEnabled}
           : {}),
       ...(rules.eatDurationSec !== undefined ? {eatDurationSec: rules.eatDurationSec} : {}),
+      ...(rules.nonFollowerOrderLimit !== undefined ? {nonFollowerOrderLimit: rules.nonFollowerOrderLimit} : {}),
       ...(rules.menuStyle !== undefined ? {menuStyle: rules.menuStyle} : {}),
       ...(rules.v5Dialogue !== undefined ? {v5Dialogue: rules.v5Dialogue} : {}),
       ...(rules.dialogueStyle !== undefined ? {dialogueStyle: rules.dialogueStyle} : {}),

@@ -1,6 +1,7 @@
 import type {LiveEvent} from '../../packages/game-sdk/index.ts'
 import type {ViewerStore} from './viewer-store.ts'
 import type {Customer} from './types.ts'
+import type {NonFollowerOrderLimit} from './preset.ts'
 
 export function resolveOrderFollowStatus(event:LiveEvent,store?:ViewerStore){
   if(event.source!=='simulator'||event.user.followStatus==='following'||event.user.followStatus==='not_following') return event.user.followStatus
@@ -21,11 +22,11 @@ export function createOrderGate(store?:ViewerStore){
   return {
     setSessionId(id:string){sessionId=id;local.clear()},
     getSessionId(){return sessionId},
-    accept(source:LiveEvent['source'],userId:string,status:LiveEvent['user']['followStatus']){
+    accept(source:LiveEvent['source'],userId:string,status:LiveEvent['user']['followStatus'],limit:NonFollowerOrderLimit=2){
       const key=JSON.stringify([source,userId])
       try {
         const used=store?store.acceptedBaksoOrders('warung-bakso',source,sessionId,userId):local.get(key)??0
-        if(used>=2 && status!=='following') return 'follow_required' as const
+        if(limit!=='unlimited' && used>=limit && status!=='following') return 'follow_required' as const
         if(store) store.acceptBaksoOrder('warung-bakso',source,sessionId,userId)
         else local.set(key,used+1)
         return 'accepted' as const

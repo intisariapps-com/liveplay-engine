@@ -226,6 +226,7 @@ test('S14-AUTOCLEAN-REGISTRY: mergeLiveRules menyimpan live rules Mod8 & sampleC
     dashAnimsEnabled: true,
     dashAnimationMode: 'SLIP_FALL',
     eatDurationSec: 27,
+    nonFollowerOrderLimit: 0,
     menuStyle: 'minimal-fyp',
     joinCooldownSec: 45
   }) as Record<string, unknown>
@@ -234,6 +235,7 @@ test('S14-AUTOCLEAN-REGISTRY: mergeLiveRules menyimpan live rules Mod8 & sampleC
   assert.equal(merged.dashAnimsEnabled, true)
   assert.equal(merged.dashAnimationMode, 'SLIP_FALL')
   assert.equal(merged.eatDurationSec, 27)
+  assert.equal(merged.nonFollowerOrderLimit, 0)
   assert.equal(merged.menuStyle, 'minimal-fyp')
   assert.equal(merged.joinCooldownSec, 45)
 

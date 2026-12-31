@@ -388,7 +388,7 @@ export function CoreSettingsPanel({operator,disabled,apply}:{
 
 export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
   operator:Operator, liveDisabled:boolean,
-  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge'|'azure-tts',queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy',eatDurationSec:number,dashAnimationMode:string,microChallengesEnabled:boolean,microChallengeIntervalSec:number})=>Promise<string>
+  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge'|'azure-tts',queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy',eatDurationSec:number,dashAnimationMode:string,nonFollowerOrderLimit:0|2|'unlimited',microChallengesEnabled:boolean,microChallengeIntervalSec:number})=>Promise<string>
 }) {
   const [liveInfo,notifyLive] = useState('')
   const {preset} = operator
@@ -480,6 +480,14 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
             <option value="PET_CHASE">Lompat panik</option>
             <option value="off">Mati — keluar normal</option>
           </select>
+        </label>
+        <label>Jatah order tanpa follow
+          <select name="nonFollowerOrderLimit" defaultValue={String((preset as {nonFollowerOrderLimit?: number|'unlimited'}).nonFollowerOrderLimit ?? 2)}>
+            <option value="0">0 order bebas — wajib follow dari awal</option>
+            <option value="2">2 order bebas — order ke-3 wajib follow</option>
+            <option value="unlimited">Tanpa batas — follow tidak diwajibkan</option>
+          </select>
+          <small>Prioritas layanan tetap terpisah: VIP → follower → lainnya.</small>
         </label>
         <label className="sim-toggle" style={{gridColumn: '1 / -1'}}>
           <input key={'micro-challenges-'+String((preset as {microChallengesEnabled?: boolean}).microChallengesEnabled !== false)} type="checkbox" name="microChallengesEnabled" defaultChecked={(preset as {microChallengesEnabled?: boolean}).microChallengesEnabled !== false}/>

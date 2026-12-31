@@ -121,6 +121,8 @@ try {
   await page.getByRole('tab',{name:/3\. Gameplay/}).click()
   assert.equal(await page.getByRole('region',{name:'Impor bank S.A.N.J.U.N.G.'}).count(),0,'Gameplay tidak menampilkan bagian khusus impor')
   assert.equal(await page.getByRole('button',{name:/Impor JSON dari Teks/}).count(),0,'Gameplay tidak menyediakan tombol impor bank')
+  const orderLimit=page.locator('select[name="nonFollowerOrderLimit"]')
+  assert.deepEqual(await orderLimit.locator('option').evaluateAll(options=>options.map(option=>option.value)),['0','2','unlimited'],'Gameplay menyediakan tiga mode order tanpa mengubah kontrol prioritas antrean')
   await page.getByRole('tab',{name:/4\. Dialog & Reaksi/}).click()
   await page.locator('.sanjung-bank select').first().selectOption('FOLLOW')
   assert.equal(await page.getByRole('button',{name:/Impor JSON dari Teks/}).count(),0,'tab Dialog & Reaksi tetap hanya mengelola bank')

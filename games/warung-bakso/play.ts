@@ -758,7 +758,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
               const nextQueue=appendVipOrder(existing.vipOrderQueue??[],menuNum?.kind==='order'?menuNum.variant:parseVariant(e.data.message))
               if(!nextQueue) return 'full'
               const status=resolveOrderFollowStatus(e,viewerStore)
-              const gate=orderGate.accept(e.source,e.user.id,status)
+              const gate=orderGate.accept(e.source,e.user.id,status,activePreset.nonFollowerOrderLimit??2)
               if(gate!=='accepted'){
                 if(gate==='follow_required') rejectFollow(e.source,e.user.id,e.user.username,e.id)
                 return 'ignored'
@@ -784,7 +784,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(nextOrder.has(e.user.id)) { explain?.('cooldown'); return 'ignored' }
           if(customers.filter(p=>!p.npc&&!p.giftGuest).length>=activePreset.limit) return 'full'
           const status=resolveOrderFollowStatus(e,viewerStore)
-          const gate=orderGate.accept(e.source,e.user.id,status)
+          const gate=orderGate.accept(e.source,e.user.id,status,activePreset.nonFollowerOrderLimit??2)
           if(gate!=='accepted'){
             if(gate==='follow_required') rejectFollow(e.source,e.user.id,e.user.username,e.id)
             return 'ignored'
@@ -902,6 +902,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           ...(value.dashAnimsEnabled!==undefined && value.dashAnimationMode===undefined?{dashAnimsEnabled:value.dashAnimsEnabled,dashAnimationMode:value.dashAnimsEnabled?'random':'off'}:{}),
           ...(value.dashAnimationMode!==undefined?{dashAnimationMode:value.dashAnimationMode,dashAnimsEnabled:value.dashAnimationMode!=='off'}:{}),
           ...(value.eatDurationSec!==undefined?{eatDurationSec:value.eatDurationSec}:{}),
+          ...(value.nonFollowerOrderLimit!==undefined?{nonFollowerOrderLimit:value.nonFollowerOrderLimit}:{}),
           ...(value.menuStyle!==undefined?{menuStyle:value.menuStyle}:{}),
           ...(value.v5Dialogue!==undefined?{v5Dialogue:value.v5Dialogue}:{}),
           ...(value.dialogueStyle!==undefined?{dialogueStyle:value.dialogueStyle}:{}),

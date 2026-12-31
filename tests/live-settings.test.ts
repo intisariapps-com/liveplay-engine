@@ -80,18 +80,19 @@ test('POST /api/live memperbarui cooldown, npc, durasi makan, dan pose tanpa res
 
     // Terima saat running
     const ok = await fetch(origin + '/api/live', {
-      method: 'POST', headers: auth, body: JSON.stringify({cooldown: 15, npc: true, eatDurationSec: 27, dashAnimationMode: 'SLIP_FALL'})
+      method: 'POST', headers: auth, body: JSON.stringify({cooldown: 15, npc: true, eatDurationSec: 27, dashAnimationMode: 'SLIP_FALL', nonFollowerOrderLimit: 'unlimited'})
     })
     assert.equal(ok.status, 200)
 
     const op = await fetch(origin + '/api/operator', {method: 'POST', headers: auth, body: '{}'})
-    const data = await op.json() as {sessionId?: string, preset: {cooldown: number, npc?: boolean, eatDurationSec?: number, dashAnimationMode?: string, dashAnimsEnabled?: boolean}}
+    const data = await op.json() as {sessionId?: string, preset: {cooldown: number, npc?: boolean, eatDurationSec?: number, dashAnimationMode?: string, dashAnimsEnabled?: boolean, nonFollowerOrderLimit?: number|'unlimited'}}
     assert.equal(data.preset.cooldown, 15)
     assert.equal(data.preset.npc, true)
     assert.equal((data.preset as {npcCount?:number}).npcCount,1)
     assert.equal(data.preset.eatDurationSec,27)
     assert.equal(data.preset.dashAnimationMode,'SLIP_FALL')
     assert.equal(data.preset.dashAnimsEnabled,true)
+    assert.equal(data.preset.nonFollowerOrderLimit,'unlimited')
     assert.equal(data.sessionId,sessionBefore,'perubahan aturan tidak boleh mereset sesi')
   } finally {
     await app.close()

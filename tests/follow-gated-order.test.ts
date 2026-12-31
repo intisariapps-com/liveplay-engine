@@ -209,6 +209,37 @@ test('quota atomically separates source and session; unknown status cannot spend
   db.close()
 })
 
+test('mode jatah non-follower: wajib follow, dua order bebas, atau tanpa batas; prioritas tetap independen',()=>{
+  const gate=createOrderGate()
+  gate.setSessionId('modes')
+  assert.equal(gate.accept('simulator','zero','not_following',0),'follow_required')
+  assert.equal(gate.accept('simulator','zero','unknown',0),'follow_required')
+  assert.equal(gate.accept('simulator','zero','following',0),'accepted')
+
+  assert.equal(gate.accept('simulator','two','not_following',2),'accepted')
+  assert.equal(gate.accept('simulator','two','not_following',2),'accepted')
+  assert.equal(gate.accept('simulator','two','not_following',2),'follow_required')
+
+  for(let i=0;i<5;i++) assert.equal(gate.accept('simulator','unlimited','unknown','unlimited'),'accepted')
+  assert.equal(nextWaitingOrder([
+    {id:'other',username:'other',source:'simulator',seat:null,phase:'WAITING',remaining:0,followStatus:'not_following'},
+    {id:'follower',username:'follower',source:'simulator',seat:null,phase:'WAITING',remaining:0,followStatus:'following'}
+  ] as Customer[])?.id,'follower','prioritas follower tetap berjalan terpisah dari jatah order')
+})
+
+test('mode jatah non-follower bisa diganti saat sesi berjalan tanpa mengubah antrean prioritas',()=>{
+  const g=restaurant({...defaults,nonFollowerOrderLimit:0,cooldown:0,npc:false,npcCount:0})
+  assert.equal(g.onEvent({id:'unfollowed',source:'simulator',timestamp:1,user:{id:'u',username:'U',followStatus:'not_following'},type:'COMMENT',data:{message:'bakso'}}),'ignored')
+  assert.equal(g.configure?.({nonFollowerOrderLimit:'unlimited'}),true)
+  assert.equal(g.onEvent({id:'unlimited',source:'simulator',timestamp:2,user:{id:'v',username:'V',followStatus:'not_following'},type:'COMMENT',data:{message:'bakso'}}),'accepted')
+
+  const vip=restaurant({...defaults,nonFollowerOrderLimit:0,cooldown:0,npc:false,npcCount:0})
+  const gift=simulatorGift('rose')
+  assert.equal(vip.onEvent({id:'vip-gift',source:'simulator',timestamp:1,user:{id:'vip',username:'VIP'},type:'GIFT',data:{...gift,giftName:'Rose',count:1,coins:1,streakId:'vip-gift',final:true}}),'accepted')
+  assert.equal(vip.onEvent({id:'vip-unfollowed-order',source:'simulator',timestamp:2,user:{id:'vip',username:'VIP',followStatus:'not_following'},type:'COMMENT',data:{message:'bakso'}}),'ignored')
+  assert.equal(vip.onEvent({id:'vip-followed-order',source:'simulator',timestamp:3,user:{id:'vip',username:'VIP',followStatus:'following'},type:'COMMENT',data:{message:'bakso'}}),'accepted')
+})
+
 test('each new speech category has 100 unique safe active SQLite rows',()=>{
   const db=new DatabaseSync(':memory:')
   const bank=adaptWarungDialogueStore(createDialogueStore(db))
