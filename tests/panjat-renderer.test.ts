@@ -88,6 +88,24 @@ test('v0.5.0-beta climber: mendukung 4 runState (CLIMBING, FAIL_SPLASH, WIN_SUMM
   actor.step(0.5, 0.1, 8.0, 'CLIMBING', 0, false, profile)
   const climbingY = actor.root.position.y
   assert.ok(climbingY > 1.5)
+  const gripL = actor.root.getObjectByName('pole-grip-left')!
+  const gripR = actor.root.getObjectByName('pole-grip-right')!
+  actor.root.updateMatrixWorld(true)
+  for (const grip of [gripL, gripR]) {
+    assert.equal(grip.visible, true)
+    const hand = grip.getWorldPosition(new T.Vector3())
+    assert.ok(Math.hypot(hand.x, hand.z) < 0.42, 'tangan menempel pada sisi tiang')
+  }
+  const face = actor.headGroup.getWorldPosition(new T.Vector3())
+  assert.ok(face.z > 0.4, 'kepala tetap di depan tiang dan terlihat kamera')
+  const firstGripY = gripL.getWorldPosition(new T.Vector3()).y
+  actor.step(0.9, 0.1, 14.5, 'CLIMBING', 0, false, profile)
+  actor.root.updateMatrixWorld(true)
+  assert.notEqual(gripL.getWorldPosition(new T.Vector3()).y, firstGripY, 'jangkauan tangan bergerak saat naik')
+  for (const grip of [gripL, gripR]) {
+    const hand = grip.getWorldPosition(new T.Vector3())
+    assert.ok(Math.hypot(hand.x, hand.z) < 0.42, 'telapak tetap menyentuh tiang yang menirus')
+  }
 
   // Cliffhanger memiringkan badan panik
   actor.step(1.0, 0.1, 8.0, 'CLIMBING', 0, true, profile)

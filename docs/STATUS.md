@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.30 · Status Fitur Teruji (*Verified-Only*)
 
+## Panjat Pinang — pose pemanjat memeluk tiang
+
+- **Selesai pada kode:** Pose `CLIMBING` memakai dua ruas lengan per sisi dan telapak mengikuti radius tiang yang menirus. Gerak jangkauan kiri/kanan berganti saat kaki mengayuh; kepala tetap di depan tiang. Pose satu tangan `Cliffhanger` tetap tersedia.
+- **ID terkait:** `PP-VISUAL`, `S28`.
+- **File utama:** `apps/renderer-panjat/climber.ts`, `tests/panjat-renderer.test.ts`, `docs/srs/panjat-pinang/04-visual-3d-kamera-hud-dan-zona-aman.md`, `docs/SRS.md`.
+- **Keputusan dan dampak:** Lengan peluk dibuat sekali dan hanya tampil saat memanjat biasa; animasi jatuh, serah terima, puncak, dan `Cliffhanger` memakai lengan lama. Tidak ada perubahan kontrak server, SDK, persistensi, atau game Warung Bakso.
+- **Pemeriksaan Windows lokal:** Tes perilaku gagal sebelum implementasi lalu lulus. `pnpm check`, `pnpm build`, enam berkas tes terkait 53/53 termasuk packaging, dan audit interaksi Panjat Pinang lulus (`ppPageErrors=0`, `diff=99,42%`).
+- **Keterbatasan:** Pemeriksaan otomatis membuktikan posisi telapak dan kepala dalam koordinat 3D; tampilan semua sudut kamera dan hasil di TikTok LIVE Studio belum dinilai oleh pemilik.
+- **Langkah berikutnya dan syarat lulus:** Uji pratinjau 9:16 pada mode Auto, Wide, Hero, dan Orbit saat pemanjat naik. Lulus bila kedua tangan tampak merangkul sisi tiang, wajah terlihat pada sudut utama, dan lengan tidak menembus tiang pada seluruh tinggi 0–15 m.
+
 ## Panjat Pinang — tekstur dan gerakan NPC
 
 - **Selesai:** Pemanjat dan warga memakai pola kain rajut senada. Warga di bundaran punya detail wajah, rambut, ikat kepala, celana, dan sepatu. Warga latar memiliki mata, kaki, serta tekstur baju dengan geometri ringan.

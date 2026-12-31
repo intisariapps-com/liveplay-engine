@@ -8,6 +8,7 @@
 ## 1. Arena 3D 17-an, Efek Kapur 3D & Bundaran VIP Bersorak
 - **Tiang Pinang `15m` (`pole.ts`):** Dilengkapi bendera merah-putih, lingkaran hadiah puncak, dan efek kilau oli sesuai `oilLevel`.
 - **Pemanjat & Warga Desa (`climber.ts`, `arena.ts`):** Animasi memanjat, bergelantung 1 tangan (*Cliffhanger*), cipratan lumpur (`FAIL_SPLASH`), perayaan puncak (`WIN_SUMMIT`), dan efek 100% 17-an (`comedy-props.ts`: Kapur Putih 3D, Ember Oli Hitam, Obor/Petasan 17-an, Pusaran Topi, Jetpack Merah-Putih).
+- **Pose peluk tiang (`PP-VISUAL`):** Pada `CLIMBING` biasa, kedua lengan memakai ruas atas, siku, dan telapak yang mencapai sisi tiang mengikuti radius tirus 0,34–0,24 m. Jangkauan tangan berganti saat kaki mengayuh; badan tetap di depan tiang dan kepala/wajah berada di sisi kamera. `Cliffhanger` mempertahankan pose satu tangan tersendiri. Geometri peluk dibuat sekali dan dilepas bersama aktor.
 - **VIP di Bundaran Bersorak & Gelembung Komentar Live (`arena.ts`, `vip-crowd-hud.ts`):**
   - Pemanjat dan warga memakai pola kain rajut yang sama dengan warna baju berbeda. Enam warga dekat kolam punya rambut, ikat kepala, ekspresi wajah, celana, dan sepatu bergaya chibi. Warga latar memakai versi ringan dengan tekstur kain, mata, dan kaki.
   - Saat tenang, warga di bundaran menapak tanah sambil melirik, berkedip, dan mengayun ringan dengan ritme berbeda. Sorakan, joget, dan lompatan memakai transisi pose bertahap. Gerak berhenti saat sesi dijeda.
