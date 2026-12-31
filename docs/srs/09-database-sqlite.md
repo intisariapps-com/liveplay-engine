@@ -226,7 +226,7 @@ Mulai `S27`, **setiap `gameId` yang terdaftar di `games/registry.ts`** (`warung-
   - `orders === 2` & `gifts === 0`: sapaan loyal personal (`SERVE_LOYAL`), tanpa paksaan gift.
   - `orders >= 3` & `gifts === 0`: memicu `SOFT_CTA` personal dengan `{name}` & `{orders}` hanya bila `director.canGiftCta` lolos disiplin rasio 3:1 dan cooldown personal `last_cta_at >= 90` detik di SQLite (memperbarui `last_cta_at` via `markViewerCtaAt`).
   - `gifts >= 1` / `totalCoins >= 10` (`sultan`): bebas dari CTA Gift personal, dialihkan ke pengakuan gelar Sultan.
-- **Evaluasi `voice_rules` & Kuota Sesi Runtime:** Server inti memanggil `voiceRuleEngine.evaluate()` pada event penonton yang diterima (menghormati cooldown per aturan/penonton & filter FYP-Safe), mencatat kuota aksi gratis ke `viewer_session_quota`, dan menyediakan endpoint loopback `POST /api/viewer/quota/reset` bagi operator Dashboard.
+- **Evaluasi `voice_rules` & Kuota Sesi Runtime:** Server inti memanggil `voiceRuleEngine.evaluate()` pada event penonton yang diterima (menghormati cooldown per aturan/penonton & filter FYP-Safe), mencatat kuota aksi gratis ke `viewer_session_quota`, dan menyediakan endpoint loopback `POST /api/viewer/quota/reset` bagi operator Dashboard *(target penempatan terpusat di panel **Database Penonton**, bersebelahan dengan pengelolaan data sumber)*.
 
 ## 6. Panel Inspeksi Database Dashboard (`S29`)
 - UI Dashboard menyediakan tab Profil berhalaman (termasuk kolom **Status Follow**: `Follower` / `Non-follower` / `Belum diketahui`) dan tab Leaderboard Bakso per sumber di bagian atas panel, serta filter `game_id` dan `source`. Hitungan tabel tetap tersedia pada respons inspeksi untuk diagnosis, tetapi tidak ditampilkan sebagai chip teknis di UI.
