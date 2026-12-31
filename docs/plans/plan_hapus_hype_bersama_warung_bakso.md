@@ -88,8 +88,11 @@ flowchart LR
    - **Opsi 2:** Ganti dengan **bar ringkas progres sesi** (mis. Total Like Room resmi + jumlah VIP aktif / nama VIP terdekat).
 3. **Animasi `chili / lightning / coffee / snow / giantbakso / tornado / antigrav / corgi / drone / galaxy`:**
    - Tetap dipicu langsung dari **Gift katalog (6-Tier)** & milestone VIP, hanya membuang pemicu otomatis dari **Wave Tangki Hype gabungan**.
-4. **Nasib `hypeOverflowCap` di preset & SQLite lama:**
-   - Hapus dropdown dari `Aturan Gameplay (tanpa reset)` Warung Bakso, namun **tetap izinkan key lama di `preset.ts`** saat membaca SQLite lama agar database operator tidak pernah error/reset.
+4. **Pengganti dropdown `⚡ Batas Overflow Hype (Anti-Spam Sultan)` di Dashboard (`Aturan Gameplay (tanpa reset)`):**
+   - **Ditetapkan pemilik:** diganti menjadi **2 opsi saja** (berlaku live tanpa reset, saldo SQLite dijeda bukan dihapus saat dimatikan):
+     - **`Mode Energi (Aktif — VIP 1.000 Energi)`:** seluruh event organik (`LIKE`, `JOIN`, `COMMENT valid`, `SHARE`, `FOLLOW`) dan `GIFT` mengisi `user_session_energy`, memicu dialog `VIP_ENERGY_NEAR` / `VIP_ENERGY_UNLOCK`, dan membuka **VIP `30 detik`** di `1.000` energi.
+     - **`Mode Non-Energi (VIP Khusus Gift)`:** akumulasi energi organik & dialog `VIP_ENERGY_NEAR` / `VIP_ENERGY_UNLOCK` dimatikan; akses **VIP `30 detik`** hanya dibuka lewat **Gift** (`1 koin` / Rose dan seterusnya). Order biasa `bakso` tetap berjalan normal.
+   - **Kompatibilitas SQLite lama:** nilai lama `hypeOverflowCap` (`cap-1-wave` / `no-overflow` / `unlimited`) tetap diterima saat baca preset lama dan otomatis dipetakan ke **`Mode Energi`** agar database operator tidak pernah error/reset.
 5. **Tampilan kolom Energi di tab `Database Penonton`:**
    - Apakah ingin sekalian menampilkan kolom **`Energi Sesi`** / **`VIP Unlock`** di tabel `Profil penonton`?
 
@@ -118,7 +121,7 @@ flowchart LR
 - [ ] Tambahkan kategori seed FYP-Safe **`VIP_ENERGY_NEAR`** (`near_75`, `near_90`) & **`VIP_ENERGY_UNLOCK`** di `dialogue-seed.ts` / `dialogue-store.ts` (aditif `INSERT OR IGNORE`, otomatis muncul di Tab `Interaksi & S.A.N.J.U.N.G.` & **Salin Prompt AI**).
 - [ ] Lepaskan `createHypeTank()`, `queueHypeBursts()`, `hype.add*()`, dan `hypeOverflowCap` runtime dari `games/warung-bakso/play.ts` (turun dari `999` → ~`930` baris).
 - [ ] Sesuaikan `games/warung-bakso/hype-speech.ts` (hapus `onSnipingCheck` Tangki Hype; pertahankan tracker yang masih dipakai).
-- [ ] Hapus dropdown `hypeOverflowCap` dari `apps/dashboard/settings.tsx` & `apps/dashboard/config.ts` (jaga kompatibilitas mundur `preset.ts`).
+- [ ] Ganti dropdown `hypeOverflowCap` di `apps/dashboard/settings.tsx` & `apps/dashboard/config.ts` menjadi **2 opsi (`Mode Energi` vs `Mode Non-Energi`)**, sambil menjaga kompatibilitas mundur nilai lama di `preset.ts`.
 - [ ] Perbarui `apps/renderer/hud.ts` (hapus atau ganti bar Tangki Hype sesuai keputusan #2) dan pastikan `apps/renderer/menu-book.ts` tetap rapi.
 - [ ] (Bila dipilih di keputusan #5) Tampilkan kolom `Energi Sesi` & `VIP Unlock` di `Database Penonton`.
 
