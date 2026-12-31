@@ -116,6 +116,10 @@ try {
   }))
   assert.equal(actionRects.length,3)
   assert.ok(actionRects.every(rect=>Math.abs(rect.y-actionRects[0].y)<1&&Math.abs(rect.width-actionRects[0].width)<1&&Math.abs(rect.height-actionRects[0].height)<1),'tombol data sejajar dan berukuran sama')
+  const backupRect=await page.getByRole('button',{name:'Unduh Backup SQLite'}).evaluate(button=>{
+    const rect=button.getBoundingClientRect();return {x:rect.x,width:rect.width,height:rect.height}
+  })
+  assert.ok(Math.abs(backupRect.x-actionRects[2].x)<1&&Math.abs(backupRect.width-actionRects[2].width)<1&&Math.abs(backupRect.height-actionRects[2].height)<1,'tombol backup sejajar dan berukuran sama dengan kolom kanan')
   await page.getByRole('button',{name:'Impor sumber JSON'}).waitFor()
   await page.getByRole('button',{name:'Hapus data sumber'}).waitFor()
   const sourceDownload=page.waitForEvent('download')

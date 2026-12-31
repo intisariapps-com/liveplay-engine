@@ -2,6 +2,12 @@ import type {LiveEvent} from '../../packages/game-sdk/index.ts'
 import type {ViewerStore} from './viewer-store.ts'
 import type {Customer} from './types.ts'
 
+export function resolveOrderFollowStatus(event:LiveEvent,store?:ViewerStore){
+  if(event.source!=='simulator'||event.user.followStatus==='following'||event.user.followStatus==='not_following') return event.user.followStatus
+  try {return (store?.find('warung-bakso','simulator',event.user.id)?.follows??0)>0?'following':'unknown'}
+  catch {return 'unknown'}
+}
+
 export function nextWaitingOrder(customers:Customer[]){
   const waiting=customers.filter(c=>c.phase==='WAITING'&&!c.giftGuest)
   return waiting.find(c=>c.vip)??waiting.find(c=>!c.npc&&c.followStatus==='following')

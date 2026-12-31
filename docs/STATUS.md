@@ -1,4 +1,15 @@
-# LivePlay v0.9.0-beta.7.22 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.23 · Status Fitur Teruji (*Verified-Only*)
+
+## Serah Terima 2026-12-31 — FOLLOW Simulator dan Simetri Backup di `dev`
+
+- **Selesai:** Klik **Ikuti** untuk Budi di sumber Simulator mencatat satu FOLLOW ke SQLite, juga bila evaluasi chat anonim dimatikan. Pelanggan yang masih menunggu langsung memperoleh prioritas follower; order berikutnya dengan pilihan status `Tidak diketahui` memakai FOLLOW sintetis tersimpan. Pilihan eksplisit `Belum follow` tetap menolak order ketiga. Tombol **Unduh Backup SQLite** kini sejajar dan sama ukuran dengan kolom tombol kanan di bawahnya. Versi `0.9.0-beta.7.23`.
+- **ID kebutuhan:** `P24`, `WB-BAKSO-FOLLOW-GATE`, `WB-ORDER-PRIORITY`, `S29`.
+- **Radius dampak:** `games/warung-bakso` (status internal/antrean), pencatatan server dan SQLite, CSS Dashboard, tes, PRD/SRS. SDK, mapper TikFinity, transport klien, Panjat Pinang, dan pratinjau 9:16 tidak berubah. Tombol Ikuti memakai API simulator yang sudah ada; tidak menambah mutasi pengaturan operator atau selektor CSS input generik.
+- **File utama:** `games/warung-bakso/order-gate.ts`, `games/warung-bakso/play.ts`, `apps/server/index.ts`, `apps/dashboard/theme.css`, `tests/follow-gated-order.test.ts`, `scripts/browser.mjs`.
+- **Keputusan dan dampak:** FOLLOW historis dipakai sebagai bukti hanya di sumber Simulator saat status order `unknown`/hilang; TikFinity LIVE tetap mensyaratkan snapshot event terbaru. Identitas pengguna, game, dan sumber tetap terisolasi. Pencatatan FOLLOW simulator dipisahkan dari sakelar evaluasi chat agar status sintetis tetap dapat dipakai pada order berikutnya.
+- **Pemeriksaan Windows lokal:** TDD: tes FOLLOW/antrean/order baru gagal sebelum perbaikan, lalu lulus; tes HTTP memastikan SQLite mencatat satu FOLLOW walau evaluasi chat mati dan duplikat ditolak. `pnpm check`, `pnpm build`, `pnpm run e2e` lulus termasuk geometri tombol backup, tes fokus `31/31`, `tests/packaging.test.ts` `2/2`, audit interaksi Warung Bakso/Panjat Pinang lulus (`pageErrors=0`, `evalAnonOk=true`). Suite penuh dengan CA sistem lulus `592/592`; kegagalan awal tes batas baris diperbaiki, dan tes StreamDeck yang sempat gagal pada run paralel lulus saat diulang serta pada suite final. `git diff --check` diperiksa sebelum commit.
+- **Keterbatasan:** Bukti memakai simulator/Mock TikFinity dan browser lokal; status follow LIVE serta UAT perangkat pemilik belum terbukti. Proses server lama pada port 3210 perlu memuat kode Node baru agar perilaku berubah.
+- **Langkah berikutnya dan syarat lulus:** Muat runtime `dev` terbaru, lalu pemilik klik **Ikuti** untuk Budi, cek profil Simulator dan order berikutnya, serta bandingkan urutan antrean; lulus bila FOLLOW tercatat sekali, Budi diprioritaskan tanpa melompati layanan aktif, dan sumber TikFinity tetap terpisah.
 
 ## Serah Terima 2026-12-31 — Navigasi Database Penonton di `dev`
 

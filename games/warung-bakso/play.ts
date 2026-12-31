@@ -17,7 +17,7 @@ import type {ViewerStore} from './viewer-store.ts'
 import {buildWarungFarewellText, computeLiveSessionState, createPaymentPolicy, findDirtyTable, formatMod8Reminder, parseDashCommand, parsePayCommand, resolveCustomerViewerMeta, shouldTimeoutDash, shouldTriggerRepeatOrderGiftCta} from './payment-policy.ts'
 import type {Customer, Phase, Restaurant, Score, TableState} from './types.ts'
 import {appendVipOrder,applyVipGift,nextVipDelivery,resetVipCustomer,tickVipAccess,tickVipAnimation,tickVipDelivery,vipCustomerFor,vipMenuLabel} from './vip.ts'
-import {createOrderGate,nextWaitingOrder} from './order-gate.ts'
+import {createOrderGate,nextWaitingOrder,resolveOrderFollowStatus} from './order-gate.ts'
 import {dialogueStateVars,egoTier} from './presentation.ts'
 const EGO_TITLES = ['Tamu Baru','Warga Warung','Jempol Sakti','Juragan Kuah','Bos Muda','Sultan Warung'] as const
 export const SEAT_COUNT = 12
@@ -27,11 +27,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
 } {
   let activePreset={...preset}
   const orderGate=createOrderGate(viewerStore),paymentPolicy=createPaymentPolicy(viewerStore)
-  const chef=chefActivity()
-  const npc=npcSpawner()
+  const chef=chefActivity(),npc=npcSpawner()
   const blocked=activePreset.blocked.toLowerCase().split(',').map(w=>w.trim()).filter(Boolean)
-  const director=createInteractionDirector(true)
-  const dramas=createRandomEvents(Math.max(60,activePreset.dramaIntervalSec??70)*1000)
+  const director=createInteractionDirector(true),dramas=createRandomEvents(Math.max(60,activePreset.dramaIntervalSec??70)*1000)
   const challenges=createMicroChallenges()
   let lastWeatherChangeAt=0,quietSinceAt=0,pendingCleanChallenge=false,spilledSpeechAt=-Infinity
   let cleanCredit:string|undefined,lastDramaSpeechKey='',lastDramaId=0,lastCtaAt=0,lastIdleDialogueAt=0,idleTurn=0,nextIdleDelayMs=16000,lastSpeechAt=-Infinity,lastServedName='teman-teman'
@@ -758,13 +756,14 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             if(existing.vip){
               const nextQueue=appendVipOrder(existing.vipOrderQueue??[],menuNum?.kind==='order'?menuNum.variant:parseVariant(e.data.message))
               if(!nextQueue) return 'full'
-              const gate=orderGate.accept(e.source,e.user.id,e.user.followStatus)
+              const status=resolveOrderFollowStatus(e,viewerStore)
+              const gate=orderGate.accept(e.source,e.user.id,status)
               if(gate!=='accepted'){
                 if(gate==='follow_required') say('BAKSO_FOLLOW_REQUIRED',{name:e.user.username},e.id,undefined,undefined,undefined,true)
                 return 'ignored'
               }
               existing.vipOrderQueue=nextQueue
-              existing.followStatus=e.user.followStatus??'unknown'
+              existing.followStatus=status??'unknown'
               say('VIP_ORDER',{name:e.user.username,menu:vipMenuLabel(menuNum?.kind==='order'?menuNum.variant:parseVariant(e.data.message))},e.id,undefined,undefined,'received',true)
               startVipDelivery()
               return 'accepted'
@@ -783,7 +782,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(liveSessionState().phase==='closing') return 'ignored'
           if(nextOrder.has(e.user.id)) { explain?.('cooldown'); return 'ignored' }
           if(customers.filter(p=>!p.npc&&!p.giftGuest).length>=activePreset.limit) return 'full'
-          const gate=orderGate.accept(e.source,e.user.id,e.user.followStatus)
+          const status=resolveOrderFollowStatus(e,viewerStore)
+          const gate=orderGate.accept(e.source,e.user.id,status)
           if(gate!=='accepted'){
             if(gate==='follow_required') say('BAKSO_FOLLOW_REQUIRED',{name:e.user.username},e.id,undefined,undefined,undefined,true)
             return 'ignored'
@@ -793,7 +793,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           npc.onRealOrder()
           const variant=menuNum?.kind==='order' ? menuNum.variant : parseVariant(e.data.message)
           customers.push({
-            id:e.user.id,username:e.user.username,source:e.source,phase:'SPAWN',remaining:1000,seat:null,followStatus:e.user.followStatus??'unknown',
+            id:e.user.id,username:e.user.username,source:e.source,phase:'SPAWN',remaining:1000,seat:null,followStatus:status??'unknown',
             ...(variant?{variant}:{})
           })
           if(activePreset.v5Dialogue) dramas.react('COMMENT')
@@ -826,6 +826,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           break
         }
         case 'FOLLOW':
+          if(e.source==='simulator'){const customer=customerFor(e.source,e.user.id);if(customer) customer.followStatus='following'}
           if(activePreset.v5Dialogue) dramas.react('FOLLOW')
           if(activePreset.v5Dialogue){egoFor(e.user.id).follow=true;updateEgo(e.user.id);say('FOLLOW',{name:e.user.username},e.id)}
           effects.lamp=10000

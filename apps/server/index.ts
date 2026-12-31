@@ -232,7 +232,7 @@ export function buildServer({
     const uid=typeof userId==='string'?userId:undefined
     const after=evType==='COMMENT' && result==='accepted' && uid ? game.snapshot().state as {customers?:{id:string}[]}|null : null
     const newOrder=Boolean(evType==='COMMENT' && uid && !before?.customers?.some(c=>c.id===uid) && after?.customers?.some(c=>c.id===uid))
-    if(evalChatEnabled && reason!=='blocked' &&
+    if((evalChatEnabled || (mode==='simulator' && evType==='FOLLOW')) && reason!=='blocked' &&
       (result==='accepted' || (evType==='COMMENT' && (result==='ignored'||result==='active'))) &&
       event && typeof event==='object'){
       const gCoinsRaw = evType==='GIFT' ? Number((event as {data?:{coins?:unknown}})?.data?.coins ?? 0) : 0

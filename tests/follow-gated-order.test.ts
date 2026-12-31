@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {DatabaseSync} from 'node:sqlite'
+import {mkdtempSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {buildServer} from '../apps/server/index.ts'
 import {createSession} from '../packages/core/index.ts'
 import {mapTikFinity} from '../packages/connectors/tikfinity/index.ts'
 import {restaurant} from '../games/warung-bakso/play.ts'
@@ -61,6 +65,62 @@ test('capacity rejection does not consume a free order',()=>{
   assert.equal(order('a','a1'),'duplicate')
   assert.equal(store.acceptedBaksoOrders('warung-bakso','simulator',sid,'a'),1)
   db.close()
+})
+
+test('simulator Follow persists for later orders and promotes an already waiting viewer',()=>{
+  const db=new DatabaseSync(':memory:')
+  const store=createViewerStore(db)
+  const g=restaurant({...defaults,cooldown:0,npc:false,npcCount:0,maxBowls:0,autoCleanSec:0},undefined,undefined,'simulator',undefined,store)
+  g.setSessionId?.('follow-session')
+  const comment=(id:string,userId:string)=>({id,source:'simulator' as const,timestamp:1,user:{id:userId,username:userId,followStatus:'unknown' as const},type:'COMMENT' as const,data:{message:'bakso'}})
+  assert.equal(g.onEvent(comment('other','andi')),'accepted')
+  assert.equal(g.onEvent(comment('first','budi')),'accepted')
+  const follow={id:'f',source:'simulator' as const,timestamp:1,user:{id:'budi',username:'budi'},type:'FOLLOW' as const,data:{}}
+  assert.equal(g.onEvent(follow),'accepted')
+  store.record('warung-bakso',follow,'follow-session','accepted')
+  assert.equal(store.find('warung-bakso','simulator','budi')?.follows,1)
+  for(let i=0;i<6;i++) g.tick?.(500)
+  assert.equal(g.snapshot().customers.find(c=>c.phase==='ORDERING')?.id,'budi')
+  const vipDb=new DatabaseSync(':memory:')
+  const vipStore=createViewerStore(vipDb)
+  const vip=restaurant({...defaults,cooldown:0,npc:false,npcCount:0},undefined,undefined,'simulator',undefined,vipStore)
+  vip.setSessionId?.('follow-session')
+  const gift=simulatorGift('rose')
+  assert.equal(vip.onEvent({id:'gift',source:'simulator',timestamp:1,user:{id:'budi',username:'budi'},type:'GIFT',data:{...gift,giftName:'Rose',count:1,coins:1,streakId:'gift',final:true}}),'accepted')
+  for(const id of ['1','2']) assert.equal(vip.onEvent(comment(id,'budi')),'accepted')
+  const vipFollow={id:'follow',source:'simulator' as const,timestamp:1,user:{id:'budi',username:'budi'},type:'FOLLOW' as const,data:{}}
+  assert.equal(vip.onEvent(vipFollow),'accepted')
+  vipStore.record('warung-bakso',vipFollow,'follow-session','accepted')
+  assert.equal(vip.onEvent({...comment('3-explicit','budi'),user:{id:'budi',username:'budi',followStatus:'not_following'}}),'ignored','explicit simulator unfollow overrides stored Follow')
+  assert.equal(vip.onEvent(comment('3','budi')),'accepted')
+  const live=restaurant({...defaults,cooldown:0,npc:false,npcCount:0},undefined,undefined,'tikfinity',undefined,vipStore)
+  live.setSessionId?.('live-session')
+  const liveGift={id:'live-gift',source:'tikfinity' as const,timestamp:1,user:{id:'budi',username:'budi'},type:'GIFT' as const,data:{...gift,giftName:'Rose',count:1,coins:1,streakId:'live-gift',final:true}}
+  assert.equal(live.onEvent(liveGift),'accepted')
+  for(const id of ['live-1','live-2']) assert.equal(live.onEvent({...comment(id,'budi'),source:'tikfinity'}),'accepted')
+  assert.equal(live.onEvent({...comment('live-3','budi'),source:'tikfinity'}),'ignored','LIVE cannot infer follow from simulator history')
+  db.close();vipDb.close()
+})
+
+test('simulator Ikuti is recorded in SQLite even when anonymous chat evaluation is off',async()=>{
+  const dir=mkdtempSync(join(tmpdir(),'liveplay-follow-sim-'))
+  const database=join(dir,'settings.db')
+  const app=buildServer({token:'follow-test',database,clock:false,evalChat:false,localHttps:false})
+  try{
+    const base=await app.listen({host:'127.0.0.1',port:0})
+    const post=async(path:string,body:unknown)=>{
+      const response=await fetch(base+'/api/'+path,{method:'POST',headers:{authorization:'Bearer follow-test','content-type':'application/json'},body:JSON.stringify(body)})
+      return response.json() as Promise<{result:string;sessionId?:string}>
+    }
+    assert.equal((await post('session/start',{})).result,'accepted')
+    const operator=await post('operator',{})
+    const event={id:'follow-budi',source:'simulator',timestamp:Date.now(),user:{id:'budi',username:'Budi'},type:'FOLLOW',data:{}}
+    assert.equal((await post('simulate',{sessionId:operator.sessionId,event})).result,'accepted')
+    assert.equal((await post('simulate',{sessionId:operator.sessionId,event})).result,'duplicate')
+  }finally{await app.close()}
+  const db=new DatabaseSync(database)
+  try{assert.equal(createViewerStore(db).find('warung-bakso','simulator','budi')?.follows,1)}
+  finally{db.close();rmSync(dir,{recursive:true,force:true})}
 })
 
 test('rejected third VIP order uses the SQLite follow-required category when V5 is enabled',()=>{

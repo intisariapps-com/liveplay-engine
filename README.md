@@ -1,4 +1,6 @@
-# LivePlay Engine v0.9.0-beta.7.22
+# LivePlay Engine v0.9.0-beta.7.23
+
+Beta 7.23 membuat tombol Ikuti di simulator tersimpan sebagai status follow sintetis pengguna untuk prioritas antrean dan order berikutnya. LIVE tetap memakai status dari payload TikFinity terbaru. Lihat [SRS order follow](docs/srs/warung-bakso/28-follow-gated-order-dan-prioritas.md).
 
 Beta 7.22 menaruh tab Profil dan Leaderboard di atas panel Database Penonton, merapikan tiga tombol pengelolaan sumber, dan menyembunyikan hitungan tabel teknis dari tampilan. Lihat [STATUS](docs/STATUS.md).
 
