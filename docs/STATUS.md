@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.31 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — Panel impor bank S.A.N.J.U.N.G. di Gameplay
+
+- **Selesai:** Kontrol pemilihan kategori untuk prompt, Salin Prompt AI, pilih file/tempel JSON, opsi izin kata dan nonaktif seed dipindahkan ke panel **Impor Bank S.A.N.J.U.N.G.** di tab Gameplay Warung Bakso. Tab Dialog & Reaksi tetap untuk kontrol suara dan kelola per kategori, edit, tambah, ekspor, serta kosongkan bank; tidak lagi menampilkan kontrol impor. Panjat Pinang memakai panel bank sebelumnya tanpa perubahan.
+- **ID terkait:** `S22`, `S23`, `S29`.
+- **Radius dampak:** Dashboard Warung Bakso, komponen BankIo bersama (mode khusus impor versus mode penuh Panjat Pinang), tes browser dan Dashboard, SRS per-game/master. API, SQLite, runtime ucapan, serta kontrak Panjat Pinang tidak berubah.
+- **File utama:** `apps/dashboard/components/sanjung-bank-io.tsx`, `apps/dashboard/games/warung-bakso/sanjung-panel.tsx`, `apps/dashboard/games/warung-bakso/workspace.tsx`, `scripts/browser.mjs`, tes Dashboard, `docs/srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md`.
+- **Pemeriksaan:** `pnpm check` lulus; `pnpm build` lulus; `pnpm test` lulus `618/618`; tes terarah Dashboard/S.A.N.J.U.N.G./impor/packaging lulus `32/32`; `pnpm e2e` lulus, termasuk impor dan dialog izin kata di Gameplay serta validasi bank setelah pindah ke Dialog & Reaksi; `git diff --check` lulus.
+- **Batasan:** Verifikasi otomatis tidak menggantikan UAT pemilik untuk tata letak panel pada ukuran layar sasaran.
+- **Langkah berikutnya dan syarat lulus:** UAT pemilik pada Dashboard untuk memastikan bagian impor berada di Gameplay dan panel tetap nyaman dipakai pada layar sasaran. Implementasi, tes browser lokal, dan build sudah lulus; tidak ada perubahan backend.
+
 ## Serah Terima 2026-12-31 — Badge timer VIP `MM:SS`
 
 - **Selesai:** Nameplate VIP kini menampilkan badge `VIP · MM:SS` dari `vipRemainingMs` authoritative, dengan pembulatan ke atas untuk sisa pecahan detik. Badge memakai angka tabular dan kapsul kontras; kalkulasi safe-zone yang telah mengukur keseluruhan nameplate tetap mencakup baris timer. Tes formatter mencakup 30 detik, satu menit, pembulatan pecahan, cap 30 menit, dan nilai negatif.

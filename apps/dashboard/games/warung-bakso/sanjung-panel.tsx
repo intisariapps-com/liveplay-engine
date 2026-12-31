@@ -64,7 +64,19 @@ export function SanjungPanel({operator,disabled,applyLive,request,session}:{
         </label>
       </div>
     </fieldset>
-    <SanjungBankIo gameId="warung-bakso" disabled={disabled||busy} request={request} onCountChange={setBankCount} onTonesChange={setDbTones} dialogueStyle={activeStyle}/>
+    <SanjungBankIo gameId="warung-bakso" disabled={disabled||busy} request={request} onCountChange={setBankCount} onTonesChange={setDbTones} dialogueStyle={activeStyle} hideImporter/>
     {notice && <output role="status">{notice}</output>}
+  </section>
+}
+
+export function SanjungImportPanel({disabled,request,dialogueStyle}: {
+  disabled:boolean
+  request:(path:string,body:unknown)=>Promise<Response>
+  dialogueStyle:string
+}) {
+  return <section className="settings panel sanjung-import-panel" aria-label="Impor bank S.A.N.J.U.N.G.">
+    <div className="row"><h2>Impor Bank S.A.N.J.U.N.G.</h2></div>
+    <p>Salin prompt atau impor JSON dialog ke bank SQLite Warung Bakso. Pengelolaan kalimat tetap tersedia di tab Dialog &amp; Reaksi.</p>
+    <SanjungBankIo gameId="warung-bakso" disabled={disabled} request={request} dialogueStyle={dialogueStyle} importOnly/>
   </section>
 }

@@ -46,6 +46,8 @@ Tab Gameplay menyediakan sakelar micro-challenge dan jarak minimum pembukaan-ke-
 
 Empat gaya koki bawaan tetap tersedia; gaya custom kini dapat ditambahkan dari panel S.A.N.J.U.N.G. dan memilih entri SQLite dengan tone slug yang sama. Batas dan alur impor tercatat pada [SRS dialog Warung Bakso](srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md#1-bank-dialog-sanjung-sqlite-zero-hardcode-speech).
 
+Panel impor JSON, prompt AI, izin kata, dan opsi seed bank S.A.N.J.U.N.G. Warung Bakso berada di bagian khusus tab Gameplay; tab Dialog & Reaksi mempertahankan kontrol ucapan serta pengelolaan isi SQLite. Rincian perilaku ada pada [SRS dialog Warung Bakso](srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md#1-bank-dialog-sanjung-sqlite-zero-hardcode-speech).
+
 ---
 
 ## Lampiran SRS Khusus & Referensi Teknis Lainnya

@@ -23,7 +23,9 @@ export function SanjungBankIo({
   request,
   onCountChange,
   onTonesChange,
-  dialogueStyle
+  dialogueStyle,
+  importOnly = false,
+  hideImporter = false
 }: {
   gameId: string
   disabled: boolean
@@ -31,6 +33,8 @@ export function SanjungBankIo({
   onCountChange?: (count: number) => void
   onTonesChange?: (tones: string[]) => void
   dialogueStyle?: string
+  importOnly?: boolean
+  hideImporter?: boolean
 }) {
   const [entries, setEntries] = useState<BankEntry[]>([])
   const [categories, setCategories] = useState<string[]>([])
@@ -220,105 +224,87 @@ export function SanjungBankIo({
   const shown = entries.filter(e => e.category === category)
   const catMeta = getCategoryMeta(category, placeholders)
   const maxTemplateLen = gameId === 'warung-bakso' ? 78 : 115
+  const categoryPicker = <div style={{display: 'grid', gap: '6px', padding: '10px', border: '1px solid #d5e2db', borderRadius: '10px', background: '#f7fbf9'}}>
+    <label style={{display: 'grid', gap: '4px', fontWeight: 700}}>
+      1. Pilih Kategori Dialog ({gameId})
+      <select value={category} onChange={e => setCategory(e.target.value)}>
+        {categories.map(c => <option key={c} value={c}>{c}</option>)}
+      </select>
+    </label>
+    <p className="hint" style={{margin: 0, fontSize: '12px'}}>
+      <strong>Kapan diputar:</strong> {catMeta.description}<br/>
+      <strong>Placeholder didukung:</strong> <code>{catMeta.placeholders.join(' ')}</code>
+    </p>
+  </div>
+  const importControls = <div style={{display: 'grid', gap: '8px', padding: '10px', border: '1px solid #d5e2db', borderRadius: '10px', background: '#fff'}}>
+    <div style={{display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center'}}>
+      <label style={{display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 700}}>
+        Jumlah
+        <select value={promptCount} onChange={e => setPromptCount(Number(e.target.value))}>
+          <option value={15}>15 kalimat</option>
+          <option value={30}>30 kalimat</option>
+          <option value={50}>50 kalimat</option>
+        </select>
+      </label>
+      <button type="button" onClick={() => void copyAiPrompt()} disabled={busy || !categories.length}>
+        🤖 Salin Prompt AI ({category || 'Kategori'})
+      </button>
+      <label style={{cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '0 11px', height: '34px', border: '1px solid var(--line)', borderRadius: '9px', background: '#fff', fontWeight: 650, fontSize: '13px'}}>
+        📥 Pilih File JSON
+        <input type="file" accept=".json,application/json" hidden disabled={busy || disabled} onChange={e => {
+          const file = e.target.files?.[0]
+          if (file) void file.text().then(importRaw)
+          e.target.value = ''
+        }}/>
+      </label>
+    </div>
+    <textarea rows={3} value={pasteJson} disabled={busy || disabled} onChange={e => setPasteJson(e.target.value)} placeholder={`Tempel langsung hasil JSON dari Gemini / ChatGPT untuk kategori ${category || gameId} di sini…`}/>
+    <div style={{display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', justifyContent: 'space-between'}}>
+      <div style={{display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center'}}>
+        <button type="button" className="send" disabled={busy || disabled || !pasteJson.trim()} onClick={() => void importRaw(pasteJson)}>📥 Impor JSON dari Teks</button>
+        <label className="sim-toggle" style={{fontSize: '12px'}}>
+          <input type="checkbox" checked={replaceSeed} disabled={busy || disabled} onChange={e => setReplaceSeed(e.target.checked)}/>
+          <span>🔄 Nonaktifkan seed bawaan kategori yang diimpor</span>
+        </label>
+        <label className="sim-toggle" style={{fontSize: '12px'}}>
+          <input type="checkbox" checked={allowBanned} disabled={busy || disabled} onChange={e => setAllowBanned(e.target.checked)}/>
+          <span>⚠️ Izinkan kata terlarang untuk impor ini</span>
+        </label>
+      </div>
+      <details style={{fontSize: '11.5px', color: '#526c62'}}>
+        <summary style={{cursor: 'pointer'}}>Lihat contoh format JSON</summary>
+        <code>{'{"schemaVersion":1,"gameId":"' + gameId + '","entries":[{"id":"...","category":"' + (category || 'FOLLOW') + '","speaker":"chef","tone":"' + (dialogueStyle || 'heboh') + '","template":"...","weight":12}]}'}</code>
+      </details>
+    </div>
+    {rejectedList.length > 0 && <div style={{padding: '8px 10px', borderRadius: '8px', background: '#fff4ec', border: '1px solid #f0c9a8', fontSize: '12px', color: '#7c2d12'}}>
+      <strong>{rejectedList.length} kalimat ditolak:</strong>
+      <ul style={{margin: '4px 0 0', paddingLeft: '18px'}}>{rejectedList.map((r, i) => <li key={`${r.id}-${i}`}><code>{r.id}</code>: {r.reason}</li>)}</ul>
+    </div>}
+  </div>
+  const confirmation = pendingDialog && <DashboardConfirmDialog
+    title={pendingDialog.kind === 'clear' ? 'Kosongkan bank dialog?' : 'Izinkan kalimat yang diblokir?'}
+    description={pendingDialog.kind === 'clear'
+      ? `Seluruh bank dialog ${gameId} akan dikosongkan. Anda dapat mengisinya kembali lewat Salin Prompt AI lalu Impor JSON.`
+      : `${pendingDialog.entries.length} kalimat mengandung kata yang diblokir. Jika disetujui, hanya kalimat tersebut yang dikirim ulang dan disimpan dengan izin Anda di bank ${gameId}.`}
+    confirmLabel={pendingDialog.kind === 'clear' ? 'Kosongkan bank' : 'Izinkan dan impor'}
+    destructive={pendingDialog.kind === 'clear'}
+    onConfirm={() => void confirmPendingDialog()}
+    onCancel={() => setPendingDialog(undefined)}
+  />
+
+  if (importOnly) return <div className="sanjung-import-only">
+    {categoryPicker}
+    {importControls}
+    {notice && <output role="status">{notice}</output>}
+    {confirmation}
+  </div>
 
   return (
     <details open className="sanjung-bank" style={{marginTop: '10px'}}>
-      <summary>Bank Komentar SQLite ({entries.length}) · kelola per kategori, Prompt AI &amp; Impor JSON</summary>
+      <summary>Bank Komentar SQLite ({entries.length}) · kelola per kategori</summary>
       <div className="sanjung-bank-body" style={{display: 'grid', gap: '10px', marginTop: '8px'}}>
-        <div style={{display: 'grid', gap: '6px', padding: '10px', border: '1px solid #d5e2db', borderRadius: '10px', background: '#f7fbf9'}}>
-          <label style={{display: 'grid', gap: '4px', fontWeight: 700}}>
-            1. Pilih Kategori Dialog ({gameId})
-            <select value={category} onChange={e => setCategory(e.target.value)}>
-              {categories.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
-          </label>
-          <p className="hint" style={{margin: 0, fontSize: '12px'}}>
-            <strong>Kapan diputar:</strong> {catMeta.description}<br/>
-            <strong>Placeholder didukung:</strong> <code>{catMeta.placeholders.join(' ')}</code>
-          </p>
-        </div>
-
-        <div style={{display: 'grid', gap: '8px', padding: '10px', border: '1px solid #d5e2db', borderRadius: '10px', background: '#fff'}}>
-          <div style={{display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center'}}>
-            <label style={{display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 700}}>
-              Jumlah
-              <select value={promptCount} onChange={e => setPromptCount(Number(e.target.value))}>
-                <option value={15}>15 kalimat</option>
-                <option value={30}>30 kalimat</option>
-                <option value={50}>50 kalimat</option>
-              </select>
-            </label>
-            <button type="button" onClick={() => void copyAiPrompt()} disabled={busy || !categories.length}>
-              🤖 Salin Prompt AI ({category || 'Kategori'})
-            </button>
-            <label style={{cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '0 11px', height: '34px', border: '1px solid var(--line)', borderRadius: '9px', background: '#fff', fontWeight: 650, fontSize: '13px'}}>
-              📥 Pilih File JSON
-              <input
-                type="file"
-                accept=".json,application/json"
-                hidden
-                disabled={busy || disabled}
-                onChange={e => {
-                  const file = e.target.files?.[0]
-                  if (file) void file.text().then(importRaw)
-                  e.target.value = ''
-                }}
-              />
-            </label>
-          </div>
-
-          <textarea
-            rows={3}
-            value={pasteJson}
-            disabled={busy || disabled}
-            onChange={e => setPasteJson(e.target.value)}
-            placeholder={`Tempel langsung hasil JSON dari Gemini / ChatGPT untuk kategori ${category || gameId} di sini…`}
-          />
-          <div style={{display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', justifyContent: 'space-between'}}>
-            <div style={{display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center'}}>
-              <button
-                type="button"
-                className="send"
-                disabled={busy || disabled || !pasteJson.trim()}
-                onClick={() => void importRaw(pasteJson)}
-              >
-                📥 Impor JSON dari Teks
-              </button>
-              <label className="sim-toggle" style={{fontSize: '12px'}}>
-                <input
-                  type="checkbox"
-                  checked={replaceSeed}
-                  disabled={busy || disabled}
-                  onChange={e => setReplaceSeed(e.target.checked)}
-                />
-                <span>🔄 Nonaktifkan seed bawaan kategori yang diimpor</span>
-              </label>
-              <label className="sim-toggle" style={{fontSize: '12px'}}>
-                <input
-                  type="checkbox"
-                  checked={allowBanned}
-                  disabled={busy || disabled}
-                  onChange={e => setAllowBanned(e.target.checked)}
-                />
-                <span>⚠️ Izinkan kata terlarang untuk impor ini</span>
-              </label>
-            </div>
-            <details style={{fontSize: '11.5px', color: '#526c62'}}>
-              <summary style={{cursor: 'pointer'}}>Lihat contoh format JSON</summary>
-              <code>{'{"schemaVersion":1,"gameId":"' + gameId + '","entries":[{"id":"...","category":"' + (category || 'FOLLOW') + '","speaker":"chef","tone":"' + (dialogueStyle || 'heboh') + '","template":"...","weight":12}]}'}</code>
-            </details>
-          </div>
-          {rejectedList.length > 0 && (
-            <div style={{padding: '8px 10px', borderRadius: '8px', background: '#fff4ec', border: '1px solid #f0c9a8', fontSize: '12px', color: '#7c2d12'}}>
-              <strong>{rejectedList.length} kalimat ditolak:</strong>
-              <ul style={{margin: '4px 0 0', paddingLeft: '18px'}}>
-                {rejectedList.map((r, i) => (
-                  <li key={`${r.id}-${i}`}><code>{r.id}</code>: {r.reason}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
+        {categoryPicker}
+        {!hideImporter && importControls}
 
         <p style={{margin: 0, fontWeight: 700}}>{shown.length} kalimat dalam kategori {category || '-'}</p>
         <div className="sanjung-list">
@@ -392,18 +378,7 @@ export function SanjungBankIo({
         </div>
         {notice && <output role="status">{notice}</output>}
       </div>
-      {pendingDialog && (
-        <DashboardConfirmDialog
-          title={pendingDialog.kind === 'clear' ? 'Kosongkan bank dialog?' : 'Izinkan kalimat yang diblokir?'}
-          description={pendingDialog.kind === 'clear'
-            ? `Seluruh bank dialog ${gameId} akan dikosongkan. Anda dapat mengisinya kembali lewat Salin Prompt AI lalu Impor JSON.`
-            : `${pendingDialog.entries.length} kalimat mengandung kata yang diblokir. Jika disetujui, hanya kalimat tersebut yang dikirim ulang dan disimpan dengan izin Anda di bank ${gameId}.`}
-          confirmLabel={pendingDialog.kind === 'clear' ? 'Kosongkan bank' : 'Izinkan dan impor'}
-          destructive={pendingDialog.kind === 'clear'}
-          onConfirm={() => void confirmPendingDialog()}
-          onCancel={() => setPendingDialog(undefined)}
-        />
-      )}
+      {confirmation}
     </details>
   )
 }
