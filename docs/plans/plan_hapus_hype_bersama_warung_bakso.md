@@ -1,0 +1,118 @@
+# Plan Detail: Hapus Energi Tangki Hype Bersama & Fokus Energi Pribadi (`WB-VIP-ENERGY`)
+
+> **Status:** Draft diskusi — menunggu review & keputusan pemilik sebelum menyentuh kode runtime.
+> **Branch target:** `dev` (lanjutan dari `4f6fedc`).
+> **Cakupan:** **Warung Bakso** (`warung-bakso`). Game `panjat-pinang` tetap terisolasi dan tidak diubah tanpa perintah terpisah.
+
+---
+
+## 1. Konteks & Rekam Jejak Pekerjaan Sebelumnya (*Contextual Baseline*)
+
+- Saat ini di **Warung Bakso** terdapat **2 sistem energi yang berjalan paralel**:
+  1. **Energi Pribadi Per User (`user_session_energy` — SQLite, baru selesai di `4f6fedc`):**
+     - Primary Key `(game_id, source, session_id, user_id)` → otomatis mulai **`0`** di setiap sesi baru.
+     - Saat ini baru memetakan `LIKE` (`10 like = +1 energi`, `15 energi = 150 like` → memotong energi dan membuka **VIP `30 detik`**).
+  2. **Energi Tangki Hype Bersama (`hype-tank.ts` / `HYPE_RULES_V41`):**
+     - Menggabungkan energi seluruh penonton dalam 1 room (`GIFT +15/koin`, `FOLLOW +40`, `COMMENT +6`, `LIKE +25/milestone`) untuk memicu burst Level 1–5 (`100 / 300 / 700 / 1.500 / 3.000`), `overflowBank`, `FINALE_LOCK`, dan dropdown `⚡ Batas Overflow Hype (Anti-Spam Sultan)`.
+- **Tujuan Perubahan:** Menghilangkan logika **gabungan 1 room (`HYPE_RULES_V41`)** agar seluruh mekanik energi di Warung Bakso **100% milik masing-masing penonton** (jelas, adil, mudah diaudit di database, dan tidak membingungkan antara 2 sistem energi).
+
+---
+
+## 2. Analisis Metrik Berkas & Kepatuhan Batas 1.000 Baris
+
+| Berkas Target | Baris Saat Ini | Sisa Kuota (< 1.000) | Estimasi Dampak | Status |
+|---|---:|---:|---:|---|
+| `games/warung-bakso/play.ts` | **999** | **1** | `-45` s/d `-70` baris (lebih ramping!) | Sangat Aman (~930) |
+| `games/warung-bakso/hype-tank.ts` | 260 | 740 | Dihapus / disederhanakan penuh | Aman |
+| `games/warung-bakso/hype-speech.ts` | 102 | 898 | `-40` baris (hapus `onSnipingCheck` Hype) | Aman (~62) |
+| `games/warung-bakso/vip.ts` | 102 | 898 | `+25` baris (helper poin energi event) | Aman (~127) |
+| `games/warung-bakso/viewer-store.ts` | 430 | 570 | `+15` baris (bila tambah helper event energi) | Aman (~445) |
+| `games/warung-bakso/preset.ts` | 81 | 919 | `-5` baris (kompatibel mundur preset lama) | Aman (~76) |
+| `apps/renderer/hud.ts` | 645 | 355 | `-35` baris (ganti bar Hype bersama) | Aman (~610) |
+| `apps/dashboard/settings.tsx` | 482 | 518 | `-8` baris (hapus dropdown Overflow Hype) | Aman (~474) |
+| `apps/dashboard/config.ts` | 224 | 776 | `-4` baris (`readLive`) | Aman (~220) |
+| `packages/client/index.ts` | *(dicek sebelum edit)* | — | `-2` baris (opsional kompatibel `hype?:`) | Aman |
+
+---
+
+## 3. Arsitektur & Diagram Alur (Sesudah Hapus Hype Bersama)
+
+```mermaid
+flowchart LR
+  subgraph Events["Event Masuk (Per User & Source)"]
+    E1["LIKE"]
+    E2["FOLLOW"]
+    E3["COMMENT"]
+    E4["SHARE / JOIN"]
+    E5["GIFT (1 koin / besar)"]
+  end
+  Events -->|"Terisolasi (game_id, source, session_id, user_id)"| Energy["SQLite: user_session_energy (Mulai 0 tiap sesi)"]
+  Energy -->|"Tercapai 15 energi"| VIP["VIP Meja +30 dtk (potong atomik 15 energi)"]
+  E5 -->|"Gift langsung"| GiftFX["Animasi Gift Katalog + Poin Sultan (tanpa Tangki Wave)"]
+```
+
+### Peta Radius Dampak 6 Lapisan (`CHANGE-IMPACT-GATE`)
+- **(a) Kontrak/Tipe:** `packages/client/index.ts` (`hype?:`), `games/warung-bakso/types.ts`, `games/warung-bakso/preset.ts`, `apps/dashboard/config.ts`.
+- **(b) Server & Persistensi:** `games/warung-bakso/viewer-store.ts` (`user_session_energy`), `apps/server/database-routes.ts` (ekspor/impor + opsi tampil kolom energi di Dashboard).
+- **(c) Klien/Transport:** Snapshot Warung Bakso tanpa ketergantungan Wave/Overflow (tetap aman bila klien lama membaca field opsional).
+- **(d) Konsumen UI:** `apps/renderer/hud.ts` (bar Tangki Hype atas), `apps/dashboard/settings.tsx` (hapus dropdown `⚡ Batas Overflow Hype`).
+- **(e) Paritas Multi-Game:** `panjat-pinang` **tidak disentuh** (tetap memakai `games/panjat-pinang/hype-tank.ts` miliknya sendiri).
+- **(f) Tes & Dokumen:** `tests/hype-*.test.ts`, `tests/vip-user-energy.test.ts`, `tests/hud.test.ts`, `tests/warung-menu-book.test.ts`, `docs/srs/warung-bakso/*`, `docs/srs/09-database-sqlite.md`.
+
+---
+
+## 4. Keputusan Terbuka (Wajib Disepakati Sebelum Eksekusi Kode)
+
+1. **Event apa saja yang menambah Energi Pribadi (`user_session_energy`)?**
+   - Saat ini hanya **`LIKE` (`10 like = +1 energi`, `150 like = 15 energi`)**.
+   - Apakah `FOLLOW`, `COMMENT`, `SHARE`, dan `JOIN` juga diberi poin energi pribadi? *(Usulan contoh: `FOLLOW = +5`, `COMMENT = +1`, `SHARE = +3`, `LIKE = +1 per 10 like`, target VIP `15 energi = 30 dtk`.)*
+2. **Pengganti bar Tangki Hype 5-Level di bagian atas layar 9:16 (`apps/renderer/hud.ts`):**
+   - **Opsi 1:** Hapus bar Tangki Hype sepenuhnya (layar 3D makin lega).
+   - **Opsi 2:** Ganti dengan **bar ringkas progres sesi** (mis. Total Like Room resmi + jumlah VIP aktif / nama VIP terdekat).
+3. **Animasi `chili / lightning / coffee / snow / giantbakso / tornado / antigrav / corgi / drone / galaxy`:**
+   - Tetap dipicu langsung dari **Gift katalog (6-Tier)** & milestone VIP, hanya membuang pemicu otomatis dari **Wave Tangki Hype gabungan**.
+4. **Nasib `hypeOverflowCap` di preset & SQLite lama:**
+   - Hapus dropdown dari `Aturan Gameplay (tanpa reset)` Warung Bakso, namun **tetap izinkan key lama di `preset.ts`** saat membaca SQLite lama agar database operator tidak pernah error/reset.
+5. **Tampilan kolom Energi di tab `Database Penonton`:**
+   - Apakah ingin sekalian menampilkan kolom **`Energi Sesi`** / **`VIP Unlock`** di tabel `Profil penonton`?
+
+---
+
+## 5. TODO / Checklist Detail Bertingkat (Diperbarui Terus Selama Diskusi & Eksekusi)
+
+### Fase 0: Diskusi & Penguncian Keputusan
+- [x] Telusuri seluruh pemakaian `hype-tank`, `hypeOverflowCap`, `HypeSnapshot`, dan metrik baris berkas.
+- [x] Terbitkan dokumen rencana ini & arsipkan ke `docs/plans/plan_hapus_hype_bersama_warung_bakso.md`.
+- [ ] Pemilik menjawab 5 keputusan terbuka di Bagian 4.
+
+### Fase 1: Auto-SRS & Arsip Keputusan Final
+- [ ] Perbarui `docs/srs/warung-bakso/03-gift-6tier-hype-dan-animasi-3d.md` (hapus mekanik Tangki Hype gabungan, catat pemicu langsung gift + energi pribadi).
+- [ ] Perbarui `docs/srs/warung-bakso/07-vip-meja-gift-one-coin.md` & `docs/srs/09-database-sqlite.md` sesuai rumus energi pribadi final.
+- [ ] Perbarui `docs/srs/warung-bakso/04-visual-3d-kamera-hud-dan-zona-aman.md` sesuai keputusan bar HUD atas.
+- [ ] Commit & push pembaruan SRS sebelum menyentuh kode aplikasi.
+
+### Fase 2: TDD Pre-Flight
+- [ ] Perluas `tests/vip-user-energy.test.ts` untuk seluruh event yang disepakati + isolasi sumber & sesi baru = `0`.
+- [ ] Tambahkan tes regresi yang memastikan event chat/like/follow/gift **tidak lagi** memicu `overflowBank` / `bursts` Wave gabungan.
+- [ ] Sesuaikan/pensiunkan tes khusus `hype-tank` Warung Bakso yang tidak relevan lagi.
+
+### Fase 3: Implementasi Kode (Bertahap & Ramping)
+- [ ] Perluas `games/warung-bakso/vip.ts` & `viewer-store.ts` untuk aturan energi pribadi final.
+- [ ] Lepaskan `createHypeTank()`, `queueHypeBursts()`, `hype.add*()`, dan `hypeOverflowCap` runtime dari `games/warung-bakso/play.ts` (turun dari `999` → ~`930` baris).
+- [ ] Sesuaikan `games/warung-bakso/hype-speech.ts` (hapus `onSnipingCheck` Tangki Hype; pertahankan tracker yang masih dipakai).
+- [ ] Hapus dropdown `hypeOverflowCap` dari `apps/dashboard/settings.tsx` & `apps/dashboard/config.ts` (jaga kompatibilitas mundur `preset.ts`).
+- [ ] Perbarui `apps/renderer/hud.ts` (hapus atau ganti bar Tangki Hype sesuai keputusan #2) dan pastikan `apps/renderer/menu-book.ts` tetap rapi.
+- [ ] (Bila dipilih di keputusan #5) Tampilkan kolom `Energi Sesi` & `VIP Unlock` di `Database Penonton`.
+
+### Fase 4: Validasi Lintas-Lapisan & Visual
+- [ ] `node node_modules/typescript/bin/tsc --noEmit` (0 error).
+- [ ] `node scripts/build.mjs` (lulus).
+- [ ] `NODE_OPTIONS=--use-system-ca node --test tests/*.test.ts` (100% lulus).
+- [ ] `node --test tests/packaging.test.ts` (lulus; perbarui `packaging/stage.ts` bila `hype-tank.ts` dihapus).
+- [ ] `node scripts/audit-interactions.mjs warung-bakso --json` (lulus, `pageErrors=0`, Anti-Static Gate lulus).
+- [ ] Cek visual 1-frame `9:16` HUD atas setelah penghapusan/penggantian bar Hype.
+- [ ] Perbarui `docs/STATUS.md` dengan hasil bukti lengkap.
+
+### Fase 5: Final Commit & Push
+- [ ] Audit residu (`Zero Orphaned Consumer` di Warung Bakso; pastikan `panjat-pinang` tetap utuh).
+- [ ] Commit & push ke `origin/dev`, verifikasi `git rev-parse HEAD === git ls-remote origin refs/heads/dev`.
