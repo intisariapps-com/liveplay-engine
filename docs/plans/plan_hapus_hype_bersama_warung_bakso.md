@@ -61,11 +61,17 @@ flowchart LR
 
 ---
 
-## 4. Keputusan Terbuka (Wajib Disepakati Sebelum Eksekusi Kode)
+## 4. Keputusan Desain (Diperbarui Bertahap)
 
-1. **Event apa saja yang menambah Energi Pribadi (`user_session_energy`)?**
-   - Saat ini hanya **`LIKE` (`10 like = +1 energi`, `150 like = 15 energi`)**.
-   - Apakah `FOLLOW`, `COMMENT`, `SHARE`, dan `JOIN` juga diberi poin energi pribadi? *(Usulan contoh: `FOLLOW = +5`, `COMMENT = +1`, `SHARE = +3`, `LIKE = +1 per 10 like`, target VIP `15 energi = 30 dtk`.)*
+1. **Rumus Energi Pribadi (`user_session_energy`, reset `0` tiap sesi):**
+   - **Ditetapkan pemilik:** **`1 koin Rose = 1.000 Energi`** → **`1.000 Energi = akses VIP 30 detik`**.
+   - **Rekomendasi poin event lain (menunggu konfirmasi angka final):**
+     - `LIKE`: **`+5` s/d `+10` energi per like** (`100`–`200` like = 1× VIP `30 dtk`)
+     - `FOLLOW`: **`+500` energi** *(sekali saat diterima)*
+     - `SHARE`: **`+300` energi** *(bonus jangkauan LIVE)*
+     - `COMMENT`: **`+50` energi** *(komentar valid, anti-spam)*
+     - `JOIN`: **`+20` energi** *(sekali per sesi)*
+     - `GIFT`: **`1 koin = +1.000` energi** *(langsung VIP `30 dtk`)*
 2. **Pengganti bar Tangki Hype 5-Level di bagian atas layar 9:16 (`apps/renderer/hud.ts`):**
    - **Opsi 1:** Hapus bar Tangki Hype sepenuhnya (layar 3D makin lega).
    - **Opsi 2:** Ganti dengan **bar ringkas progres sesi** (mis. Total Like Room resmi + jumlah VIP aktif / nama VIP terdekat).
