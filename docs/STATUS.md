@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.20 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — Branch dan Worktree Lanjutan
+
+- **Selesai dan alasan:** Menetapkan `codex/follow-gated-orders` sebagai satu branch untuk semua perbaikan lanjutan sampai ada instruksi baru; worktree lama diutamakan agar dependensi/cache lokal dapat dipakai ulang. Perpindahan dari branch berbeda dibatasi oleh status bersih, perlindungan perubahan pengguna, dan aturan Git satu checkout per branch. Dampaknya tidak mengubah runtime atau kontrak game.
+- **ID terkait:** `P24`, `WB-BAKSO-FOLLOW-GATE`, `WB-ORDER-PRIORITY`, `WB-VIP-CTA-100`.
+- **File utama:** `AGENTS.md`, `docs/STATUS.md`.
+- **Pemeriksaan:** Review diff dan `git diff --check`; perubahan dokumentasi saja, sehingga tes runtime dan build tidak dijalankan.
+- **Keterbatasan:** Aturan ini tidak menggantikan UAT LIVE dan tidak membuktikan kompatibilitas artefak build lama setelah perubahan kode/dependensi.
+- **Langkah berikutnya dan syarat lulus:** Jalankan UAT P24 sesuai daftar pada serah terima implementasi di bawah; lulus bila order ketiga dan prioritas campuran sesuai kontrak, audio sampai perangkat penerima, dan tidak ada error.
+
 ## Serah Terima 2026-12-31 — Order Bakso Follow, Prioritas, dan Dialog (Implementasi Lokal)
 
 - **Selesai:** `P24` diimplementasikan pada branch `codex/follow-gated-orders`: mapper TikFinity menormalkan status follow `0`/`1` dan menahan `2`/konflik sebagai `unknown`; core memberi `sessionId` ke plugin; SQLite `bakso_order_quota` menghitung hanya order diterima per game/sumber/sesi/pengguna. VIP tetap perlu follow mulai order ketiga. Order menunggu dipilih VIP → follower non-VIP → lainnya, FIFO per kelompok. Simulator memiliki pilihan status follow sintetis. Bank SQLite kategori `BAKSO_FOLLOW_REQUIRED` dan `VIP_ACCESS_EXPLAIN` masing-masing menambah 100 template unik aktif melalui seed aditif. Versi engine `0.9.0-beta.7.20`, plugin Warung Bakso `5.0.0-beta.4`.
