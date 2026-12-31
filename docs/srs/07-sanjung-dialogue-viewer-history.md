@@ -12,7 +12,10 @@
 ## `S23` · Integrasi S.A.N.J.U.N.G. V5/V6 Opt-In
 - `Preset` Warung Bakso menyediakan `v5Dialogue` (bawaan `false`), `dialogueStyle`, `dramaEnabled`, `joinEnabled`, `duetEnabled`, dan `dramaIntervalSec` (`60–600`, bawaan `70`), semuanya dapat diubah live via `POST /api/live`.
 - Director mengatur pacing ruang (`quiet`/`normal`/`hype`), rasio hiburan:ajakan `3:1`, rem ajakan 90 detik saat `overload >= 0.5`, serta micro-challenge komentar gratis 30 detik (`challenges.ts`) dan 6 drama interaktif.
-- `POST /api/dialogue` (loopback + `Bearer`) menyediakan `list`, `add`, `toggle`, `import` (maks 30 entri), dan `export`.
+- `POST /api/dialogue` (loopback + `Bearer`) menyediakan `list`, `add`, `toggle`, `import` (maks `50` entri per impor, memetakan `speaker` & `tone` dan mengembalikan `detail` bila gagal), `export`, dan `clear` (`Kosongkan Bank`).
+- **UI/UX Tab `4. Dialog & Reaksi` & Prompt AI Dinamis Per Kategori (`TARGET`):**
+  1. **Alur 3 Blok Atas → Bawah:** (1) Pengaturan Suasana (`v5Dialogue`, `dramaEnabled`, `joinEnabled`, `duetEnabled`, `Gaya koki`, jeda), (2) Pilih **Kategori** dulu (dengan kartu info momen & placeholder khusus kategori itu) → **Salin Prompt AI** dinamis & **Impor JSON** bersih (tombol file tanpa teks `Choose file` mentah, format teknis di `<details>`), (3) Daftar Kalimat berbadge `speaker` (`Koki`/`Tamu`) + `tone`, tombol aktif/nonaktif semua per kategori, tambah manual, dan utilitas Ekspor/Kosongkan Bank di bawah.
+  2. **Prompt AI Dinamis (`buildAiDialoguePrompt`):** otomatis terkunci ke **1 kategori terpilih**, hanya mencantumkan **placeholder yang benar-benar dikirim runtime** untuk kategori tersebut, menyertakan **Gaya koki** aktif, batas `<= 68` karakter mentah (`warung-bakso`), dan jumlah kalimat pilihan (`15`/`30`/`50`).
 
 ## `S24` · Profil Penonton Lokal, Sapaan Kembali & Bukti Playback
 - Saat `evalChat` aktif, `settings.db` mencatat `viewer_profiles`, `viewer_events`, dan `viewer_speech` dengan isolasi `(game_id, source, user_id)` (simulator tidak pernah bercampur dengan TikFinity), deduplikasi `(game_id, source, event_id)`, komentar maks 200 kar dengan penyamaran `@mention`, dan tanpa penghapusan otomatis berdasarkan umur.
