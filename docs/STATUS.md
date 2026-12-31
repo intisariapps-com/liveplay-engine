@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.31 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Persistensi kontrol micro-challenge
+
+- **Selesai:** Memperbaiki merge `/api/live` Warung Bakso agar `microChallengesEnabled` dan `microChallengeIntervalSec` ikut disimpan dalam preset server. Checkbox OFF tidak dicentang ulang ketika Dashboard membaca ulang status operator.
+- **ID terkait:** `WB-SANJUNG-CHALLENGE`, `S26`, `S29`.
+- **File utama:** `games/registry.ts`, `tests/live-settings.test.ts`, `docs/srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md`.
+- **Reproduksi:** Tes API baru gagal sebelum perbaikan: setelah POST OFF, `/api/operator` masih mengembalikan `microChallengesEnabled: true`. Sebabnya merge preset tidak menyalin dua field challenge, walau `game.configure()` menerima nilai POST.
+- **Pemeriksaan:** TDD mereproduksi `true !== false` dari `/api/operator` sebelum fix; sesudahnya tes terarah lulus (4/4). `pnpm check` lulus; `pnpm test` lulus (619/619); `pnpm build` lulus; `node --test tests/packaging.test.ts` lulus (2/2); `git diff --check` lulus.
+- **Batasan:** Belum membuktikan UAT browser pada server 3210 pemilik; server yang sedang berjalan perlu memuat ulang source/build terbaru.
+- **Langkah berikutnya dan syarat lulus:** Commit/push ke `dev`, verifikasi SHA remote. UAT lulus bila checkbox OFF tetap OFF setelah Simpan dan setelah Dashboard mengambil status operator ulang.
+
 ## Serah Terima 2026-12-31 — Panel impor bank S.A.N.J.U.N.G. di Gameplay
 
 - **Selesai:** Kontrol pemilihan kategori untuk prompt, Salin Prompt AI, pilih file/tempel JSON, opsi izin kata dan nonaktif seed dipindahkan ke panel **Impor Bank S.A.N.J.U.N.G.** di tab Gameplay Warung Bakso. Tab Dialog & Reaksi tetap untuk kontrol suara dan kelola per kategori, edit, tambah, ekspor, serta kosongkan bank; tidak lagi menampilkan kontrol impor. Panjat Pinang memakai panel bank sebelumnya tanpa perubahan.

@@ -94,3 +94,29 @@ test('POST /api/live memperbarui cooldown dan npc saat sesi running dan bertahan
     rmSync(dir, {recursive: true, force: true})
   }
 })
+
+test('POST /api/live menyimpan status micro-challenge OFF agar polling operator tidak mencentang ulang', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'liveplay-live-challenge-'))
+  const db = join(dir, 'settings.db')
+  const token = 'secret-live-challenge-token'
+  const app = buildServer({token, database: db, clock: false, localHttps: false})
+  try {
+    const origin = await app.listen({host:'127.0.0.1',port:0})
+    const post = async (path:string, payload:unknown) => fetch(origin + '/api/' + path, {
+      method:'POST',headers:{Authorization:'Bearer ' + token,'Content-Type':'application/json'},body:JSON.stringify(payload)
+    })
+    const before = await post('operator',{})
+    assert.equal((await before.json()).preset.microChallengesEnabled, true)
+
+    const saved = await post('live',{microChallengesEnabled:false,microChallengeIntervalSec:120})
+    assert.equal(saved.status, 200)
+
+    const after = await post('operator',{})
+    const body = await after.json()
+    assert.equal(body.preset.microChallengesEnabled, false)
+    assert.equal(body.preset.microChallengeIntervalSec, 120)
+  } finally {
+    await app.close()
+    rmSync(dir, {recursive: true, force: true})
+  }
+})

@@ -162,7 +162,9 @@ const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof resta
       ...(rules.joinEnabled !== undefined ? {joinEnabled: rules.joinEnabled} : {}),
       ...(rules.duetEnabled !== undefined ? {duetEnabled: rules.duetEnabled} : {}),
       ...(rules.dramaIntervalSec !== undefined ? {dramaIntervalSec: rules.dramaIntervalSec} : {}),
-      ...(rules.joinCooldownSec !== undefined ? {joinCooldownSec: rules.joinCooldownSec} : {})
+      ...(rules.joinCooldownSec !== undefined ? {joinCooldownSec: rules.joinCooldownSec} : {}),
+      ...(rules.microChallengesEnabled !== undefined ? {microChallengesEnabled: rules.microChallengesEnabled} : {}),
+      ...(rules.microChallengeIntervalSec !== undefined ? {microChallengeIntervalSec: rules.microChallengeIntervalSec} : {})
     }
   },
   create(preset, explain, mix = defaultMix, mode = 'simulator', dialogueStore, viewerStore) {
