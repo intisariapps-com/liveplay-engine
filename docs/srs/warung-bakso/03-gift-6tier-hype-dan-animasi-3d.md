@@ -11,7 +11,7 @@ Warung Bakso menggunakan **Katalog Gift 6-Tier Terpadu** (`46` gift resmi TikTok
 
 **Kontrol simulator Dashboard:** tab **Interaksi penonton** memakai **Daftar 6 Gift Berurutan** vertikal bernomor, satu gift per baris, untuk simulasi gift. Tiap baris menampilkan nama, animasi yang dipakai, nilai koin, dan status dicoba. Tombol tes manual per-animasi 13 key tidak ditampilkan; katalog dan efek 3D tetap aktif untuk pemetaan runtime.
 
-**Keterangan animasi pada katalog berurutan:** setiap kartu menyebut efek yang benar-benar dipanggil: Mawar → Hujan Mawar, Parfum → Bakso Jumbo Jatuh, Donat → Topan Bakso, Corgi → Corgi Maling Bakso, Galaxy T5 → Nebula & Salto, dan TikTok Universe T6 → Nebula & Salto. T5 dan T6 memang memakai visual key `galaxy` yang sama; tier, nilai gift, dan dampak Hype tetap mengikuti gift masing-masing. Katalog menyatakan pemakaian ulang scene itu terang-terangan.
+**Keterangan animasi pada katalog berurutan:** setiap kartu menyebut efek yang benar-benar dipanggil: Mawar → Hujan Mawar, Parfum → Bakso Jumbo Jatuh, Donat → Topan Bakso, Corgi → Parade Bakso Sultan, Galaxy T5 → Nebula & Salto, dan TikTok Universe T6 → Nebula & Salto. T5 dan T6 memang memakai visual key `galaxy` yang sama; tier, nilai gift, dan dampak Hype tetap mengikuti gift masing-masing. Katalog menyatakan pemakaian ulang scene itu terang-terangan.
 
 > **Audit & Perbaikan Sinkronisasi (`WB-GIFT-3D-SYNC`):** Sebelumnya, gift non-V3 seperti `nasi-uduk`, `es-teh`, `tumpeng`, `jet`, `bundaran-hi`, `singa`, dan `universe` mengembalikan key mentah yang tidak dikenali oleh `gifts3d.ts`/`gift-premium.ts`/`camera.ts`/`hologram.ts`/`gift-sfx.ts`, sehingga animasi 3D dan SFX tidak keluar. Kini `resolveGift()` **selalu memetakan seluruh 46 gift ke salah satu dari 13 visual key 3D aktif** sambil mempertahankan `label`, `tier`, dan `coins` asli gift. Gift tak dikenal tanpa `explicitCoins` tetap jatuh aman ke `key: 'unknown'` (`rain` / Hujan Bakso).
 
@@ -22,7 +22,7 @@ Warung Bakso menggunakan **Katalog Gift 6-Tier Terpadu** (`46` gift resmi TikTok
 | **T1** | `1–5` | Rose, Nasi Uduk, Kerupuk, Kopi, Es Teh, Cabai, Es Krim, Petir | `rose`, `coffee`, `chili`, `snow`, `lightning` | `gifts3d.ts`, `gift-weather.ts`, `gift-comedy.ts` | SFX T1 + kamera dinamis ringan |
 | **T2** | `10–20` | Jari Hati (`5`), Parfum (`20`), Es Cendol (`10`) | `nightparty` (`<10`), `giantbakso` (`>=10`) | `gift-weather.ts`, `gift-comedy.ts` | Lampion / Bakso raksasa + SFX T2 |
 | **T3** | `30–99` | Donat (`30`), Topi (`99`), Martabak (`50`) | `tornado` (`<50`), `antigrav` (`>=50`) | `gift-weather.ts`, `gift-comedy.ts` | Topan Bakso / Anti-Gravitasi melayang |
-| **T4** | `199–499` | Kacamata (`199`), Corgi (`299`), Tumpeng (`399`) | `drone`, `corgi`, `moneygun` | `gift-comedy.ts`, `gift-premium.ts`, `camera.ts` | Orbit 360° / Corgi maling / Hujan Emas |
+| **T4** | `199–499` | Kacamata (`199`), Corgi (`299`), Tumpeng (`399`) | `drone`, `corgi`, `moneygun` | `gift-comedy.ts`, `gift-premium.ts`, `camera.ts` | Orbit 360° / Parade Bakso Sultan / Hujan Emas |
 | **T5** | `500–2.999` | Money Gun (`500`), Galaxy (`1.000`), Paus (`2.150`) | `moneygun` (`<1.000`), `galaxy` (`>=1.000`) | `gift-premium.ts`, `hologram.ts` | Hujan Emas / Nebula & Salto Koki + Hologram |
 | **T6** | `4.888–44.999` | Jet (`4.888`), Bundaran HI (`16.999`), Singa (`29.999`), Universe (`44.999`) | `galaxy` (Grand Spectacle) | `gift-premium.ts`, `hologram.ts`, `camera.ts` | Nebula 3D, Salto Koki, Hologram Langit, FEVER 2× |
 
@@ -31,7 +31,7 @@ Warung Bakso menggunakan **Katalog Gift 6-Tier Terpadu** (`46` gift resmi TikTok
 ## 2. Daftar 13 Adegan 3D Aktif (`V3_GIFTS`)
 
 1. **Cuaca & Atmosfer (`gift-weather.ts`):** `lightning` (Petir/Hujan Badai), `snow` (Badai Salju), `nightparty` (Malam Lampion), `tornado` (Topan Bakso).
-2. **Komedi & Fisika (`gift-comedy.ts`):** `chili` (Koki Pedas Sembur Api), `giantbakso` (Bakso Raksasa Jatuh), `antigrav` (Benda & Tamu Melayang), `corgi` (Corgi Pencuri Bakso).
+2. **Komedi & Fisika (`gift-comedy.ts`):** `chili` (Koki Pedas Sembur Api), `giantbakso` (Bakso Raksasa Jatuh), `antigrav` (Benda & Tamu Melayang), `corgi` (Corgi membawa bakso masuk, berhenti dan meloncat di tengah dengan jejak emas, lalu keluar frame dalam satu lintasan 5,5 detik; koki ikut bereaksi).
 3. **Premium & Spectacle (`gift-premium.ts` + `gifts3d.ts`):** `rose` (Hujan Mawar), `coffee` (Turbo Kopi & Pusaran), `drone` (Kamera Sutradara 360°), `moneygun` (Hujan Emas/Uang), `galaxy` (Nebula Langit & Salto Koki).
 
 ---

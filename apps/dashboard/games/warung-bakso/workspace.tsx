@@ -395,7 +395,7 @@ export function WarungBaksoWorkspace({
             <button type="button" className="mini-chip" onClick={() => playWarungSfxTest('rose')}>🌹 Gift Mawar</button>
             <button type="button" className="mini-chip" onClick={() => playWarungSfxTest('coffee')}>⚡ Turbo Kopi</button>
             <button type="button" className="mini-chip" onClick={() => playWarungSfxTest('chili')}>🌶️ Cabai Pedas</button>
-            <button type="button" className="mini-chip" onClick={() => playWarungSfxTest('corgi')}>🐶 Corgi Maling</button>
+            <button type="button" className="mini-chip" onClick={() => playWarungSfxTest('corgi')}>🐶 Corgi Parade SFX</button>
             <button type="button" className="mini-chip" onClick={() => playWarungSfxTest('lightning')}>⚡ Petir Hujan</button>
             <button type="button" className="mini-chip" onClick={() => playWarungSfxTest('galaxy')}>🌌 Galaxy Sultan</button>
           </div>

@@ -25,7 +25,7 @@ test('Daftar Warung 6 Gift menamai animasi yang dipakai dan menyebut scene Galax
     'Hujan Mawar',
     'Bakso Jumbo Jatuh',
     'Topan Bakso',
-    'Corgi Maling Bakso',
+    'Parade Bakso Sultan',
     'Nebula & Salto (Galaxy)',
     'Nebula & Salto (Galaxy; scene sama dengan T5)'
   ])

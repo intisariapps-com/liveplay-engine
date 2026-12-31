@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.19 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — Parade Gift Corgi Warung Bakso
+
+- **Selesai:** Animasi Corgi T4 (299 koin) diganti dari lari berulang menjadi satu lintasan 5,5 detik: masuk dari kiri, berhenti dan meloncat di tengah saat koki bereaksi, lalu keluar ke kanan. Jejak debu menjadi emas dan badge berubah menjadi “BAKSO SULTAN!”. Nama di katalog Daftar 6 Gift dan tombol uji SFX diselaraskan menjadi Parade Bakso Sultan.
+- **Kebutuhan terkait:** `S12`, `S18`, `S25`, `WB-GIFT-3D-SYNC`.
+- **Radius dampak:** metadata katalog Warung Bakso, renderer Three.js, pose koki/kamera yang sudah ada, label SFX Dashboard, tes integrasi gift, dan SRS gift. Tidak mengubah event, koin, Hype, VIP, snapshot, API, database, paket runtime, atau animasi Panjat Pinang.
+- **File utama:** `apps/renderer/gift-comedy.ts`, `games/warung-bakso/gifts.ts`, `apps/dashboard/games/warung-bakso/workspace.tsx`, `tests/v3-integration.test.ts`, `tests/gift-catalog.test.ts`, `tests/hud.test.ts`, `docs/srs/warung-bakso/03-gift-6tier-hype-dan-animasi-3d.md`.
+- **Pemeriksaan:** Tes parade terarah lulus (`2/2`); `pnpm check`, `pnpm build`, `NODE_OPTIONS=--use-system-ca pnpm test` (`581/581`), `pnpm audit:interactions warung-bakso`, dan `git diff --check` lulus. Tes penuh tanpa `--use-system-ca` sempat gagal pada HTTPS lokal karena CA, lalu lulus setelah memakai opsi sistem CA.
+- **Keterbatasan:** verifikasi otomatis memeriksa lintasan, lompatan, label katalog dan cleanup Three.js; belum mengonfirmasi keterbacaan badge atau komposisi visual di preview 9:16/perangkat LIVE.
+- **Langkah berikutnya:** UAT visual pemilik pada preview 9:16. Lulus bila lintasan satu kali terlihat utuh, Corgi dan badge tidak tertutup HUD/nama penonton, serta momen tengah dan reaksi koki terbaca.
+
 ## Serah Terima 2026-12-31 — Dialog VIP dan Event dari S.A.N.J.U.N.G.
 
 - **Selesai:** Dialog akses VIP baru/diperpanjang, pesanan diterima/berhasil disajikan, dan akses selesai memakai bank SQLite sesuai momen; dialog VIP prioritas tidak tertahan CTA biasa, tetapi tetap menghormati takeover `CROWN_COUP`. Tantangan, buka/hasil drama, perubahan cuaca yang benar-benar aktif, serta selesai bersih meja juga memakai seed bank SQLite. Rekap like/sajian memilih template sesuai isi batch sehingga tidak menyebut angka nol. Kategori baru memiliki template dan fragmen untuk pengelolaan melalui Bank S.A.N.J.U.N.G.

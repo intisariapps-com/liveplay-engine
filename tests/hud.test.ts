@@ -517,7 +517,7 @@ test('UI/UX 9:16: daftar gift, fever, banner dan peringkat mengikuti batas toko'
   assert.equal(TIKTOK_STUDIO_STANDARD.canvasHeight, 1920)
   assert.equal(TIKTOK_STUDIO_STANDARD.requiresAdmin, false)
 
-  // Badge khusus Sutradara 360° & Maling Bakso pada resolveSpotlight
+  // Badge khusus Sutradara 360° & Parade Bakso Sultan pada resolveSpotlight
   const droneSpot = resolveSpotlight(
     snap('running', [], {
       giftScene: {eventId: 'd1', key: 'drone', kind: 'rain'},
