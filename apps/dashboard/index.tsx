@@ -613,7 +613,7 @@ function Dashboard() {
                 </button>
                 <button type="button" role="tab" aria-selected={tab === 'sanjung'} className={tab === 'sanjung' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('sanjung')}>
                   <span className="sb-ico">💬</span>
-                  <span className="sb-text">4. Interaksi &amp; S.A.N.J.U.N.G.</span>
+                  <span className="sb-text">4. Dialog &amp; Reaksi</span>
                 </button>
                 <button type="button" role="tab" aria-selected={tab === 'sound'} className={tab === 'sound' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('sound')}>
                   <span className="sb-ico">🔊</span>

@@ -182,7 +182,7 @@ test('Dashboard S26: urutan tab menempatkan Siaran LIVE di nomor 2 dan index.tsx
     '1. Koneksi &amp; Link',
     '2. Siaran LIVE',
     '3. Gameplay',
-    '4. Interaksi &amp; S.A.N.J.U.N.G.',
+    '4. Dialog &amp; Reaksi',
     '5. Audio &amp; Cuaca',
     '6. Simulator &amp; Pantau',
   ].map((label) => idx.indexOf(label))
