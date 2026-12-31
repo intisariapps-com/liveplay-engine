@@ -360,7 +360,7 @@ function refresh(s:Snapshot){
   lowQualityMode=scale<1
   giftFx.update(state?.effects, state?.giftScene)
   giftWeather.update(state?.giftScene?.key)
-  giftComedy.update(state?.giftScene?.key ?? (state?.drama?.kind==='hungry-corgi'?'corgi':null))
+  giftComedy.update(state?.giftScene?.key)
   dramaVisual.update(state?.giftScene ? undefined : state?.drama?.kind)
   giftPremium.update(state?.giftScene?.key)
   hologramSky.update(state?.giftScene ? {...state.giftScene, username: state.thanks?.username} : null)

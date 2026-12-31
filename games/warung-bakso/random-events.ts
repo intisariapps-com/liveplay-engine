@@ -1,16 +1,15 @@
-export const dramaKinds = ['chef-sleepy','hungry-corgi','treat-warung','broth-fortune','sultan-rivalry','flash-mission'] as const
+export const dramaKinds = ['chef-sleepy','treat-warung','broth-fortune','sultan-rivalry','flash-mission'] as const
 export type DramaKind = typeof dramaKinds[number]
 export type Drama = {id:number;kind:DramaKind;title:string;text:string;remainingMs:number;responded:boolean;stage?:'active'|'ending'}
 const stories:Record<DramaKind,{title:string;text:string;ending:string}> = {
   'chef-sleepy':{title:'Koki Ngantuk',text:'Tap-tap biar koki semangat lagi!',ending:'Koki bangun dan tersenyum!'},
-  'hungry-corgi':{title:'Corgi Lapar',text:'Corgi mengintip mangkuk bakso!',ending:'Corgi pamit sambil mengibaskan ekor!'},
   'treat-warung':{title:'Traktir Warung',text:'Warung meriah, semua ikut bersorak!',ending:'Koki berterima kasih pada semua!'},
   'broth-fortune':{title:'Ramalan Kuah',text:'Kuah hangat meramal hari cerah!',ending:'Semoga harimu menyenangkan!'},
   'sultan-rivalry':{title:'Takhta Sultan',text:'Dua jagoan warung saling salip!',ending:'Persaingan sehat bikin ramai!'},
   'flash-mission':{title:'Misi Kilat',text:'Tap dan follow untuk pesta lampu!',ending:'Misi usai, warung tetap ceria!'}
 }
 const success:Record<DramaKind,string>={
-  'chef-sleepy':'Tap-tap membangunkan koki!','hungry-corgi':'Corgi makan bakso lalu berjoget!',
+  'chef-sleepy':'Tap-tap membangunkan koki!',
   'treat-warung':'Semua meja bersorak bersama!','broth-fortune':'Ramalan kuah disambut hangat!',
   'sultan-rivalry':'Takhta makin seru dan sportif!','flash-mission':'Misi kilat berhasil, lampu berpesta!'
 }
@@ -38,7 +37,7 @@ export function createRandomEvents(intervalMs=70000,random:()=>number=Math.rando
       elapsed+=ms
       if(elapsed>=intervalMs && !giftBusy && overload<0.5){
         elapsed=0
-        const kind=dramaKinds[Math.min(5,Math.floor(random()*6))]
+        const kind=dramaKinds[Math.min(dramaKinds.length-1,Math.floor(random()*dramaKinds.length))]
         active={id:++sequence,kind,title:stories[kind].title,text:stories[kind].text,remainingMs:30000,responded:false,stage:'active'}
         changed=true
       }
@@ -48,7 +47,7 @@ export function createRandomEvents(intervalMs=70000,random:()=>number=Math.rando
   function react(kind:string){
     if(!active) return
     const needed:Record<DramaKind,readonly string[]>={
-      'chef-sleepy':['LIKE'],'hungry-corgi':['COMMENT','LIKE','GIFT'],'treat-warung':['COMMENT','LIKE','GIFT'],
+      'chef-sleepy':['LIKE'],'treat-warung':['COMMENT','LIKE','GIFT'],
       'broth-fortune':['COMMENT'],'sultan-rivalry':['GIFT'],'flash-mission':['LIKE','FOLLOW','GIFT','COMMENT']
     }
     if(needed[active.kind].includes(kind)){active.responded=true;active.remainingMs=Math.min(active.remainingMs,1000)}

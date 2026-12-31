@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.27 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — Hapus drama Corgi Lapar
+
+- **Selesai:** Menghapus drama `hungry-corgi` dari pemilih event acak, respons interaksi, seed dialog, dan pengaitan visual. Saat bank SQLite dibuka, entri seed lama dengan sub-intent `hungry_corgi_*` dinonaktifkan; baris custom operator dipertahankan. Gift Corgi tidak berubah.
+- **ID terkait:** `S22`, drama Warung Bakso.
+- **File utama:** `games/warung-bakso/random-events.ts`, `games/warung-bakso/dialogue-seed.ts`, `games/warung-bakso/dialogue-store.ts`, `apps/renderer/index.ts`, tes drama/dialog, SRS Warung Bakso.
+- **Pemeriksaan:** TDD mereproduksi kegagalan saat Corgi masih dapat terpilih dan seed lama tetap aktif. Tes terkait dijalankan ulang setelah penghapusan, disertai `pnpm check`, `pnpm build`, dan `git diff --check`.
+- **Batasan:** Bukti lokal/simulator; tidak memvalidasi LIVE atau output audio perangkat pemilik. Gift Corgi dan animasi gift tetap tersedia.
+- **Langkah berikutnya dan syarat lulus:** Uji Dashboard setelah server restart; lulus bila drama Corgi tidak muncul, seed lama tak aktif, dan drama lain serta gift Corgi tetap bekerja.
+
 ## Serah Terima 2026-12-31 — SRS tombol Interaksi Dashboard Panjat Pinang
 
 - **Selesai:** Memetakan kontrol panel Interaksi satu per satu: rotasi/pemilihan identitas, Kirim, tujuh aksi cepat, enam baris gift, serta tombol/jeda runner. Setiap tombol atau baris gift memiliki SRS mandiri yang menaut dari indeks.

@@ -19,7 +19,6 @@ test('WB-SANJUNG-INTERACTION: bank SQLite memiliki variasi untuk VIP, drama, tan
       {category:'VIP_EXIT',subIntent:'expired',minimum:3},
       {category:'MICRO_CHALLENGE',subIntent:'joget_open',minimum:2},
       {category:'MICRO_CHALLENGE',subIntent:'clean_won',minimum:2},
-      {category:'DRAMA_EVENT',subIntent:'hungry_corgi_success',minimum:2},
       {category:'INTERACTION_RESULT',subIntent:'weather_changed',minimum:2},
       {category:'INTERACTION_RESULT',subIntent:'clean_done',minimum:2}
     ]
@@ -27,6 +26,7 @@ test('WB-SANJUNG-INTERACTION: bank SQLite memiliki variasi untuk VIP, drama, tan
       const entries=store.list(item.category as never).filter(entry=>entry.subIntent===item.subIntent && entry.enabled)
       assert.ok(entries.length>=item.minimum,`${item.category}/${item.subIntent} butuh variasi; ada ${entries.length}`)
     }
+    assert.equal(store.list('DRAMA_EVENT').some(entry=>entry.enabled && entry.subIntent.startsWith('hungry_corgi_')),false)
     for(const category of ['VIP_ACCESS','VIP_ORDER','VIP_EXIT','MICRO_CHALLENGE','DRAMA_EVENT','INTERACTION_RESULT'] as const)
       for(const entry of store.list(category)) assert.equal(isSafeDialogueText(entry.template),true,`${entry.id} harus lolos batas dan filter FYP-Safe`)
     const engine=createDialogueEngine(store,{random:()=>0})

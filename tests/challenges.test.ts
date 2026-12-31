@@ -40,15 +40,18 @@ test('WB-CHALLENGE: challenge-clean diprioritaskan saat mangkuk kotor >= 2 dan e
   assert.equal(exp.speechIntent,'clean_expired')
 })
 
-test('WB-CHALLENGE: preset default dramaIntervalSec 70 dan hungry-corgi merespons COMMENT/LIKE', () => {
+test('WB-CHALLENGE: preset drama acak tidak lagi memuat Corgi Lapar', () => {
   assert.equal(defaults.dramaIntervalSec, 70)
   assert.equal(defaults.dramaEnabled, true)
-  // random=0.2 => index 1 => 'hungry-corgi'
-  const ev = createRandomEvents(70_000, () => 0.2)
-  ev.tick(70_000, false, 0)
-  assert.equal(ev.snapshot()?.kind, 'hungry-corgi')
-  ev.react('COMMENT')
-  assert.equal(ev.snapshot()?.responded, true)
+  const selectable: string[] = []
+  for (let i = 0; i < 10; i++) {
+    const ev = createRandomEvents(70_000, () => i / 10)
+    ev.tick(70_000, false, 0)
+    const kind = ev.snapshot()?.kind
+    assert.ok(kind)
+    selectable.push(kind)
+  }
+  assert.equal(selectable.includes('hungry-corgi'), false)
 })
 
 test('WB-V6-FIX: challenge-joget menerima output parseEmote (dance/jump) secara langsung', () => {

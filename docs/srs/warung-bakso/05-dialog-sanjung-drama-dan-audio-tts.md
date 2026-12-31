@@ -41,10 +41,11 @@
 
 ---
 
-## 3. 6 Drama Warung Acak (`random-events.ts` & `random-events-visual.ts`)
+## 3. 5 Drama Warung Acak (`random-events.ts` & `random-events-visual.ts`)
 
-- Diaktifkan lewat `dramaEnabled` dengan interval `dramaIntervalSec` (default `120` detik, minimum `60` detik).
+- Diaktifkan lewat `dramaEnabled` dengan interval `dramaIntervalSec` (default `70` detik, minimum `60` detik).
 - Menampilkan kejadian spontan khas warung bakso lengkap dengan dialog koki, aksen properti/animasi 3D di `random-events-visual.ts`, dan respons penonton.
+- Drama **Corgi Lapar** telah dihapus dari katalog acak, seed dialog, dan pemicu visual. Saat store dibuka, seed lama `hungry_corgi_*` dinonaktifkan; entri kustom operator tidak disentuh. Gift Corgi tetap tersedia sebagai mekanik gift tersendiri.
 
 ---
 

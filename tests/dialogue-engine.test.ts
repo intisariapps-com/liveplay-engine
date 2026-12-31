@@ -45,6 +45,22 @@ test('V5: bank seed termasuk 100+ ucapan bayar dimuat sekali dan edit lokal bert
   }
 })
 
+test('V5: drama Corgi Lapar lama dinonaktifkan hanya untuk seed, tanpa mengubah custom operator', () => {
+  const db = new DatabaseSync(':memory:')
+  try {
+    createDialogueStore(db)
+    const insert = db.prepare(`INSERT INTO dialogue_entries
+      (game_id,id,category,sub_intent,speaker,tone,room_band,template,weight,cooldown_sec,enabled,source)
+      VALUES ('warung-bakso',?,'DRAMA_EVENT',?,'chef','comedy','any',?,10,45,1,?)`)
+    insert.run('drama_event_hungry_corgi_open_legacy','hungry_corgi_open','Corgi mampir mengintip mangkuk bakso!','seed')
+    insert.run('operator_corgi_custom','hungry_corgi_open','Corgi lagi lapar {name}!','custom')
+
+    const reopened = createDialogueStore(db)
+    assert.equal(reopened.list('DRAMA_EVENT').find(entry => entry.id === 'drama_event_hungry_corgi_open_legacy')?.enabled, false)
+    assert.equal(reopened.list('DRAMA_EVENT').find(entry => entry.id === 'operator_corgi_custom')?.enabled, true)
+  } finally { db.close() }
+})
+
 test('R1: intent CTA gift/follow/free tersimpan dan terbaca ulang dari SQLite', () => {
   const db = new DatabaseSync(':memory:')
   try {

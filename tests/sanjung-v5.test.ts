@@ -77,13 +77,14 @@ test('R1: hanya bukti pertama yang membuka kuota gift, selama 10 menit simulasi'
   assert.equal(d.canGiftCta(50000),false)
 })
 
-test('S22 enam drama terjadwal: gift menunda, respons/timeout, pause implisit, reset bersih',()=>{
-  for(let i=0;i<6;i++){
-    const events=createRandomEvents(60000,()=>i/6)
+test('S22 lima drama terjadwal tanpa Corgi Lapar: gift menunda, respons/timeout, pause implisit, reset bersih',()=>{
+  const kinds=['chef-sleepy','treat-warung','broth-fortune','sultan-rivalry','flash-mission']
+  for(let i=0;i<kinds.length;i++){
+    const events=createRandomEvents(60000,()=>i/kinds.length)
     assert.equal(events.tick(60000,true,0),false)
     assert.equal(events.snapshot(),undefined)
     assert.equal(events.tick(1,false,0),true)
-    assert.equal(events.snapshot()?.kind,['chef-sleepy','hungry-corgi','treat-warung','broth-fortune','sultan-rivalry','flash-mission'][i])
+    assert.equal(events.snapshot()?.kind,kinds[i])
     const remaining=events.snapshot()!.remainingMs
     assert.equal(events.snapshot()!.remainingMs,remaining) // tanpa tick saat paused
     events.react(i===0?'LIKE':i===3?'COMMENT':'GIFT')

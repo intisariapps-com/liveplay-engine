@@ -262,7 +262,6 @@ const interactionDialogueSpecs: readonly {category:DialogueCategory;subIntent:st
   ])
   ,...([
     ['chef-sleepy','Koki hampir tidur, tap layar bareng yuk!','Koki kembali semangat berkat suasana warung!','Koki belum sempat bangun, kita coba lagi nanti.'],
-    ['hungry-corgi','Corgi mampir mengintip mangkuk bakso!','Corgi kenyang dan ikut berjoget!','Corgi pamit sambil mengibaskan ekor.'],
     ['treat-warung','Warung mengadakan pesta kecil untuk semua!','Semua meja ikut bersorak bersama!','Pesta warung selesai, terima kasih sudah menemani.'],
     ['broth-fortune','Koki membaca ramalan dari kuah hangat!','Ramalan kuah disambut hangat oleh penonton!','Ramalan selesai, kuah kembali mengepul.'],
     ['sultan-rivalry','Papan Sultan memanas, dua nama saling mengejar!','Persaingan Sultan berlangsung seru dan sportif!','Papan kembali tenang, siapa unggul berikutnya?'],
