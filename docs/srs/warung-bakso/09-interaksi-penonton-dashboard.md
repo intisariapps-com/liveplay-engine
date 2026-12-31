@@ -28,17 +28,18 @@ Setiap aksi cepat mempunyai spesifikasi sendiri yang menetapkan event, respons g
 | 04 | Gabung | [13-gabung.md](13-gabung.md) |
 | 05 | Bersih | [14-bersih.md](14-bersih.md) |
 | 06 | 10 pesanan | [15-sepuluh-pesanan.md](15-sepuluh-pesanan.md) |
-| 07 | Pedas | [16-pedas.md](16-pedas.md) |
-| 08 | Jumbo | [17-jumbo.md](17-jumbo.md) |
-| 09 | Ngutang | [18-ngutang.md](18-ngutang.md) |
-| 10 | Joget | [19-joget.md](19-joget.md) |
-| 11 | Lompat | [20-lompat.md](20-lompat.md) |
-| 12 | Mantap | [21-mantap.md](21-mantap.md) |
-| 13 | Bayar | [22-bayar.md](22-bayar.md) · [detail Modul 8](06-payment-dine-dash.md) |
-| 14 | Keluar | [23-keluar.md](23-keluar.md) · [detail Modul 8](06-payment-dine-dash.md) |
-| 15 | Hujan 3× | [24-hujan.md](24-hujan.md) |
-| 16 | Malam 3× | [25-malam.md](25-malam.md) |
-| 17 | Pagi 3× | [26-pagi.md](26-pagi.md) |
+| 07 | Bakso | [27-bakso.md](27-bakso.md) |
+| 08 | Pedas | [16-pedas.md](16-pedas.md) |
+| 09 | Jumbo | [17-jumbo.md](17-jumbo.md) |
+| 10 | Ngutang | [18-ngutang.md](18-ngutang.md) |
+| 11 | Joget | [19-joget.md](19-joget.md) |
+| 12 | Lompat | [20-lompat.md](20-lompat.md) |
+| 13 | Mantap | [21-mantap.md](21-mantap.md) |
+| 14 | Bayar | [22-bayar.md](22-bayar.md) · [detail Modul 8](06-payment-dine-dash.md) |
+| 15 | Keluar | [23-keluar.md](23-keluar.md) · [detail Modul 8](06-payment-dine-dash.md) |
+| 16 | Hujan 3× | [24-hujan.md](24-hujan.md) |
+| 17 | Malam 3× | [25-malam.md](25-malam.md) |
+| 18 | Pagi 3× | [26-pagi.md](26-pagi.md) |
 
 ## 3. Daftar 6 Gift Berurutan
 
@@ -60,7 +61,7 @@ Setiap aksi cepat mempunyai spesifikasi sendiri yang menetapkan event, respons g
 
 ## 5. Acceptance Criteria
 
-1. Setiap satu dari 17 tombol cepat mempunyai satu file SRS mandiri dengan event, efek, animasi/visual, status dialog database, syarat pemicu, dan kriteria penerimaan.
+1. Setiap satu dari 18 tombol cepat mempunyai satu file SRS mandiri dengan event, efek, animasi/visual, status dialog database, syarat pemicu, dan kriteria penerimaan.
 2. Tombol Suka mengirim `count=1` per klik; dengan Auto-ganti mati, 25 klik pengguna A menghasilkan 25 LIKE A dan tidak menambah total pengguna B. Burst ditutup sesudah 1 detik idle per `(source, user.id)` dan hanya menghasilkan satu TTS untuk burst itu.
 3. Klik aksi berbeda mengirim event sesuai SRS masing-masing; tes tidak menganggap ada animasi atau dialog khusus jika implementasi belum memilikinya.
 4. Klik kontrol simulator tidak mengirim event TikFinity LIVE. Dalam mode LIVE tombol simulasi dinonaktifkan; interaksi penonton LIVE tetap berasal dari konektor.

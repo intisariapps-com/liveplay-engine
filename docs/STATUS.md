@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.19 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — Tombol Order Bakso Simulator
+
+- **Selesai:** Menambahkan tombol cepat `Bakso 🍜` untuk mengirim satu komentar order biasa (`bakso`) atas nama penonton simulator terpilih, terpisah dari tombol 10 pesanan, random order, Pedas, dan Jumbo. Membuat SRS tunggal `WB-QUICK-BAKSO` yang mendokumentasikan alur klik, visual/animasi yang dipakai, dialog SQLite, prasyarat, dan hasil gagal.
+- **Kebutuhan terkait:** `WB-QUICK-BAKSO`, `WB-INTERACTION-CONTROLS`, `WB-PAY-WALK`, `WB-GIFT-ENTRY`.
+- **Radius dampak:** Panel Interaksi Warung Bakso, tes Dashboard, indeks SRS per-game/master, SRS tombol Bakso dan status. Tidak mengubah parser/order game, scoring, gift, TikFinity atau database.
+- **File utama:** `apps/dashboard/games/warung-bakso/workspace.tsx`, `tests/dashboard-multigame.test.ts`, `docs/srs/warung-bakso/27-bakso.md`, `docs/srs/warung-bakso/09-interaksi-penonton-dashboard.md`.
+- **Pemeriksaan:** `node --test tests/dashboard-multigame.test.ts` lulus (`14/14`), `pnpm check` lulus, `pnpm build` lulus, dan `NODE_OPTIONS=--use-system-ca pnpm test` lulus (`582/582`). `pnpm test` tanpa opsi CA gagal pada sertifikat HTTPS lokal Windows; pengulangan dengan CA sistem lulus. `git diff --check` lulus.
+- **Keterbatasan:** Tes otomatis memeriksa tombol mengirim satu komentar biasa dan isi SRS tersedia; belum menjalankan visual UAT di browser. Dialog tidak dijamin langsung saat klik: SRS mencatat jalur layanan/batch aktual dan batas TTS.
+- **Langkah berikutnya:** Uji tombol pada simulator saat sesi running. Lulus bila satu klik membuat paling banyak satu order Bakso biasa, identitasnya benar, kapasitas/cooldown tetap dipatuhi, dan tombol tidak mengirim event LIVE.
+
 ## Serah Terima 2026-12-31 — SRS Satu Berkas per Tombol Aksi Cepat
 
 - **Selesai:** Memisahkan 17 tombol Aksi Cepat menjadi satu SRS mandiri per tombol. Setiap SRS menyebut apa yang terjadi, animasi/visual yang benar-benar tersedia, kategori dialog SQLite (atau ketiadaannya), prasyarat/cooldown, dan acceptance criteria. Berkas `09-interaksi-penonton-dashboard.md` menjadi indeks tombol dan tetap menjelaskan kontrol panel lainnya.

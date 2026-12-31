@@ -11,7 +11,8 @@ import {
   resolveUnifiedCommand,
   type GiftSequenceProgress
 } from '../apps/dashboard/components/gift-sequence.ts'
-import {pickRandomGift} from '../apps/dashboard/simulator.ts'
+import {pickRandomGift, simulate} from '../apps/dashboard/simulator.ts'
+import {hasOrderQuantity, isBaksoOrder, parseVariant} from '../games/warung-bakso/phrases.ts'
 
 test('Dashboard multi-game registry memetakan warung-bakso/panjat-pinang ke workspace khusus dan gameId baru ke generic permanen', () => {
   assert.equal(resolveGameWorkspaceKind('warung-bakso'), 'warung-bakso')
@@ -34,6 +35,22 @@ test('Panel gift Interaksi penonton mempertahankan Daftar 6 Gift Berurutan tanpa
   const source = readFileSync('apps/dashboard/games/warung-bakso/workspace.tsx', 'utf8')
   assert.match(source, /<GiftSequencePanel\b/, 'Daftar 6 Gift Berurutan tetap tersedia')
   assert.doesNotMatch(source, /Tes Cepat 13 Animasi 3D Warung Bakso|V3_GIFTS\.map\(g => \(/, 'tombol tes manual animasi 3D di tab Interaksi penonton dihapus')
+})
+
+test('Panel Interaksi Warung Bakso menyediakan tombol Bakso untuk satu order biasa', () => {
+  const source = readFileSync('apps/dashboard/games/warung-bakso/workspace.tsx', 'utf8')
+  assert.match(source, /Bakso 🍜/, 'tombol harus terlihat terpisah dari Pedas, Jumbo, dan 10 pesanan')
+  assert.match(source, /simulate\('COMMENT',\s*name,\s*'bakso'\)/, 'satu klik mengirim satu komentar order bakso biasa atas nama terpilih')
+  const event = simulate('COMMENT', 'Budi', 'bakso')
+  assert.equal(event.type, 'COMMENT')
+  assert.equal(event.data.message, 'bakso')
+  assert.equal(isBaksoOrder(event.data.message), true)
+  assert.equal(parseVariant(event.data.message), undefined, 'order Bakso tombol ini harus varian biasa')
+  assert.equal(hasOrderQuantity(event.data.message), false, 'Bakso tanpa angka bukan order kuantitas eksplisit')
+  const srs = readFileSync('docs/srs/warung-bakso/27-bakso.md', 'utf8')
+  for (const section of ['## Aksi klik dan hasil', '## Animasi dan visual', '## Dialog database', '## Syarat pemicu dan pembatasan', '## Kriteria penerimaan']) {
+    assert.ok(srs.includes(section), `SRS tombol Bakso harus menjelaskan ${section}`)
+  }
 })
 
 test('Panel Interaksi Panjat Pinang menyediakan aksi cepat KAPUR sebagai komentar simulator', () => {

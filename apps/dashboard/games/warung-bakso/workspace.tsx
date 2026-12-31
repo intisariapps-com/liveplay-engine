@@ -229,6 +229,7 @@ export function WarungBaksoWorkspace({
                     {text}
                   </button>
                 ))}
+                <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name, 'bakso')])}>Bakso 🍜</button>
                 <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name, 'bakso pedas')])}>Pedas 🌶️</button>
                 <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name, 'bakso jumbo')])}>Jumbo</button>
                 <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name, 'ngutang bang')])}>Ngutang 🗯️</button>
