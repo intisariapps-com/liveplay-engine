@@ -61,13 +61,14 @@ export function createDialogueEngine(store: DialogueStore, options: {
     const entries = store.list(category).filter(e => e.enabled && (e.roomBand === 'any' || e.roomBand === roomBand) && (!ctaIntent || e.ctaIntent===ctaIntent) && (!subIntent || e.subIntent===subIntent) && (e.subIntent !== 'dirty_bowls' || Number(vars.dirtyBowls ?? 0) > 0))
     const templateCandidates = entries.map(e => candidateFromEntry(e,vars)).filter((e):e is Candidate => Boolean(e))
     const intentSpecific=['VIP_ACCESS','VIP_ORDER','VIP_EXIT','MICRO_CHALLENGE','DRAMA_EVENT','INTERACTION_RESULT','ROUTINE_SUMMARY'].includes(category)
-    const useFragments = !ctaIntent && !(category==='IDLE_FUN' && templateCandidates.length>0) && !(intentSpecific && subIntent)
+    const useFragments = !ctaIntent && templateCandidates.length < 100 && !(category==='IDLE_FUN' && templateCandidates.length>0) && !(intentSpecific && subIntent)
     const candidates = [...templateCandidates,
       ...(useFragments ? combinations(store.fragments(category),vars) : [])]
       .filter(c => c.text.length<=maxLength && !blocked.some(word => c.text.toLowerCase().includes(word) || c.reply?.toLowerCase().includes(word)))
     if (!candidates.length) return null
+    const styled = tone && candidates.some(c => c.tone === tone) ? candidates.filter(c => c.tone === tone) : candidates
     const now = nowMs()
-    const scored = candidates.map(c => {
+    const scored = styled.map(c => {
       if (recentIds.includes(c.entryId)) return 0
       const last = usedAt.get(c.entryId)
       if (last !== undefined && now - last < c.cooldownSec * 1000) return 0
@@ -82,9 +83,9 @@ export function createDialogueEngine(store: DialogueStore, options: {
       let target = Math.max(0,Math.min(0.999999,random())) * total
       let index = scored.findIndex(score => (target -= score) < 0)
       if (index < 0) index = scored.findLastIndex(score => score > 0)
-      selected = candidates[index]
+      selected = styled[index]
     } else {
-      selected = candidates.reduce((best,c) => (usedAt.get(c.entryId) ?? -Infinity) < (usedAt.get(best.entryId) ?? -Infinity) ? c : best)
+      selected = styled.reduce((best,c) => (usedAt.get(c.entryId) ?? -Infinity) < (usedAt.get(best.entryId) ?? -Infinity) ? c : best)
     }
     usedAt.set(selected.entryId,now)
     recentIds.push(selected.entryId)

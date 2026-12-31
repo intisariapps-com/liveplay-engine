@@ -1,3 +1,5 @@
+import {expandDialogueVariety} from './dialogue-variety.ts'
+
 /** Bank V5 Fase 1. Data ini hanya dipakai oleh Warung Bakso; belum mengubah ucapan LIVE. */
 export const dialogueCategories = [
   'JOIN', 'JOIN_RETURN', 'ROUTINE_SUMMARY', 'ORDER_ACTIVE', 'ORDER_ONE', 'LIKE', 'LIKE_STREAK', 'SERVE', 'SERVE_LOYAL',
@@ -335,7 +337,7 @@ const orderFollowSeeds: readonly DialogueEntry[] = [
   })))
 ]
 
-export const seedDialogueEntries: readonly DialogueEntry[] = [
+const originalDialogueEntries: readonly DialogueEntry[] = [
   ...specs.flatMap(spec =>
     spec.openings.flatMap((opening, i) => spec.closings.map((closing, j) => ({
       id: `${spec.category.toLowerCase()}_${String(i * 3 + j + 1).padStart(3, '0')}`,
@@ -359,6 +361,11 @@ export const seedDialogueEntries: readonly DialogueEntry[] = [
   ...routineSummaryEntries,
   ...paymentThankYouSeeds,
   ...orderFollowSeeds
+]
+
+export const seedDialogueEntries: readonly DialogueEntry[] = [
+  ...originalDialogueEntries,
+  ...expandDialogueVariety(originalDialogueEntries)
 ]
 
 /** Empat slot pada setiap kategori; setiap frasa punya tag keserasian. */

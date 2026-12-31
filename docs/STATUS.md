@@ -1,4 +1,14 @@
-# LivePlay v0.9.0-beta.7.26 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.27 · Status Fitur Teruji (*Verified-Only*)
+
+## Serah Terima 2026-12-31 — Variasi 100 Dialog per Kategori S.A.N.J.U.N.G.
+
+- **Selesai:** Audit 35 kategori Warung Bakso menemukan bank 3–100 entri dan tone tidak seimbang. Seed aditif kini menjamin sedikitnya 100 kalimat utuh unik aktif per kategori dan sedikitnya 25 entri per tone Gaya Koki pada SQLite baru. Pemilihan engine mengutamakan tone gaya aktif setelah filter konteks, panjang, dan kata. Sub-intent VIP/tantangan/drama/rekap tetap dipertahankan; durasi VIP dan urutan angka rekap dijaga. Entri kustom dan entri yang dinonaktifkan operator tidak ditimpa.
+- **ID kebutuhan:** `P15`, `S22`, `S23`, `WB-SANJUNG-100`.
+- **File utama:** `games/warung-bakso/dialogue-variety.ts`, `dialogue-seed.ts`, `dialogue-engine.ts`, `packaging/stage.ts`, `tests/dialogue-100.test.ts`, `tests/dialogue-engine.test.ts`, `docs/srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md`, `docs/SRS.md`, `package.json`.
+- **Keputusan dan dampak:** Bank awal tetap di SQLite melalui seed `INSERT OR IGNORE`; jumlah di Dashboard bertambah setelah proses server dimulai ulang. Versi engine `0.9.0-beta.7.27`. Kategori `SNIPING` dan `hype_burst` tetap tersimpan tetapi pemicunya masih tidak aktif sesuai keputusan sebelumnya.
+- **Pemeriksaan:** `pnpm check` dan `pnpm build` lulus; 56 tes terarah dialog, VIP, anti-static, dan packaging lulus. `pnpm test` dengan `NODE_OPTIONS=--use-system-ca` di Windows lulus **599/599**; tanpa opsi itu tes HTTPS lokal gagal pada verifikasi sertifikat Node. `node scripts/audit-interactions.mjs warung-bakso --json` keluar dengan kode 0 tetapi tidak mencetak laporan, sehingga hasil audit browser belum dapat diklaim lulus. `git diff --check` lulus.
+- **Keterbatasan:** Kualitas prosodi suara tetap bergantung pada TTS dan setting operator; uji LIVE/UAT penonton nyata belum dilakukan. Bank yang telah dikosongkan secara sengaja tetap kosong sampai server dimulai ulang untuk memuat seed lagi.
+- **Langkah berikutnya dan syarat lulus:** Jalankan UAT simulator dan dengarkan sampel keempat Gaya Koki pada dashboard pengguna setelah restart server; lulus bila tiap kategori yang dipicu menghasilkan kalimat sesuai tone tanpa pengulangan dekat, dan tidak ada TTS yang terpotong.
 
 ## Serah Terima 2026-12-31 — Popup Profesional untuk Bank S.A.N.J.U.N.G.
 

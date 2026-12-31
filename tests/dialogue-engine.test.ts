@@ -27,7 +27,7 @@ test('V5: bank seed termasuk 100+ ucapan bayar dimuat sekali dan edit lokal bert
   try {
     const store = createDialogueStore(db)
     assert.ok(store.count() >= 435)
-    assert.equal(store.list('LIKE').length, 15)
+    assert.ok(store.list('LIKE').length >= 100)
     const first = store.list('LIKE')[0]
     store.setEnabled(first.id, false)
     store.addCustom({id: 'custom_001', category: 'LIKE', subIntent: 'sapa', template: 'Kak {name}, warung senang kamu mampir!', weight: 30})
