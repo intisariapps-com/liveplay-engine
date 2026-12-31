@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.27 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — Integrasi Cooldown Follow dari `devtodo` ke `dev`
+
+- **Selesai:** Commit `de95b19` dari `devtodo` diterapkan ke `dev` sebagai `b405afb` tanpa konflik. Penolakan follow pada order reguler dan VIP kini hanya memicu satu ucapan per `(source, userId)` dalam 15 detik jam simulasi; sesi baru menghapus cooldown. Order tanpa follow tetap ditolak, dan penonton lain tetap dapat menerima respons.
+- **ID kebutuhan:** `P24`, `WB-BAKSO-FOLLOW-GATE`, `S23`.
+- **File utama:** `games/warung-bakso/play.ts`, `tests/follow-gated-order.test.ts`, `docs/srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md`, `docs/plans/plan_tab_dialog_reaksi_dan_prompt_dinamis.md`.
+- **Keputusan dan dampak:** Perbaikan diambil sebagai satu cherry-pick dengan asal commit tercatat; branch `devtodo` tidak diubah. Bank 100 dialog per kategori pada `dev` tetap utuh.
+- **Pemeriksaan Windows lokal:** `pnpm check` dan `pnpm build` lulus; tes fokus follow, dialog, V5, dan packaging **28/28**; `pnpm test` dengan `NODE_OPTIONS=--use-system-ca` **600/600** lulus. `git show --check` lulus.
+- **Keterbatasan:** Bukti otomatis memakai simulator; audio pada perangkat pemilik dan LIVE belum diuji.
+- **Langkah berikutnya dan syarat lulus:** UAT audio dengan dua penonton sintetis pada perangkat pemilik. Lulus bila penonton pertama tidak diucapkan ulang sebelum 15 detik, penonton kedua tetap direspons, dan order ketiga tanpa follow tetap ditolak.
+
 ## Serah Terima 2026-12-31 — Variasi 100 Dialog per Kategori S.A.N.J.U.N.G.
 
 - **Selesai:** Audit 35 kategori Warung Bakso menemukan bank 3–100 entri dan tone tidak seimbang. Seed aditif kini menjamin sedikitnya 100 kalimat utuh unik aktif per kategori dan sedikitnya 25 entri per tone Gaya Koki pada SQLite baru. Pemilihan engine mengutamakan tone gaya aktif setelah filter konteks, panjang, dan kata. Sub-intent VIP/tantangan/drama/rekap tetap dipertahankan; durasi VIP dan urutan angka rekap dijaga. Entri kustom dan entri yang dinonaktifkan operator tidak ditimpa.
