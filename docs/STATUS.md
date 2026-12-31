@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.19 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — Kontrak Order Follow dan Prioritas (Dokumen)
+
+- **Selesai:** Empat keputusan pemilik disahkan sebagai target `P24`: hanya order diterima mengurangi dua jatah sesi; VIP tetap wajib follow mulai order ketiga; prioritas order menunggu VIP → follower non-VIP → lainnya dengan FIFO; dua kategori dialog masing-masing ≥100 kalimat unik aktif. PRD, SRS per-game dan indeks, SQLite, TikFinity, serta plan diselaraskan. Keputusan ini menjaga kesempatan gratis saat order ditolak, memberi aturan VIP yang konsisten, dan mempertahankan layanan berjalan.
+- **ID terkait:** `P24`, `WB-BAKSO-FOLLOW-GATE`, `WB-ORDER-PRIORITY`, `WB-VIP-CTA-100`.
+- **Radius dampak:** Dokumen kontrak/produk/status saja; tidak mengubah tipe SDK, mapper TikFinity, server/SQLite, transport, Dashboard, preview 9:16, game Panjat Pinang, atau tes runtime. Semua klaim baru ditandai **target belum diimplementasikan**.
+- **File utama:** `docs/PRD.md`, `docs/SRS.md`, `docs/srs/warung-bakso/28-follow-gated-order-dan-prioritas.md`, SRS gameplay/parser/VIP/dialog/SQLite terkait, `docs/SRS-TIKFINITY.md`.
+- **Pemeriksaan:** review diff selesai tanpa temuan yang mengubah runtime; seluruh tautan lokal pada PRD, indeks SRS, SRS baru, dan plan ditemukan; `git diff --check` lulus. Tes runtime tidak dijalankan karena perubahan hanya dokumen target.
+- **Keterbatasan:** Belum ada migrasi, mapper, kuota, prioritas, atau dua bank dialog di runtime; nilai TikFinity `2` belum teramati langsung. Tidak ada klaim UAT LIVE.
+- **Langkah berikutnya dan syarat lulus:** Implementasi `P24` pada branch fitur dari `origin/main` terbaru setelah mengintegrasikan kontrak ini; tes perilaku lebih dulu membuktikan kuota/order diterima, VIP wajib follow, FIFO tiga kelompok, kategori SQLite masing-masing ≥100, dan isolasi simulator/TikFinity; kemudian `pnpm check`, `pnpm build`, `pnpm test`, `tests/packaging.test.ts`, serta audit interaksi Warung Bakso lulus.
+
 ## Integrasi ke `dev` — 2026-12-31
 
 - **Selesai:** Menggabungkan `codex/liveplay-2026-12-30` ke `dev` dengan merge commit; commit khusus `dev` tetap dipertahankan. Branch sumber tidak dihapus dan tetap tersedia lokal maupun di `origin`.
@@ -14,8 +24,8 @@
 - **Radius dampak:** Dokumentasi plan dan status saja. Tidak mengubah PRD/SRS normatif, mapper TikFinity, parser, SQLite, antrean, atau runtime.
 - **File utama:** `docs/plans/warung-bakso-follow-gated-orders-and-vip-cta.md`, `docs/STATUS.md`.
 - **Pemeriksaan:** `git diff --check` dan pemeriksaan tautan lokal pada plan.
-- **Keterbatasan:** Bentuk/nilai `followStatus` yang diteruskan TikFinity Desktop `2.0.0.0` sudah terverifikasi secara anonim (`followRole` & `followInfo.followStatus`: `0` = non-follower, `1` = follower; format flat v1). Mapper `mapTikFinity()` belum diimplementasikan. Empat keputusan produk lainnya di plan tetap menunggu konfirmasi pemilik.
-- **Langkah berikutnya:** Pemilik memperbarui plan dan menetapkan lima keputusan terbuka; setelah disetujui, sinkronkan PRD/SRS lalu implementasikan dengan tes perilaku sebelum kode.
+- **Keterbatasan saat serah terima ini:** Bentuk/nilai `followStatus` yang diteruskan TikFinity Desktop `2.0.0.0` sudah terverifikasi secara anonim (`followRole` & `followInfo.followStatus`: `0` = non-follower, `1` = follower; format flat v1). Mapper `mapTikFinity()` belum diimplementasikan. Empat keputusan produk pada saat itu masih menunggu konfirmasi; kini sudah disahkan di bagian serah terima terbaru.
+- **Langkah berikutnya saat itu:** Konfirmasi empat keputusan produk dan sinkronkan PRD/SRS; langkah ini sudah selesai pada serah terima terbaru di atas.
 
 ## Serah Terima 2026-12-31 — Tombol Order Bakso Simulator
 

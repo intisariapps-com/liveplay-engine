@@ -1,6 +1,6 @@
 # Rancangan: Follow untuk Order Bakso Berulang dan Prioritas VIP
 
-> **Status:** Rancangan awal untuk ditinjau pemilik. Bukan kontrak SRS dan belum diimplementasikan.
+> **Status:** Empat keputusan produk disetujui pemilik pada 31 Desember 2026 dan disahkan sebagai target di [SRS order follow](../srs/warung-bakso/28-follow-gated-order-dan-prioritas.md); belum diimplementasikan.
 > **Cakupan:** Warung Bakso, order dari komentar (`bakso` dan alias yang diterima parser), prioritas antrean, profil penonton lokal, serta dialog S.A.N.J.U.N.G.
 
 ## Tujuan
@@ -16,16 +16,16 @@
 1. TikFinity mengirim komentar beserta identitas dan, bila tersedia, snapshot `followStatus` dari objek pengguna.
 2. Mapper LivePlay menormalkan nilai status menjadi `following`, `not_following`, atau `unknown`. Status tidak disimpulkan dari banyaknya event FOLLOW lama.
 3. Parser menentukan apakah komentar merupakan trigger order Bakso. Komentar lain tidak memakai kuota order Bakso.
-4. Untuk setiap `(gameId, source, sessionId, userId)`, dua trigger Bakso pertama boleh mencoba masuk ke alur order saat ini. Mulai trigger ketiga, status follower yang terverifikasi pada payload saat ini menjadi syarat.
+4. Untuk setiap `(gameId, source, sessionId, userId)`, dua order Bakso pertama yang **diterima masuk antrean** tidak memerlukan follow. Mulai calon order diterima ketiga, status follower yang terverifikasi pada payload saat ini menjadi syarat. Penolakan kapasitas/cooldown/order aktif tidak memakai jatah.
 5. Trigger non-follower yang melewati kuota ditolak sebagai order, menerima respons yang jujur, dan dapat memicu ajakan follow dari bank dialog jika cooldown/pacing mengizinkan.
-6. Ketika beberapa order berbeda menunggu layanan, urutan prioritas yang diusulkan ialah: VIP yang follow → VIP yang belum terverifikasi/tidak follow → follower non-VIP → penonton lain; FIFO menjadi pemecah seri dalam setiap kelompok. Tidak menyela pesanan yang sudah masuk fase memasak/penyerahan (`ORDERING`/`RECEIVING`).
-7. Gift yang membuka VIP tetap mengikuti aturan akses pada SRS VIP. Dialog ajakan gift menerangkan manfaat meja VIP dan jalur cepatnya sebagai opsi sukarela; tidak menjanjikan bahwa gift menghapus batas order follow kecuali pemilik menetapkannya.
+6. Ketika beberapa order berbeda menunggu layanan, urutan prioritas ialah: VIP → follower non-VIP → penonton lain; FIFO berlaku dalam setiap kelompok. Tidak menyela pesanan yang sudah masuk fase memasak/penyerahan (`ORDERING`/`RECEIVING`).
+7. Gift yang membuka VIP tetap mengikuti aturan akses pada SRS VIP. Dialog ajakan gift menerangkan manfaat meja VIP dan jalur cepatnya sebagai opsi sukarela; gift tidak menghapus syarat follow mulai order ketiga.
 
 ## Penyimpanan
 
 - Gunakan `settings.db` lokal yang sudah ada, bukan database kedua.
 - `viewer_events` tetap menjadi audit event komentar yang tersanitasi dan terdeduplikasi, dengan isolasi `(game_id, source, event_id)` serta identitas penonton.
-- Kuota trigger Bakso disimpan per sesi dengan kunci `(game_id, source, session_id, user_id)`; nilai kembali nol pada `sessionId` baru. Tentukan apakah akan menambah tabel khusus atau memakai tabel kuota yang ada setelah semantik dan kebutuhan ekspor disetujui.
+- Kuota order Bakso **diterima** disimpan per sesi dengan kunci `(game_id, source, session_id, user_id)`; nilai kembali nol pada `sessionId` baru. Gunakan penyimpanan terpisah dari kuota aksi gratis umum agar semantik tidak bercampur.
 - Profil dapat menyimpan status follow terakhir yang terverifikasi dan timestamp observasinya untuk kemudahan query. Nilai ini adalah snapshot terakhir, bukan riwayat lengkap; riwayat audit berasal dari event yang sudah disimpan.
 - Jangan memakai kolom `viewer_profiles.follows` sebagai status follow: kolom itu menghitung event FOLLOW historis dan tidak menggambarkan unfollow/status saat ini.
 - Pertahankan data lokal secara non-destruktif; migrasi menambah skema dan tidak menghapus preset, bank dialog, profil, atau log.
@@ -44,7 +44,7 @@ Dialog disimpan di SQLite S.A.N.J.U.N.G. melalui seed aditif serta punya accepta
 - Event ID duplikat tidak menambah kuota atau membuat order kedua.
 - Komentar yang bukan trigger Bakso tidak menambah kuota Bakso.
 - Status follow `unknown`, hilang, atau tidak valid tidak dianggap follow terverifikasi untuk trigger ke-3+.
-- Jika kapasitas/cooldown/order aktif menolak order, respons tidak boleh menyebut berhasil. Kebijakan apakah percobaan yang ditolak kapasitas tetap mengonsumsi kuota perlu diputuskan sebelum implementasi.
+- Jika kapasitas/cooldown/order aktif menolak order, respons tidak boleh menyebut berhasil dan kuota tidak bertambah.
 - VIP tidak mengusir pelanggan duduk dan tidak memotong layanan yang sedang berjalan.
 - Simulator dan TikFinity tetap terisolasi oleh `source`; data LIVE tidak bercampur dengan data simulasi.
 
@@ -65,18 +65,14 @@ Pengujian lokal baca-saja ke `ws://127.0.0.1:21213/` (TikFinity Desktop `2.0.0.0
 
 - **Follower:** `followRole = 1`, `followInfo.followStatus = 1` *(terbukti dari 2 sampel akun follower anonim).*
 - **Non-Follower:** `followRole = 0`, `followInfo.followStatus = 0` *(terbukti dari 1 sampel akun non-follower anonim).*
-- **Friends (`2`):** belum teramati langsung pada uji ini; sesuai kontrak TikTok-Live-Connector v1 tetap dipetakan sebagai `following`.
+- **Friends (`2`):** belum teramati langsung pada uji ini; jangan jadikan bukti follow pada runtime sampai diverifikasi.
 - **Hilang / nilai asing:** wajib dinormalkan sebagai `unknown` (tidak dianggap follower).
 
 *(Catatan: `mapTikFinity()` di `packages/connectors/tikfinity/index.ts` belum membaca field ini hingga tahap implementasi dimulai. Tidak ada username, `userId`, atau isi komentar nyata yang disimpan di dokumen ini.)*
 
-## Hal yang perlu dikonfirmasi pemilik saat memperbarui plan
+## Keputusan pemilik
 
-1. Apakah trigger ke-3 dihitung dari komentar valid yang dikirim, walaupun order kemudian ditolak karena penuh/cooldown, atau hanya dari order yang diterima?
-2. Apakah VIP tetap wajib follow setelah dua trigger, atau gift VIP menjadi pengecualian eksplisit?
-3. Prioritas yang dikehendaki: VIP selalu di atas follower non-VIP, atau hanya kelompok VIP+follower yang didahulukan?
-4. Apakah target 100 kalimat berlaku untuk masing-masing dari dua kategori dialog (rekomendasi rancangan ini), atau 100 total gabungan?
-5. ~~Verifikasi payload: pastikan bentuk/nilai field follow aktual dari TikFinity sebelum mengandalkannya.~~ **Selesai (31 Desember 2026):** `followRole` dan `followInfo.followStatus` terverifikasi aktif (`0` = non-follower, `1` = follower) pada TikFinity Desktop `2.0.0.0` flat v1.
+**Diputuskan pemilik (31 Desember 2026):** (1) hanya order yang berhasil diterima masuk antrean mengurangi jatah; (2) VIP tetap wajib follow mulai order ketiga; (3) layanan order menunggu memakai VIP → follower non-VIP → lainnya, FIFO per kelompok tanpa menyela layanan; (4) minimal 100 kalimat unik aktif **per kategori**. Nilai friends `2` belum terbukti pada payload lokal sehingga tidak dijadikan bukti follow sampai diverifikasi. `followRole` dan `followInfo.followStatus` sudah terverifikasi untuk nilai `0` dan `1` pada TikFinity Desktop `2.0.0.0` flat v1.
 
 ## Syarat lulus kandidat implementasi
 

@@ -8,6 +8,8 @@
 
 Gift bernilai satu koin memberi pengirim jalur pelanggan VIP yang terlihat dan dapat digunakan langsung dari meja. Komentar untuk bermain tetap gratis; gift memberi hak layanan/meja dan jalur cepat cuaca, bukan kewajiban membeli makanan. Hak duduk bersifat sementara di state sesi game, bukan saldo atau hak permanen di database.
 
+> **Target P24 belum diimplementasikan:** Hak VIP tidak mengecualikan syarat follow setelah dua order Bakso yang diterima dalam satu sesi. Prioritas layanan order menunggu menjadi VIP → follower non-VIP → lainnya, FIFO per kelompok. Gift tidak boleh dijelaskan sebagai cara menghapus syarat follow. Lihat [SRS order follow](28-follow-gated-order-dan-prioritas.md).
+
 Identitas VIP menggunakan pasangan sumber event dan `user.id`, bukan username. Gift harus lolos resolver katalog dan deduplikasi event yang sudah digunakan sistem. Satu unit gift bernilai tepat satu koin memberi `30.000 ms` akses. Untuk event gift berjumlah `count`, setiap unit satu koin menambah `30.000 ms × count`.
 
 Hak VIP **tidak memerlukan mode gift baru** dan berjalan terpisah dari `giftMode` yang sedang dipilih. Untuk event gift dengan nilai satu koin per unit, hak akses VIP dan poin pribadi tetap diberikan tetapi kontribusi ke tangki Hype bersama adalah **nol**. Adegan Rose/gift langsung tetap tampil satu kali. Mode `v4-hype` tetap berlaku bagi semua kontribusi lain dan gift non-VIP. Mode `v3-legacy` tetap menjalankan poin, FEVER, dan adegan legacy yang ada; mode ini memang tidak mengisi tangki Hype bersama. Hitungan koin, gift, receipt, dan efek pribadi tidak boleh digandakan atau hilang.

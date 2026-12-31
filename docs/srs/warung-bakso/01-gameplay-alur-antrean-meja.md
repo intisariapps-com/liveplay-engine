@@ -23,6 +23,7 @@ flowchart LR
 
 - **Kapasitas Pelanggan:** Dibatasi `activePreset.maxCustomers` (default `30`). Penonton yang sama tidak digandakan jika masih aktif di warung.
 - **Prioritas VIP:** Pengirim gift / jalur VIP diprioritaskan pada urutan layanan tanpa memutus pelanggan yang sedang `ORDERING` / `RECEIVING`.
+- **Target prioritas order belum diimplementasikan (`WB-ORDER-PRIORITY`):** Order yang masih menunggu dilayani VIP → follower non-VIP → lainnya, FIFO dalam setiap kelompok; gift susulan tidak mengubah urutan FIFO dan layanan berjalan tidak dipotong. Lihat [SRS order follow](28-follow-gated-order-dan-prioritas.md).
 - **Variasi Pesanan (`OrderVariant`):** `biasa`, `pedas`, `jumbo`, `komplit` — diteruskan ke gelembung pesanan, animasi koki, serta dialog S.A.N.J.U.N.G.
 
 ---

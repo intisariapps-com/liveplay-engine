@@ -1,0 +1,32 @@
+# Warung Bakso 28 — Order Berulang, Status Follow, dan Prioritas
+
+> **ID:** `WB-BAKSO-FOLLOW-GATE`, `WB-ORDER-PRIORITY`, `WB-VIP-CTA-100` · PRD `P24`  
+> **Status:** kontrak target; belum diimplementasikan pada runtime.
+
+## Aturan order dan kuota
+
+- Kuota dua order Bakso gratis tanpa syarat follow berlaku per `(gameId, source, sessionId, user.id)`. Satu trigger komentar yang berhasil **diterima masuk antrean order** memakai satu jatah; penyajian tidak perlu selesai. Varian pesanan Bakso yang dikenali parser mengikuti aturan sama.
+- Komentar bukan order, event duplikat, dan percobaan yang ditolak karena kapasitas, cooldown, atau order aktif tidak memakai jatah. Penolakan tidak boleh ditampilkan sebagai order diterima. Penghitungan dan penerimaan harus atomik agar dua komentar serentak tidak melampaui jatah.
+- Mulai calon order diterima ketiga dalam sesi yang sama, pengirim harus memiliki status `following` **terverifikasi pada payload event saat itu**. VIP tetap wajib follow. Status `unknown`, hilang, dan nilai asing tidak memenuhi syarat. Kuota kembali dua pada `sessionId` baru, sementara audit lintas sesi tetap tersimpan.
+- Mapper TikFinity menormalkan `followRole`/`followInfo.followStatus` flat v1: `0` → `not_following`, `1` → `following`; nilai `2` (friends) harus diverifikasi sebelum dipakai sebagai bukti follow pada runtime, karena belum teramati langsung pada TikFinity Desktop `2.0.0.0`. Field yang bertentangan atau tidak dikenal → `unknown`. Event FOLLOW historis dan `viewer_profiles.follows` bukan bukti status saat ini. Simulator harus dapat menguji ketiga keadaan secara sintetis.
+- Deduplikasi `(source, eventId)` terjadi sebelum kuota atau order berubah. Data penonton LIVE dan simulator tidak dicampur; identitas dan snapshot follow tetap lokal, tidak masuk repo.
+
+## Urutan layanan
+
+Order yang **masih menunggu** dipilih berurutan: (1) VIP dengan akses aktif, (2) follower non-VIP terverifikasi, (3) penonton lain. VIP tidak dibagi lagi menurut follow untuk prioritas; aturan follow tetap berlaku saat menerima order ketiga. Dalam setiap kelompok, pertahankan FIFO berdasarkan waktu order diterima. Gift/perpanjangan VIP tidak memindahkan posisi FIFO yang sudah ada. Prioritas tidak mengusir pelanggan duduk atau menyela `ORDERING`/`RECEIVING` maupun pengantaran yang sudah dimulai.
+
+## SQLite dan dialog
+
+- Simpan kuota order yang diterima per sesi secara terpisah dari `viewer_session_quota.free_actions_used` yang memiliki arti umum. Audit event komentar tetap terdeduplikasi lintas sesi; status follow terakhir boleh disimpan sebagai snapshot bertimestamp, bukan disimpulkan dari jumlah FOLLOW historis. Migrasi harus aditif dan mempertahankan profil, preset, dialog operator, serta log.
+- Bank SQLite S.A.N.J.U.N.G. memiliki **minimal 100 kalimat utuh unik dan aktif per kategori**: `BAKSO_FOLLOW_REQUIRED` untuk penolakan yang jujur dan `VIP_ACCESS_EXPLAIN` untuk manfaat gift VIP yang opsional. Kombinasi fragmen tidak dihitung sebagai baris kalimat. Seed ditambah aditif, dipilih melalui engine/cooldown/LRU, dan muncul dinamis di Bank Dashboard, impor/ekspor JSON, serta Salin Prompt AI. Ucapan yang ditunda atau gagal diputar tidak boleh diklaim terdengar.
+- Ajakan gift tidak boleh menyiratkan bahwa gift menghapus syarat follow atau menjanjikan hasil layanan tertentu. Penonton tetap dapat bermain gratis pada dua order pertama tiap sesi.
+
+## Kriteria penerimaan
+
+1. Dua order diterima tanpa follow; order ketiga ditolak untuk `not_following`/`unknown` dan diterima untuk `following`, termasuk saat pengirim VIP. Penolakan kapasitas/cooldown/order aktif tidak menghabiskan jatah.
+2. Duplikat dan komentar serentak tidak menggandakan order, kuota, dialog, atau audit; sesi baru mengulang jatah dan riwayat lama tetap ada.
+3. Antrean campuran memilih VIP → follower non-VIP → lainnya, FIFO stabil per kelompok, tanpa memotong layanan aktif atau kursi terisi.
+4. Tes SQLite membuktikan ≥100 baris kalimat utuh unik aktif **untuk masing-masing** kategori, seed aditif, dan kategori/placeholder tersedia melalui UI bank dinamis.
+5. Tes simulator dan Mock TikFinity memeriksa status `0`, `1`, hilang, asing, konflik, isolasi sumber, serta respons penolakan yang jujur. UAT LIVE tetap terpisah dari bukti simulator.
+
+Lihat [parser](02-parser-chat-interaksi-cuaca.md), [gameplay](01-gameplay-alur-antrean-meja.md), [VIP](07-vip-meja-gift-one-coin.md), [dialog](05-dialog-sanjung-drama-dan-audio-tts.md), dan [SQLite](../09-database-sqlite.md).
