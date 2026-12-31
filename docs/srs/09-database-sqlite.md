@@ -227,7 +227,7 @@ Mulai `S27`, **setiap `gameId` yang terdaftar di `games/registry.ts`** (`warung-
 - **Evaluasi `voice_rules` & Kuota Sesi Runtime:** Server inti memanggil `voiceRuleEngine.evaluate()` pada event penonton yang diterima (menghormati cooldown per aturan/penonton & filter FYP-Safe), mencatat kuota aksi gratis ke `viewer_session_quota`, dan menyediakan endpoint loopback `POST /api/viewer/quota/reset` bagi operator Dashboard.
 
 ## 6. Panel Inspeksi Database Dashboard (`S29`)
-- UI Dashboard menyediakan inspeksi profil berhalaman dan pencarian nama, filter `game_id` dan `source`, leaderboard Bakso per sumber, serta jumlah baris tabel yang mengikuti kedua filter.
+- UI Dashboard menyediakan tab Profil berhalaman dan tab Leaderboard Bakso per sumber di bagian atas panel, serta filter `game_id` dan `source`. Hitungan tabel tetap tersedia pada respons inspeksi untuk diagnosis, tetapi tidak ditampilkan sebagai chip teknis di UI.
 - API hanya mengirim data agregat/profil yang diperlukan; tidak menyertakan `user_id` ataupun isi komentar. Semua akses memakai bearer token operator dan dibatasi ke loopback tanpa forwarded/proxy header.
 - Backup `.sqlite` mencakup seluruh DB aktif, bukan hanya profil, dan dibuat lewat SQLite online backup agar konsisten saat server berjalan. File sementara dihapus setelah respons selesai dikirim.
 - Tombol **Ekspor sumber JSON** menghasilkan arsip `liveplay-source-v1` berisi hanya baris `(game_id,source)` pada tabel penonton, CTA, kuota, insiden bayar, skor, dan koin harian. Arsip ini tidak memuat preset, bank dialog, atau sumber/game lain. Batas impor 10 MB/100.000 baris; game/sumber pada arsip harus sama dengan pilihan panel, dan nama tabel/kolom serta nilai divalidasi.

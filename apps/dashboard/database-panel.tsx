@@ -2,7 +2,7 @@ import {useCallback, useEffect, useRef, useState} from 'react'
 
 type UserRow={username:string;lastSeen:number;visits:number;comments:number;orders:number;gifts:number;totalLikes:number;totalCoins:number}
 type LeaderRow={username:string;points:number;servedOrders:number}
-type DatabaseView={users:UserRow[];totalUsers:number;offset:number;pageSize:number;leaderboard:LeaderRow[];tableCounts:Record<string,number>}
+type DatabaseView={users:UserRow[];totalUsers:number;offset:number;pageSize:number;leaderboard:LeaderRow[]}
 type Request=(path:string,body:unknown)=>Promise<Response>
 
 export function DatabaseTab({active,onSelect}:{active:boolean;onSelect:()=>void}){
@@ -20,6 +20,7 @@ export function DatabasePanel({request,gameId,gameTitle,source}:{request:Request
   const [offset,setOffset]=useState(0)
   const [busy,setBusy]=useState(false)
   const [note,setNote]=useState('')
+  const [activeView,setActiveView]=useState<'profiles'|'leaderboard'>('profiles')
   const fileInput=useRef<HTMLInputElement>(null)
   const load=useCallback(async(nextOffset=0,nextSearch=search,nextSource=selectedSource)=>{
     setBusy(true)
@@ -30,7 +31,7 @@ export function DatabasePanel({request,gameId,gameTitle,source}:{request:Request
       setView(body);setOffset(nextOffset);setNote('')
     }catch(error){setNote(error instanceof Error?error.message:'Gagal membaca database lokal.')}finally{setBusy(false)}
   },[gameId,request,search,selectedSource])
-  useEffect(()=>{setSelectedSource(source);setOffset(0)},[source,gameId])
+  useEffect(()=>{setSelectedSource(source);setOffset(0);setView(undefined);setActiveView('profiles')},[source,gameId])
   useEffect(()=>{void load(0,search,selectedSource)},[gameId,selectedSource])
   async function exportDatabase(){
     setBusy(true)
@@ -89,37 +90,38 @@ export function DatabasePanel({request,gameId,gameTitle,source}:{request:Request
     }catch(error){setNote(error instanceof Error?error.message:'Impor sumber gagal.')}finally{setBusy(false)}
   }
   return <section className="database-panel panel" aria-label="Database penonton">
-    <header className="database-heading"><div><h2>Database Penonton</h2><p>Data lokal untuk {gameTitle}. Profil dipisah menurut sumber masuk.</p></div>
+    <header className="database-heading"><div><h2>Database Penonton</h2><p>{gameTitle}</p></div>
       <button type="button" className="primary" disabled={busy} onClick={()=>void exportDatabase()}>Unduh Backup SQLite</button>
     </header>
-    <p className="database-safety">Backup berisi seluruh isi <code>settings.db</code> termasuk profil, skor, preset, dan log. Simpan sebagai data privat; file tidak dikirim ke layanan luar.</p>
+    <div className="database-view-tabs" role="tablist" aria-label="Tampilan database penonton">
+      <button type="button" role="tab" aria-selected={activeView==='profiles'} onClick={()=>setActiveView('profiles')}>Profil penonton</button>
+      {gameId==='warung-bakso'&&<button type="button" role="tab" aria-selected={activeView==='leaderboard'} onClick={()=>setActiveView('leaderboard')}>Leaderboard Poin Bakso · {selectedSource==='tikfinity'?'TikFinity':'Simulator'}</button>}
+    </div>
     <div className="database-toolbar">
       <label>Sumber
-        <select value={selectedSource} onChange={event=>{setSelectedSource(event.target.value as typeof selectedSource);setOffset(0)}}>
+        <select value={selectedSource} onChange={event=>{setSelectedSource(event.target.value as typeof selectedSource);setOffset(0);setView(undefined)}}>
           <option value="simulator">Simulator</option><option value="tikfinity">TikFinity</option>
         </select>
       </label>
-      <label className="database-search">Cari nama penonton
+      {activeView==='profiles'&&<label className="database-search">Cari nama penonton
         <input value={search} maxLength={64} placeholder="Ketik nama" onChange={event=>setSearch(event.target.value)} onKeyDown={event=>{if(event.key==='Enter')void load(0,event.currentTarget.value,selectedSource)}}/>
-      </label>
-      <button type="button" disabled={busy} onClick={()=>void load(0,search,selectedSource)}>Cari / Muat Ulang</button>
+      </label>}
+      <button type="button" disabled={busy} onClick={()=>void load(0,activeView==='profiles'?search:'',selectedSource)}>{activeView==='profiles'?'Cari / Muat Ulang':'Muat Ulang'}</button>
     </div>
     <div className="database-actions" aria-label="Kelola data sumber terpilih">
-      <span>Kelola {gameTitle} · {selectedSource==='tikfinity'?'TikFinity':'Simulator'}</span>
       <button type="button" disabled={busy} onClick={()=>void exportSource()}>Ekspor sumber JSON</button>
       <button type="button" disabled={busy} onClick={()=>fileInput.current?.click()}>Impor sumber JSON</button>
       <input ref={fileInput} type="file" accept=".json,application/json" hidden aria-label="Pilih file impor sumber" onChange={event=>{const file=event.currentTarget.files?.[0];if(file)void importSource(file);event.currentTarget.value=''}}/>
       <button type="button" className="database-danger" disabled={busy} onClick={()=>void clearSource()}>Hapus data sumber</button>
     </div>
-    <p className="database-scope-note">Ekspor, impor, dan hapus hanya berlaku untuk data penonton, skor, kuota, dan log terkait game serta sumber terpilih. File JSON berisi data privat. Preset dan bank dialog tetap. Reset sesi ke status siap sebelum impor atau hapus.</p>
+    <p className="database-scope-note">File ekspor berisi data privat. Impor dan hapus hanya untuk sumber terpilih saat sesi Siap; backup lokal dibuat otomatis.</p>
     {note&&<p role="status" className="database-note">{note}</p>}
-    <div className="database-stats"><strong>Profil: {view?.totalUsers??'—'}</strong>{view&&Object.entries(view.tableCounts).map(([name,count])=><span key={name}>{name}: {count.toLocaleString('id-ID')}</span>)}</div>
-    <section className="database-section"><h3>Profil penonton</h3><div className="database-table-wrap"><table className="database-table">
+    {activeView==='profiles'&&<section className="database-section" role="tabpanel" aria-label="Profil penonton"><div className="database-table-wrap"><table className="database-table">
       <thead><tr><th>Nama</th><th>Terakhir terlihat</th><th>Kunjungan</th><th>Komentar</th><th>Pesanan</th><th>Gift</th><th>Koin</th></tr></thead>
       <tbody>{view?.users.length?view.users.map((user,index)=><tr key={`${user.username}-${user.lastSeen}-${index}`}><td>{user.username}</td><td>{formatTime(user.lastSeen)}</td><td>{user.visits}</td><td>{user.comments}</td><td>{user.orders}</td><td>{user.gifts}</td><td>{user.totalCoins.toLocaleString('id-ID')}</td></tr>):<tr><td colSpan={7}>{busy?'Memuat…':'Tidak ada profil untuk filter ini.'}</td></tr>}</tbody>
     </table></div><div className="database-pagination"><span>{view?`${view.totalUsers===0?0:offset+1}–${Math.min(offset+(view.users.length),view.totalUsers)} dari ${view.totalUsers}`:'Belum dimuat'}</span>
       <button type="button" disabled={busy||offset===0} onClick={()=>void load(Math.max(0,offset-50))}>Sebelumnya</button><button type="button" disabled={busy||!view||offset+view.pageSize>=view.totalUsers} onClick={()=>void load(offset+50)}>Berikutnya</button>
-    </div></section>
-    {gameId==='warung-bakso'&&<section className="database-section"><h3>Leaderboard Poin Bakso · {selectedSource==='tikfinity'?'TikFinity':'Simulator'}</h3><div className="database-table-wrap"><table className="database-table"><thead><tr><th>#</th><th>Nama</th><th>Poin</th><th>Pesanan tersaji</th></tr></thead><tbody>{view?.leaderboard.length?view.leaderboard.map((row,index)=><tr key={`${row.username}-${index}`}><td>{index+1}</td><td>{row.username}</td><td>{row.points.toLocaleString('id-ID')}</td><td>{row.servedOrders}</td></tr>):<tr><td colSpan={4}>Belum ada skor untuk sumber ini.</td></tr>}</tbody></table></div></section>}
+    </div></section>}
+    {gameId==='warung-bakso'&&activeView==='leaderboard'&&<section className="database-section" role="tabpanel" aria-label={`Leaderboard Poin Bakso · ${selectedSource==='tikfinity'?'TikFinity':'Simulator'}`}><div className="database-table-wrap"><table className="database-table"><thead><tr><th>#</th><th>Nama</th><th>Poin</th><th>Pesanan tersaji</th></tr></thead><tbody>{view?.leaderboard.length?view.leaderboard.map((row,index)=><tr key={`${row.username}-${index}`}><td>{index+1}</td><td>{row.username}</td><td>{row.points.toLocaleString('id-ID')}</td><td>{row.servedOrders}</td></tr>):<tr><td colSpan={4}>Belum ada skor untuk sumber ini.</td></tr>}</tbody></table></div></section>}
   </section>
 }

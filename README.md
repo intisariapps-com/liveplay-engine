@@ -1,4 +1,6 @@
-# LivePlay Engine v0.9.0-beta.7.21
+# LivePlay Engine v0.9.0-beta.7.22
+
+Beta 7.22 menaruh tab Profil dan Leaderboard di atas panel Database Penonton, merapikan tiga tombol pengelolaan sumber, dan menyembunyikan hitungan tabel teknis dari tampilan. Lihat [STATUS](docs/STATUS.md).
 
 Beta 7.21 menambah ekspor, impor, dan hapus data penonton per game/sumber di Dashboard. Impor/hapus hanya saat sesi siap dan membuat backup SQLite lokal sebelum perubahan; baca [STATUS](docs/STATUS.md) dan [SRS database](docs/srs/09-database-sqlite.md).
 

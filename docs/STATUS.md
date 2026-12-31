@@ -1,4 +1,15 @@
-# LivePlay v0.9.0-beta.7.21 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.22 · Status Fitur Teruji (*Verified-Only*)
+
+## Serah Terima 2026-12-31 — Navigasi Database Penonton di `dev`
+
+- **Selesai:** Tab **Profil penonton** dan **Leaderboard Poin Bakso · Simulator/TikFinity** ditempatkan di atas panel. Hanya tabel aktif yang tampil; label leaderboard mengikuti sumber. Tombol ekspor, impor, dan hapus sumber disusun tiga kolom simetris. Hitungan tabel teknis dan penjelasan berulang disembunyikan. Versi `0.9.0-beta.7.22`.
+- **ID kebutuhan:** `P21`, `S29`.
+- **Radius dampak:** Dashboard, CSS, tes browser, PRD/SRS. API, SQLite, SDK, transport, aturan game, dan pratinjau 9:16 tidak berubah. Tidak ada mutasi `POST /api/*` baru atau selektor lebar penuh untuk checkbox/radio.
+- **File utama:** `apps/dashboard/database-panel.tsx`, `apps/dashboard/theme.css`, `scripts/browser.mjs`, `docs/srs/09-database-sqlite.md`.
+- **Keputusan dan dampak:** Hitungan tabel tetap tersedia pada respons API untuk diagnostik tetapi tidak mengganggu tampilan operator. Tab leaderboard hanya tersedia untuk Warung Bakso; game lain tetap menampilkan profil. Pencarian nama hanya ditampilkan saat tab profil aktif.
+- **Pemeriksaan Windows lokal:** Tes browser baru gagal terlebih dahulu karena tab belum ada, lalu `pnpm check`, `pnpm build`, `NODE_OPTIONS=--use-system-ca pnpm test` (`590/590`), `node --test tests/packaging.test.ts` (`2/2`), dan `pnpm run e2e` lulus. Tes browser memeriksa perpindahan tab, label sumber, hilangnya hitungan teknis, dan kesamaan posisi/ukuran tiga tombol. `git diff --check` lulus.
+- **Keterbatasan:** Bukti ini dari simulator dan browser lokal; belum merupakan UAT LIVE pada perangkat pemilik.
+- **Langkah berikutnya dan syarat lulus:** Pemilik memuat ulang Dashboard `dev` lalu memeriksa kedua sumber dan tombol pengelolaan dengan data sintetis; lulus bila tab mudah dicapai, tabel sesuai sumber, dan tombol sejajar serta berfungsi tanpa error.
 
 ## Integrasi `codex/follow-gated-orders` ke `dev` — 2026-12-31
 
