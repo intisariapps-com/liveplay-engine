@@ -403,6 +403,11 @@ Item berikut **belum** dinyatakan lulus produksi hingga diuji langsung oleh pemi
 
 - [x] **Database S.A.N.J.U.N.G. Multi-Game (SQLite) untuk Panjat Pinang:** `games/panjat-pinang/dialogue-store.ts` terhubung ke `dialogue_entries` SQLite (`game_id = 'panjat-pinang'`, 37+ kalimat 17-an anti-jenuh LRU, kategori & `utteranceId` tampil di log `[TTS]`).
 - [ ] **Opsi LLM API Key pada S.A.N.J.U.N.G.:** dukungan opsional API Key (mis. OpenRouter/Groq) sebagai pengganti/pelengkap bank kalimat SQLite.
+- [ ] **Rilis Installer Windows (`LivePlay-Setup-vX.X.X.exe` · Inno Setup) & Mode Bank Dialog Kosong (`skipDefaultSeed`):**
+  - Tahap Beta/UAT tetap memakai folder portabel (`npm run build:release`).
+  - Untuk rilis publik/komersial, bungkus folder portabel + runtime Node.js 24 portabel menjadi installer **`LivePlay-Setup-vX.X.X.exe`** (Inno Setup) yang memasang ke `%LOCALAPPDATA%\Programs\LivePlay\` (non-admin), membuat shortcut Desktop, dan menjaga database lokal terpisah di `%LOCALAPPDATA%\.liveplay\settings.db` agar update versi tidak menimpa data pengguna.
+  - Sediakan mode rilis opsional `skipDefaultSeed` agar instalasi pertama dimulai dengan bank dialog kosong (`0` baris) sehingga tiap pengguna menghasilkan narasi unik sendiri lewat **Salin Prompt AI → Impor JSON** (tab `4. Dialog & Reaksi`), dengan `dialogue-routes.ts` tetap membaca skema kategori & placeholder tanpa bergantung pada baris DB.
+  - **Lulus bila:** installer non-admin berjalan di PC Windows bersih tanpa Node terinstal, update menjaga data lama, mode dialog kosong tetap stabil tanpa crash/TTS ganda, dan alur **Salin Prompt AI → Impor JSON** langsung mengaktifkan TTS.
 - [x] **Perbaikan Mapping Simulator Lokal Panjat Pinang:** tombol simulator gift Panjat Pinang kini mengirim nama gift 17-an resmi (`Nusantara Coin`, `Botol Harapan`, `Topi`, `Konfeti`, `Kembang Api`, `Bundaran HI`).
 - [x] **Log Ringkasan 15 Detik Terminal Multi-Game:** `apps/server/monitor.ts` menampilkan metrik Panjat Pinang (`aksi diterima`, `tinggi`, `oli`, `antre`, `juara`) saat aktif di `panjat-pinang`.
 - [x] **Perubahan Gaya Daftar Gift & Perluasan Logika Panjat Pinang:** Formula 3-Lapis Bahan Bakar (`like-fuel.ts`) + Papan Buku Menu 2-Kolom 17-an Multi-Gaya (`menu-book.ts`) selesai & teruji.
