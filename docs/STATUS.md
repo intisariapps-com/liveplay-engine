@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.23 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — UI/UX Tab `4. Dialog & Reaksi` & Prompt AI Dinamis Per Kategori
+
+- **Selesai:** Menambahkan `CATEGORY_META` dan `buildAiDialoguePrompt()` dinamis per kategori terpilih (mengunci 1 kategori, placeholder aktual kategori tersebut, `Gaya koki` aktif, dan pilihan `15`/`30`/`50` kalimat). Merombak UI/UX `SanjungBankIo` (`sanjung-bank-io.tsx`) menjadi alur 3 blok (Pilih Kategori + info momen di atas → Generator Prompt AI & Impor JSON bersih → Daftar Kalimat berbadge `Koki`/`Tamu` & `tone` + bar utilitas Ekspor/Kosongkan Bank di bawah). Memetakan `speaker` & `tone` saat impor JSON serta menambah aksi `clear` (`Kosongkan Bank`).
+- **ID kebutuhan:** `S23`, `S27`, `WB-VIP-CTA-100`.
+- **File utama:** `apps/dashboard/components/sanjung-prompt.ts`, `apps/dashboard/components/sanjung-bank-io.tsx`, `apps/dashboard/games/warung-bakso/sanjung-panel.tsx`, `apps/server/dialogue-routes.ts`, `games/warung-bakso/dialogue-store.ts`, `tests/dialogue-multigame-io.test.ts`, `docs/plans/plan_tab_dialog_reaksi_dan_prompt_dinamis.md`.
+- **Pemeriksaan Windows lokal:** `tsc --noEmit` (0 error), `node scripts/build.mjs` (lulus), `dialogue-multigame-io.test.ts`, `dashboard-multigame.test.ts`, dan `packaging.test.ts` lulus `20/20`.
+- **Keterbatasan:** Belum UAT visual di browser pemilik (`3210`); cooldown per-user `BAKSO_FOLLOW_REQUIRED` (`15–20` dtk) dan flag rilis `skipDefaultSeed` dicatat sebagai tugas lanjutan di plan.
+- **Langkah berikutnya:** Restart server lokal, uji Tab `4. Dialog & Reaksi` (pilih `BAKSO_FOLLOW_REQUIRED` → `Salin Prompt AI` → impor JSON), lalu lanjutkan ke item lanjutan di `plan_tab_dialog_reaksi_dan_prompt_dinamis.md`.
+
 ## Serah Terima 2026-12-31 — Database Energi Pribadi Per Sesi (`WB-VIP-ENERGY`)
 
 - **Selesai:** Menambah tabel SQLite baru **`user_session_energy`** (`likes`, `energy`, `vip_unlocks`, `updated_at`) dengan PK `(game_id, source, session_id, user_id)` sehingga saldo **otomatis mulai `0` pada setiap sesi baru**. Ketika seorang penonton mencapai **`15` energi** (bawaan `10 like = 1 energi` / `150 like = 15 energi`, setara 1 Gift Rose), energi dipotong atomik dan penonton mendapat **akses meja VIP `30 detik`**. Tabel ini ikut tercakup dalam `resetSessionQuota()` dan `SOURCE_TABLES` (`Ekspor/Impor/Hapus sumber JSON`).

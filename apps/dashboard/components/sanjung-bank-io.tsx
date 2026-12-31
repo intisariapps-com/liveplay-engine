@@ -1,10 +1,12 @@
 import {useEffect, useState} from 'react'
-import {buildAiDialoguePrompt, parseDialogueImportText} from './sanjung-prompt.ts'
+import {buildAiDialoguePrompt, getCategoryMeta, parseDialogueImportText} from './sanjung-prompt.ts'
 
 export type BankEntry = {
   id: string
   category: string
   subIntent: string
+  speaker?: string
+  tone?: string
   template: string
   replyTemplate?: string
   weight: number
@@ -17,12 +19,14 @@ export function SanjungBankIo({
   gameId,
   disabled,
   request,
-  onCountChange
+  onCountChange,
+  dialogueStyle
 }: {
   gameId: string
   disabled: boolean
   request: (path: string, body: unknown) => Promise<Response>
   onCountChange?: (count: number) => void
+  dialogueStyle?: string
 }) {
   const [entries, setEntries] = useState<BankEntry[]>([])
   const [categories, setCategories] = useState<string[]>([])
@@ -33,6 +37,7 @@ export function SanjungBankIo({
   const [reply, setReply] = useState('')
   const [ctaIntent, setCtaIntent] = useState<'gift' | 'follow' | 'free'>('free')
   const [pasteJson, setPasteJson] = useState('')
+  const [promptCount, setPromptCount] = useState(15)
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -140,10 +145,13 @@ export function SanjungBankIo({
   }
 
   async function copyAiPrompt() {
-    const prompt = buildAiDialoguePrompt(gameId, categories, placeholders, 15, speakerMap)
+    const prompt = buildAiDialoguePrompt(gameId, categories, placeholders, promptCount, speakerMap, {
+      category: category || undefined,
+      dialogueStyle
+    })
     try {
       await navigator.clipboard.writeText(prompt)
-      setNotice(`Prompt AI untuk "${gameId}" tersalin! Tempel ke Gemini / ChatGPT lalu impor hasil JSON-nya.`)
+      setNotice(`Prompt AI (${promptCount} kalimat · kategori ${category || 'umum'}) tersalin! Tempel ke Gemini / ChatGPT lalu impor JSON-nya.`)
     } catch {
       setPasteJson(prompt)
       setNotice('Clipboard diblokir — prompt ditampilkan di kotak teks di bawah untuk disalin manual.')
@@ -151,69 +159,79 @@ export function SanjungBankIo({
   }
 
   const shown = entries.filter(e => e.category === category)
+  const catMeta = getCategoryMeta(category, placeholders)
   const maxTemplateLen = gameId === 'warung-bakso' ? 78 : 115
 
   return (
-    <details className="sanjung-bank" style={{marginTop: '10px'}}>
-      <summary>Bank Komentar SQLite ({entries.length}) · tambah, nonaktifkan, impor/ekspor JSON &amp; Prompt AI</summary>
-      <div className="sanjung-bank-body">
-        <div className="sanjung-io" style={{display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center'}}>
-          <button type="button" onClick={() => void copyAiPrompt()} disabled={busy || !categories.length}>
-            🤖 Salin Prompt AI (Gemini / ChatGPT)
-          </button>
-          <button type="button" onClick={() => exportPack(true)} disabled={busy}>
-            📤 Ekspor JSON Custom
-          </button>
-          <button type="button" onClick={() => exportPack(false)} disabled={busy}>
-            📦 Ekspor Semua ({entries.length})
-          </button>
-          <button type="button" onClick={() => void clearBank()} disabled={disabled || busy || entries.length === 0}>
-            🗑️ Kosongkan Bank
-          </button>
-          <label style={{cursor: 'pointer'}}>
-            📥 Impor File JSON
-            <input
-              type="file"
-              accept=".json,application/json"
-              disabled={busy || disabled}
-              onChange={e => {
-                const file = e.target.files?.[0]
-                if (file) void file.text().then(importRaw)
-                e.target.value = ''
-              }}
-            />
+    <details open className="sanjung-bank" style={{marginTop: '10px'}}>
+      <summary>Bank Komentar SQLite ({entries.length}) · kelola per kategori, Prompt AI &amp; Impor JSON</summary>
+      <div className="sanjung-bank-body" style={{display: 'grid', gap: '10px', marginTop: '8px'}}>
+        <div style={{display: 'grid', gap: '6px', padding: '10px', border: '1px solid #d5e2db', borderRadius: '10px', background: '#f7fbf9'}}>
+          <label style={{display: 'grid', gap: '4px', fontWeight: 700}}>
+            1. Pilih Kategori Dialog ({gameId})
+            <select value={category} onChange={e => setCategory(e.target.value)}>
+              {categories.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
           </label>
+          <p className="hint" style={{margin: 0, fontSize: '12px'}}>
+            <strong>Kapan diputar:</strong> {catMeta.description}<br/>
+            <strong>Placeholder didukung:</strong> <code>{catMeta.placeholders.join(' ')}</code>
+          </p>
         </div>
 
-        <p className="hint" style={{margin: '6px 0'}}>
-          Format paket: <code>{'{"schemaVersion":1,"gameId":"' + gameId + '","entries":[{"id":"...","category":"' + (categories[0] ?? 'SOFT_CTA') + '","template":"...","weight":12}]}'}</code> · Placeholder: <code>{placeholders.join(' ')}</code>
-        </p>
+        <div style={{display: 'grid', gap: '8px', padding: '10px', border: '1px solid #d5e2db', borderRadius: '10px', background: '#fff'}}>
+          <div style={{display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center'}}>
+            <label style={{display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 700}}>
+              Jumlah
+              <select value={promptCount} onChange={e => setPromptCount(Number(e.target.value))}>
+                <option value={15}>15 kalimat</option>
+                <option value={30}>30 kalimat</option>
+                <option value={50}>50 kalimat</option>
+              </select>
+            </label>
+            <button type="button" onClick={() => void copyAiPrompt()} disabled={busy || !categories.length}>
+              🤖 Salin Prompt AI ({category || 'Kategori'})
+            </button>
+            <label style={{cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '0 11px', height: '34px', border: '1px solid var(--line)', borderRadius: '9px', background: '#fff', fontWeight: 650, fontSize: '13px'}}>
+              📥 Pilih File JSON
+              <input
+                type="file"
+                accept=".json,application/json"
+                hidden
+                disabled={busy || disabled}
+                onChange={e => {
+                  const file = e.target.files?.[0]
+                  if (file) void file.text().then(importRaw)
+                  e.target.value = ''
+                }}
+              />
+            </label>
+          </div>
 
-        <div style={{display: 'grid', gap: '6px', marginBottom: '10px'}}>
           <textarea
             rows={3}
             value={pasteJson}
             disabled={busy || disabled}
             onChange={e => setPasteJson(e.target.value)}
-            placeholder={`Tempel langsung hasil JSON dari Gemini / ChatGPT untuk "${gameId}" di sini…`}
+            placeholder={`Tempel langsung hasil JSON dari Gemini / ChatGPT untuk kategori ${category || gameId} di sini…`}
           />
-          <button
-            type="button"
-            className="send"
-            disabled={busy || disabled || !pasteJson.trim()}
-            onClick={() => void importRaw(pasteJson)}
-          >
-            📥 Impor JSON dari Teks
-          </button>
+          <div style={{display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', justifyContent: 'space-between'}}>
+            <button
+              type="button"
+              className="send"
+              disabled={busy || disabled || !pasteJson.trim()}
+              onClick={() => void importRaw(pasteJson)}
+            >
+              📥 Impor JSON dari Teks
+            </button>
+            <details style={{fontSize: '11.5px', color: '#526c62'}}>
+              <summary style={{cursor: 'pointer'}}>Lihat contoh format JSON</summary>
+              <code>{'{"schemaVersion":1,"gameId":"' + gameId + '","entries":[{"id":"...","category":"' + (category || 'FOLLOW') + '","speaker":"chef","tone":"' + (dialogueStyle || 'heboh') + '","template":"...","weight":12}]}'}</code>
+            </details>
+          </div>
         </div>
 
-        <label>
-          Kategori ({gameId})
-          <select value={category} onChange={e => setCategory(e.target.value)}>
-            {categories.map(c => <option key={c}>{c}</option>)}
-          </select>
-        </label>
-        <p>{shown.length} kalimat dalam kategori {category || '-'}</p>
+        <p style={{margin: 0, fontWeight: 700}}>{shown.length} kalimat dalam kategori {category || '-'}</p>
         <div className="sanjung-list">
           {shown.map(e => (
             <label key={e.id} className="sim-toggle">
@@ -223,7 +241,12 @@ export function SanjungBankIo({
                 disabled={busy || disabled}
                 onChange={event => void mutate({action: 'toggle', id: e.id, enabled: event.target.checked})}
               />
-              <span>{e.template} <small>({e.id}{e.ctaIntent ? ` · ${e.ctaIntent}` : ''})</small></span>
+              <span>
+                {e.template}{' '}
+                <small>
+                  ({e.speaker ? `${e.speaker === 'customer' ? 'Tamu' : 'Koki'}${e.tone ? ` · ${e.tone}` : ''} · ` : ''}{e.id}{e.ctaIntent ? ` · ${e.ctaIntent}` : ''})
+                </small>
+              </span>
             </label>
           ))}
         </div>
@@ -238,6 +261,7 @@ export function SanjungBankIo({
                 id: `custom_${Date.now().toString(36)}`,
                 category,
                 subIntent: 'operator',
+                ...(dialogueStyle ? {tone: dialogueStyle} : {}),
                 template,
                 replyTemplate: reply || undefined,
                 weight: 10,
@@ -266,6 +290,17 @@ export function SanjungBankIo({
           </label>
           <button type="submit" className="send" disabled={busy || disabled || !category}>Tambah kalimat</button>
         </form>
+        <div style={{display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', paddingTop: '6px', borderTop: '1px solid #e1ece6'}}>
+          <button type="button" onClick={() => exportPack(true)} disabled={busy}>
+            📤 Ekspor JSON Custom
+          </button>
+          <button type="button" onClick={() => exportPack(false)} disabled={busy}>
+            📦 Ekspor Semua ({entries.length})
+          </button>
+          <button type="button" onClick={() => void clearBank()} disabled={disabled || busy || entries.length === 0}>
+            🗑️ Kosongkan Bank
+          </button>
+        </div>
         {notice && <output role="status">{notice}</output>}
       </div>
     </details>

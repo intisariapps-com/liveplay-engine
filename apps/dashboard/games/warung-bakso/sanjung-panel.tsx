@@ -46,7 +46,7 @@ export function SanjungPanel({operator,disabled,applyLive,request,session}:{
         </label>
       </div>
     </fieldset>
-    <SanjungBankIo gameId="warung-bakso" disabled={disabled||busy} request={request} onCountChange={setBankCount}/>
+    <SanjungBankIo gameId="warung-bakso" disabled={disabled||busy} request={request} onCountChange={setBankCount} dialogueStyle={preset.dialogueStyle??'heboh-sultan'}/>
     {notice && <output role="status">{notice}</output>}
   </section>
 }

@@ -87,4 +87,58 @@ test('Tahap 8: buildAiDialoguePrompt & parseDialogueImportText mendukung blok ko
   const parsed = parseDialogueImportText('```json\n{"schemaVersion":1,"gameId":"panjat-pinang","entries":[{"id":"a1","category":"MC_CLIMB","template":"Gas!"}]}\n```')
   assert.equal(parsed.packGameId, 'panjat-pinang')
   assert.equal(parsed.entries.length, 1)
+
+  const focused = buildAiDialoguePrompt(
+    'warung-bakso',
+    ['BAKSO_FOLLOW_REQUIRED', 'VIP_ACCESS', 'SERVE'],
+    ['{name}', '{seconds}', '{weatherNow}'],
+    30,
+    {chef: 'Koki Warung', customer: 'Gadis / Tamu'},
+    {category: 'BAKSO_FOLLOW_REQUIRED', dialogueStyle: 'lucu-tongkrongan'}
+  )
+  assert.match(focused, /Buatkan 30 kalimat/)
+  assert.match(focused, /"category" WAJIB tepat "BAKSO_FOLLOW_REQUIRED"/)
+  assert.match(focused, /Placeholder aktual yang tersedia untuk kategori ini: \{name\}\./)
+  assert.doesNotMatch(focused, /\{weatherNow\}/)
+  assert.match(focused, /lucu-tongkrongan/)
+})
+
+test('S23: POST /api/dialogue memetakan speaker/tone saat impor dan mendukung clear bank', async () => {
+  const {adaptWarungDialogueStore, registerDialogueRoutes} = await import('../apps/server/dialogue-routes.ts')
+  const {createDialogueStore} = await import('../games/warung-bakso/dialogue-store.ts')
+  const Fastify = (await import('fastify')).default
+  const {DatabaseSync} = await import('node:sqlite')
+  const db = new DatabaseSync(':memory:')
+  const store = createDialogueStore(db)
+  const app = Fastify()
+  registerDialogueRoutes(app, {
+    db,
+    stores: {'warung-bakso': adaptWarungDialogueStore(store)},
+    getActiveGameId: () => 'warung-bakso'
+  })
+  try {
+    const clearRes = await app.inject({method: 'POST', url: '/api/dialogue', payload: {action: 'clear', gameId: 'warung-bakso'}})
+    assert.equal(clearRes.statusCode, 200)
+    assert.equal(store.count(), 0)
+
+    const impRes = await app.inject({
+      method: 'POST',
+      url: '/api/dialogue',
+      payload: {
+        action: 'import',
+        gameId: 'warung-bakso',
+        packGameId: 'warung-bakso',
+        entries: [{id: 'wb_tone_1', category: 'FOLLOW', subIntent: 'ai_pack', speaker: 'customer', tone: 'lucu-tongkrongan', template: 'Halo {name}, mantap banget!', weight: 12}]
+      }
+    })
+    assert.equal(impRes.statusCode, 200)
+    const listRes = await app.inject({method: 'POST', url: '/api/dialogue', payload: {action: 'list', gameId: 'warung-bakso'}})
+    const listBody = JSON.parse(listRes.body) as {entries: {id: string; speaker?: string; tone?: string}[]}
+    const saved = listBody.entries.find(e => e.id === 'wb_tone_1')
+    assert.equal(saved?.speaker, 'customer')
+    assert.equal(saved?.tone, 'comedy')
+  } finally {
+    await app.close()
+    db.close()
+  }
 })
