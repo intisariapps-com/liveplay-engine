@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.19 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2026-12-31 — SRS Satu Berkas per Tombol Aksi Cepat
+
+- **Selesai:** Memisahkan 17 tombol Aksi Cepat menjadi satu SRS mandiri per tombol. Setiap SRS menyebut apa yang terjadi, animasi/visual yang benar-benar tersedia, kategori dialog SQLite (atau ketiadaannya), prasyarat/cooldown, dan acceptance criteria. Berkas `09-interaksi-penonton-dashboard.md` menjadi indeks tombol dan tetap menjelaskan kontrol panel lainnya.
+- **Kebutuhan terkait:** `WB-INTERACTION-CONTROLS`, `WB-QUICK-LIKE`, `WB-QUICK-FOLLOW`, `WB-QUICK-SHARE`, `WB-QUICK-JOIN`, `WB-QUICK-CLEAN`, `WB-QUICK-TEN-ORDERS`, `WB-QUICK-SPICY`, `WB-QUICK-JUMBO`, `WB-QUICK-NGUTANG`, `WB-QUICK-DANCE`, `WB-QUICK-JUMP`, `WB-QUICK-MANTAP`, `WB-QUICK-PAY`, `WB-QUICK-LEAVE`, `WB-QUICK-WEATHER-*`.
+- **Radius dampak:** Dokumentasi SRS/indeks/status saja. Tidak mengubah runtime. Perilaku saat ini dibandingkan dengan Dashboard, simulator, parser, game loop, bank dialog dan renderer; gaps tetap dicatat per tombol.
+- **File utama:** `docs/srs/warung-bakso/09-interaksi-penonton-dashboard.md`, `10-suka.md`–`26-pagi.md`, `docs/srs/warung-bakso/README.md`, `docs/SRS.md`.
+- **Pemeriksaan:** Verifikasi silang source code dan `git diff --check`; tidak menjalankan tes runtime karena tidak ada kode yang berubah.
+- **Keterbatasan:** Implementasi tombol Suka masih satu klik = 100 LIKE dan timer burst per pengguna belum ada. Beberapa aksi memang hanya berbagi visual umum atau belum memiliki dialog khusus; SRS menandainya, bukan mengklaim sudah ada.
+- **Langkah berikutnya:** Implementasikan WB-TAP-TTS-100 dari SRS Suka; lulus dengan tes 1 klik/1 LIKE, burst per pengguna, isolasi A/B/A, satu respons TTS per burst, lalu lanjutkan gap tombol lain hanya jika pemilik memilihnya.
+
 ## Serah Terima 2026-12-31 — SRS Lengkap Kontrol Interaksi Penonton
 
 - **Selesai:** Membuat SRS mandiri yang memetakan fungsi setiap kontrol di Interaksi Penonton: identitas/komentar, tombol aksi cepat, cuaca, daftar gift berurutan, dan footer. SRS Tap/LIKE diperjelas: satu klik Suka = satu LIKE, tap beruntun membentuk burst per pengguna setelah jeda 1 detik, dan identitas serta hitungan setiap pengguna harus tetap terpisah.

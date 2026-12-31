@@ -16,27 +16,29 @@ Dokumen ini memetakan fungsi setiap kontrol yang terlihat di panel **Interaksi p
 | **Perintah** | Menerima komentar biasa, alias aksi, nama gift, `/like`, `/follow`, `/share`, `/join`, `/burst`, atau gift bernomor `#1…#6`. | Teks biasa dikirim sebagai COMMENT dan diproses parser game. Nama/key gift yang cocok dikirim sebagai satu gift. Perintah tidak valid/aksi yang tak tersedia dapat berstatus `ignored`. |
 | **Kirim** | Mengirim satu perintah dari kolom Perintah atas nama yang dipilih. | Status hasil membedakan diterima, diabaikan, antrean penuh, atau kondisi lain dari server simulator. Pengiriman tidak menjamin aksi permainan berhasil bila prasyaratnya tidak terpenuhi. |
 
-## 2. Tombol Aksi Cepat
+## 2. Tombol Aksi Cepat — SRS per Tombol
 
-| Tombol | Event yang dikirim | Hasil game yang diharapkan |
-| :--- | :--- | :--- |
-| **Suka** | Satu LIKE (`count=1`) untuk pengguna terpilih per klik. Klik berulang menambah hitungan pengguna yang sama selama namanya sama. | Hitungan per pengguna, total LIKE/Hype/challenge yang sudah ada tetap diperbarui. Tap berurutan menjadi satu burst per pengguna setelah jeda 1 detik; satu TTS per burst sesuai [SRS Tap/LIKE TTS](08-tap-layar-like-tts.md). |
-| **Ikuti** | Satu FOLLOW untuk pengguna terpilih. | Efek sosial/Hype mengikuti aturan game; status follow dan ucapan berlaku bila S.A.N.J.U.N.G. aktif. |
-| **Bagikan** | Satu SHARE untuk pengguna terpilih. | Efek sosial dan respons memakai jalur SHARE yang ada. |
-| **Gabung** | Satu JOIN untuk pengguna terpilih. | Sambutan JOIN/returning hanya diterima bila V5 Dialogue dan sambutan join aktif serta Director mengizinkan; jika tidak, event ditolak/diabaikan. |
-| **Bersih** | COMMENT `bersih` untuk nama terpilih. | Jika ada meja kotor, koki mulai membersihkan satu meja yang memenuhi aturan dan kredit pembersih diberikan kepada pengirim. Tanpa meja kotor, aksi diabaikan. |
-| **10 pesanan** | Sepuluh COMMENT order dengan nama penonton berbeda dan isi order yang dikocok. | Server menerima/menolak setiap order secara terpisah; indikator hasil harus menyebut jumlah diterima dari 10. Kapasitas, fase sesi, dan cooldown tetap berlaku. |
-| **Pedas 🌶️** | COMMENT `bakso pedas`. | Mengirim order varian pedas. Jika pelanggan yang sama sudah aktif, aturan order aktif/VIP yang berlaku; ini bukan jaminan membuat pelanggan atau mangkuk baru. |
-| **Jumbo** | COMMENT `bakso jumbo`. | Mengirim order varian jumbo dengan aturan kapasitas dan order aktif yang sama. |
-| **Ngutang 🗯️** | COMMENT `ngutang bang`. | Memicu gimmick utang bila lolos cooldown gimmick; tidak otomatis membuat order bakso. |
-| **Joget 💃** | COMMENT `joget` untuk pelanggan aktif terpilih; jika tidak ada nama cocok, targetnya pelanggan nyata aktif pertama. | Pelanggan menampilkan emote joget saat memenuhi syarat parser/game. Jika tidak ada target yang bisa bereaksi, tidak membuat pelanggan baru. |
-| **Lompat 🦘** | COMMENT `lompat`, dengan aturan pemilihan target Joget. | Memicu emote lompat saat pelanggan/keadaan memenuhi syarat. |
-| **Mantap 👍** | COMMENT `mantap`. | Sorak kerumunan/efek cheer mengikuti parser dan cooldown global; bukan order dan bukan aksi yang menarget pelanggan tertentu. |
-| **Bayar 💳** | COMMENT `bayar` untuk pelanggan nyata yang sedang makan; target dipilih dari nama aktif lalu fallback ke pelanggan yang makan. | Pelanggan berjalan ke koki dan membayar lewat aturan Modul 8. Jika tidak ada pelanggan yang sedang makan, aksi diabaikan. VIP mengikuti alur VIP-nya. |
-| **Keluar** | COMMENT `keluar` untuk pelanggan nyata yang sedang makan; target dipilih seperti Bayar. | Pelanggan mengakhiri kunjungan atau memakai animasi kabur sesuai status bayar dan pengaturan. Tanpa pelanggan yang sedang makan, aksi diabaikan. |
-| **Hujan 3×** | Tiga COMMENT vote `hujan` dari tiga identitas simulator unik. | Pada mode cuaca otomatis, memenuhi quorum tiga voter dan mengaktifkan hujan sesuai cooldown; bukan tiga cuaca terpisah. |
-| **Malam 3×** | Tiga COMMENT vote `malam` dari tiga identitas simulator unik. | Memenuhi quorum cuaca malam bila mode/cooldown mengizinkan. |
-| **Pagi 3×** | Tiga COMMENT vote `pagi` dari tiga identitas simulator unik. | Memenuhi quorum cuaca pagi bila mode/cooldown mengizinkan. |
+Setiap aksi cepat mempunyai spesifikasi sendiri yang menetapkan event, respons game, animasi/visual, dialog SQLite, serta syarat pemicunya.
+
+| # | Tombol | SRS mandiri |
+| :-: | :--- | :--- |
+| 01 | Suka | [10-suka.md](10-suka.md) · [detail tap dan TTS](08-tap-layar-like-tts.md) |
+| 02 | Ikuti | [11-ikuti.md](11-ikuti.md) |
+| 03 | Bagikan | [12-bagikan.md](12-bagikan.md) |
+| 04 | Gabung | [13-gabung.md](13-gabung.md) |
+| 05 | Bersih | [14-bersih.md](14-bersih.md) |
+| 06 | 10 pesanan | [15-sepuluh-pesanan.md](15-sepuluh-pesanan.md) |
+| 07 | Pedas | [16-pedas.md](16-pedas.md) |
+| 08 | Jumbo | [17-jumbo.md](17-jumbo.md) |
+| 09 | Ngutang | [18-ngutang.md](18-ngutang.md) |
+| 10 | Joget | [19-joget.md](19-joget.md) |
+| 11 | Lompat | [20-lompat.md](20-lompat.md) |
+| 12 | Mantap | [21-mantap.md](21-mantap.md) |
+| 13 | Bayar | [22-bayar.md](22-bayar.md) · [detail Modul 8](06-payment-dine-dash.md) |
+| 14 | Keluar | [23-keluar.md](23-keluar.md) · [detail Modul 8](06-payment-dine-dash.md) |
+| 15 | Hujan 3× | [24-hujan.md](24-hujan.md) |
+| 16 | Malam 3× | [25-malam.md](25-malam.md) |
+| 17 | Pagi 3× | [26-pagi.md](26-pagi.md) |
 
 ## 3. Daftar 6 Gift Berurutan
 
@@ -58,16 +60,12 @@ Dokumen ini memetakan fungsi setiap kontrol yang terlihat di panel **Interaksi p
 
 ## 5. Acceptance Criteria
 
-1. Semua tombol dalam tabel di atas mempunyai event, target identitas, kondisi, serta hasil diterima/diabaikan yang dapat diverifikasi pada tes Dashboard dan game.
+1. Setiap satu dari 17 tombol cepat mempunyai satu file SRS mandiri dengan event, efek, animasi/visual, status dialog database, syarat pemicu, dan kriteria penerimaan.
 2. Tombol Suka mengirim `count=1` per klik; dengan Auto-ganti mati, 25 klik pengguna A menghasilkan 25 LIKE A dan tidak menambah total pengguna B. Burst ditutup sesudah 1 detik idle per `(source, user.id)` dan hanya menghasilkan satu TTS untuk burst itu.
-3. Tap A, B, lalu A lagi menjaga dua agregat independen; jeda/timer A tidak menutup atau memindahkan hitungan B.
-4. Auto-ganti nama tidak mengubah atribusi event sebelumnya dan tidak mengaktifkan rotasi untuk tombol yang sengaja mempertahankan pelanggan target.
-5. Tes membuktikan tombol order, bersih, bayar, keluar, emote, dan cuaca menghormati prasyarat serta cooldown game; status UI tidak mengumumkan hasil sukses sebelum game mengembalikan penerimaan.
-6. Tes gift membuktikan baris/manual, Hadiah, Auto, Stop, dan reset checklist memiliki efek terpisah dan tidak menggandakan event.
-7. Klik kontrol simulator tidak mengirim event TikFinity LIVE. Dalam mode LIVE tombol simulasi dinonaktifkan; interaksi penonton LIVE tetap berasal dari konektor.
+3. Klik aksi berbeda mengirim event sesuai SRS masing-masing; tes tidak menganggap ada animasi atau dialog khusus jika implementasi belum memilikinya.
+4. Klik kontrol simulator tidak mengirim event TikFinity LIVE. Dalam mode LIVE tombol simulasi dinonaktifkan; interaksi penonton LIVE tetap berasal dari konektor.
 
 ## 6. Selisih Implementasi yang Diketahui
 
-- Saat dokumen ini ditulis, tombol Dashboard berlabel **Suka ×100** dan satu klik mengirim `LIKE count=100`. Ini bertentangan dengan kebutuhan pemilik **satu klik = satu like**; label dan simulator belum diperbaiki oleh perubahan dokumentasi ini.
-- Runtime sudah melacak jumlah LIKE per `user.id`, tetapi ucapan langsung dibatasi Director dan `batchLikes` yang tertahan hanya menyimpan jumlah total tanpa atribusi nama per pengguna. Timer burst per pengguna dan antrean tertunda terpisah belum ada.
-- Spesifikasi mengunci hasil yang diharapkan untuk tombol; spesifikasi ini tidak menyatakan seluruh perilaku target telah tersedia sampai implementasi dan tes penerimaan lulus.
+- Berkas per tombol membedakan perilaku saat ini dengan target yang diwajibkan; file SRS bukan bukti implementasi sudah selesai.
+- Tombol Suka saat ini masih berlabel **Suka ×100** dan satu klik mengirim `LIKE count=100`. Timer burst per pengguna dan antrean TTS terpisah juga belum ada.
