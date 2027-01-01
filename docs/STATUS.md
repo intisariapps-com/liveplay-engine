@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.38 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Integrasi `dev` ke `feature/panjat-pinang-dev`
+
+- **Selesai:** Menggabungkan `origin/dev` ke branch fitur aktif. Integrasi menggabungkan 7 commit yang hanya ada di `dev` dan mempertahankan 10 commit fitur yang sebelumnya hanya ada di branch Panjat Pinang. Merge otomatis bersih; enam file yang diubah kedua branch menyatu tanpa konflik teks.
+- **Cakupan utama dari `dev`:** jeda antar penyajian dan shot kamera Warung Bakso, pengecualian VIP dari jeda reguler, rotasi dialog tanpa pengulangan per sesi, SRS/plan terkait, tes serta perubahan visual Warung. Fitur sesi istirahat Panjat Pinang tetap ada.
+- **File area bersama yang ditinjau:** `apps/dashboard/games/warung-bakso/workspace.tsx`, `apps/server/tts.ts`, `games/registry.ts`, `packaging/stage.ts`, `docs/SRS.md`, dan `docs/STATUS.md`.
+- **Pemeriksaan:** `pnpm check`, `pnpm test` (687/687), `pnpm build`, `node --test tests/packaging.test.ts` (2/2), `pnpm e2e`, audit interaksi Panjat Pinang (16 kasus termasuk Anti-Static), audit Warung Bakso (25 kasus termasuk Anti-Static), dan `git diff --check` lulus. Tes jaringan dijalankan dengan `NODE_OPTIONS=--use-system-ca` agar Node memakai root CA Windows.
+- **Batasan:** Hasil dari simulator dan browser lokal; TikFinity LIVE serta UAT pemilik belum dilakukan. Berkas lokal `Administrator Windows PowerShell.txt` tidak disentuh.
+- **Langkah berikutnya dan syarat lulus:** Tinjau hasil integrasi di branch fitur dan lakukan UAT gabungan Warung Bakso/Panjat Pinang. Merge ke `main` tetap menunggu UAT pemilik dan perintah eksplisit.
+
 ## Serah Terima 2027-01-01 — Analisis mangkuk VIP dan rencana kamera layanan
 
 - **Selesai:** Memetakan penyebab prop mangkuk VIP yang tidak menempel pada Koki, kemunculan meal meja VIP sebelum order disajikan, shot VIP yang baru dimulai setelah delivery selesai, serta syarat teguran S08. Menulis [plan mangkuk dan kamera layanan](plans/plan_warung-handoff-mangkuk-kamera-layanan-s08.md) dengan alur hero pickup, pengikutan penerima ke 12 kursi, shot teguran, prioritas kamera, daftar berkas, dan syarat uji. **Belum ada perubahan runtime.**
