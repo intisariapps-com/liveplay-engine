@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.35 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Pemetaan kamera pada momen penyajian
+
+- **Selesai:** SRS 29 kini membedakan pose Koki pada counter dari kamera: `RECEIVING` memang membuat Koki menjangkau/menyiapkan mangkuk, tetapi kamera belum mengikuti target penyajian. SRS menambahkan rancangan shot Koki-pembeli, sinkron event ucapan, batas prioritas kamera, kondisi batal, dan keputusan terbuka.
+- **ID terkait:** `WB-SERVE-INTERVAL-TTS`, `S15`, `S25`, `WB-SANJUNG-SESSION-ROTATION`.
+- **File utama:** `docs/srs/warung-bakso/29-jeda-penyajian-dan-ucapan-pesanan.md`.
+- **Keputusan/dampak:** Rancangan shot baru berjalan di mode Auto, menghormati mode manual, serta menunggu/membatalkan diri terhadap gift cinematic/closing; ini belum perubahan runtime. Tetap perlu menentukan keterikatan pada toggle Auto-Cam, durasi shot, dan kebijakan retry.
+- **Pemeriksaan:** Cocokkan baseline dengan `apps/renderer/index.ts`, `chef.ts`, `camera.ts`, dan `games/warung-bakso/play.ts`; `git diff --check` lulus. Perubahan dokumentasi saja, tanpa build.
+- **Batasan:** Belum ada visual kamera tracking atau UAT; isi tambahan masih proposal.
+- **Langkah berikutnya dan syarat lulus:** Pemilik melengkapi pilihan shot/durasi dan aturan ketika bersamaan dengan gift. Lulus implementasi bila shot hanya muncul pada target `RECEIVING` yang sah, caption/TTS terkait event yang sama, override manual/gift tertib, serta pembatalan dan pemulihan kamera teruji.
+
 ## Serah Terima 2027-01-01 — SRS jeda penyajian dan ucapan pesanan
 
 - **Selesai:** Menambahkan SRS draft yang memetakan alur order aktual dari penerimaan sampai selesai, cooldown per penonton, prioritas layanan reguler, lane delivery VIP, gate follow `0/2/unlimited`, kategori TTS dan kondisi yang menahan/meniadakan ucapan. Bagian rancangan memisahkan jeda global baru dan ucapan kuota dari perilaku yang sudah berjalan.

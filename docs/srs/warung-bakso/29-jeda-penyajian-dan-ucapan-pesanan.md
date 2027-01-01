@@ -38,6 +38,13 @@ Penolakan `follow_required` memanggil `BAKSO_FOLLOW_REQUIRED` paling sering seka
 
 **Ketidaksesuaian aktual yang perlu ditangani:** `rejectFollow()` hanya mengirim `{name}` ke kategori pesan. Seed kategori menyebut “dua order awal habis”. Pada mode limit `0`, pesan itu dapat menyatakan dua order bebas padahal penolakan terjadi sejak order pertama. Mode `unlimited` tidak mencapai penolakan kuota, dan follower juga tidak ditolak. Perbaikan teks yang sesuai mode belum ada.
 
+### 2.4 Kamera dan gerak Koki yang berlaku
+
+- Renderer membaca fase pelanggan dan memberi `ORDERING` atau `RECEIVING` ke `chefStation().pose()`. Ketika `RECEIVING`, Koki bergeser/membungkuk ke counter, menjangkau, menggerakkan centong, dan menyiapkan mangkuk. Ini animasi pose Koki di stasiun; Koki tidak berjalan mendekati kursi pembeli.
+- Momen `RECEIVING` menghidupkan gerak layanan di counter. Sesudah kursi tersedia, pelanggan masuk `WALK_TO_SEAT` sambil membawa mangkuk. Kamera tidak menerima ID pelanggan penyajian sebagai target khusus.
+- `createCameraRig()` saat ini mengatur sudut Auto berkala sekitar 13 detik, mode manual `Wide 3D/Hero/Orbit`, dan override sinematik gift. Tidak ada trigger `RECEIVING`, `WALK_TO_SEAT`, `SERVE`, atau `VIP_ORDER/served` yang mengarahkan kamera ke Koki dan pembeli.
+- Karena itu TTS `SERVE`/`SERVE_LOYAL` dapat terjadi tanpa perubahan kamera. Momen kamera, gerak Koki, dan TTS belum memiliki satu event visual-audio tersinkron.
+
 ## 3. TTS dan dialog terkait order saat ini
 
 Semua kategori di bawah hanya menghasilkan ucapan bank saat V5 aktif dan pemilih/Director menerima kalimat. Pengiriman kategori tidak menjamin suara terdengar bila TTS operator mati atau backend/browser gagal.
@@ -94,6 +101,21 @@ Ucapan berikut dapat ditambahkan setelah pemilik menyepakati trigger dan bunyiny
 5. Bila slot tidak tersedia, catat/akumulasi sesuai aturan yang dipilih; jangan mengulang otomatis setelah slot terbuka kecuali desain menetapkan antrean khusus.
 6. TTS tidak boleh mengubah hasil order, prioritas antrean, skor, kursi, atau durasi layanan.
 
+### 4.4 Shot penyajian Koki dan pembeli
+
+**Status: usulan, belum diterapkan.** Tujuannya memberi penonton shot singkat yang memperlihatkan Koki menyodorkan makanan dan pembeli menerimanya, lalu kembali ke cakupan warung. Ini sebaiknya berupa gerak kamera dan pose di counter; pelanggan tetap mengikuti state gameplay dan Koki tidak perlu berjalan ke kursi.
+
+1. Mulai shot ketika pelanggan reguler benar-benar masuk fase `RECEIVING` dan identitas target sudah diketahui. Jangan mulai saat order baru diterima atau ketika pelanggan masih berjalan/menunggu.
+2. Kamera bergerak halus dari shot aktif ke framing medium yang memuat wajah/torso Koki, mangkuk, dan pelanggan penerima di counter. Framing harus diperiksa pada 9:16 dan safe-zone HUD; jangan memotong nameplate atau menutupi teks penting.
+3. Pose Koki saat ini dapat dipakai sebagai dasar. Tambahan gerak hanya perlu memperjelas serah-terima (centong/mangkuk mengarah ke target, tatapan/anggukan), tanpa mengubah rute, kursi, timer, atau hitungan order.
+4. Ucapan `SERVE`/`SERVE_LOYAL` yang lolos Director dipasangkan pada event penyajian yang sama. Caption dan suara memakai `utteranceId` yang sama; kamera tidak menunggu TTS selesai untuk memajukan gameplay.
+5. Setelah pelanggan membawa mangkuk ke kursi atau shot mencapai batas durasi, kamera kembali blend ke Auto-Director. Shot tidak boleh macet jika TTS OFF, bank kosong, audio gagal, pelanggan keluar, atau sesi dijeda/ditutup.
+6. Untuk VIP, `VIP_ORDER/served` dapat memakai shot yang sama hanya bila order VIP memang selesai delivery dan target dapat dibingkai. Shot VIP tidak boleh mengganggu hadiah/gift cinematic yang sedang aktif.
+7. Override yang disarankan: pilihan kamera manual operator menonaktifkan shot layanan; kamera Auto dapat memakainya. Gift cinematic/closing yang sudah aktif menunda atau membatalkan shot layanan. Setelah override usai, kembali ke mode kamera operator yang berlaku.
+8. Bila beberapa event berdekatan, satu shot aktif pada satu waktu. Target baru tidak boleh mengganti target di tengah ucapan/serah-terima; simpan atau lewati event berikutnya sesuai kebijakan yang diputuskan. Tidak boleh ada akumulasi shot yang diputar terlambat.
+
+**Keputusan yang masih perlu disepakati:** apakah shot layanan ikut toggle `Auto-Cam (Auto-Director 13 dtk)` atau hanya mode kamera `Auto`; durasi/kurva transisi; apakah ucapan harus selalu dicoba untuk setiap sajian atau tetap mengikuti jeda/Director; perlakuan VIP; dan apakah event yang terhalang gift dilewati atau dicoba ulang hanya selama target masih berada di counter.
+
 ## 5. Kondisi tepi dan hasil yang harus ditentukan
 
 | Kondisi | Fakta/perilaku saat ini | Pertanyaan rancangan |
@@ -102,6 +124,10 @@ Ucapan berikut dapat ditambahkan setelah pemilik menyepakati trigger dan bunyiny
 | Koki inspeksi/cleaning | Penyajian reguler bisa tertahan; kursi cleaning tidak dianggap tersedia. | Apakah timer interval berjalan selama tertahan atau baru mulai setelah sukses? |
 | Jeda game | Clock simulasi berhenti bersama state game. | Konfirmasi timer baru juga membeku, bukan memakai wall-clock. |
 | TTS/V5 mati, bank habis, atau Director menolak | Order tetap diproses; ucapan dapat tidak ada. | Apakah event ucapan perlu antre ulang, diringkas, atau sengaja dilewati? Rekomendasi awal: lewati agar ucapan tidak terlambat dan membingungkan. |
+| Kamera manual dipilih | Kamera mengikuti mode operator; belum ada shot penyajian khusus. | Usulan menghormati mode manual dan hanya memakai shot layanan di Auto. |
+| Gift cinematic bersamaan dengan `RECEIVING` | Gift memiliki override kamera tersendiri. | Jangan menumpuk dua override; tentukan apakah shot layanan dilewati atau ditunda singkat. |
+| TTS lebih panjang daripada shot | Belum ada sinkron kamera khusus. | Shot harus punya durasi mandiri; jangan menahan gameplay atau kamera terlalu lama menunggu TTS. |
+| Target keluar/jeda/reset saat shot berjalan | Belum ada event shot layanan. | Batalkan shot, bersihkan target/ID event, dan blend ke mode kamera yang berlaku. |
 | CTA/drama/gift/S08 aktif | Dapat menutup atau mengambil slot ucapan rutin. | Ucapan receipt wajib memiliki prioritas tertentu atau mengikuti Director biasa? |
 | Status follow `unknown` di LIVE | Tidak mendapatkan pengecualian `following`; kena limit dan dapat ditolak. | Apakah pesan perlu mengatakan “status follow belum terbaca” atau cukup instruksi follow? |
 | Storage quota gagal | `orderGate.accept()` menghasilkan `storage_error`; order ditahan. | Pastikan ucapan kesalahan operasional berbeda dari ajakan follow bila nanti ditambahkan. |
@@ -118,6 +144,7 @@ Ucapan berikut dapat ditambahkan setelah pemilik menyepakati trigger dan bunyiny
 6. Dialog tidak berulang dalam sesi sesuai ledger yang sudah ada; kegagalan ucapan tidak mengubah state order.
 7. Tes mencakup jalur sukses, kuota 0/2/unlimited, unknown, cooldown, pelanggan aktif, VIP queue penuh, pause, tidak ada kursi, bank/dialogue OFF, dan prioritas antrean.
 8. Perubahan runtime memperbarui SRS ini, SRS order follow bila kontraknya berubah, tes, versi bila kontrak berubah, dan STATUS dengan bukti aktual.
+9. Shot layanan hanya dimulai pada fase penyajian yang sah, membawa target/ID event yang tepat, mematuhi prioritas kamera, dan selalu pulih setelah selesai atau dibatalkan.
 
 ## 7. Peta implementasi dan verifikasi
 
@@ -127,6 +154,7 @@ Ucapan berikut dapat ditambahkan setelah pemilik menyepakati trigger dan bunyiny
 | Order/gameplay | `games/warung-bakso/play.ts` | Penerimaan, fase pelanggan, serial gate reguler, selesai penyajian, TTS, dan pemanggil VIP. |
 | Follow/urutan | `games/warung-bakso/order-gate.ts`, `games/warung-bakso/viewer-store.ts` | Status follow, counter order diterima per sesi, prioritas waiting reguler. |
 | Delivery VIP | `games/warung-bakso/vip.ts` | Antrean maksimal tiga order aktif dan penyelesaian delivery 4 dtk. |
+| Pose/camera | `apps/renderer/chef.ts`, `apps/renderer/camera.ts`, `apps/renderer/index.ts` | Pose layanan Koki aktual, Auto-Director, dan integrasi state renderer; usulan shot perlu target event yang stabil. |
 | Dialog | `games/warung-bakso/dialogue-seed.ts`, `dialogue-store.ts`, `dialogue-engine.ts`, `director.ts` | Bank kategori, pemilihan, rotasi sesi, prioritas dan kelayakan ucapan. |
 | Dasbor dan tes | `apps/dashboard/settings.tsx`, `tests/follow-gated-order.test.ts`, `tests/warung-vip.test.ts`, tes gameplay/dialog | Kontrol serta bukti perilaku aktual. |
 
