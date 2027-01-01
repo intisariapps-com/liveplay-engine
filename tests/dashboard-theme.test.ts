@@ -36,3 +36,17 @@ test('Dashboard provides a global settings tab and theme is scoped away from gam
   assert.match(css, /:root\[data-liveplay-theme="dark"\] \.sanjung-import-controls/)
   assert.match(css, /:root\[data-liveplay-theme="dark"\] \.coin-banner-top strong/)
 })
+
+test('dark theme keeps simulation, S.A.N.J.U.N.G., and TTS controls readable without opacity dimming', () => {
+  const css = readFileSync('apps/dashboard/theme.css', 'utf8')
+  assert.match(css, /--dashboard-control-bg:#fff/, 'light controls retain the current white surface')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\][^}]*--dashboard-control-bg:#202f29/, 'dark theme needs its own control surface token')
+  assert.match(css, /:where\(\.app-shell main article,\.app-shell main \.sidebar-nav\) button\{[^}]*background:var\(--dashboard-control-bg\)[^}]*color:var\(--dashboard-control-text\)/, 'Dashboard buttons need semantic tokens without touching the preview')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.sanjung-panel button:not\(\.send\)\{[^}]*background:var\(--dashboard-control-bg\)[^}]*color:var\(--dashboard-control-text\)/, 'custom style action in S.A.N.J.U.N.G. needs the dark control tokens')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.tts-picker-sub[^}]*color:var\(--dashboard-muted\)/, 'TTS helper text needs the shared readable dark muted color')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.tts-role-desc[^}]*color:var\(--dashboard-muted\)/, 'TTS role descriptions need the shared readable dark muted color')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.tts-modal-actions button:not\(\.send\):not\(\.danger-btn\)\{[^}]*background:var\(--dashboard-control-bg\)[^}]*color:var\(--dashboard-control-text\)/, 'unclassified TTS modal actions need readable semantic dark controls')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.tts-modal-actions button:disabled\{[^}]*background:var\(--dashboard-disabled-bg\)[^}]*color:var\(--dashboard-disabled-text\)/, 'disabled TTS actions need a readable distinct state')
+  assert.match(css, /button:disabled\{[^}]*opacity:1/, 'disabled buttons must not dim their text through opacity')
+  assert.match(css, /:where\(\.app-shell main article,\.app-shell main \.sidebar-nav\) button:disabled\{[^}]*background:var\(--dashboard-disabled-bg\)[^}]*color:var\(--dashboard-disabled-text\)/, 'disabled Dashboard buttons need their own readable state')
+})

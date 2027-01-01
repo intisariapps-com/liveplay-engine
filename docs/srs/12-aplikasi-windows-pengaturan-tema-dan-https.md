@@ -1,6 +1,6 @@
 # SRS 12 — Aplikasi Windows, Pengaturan Dashboard, HTTPS Lokal, dan Tema
 
-> **Status: IMPLEMENTASI BERTAHAP.** Tab global Pengaturan Aplikasi dan tema Dashboard Terang/Gelap tersedia. `npm run build:setup` berhasil menghasilkan `.exe` dengan Inno Setup 6.7.3 dan checksum terverifikasi; tes install/upgrade/uninstall belum dilakukan. Setup HTTPS serta audit tema menyeluruh masih TARGET. Rencana audit UI/UX dan perbaikan CSS lintas tab ada di [plan audit Dashboard](../plans/plan-audit-ui-ux-tema-dashboard.md); rencana produk/installer ada di [plan aplikasi Windows](../plans/plan-aplikasi-windows-pengaturan-https-tema.md). ID produk terkait: `P27`; kebutuhan sistem: `S30`; transport HTTPS runtime tetap mengikuti `S20`.
+> **Status: IMPLEMENTASI BERTAHAP.** Tab global Pengaturan Aplikasi dan tema Dashboard Terang/Gelap tersedia. Perbaikan kontras awal diterapkan untuk kontrol umum, tombol disabled, metadata koin/TTS, tombol S.A.N.J.U.N.G., dan aksi modal Setup Azure. Sweep tombol setiap tab Warung Bakso dan Panjat Pinang serta tiga dialog lulus di browser lokal pada tema Terang/Gelap. Audit seluruh kontrol, modal, fokus keyboard, viewport sempit, GenericGameWorkspace, dan UAT masih terbuka. `npm run build:setup` berhasil menghasilkan `.exe` dengan Inno Setup 6.7.3 dan checksum terverifikasi; tes install/upgrade/uninstall belum dilakukan. Setup HTTPS masih TARGET. Rencana audit UI/UX ada di [plan audit Dashboard](../plans/plan-audit-ui-ux-tema-dashboard.md); rencana produk/installer ada di [plan aplikasi Windows](../plans/plan-aplikasi-windows-pengaturan-https-tema.md). ID produk terkait: `P27`; kebutuhan sistem: `S30`; transport HTTPS runtime tetap mengikuti `S20`.
 
 ## Sumber kode aktual dan selisih
 
@@ -88,9 +88,9 @@
 
 - Pilihan Terang/Gelap, default Terang, penyimpanan lokal browser, penerapan langsung, dan pemulihan reload sudah diterapkan.
 - Tema diarahkan ke Dashboard operator dan tidak masuk ke iframe preview/game.
-- Tes browser sudah memeriksa pengalihan tema, persistensi setelah reload, permukaan halaman Settings, dan atribut root iframe game. Cek visual manual lokal sudah dilakukan pada Settings, Gameplay, dan Dialog & Reaksi; aturan khusus kontras panel bank S.A.N.J.U.N.G. dan ringkasan koin harian ditambahkan setelah ditemukan residu.
-- Sweep visual browser lokal terbaru mencakup delapan tab Warung Bakso pada tema Terang/Gelap (235 kemunculan tombol terlihat, termasuk kontrol berulang). Ditemukan tombol simulasi/generik dengan latar putih dan teks terang dalam tema Gelap, beberapa disabled terlalu redup, serta teks sekunder di ringkasan koin dan Studio Suara Multi-Provider kurang jelas. Modal, seluruh game, seluruh aksi, dan viewport sempit belum tercakup.
-- Audit seluruh tab, dialog/modal, keadaan error/sukses, keyboard focus, serta UAT pemilik masih terbuka; jangan anggap target aksesibilitas menyeluruh selesai.
+- `tests/dashboard-theme.test.ts` memeriksa preferensi tema, scope CSS, tombol umum, tombol S.A.N.J.U.N.G., TTS dan disabled. `scripts/browser.mjs` mengukur rasio tombol terlihat termasuk stop warna gradient pada setiap tab Warung Bakso dan Panjat Pinang di kedua tema; tes juga membuka modal jadwal LIVE, Setup Azure, dan konfirmasi bank, serta memeriksa metadata koin/TTS dan isolasi iframe.
+- E2E lokal membuktikan semua tombol yang disweep memenuhi rasio teks 4.5:1 pada kedua tema. Sweep menemukan lalu memperbaiki tombol `Simpan Saja` dan `Muat Suara` pada modal Setup Azure. `pnpm test` lulus 695/695 dengan `LIVEPLAY_LOCAL_HTTPS=0`; override diperlukan karena sertifikat dev lokal di mesin tidak dipercaya Node test fetch. `pnpm check`, `pnpm build`, dan `pnpm e2e` juga lulus.
+- Audit seluruh kontrol selain tombol, semua dialog/notifikasi/error, focus keyboard, screenshot viewport sempit/zoom, GenericGameWorkspace, dan UAT pemilik masih terbuka. Tes kontras ini membuktikan tombol yang terukur, bukan seluruh teks atau permukaan.
 
 ### TARGET
 

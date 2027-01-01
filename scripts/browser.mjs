@@ -4,6 +4,81 @@ import {existsSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 
+function rgbChannels(color) {
+  return color.match(/\d+(?:\.\d+)?/g)?.slice(0, 3).map(Number) ?? null
+}
+
+function contrastRatio(foreground, background) {
+  const luminance = color => {
+    const channels = rgbChannels(color)
+    assert.ok(channels, `warna RGB tidak dapat dibaca: ${color}`)
+    const linear = channels.map(value => {
+      const normalized = value / 255
+      return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+  }
+  const a = luminance(foreground)
+  const b = luminance(background)
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+}
+
+async function visibleButtonContrastFailures(page) {
+  const samples = await page.locator('button:visible').evaluateAll(buttons => {
+    const parse = value => {
+      const match = value.match(/rgba?\(([^)]+)\)/)
+      if (!match) return null
+      const parts = match[1].split(/[\s,/]+/).filter(Boolean).map(Number)
+      return {rgb:parts.slice(0, 3), alpha:parts[3] ?? 1}
+    }
+    const luminance = color => {
+      const linear = color.map(value => {
+        const normalized = value / 255
+        return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+    }
+    return buttons.map(button => {
+      const style = getComputedStyle(button)
+      const layers = []
+      let opacity = 1
+      for (let node = button; node; node = node.parentElement) {
+        const current = getComputedStyle(node)
+        opacity *= Number(current.opacity || 1)
+        const layer = parse(current.backgroundColor)
+        if (layer?.alpha) layers.push(layer)
+      }
+      let background = [255, 255, 255]
+      for (let i = layers.length - 1; i >= 0; i--) {
+        const layer = layers[i]
+        background = layer.rgb.map((value, index) => value * layer.alpha + background[index] * (1 - layer.alpha))
+      }
+      const foreground = parse(style.color)?.rgb ?? [0, 0, 0]
+      const imageStops = [...style.backgroundImage.matchAll(/rgba?\(([^)]+)\)/g)].map(([, value]) => {
+        const parts = value.split(/[\s,/]+/).filter(Boolean).map(Number)
+        return {rgb:parts.slice(0, 3),alpha:parts[3] ?? 1}
+      }).filter(stop => stop.rgb.length === 3)
+      const backgrounds = [background,...imageStops.map(stop => stop.rgb.map((value,index) => value * stop.alpha + background[index] * (1 - stop.alpha)))]
+      const ratios = backgrounds.map(surface => {
+        const effectiveForeground = foreground.map((value, index) => value * opacity + surface[index] * (1 - opacity))
+        const a = luminance(effectiveForeground)
+        const b = luminance(surface)
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+      })
+      const ratio = Math.min(...ratios)
+      return {
+        label:(button.innerText || button.getAttribute('aria-label') || button.title || '(ikon)').trim().slice(0, 60),
+        className:typeof button.className === 'string' ? button.className : '',
+        ratio,
+        color:style.color,
+        backgroundColor:style.backgroundColor,
+        backgroundImage:style.backgroundImage
+      }
+    })
+  })
+  return samples.filter(sample => sample.ratio < 4.5)
+}
+
 const token = randomUUID()
 let streamStatus = 0
 let closeCalls = 0
@@ -63,10 +138,132 @@ try {
   assert.equal(await page.frameLocator('iframe').locator('html').getAttribute('data-liveplay-theme'),null,'tema Dashboard tidak boleh masuk ke halaman game iframe')
   await page.reload()
   assert.equal(await page.locator('html').getAttribute('data-liveplay-theme'),'dark','tema pilihan harus pulih setelah reload')
+  const coinContrast = await page.locator('.coin-daily-games span').first().evaluate(element => ({
+    color: getComputedStyle(element).color,
+    background: getComputedStyle(element).backgroundColor,
+    fontSize: Number.parseFloat(getComputedStyle(element).fontSize)
+  }))
+  assert.ok(contrastRatio(coinContrast.color,coinContrast.background)>=4.5,'metadata koin harus memenuhi kontras teks normal di tema Gelap')
+  assert.ok(coinContrast.fontSize>=12,'metadata koin tidak boleh lebih kecil dari 12px')
+  await page.getByRole('tab',{name:/5\. Audio & Cuaca/}).click()
+  const ttsReadability = await page.locator('.tts-role-desc').first().evaluate(element => {
+    const style = getComputedStyle(element)
+    return {color:style.color,background:getComputedStyle(element.parentElement).backgroundColor,fontSize:Number.parseFloat(style.fontSize)}
+  })
+  assert.ok(contrastRatio(ttsReadability.color,ttsReadability.background)>=4.5,'deskripsi peran TTS harus terbaca di tema Gelap')
+  assert.ok(ttsReadability.fontSize>=12,'deskripsi peran TTS tidak boleh lebih kecil dari 12px')
+  await page.getByRole('tab',{name:/6\. Simulator & Pantau/}).click()
+  const simRollColors = await page.locator('button.sim-roll').evaluate(element => ({color:getComputedStyle(element).color,background:getComputedStyle(element).backgroundColor}))
+  assert.ok(contrastRatio(simRollColors.color,simRollColors.background)>=4.5,'tombol Acak nama harus memenuhi kontras di tema Gelap')
+  await page.getByRole('tab',{name:/4\. Dialog & Reaksi/}).click()
+  const applyStyleButton = page.locator('.sanjung-panel button').filter({hasText:'Pakai'}).first()
+  const applyStyleColors = await applyStyleButton.evaluate(element => ({color:getComputedStyle(element).color,background:getComputedStyle(element).backgroundColor}))
+  assert.ok(contrastRatio(applyStyleColors.color,applyStyleColors.background)>=4.5,'tombol Pakai gaya koki harus memenuhi kontras di tema Gelap')
+  for (const gameLabel of ['Warung Bakso','Panjat Pinang']) {
+    if (gameLabel === 'Panjat Pinang') {
+      await page.locator('.sidebar-nav').getByRole('button',{name:/Panjat Pinang/}).click()
+      await page.getByText('Panjat Pinang 3D',{exact:false}).first().waitFor()
+    }
+    const tabCount = await page.getByRole('tab').count()
+    for (let index = 0; index < tabCount; index++) {
+      const tab = page.getByRole('tab').nth(index)
+      await tab.click()
+      await page.waitForTimeout(180)
+      const tabName = await tab.innerText()
+      const failures = await visibleButtonContrastFailures(page)
+      assert.deepEqual(failures,[],`${gameLabel}, tab ${index + 1}: tombol teks di bawah kontras 4.5:1: ${JSON.stringify(failures.slice(0, 5))}`)
+      if (tabName.includes('Siaran LIVE')) {
+        const scheduleButton = page.getByRole('button',{name:'Atur jadwal loop…',exact:true})
+        if (await scheduleButton.count()) {
+          await scheduleButton.click()
+          const scheduleDialog = page.getByRole('dialog',{name:'Jadwalkan sesi LIVE'})
+          await scheduleDialog.waitFor()
+          assert.deepEqual(await visibleButtonContrastFailures(page),[],`${gameLabel}, modal jadwal LIVE: tombol berkontras rendah`)
+          await scheduleDialog.getByRole('button',{name:'Tutup jadwal loop'}).click()
+        }
+      }
+      if (tabName.includes('Audio & Cuaca')) {
+        const azureButton = page.getByRole('button',{name:/Setup API Key Azure/})
+        if (await azureButton.count()) {
+          await azureButton.click()
+          const azureDialog = page.getByRole('dialog').last()
+          await azureDialog.waitFor()
+          assert.deepEqual(await visibleButtonContrastFailures(page),[],`${gameLabel}, modal Setup Azure: tombol berkontras rendah`)
+          await azureDialog.getByRole('button',{name:/Tutup/}).click()
+        }
+      }
+      if (gameLabel === 'Warung Bakso' && tabName.includes('Dialog & Reaksi')) {
+        const clearBank = page.locator('.sanjung-panel').getByRole('button',{name:/Kosongkan Bank/})
+        if (await clearBank.count()) {
+          await clearBank.click()
+          const confirmDialog = page.getByRole('alertdialog')
+          await confirmDialog.waitFor()
+          assert.deepEqual(await visibleButtonContrastFailures(page),[],`${gameLabel}, modal konfirmasi bank: tombol berkontras rendah`)
+          await confirmDialog.getByRole('button',{name:'Batal'}).click()
+        }
+      }
+    }
+    console.log(`OK tombol seluruh tab ${gameLabel} memenuhi kontras minimum di tema Gelap`)
+    if (gameLabel === 'Panjat Pinang') {
+      await page.locator('.sidebar-nav').getByRole('button',{name:/Warung Bakso/}).click()
+      await page.getByText('Warung Bakso Nusantara',{exact:false}).first().waitFor()
+    }
+  }
+  console.log('OK kontras teks koin/TTS dan tombol simulator/S.A.N.J.U.N.G. dalam tema Gelap')
   await page.getByRole('tab',{name:'Pengaturan Aplikasi'}).click()
   await page.getByRole('radio',{name:/Terang/}).click()
   assert.equal(await page.locator('html').getAttribute('data-liveplay-theme'),'light')
   assert.equal(await page.locator('.app-settings-card').first().evaluate(element=>getComputedStyle(element).backgroundColor),'rgb(255, 254, 249)')
+  for (const gameLabel of ['Warung Bakso','Panjat Pinang']) {
+    if (gameLabel === 'Panjat Pinang') {
+      await page.locator('.sidebar-nav').getByRole('button',{name:/Panjat Pinang/}).click()
+      await page.getByText('Panjat Pinang 3D',{exact:false}).first().waitFor()
+    }
+    const tabCount = await page.getByRole('tab').count()
+    for (let index = 0; index < tabCount; index++) {
+      const tab = page.getByRole('tab').nth(index)
+      await tab.click()
+      await page.waitForTimeout(180)
+      const tabName = await tab.innerText()
+      const failures = await visibleButtonContrastFailures(page)
+      assert.deepEqual(failures,[],`${gameLabel}, tab ${index + 1}, tema Terang: tombol teks di bawah kontras 4.5:1: ${JSON.stringify(failures.slice(0, 5))}`)
+      if (tabName.includes('Siaran LIVE')) {
+        const scheduleButton = page.getByRole('button',{name:'Atur jadwal loop…',exact:true})
+        if (await scheduleButton.count()) {
+          await scheduleButton.click()
+          const scheduleDialog = page.getByRole('dialog',{name:'Jadwalkan sesi LIVE'})
+          await scheduleDialog.waitFor()
+          assert.deepEqual(await visibleButtonContrastFailures(page),[],`${gameLabel}, modal jadwal LIVE tema Terang: tombol berkontras rendah`)
+          await scheduleDialog.getByRole('button',{name:'Tutup jadwal loop'}).click()
+        }
+      }
+      if (tabName.includes('Audio & Cuaca')) {
+        const azureButton = page.getByRole('button',{name:/Setup API Key Azure/})
+        if (await azureButton.count()) {
+          await azureButton.click()
+          const azureDialog = page.getByRole('dialog').last()
+          await azureDialog.waitFor()
+          assert.deepEqual(await visibleButtonContrastFailures(page),[],`${gameLabel}, modal Setup Azure tema Terang: tombol berkontras rendah`)
+          await azureDialog.getByRole('button',{name:/Tutup/}).click()
+        }
+      }
+      if (gameLabel === 'Warung Bakso' && tabName.includes('Dialog & Reaksi')) {
+        const clearBank = page.locator('.sanjung-panel').getByRole('button',{name:/Kosongkan Bank/})
+        if (await clearBank.count()) {
+          await clearBank.click()
+          const confirmDialog = page.getByRole('alertdialog')
+          await confirmDialog.waitFor()
+          assert.deepEqual(await visibleButtonContrastFailures(page),[],`${gameLabel}, modal konfirmasi bank tema Terang: tombol berkontras rendah`)
+          await confirmDialog.getByRole('button',{name:'Batal'}).click()
+        }
+      }
+    }
+    console.log(`OK tombol seluruh tab ${gameLabel} memenuhi kontras minimum di tema Terang`)
+    if (gameLabel === 'Panjat Pinang') {
+      await page.locator('.sidebar-nav').getByRole('button',{name:/Warung Bakso/}).click()
+      await page.getByText('Warung Bakso Nusantara',{exact:false}).first().waitFor()
+    }
+  }
   console.log('OK tab Pengaturan Aplikasi: tema Terang/Gelap tersimpan lintas reload dan tidak mengubah game iframe')
   await page.getByRole('tab',{name:/6\. Simulator & Pantau/}).click()
   await click('Mulai')

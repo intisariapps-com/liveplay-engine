@@ -21,7 +21,7 @@
 | **09** | **Arsitektur & Skema Database SQLite Lokal (`13+` Tabel)** | `S22–S27`, `eval-store`, `settings.db` | [09-database-sqlite.md](srs/09-database-sqlite.md) |
 | **10** | **Standar Permanen Game Baru — Anti-Static & Blueprint Kode/Animasi** | `S28`, `ANTI_STATIC_CONTRACT` | [10-standar-game-baru-anti-static.md](srs/10-standar-game-baru-anti-static.md) |
 | **11** | **Standar Struktur SRS Per Game** | Struktur modular, peta sumber kode, kriteria penerimaan, dan verifikasi berbasis kode aktual | [11-standar-struktur-srs-per-game.md](srs/11-standar-struktur-srs-per-game.md) |
-| **12** | **Aplikasi Windows, Pengaturan Dashboard, HTTPS Lokal, dan Tema** | `P27`, `S30` (implementasi bertahap; audit tema TARGET) | [12-aplikasi-windows-pengaturan-tema-dan-https.md](srs/12-aplikasi-windows-pengaturan-tema-dan-https.md) · [plan audit UI/UX tema](plans/plan-audit-ui-ux-tema-dashboard.md) |
+| **12** | **Aplikasi Windows, Pengaturan Dashboard, HTTPS Lokal, dan Tema** | `P27`, `S30` (implementasi bertahap; perbaikan kontras awal; audit menyeluruh masih berjalan) | [12-aplikasi-windows-pengaturan-tema-dan-https.md](srs/12-aplikasi-windows-pengaturan-tema-dan-https.md) · [plan audit UI/UX tema](plans/plan-audit-ui-ux-tema-dashboard.md) |
 
 Perbaikan jalur keluar pelanggan Warung Bakso (tepi kiri/kanan, belok di ujung meja, fase `LEAVING` 3 detik) tercatat pada [SRS gameplay Warung Bakso](srs/warung-bakso/01-gameplay-alur-antrean-meja.md).
 
