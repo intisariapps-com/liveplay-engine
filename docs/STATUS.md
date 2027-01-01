@@ -1,5 +1,16 @@
 # LivePlay v0.9.0-beta.7.38 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Audit paket ikon dan rencana branding installer
+
+- **Selesai:** Memeriksa `LivePlay.iss` dan paket `C:\Users\ripal\Downloads\liveplay-icon-pack`; menetapkan peta target ikon Setup/Uninstall, shortcut, favicon, WizardSmallImage, dan WizardImage di plan/SRS/TODO.
+- **ID terkait:** `P27`, `S30-01`.
+- **Temuan aktual:** `.iss` hanya menetapkan `WizardStyle=modern`; tidak ada `SetupIconFile`, `UninstallDisplayIcon`, `WizardSmallImageFile`, `WizardImageFile`, atau `IconFilename`. Wizard masih memakai artwork bawaan dan shortcut belum menetapkan ikon LivePlay. Paket berisi `liveplay.ico`/`favicon.ico` identik dengan ukuran 16, 24, 32, 48, 64, 128, 256 px dan PNG 16–1024 px; belum ada artwork portrait 164:314.
+- **Keputusan/dampak:** ICO menjadi kandidat ikon Setup/Uninstall/shortcut; PNG persegi kandidat favicon dan wizard small image. Banner wizard besar perlu artwork terpisah atau fallback bawaan. Source pack belum disalin ke repo dan atribusi/lisensi belum tercatat.
+- **File utama:** [plan aplikasi Windows](plans/plan-aplikasi-windows-pengaturan-https-tema.md), [SRS 12](srs/12-aplikasi-windows-pengaturan-tema-dan-https.md), `docs/TODO.md`, `docs/STATUS.md`; source yang diperiksa `packaging/windows/LivePlay.iss`.
+- **Pemeriksaan:** Memeriksa directive Inno Setup, format/dimensi ikon, hash SHA-256 ICO yang identik, serta `git diff --check`. Build tidak dijalankan karena runtime/payload belum berubah.
+- **Batasan:** Belum memetakan entry HTML/static asset web dan belum menguji tampilan wizard pada DPI. Metadata provenance/lisensi pack belum tersedia.
+- **Langkah berikutnya dan syarat lulus:** Petakan entry favicon/static Dashboard, salin aset yang diperlukan ke folder aset source, perbarui `.iss`/stage/tests, lalu build Setup. Lulus bila Setup/Uninstall, shortcut, favicon, gambar wizard kecil dan fallback/panel besar tampil benar pada DPI standar/tinggi.
+
 ## Serah Terima 2027-01-01 — Rencana audit UI/UX CSS dan tema Dashboard
 
 - **Selesai:** Mencatat temuan awal dari sweep browser delapan tab Warung Bakso di tema Terang/Gelap, lalu menyusun tahapan audit/perbaikan untuk tipografi kecil, tombol, kontrol, status, modal, akses keyboard, dan responsive layout. Ditambahkan kebutuhan SRS untuk hierarki teks, peran tombol, batas kontras, cakupan lintas tiga workspace, dan isolasi preview/game.
