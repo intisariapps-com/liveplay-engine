@@ -123,6 +123,18 @@ try {
   assert.equal(await page.getByRole('button',{name:/Impor JSON dari Teks/}).count(),0,'Gameplay tidak menyediakan tombol impor bank')
   const orderLimit=page.locator('select[name="nonFollowerOrderLimit"]')
   assert.deepEqual(await orderLimit.locator('option').evaluateAll(options=>options.map(option=>option.value)),['0','2','unlimited'],'Gameplay menyediakan tiga mode order tanpa mengubah kontrol prioritas antrean')
+  const serveInterval=page.locator('input[name="serveIntervalSec"]')
+  assert.equal(await serveInterval.inputValue(),'0','jeda sajian bawaan tidak mengubah pacing lama')
+  await serveInterval.fill('12')
+  const gameplayForm=serveInterval.locator('xpath=ancestor::form')
+  await gameplayForm.getByRole('button',{name:'Simpan aturan gameplay'}).click()
+  await gameplayForm.getByRole('status').getByText('Tersimpan').waitFor()
+  const savedInterval=await page.evaluate(async token=>{
+    const response=await fetch('/api/operator',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:'{}'})
+    return (await response.json()).preset.serveIntervalSec
+  },token)
+  assert.equal(savedInterval,12,'form Gameplay langsung menyimpan jeda sajian pada operator')
+  console.log('OK Jeda antar penyajian tampil dan tersimpan tanpa reset')
   await page.getByRole('tab',{name:/4\. Dialog & Reaksi/}).click()
   await page.locator('.sanjung-bank select').first().selectOption('FOLLOW')
   assert.equal(await page.getByRole('button',{name:/Impor JSON dari Teks/}).count(),0,'tab Dialog & Reaksi tetap hanya mengelola bank')

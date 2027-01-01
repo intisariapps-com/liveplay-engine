@@ -11,19 +11,19 @@ export type NonFollowerOrderLimit = 0 | 2 | 'unlimited'
 export const isValidDialogueStyle = (v: unknown): v is DialogueStyle => typeof v === 'string' && /^[a-z0-9][a-z0-9_-]{1,31}$/.test(v)
 export type Preset={
   limit:number,cooldown:number,blocked:string,giftId:string,quality:string,
-  npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean,
+  npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,serveIntervalSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean,
   sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:GiftMode,hypeOverflowCap?:HypeOverflowCap,
   autoTimeoutMode?:AutoTimeoutMode,dashAnimsEnabled?:boolean,dashAnimationMode?:DashAnimationMode,eatDurationSec?:number,nonFollowerOrderLimit?:NonFollowerOrderLimit,menuStyle?:WarungMenuStyle,
   v5Dialogue?:boolean,otherChatReplyEnabled?:boolean,dialogueStyle?:DialogueStyle,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number,
   microChallengesEnabled?:boolean,microChallengeIntervalSec?:number
 }
-export type LiveRules={cooldown?:number,npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean,sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:GiftMode,hypeOverflowCap?:HypeOverflowCap,autoTimeoutMode?:AutoTimeoutMode,dashAnimsEnabled?:boolean,dashAnimationMode?:DashAnimationMode,eatDurationSec?:number,nonFollowerOrderLimit?:NonFollowerOrderLimit,menuStyle?:WarungMenuStyle,v5Dialogue?:boolean,otherChatReplyEnabled?:boolean,dialogueStyle?:DialogueStyle,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number,microChallengesEnabled?:boolean,microChallengeIntervalSec?:number}
-export const defaults:Preset={limit:30,cooldown:0,blocked:'',giftId:'',quality:'medium',npc:false,npcCount:0,maxBowls:3,autoCleanSec:5,tts:false,ttsEngine:'neural-edge',queueS08:false,sessionDurationSec:0,autoKillLiveStudio:false,autoCam:true,giftPoints:true,giftMode:'v4-hype',autoTimeoutMode:'NEUTRAL_LEAVE',dashAnimsEnabled:true,dashAnimationMode:'random',nonFollowerOrderLimit:2,menuStyle:'book',v5Dialogue:false,otherChatReplyEnabled:false,dialogueStyle:'heboh-sultan',dramaEnabled:true,joinEnabled:false,duetEnabled:true,dramaIntervalSec:70,joinCooldownSec:20,microChallengesEnabled:true,microChallengeIntervalSec:120}
+export type LiveRules={cooldown?:number,npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,serveIntervalSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean,sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:GiftMode,hypeOverflowCap?:HypeOverflowCap,autoTimeoutMode?:AutoTimeoutMode,dashAnimsEnabled?:boolean,dashAnimationMode?:DashAnimationMode,eatDurationSec?:number,nonFollowerOrderLimit?:NonFollowerOrderLimit,menuStyle?:WarungMenuStyle,v5Dialogue?:boolean,otherChatReplyEnabled?:boolean,dialogueStyle?:DialogueStyle,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number,microChallengesEnabled?:boolean,microChallengeIntervalSec?:number}
+export const defaults:Preset={limit:30,cooldown:0,blocked:'',giftId:'',quality:'medium',npc:false,npcCount:0,maxBowls:3,autoCleanSec:5,serveIntervalSec:0,tts:false,ttsEngine:'neural-edge',queueS08:false,sessionDurationSec:0,autoKillLiveStudio:false,autoCam:true,giftPoints:true,giftMode:'v4-hype',autoTimeoutMode:'NEUTRAL_LEAVE',dashAnimsEnabled:true,dashAnimationMode:'random',nonFollowerOrderLimit:2,menuStyle:'book',v5Dialogue:false,otherChatReplyEnabled:false,dialogueStyle:'heboh-sultan',dramaEnabled:true,joinEnabled:false,duetEnabled:true,dramaIntervalSec:70,joinCooldownSec:20,microChallengesEnabled:true,microChallengeIntervalSec:120}
 const v5Keys=['v5Dialogue','otherChatReplyEnabled','dialogueStyle','dramaEnabled','joinEnabled','duetEnabled','dramaIntervalSec','joinCooldownSec']
 const mod8Keys=['autoTimeoutMode','dashAnimsEnabled','dashAnimationMode','eatDurationSec','nonFollowerOrderLimit','menuStyle']
 const challengeKeys=['microChallengesEnabled','microChallengeIntervalSec']
-const presetKeys=new Set(['limit','cooldown','blocked','giftId','quality','npc','npcCount','maxBowls','autoCleanSec','tts','ttsEngine','queueS08','sessionDurationSec','autoKillLiveStudio','autoCam','giftPoints','giftMode','hypeOverflowCap',...mod8Keys,...v5Keys,...challengeKeys])
-const liveKeys=new Set(['cooldown','npc','npcCount','maxBowls','autoCleanSec','tts','ttsEngine','queueS08','sessionDurationSec','autoKillLiveStudio','autoCam','giftPoints','giftMode','hypeOverflowCap',...mod8Keys,...v5Keys,...challengeKeys])
+const presetKeys=new Set(['limit','cooldown','blocked','giftId','quality','npc','npcCount','maxBowls','autoCleanSec','serveIntervalSec','tts','ttsEngine','queueS08','sessionDurationSec','autoKillLiveStudio','autoCam','giftPoints','giftMode','hypeOverflowCap',...mod8Keys,...v5Keys,...challengeKeys])
+const liveKeys=new Set(['cooldown','npc','npcCount','maxBowls','autoCleanSec','serveIntervalSec','tts','ttsEngine','queueS08','sessionDurationSec','autoKillLiveStudio','autoCam','giftPoints','giftMode','hypeOverflowCap',...mod8Keys,...v5Keys,...challengeKeys])
 
 const isValidTtsEngine = (v: unknown): boolean => v===undefined || v==='browser' || v==='neural-edge' || v==='azure-tts'
 const isValidOverflowCap = (v: unknown): boolean => v===undefined || v==='cap-1-wave' || v==='no-overflow' || v==='unlimited'
@@ -57,6 +57,7 @@ export function isPreset(input:unknown):input is Preset {
     (p.npcCount===undefined || (Number.isInteger(p.npcCount) && p.npcCount>=0 && p.npcCount<=15)) &&
     (p.maxBowls===undefined || (Number.isInteger(p.maxBowls) && p.maxBowls>=0 && p.maxBowls<=15)) &&
     (p.autoCleanSec===undefined || (Number.isInteger(p.autoCleanSec) && p.autoCleanSec>=0 && p.autoCleanSec<=60)) &&
+    (p.serveIntervalSec===undefined || (Number.isInteger(p.serveIntervalSec) && p.serveIntervalSec>=0 && p.serveIntervalSec<=120)) &&
     (p.tts===undefined || typeof p.tts==='boolean') &&
     isValidTtsEngine(p.ttsEngine) &&
     (p.queueS08===undefined || typeof p.queueS08==='boolean') &&
@@ -79,6 +80,7 @@ export function isLiveRules(input:unknown):input is LiveRules {
     (r.npcCount===undefined || (Number.isInteger(r.npcCount) && r.npcCount>=0 && r.npcCount<=15)) &&
     (r.maxBowls===undefined || (Number.isInteger(r.maxBowls) && r.maxBowls>=0 && r.maxBowls<=15)) &&
     (r.autoCleanSec===undefined || (Number.isInteger(r.autoCleanSec) && r.autoCleanSec>=0 && r.autoCleanSec<=60)) &&
+    (r.serveIntervalSec===undefined || (Number.isInteger(r.serveIntervalSec) && r.serveIntervalSec>=0 && r.serveIntervalSec<=120)) &&
     (r.tts===undefined || typeof r.tts==='boolean') &&
     isValidTtsEngine(r.ttsEngine) &&
     (r.queueS08===undefined || typeof r.queueS08==='boolean') &&

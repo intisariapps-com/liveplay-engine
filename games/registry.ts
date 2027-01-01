@@ -129,7 +129,7 @@ const PANJAT_TTS_ROLES: readonly GameTtsRoleSpec[] = [
 const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof restaurant>['snapshot']>> = {
   gameId: 'warung-bakso',
   title: 'Warung Bakso Nusantara',
-  version: '5.0.0-beta.5',
+  version: '5.0.0-beta.8',
   ttsRoles: WARUNG_TTS_ROLES,
   capabilities: {closedLabel: 'Warung tutup', cameraModes: true, coreLimitField: true},
   defaultPreset: defaults,
@@ -140,6 +140,7 @@ const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof resta
     return {
       ...preset,
       ...(rules.cooldown !== undefined ? {cooldown: rules.cooldown} : {}),
+      ...(rules.serveIntervalSec !== undefined ? {serveIntervalSec: rules.serveIntervalSec} : {}),
       ...(rules.npc !== undefined ? {npc: rules.npc} : {}),
       ...(rules.npcCount !== undefined ? {npcCount: rules.npcCount} : rules.npc !== undefined ? {npcCount: rules.npc ? 1 : 0} : {}),
       ...(rules.maxBowls !== undefined ? {maxBowls: rules.maxBowls} : {}),

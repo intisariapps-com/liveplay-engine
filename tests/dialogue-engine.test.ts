@@ -15,6 +15,7 @@ test('V5 Fase 1: setiap kategori memiliki empat slot fragmen yang dapat dikombin
     const store = createDialogueStore(db)
     const engine = createDialogueEngine(store, {random: () => 0.42})
     for (const category of dialogueCategories) {
+      engine.reset()
       assert.deepEqual(new Set(store.fragments(category).map(fragment => fragment.slot)), new Set(['A','B','C','D']), category)
       assert.ok(engine.next(category, {name:'Rani',gift:'Mawar',menu:'Bakso'})?.text)
     }
@@ -115,11 +116,77 @@ test('CTA gift memiliki banyak susunan berbeda dan tidak mengulang teks berdekat
     const gift=store.list('SOFT_CTA').filter(entry=>entry.enabled && entry.ctaIntent==='gift')
     assert.ok(gift.length>=13)
     assert.ok(new Set(gift.map(entry=>entry.template.split(' ').slice(0,3).join(' '))).size>=7)
-    const engine=createDialogueEngine(store,{random:()=>0.4,nowMs:()=>Date.now()})
+    const engine=createDialogueEngine(store,{random:()=>0.4})
     const spoken=Array.from({length:6},()=>engine.next('SOFT_CTA',{name:'Rani',orders:3},'normal','warm',78,'gift')?.text)
     assert.ok(spoken.every(Boolean))
     assert.equal(new Set(spoken).size,spoken.length)
   } finally {db.close()}
+})
+
+test('dialog tidak berulang setelah seluruh kandidat sesi habis',()=>{
+  const db=new DatabaseSync(':memory:')
+  try{
+    const store=createDialogueStore(db)
+    db.prepare("UPDATE dialogue_entries SET enabled=0 WHERE game_id='warung-bakso' AND category='LIKE'").run()
+    db.prepare("UPDATE dialogue_fragments SET enabled=0 WHERE game_id='warung-bakso' AND category='LIKE'").run()
+    store.addCustom({id:'once_a',category:'LIKE',subIntent:'a',template:'Koki menyapa teman pertama!',weight:10})
+    store.addCustom({id:'once_b',category:'LIKE',subIntent:'b',template:'Koki menyapa teman kedua!',weight:10})
+    const engine=createDialogueEngine(store,{random:()=>0})
+    const first=engine.next('LIKE')
+    const second=engine.next('LIKE')
+    const exhausted=engine.next('LIKE')
+    assert.ok(first)
+    assert.ok(second)
+    assert.notEqual(first.text,second.text)
+    assert.equal(exhausted,null)
+  }finally{db.close()}
+})
+
+test('teks template duplikat lintas kategori hanya dapat dipilih sekali per sesi',()=>{
+  const db=new DatabaseSync(':memory:')
+  try{
+    const store=createDialogueStore(db)
+    for(const category of ['LIKE','FOLLOW'] as const){
+      db.prepare('UPDATE dialogue_entries SET enabled=0 WHERE game_id=? AND category=?').run('warung-bakso',category)
+      db.prepare('UPDATE dialogue_fragments SET enabled=0 WHERE game_id=? AND category=?').run('warung-bakso',category)
+    }
+    store.addCustom({id:'same_like',category:'LIKE',subIntent:'same',template:'Kalimat ini hanya boleh sekali!',weight:10})
+    store.addCustom({id:'same_follow',category:'FOLLOW',subIntent:'same',template:'Kalimat ini hanya boleh sekali!',weight:10})
+    const engine=createDialogueEngine(store,{random:()=>0})
+    assert.equal(engine.next('LIKE')?.text,'Kalimat ini hanya boleh sekali!')
+    assert.equal(engine.next('FOLLOW'),null)
+    engine.reset()
+    assert.equal(engine.next('FOLLOW')?.text,'Kalimat ini hanya boleh sekali!')
+  }finally{db.close()}
+})
+
+test('reservasi yang ditolak sebelum notice tidak menghabiskan kalimat',()=>{
+  const db=new DatabaseSync(':memory:')
+  try{
+    const store=createDialogueStore(db)
+    db.prepare("UPDATE dialogue_entries SET enabled=0 WHERE game_id='warung-bakso' AND category='JOIN'").run()
+    db.prepare("UPDATE dialogue_fragments SET enabled=0 WHERE game_id='warung-bakso' AND category='JOIN'").run()
+    store.addCustom({id:'reserve_one',category:'JOIN',subIntent:'one',template:'Kalimat masih tersedia setelah ditolak.',weight:10})
+    const engine=createDialogueEngine(store,{random:()=>0})
+    const reservation=engine.reserve('JOIN')
+    assert.ok(reservation)
+    assert.equal(engine.next('JOIN')?.text,reservation.result.text)
+    assert.equal(reservation.commit(),false)
+    assert.equal(engine.next('JOIN'),null)
+  }finally{db.close()}
+})
+
+test('balasan duet yang sama dengan kalimat Koki tidak diucapkan dua kali',()=>{
+  const db=new DatabaseSync(':memory:')
+  try{
+    const store=createDialogueStore(db)
+    db.prepare("UPDATE dialogue_entries SET enabled=0 WHERE game_id='warung-bakso' AND category='JOIN'").run()
+    db.prepare("UPDATE dialogue_fragments SET enabled=0 WHERE game_id='warung-bakso' AND category='JOIN'").run()
+    store.addCustom({id:'same_duet',category:'JOIN',subIntent:'same',template:'Selamat datang, Rani!',replyTemplate:'Selamat datang, Rani!',weight:10})
+    const result=createDialogueEngine(store,{random:()=>0}).next('JOIN')
+    assert.equal(result?.text,'Selamat datang, Rani!')
+    assert.equal(result?.reply,undefined)
+  }finally{db.close()}
 })
 
 test('R1: repairIntent membaca isi template seed SOFT_CTA lama tanpa menimpa teks operator', () => {
@@ -151,13 +218,11 @@ test('V5 Fase 1: 50 ucapan tiap kategori ramai minimal 90% unik, aman, dan maksi
   const db = new DatabaseSync(':memory:')
   try {
     const store = createDialogueStore(db)
-    let now = 0
-    const engine = createDialogueEngine(store, {random: () => 0.37, nowMs: () => now})
+    const engine = createDialogueEngine(store, {random: () => 0.37})
     for (const category of ['LIKE', 'SERVE', 'GIFT_SMALL'] as const) {
       engine.reset()
       const lines: string[] = []
       for (let i = 0; i < 50; i++) {
-        now += 1000
         const result = engine.next(category, {name: 'Rani', count: 3, gift: 'Mawar', menu: 'Bakso pedas'})
         assert.ok(result, `${category} panggilan ${i}`)
         assert.ok(result.text.length <= 78, result.text)
@@ -179,7 +244,7 @@ test('V5 Fase 1: input tidak aman ditolak, nama dibatasi, dan entri nonaktif tid
     assert.throws(() => store.addCustom({id: 'bad', category: 'LIKE', subIntent: 'x', template: 'Halo {secret}', weight: 10}))
     const only = store.list('FOLLOW')[0]
     for (const entry of store.list('FOLLOW')) store.setEnabled(entry.id, entry.id === only.id)
-    const engine = createDialogueEngine(store, {random: () => 0, nowMs: () => 0})
+    const engine = createDialogueEngine(store, {random: () => 0})
     const result = engine.next('FOLLOW', {name: '<script>NamaPanjangSekali</script>'})
     assert.equal(result?.entryId, only.id)
     assert.ok(result && result.text.length <= 78)
@@ -192,12 +257,10 @@ test('V5 Fase 1: kata blokir operator dan nilai slot panjang tidak bocor ke ucap
   try {
     const store = createDialogueStore(db)
     const engine = createDialogueEngine(store, {random: () => 0.51, blocked: ['lampu']})
-    for (let i = 0; i < 50; i++) {
-      const result = engine.next('FOLLOW', {name: 'NamaPelangganSangatPanjang<script>'})
-      assert.ok(result)
-      assert.ok(result.text.length <= 78)
-      assert.doesNotMatch(result.text, /lampu|script|[<>]/i)
-    }
+    const result = engine.next('FOLLOW', {name: 'NamaPelangganSangatPanjang<script>'})
+    assert.ok(result)
+    assert.ok(result.text.length <= 78)
+    assert.doesNotMatch(result.text, /lampu|script|[<>]/i)
     assert.equal(store.setEnabled('tidak_ada', false), false)
   } finally { db.close() }
 })

@@ -388,7 +388,7 @@ export function CoreSettingsPanel({operator,disabled,apply}:{
 
 export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
   operator:Operator, liveDisabled:boolean,
-  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge'|'azure-tts',queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy',eatDurationSec:number,dashAnimationMode:string,nonFollowerOrderLimit:0|2|'unlimited',microChallengesEnabled:boolean,microChallengeIntervalSec:number})=>Promise<string>
+  applyLive:(rules:{cooldown:number,serveIntervalSec:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge'|'azure-tts',queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy',eatDurationSec:number,dashAnimationMode:string,nonFollowerOrderLimit:0|2|'unlimited',microChallengesEnabled:boolean,microChallengeIntervalSec:number})=>Promise<string>
 }) {
   const [liveInfo,notifyLive] = useState('')
   const {preset} = operator
@@ -445,6 +445,10 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
         </label>
         <label>Jeda pesanan (detik)
           <input name="cooldown" type="number" required min="0" max="120" defaultValue={preset.cooldown}/>
+        </label>
+        <label>Jeda antar penyajian reguler (detik)
+          <input key={'serve-interval-'+String(preset.serveIntervalSec??0)} name="serveIntervalSec" type="number" required min="0" max="120" step="1" defaultValue={preset.serveIntervalSec??0}/>
+          <small>Jarak minimum antar sajian reguler dan NPC. VIP tidak ikut jeda ini; 0 = tanpa jeda tambahan.</small>
         </label>
         <label>Tinggi mangkuk (0 = mati)
           <input name="maxBowls" type="number" required min="0" max="15" defaultValue={preset.maxBowls??3}/>

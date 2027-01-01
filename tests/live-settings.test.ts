@@ -16,15 +16,18 @@ test('TTS live tersimpan setelah reset dan restart server', async t => {
   try {
     assert.equal((await post('/api/session/start')).statusCode,200)
     const before=(await post('/api/operator')).json().sessionId
-    assert.equal((await post('/api/live',{cooldown:0,tts:true})).statusCode,200)
+    assert.equal((await post('/api/live',{cooldown:0,serveIntervalSec:12,tts:true})).statusCode,200)
     const current=(await post('/api/operator')).json()
     assert.equal(current.sessionId,before)
     assert.equal(current.preset.tts,true)
+    assert.equal(current.preset.serveIntervalSec,12)
     await post('/api/session/reset')
     assert.equal((await post('/api/operator')).json().preset.tts,true)
+    assert.equal((await post('/api/operator')).json().preset.serveIntervalSec,12)
     await app.close()
     app=buildServer({token:'test-tts',database,clock:false})
     assert.equal((await post('/api/operator')).json().preset.tts,true)
+    assert.equal((await post('/api/operator')).json().preset.serveIntervalSec,12)
   } finally {await app.close()}
 })
 

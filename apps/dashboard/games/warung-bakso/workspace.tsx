@@ -79,7 +79,7 @@ export function WarungBaksoWorkspace({
   post: (path: string, body: unknown) => Promise<string>
   request: (path: string, body: unknown) => Promise<Response>
   applyLive: (rules: {
-    cooldown?: number; npc?: boolean; npcCount?: number; maxBowls?: number; autoCleanSec?: number;
+    cooldown?: number; serveIntervalSec?: number; npc?: boolean; npcCount?: number; maxBowls?: number; autoCleanSec?: number;
     tts?: boolean; ttsEngine?: TtsEngineChoice; queueS08?: boolean;
     sessionDurationSec?: number; autoKillLiveStudio?: boolean; autoCam?: boolean; giftPoints?: boolean;
     giftMode?: 'v4-hype' | 'v3-legacy',v5Dialogue?:boolean,otherChatReplyEnabled?:boolean,dialogueStyle?:string,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number,

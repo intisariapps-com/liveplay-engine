@@ -100,15 +100,17 @@ export function resolveCookPill(snapshot: Snapshot, online: boolean): CookPill |
 
 export function resolveChefSpeech(snapshot: Snapshot, online: boolean, timeSec = -1): ChefSpeech | null {
   if (!online || snapshot.status !== 'running') return null
+  if (snapshot.state?.director) return null
   const list = snapshot.state?.customers ?? []
-  const rec = list.find(c => c.phase === 'RECEIVING' && !isNpcEntry(c as {npc?: boolean; source?: string}))
+  const shot = snapshot.state?.servingShot
+  const rec = shot?.kind === 'regular' ? list.find(c => c.id === shot.customerId && c.source === shot.source && !isNpcEntry(c as {npc?: boolean; source?: string})) : undefined
   if (rec) {
     const servedOrders = (snapshot.state?.scores ?? []).find(s => s.id === rec.id)?.servedOrders ?? 0
     const served = snapshot.state?.servedTotal ?? 0
     const variant = (rec as {variant?: string}).variant
     const text = formatServeSpeech(rec.username, variant, servedOrders)
     return {
-      key: `${snapshot.sessionId}:serve:${rec.id}:${served}:${servedOrders}`,
+      key: `${snapshot.sessionId}:serve:${shot!.id}:${rec.id}:${served}:${servedOrders}`,
       text,
       kind: 'serve'
     }

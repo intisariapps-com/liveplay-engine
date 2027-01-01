@@ -250,7 +250,7 @@ function refresh(s:Snapshot){
   leadMs=0
   stage.dataset.chef=action?.phase??'idle'
   const people=state?.customers??[]
-  counterService=people.some(p=>p.phase==='RECEIVING')?'RECEIVING':people.some(p=>p.phase==='ORDERING')?'ORDERING':null
+  counterService=people.some(p=>p.phase==='RECEIVING')||state?.servingShot?.kind==='regular'?'RECEIVING':people.some(p=>p.phase==='ORDERING')?'ORDERING':null
   station.pose(action,0,time,counterService)
   const isClosed=state?.liveSession?.phase==='closed'
   sound(running && online && !isClosed ? state?.ambience : undefined)
@@ -409,7 +409,11 @@ function frame(now:number){
   if(sec!==lastHudSec){lastHudSec=sec;hud!.tick(sec)}
   // Smooth one 100 ms simulation step only. Never finish an action locally.
   leadMs=Math.min(100,leadMs+advance*1000)
-  cameraRig.step(advance,activeGiftScene,lowQualityMode,giftComedy.corgiX(),autoCamEnabled)
+  const shot=latestSnapshot?.state?.servingShot
+  const target=shot?visitors.get(`${shot.source}\0${shot.customerId}`):undefined
+  const serviceFocus=shot && target && latestSnapshot?.state?.liveSession?.phase==='open'
+    ? {id:shot.id,customerX:target.group.position.x,customerZ:target.group.position.z,kind:shot.kind} : undefined
+  cameraRig.step(advance,activeGiftScene,lowQualityMode,giftComedy.corgiX(),autoCamEnabled,serviceFocus)
   const closingFarewell = Boolean(latestSnapshot?.state?.liveSession?.farewell)
   const closingWave = latestSnapshot?.state?.liveSession?.phase === 'closing' && !closingFarewell ? 'flower' : null
   const delivery=latestSnapshot?.state?.vipDelivery

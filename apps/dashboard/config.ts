@@ -69,7 +69,7 @@ export type Configuration = {
   mode:'simulator'|'tikfinity'
   preset:{
     limit:number,cooldown:number,quality:'low'|'medium'|'high',blocked:string,giftId:string,
-    npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngineChoice,queueS08?:boolean,
+    npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,serveIntervalSec?:number,tts?:boolean,ttsEngine?:TtsEngineChoice,queueS08?:boolean,
     sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:'v4-hype'|'v3-legacy',
     v5Dialogue?:boolean,otherChatReplyEnabled?:boolean,dialogueStyle?:string,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number,
     microChallengesEnabled?:boolean,microChallengeIntervalSec?:number
@@ -190,13 +190,14 @@ export function readCoreConfig(
   }
 }
 
-export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:TtsEngineChoice,queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy',autoTimeoutMode:'NEUTRAL_LEAVE'|'GRACE_DASH'|'STRICT_PAY',menuStyle:'book'|'ticker-compact'|'minimal-fyp',dashAnimsEnabled:boolean,dashAnimationMode:DashAnimationMode,eatDurationSec:number,nonFollowerOrderLimit:0|2|'unlimited',microChallengesEnabled:boolean,microChallengeIntervalSec:number}|null {
+export function readLive(data:FormData): {cooldown:number,serveIntervalSec:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:TtsEngineChoice,queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy',autoTimeoutMode:'NEUTRAL_LEAVE'|'GRACE_DASH'|'STRICT_PAY',menuStyle:'book'|'ticker-compact'|'minimal-fyp',dashAnimsEnabled:boolean,dashAnimationMode:DashAnimationMode,eatDurationSec:number,nonFollowerOrderLimit:0|2|'unlimited',microChallengesEnabled:boolean,microChallengeIntervalSec:number}|null {
   const num=(key:string)=>{
     const raw=String(data.get(key)??'').trim()
     const val=Number(raw)
     return raw && Number.isInteger(val) ? val : null
   }
   const cooldown = num('cooldown')
+  const serveIntervalSec = num('serveIntervalSec') ?? (data.has('serveIntervalSec') ? null : 0)
   const npcCount = num('npcCount')
   const maxBowls = num('maxBowls')
   const autoCleanSec = num('autoCleanSec')
@@ -226,6 +227,7 @@ export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:n
   const dashAnimsEnabled = dashAnimationMode !== 'off'
   const microChallengesEnabled = String(data.get('microChallengesEnabled')??'on').trim()==='on'
   if (cooldown===null || cooldown<0 || cooldown>120) return null
+  if (serveIntervalSec===null || serveIntervalSec<0 || serveIntervalSec>120) return null
   if (npcCount===null || npcCount<0 || npcCount>15) return null
   if (maxBowls===null || maxBowls<0 || maxBowls>15) return null
   if (autoCleanSec===null || autoCleanSec<0 || autoCleanSec>60) return null
@@ -233,5 +235,5 @@ export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:n
   if (nonFollowerOrderLimit===null) return null
   if (dashRaw && !isDashAnimationMode(dashRaw)) return null
   if (microChallengeIntervalSec===null || microChallengeIntervalSec<60 || microChallengeIntervalSec>600) return null
-  return {cooldown,npc:npcCount>0,npcCount,maxBowls,autoCleanSec,tts,ttsEngine,queueS08,autoCam,giftPoints,giftMode,autoTimeoutMode,menuStyle,dashAnimsEnabled,dashAnimationMode,eatDurationSec,nonFollowerOrderLimit,microChallengesEnabled,microChallengeIntervalSec}
+  return {cooldown,serveIntervalSec,npc:npcCount>0,npcCount,maxBowls,autoCleanSec,tts,ttsEngine,queueS08,autoCam,giftPoints,giftMode,autoTimeoutMode,menuStyle,dashAnimsEnabled,dashAnimationMode,eatDurationSec,nonFollowerOrderLimit,microChallengesEnabled,microChallengeIntervalSec}
 }

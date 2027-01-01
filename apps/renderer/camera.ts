@@ -5,6 +5,7 @@ export type CameraGiftScene = {
   key: string
   kind: 'flower' | 'coffee' | 'party' | 'rain'
 }
+export type CameraServiceFocus = {id:number;customerX:number;customerZ:number;kind:'regular'|'vip'}
 
 export type CameraManualMode = 'default' | 'iso' | 'closeup' | 'orbit'
 
@@ -29,12 +30,16 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
   let eventClock = 0
   let idleClock = 0
   let lastEventId = ''
+  let lastServiceId = 0
+  let activeServiceId = 0
   let manualMode: CameraManualMode = 'default'
 
   function reset() {
     eventClock = 0
     idleClock = 0
     lastEventId = ''
+    lastServiceId = 0
+    activeServiceId = 0
     manualMode = 'default'
     targetPos.copy(basePos)
     targetLook.copy(baseLook)
@@ -55,7 +60,8 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
     giftScene: CameraGiftScene | null | undefined,
     lowQuality: boolean,
     corgiX?: number,
-    autoCam = true
+    autoCam = true,
+    serviceFocus?: CameraServiceFocus
   ) {
     if (dt <= 0) return
 
@@ -66,6 +72,11 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
       eventClock = 0
     }
     eventClock += dt
+    if(serviceFocus && serviceFocus.id!==lastServiceId){
+      lastServiceId=serviceFocus.id
+      activeServiceId=!giftScene && manualMode==='default' && autoCam ? serviceFocus.id : 0
+    }
+    if(giftScene || manualMode!=='default' || !autoCam || !serviceFocus || serviceFocus.id!==activeServiceId) activeServiceId=0
 
     const scale = lowQuality ? 0.45 : 1
     targetPos.copy(basePos)
@@ -226,6 +237,12 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
         basePos.y + Math.sin(idleClock * 1.1) * 0.75 * scale,
         baseLook.z + Math.cos(angle) * radius
       )
+    } else if (activeServiceId && serviceFocus) {
+      // A brief medium shot keeps the counter and customer in the vertical frame.
+      const vip=serviceFocus.kind==='vip'
+      targetPos.set(.4+serviceFocus.customerX*(vip?.3:.2), vip?7.6:6.8, vip?23:17.2)
+      targetLook.set(serviceFocus.customerX*(vip?.58:.28),1.7,vip?serviceFocus.customerZ*.3-.7:-1.4)
+      targetFov=vip?46:40
     } else if (!autoCam) {
       // Sakelar Auto-Cam OFF (Lapis 3 Blueprint V3): kunci tenang di Front Hero
       targetPos.copy(basePos)
