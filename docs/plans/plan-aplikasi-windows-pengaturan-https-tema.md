@@ -14,27 +14,33 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 - `apps/server/local-https.ts` memeriksa berkas itu saat server mulai. Pembuatan sertifikat tidak mengaktifkan HTTPS pada proses server yang sudah berjalan.
 - `packaging/stage.ts` memasukkan runtime `local-https.ts`, tetapi belum memasukkan helper setup/mkcert.
 - Dashboard belum mempunyai preferensi tema; `apps/dashboard/theme.css` masih memuat banyak warna literal.
+- Contoh `D:\INTISARI\_SHORTMOVIE\installer.iss` yang disebut pemilik tidak tersedia pada lokasi tersebut di lingkungan ini, sehingga isi dan asetnya belum bisa dibandingkan langsung.
 
 ## Keputusan desain yang direncanakan
 
 1. **Bentuk distribusi:** ikuti keputusan backlog yang sudah ada: Inno Setup menghasilkan `LivePlay-Setup-vX.X.X.exe`, memasang ke `%LOCALAPPDATA%\Programs\LivePlay\`, dan membuat shortcut Desktop. Validasi upgrade/uninstall sebelum implementasi final.
 2. **Runtime aplikasi:** bundel Node.js 24 x64 portabel bersama rilis sebagai runtime sidecar/launcher, sesuai backlog installer. Installer tidak boleh diam-diam mengandalkan `node` di PATH.
-3. **mkcert:** paketkan versi Windows yang tervalidasi atau rancang prasyarat eksplisit. Jangan melakukan download/eksekusi arbitrary saat tombol diklik. Catat versi, lisensi, checksum, dan jalur fallback.
-4. **Penyimpanan sertifikat:** pindahkan sertifikat terbitan ke `%LOCALAPPDATA%\.liveplay\certs` dengan ACL hanya untuk akun Windows pengguna. Installer tidak menulis private key ke folder program/repo. Migrasi harus tetap dapat memakai sertifikat legacy lokal yang valid tanpa menghapusnya.
-5. **Batas elevasi:** helper installer yang ditandatangani/tervalidasi hanya menerima operasi tetap `install-local-https`; Dashboard tidak menyediakan endpoint shell atau argumen bebas. UAC cancellation/failure menjadi status gagal yang bisa dicoba ulang.
-6. **Aktivasi:** sertifikat dipasang dan dipercaya lebih dahulu, kemudian server di-restart secara eksplisit. UI tidak menyebut HTTPS aktif sampai proses baru melaporkan transport aktual `https`.
-7. **Tema:** hanya Dashboard/operator UI. Dua pilihan **Terang** dan **Gelap**, default Terang agar tampilan kini tidak berubah bagi pengguna lama. Simpan preferensi lokal per browser, bukan preset game atau database LIVE. Pratinjau/game 3D dan Browser Source tidak ikut berganti tema.
+3. **Sumber Inno Setup dan skrip:** simpan skrip proyek sebagai `packaging/windows/LivePlay.iss`, dipanggil dari pipeline release yang sudah ada. Jangan menyalin seluruh `installer.iss` aplikasi lain tanpa audit; ambil pola yang relevan saja (mode install per-user, shortcut, metadata, aset wizard, launch post-install) dan pastikan nama produk, direktori data, lifecycle update/uninstall, serta UAC cocok untuk LivePlay.
+4. **Identitas visual installer:** sediakan aset sumber LivePlay sendiri di `packaging/windows/assets/`: `liveplay-setup.ico` (ikon aplikasi/setup multi-resolusi), `wizard-small.png` (logo persegi di pojok wizard), dan `wizard-large.png` (panel sambutan/selesai, rasio 164:314). `.bmp` tidak wajib; Inno Setup mendukung PNG untuk aset wizard. Simpan file sumber/editable bila tersedia dan dokumentasikan pembuat, lisensi, serta asal logo. Aset opsional boleh tidak ditetapkan agar Inno Setup memakai default bawaannya; jangan membuat aset palsu/placeholder untuk lolos build.
+5. **mkcert:** paketkan versi Windows yang tervalidasi atau rancang prasyarat eksplisit. Jangan melakukan download/eksekusi arbitrary saat tombol diklik. Catat versi, lisensi, checksum, dan jalur fallback.
+6. **Penyimpanan sertifikat:** pindahkan sertifikat terbitan ke `%LOCALAPPDATA%\.liveplay\certs` dengan ACL hanya untuk akun Windows pengguna. Installer tidak menulis private key ke folder program/repo. Migrasi harus tetap dapat memakai sertifikat legacy lokal yang valid tanpa menghapusnya.
+7. **Batas elevasi:** helper installer yang ditandatangani/tervalidasi hanya menerima operasi tetap `install-local-https`; Dashboard tidak menyediakan endpoint shell atau argumen bebas. UAC cancellation/failure menjadi status gagal yang bisa dicoba ulang.
+8. **Aktivasi:** sertifikat dipasang dan dipercaya lebih dahulu, kemudian server di-restart secara eksplisit. UI tidak menyebut HTTPS aktif sampai proses baru melaporkan transport aktual `https`.
+9. **Tema:** hanya Dashboard/operator UI. Dua pilihan **Terang** dan **Gelap**, default Terang agar tampilan kini tidak berubah bagi pengguna lama. Simpan preferensi lokal per browser, bukan preset game atau database LIVE. Pratinjau/game 3D dan Browser Source tidak ikut berganti tema.
 
 ## Tahapan implementasi
 
 ### Tahap 1 — Spike Inno Setup dan lifecycle sertifikat
 
 - Audit entry point Windows, packaging allowlist, Node 24 portable, `mkcert`, lokasi user-data, manifest, dan cara aplikasi mendapat URL.
-- Buat spike Inno Setup yang memasang/menghapus ke `%LOCALAPPDATA%\Programs\LivePlay\`, membuat shortcut, membuka aplikasi, dan melaporkan versi/hash. Uji akun admin dan akun standar.
+- Tambahkan `packaging/windows/LivePlay.iss` dan integrasikan compiler Inno Setup ke `build:release` setelah tahap staging/check yang ada; output bernama `LivePlay-Setup-vX.X.X.exe` dengan versi/hash dari manifest.
+- Buat aset branding installer: ikon `.ico` multi-resolusi, logo kecil wizard PNG persegi, dan gambar besar wizard opsional berasio 164:314. Uji pada DPI normal dan tinggi; putuskan warna latar/kontras serta fallback default bila gambar besar tidak dipakai.
+- Buat spike Inno Setup mode per-user yang memasang/menghapus ke `%LOCALAPPDATA%\Programs\LivePlay\`, membuat shortcut Desktop/Start Menu, membuka aplikasi opsional, dan melaporkan versi/hash. Uji akun admin dan akun standar.
+- Salin `D:\INTISARI\_SHORTMOVIE\installer.iss` ke lokasi repo/berikan akses sebagai referensi hanya jika pemilik ingin kesamaan yang lebih dekat; sampai itu tersedia, jangan mengklaim rancangan sudah mengikuti isi file tersebut.
 - Putuskan mekanisme helper elevated yang dibatasi allowlist serta cara memastikan root CA dipercaya oleh akun yang menjalankan LIVE Studio. Uji kasus UAC meminta kredensial admin lain; jangan mengklaim setup satu kali berhasil bila trust store berada di akun yang salah.
 - Tetapkan migrasi cert legacy, validasi SAN/masa berlaku/key pair, izin private key, dan perilaku sertifikat invalid.
 
-**Lulus:** aplikasi terpasang dan dibuka dari shortcut pada Windows bersih tanpa Node di PATH; dependency mkcert jelas; setup elevated tidak memberi proses Dashboard hak menjalankan perintah bebas; trust store akun yang benar terbukti.
+**Lulus:** `build:release` menghasilkan installer Inno Setup repeatable dari staging; ikon dan wizard assets muncul dengan benar pada DPI yang diuji (atau default resmi dipakai untuk aset opsional); aplikasi terpasang dan dibuka dari shortcut pada Windows bersih tanpa Node di PATH; dependency mkcert jelas; setup elevated tidak memberi proses Dashboard hak menjalankan perintah bebas; trust store akun yang benar terbukti.
 
 ### Tahap 2 — Installer HTTPS satu kali dan status runtime
 
@@ -72,7 +78,7 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 | Area | Kandidat file |
 |---|---|
 | Sumber kebutuhan/desain | `docs/PRD.md`, `docs/TODO.md`, `docs/STATUS.md`, `docs/SRS.md`, `docs/srs/12-aplikasi-windows-pengaturan-tema-dan-https.md`, file plan ini |
-| Installer/runtime | `packaging/release-folder.mjs`, `packaging/stage.ts`, manifest/launcher baru, `scripts/setup-local-https.mjs`, helper elevated baru, konfigurasi cert path di `apps/server/local-https.ts`, startup `apps/server/index.ts` |
+| Installer/runtime | `packaging/release-folder.mjs`, `packaging/stage.ts`, `packaging/windows/LivePlay.iss`, `packaging/windows/assets/{liveplay-setup.ico,wizard-small.png,wizard-large.png}`, manifest/launcher baru, `scripts/setup-local-https.mjs`, helper elevated baru, konfigurasi cert path di `apps/server/local-https.ts`, startup `apps/server/index.ts` |
 | Dashboard/theme | `apps/dashboard/index.tsx`, state tab/settings baru (kemungkinan `apps/dashboard/app-settings.tsx`), `apps/dashboard/theme.css`, possibly storage helper |
 | API/IPC security | transport status di `apps/server/index.ts`/`operator` snapshot; helper/IPC installer hanya bila perlu. Jangan tambah arbitrary command route. |
 | Tests | `tests/local-https.test.ts`, `tests/dashboard-multigame.test.ts`, test tema/settings baru, `tests/packaging.test.ts`, release/install smoke tests Windows |
@@ -84,3 +90,9 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 - Buktikan mkcert dapat menaruh trust CA pada akun yang benar ketika UAC meminta elevasi; jika tidak, desain helper trust yang aman.
 - Tentukan apakah dashboard tetap browser lokal yang dibuka launcher atau tampil dalam jendela desktop. Fitur HTTPS tidak boleh bergantung pada browser yang menjalankan perintah OS.
 - Setelah keputusan itu terkunci, implementasikan per tahap; jalankan `pnpm check`, `pnpm test`, `pnpm build`, `pnpm e2e`, packaging test dan smoke test installer Windows. UAT CEF LIVE Studio terpisah.
+
+## Referensi Inno Setup
+
+- [SetupIconFile](https://jrsoftware.org/ishelp/topic_setup_setupiconfile.htm) — ikon Setup/Uninstall; disarankan menyertakan 16, 32, 48, 64, dan 256 px.
+- [WizardSmallImageFile](https://jrsoftware.org/ishelp/topic_setup_wizardsmallimagefile.htm) — gambar wizard persegi, menerima BMP/PNG dan menyesuaikan DPI.
+- [WizardImageFile](https://jrsoftware.org/ishelp/topic_setup_wizardimagefile.htm) — gambar sisi kiri halaman Welcome/Setup Completed, rasio 164:314, menerima BMP/PNG.

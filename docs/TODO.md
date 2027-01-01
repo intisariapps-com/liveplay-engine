@@ -6,7 +6,9 @@ Daftar ini berisi pekerjaan yang direncanakan dan belum diterapkan. Progres dan 
 
 **Status:** TARGET. Rincian desain, tahapan, radius berkas, dan syarat lulus ada di [plan aplikasi Windows](plans/plan-aplikasi-windows-pengaturan-https-tema.md) serta [SRS 12](srs/12-aplikasi-windows-pengaturan-tema-dan-https.md). Kode saat ini hanya menghasilkan folder rilis; installer `.exe`, tab Pengaturan Aplikasi, dan tema gelap belum tersedia.
 
-- [ ] Buat spike Inno Setup yang membundel Node.js 24 x64 portable, membuat launcher/shortcut, menguji manifest, update/uninstall, dan memisahkan akses data user.
+- [ ] Buat `packaging/windows/LivePlay.iss` dan hubungkan ke release pipeline agar menghasilkan `LivePlay-Setup-vX.X.X.exe`; bundel Node.js 24 x64 portable, shortcut, manifest, update/uninstall, dan pemisahan data user.
+- [ ] Siapkan aset resmi installer: ikon `.ico` multi-resolusi, logo wizard kecil persegi dan gambar wizard besar opsional rasio 164:314; catat sumber/lisensi dan uji DPI. Gunakan fallback bawaan Inno Setup jika aset opsional belum tersedia.
+- [ ] Bandingkan pola dengan `D:\INTISARI\_SHORTMOVIE\installer.iss` setelah file diberikan/tersedia; audit semua directive dan jangan salin asumsi produk lain.
 - [ ] Tentukan bundel/prasyarat `mkcert`, helper UAC allowlisted, trust store akun target, lokasi cert/key aman di `%LOCALAPPDATA%\.liveplay\certs`, validasi sertifikat, serta migrasi sertifikat legacy.
 - [ ] Implementasikan setup HTTPS idempotent satu kali; tangani UAC cancel, kegagalan, cert parsial, retry, status `needs-restart`, aktivasi listener setelah restart, dan HTTP fallback.
 - [ ] Tambahkan tab global Pengaturan Aplikasi dengan status transport aktual serta tombol setup; jangan menyediakan eksekusi command arbitrer atau mengganggu gameplay/jadwal LIVE.

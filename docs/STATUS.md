@@ -1,5 +1,13 @@
 # LivePlay v0.9.0-beta.7.38 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Rincian aset dan skrip Inno Setup
+
+- **Selesai:** Memperluas plan/SRS/TODO P27/S30: skrip Inno Setup sumber di `packaging/windows/LivePlay.iss`, hasil Setup `.exe` dari pipeline release, ikon `.ico`, aset wizard kecil persegi, gambar besar opsional, fallback default, DPI, serta audit lisensi/asal aset.
+- **Temuan:** `D:\INTISARI\_SHORTMOVIE\installer.iss` tidak ada pada path yang diberikan; isi file belum dapat dijadikan dasar langsung. Dokumentasi mencatat bahwa pola hanya dibandingkan setelah file tersedia.
+- **Bukti format:** Dokumentasi resmi Inno Setup menyatakan ikon setup mendukung ukuran 16, 32, 48, 64, dan 256 px; aset wizard menerima BMP/PNG, gambar besar mempertahankan rasio 164:314, dan aset kecil berbentuk persegi. Referensi ada pada plan.
+- **Batasan:** Aset belum dibuat dan tidak ada skrip installer runtime; ini spesifikasi, bukan kandidat setup.
+- **Langkah berikutnya dan syarat lulus:** Bangun spike installer dari staged release dan aset resmi; `build:release` harus menghasilkan Setup berulang, memasang shortcut, menangani install/update/uninstall per-user tanpa menyentuh data, dan visual aset lolos pemeriksaan DPI.
+
 ## Serah Terima 2027-01-01 — Rencana aplikasi Windows, HTTPS lokal, dan tema
 
 - **Selesai:** Memetakan build aktual dan menulis TARGET `P27` / `S30`: installer Windows `.exe`, tab global Pengaturan Aplikasi, setup HTTPS lokal satu kali melalui helper terbatas, status yang membedakan sertifikat siap dari listener aktif, dan tema Dashboard terang/gelap. Rincian tahap serta radius file ada di [plan](plans/plan-aplikasi-windows-pengaturan-https-tema.md), kebutuhan di [SRS 12](srs/12-aplikasi-windows-pengaturan-tema-dan-https.md).

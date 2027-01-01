@@ -15,14 +15,17 @@
 
 ### TARGET
 
-1. Distribusi menyediakan satu `LivePlay-Setup.exe` untuk Windows x64 yang memasang aplikasi dan shortcut. Launcher membuka runtime LivePlay dan Dashboard tanpa pengguna mengetik perintah terminal.
+1. Distribusi menyediakan satu `LivePlay-Setup-vX.X.X.exe` untuk Windows x64 yang memasang aplikasi dan shortcut. Launcher membuka runtime LivePlay dan Dashboard tanpa pengguna mengetik perintah terminal.
 2. Installer memakai Inno Setup, memasang ke `%LOCALAPPDATA%\Programs\LivePlay\`, membuat shortcut Desktop, dan membundel Node.js 24 x64 portable sebagai runtime sidecar.
-3. Berkas build mempunyai manifest versi/hash. Artefak tidak boleh menyertakan `.env`, token, SQLite pengguna, logs, recordings, atau private key sertifikat.
-4. Update mempertahankan database, preset, bank dialog, sertifikat lokal dan preferensi. Uninstall tidak menghapus data/cert user tanpa pilihan eksplisit.
+3. Skrip sumber Inno Setup berada di `packaging/windows/LivePlay.iss` dan terhubung ke pipeline rilis setelah tahap staging. Versi output memakai manifest rilis, dengan nama `LivePlay-Setup-vX.X.X.exe`.
+4. Aset branding installer berada dalam `packaging/windows/assets/`: ikon `.ico` untuk Setup/Uninstall dan shortcut, logo wizard kecil berbentuk persegi, serta gambar wizard besar opsional. Aset wizard boleh PNG atau BMP; gambar besar menjaga rasio 164:314, gambar kecil berbentuk persegi. Aset harus berasal dari identitas LivePlay dan mempunyai asal/lisensi yang tercatat; jika belum ada aset sah, pakai default Inno Setup.
+5. Berkas build mempunyai manifest versi/hash. Artefak tidak boleh menyertakan `.env`, token, SQLite pengguna, logs, recordings, atau private key sertifikat.
+6. Update mempertahankan database, preset, bank dialog, sertifikat lokal dan preferensi. Uninstall tidak menghapus data/cert user tanpa pilihan eksplisit.
 
 ### Kriteria penerimaan
 
 - Instalasi bersih Windows x64 membuat shortcut yang menjalankan aplikasi.
+- Build menghasilkan satu Setup `.exe` repeatable; identitas ikon tampil pada Setup/Uninstall dan shortcut, sedangkan aset wizard tampil benar pada DPI yang diuji atau memakai fallback bawaan bila aset opsional belum disediakan.
 - Upgrade tidak merusak data lokal; uninstall memisahkan aplikasi dari data user.
 - Instalasi dapat diuji pada akun admin dan akun standar dengan petunjuk elevasi yang benar.
 
