@@ -1,5 +1,12 @@
 # LivePlay v0.9.0-beta.7.35 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Backlog Tanya Jawab MC Panjat Pinang
+
+- **Selesai:** Mencatat fitur baru [Tanya Jawab MC berbantuan AI](TODO.md#tanya-jawab-mc-berbantuan-ai--panjat-pinang) sebagai item TODO terpisah. Cakupan meliputi kumpulan pertanyaan 3 menit, hingga tiga pilihan AI, antrean klip TTS, dan animasi bicara selama istirahat.
+- **ID terkait:** PP08-01, PP08-03, PP08-05, dan PP08-06 sebagai dependensi.
+- **Pemeriksaan:** Review Markdown dan whitespace penambahan. Dokumentasi backlog saja, tanpa tes runtime.
+- **Berikutnya:** Integrasikan mode tersebut setelah fase istirahat tersedia. Lulus bila simulator membuktikan urutan klip dan giliran peserta tetap berjalan ketika AI atau TTS gagal.
+
 ## Serah Terima 2027-01-01 — Rancangan giliran dan istirahat Panjat Pinang
 
 - **Selesai:** Menulis SRS PP08-01–PP08-06 untuk panggilan HADIR, jeda 3–2–1, panggilan ulang, kontrol istirahat setiap 1–10 giliran, target tap minimal 1.000 yang naik, komentar pengganti, dan ajakan follow.
