@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.38 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Analisis mangkuk VIP dan rencana kamera layanan
+
+- **Selesai:** Memetakan penyebab prop mangkuk VIP yang tidak menempel pada Koki, kemunculan meal meja VIP sebelum order disajikan, shot VIP yang baru dimulai setelah delivery selesai, serta syarat teguran S08. Menulis [plan mangkuk dan kamera layanan](plans/plan_warung-handoff-mangkuk-kamera-layanan-s08.md) dengan alur hero pickup, pengikutan penerima ke 12 kursi, shot teguran, prioritas kamera, daftar berkas, dan syarat uji. **Belum ada perubahan runtime.**
+- **ID terkait:** `P19`, `P25`, `S08`, `S15`, `WB-VIP-ORDER-AT-SEAT`, `WB-SERVE-CAMERA`; rancangan `WB-SERVE-HANDOFF-CAM`.
+- **File utama:** plan tersebut dan `docs/STATUS.md`. Bukti sumber: `apps/renderer/chef.ts`, `index.ts`, `camera.ts`, `layout.ts`, `games/warung-bakso/play.ts`, `vip.ts`, `types.ts`.
+- **Keputusan/dampak:** Rencana memakai komposisi hero sementara di Auto-Cam agar mode Hero manual operator tetap punya arti. Mangkuk dipindah pada marker handoff authoritative, bukan berdasarkan waktu layar; antrean fisik boleh di luar frame tetapi HUD antrean tetap tampil. S08 mempertahankan syarat dan teks yang ada, hanya mendapat fokus kamera sementara. Kontrak ini masih rancangan, sehingga PRD/SRS dan versi runtime belum diubah.
+- **Pemeriksaan:** Analisis kode dan tiga gambar pemilik; `git diff --check` serta tautan plan diperiksa. Tidak menjalankan build/tes runtime karena perubahan hanya dokumentasi.
+- **Batasan:** Hipotesis prop terlepas didukung koordinat renderer; bukti frame-by-frame dan UAT LIVE Studio belum ada. Rute, durasi blend, dan safe zone tiap kursi masih harus dibuktikan saat implementasi simulator.
+- **Langkah berikutnya dan syarat lulus:** Implementasikan tahap 1–2 plan dengan tes merah lebih dulu. Lulus bila mangkuk bergerak bersama tangan Koki sepanjang delivery VIP, meja VIP tidak memuat makanan sebelum handoff, dan satu order menghasilkan tepat satu sajian/skor/dialog tanpa merusak akses 30 detik.
+
 ## Serah Terima 2027-01-01 — VIP bebas dari jeda antar penyajian reguler
 
 - **Selesai:** `serveIntervalSec` `0–120` kini hanya mengatur jarak antarsajian reguler/NPC. VIP yang sudah duduk tetap menjalankan delivery 4 detik tanpa menunggu jeda tambahan, dan sajiannya tidak menggeser clock jeda reguler. Label Gameplay menjelaskan cakupan baru; SRS VIP, SRS 29, PRD, indeks, dan plan diselaraskan.
