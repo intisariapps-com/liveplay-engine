@@ -8,6 +8,20 @@ Daftar ini berisi pekerjaan yang direncanakan dan belum diterapkan. Progres dan 
 - [x] Tambah variasi dialog, rem ucapan berulang, dan ringankan subtitle 9:16.
 - [ ] UAT TikTok LIVE Studio dengan perangkat operator. Periksa keterbacaan subtitle, prioritas gift dan vote cuaca, serta kelancaran render saat sepi dan ramai.
 
+## Tanya Jawab MC berbantuan AI — Panjat Pinang
+
+Fitur baru untuk sesi istirahat. Bergantung pada fase istirahat dan pergantian peserta dalam [SRS 08](srs/panjat-pinang/08-giliran-kehadiran-dan-istirahat.md).
+
+- [ ] Tambahkan mode **Tanya Jawab MC** di Dashboard. Kumpulkan kandidat pertanyaan LIVE dalam jendela 3 menit, saring spam, duplikat, dan perintah game, lalu kirim kandidat beserta sumber jawaban yang disetujui ke AI dari backend.
+- [ ] Minta AI memilih maksimal tiga pertanyaan yang bisa dijawab dari sumber tersebut. Hasil untuk setiap pilihan memuat ID komentar asal, pertanyaan yang dirapikan tanpa mengubah maksud, serta jawaban singkat. Validasi hasil di backend sebelum memesan klip TTS.
+- [ ] Buat satu klip untuk setiap pasangan pertanyaan dan jawaban melalui jalur TTS yang sudah ada. Renderer menampilkan pertanyaan dan memutar klip satu per satu. Animasi bicara mulai saat audio mulai dan berhenti saat klip selesai, gagal, atau dibatalkan.
+- [ ] Putar klip yang siap ketika sesi istirahat dimulai. Setelah klip terakhir atau waktu istirahat habis, panggil peserta teratas melalui alur `HADIR` lalu 3–2–1. Pertahankan pendaftaran dan prioritas antrean selama pemrosesan AI maupun pemutaran.
+
+### Syarat lulus
+
+- [ ] Simulator membuktikan pemrosesan setiap 3 menit berjalan tanpa menahan gameplay, hasil kosong hingga tiga pilihan ditangani, dan klip serta animasi diputar sesuai urutan tanpa tumpang tindih.
+- [ ] AI atau TTS gagal, klip datang terlambat, atau LIVE ditutup. Dalam setiap kasus, audio lama tidak ikut diputar pada giliran berikutnya dan antrean mengikuti fase game yang berlaku.
+
 ## Jawaban chat di luar trigger Warung Bakso
 
 Tahap pertama dibatasi pada Warung Bakso. Classifier, bank, serta jalur runtime dengan sakelar OFF bawaan tersedia. Rincian tahap ada di [rencana teruji](plans/plan-database-pusat-chat-luar-trigger.md).
