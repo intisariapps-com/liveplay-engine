@@ -70,3 +70,5 @@ Aturan keyword operator disimpan per game di SQLite; kontrak validasi dan API Wa
 - **Cloud VM & Performa:** [SRS-CLOUD-VM.md](SRS-CLOUD-VM.md) · [PERFORMANCE.md](PERFORMANCE.md) · [UI-UX.md](UI-UX.md)
 
 Siklus visual kampung 17 Agustus, pose pemanjat memeluk tiang dengan kepala terlihat, overlay, dan pacing TTS Panjat Pinang tercatat di [SRS visual Panjat Pinang](srs/panjat-pinang/04-visual-3d-kamera-hud-dan-zona-aman.md) dan [SRS dialog Panjat Pinang](srs/panjat-pinang/05-dialog-mc-sanjung-dan-audio-tts.md).
+
+Rancangan dan progres fondasi giliran/istirahat Panjat Pinang tercatat pada [SRS 08](srs/panjat-pinang/08-giliran-kehadiran-dan-istirahat.md) dan [rencana integrasi](plans/plan-panjat-pinang-srs08.md).

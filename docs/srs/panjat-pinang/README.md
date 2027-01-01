@@ -68,3 +68,5 @@
 | Parser, gift, Hype, dan aturan aman | `panjat-hype`, `gift-catalog`, `gift-catalog-v2`, `panjat-safe-fyp`, `anti-static-gate` |
 | Dashboard, kamera, renderer, audio | `panjat-e2e`, `panjat-renderer`, `dashboard-multigame`, `camera-sync`, `panjat-audio-tts`, `panjat-queue-tts` |
 | Hasil run dan batas UAT | [STATUS](../../STATUS.md) |
+
+Fondasi kontrol SRS 08 tersedia di `session-control.ts` dengan tes `panjat-session-control.test.ts`. Integrasi runtime dan antarmuka mengikuti [rencana implementasi](../../plans/plan-panjat-pinang-srs08.md).

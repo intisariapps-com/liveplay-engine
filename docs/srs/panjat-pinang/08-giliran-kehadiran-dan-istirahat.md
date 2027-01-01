@@ -83,3 +83,9 @@ Snapshot Panjat Pinang menyediakan fase, waktu tersisa, dan nama peserta yang di
 | LIVE ditutup saat panggilan, hitung mundur atau istirahat | Timer berhenti dan peserta berikutnya tidak dimulai. |
 
 Verifikasi implementasi dengan simulator, tes transisi dan batas waktu, serta UAT dari event LIVE aktual untuk batching like, komentar, dan latensi respons. Pisahkan hasil simulator dari hasil UAT.
+
+## Implementasi bertahap dan bukti
+
+Fondasi tersedia di `games/panjat-pinang/session-control.ts`, diuji melalui `tests/panjat-session-control.test.ts`. Modul domain ini mengatur panggilan 15 detik, countdown 3 detik, interval giliran, target tap meningkat, komentar pengganti unik per akun, timeout, aksi lanjut/perpanjang dengan ID fase, dan reset. Caller wajib memasok event yang sudah dimoderasi dan dideduplikasi.
+
+Integrasi ke `play.ts`, reservasi dan panggilan ulang tiket, snapshot publik, preset, Dashboard, overlay dan TTS masih pending. Konfigurasi modul ditetapkan saat pembuatan; penerapan perubahan preset pada batas fase menjadi pekerjaan integrasi. Modul belum mengubah perilaku game aktif. Lihat [rencana dan radius dampak](../../plans/plan-panjat-pinang-srs08.md).

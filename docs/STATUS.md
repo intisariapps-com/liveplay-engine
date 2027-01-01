@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.35 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Fondasi kontrol sesi SRS 08 Panjat Pinang
+
+- **Selesai:** Modul domain `session-control.ts` untuk panggilan HADIR, countdown, jadwal istirahat, target tap meningkat, komentar pengganti, timeout, aksi operator ber-ID dan reset. Ditambahkan 5 tes perilaku dan daftar packaging runtime.
+- **ID terkait:** PP08-01–PP08-06, terbatas fondasi transisi. Integrasi game dan antarmuka masih pending.
+- **Rencana dan radius dampak:** [Rencana SRS 08](plans/plan-panjat-pinang-srs08.md) memetakan tiket, runtime, preset, Dashboard, transport, renderer, TTS, simulator, packaging dan dokumen. Modul belum dipanggil oleh play.ts dan belum mengubah pengalaman LIVE.
+- **Pemeriksaan:** pnpm check dan pnpm build lulus; 10 tes terarah termasuk packaging lulus; seluruh pnpm test setelah build lulus 655/655. Percobaan suite sebelum build gagal karena aset dist belum tersedia, sudah dipulihkan dengan build dan uji ulang. Review diff dan whitespace dilakukan sebelum commit.
+- **Batasan:** Pengujian di Linux. Browser, Windows dan UAT LIVE untuk fitur baru menunggu integrasi runtime/UI. Pemilihan komentar TTS dan panggilan ulang tiket berbayar belum diimplementasikan.
+- **Berikutnya:** Tahap 2 pada rencana menghubungkan reservasi tiket dan seluruh jalur assignNextClimber dengan kontrol sesi. Syarat lulus berupa tes entry point game, satu panggilan ulang gift/VIP, bonus tetap utuh, dan tidak ada giliran yang melompati HADIR/countdown.
+
 ## Serah Terima 2027-01-01 — Backlog Tanya Jawab MC Panjat Pinang
 
 - **Selesai:** Mencatat fitur baru [Tanya Jawab MC berbantuan AI](TODO.md#tanya-jawab-mc-berbantuan-ai--panjat-pinang) sebagai item TODO terpisah. Cakupan meliputi kumpulan pertanyaan 3 menit, hingga tiga pilihan AI, antrean klip TTS, dan animasi bicara selama istirahat.
