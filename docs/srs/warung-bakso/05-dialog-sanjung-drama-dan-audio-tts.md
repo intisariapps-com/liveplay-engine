@@ -51,17 +51,31 @@ Aturan keyword operator berada di Dashboard Warung dan tabel `other_chat_keyword
 - Diaktifkan lewat `dramaEnabled` dengan interval `dramaIntervalSec` (default `70` detik, minimum `60` detik).
 - Menampilkan kejadian spontan khas warung bakso lengkap dengan dialog koki, aksen properti/animasi 3D di `random-events-visual.ts`, dan respons penonton.
 - Drama **Corgi Lapar** telah dihapus dari katalog acak, seed dialog, dan pemicu visual. Saat store dibuka, seed lama `hungry_corgi_*` dinonaktifkan; entri kustom operator tidak disentuh. Gift Corgi tetap tersedia sebagai mekanik gift tersendiri.
+- Dua seed ucapan Sultan yang terucap di simulator (`Mantap, rebutan takhta Sultan dimulai di warung.` dan `Wuih, cerita rebutan takhta Sultan selesai dulu.`) telah dipensiunkan dari bank drama. Seed lama yang sama dinonaktifkan saat store dibuka; seed baru tidak membuat ulang kalimat tersebut. Entri custom operator tidak disentuh. Event visual `sultan-rivalry`, respons gift, dan seed Sultan lain tetap merupakan bagian drama, bukan micro-challenge. Kedua teks disimpan sebagai kandidat isi untuk pemetaan lanjutan, tetapi belum menjadi challenge aktif karena trigger progres/hasil Sultan belum ditetapkan.
 
 ---
 
 ## 4. Micro-Challenge Interaktif (`challenges.ts`)
 
-Tantangan singkat berdurasi terbatas (~30 detik) yang muncul sebagai banner di bawah Tangki Hype untuk memancing partisipasi chat/tap:
-- `challenge-clean`: Minta penonton mengetik `bersih` saat mangkuk kotor menumpuk (`>= 2` mangkuk).
-- `challenge-joget`: Minta penonton mengetik `joget` untuk pesta lampu & sorak.
-- `challenge-pedas`: Minta pesanan/emote `pedas` untuk bonus sorak koki.
-- `challenge-weather`: Minta penonton mengetik permintaan cuaca (`hujan`/`malam`) untuk mengubah suasana.
-- `challenge-tap-wake`: Ajak penonton tap layar saat ruangan sunyi (`quiet`).
+Micro-challenge adalah tantangan gameplay singkat yang berdurasi aktif 30 detik dan menampilkan banner pada snapshot game. Tantangan dijadwalkan oleh server Warung Bakso, bukan oleh renderer atau klien simulator. Setiap tantangan memakai `id` berurutan, `kind`, `progress`, `goal`, `remainingMs`, `status`, `label`, dan teks banner; sumber kebenaran hasil adalah state `challenges.ts`.
+
+### 4.1 Syarat buka, pemilihan, dan siklus hidup
+
+Tantangan hanya dapat dibuka jika sesi berada pada fase open/running, dialog V5 aktif, `microChallengesEnabled=true`, tidak ada gift aktif atau reminder S08, tidak ada ajakan CTA/drama yang sedang memblokir pembukaan, ruangan bukan `hype`, jeda minimum terpenuhi, dan sedikitnya satu kandidat layak tersedia. Ketika beberapa kandidat layak, engine memilih kandidat pertama menurut prioritas tabel di bawah yang berbeda dari jenis terakhir; bila hanya jenis terakhir yang layak, jenis itu boleh terulang.
+
+| Urutan | Jenis | Syarat kandidat aktual saat tick | Target dan event yang menambah progres | Hasil/efek |
+|---|---|---|---|---|
+| 1 | `challenge-clean` | `spilledCount > 0` (pada game, ada setidaknya satu meja penuh/tumpah). Jika konteks tidak mengirim `spilledCount`, fallback ialah `dirtyBowls >= 2`. | Satu event `CLEAN` yang diterima dari perintah `bersih`; target 1. Menang saat perintah mulai diterima, bukan setelah animasi mencuci selesai. | Menang memberi lampu 4 dtk. Jika waktu tantangan habis tanpa perintah dan meja kotor masih ada, koki mulai membersihkan sendiri; bila koki sibuk, pekerjaan ditandai tertunda. |
+| 2 | `challenge-tap-wake` | `quietDurationMs >= 90.000`. | Target 10 poin: LIKE menambah `max(1,count)`, COMMENT non-order menambah 5, ORDER diterima menambah 5. | Menang memberi sorak 4 dtk. |
+| 3 | `challenge-joget` | `roomBand=quiet` dan ada setidaknya satu pelanggan nyata aktif (`realCount >= 1`). | Target 2 event EMOTE valid: `dance`, `jump`, `joget`, atau `lompat`. | Menang memberi lampu dan sorak 5 dtk. Penghitung saat ini menambah progres per event; nama peserta hanya dideduplikasi untuk teks hasil, jadi satu penonton dapat menyumbang dua event. Banner menyebut “2 orang”; penyelarasan aturan jumlah peserta memerlukan keputusan terpisah. |
+| 4 | `challenge-pedas` | `roomBand` quiet/normal dan `freeSeats > 0`. | Target 2 ORDER yang lolos penerimaan order dengan varian `spicy` atau `jumbo`; order normal tidak menambah progres. | Menang memberi sorak 4 dtk. |
+| 5 | `challenge-weather` | `weatherAgeMs >= 120.000`. Kandidat saat ini tidak memeriksa `mix.mode`; permintaan cuaca hanya diterima saat mode cuaca `auto`. | Target 1 vote cuaca valid (`hujan`/`malam`). Saat challenge aktif, vote pertama langsung menerapkan perubahan cuaca. | Menang mengikuti perubahan cuaca yang diterima. Jika challenge terbuka ketika mode bukan `auto`, input cuaca tidak diproses; kondisi ini perlu diperbaiki atau dikunci oleh kontrak sebelum klaim semua mode dapat menyelesaikan tantangan. |
+
+Semua challenge aktif selama 30 detik. Jika target tercapai, status `won` dan banner hasil bertahan 5 detik; bila waktu aktif habis, status `expired` dan banner kedaluwarsa bertahan 5 detik. Kegagalan tidak menambah progres. Nama pemenang untuk teks hasil dibatasi ke dua nama pertama; sanitasi dialog tetap berlaku.
+
+Penjadwalan minimum dihitung start-to-start. Pembukaan pertama menunggu 20 detik sejak state challenge dibuat/reset. Sesudah itu, jarak minimum default 120 detik (batas operator 60–600 detik). Waktu jeda terakumulasi selama fase aktif/hasil dan saat ruangan hype, tetapi berhenti saat gift/reminder atau CTA/drama memblokir tick; keadaan tanpa kandidat layak dapat membuat pembukaan berikutnya lebih lambat. Challenge yang sedang aktif tetap memproses waktu; pemblokiran CTA/drama ditujukan pada pembukaan baru.
+
+### 4.2 Kontrol operator dan interaksi event
 
 Kontrol live tersedia di **Aturan Gameplay (tanpa reset)** dan tidak mengubah `v5Dialogue` atau `dramaEnabled`:
 - `microChallengesEnabled` bawaan `true`; OFF membatalkan challenge aktif dan menghapus banner/status pada snapshot berikutnya tanpa ucapan menang/kedaluwarsa. OFF juga membatalkan efek bersih tertunda dari challenge. Status ON/OFF dan interval disimpan bersama preset agar pembacaan operator setelah penyimpanan tidak mengembalikan nilai lama. Dialog V5, drama, antrean, serta sesi tetap berjalan.
@@ -69,14 +83,16 @@ Kontrol live tersedia di **Aturan Gameplay (tanpa reset)** dan tidak mengubah `v
 - Ketika ON kembali setelah OFF, challenge yang dibatalkan tidak dipulihkan. Challenge baru menunggu interval penuh dan kondisi pembuka yang layak. Pengaturan berlaku langsung tanpa reset sesi.
 - Pada sesi baru, pembuka pertama tetap memiliki jeda awal 20 detik. Kontrol ini hanya berlaku ketika V5 aktif karena engine challenge berada di alur V5.
 
-### 4.1 Ucapan Tantangan dari Bank SQLite (`WB-SANJUNG-CHALLENGE`)
+Event yang dapat menyelesaikan challenge masuk dari handler server: EMOTE joget/lompat; ORDER pedas/jumbo setelah lolos order gate; CLEAN setelah perintah bersih diterima; WEATHER setelah vote hujan/malam diterima; LIKE dengan jumlah event; COMMENT non-order; dan ORDER biasa untuk `tap-wake`. Peristiwa sosial/chat tidak menyelesaikan jenis lain. Gift, komentar yang ditolak, order yang ditolak follow-gate, varian order normal pada tantangan pedas, serta cuaca di luar mode auto tidak dihitung.
+
+### 4.3 Ucapan Tantangan dari Bank SQLite (`WB-SANJUNG-CHALLENGE`)
 
 - Teks banner tantangan tetap mengikuti status dan variabel tantangan aktual (jenis, progres, pemenang, jumlah mangkuk); ucapan TTS untuk pembukaan, progres, kemenangan, dan kedaluwarsa harus dipilih dari bank S.A.N.J.U.N.G. SQLite, bukan dari string speech langsung di `challenges.ts`.
 - Pilihan bank memakai sub-intent per jenis tantangan dan fase. Variabel penonton diproses lewat sanitizer dialog yang ada; ucapan tidak boleh menyebut tantangan berhasil bila hasil belum terjadi.
 - Dialog tantangan tunduk pada V5, filter FYP-Safe, giliran bicara, cooldown, anti-repetisi, dan batas TTS yang sama. Satu interaksi tidak menghasilkan beberapa ucapan.
 - Setiap sub-intent memiliki beberapa seed berbeda agar tidak mengulang teks identik; Dashboard dapat mengelolanya melalui Bank S.A.N.J.U.N.G.
 
-### 4.2 Event dan hasil interaksi dari SQLite (`WB-SANJUNG-EVENTS`)
+### 4.4 Event dan hasil interaksi dari SQLite (`WB-SANJUNG-EVENTS`)
 
 - Dialog buka/hasil/selesai dari Drama Warung Acak memakai kategori `DRAMA_EVENT` dengan sub-intent berdasarkan event dan fase; teks HUD drama tetap mencerminkan event aktual.
 - Ucapan perubahan cuaca hanya diputar setelah override aktif (VIP atau quorum 3 voter), bukan pada setiap vote. Selesai membersihkan meja hanya diucapkan setelah animasi koki selesai membersihkan meja yang diminta penonton.

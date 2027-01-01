@@ -16,6 +16,13 @@ const sensitiveLeads: Record<Tone, readonly string[]> = {
 }
 const sensitiveCategories = new Set<DialogueCategory>(['DINE_AND_DASH','BURONAN_RETURN','BAKSO_FOLLOW_REQUIRED','VIP_EXIT','ORDER_ACTIVE'])
 
+/** Exact seed sentences retired from the simulator; custom operator entries stay untouched. */
+export const retiredDialogueVarietyTemplates = [
+  'Mantap, rebutan takhta Sultan dimulai di warung.',
+  'Wuih, cerita rebutan takhta Sultan selesai dulu.'
+] as const
+const retiredDialogueVarietyTemplateSet = new Set<string>(retiredDialogueVarietyTemplates)
+
 // Inti kalimat ditulis per kejadian; awalan memberi empat pembawaan koki tanpa mengubah fakta game.
 const cores: Partial<Record<DialogueCategory, readonly string[]>> = {
   OTHER_OFF_MENU: ['{name}, menu itu belum tersedia.', 'Warung ini menyajikan bakso, {name}.', '{name}, coba lihat Buku Menu warung.', 'Pilihan itu belum ada di sini, {name}.', 'Koki baru menyiapkan bakso, {name}.'],
@@ -130,7 +137,7 @@ export function expandDialogueVariety(base: readonly DialogueEntry[]): DialogueE
       const messages = key === undefined ? core ?? [selected.template] : eventCores(category,key)
       const message = messages[Math.floor(ordinal / 5) % messages.length]
       const template = `${lead} ${message.replace(/^([A-Z][a-z])/u, first => first.toLowerCase())}`
-      if (unique.has(template)) continue
+      if (unique.has(template) || retiredDialogueVarietyTemplateSet.has(template)) continue
       unique.add(template)
       counts[tone]++
       additions.push({

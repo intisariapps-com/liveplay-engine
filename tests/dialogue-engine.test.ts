@@ -6,7 +6,8 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {createDialogueStore} from '../games/warung-bakso/dialogue-store.ts'
 import {createDialogueEngine} from '../games/warung-bakso/dialogue-engine.ts'
-import {dialogueCategories} from '../games/warung-bakso/dialogue-seed.ts'
+import {dialogueCategories, seedDialogueEntries} from '../games/warung-bakso/dialogue-seed.ts'
+import {expandDialogueVariety} from '../games/warung-bakso/dialogue-variety.ts'
 
 test('V5 Fase 1: setiap kategori memiliki empat slot fragmen yang dapat dikombinasikan', () => {
   const db = new DatabaseSync(':memory:')
@@ -58,6 +59,33 @@ test('V5: drama Corgi Lapar lama dinonaktifkan hanya untuk seed, tanpa mengubah 
     const reopened = createDialogueStore(db)
     assert.equal(reopened.list('DRAMA_EVENT').find(entry => entry.id === 'drama_event_hungry_corgi_open_legacy')?.enabled, false)
     assert.equal(reopened.list('DRAMA_EVENT').find(entry => entry.id === 'operator_corgi_custom')?.enabled, true)
+  } finally { db.close() }
+})
+
+test('V5: dua ucapan Rebutan Takhta Sultan tidak masuk seed simulator dan seed lama dinonaktifkan saja', () => {
+  const retired = [
+    'Mantap, rebutan takhta Sultan dimulai di warung.',
+    'Wuih, cerita rebutan takhta Sultan selesai dulu.'
+  ]
+  assert.equal(seedDialogueEntries.some(entry => retired.includes(entry.template)), false)
+  assert.equal(expandDialogueVariety(seedDialogueEntries).some(entry => retired.includes(entry.template)), false)
+
+  const db = new DatabaseSync(':memory:')
+  try {
+    createDialogueStore(db)
+    const insert = db.prepare(`INSERT INTO dialogue_entries
+      (game_id,id,category,sub_intent,speaker,tone,room_band,template,weight,cooldown_sec,enabled,source)
+      VALUES ('warung-bakso',?,'DRAMA_EVENT',?,'chef','hype','any',?,10,45,1,?)`)
+    insert.run('legacy_sultan_open', 'sultan_rivalry_open', retired[0], 'seed')
+    insert.run('legacy_sultan_ending', 'sultan_rivalry_ending', retired[1], 'seed')
+    insert.run('operator_sultan_custom', 'sultan_rivalry_open', retired[0], 'custom')
+
+    const reopened = createDialogueStore(db)
+    const rows = reopened.list('DRAMA_EVENT')
+    for (const id of ['legacy_sultan_open', 'legacy_sultan_ending']) {
+      assert.equal(rows.find(entry => entry.id === id)?.enabled, false)
+    }
+    assert.equal(rows.find(entry => entry.id === 'operator_sultan_custom')?.enabled, true)
   } finally { db.close() }
 })
 

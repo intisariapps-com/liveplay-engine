@@ -114,3 +114,33 @@ test('WB-CLEAN-TTS: challenge-clean mengembalikan expiredKind saat timeout agar 
   assert.equal(exp.expiredKind, 'challenge-clean')
   assert.match(exp.speech ?? '', /turun tangan|lap meja|beresin mangkuknya|bereskan kilat/i)
 })
+
+test('WB-CHALLENGE-PEDAS: membuka hanya saat ada kursi dan menang oleh dua order pedas/jumbo diterima', () => {
+  const ch = createMicroChallenges(65_000)
+  const ctx = {roomBand: 'normal' as const, dirtyBowls: 0, freeSeats: 1, realCount: 0, weatherAgeMs: 0, quietDurationMs: 0}
+  ch.tick(20_000, ctx, false)
+  assert.equal(ch.snapshot()?.kind, 'challenge-pedas')
+  assert.equal(ch.react({kind: 'ORDER', variant: 'normal', username: 'Ayu'}).changed, false)
+  assert.equal(ch.react({kind: 'ORDER', variant: 'spicy', username: 'Ayu'}).speechIntent, 'pedas_progress')
+  assert.equal(ch.react({kind: 'ORDER', variant: 'jumbo', username: 'Budi'}).wonKind, 'challenge-pedas')
+})
+
+test('WB-CHALLENGE-WEATHER: cuaca lama membuka tantangan dan satu vote valid menyelesaikannya', () => {
+  const ch = createMicroChallenges(65_000)
+  const ctx = {roomBand: 'normal' as const, dirtyBowls: 0, freeSeats: 0, realCount: 0, weatherAgeMs: 120_000, quietDurationMs: 0}
+  ch.tick(20_000, ctx, false)
+  assert.equal(ch.snapshot()?.kind, 'challenge-weather')
+  const result = ch.react({kind: 'WEATHER', username: 'Citra'})
+  assert.equal(result.wonKind, 'challenge-weather')
+  assert.equal(result.speechIntent, 'weather_won')
+})
+
+test('WB-CHALLENGE-TAP-WAKE: sepuluh poin tap/komentar/order menyelesaikan tantangan saat sepi', () => {
+  const ch = createMicroChallenges(65_000)
+  const ctx = {roomBand: 'quiet' as const, dirtyBowls: 0, freeSeats: 0, realCount: 0, weatherAgeMs: 0, quietDurationMs: 90_000}
+  ch.tick(20_000, ctx, false)
+  assert.equal(ch.snapshot()?.kind, 'challenge-tap-wake')
+  assert.equal(ch.react({kind: 'LIKE', count: 4, username: 'Dewi'}).speechIntent, 'tap-wake_progress')
+  assert.equal(ch.react({kind: 'COMMENT', username: 'Eka'}).changed, true)
+  assert.equal(ch.react({kind: 'ORDER', username: 'Fajar'}).wonKind, 'challenge-tap-wake')
+})

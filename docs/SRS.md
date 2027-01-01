@@ -42,7 +42,7 @@ Popup konfirmasi Dashboard memakai standar bersama [DashboardConfirmDialog](../a
 
 Bank awal S.A.N.J.U.N.G. Warung Bakso berisi sedikitnya 100 kalimat utuh unik aktif per kategori dan sedikitnya 25 entri untuk tiap Gaya Koki; aturan pemilihan dan pengecualian entri operator dijelaskan pada [SRS dialog Warung Bakso](srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md).
 
-Tab Gameplay menyediakan sakelar micro-challenge dan jarak minimum pembukaan-ke-pembukaan tanpa reset atau mematikan fitur V5 lainnya; kontrak lengkap, batas 60–600 detik, dan lima jenis tantangan ada di [SRS dialog Warung Bakso](srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md#4-micro-challenge-interaktif-challenges.ts).
+Tab Gameplay menyediakan sakelar micro-challenge dan jarak minimum pembukaan-ke-pembukaan tanpa reset atau mematikan fitur V5 lainnya; [SRS dialog Warung Bakso](srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md#4-micro-challenge-interaktif-challenges.ts) memetakan lima jenis, kandidat pemicu, event progres/menang/kedaluwarsa, prioritas buka, jeda, efek, dan batas aktual. Dua ucapan Sultan yang memicu pertanyaan pemilik dipensiunkan dari seed simulator dan dicatat sebagai kandidat isi, bukan challenge aktif.
 
 Durasi makan Warung Bakso (`5–60` detik) serta pilihan pose DINE_AND_DASH (`random`, enam pose spesifik, atau `off` untuk keluar normal) tersimpan tanpa reset; nilai default durasi mengikuti S08 dan teguran tetap proporsional. Lihat [SRS Modul 8 Warung Bakso](srs/warung-bakso/06-payment-dine-dash.md).
 
