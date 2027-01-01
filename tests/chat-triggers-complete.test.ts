@@ -40,7 +40,7 @@ test('Warung Bakso v4.2.0: parseLeaveCommand menerima frasa alami & font Unicode
   s.start()
   const sid = s.snapshot().sessionId
   assert.equal(s.dispatch(chat('m1', 'u1', 'Ani', 'bakso', 1), sid), 'accepted')
-  for (let i = 0; i < 8; i++) s.tick(1000)
+  for (let i = 0; i < 18; i++) s.tick(1000)
   assert.equal(s.snapshot().state!.customers[0]?.phase, 'EATING')
 
   // Font Unicode '𝙠𝙚𝙡𝙪𝙖𝙧' saat EATING tanpa BAYAR -> Modul 8 DINE_AND_DASH (3.5d) lalu LEAVING + skor +1

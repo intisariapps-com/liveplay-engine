@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.38 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima — Suite Warung Bakso setelah prep layanan 10 detik
+
+- **Selesai:** 34 kegagalan suite Warung Bakso diselesaikan di branch `feature/warung-handoff-mangkuk-kamera-layanan-s08`. Fixture layanan, makan, kebersihan, NPC, antrean 12 kursi, interval VIP, dan teguran S08 kini memajukan waktu simulator sesuai prep 10 detik dan handoff. Tes kapasitas kursi memakai durasi makan 240 detik agar 12 pelanggan dapat duduk bersamaan ketika layanan diserialkan.
+- **Temuan kode:** Handoff reguler sebelumnya mencari target memakai helper yang sengaja mengecualikan NPC. Akibatnya NPC mengulang `RECEIVING` dan menahan pelanggan nyata. Lookup handoff kini mencakup NPC; NPC berpindah ke kursi tanpa poin atau `servedTotal`. Dialog `DINE_AND_DASH` dan `PAY_HONEST` kini boleh mengganti ajakan rutin yang masih aktif ketika peristiwa pelanggan terjadi.
+- **ID terkait:** `WB-SERVE-HANDOFF-CAM`, `WB-SERVE-INTERVAL-TTS`, `S14`, `S08`, `S15`, `WB-SANJUNG-100`.
+- **File utama:** `games/warung-bakso/play.ts`, `games/registry.ts`, fixture Warung Bakso di `tests/`, SRS Warung Bakso 05 dan 29, serta indeks game. Plugin naik ke `5.0.0-beta.11`; tidak ada perubahan API, SQLite, atau Panjat Pinang.
+- **Pemeriksaan:** `pnpm test` lulus 701/701 dengan 1 skip Windows-only pada Linux. Tes terarah sebelumnya menunjukkan kegagalan NPC dan dialog, lalu lulus setelah perbaikan. `pnpm check`, `pnpm build`, tes packaging 2/2, audit interaksi Warung Bakso 25/25 (`wbPageErrors=0`), dan `git diff --check` lulus.
+- **Batasan:** Ini verifikasi simulator Linux. Dengan sajian yang diserialkan dan prep 10 detik per pelanggan, 12 kursi tidak akan terisi bersamaan pada durasi makan bawaan yang pendek; tes kapasitas memakai durasi makan 240 detik untuk mengisolasi kapasitas fisik. UAT perangkat operator/Windows dan hasil gabungan dengan `dev` belum dilakukan. Rekaman visual sebelumnya tidak mencakup perbaikan NPC ini.
+- **Langkah berikutnya dan syarat lulus:** Review dan push commit branch ini; integrasi ke `dev` perlu menyelesaikan versi SRS yang sama-sama berubah, kemudian lulus suite, build, dan audit gabungan sebelum UAT.
+
 ## Serah Terima — Kamera warga untuk sesi istirahat Panjat Pinang
 
 - **Selesai:** Saat BREAK, Auto-Cam mengarahkan kamera ke warga animasi sisi kiri dan kanan bergantian tiap 12 detik. Sisi dihitung dari waktu sesi server agar tetap pada sisi yang sama saat pause. Mode manual dan kamera gift tetap menang prioritas; setelah override, kamera mengikuti sisi istirahat yang sedang berlaku.

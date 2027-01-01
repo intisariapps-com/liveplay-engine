@@ -158,7 +158,7 @@ test('S15.4 & S15.5: LIKE memunculkan helper 7d tanpa kuota/skor, dan servedTota
 
   // Pelanggan nyata pertama mencapai WALK_TO_SEAT -> servedTotal naik menjadi 1
   assert.equal(session.dispatch(msg('o1', 'p1', 'Rina', 'pesan bakso', 10), sid), 'accepted')
-  for (let i = 0; i < 12 && !session.snapshot().state!.customers[0]?.served; i++) session.tick(1000)
+  for (let i = 0; i < 25 && !session.snapshot().state!.customers[0]?.served; i++) session.tick(1000)
   assert.equal(session.snapshot().state!.customers[0]?.served, true)
   assert.equal(session.snapshot().state!.servedTotal, 1)
 
@@ -166,7 +166,7 @@ test('S15.4 & S15.5: LIKE memunculkan helper 7d tanpa kuota/skor, dan servedTota
   for (let idx = 2; idx <= 5; idx++) {
     assert.equal(session.dispatch(msg(`o${idx}`, `p${idx}`, `Penonton${idx}`, 'mau bakso', 10 + idx), sid), 'accepted')
   }
-  for (let i = 0; i < 35; i++) session.tick(1000)
+  for (let i = 0; i < 85; i++) session.tick(1000)
   assert.equal(session.snapshot().state!.servedTotal, 5)
 
   // Sesi dengan NPC aktif: NPC mencapai WALK_TO_SEAT tidak menaikkan servedTotal
@@ -176,7 +176,7 @@ test('S15.4 & S15.5: LIKE memunculkan helper 7d tanpa kuota/skor, dan servedTota
   })
   npcSession.start()
   let npcServedSeen = false
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 120; i++) {
     npcSession.tick(1000)
     if (npcSession.snapshot().state!.customers.some(c => c.phase === 'WALK_TO_SEAT' || c.phase === 'EATING')) {
       npcServedSeen = true

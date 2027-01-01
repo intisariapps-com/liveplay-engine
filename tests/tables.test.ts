@@ -14,7 +14,7 @@ test('S11 maxBowls=0 tidak menumpuk mangkuk dan tidak menghentikan antrean', () 
     id: 'e1', source: 'simulator', timestamp: 1,
     user: {id: 'u1', username: 'Budi'}, type: 'COMMENT', data: {message: 'bakso'}
   }), 'accepted')
-  for (let i = 0; i < 160; i++) game.tick?.(100)
+  for (let i = 0; i < 260; i++) game.tick?.(100)
   const snap = game.snapshot()
   assert.equal(snap.scores[0].points, 1)
   assert.ok(snap.tables.every(t => t.bowls === 0 && !t.spilled))
@@ -70,7 +70,7 @@ test('S11 autoCleanSec membersihkan meja otomatis dan membeku saat jeda', () => 
     id: 'o1', source: 'simulator', timestamp: 1,
     user: {id: 'u1', username: 'Budi'}, type: 'COMMENT', data: {message: 'bakso'}
   }, session.snapshot().sessionId)
-  for (let i = 0; i < 13; i++) session.tick(1000)
+  for (let i = 0; i < 23; i++) session.tick(1000)
   const dirty = session.snapshot().state!.tables.findIndex(t => t.spilled)
   assert.ok(dirty >= 0)
 
@@ -139,7 +139,7 @@ test('S14 bersih saat semua meja bersih diabaikan tanpa inspect, saat ada bowls>
   }, session.snapshot().sessionId), 'accepted')
 
   // Andi tidak tertahan dan selesai makan (1 mangkuk di salah satu meja)
-  for (let i = 0; i < 16; i++) session.tick(1000)
+  for (let i = 0; i < 26; i++) session.tick(1000)
   assert.equal(session.snapshot().state!.tables.some(t => t.bowls === 1), true)
 
   // Sekarang ada bowls > 0 (belum spilled) -> komentar bersih memicu clean, spam ditolak

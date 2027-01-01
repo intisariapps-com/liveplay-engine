@@ -283,7 +283,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     if(c.vip) clearVip(c)
     releaseSeatAndBowl(c)
     advance(c,'DINE_AND_DASH',3500)
-    say('DINE_AND_DASH',{name:c.username})
+    say('DINE_AND_DASH',{name:c.username},undefined,undefined,undefined,undefined,true)
     return true
   }
   function finishRegularHandoff(c:Customer){
@@ -307,7 +307,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   }
   function step(ms:number){
     const prevLive = liveSessionState();clock+=ms;const shotTick=servingShot.tick(ms)
-    if(shotTick.handoff){const shot=servingShot.snapshot(),target=shot?.kind==='regular'?customerFor(shot.source,shot.customerId):undefined;if(target) finishRegularHandoff(target)}
+    if(shotTick.handoff){const shot=servingShot.snapshot(),target=shot?.kind==='regular'?customers.find(c=>c.source===shot.source&&c.id===shot.customerId):undefined;if(target) finishRegularHandoff(target)}
     let dramaChanged=false,noticeChanged=false
     const isClosingOrClosed = prevLive.phase !== 'open'
     if(!activePreset.v5Dialogue&&dialogueNotice?.category==='PAY_HONEST'&&dialogueMs>0){dialogueMs=Math.max(0,dialogueMs-ms);if(dialogueMs===0){dialogueNotice=undefined;noticeChanged=true}}
@@ -478,7 +478,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         changed ||= access.changed
         if(access.expired){say('VIP_EXIT',{name:c.username},undefined,undefined,undefined,'expired',true);const keepForGift=hasGiftSceneFor(c);clearVip(c);releaseSeatOnly(c);if(keepForGift){c.giftGuest=true;advance(c,'WAITING',0)}else advance(c,'LEAVING',3000);changed=true;continue}
       }
-      if(c.phase==='PAYING'&&dialogueNotice?.category!=='PAY_HONEST')say('PAY_HONEST',{name:c.username});const phaseStep=(c.phase==='ORDERING'||c.phase==='RECEIVING')?ms*Math.max(effects.turbo>0?2:1,rushMult):ms
+      if(c.phase==='PAYING'&&dialogueNotice?.category!=='PAY_HONEST')say('PAY_HONEST',{name:c.username},undefined,undefined,undefined,undefined,true);const phaseStep=(c.phase==='ORDERING'||c.phase==='RECEIVING')?ms*Math.max(effects.turbo>0?2:1,rushMult):ms
       c.remaining=Math.max(0,c.remaining-phaseStep)
       if(c.remaining>0 || c.phase==='WAITING') continue
       switch(c.phase){
@@ -508,7 +508,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           break
         case 'WALK_TO_CHEF':
           advance(c,'PAYING',1800)
-          say('PAY_HONEST',{name:c.username})
+          say('PAY_HONEST',{name:c.username},undefined,undefined,undefined,undefined,true)
           break
         case 'EATING':
           if(c.vip){c.remaining=5000;break}

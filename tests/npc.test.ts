@@ -20,7 +20,7 @@ test('D4 NPC mati secara bawaan dan muncul saat diaktifkan ketika warung sepi', 
   assert.equal(snap1.activity.kind, 'idle')
   assert.equal(snap1.scores.length, 0)
 
-  // Jalankan hingga NPC selesai makan dan keluar (~16 detik)
+  // Jalankan hingga NPC selesai makan dan keluar setelah prep 10 detik.
   for (let i = 0; i < 180; i++) game.tick?.(100)
   const snap2 = game.snapshot()
   assert.equal(snap2.scores.length, 0)
@@ -46,7 +46,7 @@ test('D4 pesanan nyata menghentikan kedatangan NPC baru dan tidak terhalang bata
   assert.equal(game.snapshot().activity.kind, 'serving')
 
   // Selama pelanggan nyata aktif (dan setelahnya sementara masih ada), tidak ada NPC baru
-  for (let i = 0; i < 160; i++) game.tick?.(100)
+  for (let i = 0; i < 500; i++) game.tick?.(100)
   const snap = game.snapshot()
   assert.equal(snap.scores.length, 1)
   assert.equal(snap.scores[0].id, 'u1')
@@ -74,7 +74,7 @@ test('D4 jeda membekukan NPC dan reset membersihkan NPC', () => {
 test('D4 npcCount=3 memunculkan hingga 3 NPC dan menyebar ke beberapa meja', () => {
   const game = restaurant({...defaults, npcCount: 3})
   const seats = new Set<number>()
-  for (let i = 0; i < 200; i++) {
+  for (let i = 0; i < 450; i++) {
     game.tick?.(100)
     for (const c of game.snapshot().customers) {
       if (c.npc && c.seat !== null) seats.add(c.seat)
@@ -101,12 +101,13 @@ test('D4 npcCount=6 memunculkan lebih dari 3 NPC (jeda 1.5s) dan mendahulukan us
   const b1 = game.snapshot().customers.find(c => c.id === 'u1')!
   assert.equal(b1.phase, 'WAITING')
   // Tunggu loket kosong -> Budi harus masuk ORDERING sebelum NPC yang masih WAITING
-  for (let i = 0; i < 35; i++) {
+  let realReachedCounter = false
+  for (let i = 0; i < 500; i++) {
     game.tick?.(100)
-    const ord = game.snapshot().customers.find(c => c.phase === 'ORDERING')
-    if (ord?.id === 'u1') break
+    const real = game.snapshot().customers.find(c => c.id === 'u1')
+    if (real?.phase === 'ORDERING' || real?.phase === 'RECEIVING' || real?.phase === 'WALK_TO_SEAT') {realReachedCounter = true; break}
   }
-  assert.equal(game.snapshot().customers.some(c => c.id === 'u1' && (c.phase === 'ORDERING' || c.phase === 'RECEIVING' || c.phase === 'WALK_TO_SEAT')), true)
+  assert.equal(realReachedCounter, true)
 })
 
 test('S11.3/S19 komentar bakso/baso (termasuk angka berapa pun) diterima sebagai 1 porsi adil, obrolan diabaikan', () => {

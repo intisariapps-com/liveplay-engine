@@ -43,6 +43,7 @@ Bagian ini mendokumentasikan prioritas runtime yang benar-benar diterapkan. Prio
 
 1. **Pemeriksaan V5 dan bank.** `say()` menolak ucapan jika V5 mati, kecuali `PAY_HONEST`, atau jika engine dialog tidak tersedia. Kandidat harus berhasil dipilih dari bank SQLite dan lolos `director.speech()`; panggilan gagal tidak disimpan untuk dicoba ulang.
 2. **Dialog aktif membatasi penggantian.** Selama `SOFT_CTA` atau `VIP_ACCESS_EXPLAIN` aktif, ucapan non-CTA baru ditolak kecuali pemanggil memberi flag `priority`. `CROWN_COUP` menahan kategori lain; hanya `CROWN_COUP` berikutnya yang dapat menggantikannya. Flag `priority` hanya melewati gerbang CTA dan bukan antrean prioritas umum.
+   Peristiwa pelanggan `DINE_AND_DASH` dan `PAY_HONEST` memakai flag ini. Keduanya dapat mengganti ajakan rutin yang masih tampil setelah persiapan sajian 10 detik agar ucapan sesuai tindakan pelanggan yang baru terjadi.
 3. **CTA gift tunduk pada anggaran Director.** CTA gift hanya lolos jika `canGiftCta()` mengizinkan berdasarkan overload, room band, serta rasio ucapan hiburan terhadap CTA gift. Ucapan lain yang ditolak tidak otomatis menunggu.
 4. **Satu notice game aktif.** Ucapan yang lolos mengganti `dialogueNotice`, menaikkan ID, dan memulai timer tampilan: 4,2 detik untuk ucapan biasa, 8 detik untuk CTA. Ini state dialog/overlay, bukan buffer komentar.
 

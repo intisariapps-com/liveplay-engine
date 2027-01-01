@@ -19,7 +19,7 @@ test('1000 pemain, antre FIFO, tidak berebut kursi, skor sekali, bisa kembali',(
   for(let i=0;i<1000;i++) assert.equal(send('u'+i),i<30?'accepted':'full')
   assert.equal(send('u0'),'active')
   const served:string[]=[]
-  for(let i=0;i<150;i++){
+  for(let i=0;i<420;i++){
     s.tick(1000)
     const seats = state().customers.flatMap(c=>c.seat===null?[]:[c.seat])
     assert.equal(new Set(seats).size,seats.length)
@@ -32,14 +32,14 @@ test('1000 pemain, antre FIFO, tidak berebut kursi, skor sekali, bisa kembali',(
   assert.ok(state().scores.every(x=>x.points>=1 && x.points<=2))
   const u0Before = state().scores.find(x=>x.id==='u0')!.points
   assert.equal(send('u0'),'accepted')
-  for(let i=0;i<20;i++) s.tick(1000)
+  for(let i=0;i<35;i++) s.tick(1000)
   assert.ok(state().scores.find(x=>x.id==='u0')!.points > u0Before)
 })
 
 test('pause membekukan makan dan efek, streak final dihitung satu kali',()=>{
   const {s,send,state}=open()
   send('Adi')
-  for(let i=0;i<9;i++) s.tick(1000)
+  for(let i=0;i<19;i++) s.tick(1000)
   assert.equal(state().customers[0].phase,'EATING')
   assert.equal(send('a','LIKE',{count:-1}),'invalid')
   assert.equal(send('a','FOLLOW',{}),'accepted')
