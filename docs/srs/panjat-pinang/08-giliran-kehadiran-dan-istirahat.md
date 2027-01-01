@@ -1,0 +1,85 @@
+# SRS 08 — Giliran peserta, konfirmasi hadir, dan sesi istirahat
+
+Status spesifikasi disetujui untuk pengembangan. Perilaku baru di bawah ini belum diimplementasikan. Cakupan hanya Panjat Pinang.
+
+## Dasar kode saat ini
+
+- `play.ts` dapat menempatkan peserta langsung ketika tiang kosong atau ditempati bot demo. Menang dan jatuh melewati animasi hasil lalu `HANDOVER` dengan durasi bawaan 2 detik. Perintah `KELUAR` dari pemanjat bisa langsung memindahkan giliran.
+- `queue.ts` memilih berdasarkan prioritas VIP, gift, fast-track, dan PINANG, dengan 8 tempat aktif dan 25 tempat di waiting pool. Pengambilan peserta belum memeriksa respons saat dipanggil.
+- Event `LIKE` sudah dipakai oleh skor, Hype, dan dorongan panjat. Event `COMMENT` dan `FOLLOW` sudah tersedia di runtime. Gunakan event yang sudah dinormalisasi oleh jalur LIVE dan simulator.
+- Bagian ini menambah rancangan untuk [gameplay](01-gameplay-tiang-oli-antrean-fase.md), [chat](02-parser-chat-angka-emote-cuaca.md), [like](03-gift-6tier-hype-dan-animasi-3d.md), [overlay](04-visual-3d-kamera-hud-dan-zona-aman.md), [TTS](05-dialog-mc-sanjung-dan-audio-tts.md), dan [Dashboard](06-dashboard-preset-dan-simulator.md).
+
+## PP08-01 — Pergantian giliran
+
+| Tahap | Tampilan dan aturan |
+| --- | --- |
+| Menunggu peserta | Registrasi mengikuti aturan antrean yang ada. Bot demo dapat tampil sesuai preset. Saat peserta nyata tersedia, tiang kosong atau bot demo masuk ke alur panggilan peserta. |
+| Panggil peserta | Cadangkan satu tiket sesuai urutan antrean saat panggilan dimulai. Tampilkan **@nama, ketik HADIR dalam 15 detik** dengan waktu tersisa. Tiket baru tidak membatalkan panggilan yang sedang berlangsung. |
+| Hitung mundur | Sesudah respons sah, tampilkan nama peserta dan **3–2–1**, masing-masing satu detik. Timer giliran dan fisika panjat dimulai setelah angka terakhir. |
+| Memanjat | Jalankan mekanik yang ada, termasuk bonus tiket dan shield. Bot demo tidak menambah hitungan giliran istirahat. |
+| Hasil dan pergantian | Selesaikan animasi menang/jatuh yang sudah ada. `KELUAR` dan habis waktu juga melewati pergantian. Beri jeda visual `HANDOVER` sesuai preset, bawaan 2 detik. Setelah itu putuskan apakah istirahat jatuh tempo atau panggil peserta berikutnya. |
+
+Tidak boleh ada jalur dari komentar, gift, follow, share, tick, atau tombol simulator yang melompati konfirmasi peserta nyata. Selama panggilan, hitung mundur, dan istirahat, pertahankan aturan penerimaan tiket dan buffer gift yang sudah berlaku. Efek fisik untuk pemanjat diproses saat pemanjat aktif sesuai aturan buffer. Lindungi slot yang dicadangkan dari duplikasi tiket dan kehilangan manfaat tiket karena update gift bersamaan.
+
+## PP08-02 — Kehadiran dan panggilan ulang
+
+- Terima komentar berupa kata utuh `HADIR`, tanpa membedakan kapital dan dengan spasi awal/akhir diabaikan. Validasi ID akun yang dipanggil, ID panggilan aktif, dan waktu penerimaan server sebelum tenggat. Nama tampilan yang sama, respons ulang, event yang sudah diproses, dan balasan terlambat tidak memulai giliran.
+- Konfirmasi menunjukkan akun merespons saat dipanggil. Jika tidak ada jawaban, tampilkan **Belum merespons** sebelum melanjutkan antrean.
+- Peserta gratis yang melewatkan panggilan bisa daftar ulang dengan `PINANG`. Tiket gift/VIP mendapat satu panggilan ulang dengan manfaat tiket tetap utuh. Jadwalkan setelah tiket reguler yang sudah menunggu saat timeout mendapat kesempatan dipanggil atau keluar. Tiket baru tidak menunda kesempatan ulang tanpa batas. Bila tidak ada tiket lain yang menunggu, lakukan panggilan ulang setelah satu jeda `HANDOVER` yang baru.
+- Setelah timeout kedua, tandai tiket berbayar **Terlewat** dan akhiri klaim tiket tersebut untuk sesi ini. `KELUAR` dari peserta yang sedang dipanggil atau dalam hitung mundur membatalkan tiket secara sukarela tanpa panggilan ulang atau hitungan giliran. Penonton lain tidak dapat membatalkan tiket itu.
+- Batalkan panggilan, reservasi, dan hitung mundur saat sesi ditutup atau direset. Event sesi lama tidak dapat melanjutkan sesi baru.
+
+## PP08-03 — Jadwal istirahat dan Dashboard
+
+Sediakan panel **Sesi Istirahat** di Dashboard Panjat Pinang. Preset lama yang belum memuat konfigurasi menggunakan status nonaktif. Nilai di bawah merupakan default rancangan saat operator mengaktifkannya.
+
+| Kontrol | Nilai awal dan validasi |
+| --- | --- |
+| Aktifkan sesi istirahat | Nonaktif |
+| Istirahat setiap berapa peserta | 3, bilangan bulat 1–10 |
+| Mode | Target tap atau Bacakan komentar. Pilihan awal Target tap. |
+| Target tap pertama | 1.000, bilangan bulat minimal 1.000 |
+| Kenaikan per istirahat | +250, bilangan bulat minimal 1 |
+| Waktu target tap | 45 detik, bilangan bulat positif |
+| Target komentar pengganti | 5, bilangan bulat positif |
+| Waktu komentar pengganti | 30 detik, bilangan bulat positif |
+
+Hitung satu giliran saat peserta nyata yang sudah mulai menyelesaikan giliran lewat menang, jatuh, habis waktu, atau keluar. Abaikan bot, pembatalan sebelum mulai, dan timeout kehadiran. Saat ambang tercapai, tampilkan sesi istirahat setelah hasil dan pergantian serta sebelum panggilan berikutnya. Satu giliran hanya bisa memicu satu istirahat. Hitung kembali dari nol setelah istirahat selesai. Istirahat yang jatuh tempo dapat berjalan saat antrean kosong dan kembali ke tahap menunggu jika masih kosong saat selesai.
+
+Panel aktif menampilkan mode, urutan istirahat, waktu tersisa, target dan progres, serta aksi **Lanjut antrean** dan **Perpanjang waktu** untuk tahap bertimer. Aksi operator memakai kewenangan Dashboard yang berlaku dan terikat ID istirahat aktif. Perpanjangan 15 detik mempertahankan progres. Klik ulang dari panel lama diabaikan. Reset atau penutupan LIVE mengakhiri istirahat tanpa memanggil peserta lagi. Jam sesi LIVE tetap berjalan, sedangkan jam giliran peserta hanya berjalan saat memanjat.
+
+Simpan pengaturan di preset khusus Panjat Pinang. Terapkan perubahan pada batas pergantian berikutnya. Istirahat yang sedang berjalan memakai konfigurasi saat dimulai. Validasi nilai sebelum menyimpan dan tampilkan kesalahan pada isian terkait. Simulator menyediakan event LIKE, COMMENT dan FOLLOW lewat jalur game yang sama. Event simulasi dipisahkan dari penghitungan LIVE.
+
+## PP08-04 — Tap meningkat dan jalur komentar pengganti
+
+- Pada istirahat pertama yang memakai mode tap, target adalah nilai dasar. Pada setiap istirahat mode tap berikutnya dalam LIVE yang sama, gunakan nilai terbesar antara target dasar terbaru dan target tap sebelumnya ditambah kenaikan yang disetel. Contoh **1.000 → 1.250 → 1.500**. Kenaikan tetap berlaku setelah target gagal atau operator melewati istirahat. Mode Bacakan komentar tidak mengubah riwayat target tap. Sesi LIVE baru mulai kembali dari target dasar.
+- Mulai hitungan dari nol. Jumlahkan pertambahan like sah yang diterima selama tahap tap, termasuk batch beberapa like. Jangan menambahkan total kumulatif LIVE ke progres. Abaikan event duplikat, event di luar tahap aktif, dan lompatan total akibat sinkronisasi ulang koneksi. Tampilkan **Tap layar · 420 / 1.000** dan waktu tersisa. Penghitung istirahat tidak menambah efek panjat.
+- Jika target tercapai, tampilkan hasil singkat dan lanjut ke pemilihan peserta. Bila timer habis, otomatis buka tahap **Komentar pengganti**. Tampilkan **Target tap belum tercapai. Kirim 5 komentar baru untuk lanjut**, dengan jumlah mengikuti preset. Setelah tahap berganti, tambahan tap tidak menyelesaikan tantangan komentar.
+- Hitung komentar yang diterima selama tahap komentar pengganti, lolos moderasi yang berlaku dan mengandung teks. Hitung maksimal satu komentar per ID penonton per tahap untuk mengurangi spam. Abaikan pengiriman duplikat, komentar sebelum tahap ini, pesan sistem, dan perintah game seperti `PINANG`, `KELUAR`, dan `HADIR`. Perintah tetap diproses untuk fungsi asalnya selama aturan fase mengizinkan. Contoh **3 / 5 komentar baru dari penonton**.
+- Saat target komentar tercapai, lanjut otomatis. Jika waktunya habis, tampilkan hasil parsial dan lanjut otomatis setelah 2 detik agar antrean tetap berjalan saat chat sepi atau terputus. Operator masih dapat memperpanjang sebelum tenggat atau melanjutkan lebih awal. Event menyelesaikan tahap hanya bila diterima sebelum tenggat tahap aktif. Batasi perpindahan fase ke satu kali untuk setiap istirahat, termasuk saat target, tick, dan aksi operator datang berdekatan.
+
+## PP08-05 — Bacakan komentar dan ajakan follow
+
+- Dalam mode **Bacakan komentar**, tampilkan komentar baru yang lolos moderasi pada panel operator. Operator memilih komentar untuk dibacakan lewat TTS MC, lalu menekan **Lanjut antrean**. Izinkan lanjut saat chat kosong atau TTS bermasalah. Batalkan permintaan audio yang masih menunggu ketika istirahat berakhir. Beri batas cadangan 60 detik agar mode ini tetap selesai jika operator tidak bertindak.
+- Tampilkan ajakan umum di semua mode istirahat, misalnya **Belum follow? Follow akun ini supaya tidak ketinggalan LIVE berikutnya.** Tampilkan sekali saat mulai istirahat, dengan opsi satu pembacaan oleh MC. Jangan menimpa ucapan konfirmasi peserta atau mengulang ajakan ketika fase berubah ke komentar pengganti.
+- Ajakan bersifat opsional untuk penonton. Follow tidak mengunci progres, tidak dihitung sebagai tap atau komentar, dan tidak mengubah aturan fast-track yang sudah ada. Ucapan terima kasih boleh muncul dari event FOLLOW yang sah, sekali per akun per istirahat. Status follow yang tidak diketahui tetap tidak diketahui.
+
+## PP08-06 — Snapshot dan penerimaan
+
+Snapshot Panjat Pinang menyediakan fase, waktu tersisa, dan nama peserta yang dipanggil untuk overlay. Untuk istirahat, sertakan ID, urutan, mode, tahap, target, progres, waktu tersisa dan hasil akhir. Dashboard dan overlay membaca progres yang sama dari runtime. Sambung ulang overlay menampilkan progres aktif tanpa mereset waktu. Jangan tampilkan ID internal akun penonton di overlay.
+
+| Skenario | Hasil yang harus terlihat |
+| --- | --- |
+| PINANG saat tiang kosong atau diisi bot | Panggilan 15 detik, konfirmasi sah, lalu 3–2–1 dan memanjat. |
+| Menang, jatuh, keluar, atau habis waktu | Animasi yang sesuai dan jeda pergantian sebelum peserta berikutnya. |
+| Akun berbeda memakai nama yang sama atau balasan telat | Panggilan tidak dikonfirmasi. |
+| Peserta gratis/VIP tidak merespons | Gratis bisa mendaftar ulang. VIP/gift menerima sekali panggilan ulang sesuai urutan yang ditentukan, dengan bonus tetap utuh. |
+| Interval 1 atau 10, diselingi bot dan timeout | Istirahat muncul tepat sesuai jumlah giliran nyata yang selesai. |
+| Tap 1.000, gagal kedua, LIVE baru | Target mengikuti kenaikan setiap istirahat tap, lalu kembali ke nilai dasar untuk LIVE baru. |
+| Tap hampir tercapai saat waktu habis | Komentar pengganti mulai dari nol. Komentar lama, duplikat, dan spam akun sama tidak menuntaskan target. |
+| Komentar pengganti tercapai atau chat kosong | Lanjut otomatis tepat sekali. Chat kosong lanjut setelah timeout dan jeda hasil. |
+| Follow saat istirahat | Ajakan tampil tanpa syarat follow, pengakuan dari event sah, aturan fast-track tetap berlaku. |
+| TTS gagal, koneksi pulih, atau operator klik ganda | Game dapat lanjut, penghitung tidak ganda, dan state lama tidak membuka giliran kedua. |
+| LIVE ditutup saat panggilan, hitung mundur atau istirahat | Timer berhenti dan peserta berikutnya tidak dimulai. |
+
+Verifikasi implementasi dengan simulator, tes transisi dan batas waktu, serta UAT dari event LIVE aktual untuk batching like, komentar, dan latensi respons. Pisahkan hasil simulator dari hasil UAT.
