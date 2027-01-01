@@ -66,7 +66,7 @@ export function tickVipDelivery(current:Restaurant['vipDelivery'],customers:Cust
   if(!active?.vip||active.phase!=='EATING'||active.seat!==current.seat) return {value:undefined,changed:true}
   current.elapsedMs=Math.min(current.durationMs,current.elapsedMs+ms)
   if(current.elapsedMs>=current.durationMs){active.variant=current.variant;onServed(active);return {value:undefined,changed:true}}
-  return {value:current,changed:true}
+  return {value:current,changed:ms>0}
 }
 export function applyVipGift(customers:Customer[],source:string,id:string,username:string,count:number,eventCoins:number,tier:GiftTierId|undefined,liveOpen:boolean,reopen:(c:Customer)=>void){
   let customer=vipCustomerFor(customers,source,id)

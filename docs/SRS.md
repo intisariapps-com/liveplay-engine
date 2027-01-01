@@ -1,4 +1,4 @@
-# LivePlay • Indeks Master SRS (`v0.9.0-beta.7.36`)
+# LivePlay • Indeks Master SRS (`v0.9.0-beta.7.37`)
 
 > **Struktur Modular:** Dokumen SRS telah dipecah per domain di folder [`docs/srs/`](srs/). README setiap game mengikuti [Standar Struktur SRS Per Game](srs/11-standar-struktur-srs-per-game.md), dengan peta kode, indeks domain, spesifikasi mandiri, dan verifikasi.
 > **Bukti Pengujian Aktual:** Lihat [STATUS.md](STATUS.md) (*Verified-Only*).  

@@ -1,4 +1,14 @@
-# LivePlay v0.9.0-beta.7.36 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.37 · Status Fitur Teruji (*Verified-Only*)
+
+## Serah Terima 2027-01-01 — Menu jeda antar penyajian di Gameplay
+
+- **Selesai:** Tab 3 Gameplay Warung Bakso memiliki `Jeda antar penyajian (detik)` `0–120`, bawaan `0`, terpisah dari cooldown pesanan per penonton. Satu batas waktu sukses bersama berlaku pada reguler, NPC, dan VIP. Reguler menunggu di `RECEIVING`; VIP delivery tetap tercatat. Nilai live langsung berlaku tanpa reset; pause membekukan clock dan reset membersihkan waktu sajian sebelumnya.
+- **ID terkait:** `P26`, `WB-SERVE-INTERVAL-TTS`, `P25`, `S15`.
+- **File utama:** `games/warung-bakso/preset.ts`, `serving-shot.ts`, `play.ts`, `vip.ts`, `games/registry.ts`, `apps/dashboard/config.ts`, `settings.tsx`, `games/warung-bakso/workspace.tsx`, `tests/serve-interval.test.ts`, `tests/live-settings.test.ts`, `tests/dashboard-multigame.test.ts`, `scripts/browser.mjs`, [plan](plans/plan_warung-jeda-antar-penyajian.md), dan SRS 29.
+- **Keputusan/dampak:** Batas dihitung dari *sajian selesai*, bukan order diterima; sajian pertama langsung boleh selesai. Perubahan nilai di tengah jeda dihitung dari waktu sukses terakhir. Shot kamera tetap 3 detik dan TTS V5 tetap mengikuti Director/bank. Versi engine `0.9.0-beta.7.37`, plugin `5.0.0-beta.7`. Tidak ada perubahan SQLite schema, format TikFinity, atau Panjat Pinang.
+- **Pemeriksaan:** Tes target gagal lebih dulu pada kontrol/validasi/jarak sajian; setelah perbaikan `pnpm check` lulus, `pnpm test` 668/668 lulus dengan `NODE_OPTIONS=--use-system-ca` (sertifikat HTTPS lokal Windows), `pnpm build` lulus, `tests/packaging.test.ts` 2/2, `pnpm e2e` termasuk simpan field `12` melalui browser lulus, `npm run audit:interactions -- warung-bakso --json` exit 0 dengan backend/DOM true, `wbPageErrors=0`, frame diff 99,42%, FYP-Safe true. `git diff --check` lulus.
+- **Batasan:** Browser/server yang sudah berjalan sebelum build perlu memuat bundle baru; UAT pada perangkat LIVE Studio pemilik belum dilakukan. Jeda ini tidak menjamin tiap sajian mendapat ucapan V5 dan dapat membuat shot kamera sajian berdekatan dilewati. Ucapan kuota follow di SRS 29 masih rancangan.
+- **Langkah berikutnya dan syarat lulus:** UAT 9:16 pada perangkat pemilik dengan nilai `0`, `12`, dan perubahan live saat antrean berisi order reguler/VIP. Lulus bila urutan sajian berjarak sekurangnya nilai yang dipilih, semua order tetap tersimpan, kamera kembali normal, dan audio tidak menyebut pembeli yang salah.
 
 ## Serah Terima 2027-01-01 — Shot kamera saat sajian Koki berhasil
 

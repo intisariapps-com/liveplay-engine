@@ -1,11 +1,11 @@
 # SRS 29 — Jeda Penyajian dan Ucapan Pesanan Warung Bakso
 
-> **ID:** `WB-SERVE-INTERVAL-TTS`, `WB-SERVE-CAMERA` · **PRD:** `P25` · **Status:** shot kamera penyajian diterapkan; jeda antar penyajian dan ucapan kuota masih rancangan · **Game:** `warung-bakso`
+> **ID:** `WB-SERVE-INTERVAL-TTS`, `WB-SERVE-CAMERA` · **PRD:** `P25`, `P26` · **Status:** shot kamera dan jeda antar penyajian diterapkan; ucapan kuota masih rancangan · **Game:** `warung-bakso`
 > Dokumen ini memisahkan fakta implementasi dari rancangan agar aturan tambahan dapat dibahas tanpa mengubah arti perilaku yang sudah berjalan.
 
 ## 1. Tujuan dan batas
 
-Memetakan dari order diterima sampai disajikan, jarak waktu yang telah tersedia, TTS terkait order, gate follow, serta kondisi yang dapat menunda atau melewati ucapan. Dokumen ini juga menyiapkan rancangan untuk jeda antar penyajian dan ucapan bersyarat. Tidak ada perubahan runtime yang ditetapkan oleh dokumen ini.
+Memetakan dari order diterima sampai disajikan, jeda antar sajian, TTS terkait order, gate follow, serta kondisi yang dapat menunda atau melewati ucapan. Bagian ucapan kuota tetap rancangan.
 
 Istilah **penyajian reguler** berarti pelanggan reguler berhasil mendapat kursi dan transisi `RECEIVING → WALK_TO_SEAT`. **Penyajian order VIP** berarti satu item antrean order VIP selesai melalui `tickVipDelivery()`. Keduanya adalah jalur state yang berbeda saat ini.
 
@@ -27,8 +27,8 @@ Istilah **penyajian reguler** berarti pelanggan reguler berhasil mendapat kursi 
 - Di antara pelanggan reguler yang menunggu, `nextWaitingOrder()` memilih follower terverifikasi lebih dulu, lalu penonton non-NPC, lalu kandidat tersisa; urutan dalam kelas yang sama mengikuti urutan array.
 - Pemanggil di `play.ts` memberi helper daftar pelanggan non-VIP. VIP tidak ikut seleksi reguler karena punya lane layanan sendiri.
 - `startVipDelivery()`/`tickVipDelivery()` mengatur order VIP yang sedang makan. Satu order VIP memerlukan 4 dtk delivery; order selesai membuat mangkuk dan menaikkan hitungan order.
-- Jalur VIP dan reguler tidak memakai satu scheduler bersama. Perubahan jeda global di masa depan harus menetapkan apakah kedua lane berbagi batas mulai penyajian; perilaku sekarang tidak menjamin jarak antara TTS atau penyajian VIP dan reguler.
-- Jeda waktu game mengikuti `clock` simulasi. Implementasi jeda baru perlu menentukan secara eksplisit efek pause, perubahan nilai saat runtime, penutupan, reset, dan perubahan game.
+- Jalur VIP dan reguler tetap memiliki scheduler masing-masing. Namun, keduanya memeriksa satu batas waktu **penyelesaian sajian** `serveIntervalSec` dari jam game; layanan yang siap lebih awal menunggu sampai batas terlewati. NPC reguler memakai batas yang sama. Jika reguler dan VIP siap pada tick yang sama, loop reguler diperiksa lebih dahulu. Jeda tidak mengatur selisih waktu ucapan TTS.
+- `serveIntervalSec` bawaan `0`, rentang `0–120` bilangan bulat. Sajian pertama langsung boleh selesai. Setelah tiap sajian sukses, waktu sukses itu menjadi awal interval berikutnya. Saat sesi dijeda, jam game tidak maju. Mengubah angka di Gameplay berlaku langsung terhadap waktu sukses terakhir; mengganti sesi/reset membersihkan riwayat waktu.
 
 ### 2.3 Gate follow yang berlaku
 
@@ -64,20 +64,18 @@ Semua kategori di bawah hanya menghasilkan ucapan bank saat V5 aktif dan pemilih
 
 Aturan rotasi tanpa pengulangan per sesi berlaku pada pemilihan bank. Jika kandidat eligible habis, pemanggilan dapat tidak menghasilkan teks; tidak ada fallback yang mengulang kalimat terpakai. Drama, gift, reminder S08, notice CTA, dan prioritas dialog dapat mengambil slot ucapan. Status layanan pesanan tidak boleh bergantung pada keberhasilan TTS.
 
-## 4. Rancangan perilaku yang belum diterapkan
+## 4. Jeda aktif dan rancangan ucapan tambahan
 
-Bagian ini memberi bentuk awal bagi tambahan yang sedang dibahas. Angka/default dan rincian kebijakan lintas-lane tetap menunggu kebutuhan tambahan pemilik.
+Jeda penyajian pada §4.1 sudah diterapkan. Ucapan kuota pada §4.2 masih rancangan.
 
 ### 4.1 Jeda antar penyajian
 
-Usulan kontrol terpisah bernama **Jeda antar penyajian (detik)** agar cooldown penerimaan per penonton tidak berubah makna.
+Kontrol **Jeda antar penyajian (detik)** ada di Tab 3 Gameplay Warung Bakso, terpisah dari **Jeda pesanan** per penonton. Menekan **Simpan aturan gameplay** mengirim `serveIntervalSec` melalui `POST /api/live`; server memvalidasi, menerapkan ke game aktif, menyimpan preset SQLite, dan Dashboard memperbarui state operator langsung.
 
-- `0` berarti tidak menambahkan jeda baru dan mempertahankan pacing sekarang.
-- Nilai positif berarti setelah satu penyajian dinyatakan selesai, penyajian berikutnya menunggu interval yang ditentukan sebelum mulai. Menyelesaikan order berarti status gameplay sudah maju; jeda hanya menahan awal layanan berikutnya, tidak menahan pelanggan pada fase yang telah selesai.
-- Order yang menunggu tetap berada di antrean dan kebijakan prioritas reguler yang ada tetap menentukan kandidat berikutnya.
-- Timer sebaiknya memakai waktu simulasi agar berhenti saat game dijeda. Semantik perubahan nilai di tengah timer, reset, closing, dan timer yang sedang menunggu perlu ditetapkan saat implementasi.
-- **Keputusan terbuka:** apakah interval tunggal berlaku pada kedua jalur reguler dan VIP, atau masing-masing punya pacing terpisah. Implementasi saat ini membolehkan kedua jalur berkembang terpisah; jangan menganggap sudah ada jarak global.
-- **Keputusan terbuka:** definisi “selesai” untuk interval VIP—akhir delivery 4 dtk, atau titik lain—dan apakah interval berlaku sebelum layanan pertama setelah sesi dimulai.
+- `0` berarti tanpa jeda tambahan dan mempertahankan pacing lama. Nilai `1–120` menetapkan selisih minimum antara dua sajian yang benar-benar selesai.
+- Reguler ditahan di `RECEIVING` sebelum penetapan kursi/skor; VIP menahan kemajuan delivery 4 detik ketika batas belum lewat. Order dan antrean tetap tersimpan. VIP yang tidak lagi valid tetap dibersihkan walau timer sedang menunggu.
+- Interval bersama mencakup reguler, NPC, dan VIP; dihitung dari akhir sajian sebelumnya. Sajian pertama sesi baru tidak ditunda. Nilai baru langsung dihitung terhadap waktu sukses terakhir, termasuk ketika operator menurunkan nilai menjadi `0`.
+- Timer memakai clock game: pause membekukan jeda; reset/sesi baru menghapusnya. Tidak ada dialog atau TTS baru yang dipaksa oleh pengaturan ini. Shot kamera tetap memakai durasi mandiri 3 detik.
 
 ### 4.2 Ucapan status order dan kuota
 
@@ -116,15 +114,15 @@ Ucapan berikut dapat ditambahkan setelah pemilik menyepakati trigger dan bunyiny
 7. Pilihan kamera manual operator dan Auto-Cam OFF menonaktifkan shot layanan. Gift cinematic/closing yang sudah aktif melewati shot tersebut. Setelah override usai, kembali ke mode kamera operator yang berlaku.
 8. Bila beberapa event berdekatan, satu shot aktif pada satu waktu. Target baru tidak mengganti target di tengah shot; event kamera berikutnya dilewati dan tidak diantrikan terlambat. Kebijakan ucapan V5 tetap mandiri.
 
-**Masih terbuka:** apakah setiap sajian perlu memperoleh ucapan V5 meski Director/pool tidak memilihnya, kebijakan jeda global antar penyajian, serta UAT visual/audio di perangkat pemilik. Implementasi saat ini memakai toggle Auto-Cam, durasi 3 detik, VIP setelah delivery selesai, dan melewati shot yang tertutup gift.
+**Masih terbuka:** apakah setiap sajian perlu memperoleh ucapan V5 meski Director/pool tidak memilihnya, serta UAT visual/audio di perangkat pemilik. Implementasi saat ini memakai toggle Auto-Cam, durasi shot 3 detik, VIP setelah delivery selesai, dan melewati shot yang tertutup gift.
 
 ## 5. Kondisi tepi dan hasil yang harus ditentukan
 
 | Kondisi | Fakta/perilaku saat ini | Pertanyaan rancangan |
 | --- | --- | --- |
-| Pesanan diterima tetapi belum ada kursi | Pelanggan menunggu; fase `RECEIVING` tidak maju sampai kursi usable tersedia. | Jeda penyajian baru dihitung saat sukses mendapat kursi atau saat pelanggan mulai `ORDERING`? |
-| Koki inspeksi/cleaning | Penyajian reguler bisa tertahan; kursi cleaning tidak dianggap tersedia. | Apakah timer interval berjalan selama tertahan atau baru mulai setelah sukses? |
-| Jeda game | Clock simulasi berhenti bersama state game. | Konfirmasi timer baru juga membeku, bukan memakai wall-clock. |
+| Pesanan diterima tetapi belum ada kursi | Pelanggan tetap di `RECEIVING`; interval dimulai hanya ketika satu sajian benar-benar sukses. | UAT visual antrean saat kursi penuh. |
+| Koki inspeksi/cleaning | Penyajian reguler bisa tertahan; kursi cleaning tidak dianggap tersedia. Interval dari sajian terakhir terus memakai clock game. | UAT ketika cleaning selesai tepat pada batas interval. |
+| Jeda game | Clock simulasi berhenti; sisa jeda antar sajian ikut membeku. | UAT jeda/lanjut pada server lokal. |
 | TTS/V5 mati, bank habis, atau Director menolak | Order tetap diproses; ucapan dapat tidak ada. | Apakah event ucapan perlu antre ulang, diringkas, atau sengaja dilewati? Rekomendasi awal: lewati agar ucapan tidak terlambat dan membingungkan. |
 | Kamera manual dipilih | Shot layanan tidak tampil; mode operator tetap berlaku. | UAT perpindahan manual saat shot berjalan. |
 | Gift cinematic bersamaan dengan event sajian | Gift mendapat override; shot yang tertutup dilewati. | UAT pergantian kamera pada gift cepat. |
@@ -134,13 +132,13 @@ Ucapan berikut dapat ditambahkan setelah pemilik menyepakati trigger dan bunyiny
 | Status follow `unknown` di LIVE | Tidak mendapatkan pengecualian `following`; kena limit dan dapat ditolak. | Apakah pesan perlu mengatakan “status follow belum terbaca” atau cukup instruksi follow? |
 | Storage quota gagal | `orderGate.accept()` menghasilkan `storage_error`; order ditahan. | Pastikan ucapan kesalahan operasional berbeda dari ajakan follow bila nanti ditambahkan. |
 | Perubahan limit saat sesi berjalan | Nilai preset aktif dibaca pada setiap order baru; counter diterima tetap ada. | Apakah ucapan kuota mengikuti limit aktif saat ini atau snapshot saat counter dibuat? |
-| Penonton mengirim banyak order cepat | Cooldown membatasi order baru per user; order aktif mengikuti cabang berbeda; VIP queue maksimal 3. | Jeda antar penyajian tidak boleh dianggap sebagai cooldown input atau alasan menghapus order yang sudah diterima. |
+| Penonton mengirim banyak order cepat | Cooldown membatasi order baru per user; order aktif mengikuti cabang berbeda; VIP queue maksimal 3. Jeda penyajian menahan layanan yang sudah diterima tanpa menghapus order. | UAT banyak pelanggan dan gift cepat. |
 
-## 6. Syarat penerimaan untuk implementasi berikutnya
+## 6. Syarat penerimaan dan pekerjaan lanjutan
 
-1. Dokumen dan kode memisahkan cooldown input per penonton dari jeda antar layanan global.
-2. Definisi titik mulai/selesai interval dan cakupan lane reguler/VIP tertulis serta teruji.
-3. Interval `0` mempertahankan perilaku yang sekarang; nilai positif konsisten saat pause/resume, reset, dan perubahan live.
+1. **Diterapkan:** cooldown input per penonton dan jeda sajian global berbeda; rentang `0–120` tervalidasi pada form/API/preset.
+2. **Diterapkan:** interval dihitung dari sajian selesai sebelumnya dan berlaku lintas lane reguler/NPC/VIP; `0` menjaga perilaku lama.
+3. **Diterapkan pada kode, UAT perangkat tertunda:** pause membekukan clock, reset membersihkan waktu terakhir, perubahan live menghitung ulang batas tanpa menghapus antrean.
 4. Ucapan tiap kondisi memakai trigger eksplisit serta guard limit/status follow/counter yang benar; tidak ada ucapan syarat follow pada mode unlimited atau follower terverifikasi.
 5. Mode `0` tidak menghasilkan teks yang menjanjikan dua order bebas. Counter diterima dan counter disajikan tidak tertukar.
 6. Dialog tidak berulang dalam sesi sesuai ledger yang sudah ada; kegagalan ucapan tidak mengubah state order.
@@ -152,12 +150,12 @@ Ucapan berikut dapat ditambahkan setelah pemilik menyepakati trigger dan bunyiny
 
 | Lapisan | Sumber aktual | Peran |
 | --- | --- | --- |
-| Preset/UI | `games/warung-bakso/preset.ts`, `apps/dashboard/settings.tsx` | Cooldown input saat ini; kandidat pengaturan jeda baru nantinya perlu kontrak validasi dan kontrol terpisah. |
+| Preset/UI | `games/warung-bakso/preset.ts`, `games/registry.ts`, `apps/dashboard/config.ts`, `apps/dashboard/settings.tsx` | Validasi `serveIntervalSec` `0–120`, merge preset, form Gameplay, dan POST live. |
 | Order/gameplay | `games/warung-bakso/play.ts` | Penerimaan, fase pelanggan, serial gate reguler, selesai penyajian, TTS, dan pemanggil VIP. |
 | Follow/urutan | `games/warung-bakso/order-gate.ts`, `games/warung-bakso/viewer-store.ts` | Status follow, counter order diterima per sesi, prioritas waiting reguler. |
 | Delivery VIP | `games/warung-bakso/vip.ts` | Antrean maksimal tiga order aktif dan penyelesaian delivery 4 dtk. |
-| Pose/camera | `apps/renderer/chef.ts`, `apps/renderer/camera.ts`, `apps/renderer/index.ts`, `games/warung-bakso/serving-shot.ts` | Pose layanan Koki, shot Auto, target event stabil, dan timer waktu game. |
+| Pose/camera | `apps/renderer/chef.ts`, `apps/renderer/camera.ts`, `apps/renderer/index.ts`, `games/warung-bakso/serving-shot.ts` | Pose layanan Koki, shot Auto, target event stabil, dan clock bersama interval sajian. |
 | Dialog | `games/warung-bakso/dialogue-seed.ts`, `dialogue-store.ts`, `dialogue-engine.ts`, `director.ts` | Bank kategori, pemilihan, rotasi sesi, prioritas dan kelayakan ucapan. |
 | Dasbor dan tes | `apps/dashboard/settings.tsx`, `tests/follow-gated-order.test.ts`, `tests/warung-vip.test.ts`, tes gameplay/dialog | Kontrol serta bukti perilaku aktual. |
 
-Tes relevan untuk perubahan mendatang minimal mencakup `follow-gated-order`, `warung-vip`, tes gameplay Warung Bakso, `dialogue-engine`, dan tes dashboard/runtime rules sesuai radius perubahan.
+Tes interval aktif ada di `tests/serve-interval.test.ts`, `tests/dashboard-multigame.test.ts`, dan `tests/live-settings.test.ts`; regresi terkait mencakup `follow-gated-order`, `warung-vip`, gameplay, serta `dialogue-engine`.
