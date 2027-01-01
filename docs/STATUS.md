@@ -1,5 +1,12 @@
 # LivePlay v0.9.0-beta.7.35 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Rancangan giliran dan istirahat Panjat Pinang
+
+- **Selesai:** Menulis SRS PP08-01–PP08-06 untuk panggilan HADIR, jeda 3–2–1, panggilan ulang, kontrol istirahat setiap 1–10 giliran, target tap minimal 1.000 yang naik, komentar pengganti, dan ajakan follow.
+- **File utama:** [SRS 08](srs/panjat-pinang/08-giliran-kehadiran-dan-istirahat.md) dan [indeks Panjat Pinang](srs/panjat-pinang/README.md).
+- **Pemeriksaan:** Review isi Markdown, pemeriksaan whitespace dokumen baru, dan resolusi enam tautan silang melalui GitHub. Tes runtime dan UAT belum dijalankan karena perubahan ini khusus spesifikasi.
+- **Berikutnya:** Implementasikan transisi dan kontrol pada branch kerja Panjat Pinang. Lulus bila matriks penerimaan SRS 08 berhasil pada simulator dan perilaku event LIVE serta latensi panggilan dikonfirmasi lewat UAT.
+
 ## Serah Terima 2027-01-01 — SRS prioritas dialog dan TTS Warung Bakso
 
 - **Selesai:** Menambahkan bagian 1.2 pada SRS Warung Bakso yang memetakan gerbang pemilihan dialog, respons komentar biasa, urutan pemeriksaan TTS, antrean VoiceRule terpisah, kapasitas/pembuangan item, dan batas klaim FIFO berdasarkan kode aktual.
