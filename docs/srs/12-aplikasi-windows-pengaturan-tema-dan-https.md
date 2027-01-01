@@ -10,6 +10,7 @@
 - `apps/server/local-https.ts` membaca pasangan cert/key pada startup dan fallback ke HTTP jika tidak ada atau invalid. `LIVEPLAY_LOCAL_HTTPS=0` dapat memaksa HTTP.
 - `apps/dashboard/index.tsx` memiliki navigasi operasional dan Database; belum ada tab Pengaturan Aplikasi. `apps/dashboard/theme.css` menggunakan banyak warna literal dan belum menyediakan tema gelap.
 - `tests/local-https.test.ts` meliputi fallback, pasangan cert invalid, pemaksaan HTTP, serta validasi origin. Tidak ada test installer atau tema.
+- Referensi installer pemilik `D:\INTISARI_SHORTMOVIE\installer.iss` memakai pemasangan per-user (`PrivilegesRequired=lowest`), aset `logo.ico`, `wizard.bmp` 164×314 dan `wizard_small.bmp` 55×55, shortcut desktop opsional, serta run-after-install. Payload-nya PyInstaller; pola itu bukan bentuk payload LivePlay.
 
 ## S30-01 — Installer aplikasi Windows
 
@@ -21,12 +22,16 @@
 4. Aset branding installer berada dalam `packaging/windows/assets/`: ikon `.ico` untuk Setup/Uninstall dan shortcut, logo wizard kecil berbentuk persegi, serta gambar wizard besar opsional. Aset wizard boleh PNG atau BMP; gambar besar menjaga rasio 164:314, gambar kecil berbentuk persegi. Aset harus berasal dari identitas LivePlay dan mempunyai asal/lisensi yang tercatat; jika belum ada aset sah, pakai default Inno Setup.
 5. Berkas build mempunyai manifest versi/hash. Artefak tidak boleh menyertakan `.env`, token, SQLite pengguna, logs, recordings, atau private key sertifikat.
 6. Update mempertahankan database, preset, bank dialog, sertifikat lokal dan preferensi. Uninstall tidak menghapus data/cert user tanpa pilihan eksplisit.
+7. Alur compiler menerima payload hasil `release-folder.mjs` dan metadata manifest sebagai input; sumber file tidak mengacu `dist\intisariShortMovie` atau struktur PyInstaller aplikasi lain. Versi Setup dan `VersionInfo*` diambil dari versi rilis yang sama.
+8. Installer tidak menjalankan instalasi VC++ redist atau dependency lain tanpa bukti kebutuhan LivePlay. `[Run]` hanya menawarkan launcher LivePlay setelah install; HTTPS CA setup tidak otomatis berjalan saat install dan tetap memerlukan aksi operator terpisah.
+9. Update/uninstall hanya menghapus file aplikasi yang dimiliki paket. Direktif cleanup legacy harus berupa daftar path eksplisit dan tidak boleh menghapus `%LOCALAPPDATA%\.liveplay`; hindari penghapusan recursive `{app}` tanpa jaminan folder itu steril dari file operator.
 
 ### Kriteria penerimaan
 
 - Instalasi bersih Windows x64 membuat shortcut yang menjalankan aplikasi.
 - Build menghasilkan satu Setup `.exe` repeatable; identitas ikon tampil pada Setup/Uninstall dan shortcut, sedangkan aset wizard tampil benar pada DPI yang diuji atau memakai fallback bawaan bila aset opsional belum disediakan.
 - Upgrade tidak merusak data lokal; uninstall memisahkan aplikasi dari data user.
+- Payload, versi, shortcut dan lifecycle menjalankan aplikasi cocok dengan manifest LivePlay; update/uninstall tidak menghapus database, token operator, sertifikat atau preferensi di user-data.
 - Instalasi dapat diuji pada akun admin dan akun standar dengan petunjuk elevasi yang benar.
 
 ## S30-02 — Setup HTTPS lokal satu kali

@@ -14,7 +14,23 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 - `apps/server/local-https.ts` memeriksa berkas itu saat server mulai. Pembuatan sertifikat tidak mengaktifkan HTTPS pada proses server yang sudah berjalan.
 - `packaging/stage.ts` memasukkan runtime `local-https.ts`, tetapi belum memasukkan helper setup/mkcert.
 - Dashboard belum mempunyai preferensi tema; `apps/dashboard/theme.css` masih memuat banyak warna literal.
-- Contoh `D:\INTISARI\_SHORTMOVIE\installer.iss` yang disebut pemilik tidak tersedia pada lokasi tersebut di lingkungan ini, sehingga isi dan asetnya belum bisa dibandingkan langsung.
+- Referensi pemilik ditemukan di `D:\INTISARI_SHORTMOVIE\installer.iss` (bukan `D:\INTISARI\_SHORTMOVIE\installer.iss`). Aset yang dirujuk: `assets\logo.ico`, `assets\wizard.bmp` (164×314), dan `assets\wizard_small.bmp` (55×55).
+
+## Perbandingan dengan installer Intisari ShortMovie
+
+| Area | Referensi ShortMovie | Penerapan untuk LivePlay |
+|---|---|---|
+| Mode instalasi | `PrivilegesRequired=lowest`, target `{localappdata}\IntisariShortMovie` | Pertahankan pemasangan per-user tanpa UAC; target `{localappdata}\Programs\LivePlay`. Elevasi HTTPS tetap aksi helper terpisah, bukan level installer. |
+| Versi dan metadata | `AppVersion` serta `VersionInfo*` ditulis literal | Ambil versi dari manifest/package LivePlay supaya nama Setup, versi file, dan aplikasi tidak berbeda saat rilis. |
+| Payload | EXE PyInstaller, `updater.exe`, dan `_internal\*` dari `dist\intisariShortMovie` | Jangan pakai layout PyInstaller. Sumber harus folder hasil `packaging/release-folder.mjs` yang berisi Node portable, `apps/`, `packages/`, aset web, dan launcher yang sudah lolos smoke test. |
+| Ikon/wizard | `logo.ico`, panel wizard BMP 164×314, gambar kecil BMP 55×55 | Pertahankan komposisi/layout visual sebagai referensi. Buat aset LivePlay sendiri atau gunakan logo resmi yang pemilik sediakan; ICO multi-res, wizard PNG/BMP. Uji DPI dan lisensi/aset. |
+| Shortcut | Start Menu selalu dibuat; Desktop melalui task `desktopicon`, bawaan tidak dicentang | Start Menu wajib; Desktop tetap dapat diatur saat instalasi. Default pilihan Desktop mengikuti keputusan backlog LivePlay yang menargetkan shortcut Desktop. |
+| Peluncuran | `[Run]` menawarkan menjalankan EXE setelah selesai, tidak untuk silent install | Tawarkan buka Dashboard setelah setup lewat launcher LivePlay; server perlu dikelola dengan lifecycle yang jelas dan tidak boleh berhenti ketika installer selesai. Jangan menjalankan CLI/argumen bebas dari UI HTTPS. |
+| Dependensi | Cek registry VC++ dan jalankan redistributable opsional secara silent | Jangan bawa VC++ redist otomatis tanpa bukti Node/paket LivePlay memerlukannya. Node portable dipaketkan; dependency tambahan harus ditetapkan, diverifikasi lisensi/hash, dan diuji dulu. |
+| Upgrade/uninstall | `[InstallDelete]` membersihkan path FFmpeg lama; `[UninstallDelete]` menghapus semua `{app}` | Cleanup versi lama hanya boleh menghapus path aplikasi yang diketahui. Hindari recursive delete yang bisa menyentuh file operator; data LivePlay tetap di `%LOCALAPPDATA%\.liveplay` dan tidak dihapus saat uninstall normal. |
+| Arsitektur/kompresi | `ArchitecturesInstallIn64BitMode=x64compatible`, `lzma2/max`, solid compression | Pertahankan kompresi jika waktu build dan ukuran lolos; tegaskan dukungan x64 di directive allowed/install mode dan uji installer di Windows x64 bersih. |
+
+**Alur adaptasi:** release pipeline membangun dan menguji folder payload LivePlay → validasi manifest, hash dan allowlist → panggil Inno Setup Compiler pada `packaging/windows/LivePlay.iss` dengan path/version payload eksplisit → hasilkan `LivePlay-Setup-vX.X.X.exe` di folder release → uji install per-user, shortcut, first launch, update/uninstall dan retensi `%LOCALAPPDATA%\.liveplay` → baru lakukan UAT HTTPS/UAC secara terpisah. Installer tidak menjalankan setup sertifikat otomatis.
 
 ## Keputusan desain yang direncanakan
 
@@ -36,7 +52,7 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 - Tambahkan `packaging/windows/LivePlay.iss` dan integrasikan compiler Inno Setup ke `build:release` setelah tahap staging/check yang ada; output bernama `LivePlay-Setup-vX.X.X.exe` dengan versi/hash dari manifest.
 - Buat aset branding installer: ikon `.ico` multi-resolusi, logo kecil wizard PNG persegi, dan gambar besar wizard opsional berasio 164:314. Uji pada DPI normal dan tinggi; putuskan warna latar/kontras serta fallback default bila gambar besar tidak dipakai.
 - Buat spike Inno Setup mode per-user yang memasang/menghapus ke `%LOCALAPPDATA%\Programs\LivePlay\`, membuat shortcut Desktop/Start Menu, membuka aplikasi opsional, dan melaporkan versi/hash. Uji akun admin dan akun standar.
-- Salin `D:\INTISARI\_SHORTMOVIE\installer.iss` ke lokasi repo/berikan akses sebagai referensi hanya jika pemilik ingin kesamaan yang lebih dekat; sampai itu tersedia, jangan mengklaim rancangan sudah mengikuti isi file tersebut.
+- Adaptasi hanya pola relevan dari `D:\INTISARI_SHORTMOVIE\installer.iss`; audit seluruh path, `[Run]`, `[InstallDelete]`, dan `[UninstallDelete]` terhadap struktur payload LivePlay serta retensi data.
 - Putuskan mekanisme helper elevated yang dibatasi allowlist serta cara memastikan root CA dipercaya oleh akun yang menjalankan LIVE Studio. Uji kasus UAC meminta kredensial admin lain; jangan mengklaim setup satu kali berhasil bila trust store berada di akun yang salah.
 - Tetapkan migrasi cert legacy, validasi SAN/masa berlaku/key pair, izin private key, dan perilaku sertifikat invalid.
 

@@ -2,11 +2,11 @@
 
 ## Serah Terima 2027-01-01 — Rincian aset dan skrip Inno Setup
 
-- **Selesai:** Memperluas plan/SRS/TODO P27/S30: skrip Inno Setup sumber di `packaging/windows/LivePlay.iss`, hasil Setup `.exe` dari pipeline release, ikon `.ico`, aset wizard kecil persegi, gambar besar opsional, fallback default, DPI, serta audit lisensi/asal aset.
-- **Temuan:** `D:\INTISARI\_SHORTMOVIE\installer.iss` tidak ada pada path yang diberikan; isi file belum dapat dijadikan dasar langsung. Dokumentasi mencatat bahwa pola hanya dibandingkan setelah file tersedia.
-- **Bukti format:** Dokumentasi resmi Inno Setup menyatakan ikon setup mendukung ukuran 16, 32, 48, 64, dan 256 px; aset wizard menerima BMP/PNG, gambar besar mempertahankan rasio 164:314, dan aset kecil berbentuk persegi. Referensi ada pada plan.
+- **Selesai:** Membandingkan plan/SRS/TODO P27/S30 dengan `D:\INTISARI_SHORTMOVIE\installer.iss` dan aset aslinya; menambahkan alur compiler LivePlay, mapping payload/metadata/shortcut/launch, serta batas uninstall/user-data.
+- **Temuan pembeda:** Referensi memasang PyInstaller dari `dist\intisariShortMovie`, versi hardcoded, Desktop shortcut opsional, VC++ redist optional, dan menghapus seluruh `{app}` saat uninstall. LivePlay harus mengemas staged folder Node portable dan data `%LOCALAPPDATA%\.liveplay` tetap terpisah. File yang disebut sebagai `D:\INTISARI\_SHORTMOVIE\installer.iss` ternyata berada di `D:\INTISARI_SHORTMOVIE\installer.iss`.
+- **Bukti aset:** `assets\wizard.bmp` berukuran 164×314 dan `assets\wizard_small.bmp` 55×55; script juga menunjuk `assets\logo.ico`. Ukuran dan nama direkam sebagai pola rujukan, bukan disalin ke produk LivePlay.
 - **Batasan:** Aset belum dibuat dan tidak ada skrip installer runtime; ini spesifikasi, bukan kandidat setup.
-- **Langkah berikutnya dan syarat lulus:** Bangun spike installer dari staged release dan aset resmi; `build:release` harus menghasilkan Setup berulang, memasang shortcut, menangani install/update/uninstall per-user tanpa menyentuh data, dan visual aset lolos pemeriksaan DPI.
+- **Langkah berikutnya dan syarat lulus:** Bangun spike installer dari staged release dan aset resmi; `build:release` harus menghasilkan Setup berulang, memasang shortcut, menangani install/update/uninstall per-user tanpa menyentuh data, dan visual aset lolos pemeriksaan DPI. Setup tidak menjalankan pemasangan CA secara otomatis.
 
 ## Serah Terima 2027-01-01 — Rencana aplikasi Windows, HTTPS lokal, dan tema
 
