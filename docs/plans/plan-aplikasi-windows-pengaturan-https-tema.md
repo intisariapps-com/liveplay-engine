@@ -1,6 +1,6 @@
 # Plan Aplikasi Windows LivePlay — Installer, HTTPS Lokal, dan Tema
 
-**Status:** BERTAHAP. Fase tab global Pengaturan Aplikasi dan preferensi tema Terang/Gelap sudah diterapkan pada branch kerja dan tersedia untuk validasi browser. Installer `.exe` serta setup HTTPS tetap TARGET; audit visual seluruh tab/modal juga belum lengkap. Rincian bukti ada di [STATUS](../STATUS.md) dan [SRS 12](../srs/12-aplikasi-windows-pengaturan-tema-dan-https.md).
+**Status:** BERTAHAP. Tab global Pengaturan Aplikasi dan tema Terang/Gelap sudah tersedia. Source Inno Setup dan pipeline `npm run build:setup` sekarang siap pada branch kerja (`pnpm build:setup` juga bisa); `.exe` belum dikompilasi atau diuji pasang sesuai batas tugas saat ini. Panel/setup HTTPS tetap TARGET dan audit visual semua tab/modal belum lengkap. Rincian bukti ada di [STATUS](../STATUS.md) dan [SRS 12](../srs/12-aplikasi-windows-pengaturan-tema-dan-https.md).
 
 ## Tujuan
 
@@ -14,6 +14,8 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 - `apps/server/local-https.ts` memeriksa berkas itu saat server mulai. Pembuatan sertifikat tidak mengaktifkan HTTPS pada proses server yang sudah berjalan.
 - `packaging/stage.ts` memasukkan runtime `local-https.ts`, tetapi belum memasukkan helper setup/mkcert.
 - Dashboard kini mempunyai tab Pengaturan Aplikasi dan preferensi tema terang/gelap yang tersimpan lokal. CSS gelap sudah diterapkan pada shell dan beberapa panel; semua tab, dialog/modal, status, notifikasi dan focus masih perlu diaudit.
+- Source installer `packaging/windows/LivePlay.iss`, konfigurasi metadata, tes kontrak packaging, serta `pnpm build:setup` sudah tersedia. Jalur setup mengecek ISCC sebelum build, kemudian memakai payload release-folder dan menyimpan installer serta SHA-256 di folder rilis.
+- Inno Setup 6 terdeteksi pada mesin kerja. Compiler sengaja belum dijalankan; syntax `.iss`, executable hasil kompilasi, instalasi, upgrade dan uninstall belum terverifikasi.
 - Referensi pemilik ditemukan di `D:\INTISARI_SHORTMOVIE\installer.iss` (bukan `D:\INTISARI\_SHORTMOVIE\installer.iss`). Aset yang dirujuk: `assets\logo.ico`, `assets\wizard.bmp` (164×314), dan `assets\wizard_small.bmp` (55×55).
 
 ## Perbandingan dengan installer Intisari ShortMovie
@@ -30,7 +32,7 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 | Upgrade/uninstall | `[InstallDelete]` membersihkan path FFmpeg lama; `[UninstallDelete]` menghapus semua `{app}` | Cleanup versi lama hanya boleh menghapus path aplikasi yang diketahui. Hindari recursive delete yang bisa menyentuh file operator; data LivePlay tetap di `%LOCALAPPDATA%\.liveplay` dan tidak dihapus saat uninstall normal. |
 | Arsitektur/kompresi | `ArchitecturesInstallIn64BitMode=x64compatible`, `lzma2/max`, solid compression | Pertahankan kompresi jika waktu build dan ukuran lolos; tegaskan dukungan x64 di directive allowed/install mode dan uji installer di Windows x64 bersih. |
 
-**Alur adaptasi:** release pipeline membangun dan menguji folder payload LivePlay → validasi manifest, hash dan allowlist → panggil Inno Setup Compiler pada `packaging/windows/LivePlay.iss` dengan path/version payload eksplisit → hasilkan `LivePlay-Setup-vX.X.X.exe` di folder release → uji install per-user, shortcut, first launch, update/uninstall dan retensi `%LOCALAPPDATA%\.liveplay` → baru lakukan UAT HTTPS/UAC secara terpisah. Installer tidak menjalankan setup sertifikat otomatis.
+**Alur adaptasi:** `npm run build:setup` menjalankan release pipeline untuk check/test/build dan menghasilkan folder payload LivePlay → validasi manifest dan allowlist → panggil Inno Setup Compiler pada `packaging/windows/LivePlay.iss` memakai path/version payload eksplisit → hasilkan `LivePlay-Setup-vX.X.X.exe` dan `SETUP-SHA256.txt` di folder release → uji install per-user, shortcut, first launch, update/uninstall dan retensi `%LOCALAPPDATA%\.liveplay` → baru lakukan UAT HTTPS/UAC secara terpisah. `pnpm build:setup` adalah alias yang setara; `pnpm build:release` tetap menghasilkan folder portable tanpa mensyaratkan Inno Setup. Installer tidak menjalankan setup sertifikat otomatis.
 
 ## Keputusan desain yang direncanakan
 
@@ -49,9 +51,9 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 ### Tahap 1 — Spike Inno Setup dan lifecycle sertifikat
 
 - Audit entry point Windows, packaging allowlist, Node 24 portable, `mkcert`, lokasi user-data, manifest, dan cara aplikasi mendapat URL.
-- Tambahkan `packaging/windows/LivePlay.iss` dan integrasikan compiler Inno Setup ke `build:release` setelah tahap staging/check yang ada; output bernama `LivePlay-Setup-vX.X.X.exe` dengan versi/hash dari manifest.
+- [x] Tambahkan `packaging/windows/LivePlay.iss` dan perintah terpisah `npm run build:setup`; output bernama `LivePlay-Setup-vX.X.X.exe` memakai versi manifest dan checksum SHA-256 di file samping. `build:release` tetap menghasilkan folder portable tanpa Inno Setup.
 - Buat aset branding installer: ikon `.ico` multi-resolusi, logo kecil wizard PNG persegi, dan gambar besar wizard opsional berasio 164:314. Uji pada DPI normal dan tinggi; putuskan warna latar/kontras serta fallback default bila gambar besar tidak dipakai.
-- Buat spike Inno Setup mode per-user yang memasang/menghapus ke `%LOCALAPPDATA%\Programs\LivePlay\`, membuat shortcut Desktop/Start Menu, membuka aplikasi opsional, dan melaporkan versi/hash. Uji akun admin dan akun standar.
+- [x] Source Inno Setup menggunakan mode per-user `%LOCALAPPDATA%\Programs\LivePlay\`, shortcut Desktop/Start Menu, dan tawaran meluncurkan launcher setelah instalasi. **Belum dikompilasi atau diuji install** pada akun admin/standar.
 - Adaptasi hanya pola relevan dari `D:\INTISARI_SHORTMOVIE\installer.iss`; audit seluruh path, `[Run]`, `[InstallDelete]`, dan `[UninstallDelete]` terhadap struktur payload LivePlay serta retensi data.
 - Putuskan mekanisme helper elevated yang dibatasi allowlist serta cara memastikan root CA dipercaya oleh akun yang menjalankan LIVE Studio. Uji kasus UAC meminta kredensial admin lain; jangan mengklaim setup satu kali berhasil bila trust store berada di akun yang salah.
 - Tetapkan migrasi cert legacy, validasi SAN/masa berlaku/key pair, izin private key, dan perilaku sertifikat invalid.

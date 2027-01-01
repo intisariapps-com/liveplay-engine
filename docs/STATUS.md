@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.38 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Source pipeline installer Inno Setup
+
+- **Selesai:** Menambahkan `packaging/windows/LivePlay.iss`, konfigurasi compiler/versi Windows, dan perintah `npm run build:setup` (`pnpm build:setup` juga bisa). Jalur memakai payload Node 24 x64 yang sudah di-stage, metadata manifest, install per-user, shortcut Start Menu/Desktop, tawaran launch, serta `SETUP-SHA256.txt`. `pnpm build:release` tetap portable dan tidak memerlukan Inno Setup. Data `%LOCALAPPDATA%\.liveplay` tidak disentuh oleh installer/uninstaller.
+- **ID terkait:** `P27`, `S30-01`.
+- **File utama:** `packaging/windows/LivePlay.iss`, `packaging/installer-config.ts`, `packaging/release-folder.mjs`, `package.json`, `tests/installer-config.test.ts`, `docs/WINDOWS.md`, TODO dan SRS 12.
+- **Keputusan/dampak:** Inno assets khusus belum tersedia, jadi Setup memakai aset wizard bawaan (tanpa placeholder). Compiler ditemukan di mesin, tetapi sengaja tidak dijalankan sesuai permintaan pemilik agar tidak melakukan build. Karena itu syntax installer, file `.exe`, checksum hasil nyata, install/update/uninstall dan visual DPI belum terbukti.
+- **Pemeriksaan:** `node --test tests/installer-config.test.ts tests/packaging.test.ts` lulus 6/6; `pnpm check` lulus; `pnpm test` lulus 694/694 saat `NODE_OPTIONS=--use-system-ca`; `node --check packaging/release-folder.mjs` dan `git diff --check` lulus. Tidak menjalankan `pnpm build`, `pnpm build:release`, `pnpm build:setup`, ISCC, atau build artefak lain.
+- **Langkah berikutnya dan syarat lulus:** Setelah pemilik meminta build, jalankan `npm run build:setup` (`pnpm build:setup` juga bisa); lulus bila executable `LivePlay-Setup-v0.9.0-beta.7.38.exe` dan `SETUP-SHA256.txt` ada dalam folder rilis, checksum cocok, install per-user/shortcut/launch/update/uninstall lulus pada Windows x64, dan data user tetap utuh. UAT HTTPS tetap langkah terpisah.
+
 ## Serah Terima 2027-01-01 — Tab Pengaturan Aplikasi dan tema Dashboard
 
 - **Selesai:** Menambahkan tab global **Pengaturan Aplikasi**, pilihan tema Terang/Gelap yang langsung berlaku dan tersimpan di localStorage, serta fallback Terang bila storage gagal. Tab Settings tersedia tanpa bergantung pada game. Iframe preview/game tidak menerima atribut tema Dashboard. Panel HTTPS sengaja hanya menampilkan **Belum tersedia**; helper/setup sertifikat belum dibuat.

@@ -4,17 +4,19 @@ Daftar ini berisi pekerjaan yang direncanakan dan belum diterapkan. Progres dan 
 
 ## Installer aplikasi Windows, setup HTTPS Lokal, dan tema Dashboard — P27 / S30
 
-**Status:** BERTAHAP. Tab global Pengaturan Aplikasi dan pilihan tema Terang/Gelap sudah tersedia di branch kerja untuk validasi. HTTPS pada tab masih placeholder; installer `.exe` dan helper HTTPS belum tersedia. Rincian dan batas fase ada di [plan aplikasi Windows](plans/plan-aplikasi-windows-pengaturan-https-tema.md) serta [SRS 12](srs/12-aplikasi-windows-pengaturan-tema-dan-https.md).
+**Status:** BERTAHAP. Tab global Pengaturan Aplikasi dan tema Terang/Gelap tersedia. Source installer Inno Setup dan perintah `npm run build:setup` sudah disiapkan (`pnpm build:setup` juga bisa), tetapi compiler/build `.exe` dan tes install belum dijalankan. Panel HTTPS tetap placeholder dan helper HTTPS belum tersedia. Lihat [plan aplikasi Windows](plans/plan-aplikasi-windows-pengaturan-https-tema.md), [SRS 12](srs/12-aplikasi-windows-pengaturan-tema-dan-https.md), dan bukti terbaru di [STATUS](STATUS.md).
 
-- [ ] Buat `packaging/windows/LivePlay.iss` dan hubungkan ke release pipeline agar menghasilkan `LivePlay-Setup-vX.X.X.exe`; bundel Node.js 24 x64 portable, shortcut, manifest, update/uninstall, dan pemisahan data user.
+- [x] Buat `packaging/windows/LivePlay.iss` dan hubungkan perintah `npm run build:setup` ke release pipeline; script memakai payload staged, Node.js 24 x64 portable, shortcut, manifest versi dan batas user-data. Compile `.exe` dan UAT install/update/uninstall masih menunggu validasi build.
 - [ ] Siapkan aset resmi installer: ikon `.ico` multi-resolusi, logo wizard kecil persegi dan gambar wizard besar opsional rasio 164:314; catat sumber/lisensi dan uji DPI. Gunakan fallback bawaan Inno Setup jika aset opsional belum tersedia.
-- [ ] Adaptasi pola dari `D:\INTISARI_SHORTMOVIE\installer.iss`: mode per-user, metadata versi dari manifest, aset ikon/wizard, shortcut, launch post-install, compression dan arsitektur. Ganti payload PyInstaller dengan folder release LivePlay; hilangkan VC++ redist kecuali terbukti perlu; cegah cleanup/uninstall menyentuh user-data.
+- [x] Adaptasi pola yang relevan dari `D:\INTISARI_SHORTMOVIE\installer.iss`: mode per-user, metadata versi dari manifest, shortcut, launch post-install, compression dan arsitektur. Payload memakai folder release LivePlay; tidak memasang VC++ redist tanpa bukti kebutuhan dan tidak menghapus user-data saat uninstall. Aset khusus belum tersedia, sehingga Inno Setup memakai aset wizard bawaan.
+- [ ] Compile `npm run build:setup` pada Windows x64 dengan Inno Setup 6/7; cek `.exe`, `SETUP-SHA256.txt`, ukuran, sumber payload, serta install/upgrade/uninstall pada akun standar dan admin. Perintah ini menjalankan check, test, dan app build sebelum kompilasi installer.
 - [ ] Tentukan bundel/prasyarat `mkcert`, helper UAC allowlisted, trust store akun target, lokasi cert/key aman di `%LOCALAPPDATA%\.liveplay\certs`, validasi sertifikat, serta migrasi sertifikat legacy.
 - [ ] Implementasikan setup HTTPS idempotent satu kali; tangani UAC cancel, kegagalan, cert parsial, retry, status `needs-restart`, aktivasi listener setelah restart, dan HTTP fallback.
 - [x] Tambahkan tab global Pengaturan Aplikasi yang tampil terlepas dari game aktif. Bagian HTTPS saat ini hanya menjelaskan bahwa status/setup belum tersedia; belum mengklaim transport aktual.
 - [x] Tambahkan tema Dashboard Terang/Gelap dengan default Terang, simpan preferensi di localStorage browser, terapkan langsung, pulihkan setelah reload, dan jangan ubah `/game` atau preview 3D.
 - [ ] Audit kontras, focus-visible, status, notifikasi, modal, serta tampilan semua panel Dashboard dalam kedua tema; tambah cakupan visual/E2E bila ada residu.
-- [ ] Perbarui packaging, SRS 02/03/12, README, LOCAL, WINDOWS, manual testing, tes installer/tema/HTTPS, dan STATUS berdasarkan implementasi aktual.
+- [x] Perbarui packaging, SRS 12, WINDOWS, tes installer dan STATUS sesuai source pipeline yang tersedia.
+- [ ] Setelah compile dan UAT, sinkronkan SRS 02/03, README, LOCAL, manual testing, hasil visual DPI, dan status HTTPS/installer sesuai bukti aktual.
 
 ### Syarat lulus
 

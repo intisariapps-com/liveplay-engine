@@ -1,10 +1,12 @@
 # SRS 12 — Aplikasi Windows, Pengaturan Dashboard, HTTPS Lokal, dan Tema
 
-> **Status: IMPLEMENTASI BERTAHAP.** Tab global Pengaturan Aplikasi dan tema Dashboard Terang/Gelap sudah diterapkan pada branch kerja untuk validasi. Setup HTTPS, installer `.exe`, dan audit tema menyeluruh masih TARGET. Temuan dan batas implementasi ada di [plan aplikasi Windows](../plans/plan-aplikasi-windows-pengaturan-https-tema.md). ID produk terkait: `P27`; kebutuhan sistem: `S30`; transport HTTPS runtime tetap mengikuti `S20`.
+> **Status: IMPLEMENTASI BERTAHAP.** Tab global Pengaturan Aplikasi dan tema Dashboard Terang/Gelap tersedia. Source Inno Setup dan perintah `npm run build:setup` sudah dibuat (`pnpm build:setup` juga bisa); installer `.exe` belum dikompilasi atau diuji pasang. Setup HTTPS serta audit tema menyeluruh masih TARGET. Lihat [plan aplikasi Windows](../plans/plan-aplikasi-windows-pengaturan-https-tema.md). ID produk terkait: `P27`; kebutuhan sistem: `S30`; transport HTTPS runtime tetap mengikuti `S20`.
 
 ## Sumber kode aktual dan selisih
 
-- `packaging/release-folder.mjs` menghasilkan folder rilis dan menjalankan check/build/test; belum menghasilkan installer aplikasi `.exe`.
+- `packaging/release-folder.mjs` tetap menghasilkan folder rilis portable dan menjalankan check/build/test. Opsi `--setup` (perintah `pnpm build:setup`) menambahkan compile Inno Setup dari payload yang sama; `pnpm build:release` tidak mensyaratkan ISCC.
+- `packaging/windows/LivePlay.iss` memasang payload Node 24 x64 secara per-user ke `%LOCALAPPDATA%\Programs\LivePlay`, membuat shortcut Start Menu/Desktop, dan menawarkan launch setelah setup. Metadata versi/file version berasal dari manifest; output setup mendapat `SETUP-SHA256.txt`.
+- `packaging/installer-config.ts` memilih compiler melalui `INNO_SETUP_COMPILER` atau path standar Inno Setup 6/7 dan memetakan semver LivePlay ke metadata file version Windows. Mesin kerja mendeteksi Inno Setup 6, tetapi compiler belum dijalankan.
 - `packaging/stage.ts` mengemas runtime secara allowlist, termasuk `apps/server/local-https.ts`; skrip `scripts/setup-local-https.mjs` dan `mkcert` belum masuk paket.
 - `scripts/setup-local-https.mjs` memerlukan `mkcert` di PATH, melakukan `mkcert -install`, lalu menulis `certs/localhost.pem` dan `certs/localhost-key.pem` di root proyek.
 - `apps/server/local-https.ts` membaca pasangan cert/key pada startup dan fallback ke HTTP jika tidak ada atau invalid. `LIVEPLAY_LOCAL_HTTPS=0` dapat memaksa HTTP.
@@ -15,17 +17,19 @@
 
 ## S30-01 — Installer aplikasi Windows
 
-### TARGET
+### Implementasi source (compile dan UAT masih menunggu)
 
 1. Distribusi menyediakan satu `LivePlay-Setup-vX.X.X.exe` untuk Windows x64 yang memasang aplikasi dan shortcut. Launcher membuka runtime LivePlay dan Dashboard tanpa pengguna mengetik perintah terminal.
 2. Installer memakai Inno Setup, memasang ke `%LOCALAPPDATA%\Programs\LivePlay\`, membuat shortcut Desktop, dan membundel Node.js 24 x64 portable sebagai runtime sidecar.
-3. Skrip sumber Inno Setup berada di `packaging/windows/LivePlay.iss` dan terhubung ke pipeline rilis setelah tahap staging. Versi output memakai manifest rilis, dengan nama `LivePlay-Setup-vX.X.X.exe`.
-4. Aset branding installer berada dalam `packaging/windows/assets/`: ikon `.ico` untuk Setup/Uninstall dan shortcut, logo wizard kecil berbentuk persegi, serta gambar wizard besar opsional. Aset wizard boleh PNG atau BMP; gambar besar menjaga rasio 164:314, gambar kecil berbentuk persegi. Aset harus berasal dari identitas LivePlay dan mempunyai asal/lisensi yang tercatat; jika belum ada aset sah, pakai default Inno Setup.
+3. Skrip sumber Inno Setup berada di `packaging/windows/LivePlay.iss`. `npm run build:setup` menggunakan `packaging/release-folder.mjs --setup`; compiler menerima payload dan versi dari manifest rilis lalu menghasilkan `LivePlay-Setup-vX.X.X.exe` serta `SETUP-SHA256.txt` di folder release.
+4. Aset branding khusus belum tersedia. Script memakai wizard default Inno Setup sampai aset `.ico`/wizard LivePlay resmi dengan asal/lisensi yang tercatat ditambahkan.
 5. Berkas build mempunyai manifest versi/hash. Artefak tidak boleh menyertakan `.env`, token, SQLite pengguna, logs, recordings, atau private key sertifikat.
 6. Update mempertahankan database, preset, bank dialog, sertifikat lokal dan preferensi. Uninstall tidak menghapus data/cert user tanpa pilihan eksplisit.
 7. Alur compiler menerima payload hasil `release-folder.mjs` dan metadata manifest sebagai input; sumber file tidak mengacu `dist\intisariShortMovie` atau struktur PyInstaller aplikasi lain. Versi Setup dan `VersionInfo*` diambil dari versi rilis yang sama.
 8. Installer tidak menjalankan instalasi VC++ redist atau dependency lain tanpa bukti kebutuhan LivePlay. `[Run]` hanya menawarkan launcher LivePlay setelah install; HTTPS CA setup tidak otomatis berjalan saat install dan tetap memerlukan aksi operator terpisah.
 9. Update/uninstall hanya menghapus file aplikasi yang dimiliki paket. Direktif cleanup legacy harus berupa daftar path eksplisit dan tidak boleh menghapus `%LOCALAPPDATA%\.liveplay`; hindari penghapusan recursive `{app}` tanpa jaminan folder itu steril dari file operator.
+
+**Belum dibuktikan:** ISCC compile, output `.exe` dan checksum, jalan shortcut pada Windows bersih tanpa Node PATH, update/uninstall, serta retensi data pada akun Windows standar/admin. Sumber `.iss` belum dapat disebut kandidat rilis sebelum pemeriksaan compiler dan UAT lulus.
 
 ### Kriteria penerimaan
 

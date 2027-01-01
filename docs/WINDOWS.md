@@ -1,6 +1,7 @@
 # LivePlay untuk Windows x64
 
 1. Pada clone sumber di Windows x64 dengan Node.js 24 dan pnpm 11.25.0, jalankan `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm build`, `pnpm test`, dan `pnpm run e2e` dari PowerShell. Lalu jalankan `npm run build:release` untuk membuat folder rilis lokal di `releases/`. Periksa `RELEASE-MANIFEST.json` dan `VERSI.txt` di folder tersebut.
+   Untuk membuat installer Inno Setup, pasang Inno Setup 6/7, lalu jalankan `npm run build:setup` (atau `pnpm build:setup`). Perintah ini mengulang pemeriksaan, test, dan build aplikasi, kemudian menghasilkan `LivePlay-Setup-vX.X.X.exe` plus `SETUP-SHA256.txt` di folder rilis. Jika `ISCC.exe` berada di lokasi khusus, atur `$env:INNO_SETUP_COMPILER` ke path lengkapnya sebelum menjalankan perintah.
 2. Jalankan `Start LivePlay.cmd` dari folder rilis. Biarkan jendela terminal terbuka.
 3. Salin seluruh baris di bawah DASHBOARD PRIBADI termasuk #token= ke Edge atau Chrome pada PC yang sama. Token hilang dari bilah alamat setelah dibaca. Ketik link lalu Enter di terminal untuk melihat tautan itu lagi. Jangan bagikan tautan, tangkapan terminal atau rekaman layar yang menampilkan token.
 4. Tekan Mulai lalu Kirim untuk menguji pesanan. Uji Jeda, Lanjutkan, dan Reset. Reset menghapus antrean dan skor sesi aktif.

@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import test from 'node:test'
+import {join, resolve} from 'node:path'
+import {
+  findInnoSetupCompiler,
+  installerOutputName,
+  toWindowsFileVersion
+} from '../packaging/installer-config.ts'
+
+test('maps LivePlay beta and stable versions to valid Windows file versions', () => {
+  assert.equal(toWindowsFileVersion('0.9.0-beta.7.38'), '0.9.0.738')
+  assert.equal(toWindowsFileVersion('1.2.3'), '1.2.3.0')
+  assert.equal(installerOutputName('0.9.0-beta.7.38'), 'LivePlay-Setup-v0.9.0-beta.7.38.exe')
+  assert.throws(() => toWindowsFileVersion('0.9.0-rc.1'), /format versi Windows/)
+  assert.throws(() => toWindowsFileVersion('70000.2.3'), /rentang Windows/)
+  assert.throws(() => toWindowsFileVersion('1.2.3-beta.700.1'), /rentang Windows/)
+})
+
+test('uses explicit Inno Setup compiler path and supports known install candidates', () => {
+  const files = new Set(['C:/Tools/Inno/ISCC.exe', 'C:/Program Files (x86)/Inno Setup 6/ISCC.exe'])
+  const exists = (path: string) => files.has(path.replaceAll('\\', '/'))
+  assert.equal(
+    findInnoSetupCompiler({
+      env: {INNO_SETUP_COMPILER: 'C:/Tools/Inno/ISCC.exe'},
+      candidates: ['C:/Program Files (x86)/Inno Setup 6/ISCC.exe'],
+      exists
+    }),
+    resolve('C:/Tools/Inno/ISCC.exe')
+  )
+  assert.equal(
+    findInnoSetupCompiler({candidates: ['C:/Program Files (x86)/Inno Setup 6/ISCC.exe'], exists}),
+    resolve('C:/Program Files (x86)/Inno Setup 6/ISCC.exe')
+  )
+  assert.equal(
+    findInnoSetupCompiler({
+      env: {INNO_SETUP_COMPILER: 'C:/Missing/ISCC.exe'},
+      candidates: ['C:/Program Files (x86)/Inno Setup 6/ISCC.exe'],
+      exists
+    }),
+    null
+  )
+  assert.equal(findInnoSetupCompiler({candidates: [], exists}), null)
+})
+
+test('Inno script uses staged payload, per-user installation, and no user-data cleanup', () => {
+  const script = readFileSync(join(import.meta.dirname, '../packaging/windows/LivePlay.iss'), 'utf8')
+  assert.match(script, /DefaultDirName=\{localappdata\}\\Programs\\LivePlay/)
+  assert.match(script, /PrivilegesRequired=lowest/)
+  assert.match(script, /ArchitecturesAllowed=x64compatible/)
+  assert.match(script, /PayloadDir.*GetEnv\("LIVEPLAY_PAYLOAD_DIR"\)/)
+  assert.match(script, /Source: "\{#PayloadDir\}\\\*"/)
+  assert.match(script, /Name: "\{autodesktop\}\\LivePlay"/)
+  assert.doesNotMatch(script, /\[UninstallDelete\]|\.liveplay/)
+})
+
+test('package script exposes the explicit setup build path', () => {
+  const pkg = JSON.parse(readFileSync(join(import.meta.dirname, '../package.json'), 'utf8')) as {
+    scripts: Record<string, string>
+  }
+  const releasePipeline = readFileSync(join(import.meta.dirname, '../packaging/release-folder.mjs'), 'utf8')
+  assert.equal(pkg.scripts['build:setup'], 'node packaging/release-folder.mjs --setup')
+  assert.match(releasePipeline, /findInnoSetupCompiler\(\)/)
+  assert.match(releasePipeline, /LIVEPLAY_PAYLOAD_DIR: targetDir/)
+  assert.match(releasePipeline, /SETUP-SHA256\.txt/)
+})

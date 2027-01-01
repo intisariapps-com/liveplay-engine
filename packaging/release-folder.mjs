@@ -1,4 +1,5 @@
-import {cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
+import {cpSync, createReadStream, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
 import {tmpdir} from 'node:os'
 import {dirname, join, resolve} from 'node:path'
 import {execFileSync} from 'node:child_process'
@@ -11,6 +12,7 @@ import {
   formatVersionReadme,
   planOldReleasesCleanup
 } from './release-meta.ts'
+import {findInnoSetupCompiler, installerOutputName, toWindowsFileVersion} from './installer-config.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const windows = process.platform === 'win32'
@@ -19,6 +21,7 @@ const argv = process.argv.slice(2)
 const skipTests = argv.includes('--skip-tests')
 const cleanDist = argv.includes('--clean-dist')
 const smokeOnly = argv.includes('--smoke')
+const setupRequested = argv.includes('--setup')
 
 function readArgValue(prefix) {
   const hit = argv.find(a => a.startsWith(prefix + '='))
@@ -36,6 +39,17 @@ if (keepRaw && (!Number.isInteger(keepCount) || keepCount < 1)) {
 
 if ((!windows && !smokeOnly) || process.arch !== 'x64' || process.versions.node.split('.')[0] !== '24') {
   console.error('[Release] Gunakan Node 24 x64 pada Windows untuk membangun folder rilis LivePlay.')
+  process.exit(1)
+}
+
+if (setupRequested && smokeOnly) {
+  console.error('[Setup] Mode --setup tidak dapat digunakan bersama --smoke karena payload rilis tidak disimpan.')
+  process.exit(1)
+}
+
+const innoCompiler = setupRequested ? findInnoSetupCompiler() : null
+if (setupRequested && !innoCompiler) {
+  console.error('[Setup] Inno Setup Compiler (ISCC.exe) tidak ditemukan. Pasang Inno Setup 6/7 atau atur INNO_SETUP_COMPILER ke path ISCC.exe. Tidak ada build yang dijalankan.')
   process.exit(1)
 }
 
@@ -117,6 +131,7 @@ const manifest = buildReleaseManifest({
 
 console.log(`\n[Release 3/6] Menyiapkan staging portabel untuk: ${folderName}`)
 const cwd = mkdtempSync(join(tmpdir(), 'LivePlay-release-'))
+let setupOutputDir = ''
 
 function hasCommand(cmd) {
   try {
@@ -243,7 +258,37 @@ try {
     }
   }
 
-  console.log('\n[Release 6/6] Build folder rilis BERHASIL!')
+  if (setupRequested) {
+    console.log('\n[Setup] Mengompilasi installer Inno Setup dari payload hasil staging...')
+    setupOutputDir = mkdtempSync(join(tmpdir(), 'LivePlay-installer-'))
+    const setupName = installerOutputName(manifest.engineVersion)
+    const fileVersion = toWindowsFileVersion(manifest.engineVersion)
+    execFileSync(innoCompiler, [join(root, 'packaging', 'windows', 'LivePlay.iss')], {
+      cwd: root,
+      env: {
+        ...process.env,
+        LIVEPLAY_APP_VERSION: manifest.engineVersion,
+        LIVEPLAY_FILE_VERSION: fileVersion,
+        LIVEPLAY_PAYLOAD_DIR: targetDir,
+        LIVEPLAY_OUTPUT_DIR: setupOutputDir,
+        LIVEPLAY_GIT_COMMIT: manifest.git.commit
+      },
+      stdio: 'inherit'
+    })
+    const compiledSetup = join(setupOutputDir, setupName)
+    if (!existsSync(compiledSetup)) throw Error(`[Setup] ISCC selesai tanpa menghasilkan ${setupName}`)
+    cpSync(compiledSetup, join(targetDir, setupName), {force: true})
+    const hash = createHash('sha256')
+    for await (const chunk of createReadStream(compiledSetup)) hash.update(chunk)
+    const setupHash = hash.digest('hex')
+    writeFileSync(join(targetDir, 'SETUP-SHA256.txt'), `${setupHash}  ${setupName}\n`, 'utf8')
+    console.log(`  Installer  : ${join(targetDir, setupName)}`)
+    console.log(`  SHA-256    : ${setupHash}`)
+  }
+
+  console.log(setupRequested
+    ? '\n[Release 6/6] Installer Setup Inno dan folder rilis BERHASIL!'
+    : '\n[Release 6/6] Build folder rilis BERHASIL!')
   console.log(`  Folder     : ${smokeOnly ? '(mode --smoke, tidak disimpan)' : targetDir}`)
   console.log(`  Dashboard  : v${manifest.dashboardVersion}`)
   for (const g of manifest.games) {
@@ -252,4 +297,5 @@ try {
   console.log(`  Git Commit : ${manifest.git.branch} @ ${manifest.git.commit}`)
 } finally {
   rmSync(cwd, {recursive: true, force: true, maxRetries: 5})
+  if (setupOutputDir) rmSync(setupOutputDir, {recursive: true, force: true, maxRetries: 5})
 }
