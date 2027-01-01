@@ -1,6 +1,6 @@
 # Plan Aplikasi Windows LivePlay — Installer, HTTPS Lokal, dan Tema
 
-**Status:** BERTAHAP. Tab Pengaturan, tema Terang/Gelap, tombol setup HTTPS lokal, route loopback ber-token, helper mkcert terpin, validasi cert, ACL direktori user-data dan status `needs-restart` sudah diimplementasikan. Build Setup/full validation sedang dikerjakan; instalasi, trust browser/CEF, dan UAT pemilik masih terbuka. Audit tema penuh serta install/upgrade/uninstall juga tetap terbuka.
+**Status:** BERTAHAP. Tab Pengaturan, tema Terang/Gelap, tombol setup HTTPS lokal, route loopback ber-token, helper mkcert terpin, validasi cert, ACL direktori user-data, status `needs-restart`, dan launcher Dashboard WebView2 sudah diimplementasikan. `build:setup` lulus; instalasi, trust browser/CEF, dan UAT pemilik masih terbuka. Audit tema penuh serta install/upgrade/uninstall juga tetap terbuka.
 
 ## Tujuan
 
@@ -12,13 +12,13 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 - Folder rilis menjalankan Node.js 24 melalui `Start LivePlay.cmd`; runtime Node belum dibundel sebagai aplikasi mandiri.
 - `scripts/setup-local-https.mjs` memerlukan `mkcert` di PATH, memanggil `mkcert -install`, lalu membuat `certs/localhost.pem` dan `certs/localhost-key.pem` di root clone.
 - `apps/server/local-https.ts` memeriksa berkas itu saat server mulai. Pembuatan sertifikat tidak mengaktifkan HTTPS pada proses server yang sudah berjalan.
-- `packaging/stage.ts` memasukkan runtime `local-https.ts`, tetapi belum memasukkan helper setup/mkcert.
+- `packaging/stage.ts` mengemas runtime `local-https-setup.ts`; Setup menambahkan mkcert v1.4.4 setelah versi/hash diverifikasi. Cert/CA tetap tidak masuk payload.
 - Paket ikon pemilik tersedia di `C:\Users\ripal\Downloads\liveplay-icon-pack`: `liveplay.ico` dan `favicon.ico` identik (SHA-256 sama) dan berisi ukuran 16, 24, 32, 48, 64, 128, serta 256 px; PNG tersedia dari 16×16 sampai 1024×1024 dan Apple touch icon 180×180. Belum ada gambar wizard vertikal rasio 164:314 atau metadata asal/lisensi di folder.
-- `packaging/windows/LivePlay.iss` saat ini hanya menetapkan `WizardStyle=modern`. Belum ada `SetupIconFile`, `UninstallDisplayIcon`, `WizardSmallImageFile`, `WizardImageFile`, atau `IconFilename`; Setup/Uninstall dan wizard masih memakai aset bawaan Inno Setup, sedangkan shortcut belum menentukan ikon LivePlay. Pencarian source juga belum menemukan favicon/manifest Dashboard yang terhubung. Belum ada aset dari Downloads yang disalin ke repo.
+- `packaging/windows/LivePlay.iss` menetapkan ikon Setup/Uninstall, ikon shortcut, dan wizard-small; favicon Dashboard disalin ke `dist`. Wizard besar masih memakai artwork bawaan Inno karena tidak ada aset portrait 164:314. Sumber/hash aset ada di `packaging/windows/assets/ASSET-SOURCES.md`.
 - Dashboard kini mempunyai tab Pengaturan Aplikasi dan preferensi tema terang/gelap yang tersimpan lokal. CSS gelap sudah diterapkan pada shell dan beberapa panel; semua tab, dialog/modal, status, notifikasi dan focus masih perlu diaudit.
 - Source installer `packaging/windows/LivePlay.iss`, konfigurasi metadata, tes kontrak packaging, serta `pnpm build:setup` sudah tersedia. Jalur setup mengecek ISCC sebelum build, kemudian memakai payload release-folder dan menyimpan installer serta SHA-256 di folder rilis.
 - Sebelum Tahap 1A, semua shortcut menunjuk ke `.cmd`. Source sekarang menambah `LivePlay.Operator.exe` dan shortcut `LivePlay Dev (Terminal)`; build dan instalasi belum diuji setelah perubahan.
-- `apps/server/cli.ts` tetap menjadi jalur Dev dan mempertahankan prompt. Operator memakai WinForms .NET Framework GUI-subsystem untuk menjalankan Node tanpa console, menunggu `/health` di port tetap 3210, lalu membuka Dashboard. Port konflik menyebabkan gagal startup tanpa mencoba port lain.
+- `apps/server/cli.ts` tetap menjadi jalur Dev dan mempertahankan prompt. Operator memakai WinForms .NET Framework GUI-subsystem untuk menjalankan Node tanpa console, menunggu `/health` di port tetap 3210, lalu membuka Dashboard pada browser eksternal. Port konflik menyebabkan gagal startup tanpa mencoba port lain. Perilaku browser eksternal dan pesan konflik generik telah digantikan oleh Tahap 1B di bawah.
 - Operator menulis stdout/stderr ke `%LOCALAPPDATA%\\.liveplay\\logs`, membatasi file aktif 2 MB dan mempertahankan paling banyak lima log. Shutdown memakai named pipe per-run `LivePlay-<GUID>` yang hanya menerima `shutdown`; jika child tidak berhenti dalam 10 detik, launcher memakai `taskkill /T /F` pada PID child, lalu `Process.Kill()` bila perlu.
 - Inno Setup 6.7.3 terdeteksi dan sudah berhasil mengompilasi `.iss`; versi metadata produk memakai versi numerik Windows hasil pemetaan manifest. Kompilasi bukan bukti instalasi, upgrade, uninstall, atau tampilan DPI.
 - Referensi pemilik ditemukan di `D:\INTISARI_SHORTMOVIE\installer.iss` (bukan `D:\INTISARI\_SHORTMOVIE\installer.iss`). Aset yang dirujuk: `assets\logo.ico`, `assets\wizard.bmp` (164×314), dan `assets\wizard_small.bmp` (55×55).
@@ -77,12 +77,25 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 2. **Operator — tanpa terminal:** launcher Windows GUI-subsystem memulai server tanpa jendela console, membuka Dashboard, menampilkan startup/error, menyediakan stop/exit tertib, dan akses ke log aman di `%LOCALAPPDATA%\.liveplay\logs`. Launcher tetap hidup atau memiliki mekanisme kepemilikan proses yang jelas agar server tidak yatim. Startup normal tidak meminta UAC.
 3. **Installer:** satu `LivePlay-Setup-vX.X.X.exe` memasang dua entrypoint dan shortcut bernama jelas. `LivePlay` adalah mode Operator dan target post-install default; `LivePlay Dev (Terminal)` menjalankan mode console. Installer tetap berbeda dari executable aplikasi.
 
-**Keputusan spike:** satu form WinForms kecil tetap terbuka sebagai parent/status UI; tidak memakai service atau tray. Launcher menggunakan compiler C# .NET Framework pada mesin build. Setup memeriksa .NET Framework 4.5+ pada mesin target. Node menerima named pipe acak lewat environment; hanya pesan `shutdown\n` yang menjalankan stop. Launcher mengunci port 3210 supaya konflik tidak membuat server kedua.
+**Keputusan spike awal (digantikan Tahap 1B):** satu form WinForms kecil menjadi parent/status UI. Implementasi sekarang menggantinya dengan satu jendela WebView2 yang menampilkan Dashboard langsung; tidak memakai service atau tray. Launcher memakai .NET Framework 4.6.2 x64 dan SDK WebView2 yang dikunci. Setup memastikan Evergreen Runtime tersedia melalui bootstrapper Microsoft bertanda tangan, dipakai hanya bila runtime belum terpasang. Node tetap menerima named pipe acak; hanya `shutdown\n` yang menjalankan stop. Port 3210 diperiksa sebelum server dimulai dan konflik tidak menghentikan proses asing.
 
 **File terdampak yang diperkirakan:** `packaging/release-folder.mjs`, `packaging/stage.ts`, `packaging/windows/LivePlay.iss`, `packaging/Start LivePlay.cmd`, source launcher baru di `packaging/windows/`, kemungkinan lifecycle/argumen `apps/server/cli.ts` dan `apps/server/cli-args.ts`, `packaging/release-meta.ts`, `tests/installer-config.test.ts`, `tests/packaging.test.ts`, tes/smoke Windows launcher baru, `docs/WINDOWS.md`, `docs/LOCAL.md`, `README.md`, `docs/MANUAL_TESTING.md`, SRS 12, TODO, dan STATUS.
 
 **Bukti source/build Tahap 1A:** compiler launcher dan Inno Setup berhasil; smoke pipeline menjalankan server, menunggu `/health`, lalu meminta shutdown lewat named pipe dan menunggu proses keluar. Tes unit menolak nama pipe non-LivePlay dan pesan selain `shutdown`. Belum ada bukti install/shortcut, konflik port terpasang, fail UI, batas log, atau UAT.
 **Syarat lulus Tahap 1A:** uji clean install membuktikan shortcut Operator dan Dev, post-install launch, startup gagal terlihat, mode Dev interaktif, serta penghentian tanpa child yatim. UAT install/update/uninstall tetap Tahap 4.
+
+### Tahap 1B — Dashboard dalam jendela LivePlay (implementasi dan build lulus; UAT menunggu)
+
+**Alur produk yang dipilih:** klik LivePlay langsung menampilkan Dashboard di jendela native WebView2. Server hidup selama jendela LivePlay terbuka; menutup jendela mengirim shutdown tertib ke child yang dimiliki launcher. Dashboard bukan tab browser eksternal. Mode Dev tetap memakai terminal dan CLI seperti sebelumnya. Tidak ada mode tray pada lingkup ini.
+
+**Diagnosis startup:** sebelum spawn, launcher memeriksa apakah port 3210 sudah merespons endpoint health atau sedang dipakai proses lain. Karena endpoint health generik tidak membuktikan identitas produk, pesannya hanya menyatakan ada server yang merespons; launcher tidak mengambil alih/menutup instance terdahulu dan memberi pesan konflik segera. Jika child mati saat mulai, kegagalan dicatat sebagai proses berhenti awal dan stdout/stderr berada di log; timeout 45 detik hanya dipakai ketika server tetap hidup tetapi health belum siap.
+
+**Runtime desktop:** source WebView2 memakai SDK NuGet yang versinya dikunci dalam `packaging/windows/launcher/packages.lock.json`, target .NET Framework 4.6.2 x64, assembly terkelola dan `WebView2Loader.dll` x64. Build Setup mengunduh Evergreen Bootstrapper dari Microsoft dan hanya menerimanya bila Authenticode valid dengan signer Microsoft Corporation. Installer memeriksa registry runtime; jika belum terpasang, menjalankan bootstrapper `/silent /install` sebagai akun pengguna. Jaringan dibutuhkan hanya saat runtime belum ada; gagal menyiapkan runtime harus tampak sebagai error aplikasi.
+
+**File terdampak aktual:** `packaging/windows/launcher/Program.cs`, `LivePlay.Operator.csproj`, `packages.lock.json`, `packaging/release-folder.mjs`, `packaging/windows/LivePlay.iss`, `tests/installer-config.test.ts`, `docs/srs/12-aplikasi-windows-pengaturan-tema-dan-https.md`, `docs/WINDOWS.md`, `docs/MANUAL_TESTING.md`, `README.md`, `docs/SRS.md`, `docs/STATUS.md`, `package.json`.
+
+**Bukti lokal:** project launcher net462 x64 berhasil dibangun tanpa warning/error. `node packaging/release-folder.mjs --setup --skip-tests` menghasilkan Setup dan smoke WebView2 memulai server, memuat halaman Dashboard lokal, lalu menghentikan server lewat named pipe. `npm run build:setup` menjalankan check dan 717 tes lulus, kemudian membangun ulang Setup setelah pemeriksaan Authenticode bootstrapper Microsoft diperbaiki.
+**Syarat lulus:** kontrak tes launcher lulus; `build:setup` mengompilasi satu Setup; smoke test membuka route Dashboard melalui WebView2 dan menghentikan server lewat named pipe; source menunjukkan tidak ada pembukaan URL Dashboard eksternal; installer menyertakan assembly x64/bootstrapper bertanda tangan; UAT Windows membuktikan single-window, buka-tutup, runtime yang sudah ada, startup conflict, Shortcut Dev, update/uninstall dan tidak ada proses yatim. UAT pemilik masih terpisah dari smoke otomatis.
 
 ### Tahap 2 — Installer HTTPS satu kali dan status runtime
 
@@ -114,7 +127,7 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 ### Tahap 4 — Uji release Windows dan dokumentasi pengguna
 
 - Validasi installer dari build bersih Windows x64 pada akun admin dan akun standar, termasuk pasang, update, peluncuran ulang, uninstall, dan retensi preset/database.
-- Uji kedua shortcut: Dev menampilkan terminal/perintah CLI; Operator tanpa console membuka Dashboard, menunjukkan startup gagal, dan berhenti tanpa menyisakan server.
+- Uji kedua shortcut: Dev menampilkan terminal/perintah CLI; Operator tanpa console membuka Dashboard dalam jendela WebView2, menunjukkan startup gagal, dan berhenti tanpa menyisakan server.
 - Uji browser Dashboard dan CEF LIVE Studio dengan HTTPS loopback serta `wss://`; uji fallback HTTP dan siklus LIVE yang memakai `local-https`.
 - Audit artefak dan manifest: tidak ada `.env`, token, database, log, atau private key; installer dan helper memiliki hash/versi.
 - Perbarui README, LOCAL, WINDOWS, SRS, TODO dan STATUS. Catat UAT perangkat sebagai bukti terpisah dari tes simulator.

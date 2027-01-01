@@ -4,10 +4,14 @@ using System.IO;
 using System.IO.Pipes;
 using System.Linq;
 using System.Net;
+using System.Net.Sockets;
+using Microsoft.Win32;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
 
 namespace LivePlayOperator
 {
@@ -34,10 +38,13 @@ namespace LivePlayOperator
     internal sealed class OperatorForm : Form
     {
         private readonly string root = AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        private readonly string logs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ".liveplay", "logs");
+        private readonly string userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ".liveplay");
+        private readonly string logs;
         private readonly string pipeName = @"\\.\pipe\LivePlay-" + Guid.NewGuid().ToString("D");
+        private readonly WebView2 browser = new WebView2 { Dock = DockStyle.Fill, Visible = false };
+        private readonly Panel startup = new Panel { Dock = DockStyle.Fill, BackColor = System.Drawing.Color.FromArgb(247, 246, 239) };
         private readonly Label status = new Label();
-        private readonly Button open = new Button();
+        private readonly Label detail = new Label();
         private readonly Button showLogs = new Button();
         private readonly Button stop = new Button();
         private readonly object logLock = new object();
@@ -54,34 +61,41 @@ namespace LivePlayOperator
         public OperatorForm(bool smokeMode)
         {
             smoke = smokeMode;
+            logs = Path.Combine(userData, "logs");
             Text = "LivePlay";
             Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? System.Drawing.SystemIcons.Application;
             StartPosition = FormStartPosition.CenterScreen;
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            MaximizeBox = false;
-            ClientSize = new System.Drawing.Size(450, 150);
+            FormBorderStyle = FormBorderStyle.Sizable;
+            MinimumSize = new System.Drawing.Size(960, 640);
+            ClientSize = new System.Drawing.Size(1280, 840);
 
-            var layout = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(16), FlowDirection = FlowDirection.TopDown, WrapContents = false };
-            layout.Controls.Add(new Label { Text = "LivePlay Operator", AutoSize = true, Font = new System.Drawing.Font("Segoe UI", 10, System.Drawing.FontStyle.Bold) });
             status.AutoSize = true;
-            status.Text = "Menyiapkan LivePlay…";
-            status.Padding = new Padding(0, 8, 0, 12);
-            layout.Controls.Add(status);
-            var buttons = new FlowLayoutPanel { AutoSize = true, WrapContents = true };
-            open.Text = "Buka Dashboard";
-            open.AutoSize = true;
-            open.Enabled = false;
+            status.Font = new System.Drawing.Font("Segoe UI", 18, System.Drawing.FontStyle.Bold);
+            status.Text = "Menyiapkan LivePlay";
+            detail.AutoSize = true;
+            detail.MaximumSize = new System.Drawing.Size(760, 0);
+            detail.Text = "Memeriksa komponen aplikasi…";
             showLogs.Text = "Buka folder log";
             showLogs.AutoSize = true;
-            stop.Text = "Hentikan LivePlay";
+            stop.Text = "Tutup LivePlay";
             stop.AutoSize = true;
-            buttons.Controls.Add(open);
+
+            var center = new TableLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, RowCount = 4, BackColor = startup.BackColor, Padding = new Padding(24) };
+            center.Controls.Add(status, 0, 0);
+            center.Controls.Add(detail, 0, 1);
+            var buttons = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 22, 0, 0) };
             buttons.Controls.Add(showLogs);
             buttons.Controls.Add(stop);
-            layout.Controls.Add(buttons);
-            Controls.Add(layout);
+            center.Controls.Add(buttons, 0, 2);
+            var centerHost = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 1, BackColor = startup.BackColor };
+            centerHost.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            centerHost.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            center.Anchor = AnchorStyles.None;
+            centerHost.Controls.Add(center, 0, 0);
+            startup.Controls.Add(centerHost);
+            Controls.Add(browser);
+            Controls.Add(startup);
 
-            open.Click += (sender, args) => { if (dashboard != null) Process.Start(dashboard.ToString()); };
             showLogs.Click += (sender, args) => { Directory.CreateDirectory(logs); Process.Start("explorer.exe", "\"" + logs + "\""); };
             stop.Click += async (sender, args) => await StopAndCloseAsync();
             FormClosing += async (sender, args) =>
@@ -100,6 +114,30 @@ namespace LivePlayOperator
                 Directory.CreateDirectory(logs);
                 logPath = Path.Combine(logs, "operator-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
                 RotateLogs();
+
+                SetStatus("Menyiapkan Dashboard");
+                SetDetail("Memastikan WebView2 tersedia…");
+                if (!IsWebView2RuntimeInstalled())
+                    throw new InvalidOperationException("Microsoft WebView2 Runtime belum tersedia. Jalankan Setup dengan koneksi internet agar Runtime dapat disiapkan, lalu buka LivePlay lagi.");
+                try
+                {
+                    var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(userData, "webview2"));
+                    await browser.EnsureCoreWebView2Async(environment);
+                }
+                catch (Exception ex) { throw new InvalidOperationException("Runtime WebView2 gagal dibuka. Buka log untuk detail teknis atau jalankan kembali Setup.", ex); }
+                browser.CoreWebView2.NewWindowRequested += (sender, args) =>
+                {
+                    args.Handled = true;
+                    if (Uri.TryCreate(args.Uri, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+                        Process.Start(new ProcessStartInfo(uri.ToString()) { UseShellExecute = true });
+                };
+
+                SetDetail("Memeriksa port layanan LivePlay…");
+                if (await CheckHealthAsync("http") || await CheckHealthAsync("https"))
+                    throw new InvalidOperationException("Sudah ada server yang merespons health pada port 3210. Launcher tidak mengambil alih server itu; tutup instance sebelumnya lalu buka aplikasi ini lagi.");
+                if (await IsPortOpenAsync(3210))
+                    throw new InvalidOperationException("Port 3210 sedang digunakan aplikasi lain. Tutup aplikasi yang memakai port itu, lalu coba lagi. LivePlay tidak menghentikan proses lain.");
+
                 string node = Path.Combine(root, "node.exe");
                 string cli = Path.Combine(root, "apps", "server", "cli.ts");
                 if (!File.Exists(node) || !File.Exists(cli)) throw new FileNotFoundException("Payload Node LivePlay tidak lengkap.");
@@ -116,35 +154,87 @@ namespace LivePlayOperator
                 child = new Process { StartInfo = start, EnableRaisingEvents = true };
                 child.OutputDataReceived += (sender, args) => { if (args.Data != null) WriteLog(args.Data); };
                 child.ErrorDataReceived += (sender, args) => { if (args.Data != null) WriteLog(args.Data); };
-                child.Exited += (sender, args) => { if (!IsDisposed && IsHandleCreated) BeginInvoke(new Action(() => SetStatus("Server berhenti (kode " + child.ExitCode + "). Buka log untuk detail."))); };
+                child.Exited += (sender, args) =>
+                {
+                    if (stopping || IsDisposed || !IsHandleCreated) return;
+                    BeginInvoke(new Action(() => ShowFailure("Server berhenti", "Server LivePlay sudah berhenti. Buka log untuk rincian.")));
+                };
                 if (!child.Start()) throw new InvalidOperationException("Proses server tidak dapat dimulai.");
                 child.BeginOutputReadLine();
                 child.BeginErrorReadLine();
-                SetStatus("Menunggu server siap…");
+                SetStatus("Menyalakan LivePlay");
+                SetDetail("Menunggu layanan lokal siap…");
                 dashboard = await WaitForHealthAsync(startupCancel.Token);
-                if (dashboard == null) throw new TimeoutException("Server belum siap dalam 45 detik. Port 3210 mungkin sedang dipakai.");
-                SetStatus("Siap · Dashboard di " + dashboard.Scheme + "://127.0.0.1:3210");
+                if (dashboard == null)
+                {
+                    if (child.HasExited) throw new InvalidOperationException("Proses server berhenti sebelum siap. Buka log untuk melihat penyebabnya.");
+                    if (await IsPortOpenAsync(3210)) throw new InvalidOperationException("Port 3210 terambil saat LivePlay mulai. Tutup proses lain dan coba lagi.");
+                    throw new TimeoutException("Server LivePlay belum siap dalam 45 detik. Buka log untuk memeriksa tahap terakhir.");
+                }
+
+                SetDetail("Membuka Dashboard di jendela LivePlay…");
+                var navigation = new TaskCompletionSource<bool>();
+                EventHandler<CoreWebView2NavigationCompletedEventArgs> completed = null;
+                completed = (sender, args) =>
+                {
+                    browser.CoreWebView2.NavigationCompleted -= completed;
+                    navigation.TrySetResult(args.IsSuccess);
+                };
+                browser.CoreWebView2.NavigationCompleted += completed;
+                browser.Source = dashboard;
+                var navigationResult = await Task.WhenAny(navigation.Task, Task.Delay(15000));
+                if (navigationResult != navigation.Task || !navigation.Task.Result)
+                    throw new TimeoutException("WebView2 tidak berhasil memuat Dashboard lokal dalam 15 detik. Buka log dan periksa alamat lokal.");
+                var pageTitle = await browser.CoreWebView2.ExecuteScriptAsync("document.title");
+                if (!pageTitle.Contains("LivePlay")) throw new InvalidOperationException("Alamat lokal terbuka tetapi halaman Dashboard LivePlay tidak ditemukan.");
                 if (smoke)
                 {
                     await StopAndCloseAsync();
                     return;
                 }
-                open.Enabled = true;
-                Process.Start(dashboard.ToString());
+                SetStatus("LivePlay siap");
+                SetDetail("Dashboard berjalan di jendela ini. Menutup jendela akan menghentikan server dengan tertib.");
+                browser.Visible = true;
+                startup.Visible = false;
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
             {
-                SetStatus("Gagal memulai LivePlay. Buka log untuk rinciannya.");
-                WriteLog("[Launcher] " + ex.Message);
+                WriteLog("[Launcher] " + ex.GetType().Name + ": " + ex.Message);
+                if (ex.InnerException != null)
+                    WriteLog("[Launcher] Rincian runtime: " + ex.InnerException.GetType().Name + " (0x" + ex.InnerException.HResult.ToString("X8") + "): " + ex.InnerException.Message);
                 if (smoke)
                 {
                     smokeFailed = true;
                     BeginInvoke(new Action(async () => await StopAndCloseAsync()));
                     return;
                 }
-                MessageBox.Show(this, "LivePlay gagal dimulai.\n\n" + ex.Message + "\n\nLog: " + logPath, "LivePlay", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowFailure("LivePlay belum dapat dibuka", ex.Message + Environment.NewLine + "Log: " + logPath);
             }
+        }
+
+        private static async Task<bool> IsPortOpenAsync(int port)
+        {
+            using (var client = new TcpClient())
+            {
+                try
+                {
+                    Task connect = client.ConnectAsync("127.0.0.1", port);
+                    if (await Task.WhenAny(connect, Task.Delay(350)) != connect) return false;
+                    await connect;
+                    return client.Connected;
+                }
+                catch { return false; }
+            }
+        }
+
+        private static bool IsWebView2RuntimeInstalled()
+        {
+            const string product = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
+            using (var machine = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\" + product))
+                if (machine != null && !String.IsNullOrWhiteSpace(Convert.ToString(machine.GetValue("pv")))) return true;
+            using (var user = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\EdgeUpdate\Clients\" + product))
+                return user != null && !String.IsNullOrWhiteSpace(Convert.ToString(user.GetValue("pv")));
         }
 
         private async Task<Uri> WaitForHealthAsync(CancellationToken cancellationToken)
@@ -204,6 +294,21 @@ namespace LivePlayOperator
             status.Text = text;
         }
 
+        private void SetDetail(string text)
+        {
+            if (InvokeRequired) { BeginInvoke(new Action(() => SetDetail(text))); return; }
+            detail.Text = text;
+        }
+
+        private void ShowFailure(string title, string message)
+        {
+            if (InvokeRequired) { BeginInvoke(new Action(() => ShowFailure(title, message))); return; }
+            browser.Visible = false;
+            startup.Visible = true;
+            status.Text = title;
+            detail.Text = message;
+        }
+
         private async Task StopAndCloseAsync()
         {
             if (stopping) return;
@@ -212,7 +317,7 @@ namespace LivePlayOperator
             stop.Enabled = false;
             if (child != null && !child.HasExited)
             {
-                SetStatus("Menghentikan server dengan tertib…");
+                SetStatus("Menghentikan LivePlay…");
                 try
                 {
                     using (var pipe = new NamedPipeClientStream(".", pipeName.Substring(@"\\.\pipe\".Length), PipeDirection.Out))

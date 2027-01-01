@@ -55,11 +55,20 @@ var
   Release: Cardinal;
 begin
   Result := True;
-  if (not RegQueryDWordValue(HKLM64, 'SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full', 'Release', Release)) or (Release < 378389) then
+  if (not RegQueryDWordValue(HKLM64, 'SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full', 'Release', Release)) or (Release < 394802) then
   begin
-    MsgBox('LivePlay Operator memerlukan .NET Framework 4.5 atau lebih baru. Perbarui Windows lalu jalankan Setup kembali.', mbError, MB_OK);
+    MsgBox('LivePlay memerlukan .NET Framework 4.6.2 atau lebih baru. Perbarui Windows lalu jalankan Setup kembali.', mbError, MB_OK);
     Result := False;
   end;
+end;
+
+function WebView2RuntimeInstalled(): Boolean;
+var
+  Version: string;
+begin
+  Result := RegQueryStringValue(HKLM64, 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Version) and (Version <> '');
+  if not Result then
+    Result := RegQueryStringValue(HKCU, 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Version) and (Version <> '');
 end;
 
 [Files]
@@ -71,4 +80,5 @@ Name: "{group}\LivePlay Dev (Terminal)"; Filename: "{app}\Start LivePlay.cmd"; I
 Name: "{autodesktop}\LivePlay"; Filename: "{app}\LivePlay.Operator.exe"; IconFilename: "{app}\LivePlay.Operator.exe"; WorkingDir: "{app}"
 
 [Run]
+Filename: "{app}\WebView2Bootstrapper.exe"; Parameters: "/silent /install"; StatusMsg: "Memastikan Microsoft WebView2 Runtime tersedia..."; Flags: waituntilterminated runasoriginaluser; Check: not WebView2RuntimeInstalled
 Filename: "{app}\LivePlay.Operator.exe"; Description: "Jalankan LivePlay"; WorkingDir: "{app}"; Flags: postinstall nowait skipifsilent runasoriginaluser

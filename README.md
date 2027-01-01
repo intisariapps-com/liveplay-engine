@@ -1,4 +1,6 @@
-# LivePlay Engine v0.9.0-beta.7.40
+# LivePlay Engine v0.9.0-beta.7.41
+
+Beta 7.41 menampilkan Dashboard langsung di jendela LivePlay melalui WebView2. Menutup jendela menghentikan server dengan tertib; Setup memeriksa WebView2 Runtime dan membawakan bootstrapper Microsoft untuk mesin yang belum memilikinya. Build Setup lulus; instalasi dan UAT perangkat masih perlu diuji.
 
 Beta 7.40 menambahkan setup HTTPS lokal dari tab Pengaturan Aplikasi. Setup membundel mkcert v1.4.4 yang diverifikasi dengan hash, membuat CA serta sertifikat loopback di user-data, dan menyimpan pasangan sertifikat dengan ACL akun Windows. Setelah setup, tutup lalu buka kembali LivePlay agar HTTPS aktif. UAT browser/CEF dan install/update/uninstall tetap perlu diuji.
 

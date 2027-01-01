@@ -1,4 +1,15 @@
-# LivePlay v0.9.0-beta.7.40 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.41 · Status Fitur Teruji (*Verified-Only*)
+
+## Serah Terima 2027-01-01 — Dashboard di jendela aplikasi LivePlay
+
+- **Selesai:** Mode Operator kini menampilkan Dashboard langsung dalam jendela native WebView2. Jendela mengelola server Node miliknya; close meminta shutdown melalui named pipe. Launcher mendeteksi server/layanan lain pada port 3210 sebelum memulai dan tidak menghentikan proses asing. Setup memeriksa .NET Framework 4.6.2 dan menyiapkan WebView2 Evergreen Runtime melalui bootstrapper Microsoft bertanda tangan bila belum ada.
+- **ID terkait:** `P27`, `S30-01`.
+- **Peta dampak enam lapisan:** (1) kontrak game/API/SQLite tidak berubah; (2) packaging membangun launcher x64 dan menyediakan runtime desktop; (3) server tetap dimulai melalui CLI dan channel shutdown lokal; (4) Dashboard berada di WebView2, tanpa browser eksternal untuk launch utama; (5) perilaku launcher global dan tidak mengubah renderer kedua game; (6) tes installer, SRS 12, plan, manual testing, README, PRD, SRS dan Windows docs disinkronkan.
+- **Keputusan/dampak:** WebView2 Runtime tidak dibundel penuh. Jika belum terpasang, Setup perlu mengunduhnya dari Microsoft. Tidak ada tray/background service; menutup jendela menghentikan server milik aplikasi.
+- **File utama:** `packaging/windows/launcher/Program.cs`, `packaging/windows/launcher/LivePlay.Operator.csproj`, `packaging/windows/launcher/packages.lock.json`, `packaging/release-folder.mjs`, `packaging/windows/LivePlay.iss`, `tests/installer-config.test.ts`, `docs/srs/12-aplikasi-windows-pengaturan-tema-dan-https.md`, plan aplikasi Windows dan `docs/MANUAL_TESTING.md`.
+- **Pemeriksaan:** `npm run build:setup` lulus: `pnpm check`, build, tes `717/717`, smoke launcher WebView2 (server start/health, Dashboard ter-load, shutdown named pipe) dan compile Inno Setup. Bootstrapper diverifikasi Authenticode dengan signer Microsoft Corporation. `git diff --check` lulus. Setup lokal: `releases/LivePlay-v0.9.0-beta.7.41__wb-v5.0.0-beta.8_pp-v3.3.0__20270101-2325/LivePlay-Setup-v0.9.0-beta.7.41.exe`; SHA-256 `13038444f0bab82be7caa8dcbd640205dec57bcb03e52dcf80ac39d5fae391b0`.
+- **Batasan:** Build/smoke bukan bukti instalasi. Clean install, PC tanpa WebView2 Runtime, shortcut, konflik port pada instalasi, upgrade/uninstall dan UAT pemilik belum diuji.
+- **Langkah berikutnya dan syarat lulus:** Pemilik memasang Setup dan menjalankan U16.1–U16.5 di `docs/MANUAL_TESTING.md`. Lulus bila LivePlay membuka Dashboard pada jendelanya sendiri, close menghentikan child server, konflik port memberi pesan tepat tanpa mematikan proses lain, dan Setup berjalan pada PC yang perlu menyiapkan WebView2 Runtime.
 
 ## Serah Terima 2027-01-01 — Diagnostik tahap Setup HTTPS
 

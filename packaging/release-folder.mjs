@@ -52,9 +52,8 @@ if (setupRequested && !innoCompiler) {
   console.error('[Setup] Inno Setup Compiler (ISCC.exe) tidak ditemukan. Pasang Inno Setup 6/7 atau atur INNO_SETUP_COMPILER ke path ISCC.exe. Tidak ada build yang dijalankan.')
   process.exit(1)
 }
-const operatorCompiler = join(process.env.WINDIR || 'C:\\Windows', 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe')
-if (setupRequested && !existsSync(operatorCompiler)) {
-  console.error(`[Setup] Compiler .NET Framework tidak ditemukan: ${operatorCompiler}`)
+if (setupRequested && !hasDotnetSdk()) {
+  console.error('[Setup] .NET SDK tidak ditemukan di PATH; diperlukan untuk membangun jendela Dashboard WebView2.')
   process.exit(1)
 }
 const mkcertSha256 = 'D2660B50A9ED59EADA480750561C96ABC2ED4C9A38C6A24D93E30E0977631398'
@@ -72,6 +71,38 @@ function resolveMkcertSource() {
   process.exit(1)
 }
 const mkcertSource = setupRequested ? resolveMkcertSource() : undefined
+
+async function stageWebView2Bootstrapper(targetDir) {
+  const destination = join(targetDir, 'WebView2Bootstrapper.exe')
+  const response = await fetch('https://go.microsoft.com/fwlink/p/?LinkId=2124703')
+  if (!response.ok) throw Error(`[Setup] WebView2 bootstrapper Microsoft tidak dapat diunduh (HTTP ${response.status}).`)
+  const bytes = Buffer.from(await response.arrayBuffer())
+  if (bytes.length < 100000 || bytes[0] !== 0x4d || bytes[1] !== 0x5a) throw Error('[Setup] WebView2 bootstrapper yang diunduh bukan executable Windows yang valid.')
+  writeFileSync(destination, bytes)
+  try {
+    const verifyScript = 'Import-Module Microsoft.PowerShell.Security -ErrorAction Stop; $signature = Get-AuthenticodeSignature -LiteralPath $env:LIVEPLAY_WEBVIEW2_BOOTSTRAPPER; if ($signature.Status -ne "Valid" -or $null -eq $signature.SignerCertificate -or $signature.SignerCertificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false) -ne "Microsoft Corporation") { exit 1 }; exit 0'
+    execFileSync('powershell.exe', [
+      '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(verifyScript, 'utf16le').toString('base64')
+    ], {
+      cwd: root,
+      windowsHide: true,
+      stdio: 'ignore',
+      env: {
+        ...process.env,
+        PSModulePath: join(process.env.WINDIR || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'Modules'),
+        LIVEPLAY_WEBVIEW2_BOOTSTRAPPER: destination
+      }
+    })
+  } catch (error) {
+    const detail = error && typeof error === 'object' && 'stderr' in error ? String(error.stderr || '').trim() : ''
+    const output = error && typeof error === 'object' && 'stdout' in error ? String(error.stdout || '').trim() : ''
+    const message = error instanceof Error ? error.message : ''
+    if (detail || output || message) console.error('[Setup] Authenticode verifier: ' + (detail || output || message).slice(0, 500))
+    rmSync(destination, {force: true})
+    throw Error('[Setup] Tanda tangan digital WebView2 bootstrapper tidak valid atau bukan milik Microsoft Corporation.')
+  }
+  console.log('[Setup] WebView2 Evergreen Bootstrapper valid bertanda tangan Microsoft; installer akan menggunakannya bila runtime belum terpasang.')
+}
 
 function runCommand(cmd, args, opts = {}) {
   try {
@@ -110,7 +141,12 @@ runCommand('npm', ['run', 'build'])
 // Tes rute /game membaca dist; checkout baru harus dibangun sebelum suite dijalankan.
 if (!skipTests) {
   console.log('\n[Release 2/6] Menjalankan suite lokal (npm test)...')
-  runCommand('npm', ['test'])
+  runCommand('npm', ['test'], {
+    env: {
+      ...process.env,
+      NODE_OPTIONS: [process.env.NODE_OPTIONS, '--use-system-ca'].filter(Boolean).join(' ')
+    }
+  })
 }
 
 // 3. Baca versi sinkron dari package.json (Dasbor/Engine) + games/registry.ts (per-game)
@@ -162,6 +198,15 @@ function hasCommand(cmd) {
   }
 }
 
+function hasDotnetSdk() {
+  try {
+    const version = execFileSync('dotnet', ['--version'], {cwd: root, encoding: 'utf8', windowsHide: true}).trim()
+    return /^\d+\.\d+/.test(version)
+  } catch {
+    return false
+  }
+}
+
 function installProdDependencies(targetCwd) {
   if (hasCommand('pnpm')) {
     console.log('  [Deps] Menggunakan pnpm (hoisted, --frozen-lockfile)...')
@@ -188,6 +233,7 @@ try {
     cpSync(mkcertSource, join(toolsDir, 'mkcert.exe'))
     cpSync(join(root, 'packaging', 'windows', 'tools', 'MKCERT-LICENSE.txt'), join(toolsDir, 'MKCERT-LICENSE.txt'))
   }
+  if (setupRequested) await stageWebView2Bootstrapper(cwd)
   installProdDependencies(cwd)
   rmSync(join(cwd, 'node_modules', '.bin'), {recursive: true, force: true})
   rmSync(join(cwd, 'pnpm-lock.yaml'), {force: true})
@@ -217,14 +263,21 @@ try {
   }
 
   if (setupRequested) {
-    console.log('\n[Setup] Membangun launcher Windows Operator tanpa console...')
-    runCommand(operatorCompiler, [
-      '/nologo', '/target:winexe', `/out:${join(cwd, 'LivePlay.Operator.exe')}`,
-      `/win32icon:${join(root, 'packaging', 'windows', 'assets', 'liveplay.ico')}`,
-      '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll',
-      join(root, 'packaging', 'windows', 'launcher', 'Program.cs')
-    ])
-    console.log('[Setup] Smoke test launcher Operator: start, health/readiness, dan shutdown...')
+    console.log('\n[Setup] Membangun launcher Dashboard WebView2 tanpa console...')
+    const launcherProject = join(root, 'packaging', 'windows', 'launcher', 'LivePlay.Operator.csproj')
+    runCommand('dotnet', ['restore', launcherProject, '--locked-mode'], {timeout: 120000})
+    const launcherBuild = join(cwd, '.launcher-build')
+    runCommand('dotnet', ['build', launcherProject, '--configuration', 'Release', '--no-restore', '--output', launcherBuild], {timeout: 120000})
+    for (const file of ['LivePlay.Operator.exe', 'LivePlay.Operator.exe.config', 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll']) {
+      const source = join(launcherBuild, file)
+      if (!existsSync(source)) throw Error(`[Setup] Hasil build WebView2 tidak lengkap: ${file}`)
+      cpSync(source, join(cwd, file))
+    }
+    const loader = join(launcherBuild, 'runtimes', 'win-x64', 'native', 'WebView2Loader.dll')
+    if (!existsSync(loader)) throw Error('[Setup] WebView2Loader.dll untuk Windows x64 tidak ditemukan.')
+    cpSync(loader, join(cwd, 'WebView2Loader.dll'))
+    rmSync(launcherBuild, {recursive: true, force: true})
+    console.log('[Setup] Smoke test launcher: WebView2, server, Dashboard lokal, dan shutdown tertib...')
     runCommand(join(cwd, 'LivePlay.Operator.exe'), ['--smoke'], {cwd, timeout: 30000})
   }
 
