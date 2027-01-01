@@ -2,6 +2,25 @@
 
 Daftar ini berisi pekerjaan yang direncanakan dan belum diterapkan. Progres dan bukti tiap serah terima tetap dicatat di [`STATUS.md`](STATUS.md).
 
+## Installer aplikasi Windows, setup HTTPS Lokal, dan tema Dashboard — P27 / S30
+
+**Status:** TARGET. Rincian desain, tahapan, radius berkas, dan syarat lulus ada di [plan aplikasi Windows](plans/plan-aplikasi-windows-pengaturan-https-tema.md) serta [SRS 12](srs/12-aplikasi-windows-pengaturan-tema-dan-https.md). Kode saat ini hanya menghasilkan folder rilis; installer `.exe`, tab Pengaturan Aplikasi, dan tema gelap belum tersedia.
+
+- [ ] Buat spike Inno Setup yang membundel Node.js 24 x64 portable, membuat launcher/shortcut, menguji manifest, update/uninstall, dan memisahkan akses data user.
+- [ ] Tentukan bundel/prasyarat `mkcert`, helper UAC allowlisted, trust store akun target, lokasi cert/key aman di `%LOCALAPPDATA%\.liveplay\certs`, validasi sertifikat, serta migrasi sertifikat legacy.
+- [ ] Implementasikan setup HTTPS idempotent satu kali; tangani UAC cancel, kegagalan, cert parsial, retry, status `needs-restart`, aktivasi listener setelah restart, dan HTTP fallback.
+- [ ] Tambahkan tab global Pengaturan Aplikasi dengan status transport aktual serta tombol setup; jangan menyediakan eksekusi command arbitrer atau mengganggu gameplay/jadwal LIVE.
+- [ ] Tambahkan tema Dashboard Terang/Gelap, simpan preferensi lokal per browser, default Terang, audit semua komponen/modal/input/focus/kontras. `/game` dan preview 3D tidak ikut berubah tema.
+- [ ] Perbarui packaging, SRS 02/03/12, README, LOCAL, WINDOWS, manual testing, tes installer/tema/HTTPS, dan STATUS berdasarkan implementasi aktual.
+
+### Syarat lulus
+
+- Setup `.exe` dapat memasang dan membuka LivePlay di Windows x64 dari shortcut; runtime Node/mkcert dan kegagalan prasyarat tertangani jelas.
+- Satu persetujuan UAC memasang CA/cert pada akun yang tepat; penggunaan normal tidak meminta admin. Setup berulang idempotent dan tidak melaporkan HTTPS aktif sebelum server restart.
+- Cert/key aman di user-data, tidak disertakan dalam paket, tidak hilang saat upgrade, dan tidak dihapus tanpa pilihan eksplisit saat uninstall.
+- Tab Pengaturan tersedia di semua game; tema tersimpan lintas reload/game; seluruh Dashboard dan dialog terbaca dalam dua tema; game 3D tetap konsisten.
+- `pnpm check`, `pnpm test`, `pnpm build`, `pnpm e2e`, packaging test dan smoke install/update/uninstall Windows lulus; UAT CEF LIVE Studio membuktikan HTTPS dan WSS tepercaya.
+
 ## Panjat Pinang — arena kampung 17 Agustus
 
 - [x] Perkaya arena, tambah siklus langit/cuaca, dan hidupkan kegiatan latar.

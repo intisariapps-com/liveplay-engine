@@ -1,0 +1,86 @@
+# Plan Aplikasi Windows LivePlay — Installer, HTTPS Lokal, dan Tema
+
+**Status:** TARGET / belum diterapkan. Dokumen ini merencanakan installer aplikasi Windows dan tab Pengaturan Aplikasi; bukan bukti bahwa versi `.exe` atau fiturnya sudah tersedia.
+
+## Tujuan
+
+Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut, dan dikonfigurasi dari Dashboard. Tab **Pengaturan Aplikasi** menyediakan status/setup HTTPS lokal dan tema terang/gelap. Setup sertifikat dilakukan satu kali dengan elevasi Windows; proses aplikasi sehari-hari berjalan sebagai pengguna biasa.
+
+## Temuan aktual yang harus dihormati
+
+- `npm run build:release` sekarang menghasilkan folder rilis, bukan installer `.exe`.
+- Folder rilis menjalankan Node.js 24 melalui `Start LivePlay.cmd`; runtime Node belum dibundel sebagai aplikasi mandiri.
+- `scripts/setup-local-https.mjs` memerlukan `mkcert` di PATH, memanggil `mkcert -install`, lalu membuat `certs/localhost.pem` dan `certs/localhost-key.pem` di root clone.
+- `apps/server/local-https.ts` memeriksa berkas itu saat server mulai. Pembuatan sertifikat tidak mengaktifkan HTTPS pada proses server yang sudah berjalan.
+- `packaging/stage.ts` memasukkan runtime `local-https.ts`, tetapi belum memasukkan helper setup/mkcert.
+- Dashboard belum mempunyai preferensi tema; `apps/dashboard/theme.css` masih memuat banyak warna literal.
+
+## Keputusan desain yang direncanakan
+
+1. **Bentuk distribusi:** ikuti keputusan backlog yang sudah ada: Inno Setup menghasilkan `LivePlay-Setup-vX.X.X.exe`, memasang ke `%LOCALAPPDATA%\Programs\LivePlay\`, dan membuat shortcut Desktop. Validasi upgrade/uninstall sebelum implementasi final.
+2. **Runtime aplikasi:** bundel Node.js 24 x64 portabel bersama rilis sebagai runtime sidecar/launcher, sesuai backlog installer. Installer tidak boleh diam-diam mengandalkan `node` di PATH.
+3. **mkcert:** paketkan versi Windows yang tervalidasi atau rancang prasyarat eksplisit. Jangan melakukan download/eksekusi arbitrary saat tombol diklik. Catat versi, lisensi, checksum, dan jalur fallback.
+4. **Penyimpanan sertifikat:** pindahkan sertifikat terbitan ke `%LOCALAPPDATA%\.liveplay\certs` dengan ACL hanya untuk akun Windows pengguna. Installer tidak menulis private key ke folder program/repo. Migrasi harus tetap dapat memakai sertifikat legacy lokal yang valid tanpa menghapusnya.
+5. **Batas elevasi:** helper installer yang ditandatangani/tervalidasi hanya menerima operasi tetap `install-local-https`; Dashboard tidak menyediakan endpoint shell atau argumen bebas. UAC cancellation/failure menjadi status gagal yang bisa dicoba ulang.
+6. **Aktivasi:** sertifikat dipasang dan dipercaya lebih dahulu, kemudian server di-restart secara eksplisit. UI tidak menyebut HTTPS aktif sampai proses baru melaporkan transport aktual `https`.
+7. **Tema:** hanya Dashboard/operator UI. Dua pilihan **Terang** dan **Gelap**, default Terang agar tampilan kini tidak berubah bagi pengguna lama. Simpan preferensi lokal per browser, bukan preset game atau database LIVE. Pratinjau/game 3D dan Browser Source tidak ikut berganti tema.
+
+## Tahapan implementasi
+
+### Tahap 1 — Spike Inno Setup dan lifecycle sertifikat
+
+- Audit entry point Windows, packaging allowlist, Node 24 portable, `mkcert`, lokasi user-data, manifest, dan cara aplikasi mendapat URL.
+- Buat spike Inno Setup yang memasang/menghapus ke `%LOCALAPPDATA%\Programs\LivePlay\`, membuat shortcut, membuka aplikasi, dan melaporkan versi/hash. Uji akun admin dan akun standar.
+- Putuskan mekanisme helper elevated yang dibatasi allowlist serta cara memastikan root CA dipercaya oleh akun yang menjalankan LIVE Studio. Uji kasus UAC meminta kredensial admin lain; jangan mengklaim setup satu kali berhasil bila trust store berada di akun yang salah.
+- Tetapkan migrasi cert legacy, validasi SAN/masa berlaku/key pair, izin private key, dan perilaku sertifikat invalid.
+
+**Lulus:** aplikasi terpasang dan dibuka dari shortcut pada Windows bersih tanpa Node di PATH; dependency mkcert jelas; setup elevated tidak memberi proses Dashboard hak menjalankan perintah bebas; trust store akun yang benar terbukti.
+
+### Tahap 2 — Installer HTTPS satu kali dan status runtime
+
+- Installer menyiapkan helper mkcert yang tervalidasi; aksi Pengaturan hanya memulai operasi `install-local-https` tetap.
+- Operasi idempotent: bila CA dan sertifikat sesuai masih valid, laporkan sudah siap tanpa menerbitkan ulang. Jangan menghapus trust/sertifikat pada retry biasa.
+- Buat sertifikat untuk `127.0.0.1`, `localhost`, dan `::1`; simpan private key di direktori user-data dan batasi akses.
+- Tambah state terpisah: `not-installed`, `setup-running`, `needs-restart`, `active`, `failed`. `active` harus berasal dari listener aktual, bukan hanya file sertifikat.
+- Cegah operasi bersamaan, cek hasil proses/exit code, bersihkan file parsial yang dibuat operasi gagal, dan tampilkan langkah pemulihan aman.
+- Setelah setup sukses, jangan restart server otomatis ketika sesi berjalan. Tawarkan instruksi/tombol restart hanya saat sesi berhenti; server baru membaca cert saat startup.
+
+**Lulus:** UAC setuju/batal, mkcert hilang, sertifikat parsial, retry, aplikasi sudah aktif HTTPS, dan proses HTTP berjalan menghasilkan status yang benar; tidak ada false-positive.
+
+### Tahap 3 — Tab Pengaturan Aplikasi dan tema
+
+- Tambah tab global **Pengaturan Aplikasi** yang tersedia tanpa tergantung game terpilih.
+- Bagian **HTTPS Lokal** menampilkan transport proses saat ini, status setup sertifikat, kebutuhan restart, dan detail error tanpa menampilkan private key/path sensitif.
+- Label tombol: **Pasang sertifikat HTTPS lokal**; setelah setup sukses berubah menjadi aksi/petunjuk **Siapkan ulang sertifikat** hanya bila pemeriksaan mendeteksi perlu. Aksi membutuhkan penjelasan UAC dan feedback selesai/gagal.
+- Bagian **Tema Dashboard** menyediakan Terang/Gelap, preview saat dipilih, tersimpan lokal, berlaku seketika dan setelah reload/game switch.
+- Ekstrak warna menjadi design tokens CSS. Audit panel, sidebar, modal, dropdown native, input, tabel, badge, status, fokus keyboard, disabled/error, scrollbar, dan kontras. Jangan mengubah `/game` atau renderer 3D.
+- Tambah UI kecil untuk tab Settings tanpa menggeser urutan tab game; tetapkan navigasi/nomor tab tetap konsisten.
+
+**Lulus:** setting tersedia di semua game, tema kontras dan stabil pada seluruh Dashboard, pilihan bertahan saat reload; status HTTPS membedakan sertifikat siap dari server yang benar-benar berjalan HTTPS.
+
+### Tahap 4 — Uji release Windows dan dokumentasi pengguna
+
+- Validasi installer dari build bersih Windows x64 pada akun admin dan akun standar, termasuk pasang, update, peluncuran ulang, uninstall, dan retensi preset/database.
+- Uji browser Dashboard dan CEF LIVE Studio dengan HTTPS loopback serta `wss://`; uji fallback HTTP dan siklus LIVE yang memakai `local-https`.
+- Audit artefak dan manifest: tidak ada `.env`, token, database, log, atau private key; installer dan helper memiliki hash/versi.
+- Perbarui README, LOCAL, WINDOWS, SRS, TODO dan STATUS. Catat UAT perangkat sebagai bukti terpisah dari tes simulator.
+
+**Lulus:** build installer repeatable; aplikasi dapat dibuka dari shortcut; HTTPS trusted di browser target setelah satu setup; update mempertahankan data; penghapusan aplikasi tidak menghapus cert/database tanpa pilihan eksplisit.
+
+## Radius file yang diperkirakan
+
+| Area | Kandidat file |
+|---|---|
+| Sumber kebutuhan/desain | `docs/PRD.md`, `docs/TODO.md`, `docs/STATUS.md`, `docs/SRS.md`, `docs/srs/12-aplikasi-windows-pengaturan-tema-dan-https.md`, file plan ini |
+| Installer/runtime | `packaging/release-folder.mjs`, `packaging/stage.ts`, manifest/launcher baru, `scripts/setup-local-https.mjs`, helper elevated baru, konfigurasi cert path di `apps/server/local-https.ts`, startup `apps/server/index.ts` |
+| Dashboard/theme | `apps/dashboard/index.tsx`, state tab/settings baru (kemungkinan `apps/dashboard/app-settings.tsx`), `apps/dashboard/theme.css`, possibly storage helper |
+| API/IPC security | transport status di `apps/server/index.ts`/`operator` snapshot; helper/IPC installer hanya bila perlu. Jangan tambah arbitrary command route. |
+| Tests | `tests/local-https.test.ts`, `tests/dashboard-multigame.test.ts`, test tema/settings baru, `tests/packaging.test.ts`, release/install smoke tests Windows |
+| User docs | `docs/LOCAL.md`, `docs/WINDOWS.md`, `README.md`, `docs/MANUAL_TESTING.md` |
+
+## Gate wajib sebelum implementasi
+
+- Buktikan Inno Setup mengemas Node 24 portable dan launcher secara repeatable serta menjaga data di luar folder aplikasi.
+- Buktikan mkcert dapat menaruh trust CA pada akun yang benar ketika UAC meminta elevasi; jika tidak, desain helper trust yang aman.
+- Tentukan apakah dashboard tetap browser lokal yang dibuka launcher atau tampil dalam jendela desktop. Fitur HTTPS tidak boleh bergantung pada browser yang menjalankan perintah OS.
+- Setelah keputusan itu terkunci, implementasikan per tahap; jalankan `pnpm check`, `pnpm test`, `pnpm build`, `pnpm e2e`, packaging test dan smoke test installer Windows. UAT CEF LIVE Studio terpisah.

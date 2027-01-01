@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.38 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Rencana aplikasi Windows, HTTPS lokal, dan tema
+
+- **Selesai:** Memetakan build aktual dan menulis TARGET `P27` / `S30`: installer Windows `.exe`, tab global Pengaturan Aplikasi, setup HTTPS lokal satu kali melalui helper terbatas, status yang membedakan sertifikat siap dari listener aktif, dan tema Dashboard terang/gelap. Rincian tahap serta radius file ada di [plan](plans/plan-aplikasi-windows-pengaturan-https-tema.md), kebutuhan di [SRS 12](srs/12-aplikasi-windows-pengaturan-tema-dan-https.md).
+- **Selisih aktual vs target:** Saat ini `build:release` membuat folder rilis, skrip setup mengandalkan `mkcert` di PATH dan menulis cert di root clone, server hanya membaca cert pada startup, helper setup belum dipaketkan, dan Dashboard belum memiliki tema gelap. TODO menandai semua fitur sebagai belum dikerjakan.
+- **Keputusan:** Dashboard tidak mendapat akses menjalankan command arbitrer. Target cert/key berada di `%LOCALAPPDATA%\.liveplay\certs`; setup terulang idempotent; UAC diminta saat setup perlu trust, bukan pada peluncuran biasa. Tema default terang, tersimpan per browser, dan tidak memengaruhi `/game` atau preview 3D.
+- **Pemeriksaan:** Review silang `release-folder.mjs`, `stage.ts`, `setup-local-https.mjs`, `local-https.ts`, navigasi `index.tsx`, `theme.css`, serta tes HTTPS aktual; `git diff --check` dan tautan dokumen diperiksa. Tidak mengubah runtime.
+- **Batasan:** Inno Setup dan bundel Node 24 sudah tercatat di backlog; metode pemaketan mkcert, mekanisme trust untuk akun standar/UAC dengan kredensial admin lain, serta migrasi cert legacy masih harus dibuktikan. Belum ada build installer atau UAT CEF.
+- **Langkah berikutnya dan syarat lulus:** Selesaikan Gate Tahap 1 plan dengan spike installer dan bukti trust CA pada akun Windows yang menjalankan LIVE Studio; baru lanjut implementasi helper/API status dan UI.
+
 ## Serah Terima 2027-01-01 — Integrasi `dev` ke `feature/panjat-pinang-dev`
 
 - **Selesai:** Menggabungkan `origin/dev` ke branch fitur aktif. Integrasi menggabungkan 7 commit yang hanya ada di `dev` dan mempertahankan 10 commit fitur yang sebelumnya hanya ada di branch Panjat Pinang. Merge otomatis bersih; enam file yang diubah kedua branch menyatu tanpa konflik teks.

@@ -1,0 +1,91 @@
+# SRS 12 — Aplikasi Windows, Pengaturan Dashboard, HTTPS Lokal, dan Tema
+
+> **Status: TARGET / belum diterapkan.** SRS ini merumuskan kebutuhan produk berikutnya. Ia tidak mendeskripsikan kemampuan aktif. Temuan kode dan tahapan implementasi ada di [plan aplikasi Windows](../plans/plan-aplikasi-windows-pengaturan-https-tema.md). ID produk terkait: `P27`; kebutuhan sistem: `S30`; transport HTTPS saat ini tetap mengikuti `S20`.
+
+## Sumber kode aktual dan selisih
+
+- `packaging/release-folder.mjs` menghasilkan folder rilis dan menjalankan check/build/test; belum menghasilkan installer aplikasi `.exe`.
+- `packaging/stage.ts` mengemas runtime secara allowlist, termasuk `apps/server/local-https.ts`; skrip `scripts/setup-local-https.mjs` dan `mkcert` belum masuk paket.
+- `scripts/setup-local-https.mjs` memerlukan `mkcert` di PATH, melakukan `mkcert -install`, lalu menulis `certs/localhost.pem` dan `certs/localhost-key.pem` di root proyek.
+- `apps/server/local-https.ts` membaca pasangan cert/key pada startup dan fallback ke HTTP jika tidak ada atau invalid. `LIVEPLAY_LOCAL_HTTPS=0` dapat memaksa HTTP.
+- `apps/dashboard/index.tsx` memiliki navigasi operasional dan Database; belum ada tab Pengaturan Aplikasi. `apps/dashboard/theme.css` menggunakan banyak warna literal dan belum menyediakan tema gelap.
+- `tests/local-https.test.ts` meliputi fallback, pasangan cert invalid, pemaksaan HTTP, serta validasi origin. Tidak ada test installer atau tema.
+
+## S30-01 — Installer aplikasi Windows
+
+### TARGET
+
+1. Distribusi menyediakan satu `LivePlay-Setup.exe` untuk Windows x64 yang memasang aplikasi dan shortcut. Launcher membuka runtime LivePlay dan Dashboard tanpa pengguna mengetik perintah terminal.
+2. Installer memakai Inno Setup, memasang ke `%LOCALAPPDATA%\Programs\LivePlay\`, membuat shortcut Desktop, dan membundel Node.js 24 x64 portable sebagai runtime sidecar.
+3. Berkas build mempunyai manifest versi/hash. Artefak tidak boleh menyertakan `.env`, token, SQLite pengguna, logs, recordings, atau private key sertifikat.
+4. Update mempertahankan database, preset, bank dialog, sertifikat lokal dan preferensi. Uninstall tidak menghapus data/cert user tanpa pilihan eksplisit.
+
+### Kriteria penerimaan
+
+- Instalasi bersih Windows x64 membuat shortcut yang menjalankan aplikasi.
+- Upgrade tidak merusak data lokal; uninstall memisahkan aplikasi dari data user.
+- Instalasi dapat diuji pada akun admin dan akun standar dengan petunjuk elevasi yang benar.
+
+## S30-02 — Setup HTTPS lokal satu kali
+
+### TARGET
+
+1. Tab **Pengaturan Aplikasi** menampilkan transport runtime saat ini (`HTTP` atau `HTTPS`) serta status setup (`Belum dipasang`, `Sedang disiapkan`, `Siap—perlu mulai ulang`, `Aktif`, `Gagal`). Keberadaan cert file saja tidak berarti listener sudah HTTPS.
+2. Aksi **Pasang sertifikat HTTPS lokal** hanya dapat meminta helper aplikasi menjalankan operasi allowlisted `install-local-https`. Dashboard tidak menjalankan command, path, executable, atau argumen arbitrer.
+3. Helper menggunakan mkcert/runtime yang sudah diverifikasi dan meminta UAC hanya untuk memasang trust CA. Setup sukses membuat sertifikat SAN untuk `127.0.0.1`, `localhost`, dan `::1`.
+4. Operasi idempotent: retry dengan CA/cert valid melaporkan siap tanpa memasang ulang atau mengganti cert tanpa alasan. UAC cancel, dependency missing, trust store salah akun, cert invalid, atau proses gagal dilaporkan sebagai gagal; tidak boleh mengklaim sukses.
+5. Cert dan private key berada di user-data lokal (`%LOCALAPPDATA%\.liveplay\certs`) dengan izin hanya untuk akun pengguna. Tidak ditulis di Program Files atau repository. Perilaku migrasi cert legacy dari folder `certs/` dijelaskan sebelum transisi.
+6. Setup tidak merestart server secara paksa ketika sesi berjalan. Setelah sukses, status `Siap—perlu mulai ulang`; listener hanya menjadi `Aktif` setelah proses server baru memuat pasangan cert valid.
+7. API/IPC setup hanya loopback dan terikat otorisasi operator/aplikasi. Tidak diekspos melalui tunnel. Helper memvalidasi path tujuan dan tidak menerima input bebas dari UI.
+8. Setup ulang tidak mencabut Root CA atau menghapus cert otomatis. Pencabutan/penghapusan trust harus menjadi alur uninstall/perbaikan terpisah dengan konfirmasi dan hak admin.
+
+### Kriteria penerimaan
+
+- HTTP fallback tetap berjalan jika setup belum dilakukan atau cert rusak.
+- Pada Windows target, sertifikat dipercaya oleh akun dan browser/CEF yang membuka LivePlay; keberhasilan server HTTPS saja tidak membuktikan kepercayaan CEF.
+- Setup satu kali tidak meminta UAC lagi saat aplikasi sehari-hari dibuka. Bila cert/trust hilang, status dan tindakan perbaikan menjelaskan kebutuhan elevasi.
+- UAC batal, mkcert tidak ada, cert parsial, retry, dan server yang sudah HTTPS semua diuji.
+
+## S30-03 — Tab Pengaturan Aplikasi
+
+### TARGET
+
+- Tab global tetap muncul tanpa tergantung game terpilih.
+- Bagian HTTPS menunjukkan status yang dapat dibedakan dari pilihan `linkMode`; `local-https` sebagai pilihan link tidak menyatakan listener/trust aktif.
+- Tindakan setup memiliki feedback busy/sukses/gagal dan tidak mengubah aturan gameplay, sesi, mode sumber, atau jadwal LIVE.
+- Status tidak menampilkan private key, isi cert, token operator, atau kredensial.
+- Perubahan tab tidak menggeser/mengubah makna tab game yang sudah ada.
+
+### Kriteria penerimaan
+
+- Pengaturan dapat dibuka untuk Warung Bakso, Panjat Pinang, serta generic game.
+- Pergantian game tidak menghilangkan status HTTPS atau preferensi tema.
+- Kontrol setup nonaktif bila runtime/helper tidak tersedia dan menampilkan alasan yang aman.
+
+## S30-04 — Tema terang dan gelap Dashboard
+
+### TARGET
+
+1. Sediakan dua pilihan eksplisit: **Terang** dan **Gelap**. Bawaan awal `terang` menjaga pengalaman lama.
+2. Simpan pilihan di `localStorage` browser/operator, bukan preset game, SQLite runtime, data penonton, atau setting LIVE. Terapkan segera dan pulihkan saat reload.
+3. Tema berlaku ke seluruh Dashboard: header, sidebar, panel, kartu, modal, tombol, input/select, tabel, badge, status, pesan sukses/error, focus ring dan scrollbar.
+4. Permukaan Preview 9:16 dan halaman `/game` tidak ikut berubah tema karena tema mengatur alat operator, bukan permainan siaran.
+5. Kedua tema mempertahankan rasio kontras teks/kontrol dan indikator state. Pilihan tidak boleh mengandalkan warna saja.
+
+### Kriteria penerimaan
+
+- Terang tetap sama secara visual dengan tampilan sekarang.
+- Gelap berlaku tanpa reload; reload dan perpindahan game tetap memakai pilihan terakhir.
+- Semua tab dan dialog tetap terbaca serta focus-visible jelas dalam kedua mode.
+- Browser storage kosong, rusak, atau tidak tersedia jatuh ke tema Terang tanpa menghalangi Dashboard.
+
+## Matriks verifikasi TARGET
+
+| Domain | Bukti yang dibutuhkan |
+|---|---|
+| Dashboard/theme | tes preferensi persist, lintas game/tab, storage failure, semua kontrol/dialog di dua tema, browser E2E |
+| Transport/setup | tes state status, cert pairing, SAN, expiry, UAC cancel/fail, repeat setup, server restart dan HTTP fallback |
+| Installer | packaging allowlist, manifest hash, Windows clean install/update/uninstall, akun standar/admin, Node/mkcert dependency path |
+| LIVE Studio | UAT perangkat membuktikan root trust pada CEF, `https://127.0.0.1:<port>/game.html` dan `wss://` setelah setup satu kali |
+
+Semua hasil simulator/otomasi harus dibedakan dari UAT Windows pemilik dan TikFinity/LIVE nyata. Sampai tes implementasi lulus, butir di dokumen ini tetap TARGET.
