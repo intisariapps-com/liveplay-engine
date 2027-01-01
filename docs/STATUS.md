@@ -1,5 +1,16 @@
 # LivePlay v0.9.0-beta.7.41 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-02 — Tampilan startup Operator beridentitas LivePlay
+
+- **Selesai:** Panel startup kini memakai latar Midnight Navy, kartu gelap, ikon aplikasi, wordmark Live/Play putih-cyan, teks status putih/perak, tombol aksi gelap/cyan, dan progress bar indeterminate. Bar berhenti saat Dashboard siap atau startup gagal; teks tahap tetap menjelaskan pekerjaan nyata.
+- **ID terkait:** `P27`, `S30-05`.
+- **Peta dampak enam lapisan:** (1) tidak ada perubahan kontrak SDK/API/database; (2) perubahan hanya launcher Windows dan alur build smoke; (3) server tetap memakai lifecycle dan port normal, sementara smoke launcher memilih port sementara; (4) dashboard dan preview tidak diubah; (5) tema serta renderer kedua game tidak terdampak; (6) tes installer, SRS 12, indeks SRS, TODO dan STATUS diperbarui.
+- **Keputusan/dampak:** Persentase palsu tidak ditampilkan karena lama tahap startup tidak diketahui. Smoke launcher menggunakan mutex terpisah dan port kosong sementara agar build bisa diuji ketika aplikasi operator/server normal sedang berjalan, tanpa mengganggu proses pengguna.
+- **File utama:** `packaging/windows/launcher/Program.cs`, `tests/installer-config.test.ts`, `docs/srs/12-aplikasi-windows-pengaturan-tema-dan-https.md`, `docs/SRS.md`, `docs/TODO.md`, dan `docs/STATUS.md`.
+- **Pemeriksaan:** Tes launcher/installer terarah `8/8`; .NET launcher Release build `0 warning, 0 error`; `npm run build:setup` lulus `pnpm check`, app build, tes penuh `719/719`, smoke WebView2 start/health/Dashboard/shutdown, portable smoke, dan Inno Setup 6.7.3. Setup lokal SHA-256 `77bfe9875676f16d6642b348fc261d5b6baf3d2138566113dde2f53124ba5d7c`.
+- **Batasan:** Smoke otomatis membuktikan alur render dan shutdown, bukan penilaian visual pada semua skala DPI. Belum dipasang atau diuji manual oleh pemilik.
+- **Langkah berikutnya dan syarat lulus:** UAT Setup Windows pada layar/resolusi pemilik; lulus bila logo/status/aksi terbaca, loading tidak menampilkan persen palsu dan hilang sesudah siap/gagal, serta Dashboard tetap terbuka di jendelanya sendiri.
+
 ## Serah Terima 2027-01-02 — Palet logo dan desain loading Operator
 
 - **Selesai:** SRS 12 S30-05 kini menyimpan komposisi lengkap palet LivePlay (HEX/RGB/fungsi), token CSS, gradasi 135°, proporsi 70/20/10 sebagai panduan, dan spesifikasi startup.

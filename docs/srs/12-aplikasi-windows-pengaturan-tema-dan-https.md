@@ -60,8 +60,8 @@
 
 ### Kondisi aktual
 
-- Layar startup Operator memakai latar solid `#F7F6EF`, judul dan teks status, keterangan tahap, serta tombol buka folder log/tutup aplikasi.
-- Belum ada progress bar atau animasi loading. Karena tahapan startup memiliki durasi yang tidak diketahui sebelumnya, persentase tetap akan memberi kesan progres yang tidak akurat.
+- Layar startup Operator memakai latar Midnight Navy `#0E1223`, kartu navy terang, ikon aplikasi, wordmark “Live” putih + “Play” cyan, judul status putih, detail Cool Silver, dan tombol log/tutup beraksen cyan/biru.
+- Progress bar indeterminate WinForms tampil selama startup. Indikator disembunyikan ketika Dashboard siap atau startup gagal; pesan tahap aktual dan tombol log/tutup tetap tersedia.
 
 ### Standar visual LivePlay
 
@@ -96,15 +96,15 @@ Token CSS rujukan:
 }
 ```
 
-### TARGET — startup yang direkomendasikan
+### Perilaku visual startup
 
-1. Ganti panel startup putih-krem menjadi permukaan Midnight Navy dengan wordmark/icon LivePlay dan token warna di atas. Warna logo mengikuti palet; teks informatif tetap putih/perak dengan kontras teruji.
-2. Tampilkan indikator loading **indeterminate** yang halus (misalnya bar cyan bergerak atau ring kecil), bukan progress persen. Indikator hanya tampil saat startup sedang bekerja dan berhenti saat Dashboard siap atau error ditampilkan.
+1. Panel startup memakai permukaan Midnight Navy dengan wordmark/icon LivePlay dan token warna di atas. Warna logo mengikuti palet; teks informatif tetap putih/perak.
+2. Tampilkan indikator loading **indeterminate** yang halus, bukan progress persen. Indikator hanya tampil saat startup sedang bekerja dan berhenti saat Dashboard siap atau error ditampilkan.
 3. Pertahankan pesan tahap nyata yang sudah dimiliki launcher, seperti “Memastikan WebView2 tersedia”, “Memeriksa port layanan”, “Menunggu layanan lokal siap”, dan “Membuka Dashboard”. Tidak membuat estimasi durasi atau persentase palsu.
 4. Saat terjadi error, hentikan animasi, pertahankan sebab/actionable message, dan sediakan akses log serta tombol tutup.
 5. Verifikasi ukuran jendela, high-DPI, keyboard focus, teks dan kontras; Dashboard setelah startup tetap mengikuti preferensi tema Dashboard yang tersimpan dan tidak dipaksa berubah oleh warna panel launcher.
 
-**Status:** palet dan spesifikasi startup dicatat; tampilan startup belum diubah. Implementasi dan verifikasi UI adalah item TODO.
+**Status:** palet dan tampilan startup diimplementasikan. Build dan smoke launcher lulus; pemeriksaan manual visual pada resolusi/DPI pemilik masih termasuk UAT installer.
 
 ### Kriteria penerimaan
 

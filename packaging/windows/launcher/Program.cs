@@ -20,8 +20,10 @@ namespace LivePlayOperator
         [STAThread]
         private static void Main(string[] args)
         {
+            bool smokeMode = args.Contains("--smoke");
             bool firstInstance;
-            using (new Mutex(true, "Local\\LivePlayOperator", out firstInstance))
+            string mutexName = smokeMode ? "Local\\LivePlayOperatorSmoke-" + Process.GetCurrentProcess().Id : "Local\\LivePlayOperator";
+            using (new Mutex(true, mutexName, out firstInstance))
             {
                 if (!firstInstance)
                 {
@@ -30,7 +32,7 @@ namespace LivePlayOperator
                 }
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                Application.Run(new OperatorForm(args.Contains("--smoke")));
+                Application.Run(new OperatorForm(smokeMode));
             }
         }
     }
@@ -42,7 +44,9 @@ namespace LivePlayOperator
         private readonly string logs;
         private readonly string pipeName = @"\\.\pipe\LivePlay-" + Guid.NewGuid().ToString("D");
         private readonly WebView2 browser = new WebView2 { Dock = DockStyle.Fill, Visible = false };
-        private readonly Panel startup = new Panel { Dock = DockStyle.Fill, BackColor = System.Drawing.Color.FromArgb(247, 246, 239) };
+        private readonly Panel startup = new Panel { Dock = DockStyle.Fill, BackColor = System.Drawing.Color.FromArgb(14, 18, 35) };
+        private readonly ProgressBar loading = new ProgressBar { Style = ProgressBarStyle.Marquee, MarqueeAnimationSpeed = 24, ForeColor = System.Drawing.Color.FromArgb(5, 224, 252), Height = 12, Width = 420, AccessibleName = "Memuat LivePlay", AccessibleDescription = "Indikator proses startup LivePlay" };
+        private readonly int serverPort;
         private readonly Label status = new Label();
         private readonly Label detail = new Label();
         private readonly Button showLogs = new Button();
@@ -61,6 +65,7 @@ namespace LivePlayOperator
         public OperatorForm(bool smokeMode)
         {
             smoke = smokeMode;
+            serverPort = smoke ? GetAvailableSmokePort() : 3210;
             logs = Path.Combine(userData, "logs");
             Text = "LivePlay";
             Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? System.Drawing.SystemIcons.Application;
@@ -68,26 +73,55 @@ namespace LivePlayOperator
             FormBorderStyle = FormBorderStyle.Sizable;
             MinimumSize = new System.Drawing.Size(960, 640);
             ClientSize = new System.Drawing.Size(1280, 840);
+            if (smoke)
+            {
+                ShowInTaskbar = false;
+                WindowState = FormWindowState.Minimized;
+            }
 
             status.AutoSize = true;
             status.Font = new System.Drawing.Font("Segoe UI", 18, System.Drawing.FontStyle.Bold);
             status.Text = "Menyiapkan LivePlay";
+            status.ForeColor = System.Drawing.Color.FromArgb(254, 254, 254);
             detail.AutoSize = true;
             detail.MaximumSize = new System.Drawing.Size(760, 0);
             detail.Text = "Memeriksa komponen aplikasi…";
+            detail.ForeColor = System.Drawing.Color.FromArgb(159, 177, 202);
             showLogs.Text = "Buka folder log";
-            showLogs.AutoSize = true;
+            showLogs.Size = new System.Drawing.Size(142, 38);
+            showLogs.FlatStyle = FlatStyle.Flat;
+            showLogs.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(40, 148, 201);
+            showLogs.BackColor = System.Drawing.Color.FromArgb(24, 39, 61);
+            showLogs.ForeColor = System.Drawing.Color.FromArgb(254, 254, 254);
+            showLogs.UseVisualStyleBackColor = false;
             stop.Text = "Tutup LivePlay";
-            stop.AutoSize = true;
+            stop.Size = new System.Drawing.Size(142, 38);
+            stop.FlatStyle = FlatStyle.Flat;
+            stop.FlatAppearance.BorderSize = 0;
+            stop.BackColor = System.Drawing.Color.FromArgb(5, 224, 252);
+            stop.ForeColor = System.Drawing.Color.FromArgb(14, 18, 35);
+            stop.Font = new System.Drawing.Font("Segoe UI", 9, System.Drawing.FontStyle.Bold);
+            stop.UseVisualStyleBackColor = false;
 
-            var center = new TableLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, RowCount = 4, BackColor = startup.BackColor, Padding = new Padding(24) };
-            center.Controls.Add(status, 0, 0);
-            center.Controls.Add(detail, 0, 1);
+            var brand = new FlowLayoutPanel { AutoSize = true, WrapContents = false, FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 0, 0, 18), Anchor = AnchorStyles.None, BackColor = System.Drawing.Color.FromArgb(22, 28, 48), Padding = new Padding(16, 12, 16, 12) };
+            var brandIcon = new PictureBox { Size = new System.Drawing.Size(38, 38), SizeMode = PictureBoxSizeMode.Zoom, Image = (Icon ?? System.Drawing.SystemIcons.Application).ToBitmap(), Margin = new Padding(0, 0, 12, 0), AccessibleName = "Ikon LivePlay" };
+            var liveWord = new Label { Text = "Live", AutoSize = true, Font = new System.Drawing.Font("Segoe UI", 21, System.Drawing.FontStyle.Bold), ForeColor = System.Drawing.Color.FromArgb(254, 254, 254), Margin = new Padding(0, 2, 0, 0) };
+            var playWord = new Label { Text = "Play", AutoSize = true, Font = liveWord.Font, ForeColor = System.Drawing.Color.FromArgb(8, 227, 251), Margin = new Padding(0, 2, 0, 0) };
+            brand.Controls.Add(brandIcon);
+            brand.Controls.Add(liveWord);
+            brand.Controls.Add(playWord);
+
+            var center = new TableLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, RowCount = 5, BackColor = System.Drawing.Color.FromArgb(22, 28, 48), Padding = new Padding(28) };
+            center.Controls.Add(brand, 0, 0);
+            center.Controls.Add(status, 0, 1);
+            center.Controls.Add(loading, 0, 2);
+            loading.Margin = new Padding(0, 18, 0, 14);
+            center.Controls.Add(detail, 0, 3);
             var buttons = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 22, 0, 0) };
             buttons.Controls.Add(showLogs);
             buttons.Controls.Add(stop);
-            center.Controls.Add(buttons, 0, 2);
-            var centerHost = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 1, BackColor = startup.BackColor };
+            center.Controls.Add(buttons, 0, 4);
+            var centerHost = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 1, BackColor = startup.BackColor, Padding = new Padding(28) };
             centerHost.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             centerHost.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             center.Anchor = AnchorStyles.None;
@@ -133,10 +167,10 @@ namespace LivePlayOperator
                 };
 
                 SetDetail("Memeriksa port layanan LivePlay…");
-                if (await CheckHealthAsync("http") || await CheckHealthAsync("https"))
-                    throw new InvalidOperationException("Sudah ada server yang merespons health pada port 3210. Launcher tidak mengambil alih server itu; tutup instance sebelumnya lalu buka aplikasi ini lagi.");
-                if (await IsPortOpenAsync(3210))
-                    throw new InvalidOperationException("Port 3210 sedang digunakan aplikasi lain. Tutup aplikasi yang memakai port itu, lalu coba lagi. LivePlay tidak menghentikan proses lain.");
+                if (await CheckHealthAsync("http", serverPort) || await CheckHealthAsync("https", serverPort))
+                    throw new InvalidOperationException("Sudah ada server yang merespons health pada port " + serverPort + ". Launcher tidak mengambil alih server itu; tutup instance sebelumnya lalu buka aplikasi ini lagi.");
+                if (await IsPortOpenAsync(serverPort))
+                    throw new InvalidOperationException("Port " + serverPort + " sedang digunakan aplikasi lain. Tutup aplikasi yang memakai port itu, lalu coba lagi. LivePlay tidak menghentikan proses lain.");
 
                 string node = Path.Combine(root, "node.exe");
                 string cli = Path.Combine(root, "apps", "server", "cli.ts");
@@ -149,7 +183,7 @@ namespace LivePlayOperator
                 start.RedirectStandardOutput = true;
                 start.RedirectStandardError = true;
                 start.Arguments = "\"" + cli + "\" --no-open";
-                start.EnvironmentVariables["PORT"] = "3210";
+                start.EnvironmentVariables["PORT"] = serverPort.ToString();
                 start.EnvironmentVariables["LIVEPLAY_SHUTDOWN_PIPE"] = pipeName;
                 child = new Process { StartInfo = start, EnableRaisingEvents = true };
                 child.OutputDataReceived += (sender, args) => { if (args.Data != null) WriteLog(args.Data); };
@@ -168,7 +202,7 @@ namespace LivePlayOperator
                 if (dashboard == null)
                 {
                     if (child.HasExited) throw new InvalidOperationException("Proses server berhenti sebelum siap. Buka log untuk melihat penyebabnya.");
-                    if (await IsPortOpenAsync(3210)) throw new InvalidOperationException("Port 3210 terambil saat LivePlay mulai. Tutup proses lain dan coba lagi.");
+                    if (await IsPortOpenAsync(serverPort)) throw new InvalidOperationException("Port " + serverPort + " terambil saat LivePlay mulai. Tutup proses lain dan coba lagi.");
                     throw new TimeoutException("Server LivePlay belum siap dalam 45 detik. Buka log untuk memeriksa tahap terakhir.");
                 }
 
@@ -194,6 +228,7 @@ namespace LivePlayOperator
                 }
                 SetStatus("LivePlay siap");
                 SetDetail("Dashboard berjalan di jendela ini. Menutup jendela akan menghentikan server dengan tertib.");
+                loading.Visible = false;
                 browser.Visible = true;
                 startup.Visible = false;
             }
@@ -228,6 +263,17 @@ namespace LivePlayOperator
             }
         }
 
+        private static int GetAvailableSmokePort()
+        {
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            try
+            {
+                listener.Start();
+                return ((IPEndPoint)listener.LocalEndpoint).Port;
+            }
+            finally { listener.Stop(); }
+        }
+
         private static bool IsWebView2RuntimeInstalled()
         {
             const string product = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
@@ -244,18 +290,18 @@ namespace LivePlayOperator
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (child == null || child.HasExited) return null;
-                if (await CheckHealthAsync("http")) return new Uri("http://127.0.0.1:3210/dashboard");
-                if (await CheckHealthAsync("https")) return new Uri("https://127.0.0.1:3210/dashboard");
+                if (await CheckHealthAsync("http", serverPort)) return new Uri("http://127.0.0.1:" + serverPort + "/dashboard");
+                if (await CheckHealthAsync("https", serverPort)) return new Uri("https://127.0.0.1:" + serverPort + "/dashboard");
                 await Task.Delay(400);
             }
             return null;
         }
 
-        private static async Task<bool> CheckHealthAsync(string scheme)
+        private static async Task<bool> CheckHealthAsync(string scheme, int port)
         {
             try
             {
-                var request = (HttpWebRequest)WebRequest.Create(scheme + "://127.0.0.1:3210/health");
+                var request = (HttpWebRequest)WebRequest.Create(scheme + "://127.0.0.1:" + port + "/health");
                 request.Timeout = 1000;
                 if (scheme == "https")
                     request.ServerCertificateValidationCallback = (sender, certificate, chain, errors) =>
@@ -303,6 +349,7 @@ namespace LivePlayOperator
         private void ShowFailure(string title, string message)
         {
             if (InvokeRequired) { BeginInvoke(new Action(() => ShowFailure(title, message))); return; }
+            loading.Visible = false;
             browser.Visible = false;
             startup.Visible = true;
             status.Text = title;

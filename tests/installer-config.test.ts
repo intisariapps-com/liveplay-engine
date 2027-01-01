@@ -113,3 +113,24 @@ test('setup provisions WebView2 runtime and states the supported .NET Framework 
   assert.match(script, /WebView2 Runtime/)
   assert.match(releasePipeline, /Get-AuthenticodeSignature/)
 })
+
+test('operator startup uses LivePlay branding and an indeterminate loading indicator', () => {
+  const launcher = readFileSync(join(import.meta.dirname, '../packaging/windows/launcher/Program.cs'), 'utf8')
+  assert.match(launcher, /FromArgb\(14, 18, 35\)/, 'startup background uses Midnight Navy')
+  assert.match(launcher, /FromArgb\(5, 224, 252\)/, 'startup uses Electric Cyan accent')
+  assert.match(launcher, /ProgressBarStyle\.Marquee/)
+  assert.match(launcher, /MarqueeAnimationSpeed/)
+  assert.match(launcher, /loading\.Visible = false/, 'loading indicator stops after startup or error')
+  assert.match(launcher, /Text = "LivePlay"/)
+  assert.match(launcher, /center\.Controls\.Add\(loading, 0, 2\)/)
+  assert.match(launcher, /center\.Controls\.Add\(buttons, 0, 4\)/)
+})
+
+test('operator smoke mode selects an available port without taking the normal port', () => {
+  const launcher = readFileSync(join(import.meta.dirname, '../packaging/windows/launcher/Program.cs'), 'utf8')
+  assert.match(launcher, /GetAvailableSmokePort/)
+  assert.match(launcher, /EnvironmentVariables\["PORT"\] = serverPort\.ToString\(\)/)
+  assert.match(launcher, /CheckHealthAsync\("http", serverPort\)/)
+  assert.match(launcher, /IsPortOpenAsync\(serverPort\)/)
+  assert.match(launcher, /LivePlayOperatorSmoke-/)
+})
