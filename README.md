@@ -1,4 +1,6 @@
-# LivePlay Engine v0.9.0-beta.7.35
+# LivePlay Engine v0.9.0-beta.7.36
+
+Beta 7.36 menambahkan shot kamera Auto saat mangkuk Warung Bakso berhasil disajikan. Snapshot layanan yang sama memicu ucapan sajian fallback, sehingga pelanggan yang masih tertahan di counter belum diumumkan selesai. Mode kamera manual, Auto-Cam OFF, dan adegan gift tetap didahulukan. Lihat [SRS penyajian](docs/srs/warung-bakso/29-jeda-penyajian-dan-ucapan-pesanan.md).
 
 Beta 7.33 menambahkan pilihan jatah order non-follower Warung Bakso: wajib follow dari order pertama, dua order bebas (default), atau tanpa batas. Prioritas antrean VIP → follower → lainnya tetap terpisah. Lihat [SRS order follow](docs/srs/warung-bakso/28-follow-gated-order-dan-prioritas.md).
 

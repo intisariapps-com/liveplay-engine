@@ -1,4 +1,15 @@
-# LivePlay v0.9.0-beta.7.35 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.36 · Status Fitur Teruji (*Verified-Only*)
+
+## Serah Terima 2027-01-01 — Shot kamera saat sajian Koki berhasil
+
+- **Selesai:** `servingShot` diterbitkan hanya setelah sajian reguler berhasil mendapat kursi atau delivery VIP selesai. Event berisi ID, target, jenis, sisa 3 detik waktu game, dan ID dialog V5 bila benar-benar terpilih. Auto-Cam membuat shot medium Koki-pembeli dengan framing teruji 9:16; manual/Auto-Cam OFF/gift/closing didahulukan, event terhalang dilewati, event berdekatan tidak mengganti shot aktif. Pose Koki reguler tetap aktif selama shot. Fallback TTS HUD/server V5 OFF kini mengacu pada sajian sukses, sehingga `RECEIVING` tertahan tidak berbicara prematur.
+- **ID terkait:** `P25`, `WB-SERVE-CAMERA`, `WB-SERVE-INTERVAL-TTS`, `S15`, `S25`.
+- **Radius dampak:** Tipe snapshot game dan klien, state Warung Bakso, renderer kamera/Koki/HUD, TTS server, stage paket Windows, versi plugin/engine, tes dan dokumen. Tidak ada endpoint, konfigurasi Dashboard, format TikFinity, SQLite, atau logika Panjat Pinang baru.
+- **File utama:** `games/warung-bakso/serving-shot.ts`, `play.ts`, `types.ts`, `packages/client/index.ts`, `apps/renderer/camera.ts`, `index.ts`, `hud.ts`, `apps/server/tts.ts`, `packaging/stage.ts`, `tests/warung-serving-camera.test.ts`, `tests/hud.test.ts`, `tests/server-tts.test.ts`, `docs/plans/plan_warung-shot-penyajian-koki-pembeli.md`, dan SRS 29.
+- **Keputusan/dampak:** Shot 3 detik mengikuti clock game dan membeku saat jeda. Gift yang menutup shot membuatnya dilewati, bukan diputar terlambat. V5 tetap mengikuti pemilih bank/Director; kamera tidak menjamin tiap sajian punya TTS. Versi engine menjadi `0.9.0-beta.7.36`, plugin Warung Bakso `5.0.0-beta.6`.
+- **Pemeriksaan:** TDD melihat dua tes sasaran gagal sebelum implementasi. `pnpm check` lulus; `pnpm test` 664/664 lulus dengan `NODE_OPTIONS=--use-system-ca` (tanpa opsi itu 19 tes HTTPS gagal verifikasi sertifikat lokal); `pnpm build` lulus; tes visual terarah 22/22; `node --test tests/packaging.test.ts` 2/2; `pnpm e2e` lulus; `npm run audit:interactions -- warung-bakso --json` exit 0 dengan backend/DOM true, `wbPageErrors=0`, frame diff 99,40%, dan FYP-Safe true; `git diff --check` lulus.
+- **Batasan:** UAT audio/video pada LIVE Studio/perangkat pemilik belum ada. Shot VIP terjadi setelah delivery selesai, sehingga kamera memperlihatkan Koki dan pembeli tetapi animasi berjalan Koki ke meja sudah terjadi sebelumnya. TTS V5 dapat dilewati jika Director/pool tidak menerima kalimat. Jeda global antar penyajian dan ucapan kuota follow di SRS 29 masih rancangan.
+- **Langkah berikutnya dan syarat lulus:** UAT simulator 9:16 dan perangkat LIVE Studio untuk sajian reguler, VIP, gift bersamaan, kamera manual, jeda/lanjut, dan TTS ON/OFF; lulus bila kamera kembali ke mode operator, tidak memotong karakter/teks, dan ucapan yang terdengar menunjuk pelanggan yang baru disajikan. Setelah itu bahas kebutuhan jeda global/ucapan kuota yang masih terbuka di SRS 29.
 
 ## Serah Terima 2027-01-01 — Pemetaan kamera pada momen penyajian
 

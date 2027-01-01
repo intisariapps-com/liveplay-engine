@@ -31,6 +31,8 @@ test('D1/D6 A01–A02: 30 pesanan FIFO diterima, ke-31 full, empat bangku terisi
   assert.equal(seated.length, 12)
   assert.equal(new Set(seated.map(c => c.seat)).size, 12)
   assert.equal(snap.customers.filter(c => c.phase === 'RECEIVING').length, 1)
+  const waiting=snap.customers.find(c=>c.phase==='RECEIVING')
+  assert.notEqual(snap.servingShot?.customerId,waiting?.id,'pelanggan yang masih tertahan di counter belum boleh mendapat shot sajian')
 })
 
 test('D3/D6 A03: jam makan 8d teguran (saat ada antrean), perintah keluar, dan 15d keluar otomatis', () => {

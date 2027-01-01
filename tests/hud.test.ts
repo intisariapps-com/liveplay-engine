@@ -209,7 +209,7 @@ test('S15.3 resolveChefBubble menyapa pelanggan biasa, mengenali langganan (>=3 
     {source: 'simulator', id: 'u1', username: 'Dina', phase: 'RECEIVING', seat: 1, variant: 'spicy' as const}
   ]
   assert.equal(
-    resolveChefBubble(snap('running', recSpicy, {scores: [{id: 'u1', username: 'Dina', points: 2}]}), true, 8),
+    resolveChefBubble(snap('running', recSpicy, {scores: [{id: 'u1', username: 'Dina', points: 2}],servingShot:{id:1,source:'simulator',customerId:'u1',kind:'regular',remainingMs:3000}}), true, 8),
     'Bakso pedas buat Dina, monggo!'
   )
 
@@ -217,7 +217,7 @@ test('S15.3 resolveChefBubble menyapa pelanggan biasa, mengenali langganan (>=3 
     {source: 'simulator', id: 'u1', username: 'Dina', phase: 'RECEIVING', seat: 1}
   ]
   assert.equal(
-    resolveChefBubble(snap('running', recRegularLoyal, {scores: [{id: 'u1', username: 'Dina', points: 3, servedOrders: 3}]}), true, 2),
+    resolveChefBubble(snap('running', recRegularLoyal, {scores: [{id: 'u1', username: 'Dina', points: 3, servedOrders: 3}],servingShot:{id:2,source:'simulator',customerId:'u1',kind:'regular',remainingMs:3000}}), true, 2),
     'Siap Dina, langganan balik lagi!'
   )
 
@@ -312,7 +312,7 @@ test('S15.3 createHud merender .cook-pill & .chef-bubble dengan textContent aman
     hud.update(
       snap('running', [
         {source: 'simulator', id: 'u9', username: '<b>Raka</b>', phase: 'RECEIVING', seat: 0, variant: 'spicy' as const}
-      ]),
+      ], {servingShot:{id:1,source:'simulator',customerId:'u9',kind:'regular',remainingMs:3000}}),
       true,
       false,
       8
@@ -380,13 +380,14 @@ test('S15.3 resolveChefSpeech & createHud menahan visual balon sajian 3 detik da
   }
 
   const spServe = resolveChefSpeech(
-    snap('running', [{source: 'simulator', id: 'u9', username: 'Raka', phase: 'RECEIVING', seat: 0, variant: 'spicy' as const}]),
+    snap('running', [{source: 'simulator', id: 'u9', username: 'Raka', phase: 'RECEIVING', seat: 0, variant: 'spicy' as const}], {servingShot:{id:1,source:'simulator',customerId:'u9',kind:'regular',remainingMs:3000}}),
     true,
     8
   )
   assert.ok(spServe)
   assert.equal(spServe.kind, 'serve')
   assert.equal(spServe.text, 'Bakso pedas buat Raka, monggo!')
+  assert.equal(resolveChefSpeech(snap('running', [{source:'simulator',id:'u9',username:'Raka',phase:'RECEIVING',seat:null}]),true,8),null,'belum tersaji tidak boleh bicara')
 
   const spIdle = resolveChefSpeech(snap('running', []), true, 7)
   assert.ok(spIdle)
@@ -401,10 +402,10 @@ test('S15.3 resolveChefSpeech & createHud menahan visual balon sajian 3 detik da
     const speeches: ChefSpeech[] = []
     const hud = createHud(stage as unknown as HTMLElement, sp => speeches.push(sp))
 
-    // t=8: Raka masuk RECEIVING -> balon tampil & callback onChefSpeech terpanggil 1x
+    // t=8: event sajian sukses -> balon tampil & callback onChefSpeech terpanggil 1x
     const recSnap = snap('running', [
-      {source: 'simulator', id: 'u9', username: 'Raka', phase: 'RECEIVING', seat: 0, variant: 'spicy' as const}
-    ])
+      {source: 'simulator', id: 'u9', username: 'Raka', phase: 'WALK_TO_SEAT', seat: 0, variant: 'spicy' as const}
+    ],{servingShot:{id:1,source:'simulator',customerId:'u9',kind:'regular',remainingMs:3000}})
     hud.update(recSnap, true, false, 8)
     hud.update(recSnap, true, false, 8)
     assert.equal(speeches.length, 1)
@@ -428,7 +429,7 @@ test('S15.3 resolveChefSpeech & createHud menahan visual balon sajian 3 detik da
 
     // Jika balon sajian baru muncul di t=12 lalu sesi dijeda di t=13 -> hold langsung dibersihkan
     hud.update(
-      snap('running', [{source: 'simulator', id: 'u2', username: 'Siti', phase: 'RECEIVING', seat: 1}], {servedTotal: 1}),
+      snap('running', [{source: 'simulator', id: 'u2', username: 'Siti', phase: 'WALK_TO_SEAT', seat: 1}], {servedTotal: 1,servingShot:{id:2,source:'simulator',customerId:'u2',kind:'regular',remainingMs:3000}}),
       true,
       false,
       12

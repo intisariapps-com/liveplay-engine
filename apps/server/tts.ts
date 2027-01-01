@@ -22,6 +22,7 @@ export type ServerTtsState = {
   tts?: boolean
   ttsEngine?: 'browser' | ServerTtsEngine
   servedTotal?: number
+  servingShot?: {id:number;source:string;customerId:string;kind:'regular'|'vip';remainingMs:number;dialogueId?:number}
   director?:unknown
   dialogue?: {id:number;text:string;reply?:string;eventId?:string}
   closingSpeech?: {stage:'last-call'|'farewell';text:string}
@@ -281,18 +282,19 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     }
     wasInspecting = inspecting
 
-    // P2: Balon sajian koki saat pelanggan nyata masuk RECEIVING
+    // P2: Sajian sukses, bukan pelanggan yang masih tertahan di RECEIVING.
     const customers = state.customers ?? []
-    const rec = customers.find(c => c.phase === 'RECEIVING' && !isNpcEntry(c as {npc?: boolean; source?: string}))
+    const shot = state.servingShot
+    const rec = shot?.kind === 'regular' ? customers.find(c => c.id === shot.customerId && c.source === shot.source && !isNpcEntry(c as {npc?: boolean; source?: string})) : undefined
     if (rec && jobs.length === 0) {
       const served = state.servedTotal ?? 0
       const servedOrders = (state.scores ?? []).find(s => s.id === rec.id)?.servedOrders ?? 0
-      const serveKey = `${snapshot.sessionId}:serve:${rec.id}:${served}:${servedOrders}`
+      const serveKey = `${snapshot.sessionId}:serve:${shot!.id}:${rec.id}:${served}:${servedOrders}`
       if (serveKey !== lastServeKey && nowMs - lastServeAt >= SERVE_COOLDOWN_MS) {
         lastServeKey = serveKey
         lastServeAt = nowMs
         const msg = formatServeSpeech(rec.username, rec.variant, servedOrders)
-        jobs.push(emit(msg, 'chef'))
+        jobs.push(emit(msg, 'chef', false, serveKey))
       }
     }
 

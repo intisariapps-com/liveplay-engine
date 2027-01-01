@@ -167,3 +167,4 @@ Challenge Sultan memakai intent `sultan_open`, `sultan_progress`, `sultan_won`, 
   - **Suara 1 (Koki Warung):** Narasi utama, sambutan, pengumuman gift, drama, dan pamitan 30d.
   - **Suara 2 (Pelanggan / Gadis):** Sahutan duet (`reply`) & reaksi pelanggan.
   - **Mesin Multi-Provider:** Mendukung `Azure AI Speech` (multi-suara & kuota terpantau) maupun fallback Web Speech / lokal melalui `apps/server/tts.ts` & `apps/renderer/tts.ts`, disinkronkan lewat kunci SQLite `warung-bakso/audio-v1`.
+  - **Ucapan sajian fallback:** Pada V5 OFF, HUD/browser dan server TTS memakai event `servingShot` sesudah mangkuk benar-benar tersaji; fase `RECEIVING` yang masih menunggu kursi tidak memicu ucapan selesai. V5 ON tetap memakai pemilihan bank/Director. Rincian ada pada [SRS 29](29-jeda-penyajian-dan-ucapan-pesanan.md#24-kamera-dan-gerak-koki-yang-berlaku-wb-serve-camera).

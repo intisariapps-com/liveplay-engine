@@ -18,6 +18,7 @@ import type {DashAnimationMode} from './dash-animation-config.ts'
 import type {Customer, Phase, Restaurant, Score, TableState} from './types.ts'
 import {appendVipOrder,applyVipFromLike,applyVipGift,nextVipDelivery,resetVipCustomer,tickVipAccess,tickVipAnimation,tickVipDelivery,vipAccessTierForGift,vipCustomerFor,vipMenuLabel} from './vip.ts'
 import {createOrderGate,nextWaitingOrder,resolveOrderFollowStatus} from './order-gate.ts'
+import {createServingShot} from './serving-shot.ts'
 import {dialogueStateVars,egoTier} from './presentation.ts'
 import {classifyOtherChat} from '../../packages/game-sdk/other-chat-router.ts'
 const EGO_TITLES = ['Tamu Baru','Warga Warung','Jempol Sakti','Juragan Kuah','Bos Muda','Sultan Warung'] as const
@@ -117,9 +118,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     return false
   }
   let startedAtMs=0, nextSeat=0, autoCleanMs=0
-  const nextOrder=new Map<string,number>(), customers:Customer[]=[]
-  const initialLeader=[...scores.values()].sort((a,b)=>b.points-a.points)[0]
-  if(initialLeader){currentLeaderId=initialLeader.id;currentLeaderName=initialLeader.username}
+  const nextOrder=new Map<string,number>(), customers:Customer[]=[], servingShot=createServingShot()
+  const initialLeader=[...scores.values()].sort((a,b)=>b.points-a.points)[0];if(initialLeader){currentLeaderId=initialLeader.id;currentLeaderName=initialLeader.username}
   let vipAnimation:Restaurant['vipAnimation'],vipDelivery:Restaurant['vipDelivery']
   const customerFor=(source:string,id:string)=>vipCustomerFor(customers,source,id)
   function clearVip(c:Customer){
@@ -288,7 +288,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   }
   function step(ms:number){
     const prevLive = liveSessionState()
-    clock+=ms
+    clock+=ms;servingShot.tick(ms)
     let dramaChanged=false,noticeChanged=false
     const isClosingOrClosed = prevLive.phase !== 'open'
     if(!activePreset.v5Dialogue&&dialogueNotice?.category==='PAY_HONEST'&&dialogueMs>0){dialogueMs=Math.max(0,dialogueMs-ms);if(dialogueMs===0){dialogueNotice=undefined;noticeChanged=true}}
@@ -482,7 +482,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             addScore(c.id,c.username,1,c.source,1,false)
           }
           if(!c.npc){
-            const st=egoFor(c.id); st.orders++; updateEgo(c.id); lastServedName=c.username
+            const dialogueBefore=dialogueSeq,st=egoFor(c.id); st.orders++; updateEgo(c.id); lastServedName=c.username
             try { viewerStore?.touchSessionQuota?.('warung-bakso', sourceMode, 'live', c.id, 1) } catch {}
             if(!recentServedNames.includes(c.username)) recentServedNames.push(c.username)
             if(recentServedNames.length>4) recentServedNames.shift()
@@ -493,7 +493,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
               } else if(clock>=routineAfter && !dialogueNotice && !giftActive && !reminder && !batchLikes && !batchOrders && say(st.orders>=2?'SERVE_LOYAL':'SERVE',{name:c.username,menu:c.variant||'Bakso'})){
                 routineAfter=clock+ROUTINE_MS
               } else batchOrders=Math.min(999,batchOrders+1)
-            }
+            } servingShot.start(c,'regular',dialogueSeq>dialogueBefore && (dialogueNotice?.category==='SERVE'||dialogueNotice?.category==='SERVE_LOYAL')?dialogueNotice.id:undefined)
           }
           advance(c,'WALK_TO_SEAT',2000)
           break
@@ -530,7 +530,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       addScore(active.id,active.username,1,active.source,1,false)
       const stats=egoFor(active.id);stats.orders++;updateEgo(active.id);lastServedName=active.username
       try { viewerStore?.touchSessionQuota?.('warung-bakso',sourceMode,'live',active.id,1) } catch {}
-      say('VIP_ORDER',{name:active.username,menu:vipMenuLabel(active.variant)},undefined,undefined,undefined,'served',true)
+      const dialogueBefore=dialogueSeq; say('VIP_ORDER',{name:active.username,menu:vipMenuLabel(active.variant)},undefined,undefined,undefined,'served',true); servingShot.start(active,'vip',dialogueSeq>dialogueBefore && dialogueNotice?.category==='VIP_ORDER'?dialogueNotice.id:undefined)
     })
     vipDelivery=deliveryTick.value
     changed ||= deliveryTick.changed
@@ -605,7 +605,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   }
   const dirtyTable=()=>findDirtyTable(tables,customers)
   return {
-    setSessionId(id){if(dialogueSessionId!==id){dialogueEngine?.reset();dialogueSessionId=id}orderGate.setSessionId(id);followSpeechAt.clear();otherSpeechAt.clear();lastOtherSpeechAt=-Infinity},
+    setSessionId(id){if(dialogueSessionId!==id){dialogueEngine?.reset();servingShot.reset();dialogueSessionId=id}orderGate.setSessionId(id);followSpeechAt.clear();otherSpeechAt.clear();lastOtherSpeechAt=-Infinity},
     acknowledgeDialogue(id:number){return Boolean(activePreset.v5Dialogue && director.acknowledge(id,clock))},
     hostAction(action:'cook'|'clean'|'close-soon'|'clear-gifts'){
       if(action==='clear-gifts'){
@@ -980,7 +980,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       ...(activePreset.queueS08?{queueS08:true}:{}), ...(thanks?{thanks}:{}), ...(giftReceipt?{giftReceipt}:{}),
       giftQueue:{pending:giftPending.length,compact:giftCompact},
       ...(giftActive?{giftScene:{eventId:giftActive.thanks.eventId??'',key:giftActive.key,kind:giftActive.kind,...(giftActive.targetCustomerId?{targetCustomerId:giftActive.targetCustomerId,targetSource:giftActive.targetSource}:{})}}:{}),
-      ...(vipAnimation?{vipAnimation:{...vipAnimation}}:{}), ...(vipDelivery?{vipDelivery:{...vipDelivery}}:{}),
+      ...(vipAnimation?{vipAnimation:{...vipAnimation}}:{}), ...(vipDelivery?{vipDelivery:{...vipDelivery}}:{}), ...(servingShot.snapshot()?{servingShot:servingShot.snapshot()}:{}),
       ...(reminder?{reminder}:{}), ...(weatherVoteBanner?{weatherVote:weatherVoteBanner}:{}), ...(helper?{helper}:{}),
       servedTotal, liveSession, ...(closingSpeech?{closingSpeech}:{}),
       coinStats:{totalCoins,verifiedCoins,giftCount,giftEvents,...(topGift?{topGift}:{})},

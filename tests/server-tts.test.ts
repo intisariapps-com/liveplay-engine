@@ -118,10 +118,13 @@ test('server-tts mensintesis dialog P1/P2/P3 dengan role Ardi/Gadis, cache LRU, 
   assert.equal(calls.length, 2)
   assert.equal(calls[1].text.includes('BERSIH'), false)
 
-  // 3. P2: Serve (pelanggan masuk RECEIVING) -> hormati cooldown 4.5s
+  // 3. P2: Serve hanya setelah event sajian sukses -> hormati cooldown.
+  await engine.inspect(snap('running',{customers:[{source:'simulator',id:'u1',username:'Rina',phase:'RECEIVING',seat:null,variant:'spicy'}]}),2500)
+  assert.equal(calls.length,2,'RECEIVING yang tertahan belum boleh memicu TTS sajian')
   await engine.inspect(
     snap('running', {
-      customers: [{source: 'simulator', id: 'u1', username: 'Rina', phase: 'RECEIVING', seat: 0, variant: 'spicy'}]
+      customers: [{source: 'simulator', id: 'u1', username: 'Rina', phase: 'WALK_TO_SEAT', seat: 0, variant: 'spicy'}],
+      servingShot:{id:1,source:'simulator',customerId:'u1',kind:'regular',remainingMs:3000}
     }),
     3000
   )
@@ -132,7 +135,8 @@ test('server-tts mensintesis dialog P1/P2/P3 dengan role Ardi/Gadis, cache LRU, 
   // Serve terlalu cepat (< 4.5s) ditolak
   await engine.inspect(
     snap('running', {
-      customers: [{source: 'simulator', id: 'u2', username: 'Doni', phase: 'RECEIVING', seat: 1}]
+      customers: [{source: 'simulator', id: 'u2', username: 'Doni', phase: 'WALK_TO_SEAT', seat: 1}],
+      servingShot:{id:2,source:'simulator',customerId:'u2',kind:'regular',remainingMs:3000}
     }),
     5000
   )

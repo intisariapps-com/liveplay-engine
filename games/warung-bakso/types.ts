@@ -42,6 +42,7 @@ export type Restaurant = {
   giftScene?: {eventId:string,key:string,kind:GiftKind,username?:string,targetSource?:string,targetCustomerId?:string}
   vipAnimation?: {eventId:string,source:string,customerId:string,key:VipAnimationKey,remainingMs:number}
   vipDelivery?: {source:string,customerId:string,seat:number,variant?:OrderVariant,elapsedMs:number,durationMs:number}
+  servingShot?: {id:number,source:string,customerId:string,kind:'regular'|'vip',remainingMs:number,dialogueId?:number}
   reminder?: {id:string,username:string,text:string}
   weatherVote?: {scene:Scene,count:number,target:number}
   likeGoal?: {count:number,target:number}
