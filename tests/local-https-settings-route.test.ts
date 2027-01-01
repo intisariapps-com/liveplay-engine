@@ -62,6 +62,31 @@ test('local HTTPS setup route requires the operator token even with automatic lo
   }
 })
 
+test('local HTTPS setup route returns a safe actionable stage-specific failure', async () => {
+  const certBaseDir = mkdtempSync(join(tmpdir(), 'liveplay-https-failed-route-'))
+  const app = buildServer({
+    token: 'https-setup-token', database: ':memory:', clock: false, localHttps: true, localHttpsBaseDir: certBaseDir,
+    localHttpsSetup: async () => ({
+      ok: false, state: 'failed', stage: 'acl-protect', code: 'ACL_PROTECT_FAILED',
+      message: 'Windows gagal membatasi izin folder sertifikat. Periksa izin folder data LivePlay, lalu coba lagi.'
+    })
+  })
+  try {
+    const base = await app.listen({host: '127.0.0.1', port: 0})
+    const response = await fetch(`${base}/api/local-https/setup`, {
+      method: 'POST', headers: {authorization: 'Bearer https-setup-token', 'content-type': 'application/json'}, body: '{}'
+    })
+    assert.equal(response.status, 500)
+    assert.deepEqual(await response.json(), {
+      result: 'failed', ok: false, state: 'failed', stage: 'acl-protect', code: 'ACL_PROTECT_FAILED',
+      message: 'Windows gagal membatasi izin folder sertifikat. Periksa izin folder data LivePlay, lalu coba lagi.'
+    })
+  } finally {
+    await app.close()
+    rmSync(certBaseDir, {recursive: true, force: true})
+  }
+})
+
 test('local HTTPS setup route blocks forwarded requests and reports an unavailable bundled helper', async () => {
   const certBaseDir = mkdtempSync(join(tmpdir(), 'liveplay-https-unavailable-'))
   const app = buildServer({token: 'https-setup-token', database: ':memory:', clock: false, localHttps: true, localHttpsBaseDir: certBaseDir})

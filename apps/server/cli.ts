@@ -104,7 +104,7 @@ const app=buildServer({
   autoLocalAuth,
   database:join(dir,'settings.db'),
   userDataDir:dir,
-  ...(existsSync(mkcertPath)?{localHttpsSetup:()=>prepareLocalHttps({mkcertPath,userDataDir:dir})}:{}),
+  ...(existsSync(mkcertPath)?{localHttpsSetup:()=>prepareLocalHttps({mkcertPath,userDataDir:dir,report})}:{}),
   ...(explicitTikPort !== undefined ? {tikPort: explicitTikPort} : {}),
   gameId:cli.gameId,
   initialMode:cli.mode,

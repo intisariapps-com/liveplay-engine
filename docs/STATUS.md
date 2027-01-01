@@ -1,5 +1,16 @@
 # LivePlay v0.9.0-beta.7.40 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Diagnostik tahap Setup HTTPS
+
+- **Selesai:** Akar error ditemukan: `icacls` memerlukan prefiks `*` untuk argumen SID. Tanpa itu, perintah gagal dengan Win32 `1332` (“no mapping between account names and security IDs”). Helper kini memakai SID akun aktif dan SYSTEM berprefiks, memverifikasi ulang ACL setelah `icacls`, dan berhenti sebelum `mkcert` jika inheritance/principal/izin tidak sesuai. Kegagalan dipetakan ke kode/tahap stabil untuk pembuatan direktori, ACL, pemasangan CA, penerbitan, validasi, dan penyimpanan. Log Operator hanya menerima tahap/kode; UI memberi pesan perbaikan per tahap, tanpa merekam output proses, path akun, token, atau materi sertifikat.
+- **ID terkait:** `P27`, `S30-02`, `S30-03`.
+- **Peta dampak enam lapisan:** (1) kontrak API setup menambah stage/code opsional pada hasil gagal; (2) helper Windows memeriksa identitas dan ACL; (3) callback `report` CLI meneruskan kode aman ke log lokal; (4) UI menampilkan pesan per tahap dari respons; (5) tetap berlaku untuk seluruh game karena tab Settings global; (6) tes injeksi, SRS 12, plan dan TODO disinkronkan.
+- **File utama:** `apps/server/local-https-setup.ts`, `apps/server/cli.ts`, `tests/local-https-setup.test.ts`, `tests/local-https-settings-route.test.ts`, `docs/TODO.md`, `docs/srs/12-aplikasi-windows-pengaturan-tema-dan-https.md`, plan dan STATUS.
+- **Keputusan/dampak:** Tidak meneruskan stderr/stdout mkcert atau error mentah Windows ke operator karena dapat berisi path/identitas. Kode tahap terbatas pada konstanta internal; pesan UI tetap aman dan dapat ditindaklanjuti. Pemeriksaan ACL harus lulus sebelum CA atau sertifikat disentuh.
+- **Pemeriksaan:** Tes helper/route/client terarah lulus `16/16`, termasuk uji `icacls` Windows nyata terhadap direktori sementara yang berhasil setelah SID diberi awalan `*`, tes ACL inherited/extra access, seluruh kelas kegagalan dan redaksi. `pnpm check`, `pnpm test` (`715/715`), `pnpm e2e`, serta `npm run build:setup` lulus; `git diff --check` lulus.
+- **Batasan:** Tes Windows memakai fixture ACL serta dependency injection; belum membuktikan `icacls` pada instalasi pemilik. Percobaan sebelumnya tetap tidak memiliki kode tahap dan sebab pastinya tak dapat dipulihkan.
+- **Langkah berikutnya dan syarat lulus:** Pemilik memasang kandidat Setup terbaru lalu menekan **Coba siapkan lagi**. Lulus bila HTTPS siap atau log Operator menunjukkan `tahap=... kode=...` spesifik; bila ACL ditolak, folder tidak boleh diteruskan ke mkcert.
+
 ## Serah Terima 2027-01-01 — Diagnosis Setup HTTPS dan backlog payload installer
 
 - **Temuan log:** lima log Operator lokal dibaca. Operator hidup normal dan menulis status awal; log tidak menyimpan kegagalan route setup HTTPS. Pada percobaan terakhir, `mkcert-ca` dan `certs` ada tetapi kosong. ACL kedua direktori masih mewarisi akses induk (termasuk grup `CodexSandboxUsers`) alih-alih hanya SID pengguna dan SYSTEM. Ini menempatkan kegagalan sebelum/dalam proteksi ACL, atau pada pemanggilan yang sama; bukti tidak cukup untuk memilih satu sebab. UI memakai pesan fallback generik, sedangkan helper saat ini meredaksi stderr mkcert dan kegagalan Windows tool.
