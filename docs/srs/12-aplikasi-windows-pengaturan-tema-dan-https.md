@@ -1,6 +1,6 @@
 # SRS 12 — Aplikasi Windows, Pengaturan Dashboard, HTTPS Lokal, dan Tema
 
-> **Status: TARGET / belum diterapkan.** SRS ini merumuskan kebutuhan produk berikutnya. Ia tidak mendeskripsikan kemampuan aktif. Temuan kode dan tahapan implementasi ada di [plan aplikasi Windows](../plans/plan-aplikasi-windows-pengaturan-https-tema.md). ID produk terkait: `P27`; kebutuhan sistem: `S30`; transport HTTPS saat ini tetap mengikuti `S20`.
+> **Status: IMPLEMENTASI BERTAHAP.** Tab global Pengaturan Aplikasi dan tema Dashboard Terang/Gelap sudah diterapkan pada branch kerja untuk validasi. Setup HTTPS, installer `.exe`, dan audit tema menyeluruh masih TARGET. Temuan dan batas implementasi ada di [plan aplikasi Windows](../plans/plan-aplikasi-windows-pengaturan-https-tema.md). ID produk terkait: `P27`; kebutuhan sistem: `S30`; transport HTTPS runtime tetap mengikuti `S20`.
 
 ## Sumber kode aktual dan selisih
 
@@ -8,8 +8,9 @@
 - `packaging/stage.ts` mengemas runtime secara allowlist, termasuk `apps/server/local-https.ts`; skrip `scripts/setup-local-https.mjs` dan `mkcert` belum masuk paket.
 - `scripts/setup-local-https.mjs` memerlukan `mkcert` di PATH, melakukan `mkcert -install`, lalu menulis `certs/localhost.pem` dan `certs/localhost-key.pem` di root proyek.
 - `apps/server/local-https.ts` membaca pasangan cert/key pada startup dan fallback ke HTTP jika tidak ada atau invalid. `LIVEPLAY_LOCAL_HTTPS=0` dapat memaksa HTTP.
-- `apps/dashboard/index.tsx` memiliki navigasi operasional dan Database; belum ada tab Pengaturan Aplikasi. `apps/dashboard/theme.css` menggunakan banyak warna literal dan belum menyediakan tema gelap.
-- `tests/local-https.test.ts` meliputi fallback, pasangan cert invalid, pemaksaan HTTP, serta validasi origin. Tidak ada test installer atau tema.
+- `apps/dashboard/index.tsx` menampilkan tab global Pengaturan Aplikasi tanpa bergantung pada game aktif. `apps/dashboard/app-settings.tsx` menawarkan tema Terang/Gelap dan placeholder HTTPS yang menyatakan setup belum tersedia.
+- `apps/dashboard/dashboard-theme.ts` membaca/menyimpan preferensi `liveplay:dashboard-theme` di localStorage dan memakai Terang sebagai fallback. `apps/dashboard/theme.css` menyediakan styling gelap untuk Dashboard; audit semua panel, notifikasi, modal dan focus belum selesai.
+- `tests/local-https.test.ts` meliputi fallback, pasangan cert invalid, pemaksaan HTTP, serta validasi origin. `tests/dashboard-theme.test.ts` dan browser E2E memeriksa pilihan tema, persistensi reload, dan cakupan yang tidak menyentuh iframe game. Belum ada test installer.
 - Referensi installer pemilik `D:\INTISARI_SHORTMOVIE\installer.iss` memakai pemasangan per-user (`PrivilegesRequired=lowest`), aset `logo.ico`, `wizard.bmp` 164×314 dan `wizard_small.bmp` 55×55, shortcut desktop opsional, serta run-after-install. Payload-nya PyInstaller; pola itu bukan bentuk payload LivePlay.
 
 ## S30-01 — Installer aplikasi Windows
@@ -56,6 +57,12 @@
 
 ## S30-03 — Tab Pengaturan Aplikasi
 
+### Implementasi saat ini
+
+- Tab global **Pengaturan Aplikasi** tersedia di sidebar untuk seluruh pilihan game.
+- Panel **Tema Dashboard** menyediakan pilihan Terang/Gelap yang langsung diterapkan dan dipulihkan dari localStorage setelah reload.
+- Panel **HTTPS Lokal** baru berisi status **Belum tersedia** dan petunjuk ke pengaturan link. Belum ada tombol setup, status listener, helper, atau UAC.
+
 ### TARGET
 
 - Tab global tetap muncul tanpa tergantung game terpilih.
@@ -71,6 +78,13 @@
 - Kontrol setup nonaktif bila runtime/helper tidak tersedia dan menampilkan alasan yang aman.
 
 ## S30-04 — Tema terang dan gelap Dashboard
+
+### Implementasi saat ini
+
+- Pilihan Terang/Gelap, default Terang, penyimpanan lokal browser, penerapan langsung, dan pemulihan reload sudah diterapkan.
+- Tema diarahkan ke Dashboard operator dan tidak masuk ke iframe preview/game.
+- Tes browser sudah memeriksa pengalihan tema, persistensi setelah reload, permukaan halaman Settings, dan atribut root iframe game. Cek visual manual lokal sudah dilakukan pada Settings, Gameplay, dan Dialog & Reaksi; aturan khusus kontras panel bank S.A.N.J.U.N.G. dan ringkasan koin harian ditambahkan setelah ditemukan residu.
+- Audit seluruh tab, dialog/modal, keadaan error/sukses, keyboard focus, serta UAT pemilik masih terbuka; jangan anggap target aksesibilitas menyeluruh selesai.
 
 ### TARGET
 

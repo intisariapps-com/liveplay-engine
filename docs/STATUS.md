@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.38 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Tab Pengaturan Aplikasi dan tema Dashboard
+
+- **Selesai:** Menambahkan tab global **Pengaturan Aplikasi**, pilihan tema Terang/Gelap yang langsung berlaku dan tersimpan di localStorage, serta fallback Terang bila storage gagal. Tab Settings tersedia tanpa bergantung pada game. Iframe preview/game tidak menerima atribut tema Dashboard. Panel HTTPS sengaja hanya menampilkan **Belum tersedia**; helper/setup sertifikat belum dibuat.
+- **ID terkait:** `P27`, `S30-03`, `S30-04`.
+- **File utama:** `apps/dashboard/index.tsx`, `app-settings.tsx`, `dashboard-theme.ts`, `theme.css`, `components/sanjung-bank-io.tsx`, `scripts/browser.mjs`, `tests/dashboard-theme.test.ts`, `tests/dashboard-multigame.test.ts`, `docs/TODO.md`, SRS 12, dan [plan aplikasi Windows](plans/plan-aplikasi-windows-pengaturan-https-tema.md).
+- **Keputusan/dampak:** Tema hanya preferensi operator per browser, default tetap terang, dan tidak memodifikasi preset/game/siaran. Status HTTPS pada panel Settings tidak mengklaim sertifikat maupun listener aktif. Penambahan navigasi tidak mengubah nomor tab game.
+- **Pemeriksaan:** `pnpm check` lulus; `pnpm test` dengan `$env:NODE_OPTIONS='--use-system-ca'` lulus (690/690); `pnpm build` lulus; `pnpm e2e` lulus, termasuk klik kedua tema, persistensi reload, isolasi iframe, pemilihan tab simulator, dan alur lama; tes terarah tema/multigame 19/19 lulus; `git diff --check` lulus. Review visual browser lokal mencakup Settings, Gameplay dan Dialog & Reaksi; residu kontras pada ringkasan koin dan bank S.A.N.J.U.N.G. diperbaiki.
+- **Batasan:** Audit visual seluruh panel/modal/status/focus dalam dua tema dan UAT pemilik masih terbuka. Hasil ini browser simulator lokal, bukan bukti HTTPS CEF atau TikTok LIVE.
+- **Langkah berikutnya dan syarat lulus:** Pemilik validasi tab Pengaturan Aplikasi pada `http://127.0.0.1:3212/dashboard`, ganti tema dan reload, lalu periksa keterbacaan di tab lain. Lulus bila tampilan operator nyaman, preferensi bertahan, dan game 9:16 tidak berubah; setelah UAT, lanjut audit visual penuh sebelum implementasi setup HTTPS.
+
 ## Serah Terima 2027-01-01 — Rincian aset dan skrip Inno Setup
 
 - **Selesai:** Membandingkan plan/SRS/TODO P27/S30 dengan `D:\INTISARI_SHORTMOVIE\installer.iss` dan aset aslinya; menambahkan alur compiler LivePlay, mapping payload/metadata/shortcut/launch, serta batas uninstall/user-data.

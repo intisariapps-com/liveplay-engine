@@ -1,6 +1,6 @@
 # Plan Aplikasi Windows LivePlay — Installer, HTTPS Lokal, dan Tema
 
-**Status:** TARGET / belum diterapkan. Dokumen ini merencanakan installer aplikasi Windows dan tab Pengaturan Aplikasi; bukan bukti bahwa versi `.exe` atau fiturnya sudah tersedia.
+**Status:** BERTAHAP. Fase tab global Pengaturan Aplikasi dan preferensi tema Terang/Gelap sudah diterapkan pada branch kerja dan tersedia untuk validasi browser. Installer `.exe` serta setup HTTPS tetap TARGET; audit visual seluruh tab/modal juga belum lengkap. Rincian bukti ada di [STATUS](../STATUS.md) dan [SRS 12](../srs/12-aplikasi-windows-pengaturan-tema-dan-https.md).
 
 ## Tujuan
 
@@ -13,7 +13,7 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 - `scripts/setup-local-https.mjs` memerlukan `mkcert` di PATH, memanggil `mkcert -install`, lalu membuat `certs/localhost.pem` dan `certs/localhost-key.pem` di root clone.
 - `apps/server/local-https.ts` memeriksa berkas itu saat server mulai. Pembuatan sertifikat tidak mengaktifkan HTTPS pada proses server yang sudah berjalan.
 - `packaging/stage.ts` memasukkan runtime `local-https.ts`, tetapi belum memasukkan helper setup/mkcert.
-- Dashboard belum mempunyai preferensi tema; `apps/dashboard/theme.css` masih memuat banyak warna literal.
+- Dashboard kini mempunyai tab Pengaturan Aplikasi dan preferensi tema terang/gelap yang tersimpan lokal. CSS gelap sudah diterapkan pada shell dan beberapa panel; semua tab, dialog/modal, status, notifikasi dan focus masih perlu diaudit.
 - Referensi pemilik ditemukan di `D:\INTISARI_SHORTMOVIE\installer.iss` (bukan `D:\INTISARI\_SHORTMOVIE\installer.iss`). Aset yang dirujuk: `assets\logo.ico`, `assets\wizard.bmp` (164×314), dan `assets\wizard_small.bmp` (55×55).
 
 ## Perbandingan dengan installer Intisari ShortMovie
@@ -71,14 +71,15 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 
 ### Tahap 3 — Tab Pengaturan Aplikasi dan tema
 
-- Tambah tab global **Pengaturan Aplikasi** yang tersedia tanpa tergantung game terpilih.
-- Bagian **HTTPS Lokal** menampilkan transport proses saat ini, status setup sertifikat, kebutuhan restart, dan detail error tanpa menampilkan private key/path sensitif.
-- Label tombol: **Pasang sertifikat HTTPS lokal**; setelah setup sukses berubah menjadi aksi/petunjuk **Siapkan ulang sertifikat** hanya bila pemeriksaan mendeteksi perlu. Aksi membutuhkan penjelasan UAC dan feedback selesai/gagal.
-- Bagian **Tema Dashboard** menyediakan Terang/Gelap, preview saat dipilih, tersimpan lokal, berlaku seketika dan setelah reload/game switch.
-- Ekstrak warna menjadi design tokens CSS. Audit panel, sidebar, modal, dropdown native, input, tabel, badge, status, fokus keyboard, disabled/error, scrollbar, dan kontras. Jangan mengubah `/game` atau renderer 3D.
-- Tambah UI kecil untuk tab Settings tanpa menggeser urutan tab game; tetapkan navigasi/nomor tab tetap konsisten.
+- [x] Tambah tab global **Pengaturan Aplikasi** yang tersedia tanpa tergantung game terpilih.
+- [x] Bagian **HTTPS Lokal** secara jujur menandai setup belum tersedia dan menjelaskan lokasi pengaturan link saat ini. Belum ada status transport/listener atau aksi sistem.
+- [x] Bagian **Tema Dashboard** menyediakan Terang/Gelap, tersimpan lokal, berlaku seketika dan setelah reload.
+- [x] Tambahkan token warna utama dan styling gelap untuk shell serta panel yang divalidasi. Perbaiki kontras ringkasan koin dan panel bank S.A.N.J.U.N.G.; game/preview tidak ikut berubah.
+- [ ] Audit panel seluruh tab, modal, dropdown, tabel, badge, status, fokus keyboard, disabled/error, scrollbar, kontras dan responsive layout.
+- [ ] Setelah helper HTTPS tersedia, tampilkan transport proses saat ini, status setup sertifikat, kebutuhan restart, dan detail error tanpa private key/path sensitif; implementasikan tindakan allowlisted dengan feedback.
+- [x] Tambahkan UI tab Settings tanpa mengubah urutan dan nomor tab game.
 
-**Lulus:** setting tersedia di semua game, tema kontras dan stabil pada seluruh Dashboard, pilihan bertahan saat reload; status HTTPS membedakan sertifikat siap dari server yang benar-benar berjalan HTTPS.
+**Lulus fase tema saat ini:** setting global dan pilihan tema tersedia; tema tersimpan lintas reload, diterapkan langsung, dan iframe game tetap mandiri. Tes otomatis dan review visual lokal telah dijalankan. **Lulus target keseluruhan Tahap 3:** setelah audit seluruh Dashboard dan integrasi status HTTPS aktual selesai.
 
 ### Tahap 4 — Uji release Windows dan dokumentasi pengguna
 

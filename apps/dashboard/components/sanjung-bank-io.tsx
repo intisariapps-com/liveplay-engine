@@ -222,7 +222,7 @@ export function SanjungBankIo({
   const shown = entries.filter(e => e.category === category)
   const catMeta = getCategoryMeta(category, placeholders)
   const maxTemplateLen = gameId === 'warung-bakso' ? 78 : 115
-  const categoryPicker = <div style={{display: 'grid', gap: '6px', padding: '10px', border: '1px solid #d5e2db', borderRadius: '10px', background: '#f7fbf9'}}>
+  const categoryPicker = <div className="sanjung-category-picker" style={{display: 'grid', gap: '6px', padding: '10px', border: '1px solid #d5e2db', borderRadius: '10px', background: '#f7fbf9'}}>
     <label style={{display: 'grid', gap: '4px', fontWeight: 700}}>
       1. Pilih Kategori Dialog ({gameId})
       <select value={category} onChange={e => setCategory(e.target.value)}>
@@ -234,7 +234,7 @@ export function SanjungBankIo({
       <strong>Placeholder didukung:</strong> <code>{catMeta.placeholders.join(' ')}</code>
     </p>
   </div>
-  const importControls = <div style={{display: 'grid', gap: '8px', padding: '10px', border: '1px solid #d5e2db', borderRadius: '10px', background: '#fff'}}>
+  const importControls = <div className="sanjung-import-controls" style={{display: 'grid', gap: '8px', padding: '10px', border: '1px solid #d5e2db', borderRadius: '10px', background: '#fff'}}>
     <div style={{display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center'}}>
       <label style={{display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 700}}>
         Jumlah
@@ -247,7 +247,7 @@ export function SanjungBankIo({
       <button type="button" onClick={() => void copyAiPrompt()} disabled={busy || !categories.length}>
         🤖 Salin Prompt AI ({category || 'Kategori'})
       </button>
-      <label style={{cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '0 11px', height: '34px', border: '1px solid var(--line)', borderRadius: '9px', background: '#fff', fontWeight: 650, fontSize: '13px'}}>
+      <label className="sanjung-file-picker" style={{cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '0 11px', height: '34px', border: '1px solid var(--line)', borderRadius: '9px', background: '#fff', fontWeight: 650, fontSize: '13px'}}>
         📥 Pilih File JSON
         <input type="file" accept=".json,application/json" hidden disabled={busy || disabled} onChange={e => {
           const file = e.target.files?.[0]
@@ -274,7 +274,7 @@ export function SanjungBankIo({
         <code>{'{"schemaVersion":1,"gameId":"' + gameId + '","entries":[{"id":"...","category":"' + (category || 'FOLLOW') + '","speaker":"chef","tone":"' + (dialogueStyle || 'heboh') + '","template":"...","weight":12}]}'}</code>
       </details>
     </div>
-    {rejectedList.length > 0 && <div style={{padding: '8px 10px', borderRadius: '8px', background: '#fff4ec', border: '1px solid #f0c9a8', fontSize: '12px', color: '#7c2d12'}}>
+    {rejectedList.length > 0 && <div className="sanjung-rejected" style={{padding: '8px 10px', borderRadius: '8px', background: '#fff4ec', border: '1px solid #f0c9a8', fontSize: '12px', color: '#7c2d12'}}>
       <strong>{rejectedList.length} kalimat ditolak:</strong>
       <ul style={{margin: '4px 0 0', paddingLeft: '18px'}}>{rejectedList.map((r, i) => <li key={`${r.id}-${i}`}><code>{r.id}</code>: {r.reason}</li>)}</ul>
     </div>}

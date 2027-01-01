@@ -6,6 +6,7 @@ import {startPreviewRecording, type RecordingHandle} from './recorder.ts'
 import {operatorToken, syncOperatorToken} from './access.ts'
 import {AccessPanel, CoreSettingsPanel, TunnelPanel, useOperator} from './settings.tsx'
 import {DatabasePanel, DatabaseTab} from './database-panel.tsx'
+import {AppSettingsPanel, AppSettingsTab} from './app-settings.tsx'
 import {
   buildGameMenuEntries,
   EmptyGameWorkspace,
@@ -130,7 +131,7 @@ function Dashboard() {
   const [copiedFlash, setCopiedFlash] = useState(false)
   const [selectedGameId, setSelectedGameId] = useState<string>('')
   const [pendingSwitchGame, setPendingSwitchGame] = useState<{gameId: string; title: string} | null>(null)
-  const [tab, setTab] = useState<'main' | 'live' | 'break' | 'sanjung' | 'sound' | 'broadcast' | 'core' | 'database'>('main')
+  const [tab, setTab] = useState<'main' | 'live' | 'break' | 'sanjung' | 'sound' | 'broadcast' | 'core' | 'database' | 'settings'>('main')
   const [autoRandom, setAutoRandom] = useState(true)
   const [previewSound, setPreviewSound] = useState(false)
   const [camMode, setCamMode] = useState<'default' | 'iso' | 'closeup' | 'orbit'>('default')
@@ -636,10 +637,11 @@ function Dashboard() {
             <DatabaseTab active={tab==='database'} onSelect={()=>setTab('database')}/>
           </>
         )}
+        <AppSettingsTab active={tab === 'settings'} onSelect={() => setTab('settings')}/>
       </nav>
 
       <article>
-        {isEmptySlot ? (
+        {tab === 'settings' ? null : isEmptySlot ? (
           <EmptyGameWorkspace title={currentMenuEntry.title} gameId={currentMenuEntry.gameId}/>
         ) : (
           <>
@@ -853,6 +855,7 @@ function Dashboard() {
             </div>
           </>
         )}
+        <AppSettingsPanel active={tab === 'settings'}/>
       </article>
 
       <PreviewAside
