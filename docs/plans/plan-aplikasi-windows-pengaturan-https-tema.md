@@ -1,10 +1,10 @@
 # Plan Aplikasi Windows LivePlay — Installer, HTTPS Lokal, dan Tema
 
-**Status:** BERTAHAP. Tab Pengaturan dan tema Terang/Gelap tersedia. Dua launcher sudah masuk source Setup. Paket ikon pemilik kini dihubungkan ke executable, Setup/Uninstall, shortcut, favicon, dan gambar wizard kecil; artwork panel besar tetap default Inno. Pipeline Setup smoke-test start/readiness/shutdown. Uji installer/shortcut, HTTPS setup, audit tema penuh, install/upgrade/uninstall, dan UAT masih terbuka.
+**Status:** BERTAHAP. Tab Pengaturan, tema Terang/Gelap, tombol setup HTTPS lokal, route loopback ber-token, helper mkcert terpin, validasi cert, ACL direktori user-data dan status `needs-restart` sudah diimplementasikan. Build Setup/full validation sedang dikerjakan; instalasi, trust browser/CEF, dan UAT pemilik masih terbuka. Audit tema penuh serta install/upgrade/uninstall juga tetap terbuka.
 
 ## Tujuan
 
-Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut, dan dikonfigurasi dari Dashboard. Tab **Pengaturan Aplikasi** menyediakan status/setup HTTPS lokal dan tema terang/gelap. Setup sertifikat dilakukan satu kali dengan elevasi Windows; proses aplikasi sehari-hari berjalan sebagai pengguna biasa.
+Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut, dan dikonfigurasi dari Dashboard. Tab **Pengaturan Aplikasi** menyediakan status/setup HTTPS lokal dan tema terang/gelap. Setup berjalan sebagai akun operator aktif tanpa elevasi otomatis; trust CA mengikuti akun Windows yang menjalankan LivePlay.
 
 ## Temuan aktual yang harus dihormati
 
@@ -27,7 +27,7 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 
 | Area | Referensi ShortMovie | Penerapan untuk LivePlay |
 |---|---|---|
-| Mode instalasi | `PrivilegesRequired=lowest`, target `{localappdata}\IntisariShortMovie` | Pertahankan pemasangan per-user tanpa UAC; target `{localappdata}\Programs\LivePlay`. Elevasi HTTPS tetap aksi helper terpisah, bukan level installer. |
+| Mode instalasi | `PrivilegesRequired=lowest`, target `{localappdata}\IntisariShortMovie` | Pertahankan pemasangan per-user tanpa UAC; target `{localappdata}\Programs\LivePlay`. Setup HTTPS memakai ROOT store akun pemanggil, bukan helper elevated. |
 | Versi dan metadata | `AppVersion` serta `VersionInfo*` ditulis literal | Ambil versi dari manifest/package LivePlay supaya nama Setup, versi file, dan aplikasi tidak berbeda saat rilis. |
 | Payload | EXE PyInstaller, `updater.exe`, dan `_internal\*` dari `dist\intisariShortMovie` | Jangan pakai layout PyInstaller. Sumber harus folder hasil `packaging/release-folder.mjs` yang berisi Node portable, `apps/`, `packages/`, aset web, dan launcher yang sudah lolos smoke test. |
 | Ikon/wizard | `logo.ico`, panel wizard BMP 164×314, gambar kecil BMP 55×55 | Pakai ICO LivePlay pemilik untuk ikon Setup/Uninstall dan shortcut setelah aset masuk payload. PNG persegi bisa menjadi `WizardSmallImageFile`. `WizardImageFile` adalah ilustrasi sisi kiri halaman Welcome/Setup Completed dengan rasio 164:314; paket saat ini tidak memilikinya, jadi buat ilustrasi terpisah atau pertahankan artwork modern bawaan Inno. Uji DPI dan catat asal/lisensi. |
@@ -37,7 +37,7 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 | Upgrade/uninstall | `[InstallDelete]` membersihkan path FFmpeg lama; `[UninstallDelete]` menghapus semua `{app}` | Cleanup versi lama hanya boleh menghapus path aplikasi yang diketahui. Hindari recursive delete yang bisa menyentuh file operator; data LivePlay tetap di `%LOCALAPPDATA%\.liveplay` dan tidak dihapus saat uninstall normal. |
 | Arsitektur/kompresi | `ArchitecturesInstallIn64BitMode=x64compatible`, `lzma2/max`, solid compression | Pertahankan kompresi jika waktu build dan ukuran lolos; tegaskan dukungan x64 di directive allowed/install mode dan uji installer di Windows x64 bersih. |
 
-**Alur build yang ditargetkan:** `npm run build:setup` menjalankan check/test/build → stage payload dan Node portable → buat serta validasi dua entrypoint aplikasi → smoke test keduanya (CLI/log untuk Dev; startup/status/buka Dashboard/stop/log untuk Operator) → Inno Setup membungkus keduanya ke satu `LivePlay-Setup-vX.X.X.exe` → tulis checksum → uji install/upgrade/uninstall dan retensi `%LOCALAPPDATA%\.liveplay`. `pnpm build:setup` alias yang setara; `pnpm build:release` tetap portable. Installer tidak memasang sertifikat otomatis. UAT HTTPS/UAC terpisah dari uji launcher.
+**Alur build:** `npm run build:setup` menjalankan check/test/build → stage payload dan Node portable → validasi dua entrypoint → smoke start/readiness/shutdown Operator → salin mkcert v1.4.4 hanya bila versi dan SHA-256 tetap cocok, sertakan lisensi BSD → Inno Setup menghasilkan satu `LivePlay-Setup-vX.X.X.exe` dan checksum. Build portable tidak menyertakan mkcert. Operator menyiapkan HTTPS hanya setelah klik di Settings; CA/cert/key dibuat di user-data. Uji clean install/upgrade/uninstall dan trust browser/CEF tetap UAT terpisah.
 
 ## Keputusan desain yang direncanakan
 
@@ -45,9 +45,9 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 2. **Runtime aplikasi:** bundel Node.js 24 x64 portabel bersama rilis sebagai runtime sidecar/launcher, sesuai backlog installer. Installer tidak boleh diam-diam mengandalkan `node` di PATH.
 3. **Sumber Inno Setup dan skrip:** simpan skrip proyek sebagai `packaging/windows/LivePlay.iss`, dipanggil dari pipeline release yang sudah ada. Jangan menyalin seluruh `installer.iss` aplikasi lain tanpa audit; ambil pola yang relevan saja (mode install per-user, shortcut, metadata, aset wizard, launch post-install) dan pastikan nama produk, direktori data, lifecycle update/uninstall, serta UAC cocok untuk LivePlay.
 4. **Identitas visual installer dan aplikasi:** validasi lalu adopsi `liveplay.ico` dari paket pemilik sebagai `packaging/windows/assets/liveplay-setup.ico`; ICO sudah memuat ukuran multi-resolusi dan tidak perlu direkonstruksi dari PNG. Gunakan `SetupIconFile` untuk ikon Setup/Uninstall, `UninstallDisplayIcon` untuk entri uninstall, dan `IconFilename` pada shortcut Start Menu/Desktop dengan file ikon yang ikut terpasang. Tambahkan favicon Dashboard melalui entry/static serving yang benar. PNG persegi dari pack menjadi kandidat `WizardSmallImageFile` setelah preview. `WizardImageFile` butuh ilustrasi panel rasio 164:314 yang belum tersedia: buat aset terpisah atau biarkan artwork bawaan Inno Setup. Simpan aset di `packaging/windows/assets/`, catat asal/pembuat/lisensi, dan jangan membuat placeholder.
-5. **mkcert:** paketkan versi Windows yang tervalidasi atau rancang prasyarat eksplisit. Jangan melakukan download/eksekusi arbitrary saat tombol diklik. Catat versi, lisensi, checksum, dan jalur fallback.
+5. **mkcert:** Setup membundel mkcert Windows v1.4.4 dengan lisensi BSD dan SHA-256 tetap `D2660B50A9ED59EADA480750561C96ABC2ED4C9A38C6A24D93E30E0977631398`. Build gagal dengan pesan prasyarat jika binary tervalidasi tidak ada; tidak ada download saat tombol diklik. Build repo dev tetap bisa memakai `npm run setup:https`.
 6. **Penyimpanan sertifikat:** pindahkan sertifikat terbitan ke `%LOCALAPPDATA%\.liveplay\certs` dengan ACL hanya untuk akun Windows pengguna. Installer tidak menulis private key ke folder program/repo. Migrasi harus tetap dapat memakai sertifikat legacy lokal yang valid tanpa menghapusnya.
-7. **Batas elevasi:** helper installer yang ditandatangani/tervalidasi hanya menerima operasi tetap `install-local-https`; Dashboard tidak menyediakan endpoint shell atau argumen bebas. UAC cancellation/failure menjadi status gagal yang bisa dicoba ulang.
+7. **Trust dan elevasi:** mkcert Windows membuka ROOT store milik proses pemanggil. Aksi dilakukan di akun operator yang aktif, tanpa helper/UAC otomatis. Ini menghindari dialog elevasi/admin dan membuat trust akun sesuai sesi LivePlay; akun LIVE Studio yang berbeda bukan target terjamin. Dashboard memanggil route ber-token yang hanya menjalankan callback setup tetap dan menolak request forwarded. Kegagalan ACL/trust menjadi status aman yang bisa dicoba ulang.
 8. **Aktivasi:** sertifikat dipasang dan dipercaya lebih dahulu, kemudian server di-restart secara eksplisit. UI tidak menyebut HTTPS aktif sampai proses baru melaporkan transport aktual `https`.
 9. **Tema:** hanya Dashboard/operator UI. Dua pilihan **Terang** dan **Gelap**, default Terang agar tampilan kini tidak berubah bagi pengguna lama. Simpan preferensi lokal per browser, bukan preset game atau database LIVE. Pratinjau/game 3D dan Browser Source tidak ikut berganti tema.
 10. **Dua mode launcher Windows (TARGET):** satu Setup `.exe` memasang dua entrypoint aplikasi, bukan dua installer dengan payload duplikat. `LivePlay Dev` mempertahankan terminal terlihat untuk log realtime dan perintah CLI. `LivePlay` adalah launcher Windows tanpa console untuk operator; Dashboard menjadi antarmuka utama, sementara launcher memberi status startup/error, membuka Dashboard, menghentikan server dengan tertib, dan membuka log lokal. Cara membangun executable/IPC diputuskan lewat spike sebelum implementasi. Hindari proses yatim, error yang tertelan, dan endpoint shell umum.
@@ -62,10 +62,10 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 - [x] Pertahankan artwork modern bawaan Inno untuk `WizardImageFile`: source pack tidak memiliki ilustrasi 164:314. Gambar wizard kecil bersifat persegi 256×256 dan Inno melakukan scaling DPI; tampilan wizard pada mesin pemilik tetap perlu UAT.
 - [x] Source Inno Setup menggunakan mode per-user `%LOCALAPPDATA%\Programs\LivePlay\`, shortcut Desktop/Start Menu, dan tawaran meluncurkan launcher setelah instalasi. Kompilasi Inno Setup 6.7.3 lulus; install belum diuji pada akun admin/standar.
 - Adaptasi hanya pola relevan dari `D:\INTISARI_SHORTMOVIE\installer.iss`; audit seluruh path, `[Run]`, `[InstallDelete]`, dan `[UninstallDelete]` terhadap struktur payload LivePlay serta retensi data.
-- Putuskan mekanisme helper elevated yang dibatasi allowlist serta cara memastikan root CA dipercaya oleh akun yang menjalankan LIVE Studio. Uji kasus UAC meminta kredensial admin lain; jangan mengklaim setup satu kali berhasil bila trust store berada di akun yang salah.
+- [x] Putuskan dan implementasikan setup per-user tanpa UAC otomatis: mkcert menyimpan trust di Windows ROOT store akun pemanggil. UAT tetap harus membuktikan browser/CEF LIVE Studio akun target mempercayainya; jika aplikasi dijalankan pada akun berbeda, desain ini tidak menjanjikan trust silang-akun.
 - Tetapkan migrasi cert legacy, validasi SAN/masa berlaku/key pair, izin private key, dan perilaku sertifikat invalid.
 
-**Status syarat lulus:** kompilasi dari staging lulus dan aset wizard bawaan Inno dipakai. Tahap belum lulus penuh sampai install/launch/upgrade/uninstall diuji pada Windows x64 bersih, perilaku DPI diverifikasi, prasyarat mkcert/helper ditetapkan, dan trust store akun dibuktikan.
+**Status syarat lulus:** compile Setup sebelumnya dan aset wizard bawaan Inno telah dibuktikan. Setup HTTPS source dan bundling helper kini diimplementasikan; tahap belum lulus penuh sampai build kandidat baru, install/launch/upgrade/uninstall diuji pada Windows x64 bersih, perilaku DPI diverifikasi, dan trust store browser/CEF akun target dibuktikan.
 
 ### Tahap 1A — Dua mode launcher aplikasi
 
@@ -86,24 +86,26 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 
 ### Tahap 2 — Installer HTTPS satu kali dan status runtime
 
-- Installer menyiapkan helper mkcert yang tervalidasi; aksi Pengaturan hanya memulai operasi `install-local-https` tetap.
+- [x] Build Setup mencari mkcert v1.4.4, memverifikasi versi dan SHA-256 tetap, memasang binary serta lisensi BSD ke payload `tools/`; build tidak mengunduh binary. Build portable tidak menyertakan helper.
+- [x] Aksi Pengaturan mengirim POST `/api/local-https/setup` dengan token operator. Route hanya loopback, menolak header forwarded, tidak menerima input pengguna, menahan duplikasi operasi, dan hanya menjalankan callback tetap dari CLI.
+- [x] Helper menjalankan mkcert di konteks akun Windows saat ini, membuat CA/cert di user-data, dan menerbitkan SAN loopback. Windows ROOT trust store yang dipakai adalah store akun proses; tidak ada elevasi/UAC otomatis. Setup tidak menjanjikan trust lintas akun Windows.
+- [x] Batasi ACL direktori CA dan cert ke SID akun aktif dan SYSTEM; private key tidak masuk folder paket/repo. Validasi expiry, SAN dan pasangan cert/key sebelum aktivasi; temp output menjaga pasangan lama bila penerbitan gagal.
+- [x] Status UI memisahkan transport runtime dan setup: `not-installed`, `setup-running`, `needs-restart`, `active`, `failed`, `unavailable`, `disabled`. Setup idempotent memakai fingerprint CA dan pasangan valid.
+- [x] Resolver memprioritaskan user-data; legacy repo `certs/` tetap fallback dev jika pasangan user-data belum ada. Tidak ada migrasi/penghapusan cert otomatis.
 - Operasi idempotent: bila CA dan sertifikat sesuai masih valid, laporkan sudah siap tanpa menerbitkan ulang. Jangan menghapus trust/sertifikat pada retry biasa.
-- Buat sertifikat untuk `127.0.0.1`, `localhost`, dan `::1`; simpan private key di direktori user-data dan batasi akses.
-- Tambah state terpisah: `not-installed`, `setup-running`, `needs-restart`, `active`, `failed`. `active` harus berasal dari listener aktual, bukan hanya file sertifikat.
-- Cegah operasi bersamaan, cek hasil proses/exit code, bersihkan file parsial yang dibuat operasi gagal, dan tampilkan langkah pemulihan aman.
-- Setelah setup sukses, jangan restart server otomatis ketika sesi berjalan. Tawarkan instruksi/tombol restart hanya saat sesi berhenti; server baru membaca cert saat startup.
+- [ ] Uji clean Setup, akun Windows standar/admin, trust browser dan CEF LIVE Studio, restart server, sertifikat aktif, WSS, retry, HTTP fallback dan akun Windows berbeda. Konfirmasi ACL aktual dari Windows.
 
-**Lulus:** UAC setuju/batal, mkcert hilang, sertifikat parsial, retry, aplikasi sudah aktif HTTPS, dan proses HTTP berjalan menghasilkan status yang benar; tidak ada false-positive.
+**Lulus implementasi:** tes route/helper/status dan build setup lulus. **Lulus UAT:** sertifikat akun target dipercaya browser dan CEF setelah restart, URL `/game.html` serta WSS berjalan, HTTP fallback tetap benar, tidak ada false-positive, dan ACL hanya memberi akses akun aktif/SYSTEM.
 
 ### Tahap 3 — Tab Pengaturan Aplikasi dan tema
 
 - [x] Tambah tab global **Pengaturan Aplikasi** yang tersedia tanpa tergantung game terpilih.
-- [x] Bagian **HTTPS Lokal** secara jujur menandai setup belum tersedia dan menjelaskan lokasi pengaturan link saat ini. Belum ada status transport/listener atau aksi sistem.
+- [x] Bagian **HTTPS Lokal** menampilkan transport/status runtime, aksi setup ber-feedback, dan instruksi restart tanpa menampilkan path/secret.
 - [x] Bagian **Tema Dashboard** menyediakan Terang/Gelap, tersimpan lokal, berlaku seketika dan setelah reload.
 - [x] Tambahkan token warna utama dan styling gelap untuk shell serta panel yang divalidasi. Perbaiki kontras ringkasan koin dan panel bank S.A.N.J.U.N.G.; game/preview tidak ikut berubah.
 - [ ] Audit panel seluruh tab, modal, dropdown, tabel, badge, status, fokus keyboard, disabled/error, scrollbar, kontras dan responsive layout.
 - Rincian inventaris, tahapan, standar kontras dan file kandidat audit UI/UX ada di [plan audit UI/UX tema Dashboard](plan-audit-ui-ux-tema-dashboard.md); audit tersebut mencakup semua game dan tombol, bukan hanya panel Settings.
-- [ ] Setelah helper HTTPS tersedia, tampilkan transport proses saat ini, status setup sertifikat, kebutuhan restart, dan detail error tanpa private key/path sensitif; implementasikan tindakan allowlisted dengan feedback.
+- [x] Tampilkan transport proses, state setup, kebutuhan restart, pesan error aman dan tombol dengan feedback tanpa private key/path sensitif.
 - [x] Tambahkan UI tab Settings tanpa mengubah urutan dan nomor tab game.
 
 **Lulus fase tema saat ini:** setting global dan pilihan tema tersedia; tema tersimpan lintas reload, diterapkan langsung, dan iframe game tetap mandiri. Tes otomatis dan review visual lokal telah dijalankan. **Lulus target keseluruhan Tahap 3:** setelah audit seluruh Dashboard dan integrasi status HTTPS aktual selesai.
@@ -134,7 +136,7 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 
 - Buktikan Inno Setup mengemas Node 24 portable dan launcher secara repeatable serta menjaga data di luar folder aplikasi.
 - Buktikan dua mode launcher dapat hidup berdampingan: Dev tetap interaktif di terminal; Operator tanpa console memiliki lifecycle, error, shutdown, dan log yang dapat diperiksa. Satu installer membuat shortcut yang benar bagi keduanya.
-- Buktikan mkcert dapat menaruh trust CA pada akun yang benar ketika UAC meminta elevasi; jika tidak, desain helper trust yang aman.
+- [ ] Buktikan mkcert menaruh trust CA pada akun operator yang benar dan browser/CEF LIVE Studio menyukainya; source membuka Windows ROOT store akun pemanggil sehingga tidak meminta UAC. Uji ACL aktual Windows.
 - Tentukan apakah dashboard tetap browser lokal yang dibuka launcher atau tampil dalam jendela desktop. Fitur HTTPS tidak boleh bergantung pada browser yang menjalankan perintah OS.
 - Setelah keputusan itu terkunci, implementasikan per tahap; jalankan `pnpm check`, `pnpm test`, `pnpm build`, `pnpm e2e`, packaging test dan smoke test installer Windows. UAT CEF LIVE Studio terpisah.
 

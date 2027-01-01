@@ -1,4 +1,6 @@
 import {isAllowedLocalOrigin, resolveLocalHttps} from './local-https.ts'
+import type {LocalHttpsSetupResult} from './local-https-setup.ts'
+import {createLocalHttpsSetupController} from './local-https-routes.ts'
 import {displayRegistry} from './displays.ts'
 import {createDisplayDiagnostics} from './display-diag.ts'
 import type {TunnelConfigStore, SaveTunnelConfigInput} from './tunnel-config.ts'
@@ -41,7 +43,6 @@ import {readFileSync} from 'node:fs'
 import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {createSession} from '../../packages/core/index.ts'
-
 const ENGINE_VERSION: string = (() => {
   try {
     const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as {version?: unknown}
@@ -50,18 +51,15 @@ const ENGINE_VERSION: string = (() => {
     return '0.0.0'
   }
 })()
-
 export type TunnelState = {
   status: 'off' | 'connecting' | 'ready' | 'error'
   url?: string
   error?: string
 }
-
 export type TunnelController = {
   status: () => TunnelState
   control: (action: 'start' | 'stop') => boolean
 }
-
 interface ServerOptions {
   report?:(line:string)=>void
   database?:string
@@ -86,9 +84,11 @@ interface ServerOptions {
   liveStudio?: LiveStudioController
   liveStudioGraceMs?: number
   localHttps?: boolean
+  localHttpsBaseDir?: string
+  userDataDir?: string
+  localHttpsSetup?: () => Promise<LocalHttpsSetupResult>
   dashboardDevReloadKey?: string
 }
-
 export function buildServer({
   report,
   database=':memory:',
@@ -113,7 +113,10 @@ export function buildServer({
   liveStudio = createLiveStudioController(),
   liveStudioGraceMs = 5000,
   dashboardDevReloadKey,
-  localHttps
+  localHttps,
+  localHttpsBaseDir,
+  userDataDir,
+  localHttpsSetup
 }: ServerOptions) {
   if (!token.trim()) throw new Error('Operator token required')
   let currentToken = token
@@ -122,9 +125,10 @@ export function buildServer({
   const bundleNameFor = (id: string) => id === DEFAULT_GAME_ID ? 'game' : `game-${id}`
   const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
   const shouldAutoHttps = localHttps ?? database !== ':memory:'
+  const appDataDir = userDataDir ?? (database !== ':memory:' ? dirname(database) : undefined)
   const httpsCfg = !shouldAutoHttps
     ? {enabled: false, certPath: '', keyPath: ''}
-    : resolveLocalHttps(repoRoot)
+    : resolveLocalHttps(localHttpsBaseDir ?? repoRoot, process.env, appDataDir)
   const app = (httpsCfg.enabled && httpsCfg.key && httpsCfg.cert
     ? Fastify({bodyLimit: 8192, https: {key: httpsCfg.key, cert: httpsCfg.cert}})
     : Fastify({bodyLimit: 8192})) as unknown as FastifyInstance
@@ -163,7 +167,6 @@ export function buildServer({
   let reason:string|undefined
   let mode:'simulator'|'tikfinity'=initialMode
   let evalChatEnabled = evalChat
-
   let entry = initialEntry
   let presetKey = entry.gameId + '/v1'
   let audioKey = entry.gameId + '/audio-v1'
@@ -191,7 +194,6 @@ export function buildServer({
   const recentSpeech=new Map<string,SpeechEvidence>()
   let game!: ReturnType<typeof createSession>
   let bridge!: ReturnType<typeof createTikFinity>
-
   function loadActiveGame(target: NonNullable<ReturnType<GameRegistry['getGame']>>) {
     entry = target
     presetKey = entry.gameId + '/v1'
@@ -333,7 +335,7 @@ export function buildServer({
   let requests = 0
   let nextAccessHint=0
   let accessReported=false
-
+  const localHttpsController=createLocalHttpsSetupController({enabled:httpsCfg.enabled,configured:shouldAutoHttps,setup:localHttpsSetup,reason:httpsCfg.reason})
   const registeredBundles = new Set<string>(['game'])
   const overlayPaths=new Set(['/game','/game.html','/game.js','/game.css','/warung.mp3','/angin.mp3','/hujan.mp3','/ws'])
   for (const g of registry.listGames()) {
@@ -348,7 +350,7 @@ export function buildServer({
     const {origin, host, authorization} = req.headers
     const port = req.raw.socket.localPort
     const path = req.url.split('?')[0]
-    if((path==='/api/recording' || path.startsWith('/api/live-studio/') || path.startsWith('/api/live-cycle/') || path==='/api/game/switch' || path.startsWith('/api/audio/') || path==='/api/tunnel/config' || path==='/api/viewer/quota/reset' || path.startsWith('/api/database/')) && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
+    if((path==='/api/recording' || path==='/api/local-https/setup' || path.startsWith('/api/live-studio/') || path.startsWith('/api/live-cycle/') || path==='/api/game/switch' || path.startsWith('/api/audio/') || path==='/api/tunnel/config' || path==='/api/viewer/quota/reset' || path.startsWith('/api/database/')) && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
       return reply.code(403).send({result:'forbidden'})
     }
     const localHost = host === '127.0.0.1:'+port || host === 'localhost:'+port
@@ -481,7 +483,6 @@ export function buildServer({
     if(req.params.gameId!==entry.gameId) return reply.code(404).send({result:'not_found'})
     return reply.sendFile(gameBundle+'.html')
   })
-
   let cameraMode: 'default'|'iso'|'closeup'|'orbit' = 'default'
   const withServerMeta = <T extends object>(snap:T)=>({...snap,cameraMode})
   app.register(websocket,{options:{maxPayload:1024}})
@@ -493,7 +494,6 @@ export function buildServer({
       socket.send(JSON.stringify(withServerMeta(game.snapshot())))
     })
   })
-
   let lastSound=''
   let lastAnimKey=''
   function resolveAnimId(snap: ReturnType<typeof game.snapshot>): string {
@@ -800,6 +800,7 @@ export function buildServer({
       displayReports:displayDiag.read(),
       tunnel:tunnel.status(),
       localHttpsEnabled:httpsCfg.enabled,
+      localHttps:localHttpsController.status(),
       linkMode:tunnelConfig?(tunnelConfig.publicStatus().source!=='none'?tunnelConfig.publicStatus().mode:(httpsCfg.enabled?'local-https':'quick')):(httpsCfg.enabled?'local-https':'quick'),
       dailyCoins:dailyCoins.todaySummary(mode),
       totalLikesRoom:tikfinityDiagnostics.totalLikeCount,
@@ -809,6 +810,7 @@ export function buildServer({
       ...(lastLiveStudioResult ? {liveStudio: lastLiveStudioResult} : {})
     }
   })
+  localHttpsController.register(app)
   registerDialogueRoutes(app, {
     db,
     stores: {

@@ -7,6 +7,7 @@ import {operatorToken, syncOperatorToken} from './access.ts'
 import {AccessPanel, CoreSettingsPanel, TunnelPanel, useOperator} from './settings.tsx'
 import {DatabasePanel, DatabaseTab} from './database-panel.tsx'
 import {AppSettingsPanel, AppSettingsTab} from './app-settings.tsx'
+import {setupLocalHttps} from './local-https-client.ts'
 import {
   buildGameMenuEntries,
   EmptyGameWorkspace,
@@ -76,7 +77,7 @@ function Icon({path}: {path: string}) {
 function request(path: string, body: unknown) {
   return fetch('/api/' + path, {
     method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + token},
-    body: JSON.stringify(body), signal: AbortSignal.timeout(path === 'operator' ? 2800 : path === 'live-studio/status' ? 25000 : path.startsWith('database/') ? 60000 : path.startsWith('live-studio/') || path === 'live-cycle/arm' || path === 'live-cycle/stop' ? 30000 : 5000)
+    body: JSON.stringify(body), signal: AbortSignal.timeout(path === 'operator' ? 2800 : path === 'local-https/setup' ? 120000 : path === 'live-studio/status' || path.startsWith('database/') ? 60000 : path.startsWith('live-studio/') || path === 'live-cycle/arm' || path === 'live-cycle/stop' ? 30000 : 5000)
   })
 }
 
@@ -181,7 +182,7 @@ function Dashboard() {
     return ok
   }, [])
 
-  const {operator, issue, saving, apply, applyLive, controlTunnel, switchGame, setLinkModeLocal} = useOperator(request, hasToken, onAuthExpired)
+  const {operator, issue, saving, apply, applyLive, controlTunnel, switchGame, setLinkModeLocal, refreshOperator} = useOperator(request, hasToken, onAuthExpired)
   const refreshStudioStatus = useCallback(async () => {
     try {
       let response = await request('live-studio/status', {})
@@ -855,7 +856,7 @@ function Dashboard() {
             </div>
           </>
         )}
-        <AppSettingsPanel active={tab === 'settings'}/>
+        <AppSettingsPanel active={tab === 'settings'} localHttps={operator?.localHttps} onSetupLocalHttps={() => setupLocalHttps(request, refreshToken, refreshOperator)}/>
       </article>
 
       <PreviewAside

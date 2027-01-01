@@ -310,6 +310,12 @@ aside h2{font-size:14px}
 .app-settings-card-heading p,.app-settings-note{margin:4px 0 0;color:var(--dashboard-muted);font-size:12px;line-height:1.5}
 .app-settings-current,.https-status-pending{flex:none;padding:5px 9px;border:1px solid #cbded3;border-radius:999px;background:#edf6f0;color:#235847;font-size:11px;font-weight:750}
 .https-status-pending{border-color:#ead5a9;background:#fff6df;color:#805819}
+.https-status-active{border-color:#abd7bd;background:#e6f5ec;color:#175a3b}
+.https-status-needs-restart{border-color:#d7bf75;background:#fff4ce;color:#6c4b00}
+.https-status-failed{border-color:#e1aa9f;background:#fff0ed;color:#8d2c1c}
+.https-status-setup-running{border-color:#b7c9df;background:#edf4fb;color:#284d79}
+.app-settings-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.app-settings-actions small{color:var(--dashboard-muted);font-size:12px}
 .app-theme-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .app-theme-option{display:grid;grid-template-columns:20px 54px minmax(0,1fr);align-items:center;gap:10px;min-height:82px;padding:11px;border:1px solid var(--dashboard-border);border-radius:12px;background:var(--dashboard-surface);color:var(--dashboard-text);text-align:left;cursor:pointer}
 .app-theme-option input[type=radio]{grid-column:1;grid-row:1;width:18px;height:18px;margin:0;accent-color:#19704f}
@@ -355,6 +361,10 @@ aside h2{font-size:14px}
 :root[data-liveplay-theme="dark"] .app-settings-eyebrow{color:#96c9ad}
 :root[data-liveplay-theme="dark"] .app-settings-current{border-color:#375c49;background:#20392d;color:#c6f0d4}
 :root[data-liveplay-theme="dark"] .https-status-pending{border-color:#665334;background:#3a3020;color:#f2d49a}
+:root[data-liveplay-theme="dark"] .https-status-active{border-color:#2e7050;background:#1c392b;color:#b6ecc8}
+:root[data-liveplay-theme="dark"] .https-status-needs-restart{border-color:#77652c;background:#3a321c;color:#f0dc91}
+:root[data-liveplay-theme="dark"] .https-status-failed{border-color:#7d3b30;background:#3c2521;color:#ffc0b2}
+:root[data-liveplay-theme="dark"] .https-status-setup-running{border-color:#395878;background:#202f40;color:#c4dcf9}
 :root[data-liveplay-theme="dark"] .app-theme-option{border-color:var(--dashboard-border);background:#1d2c26;color:var(--dashboard-text)}
 :root[data-liveplay-theme="dark"] .app-theme-option:hover,:root[data-liveplay-theme="dark"] .app-theme-option.selected{border-color:#62a783;background:#22382c}
 :root[data-liveplay-theme="dark"] .app-theme-option.selected{box-shadow:0 0 0 2px rgba(98,167,131,.13)}

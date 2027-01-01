@@ -21,6 +21,15 @@ test('paket mencakup seluruh impor relatif runtime CLI', () => {
   visit('apps/server/cli.ts')
 })
 
+test('runtime Setup mencakup handler HTTPS lokal tanpa menyertakan sertifikat host', () => {
+  assert.ok(files.includes('apps/server/local-https-setup.ts'))
+  const root = fileURLToPath(new URL('../', import.meta.url))
+  const source = readFileSync(join(root, 'packaging/release-folder.mjs'), 'utf8')
+  assert.match(source, /join\(toolsDir, 'mkcert\.exe'\)/)
+  assert.match(source, /MKCERT-LICENSE\.txt/)
+  assert.equal(files.some(path => /certs[\\/]+localhost(?:-key)?\.pem/.test(path)), false)
+})
+
 test('staging hanya memuat berkas runtime, tanpa sumber dashboard atau .env', t => {
   const root = mkdtempSync(join(tmpdir(), 'liveplay-stage-'))
   t.after(()=>rmSync(root,{recursive:true,force:true}))

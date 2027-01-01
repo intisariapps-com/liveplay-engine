@@ -77,5 +77,8 @@ test('package script exposes the explicit setup build path', () => {
   assert.match(releasePipeline, /LivePlay\.Operator\.exe/)
   assert.match(releasePipeline, /Operator\.exe.*--smoke/s)
   assert.match(releasePipeline, /LIVEPLAY_PAYLOAD_DIR: targetDir/)
+  assert.match(releasePipeline, /mkcertSha256/)
+  assert.match(releasePipeline, /MKCERT_SOURCE/)
+  assert.match(releasePipeline, /tools.*mkcert\.exe/)
   assert.match(releasePipeline, /SETUP-SHA256\.txt/)
 })

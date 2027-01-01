@@ -261,7 +261,7 @@ export function LiveCycleModals({
                   onChange={event => setCycleSource(event.target.value === 'local-https' ? 'local-https' : 'tunnel')}
                 >
                   <option value="local-https" disabled={!localHttpsEnabled}>
-                    HTTPS Lokal (127.0.0.1){localHttpsEnabled ? '' : ' — jalankan setup:https'}
+                    HTTPS Lokal (127.0.0.1){localHttpsEnabled ? '' : ' — siapkan di Pengaturan Aplikasi'}
                   </option>
                   <option value="tunnel">Cloudflare Tunnel</option>
                 </select>

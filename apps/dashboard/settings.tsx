@@ -154,7 +154,13 @@ export function useOperator(
   function setLinkModeLocal(mode: 'local-https' | 'quick' | 'named') {
     set(prev => prev ? {...prev, linkMode: mode} : prev)
   }
-  return {operator,issue,saving,apply,applyLive,controlTunnel,switchGame,setLinkModeLocal} as const
+  async function refreshOperator() {
+    try {
+      const response = await request('operator', {})
+      if (response.ok) {set(await response.json());error('')}
+    } catch { /* The regular poll can retry if the local server is reconnecting. */ }
+  }
+  return {operator,issue,saving,apply,applyLive,controlTunnel,switchGame,setLinkModeLocal,refreshOperator} as const
 }
 
 export function TunnelPanel({
@@ -195,7 +201,7 @@ export function TunnelPanel({
   const active = tunnel.status === 'ready' || tunnel.status === 'connecting'
   const localGameUrl = operator.localHttpsEnabled ? localUrl.replace(/\/game$/, '/game.html') : localUrl
   const badge = selectedMode === 'local-https'
-    ? (operator.localHttpsEnabled ? 'HTTPS Lokal Aktif' : 'Perlu setup:https')
+    ? (operator.localHttpsEnabled ? 'HTTPS Lokal Aktif' : 'Siapkan HTTPS di Pengaturan Aplikasi')
     : {
         ready: 'Tunnel Aktif',
         connecting: 'Menyambungkan…',
@@ -259,7 +265,7 @@ export function TunnelPanel({
               {copied === 'local' ? 'Tersalin' : 'Salin URL'}
             </button>
           </div>
-          {!operator.localHttpsEnabled && <small>Jalankan <code>npm run setup:https</code> sekali agar HTTPS lokal aktif.</small>}
+          {!operator.localHttpsEnabled && <small>Siapkan sertifikat di tab <strong>Pengaturan Aplikasi</strong> agar tautan HTTPS lokal aktif.</small>}
         </div>
       ) : (
         <>

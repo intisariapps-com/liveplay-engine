@@ -1,6 +1,6 @@
-# LivePlay Engine v0.9.0-beta.7.39
+# LivePlay Engine v0.9.0-beta.7.40
 
-Beta 7.39 menambahkan dua launcher pada Setup Windows: **LivePlay** membuka Dashboard tanpa terminal, sementara **LivePlay Dev (Terminal)** mempertahankan prompt CLI. Setup memeriksa .NET Framework 4.5+ dan pipeline build menjalankan smoke test start/readiness/shutdown. Instalasi/update/uninstall dan UAT pemilik masih menunggu.
+Beta 7.40 menambahkan setup HTTPS lokal dari tab Pengaturan Aplikasi. Setup membundel mkcert v1.4.4 yang diverifikasi dengan hash, membuat CA serta sertifikat loopback di user-data, dan menyimpan pasangan sertifikat dengan ACL akun Windows. Setelah setup, tutup lalu buka kembali LivePlay agar HTTPS aktif. UAT browser/CEF dan install/update/uninstall tetap perlu diuji.
 
 Beta 7.38 membatasi **Jeda antar penyajian reguler (detik)** `0–120` di Gameplay Warung Bakso pada sajian reguler/NPC. VIP duduk tetap dilayani dalam 4 detik tanpa jeda tambahan, dan sajiannya tidak menunda reguler. Akses Mawar 30 detik dapat memuat order VIP berurutan selama gate follow dan antrean mengizinkan. `0` mempertahankan pacing reguler lama. Lihat [SRS penyajian](docs/srs/warung-bakso/29-jeda-penyajian-dan-ucapan-pesanan.md).
 

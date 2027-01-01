@@ -1,8 +1,10 @@
 import {createInterface,clearLine,cursorTo} from 'node:readline'
 import type {Server} from 'node:net'
-import {mkdirSync,readFileSync} from 'node:fs'
+import {existsSync,mkdirSync,readFileSync} from 'node:fs'
 import {createOperatorShutdownPipe} from './operator-launcher-control.ts'
+import {prepareLocalHttps} from './local-https-setup.ts'
 import {join} from 'node:path'
+import {fileURLToPath} from 'node:url'
 import {homedir} from 'node:os'
 import {buildServer, type TunnelState} from './index.ts'
 import {formatEvalSummary, type createChatEvaluator} from './chat-eval.ts'
@@ -94,11 +96,15 @@ function toggleTunnel(forceStart=false){
   controlTunnel('start')
 }
 const explicitTikPort = resolveTikFinityPort(cli.tikPort)
+const appDir=fileURLToPath(new URL('../../',import.meta.url))
+const mkcertPath=join(appDir,'tools','mkcert.exe')
 const app=buildServer({
   report,
   token,
   autoLocalAuth,
   database:join(dir,'settings.db'),
+  userDataDir:dir,
+  ...(existsSync(mkcertPath)?{localHttpsSetup:()=>prepareLocalHttps({mkcertPath,userDataDir:dir})}:{}),
   ...(explicitTikPort !== undefined ? {tikPort: explicitTikPort} : {}),
   gameId:cli.gameId,
   initialMode:cli.mode,

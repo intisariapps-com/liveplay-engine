@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react'
 import {readDashboardTheme, saveDashboardTheme, type DashboardTheme} from './dashboard-theme.ts'
+import type {Operator} from './config.ts'
 
 export function AppSettingsTab({active, onSelect}: {active: boolean; onSelect: () => void}) {
   return <div className="sb-section" role="tablist" aria-label="Pengaturan aplikasi">
@@ -16,8 +17,14 @@ function loadTheme(): DashboardTheme {
   try { return readDashboardTheme(window.localStorage) } catch { return 'light' }
 }
 
-export function AppSettingsPanel({active}: {active: boolean}) {
+export function AppSettingsPanel({active, localHttps, onSetupLocalHttps}: {
+  active: boolean
+  localHttps?: Operator['localHttps']
+  onSetupLocalHttps: () => Promise<{ok: boolean; state?: string; message?: string}>
+}) {
   const [theme, setTheme] = useState<DashboardTheme>(loadTheme)
+  const [httpsBusy, setHttpsBusy] = useState(false)
+  const [httpsMessage, setHttpsMessage] = useState('')
 
   useEffect(() => {
     document.documentElement.dataset.liveplayTheme = theme
@@ -27,6 +34,31 @@ export function AppSettingsPanel({active}: {active: boolean}) {
   function chooseTheme(next: DashboardTheme) {
     setTheme(next)
     try { saveDashboardTheme(next, window.localStorage) } catch { /* The current page can still use the selected theme. */ }
+  }
+
+  const httpsState=localHttps?.state ?? 'checking'
+  const httpsLabels:Record<string,string>={
+    active:'HTTPS Lokal Aktif',
+    'needs-restart':'Siap — perlu mulai ulang',
+    'setup-running':'Sedang disiapkan',
+    unavailable:'Helper tidak tersedia',
+    checking:'Memeriksa status',
+    failed:'Setup gagal',
+    'not-installed':'Belum disiapkan',
+    disabled:'Dinonaktifkan'
+  }
+  const httpsCanSetup=Boolean(localHttps?.helperAvailable) && !httpsBusy && httpsState!=='active' && httpsState!=='needs-restart' && httpsState!=='disabled' && httpsState!=='setup-running'
+  async function prepareHttps() {
+    setHttpsBusy(true)
+    setHttpsMessage('Menyiapkan CA lokal dan sertifikat untuk akun Windows ini…')
+    try {
+      const result=await onSetupLocalHttps()
+      setHttpsMessage(result.message ?? (result.ok?'HTTPS disiapkan.':'Setup HTTPS gagal.'))
+    } catch {
+      setHttpsMessage('Setup HTTPS gagal. Pastikan LivePlay masih berjalan lalu coba lagi.')
+    } finally {
+      setHttpsBusy(false)
+    }
   }
 
   return <section className="app-settings-page" hidden={!active} aria-labelledby="app-settings-title">
@@ -57,10 +89,19 @@ export function AppSettingsPanel({active}: {active: boolean}) {
 
     <section className="app-settings-card app-settings-https" aria-labelledby="local-https-title">
       <div className="app-settings-card-heading">
-        <div><h2 id="local-https-title">HTTPS Lokal</h2><p>Status pemasangan sertifikat akan ditambahkan pada tahap berikutnya.</p></div>
-        <span className="https-status-pending">Belum tersedia</span>
+        <div><h2 id="local-https-title">HTTPS Lokal</h2><p>Siapkan sertifikat tepercaya untuk Dashboard dan LIVE Studio pada akun Windows ini.</p></div>
+        <span className={'https-status-pending https-status-' + httpsState} aria-live="polite">{httpsBusy?'Sedang disiapkan':httpsLabels[httpsState] ?? 'Memeriksa status'}</span>
       </div>
-      <p className="app-settings-note">Untuk saat ini, pengaturan tautan lokal ada di tab <strong>Koneksi &amp; Link</strong>. Tab ini belum menjalankan pemasangan sistem atau meminta akses administrator.</p>
+      <p className="app-settings-note">Transport server saat ini: <strong>{localHttps?.transport?.toUpperCase() ?? 'Memeriksa…'}</strong>. Sertifikat disimpan di data lokal akun dan tidak dibawa di Setup.</p>
+      {httpsMessage && <p className="app-settings-note" role={httpsState==='failed'?'alert':'status'}>{httpsMessage}</p>}
+      {httpsState==='needs-restart' && <p className="app-settings-note">Tutup LivePlay, lalu buka kembali agar server memuat HTTPS. Setup tidak memutus sesi yang sedang berjalan.</p>}
+      {httpsState==='active' && <p className="app-settings-note">Server sekarang membuka HTTPS/WSS lokal. Periksa Browser Source LIVE Studio setelah setup pertama.</p>}
+      <div className="app-settings-actions">
+        <button type="button" className="send" disabled={!httpsCanSetup} onClick={() => void prepareHttps()}>
+          {httpsBusy?'Menyiapkan…':httpsState==='failed'?'Coba siapkan lagi':'Siapkan HTTPS Lokal'}
+        </button>
+        {!localHttps?.helperAvailable && <small>Helper tidak ada pada paket ini. Mode Dev di repo tetap dapat memakai <code>npm run setup:https</code>.</small>}
+      </div>
     </section>
   </section>
 }

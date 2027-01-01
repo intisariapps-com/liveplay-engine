@@ -1,6 +1,6 @@
 # SRS 12 — Aplikasi Windows, Pengaturan Dashboard, HTTPS Lokal, dan Tema
 
-> **Status: IMPLEMENTASI BERTAHAP.** Tab global Pengaturan Aplikasi dan tema Dashboard Terang/Gelap tersedia. Dua source launcher kini terpasang pada satu Setup: Operator tanpa console dan Dev terminal. `npm run build:setup` lulus dengan Inno Setup 6.7.3; pipeline juga men-smoke launcher Operator untuk server readiness dan shutdown. Tes install/upgrade/uninstall/shortcut belum dilakukan. Audit seluruh kontrol, semua modal, ukuran lain/zoom, GenericGameWorkspace, dan UAT tema masih terbuka. Setup HTTPS masih TARGET. Rencana audit UI/UX ada di [plan audit Dashboard](../plans/plan-audit-ui-ux-tema-dashboard.md); rencana produk/installer ada di [plan aplikasi Windows](../plans/plan-aplikasi-windows-pengaturan-https-tema.md). ID produk terkait: `P27`; kebutuhan sistem: `S30`; transport HTTPS runtime tetap mengikuti `S20`.
+> **Status: IMPLEMENTASI BERTAHAP.** Tab Pengaturan Aplikasi, tema Terang/Gelap, helper setup HTTPS, route loopback ber-token, penyimpanan cert user-data dan status `needs-restart` telah diimplementasikan. Helper mkcert v1.4.4 dipaketkan hanya pada Setup. Tes terarah lulus; pemeriksaan penuh dan `build:setup` masih berjalan. Instalasi, hak akses akun target, browser/CEF/WSS, serta UAT pemilik belum diuji. Rencana audit UI/UX ada di [plan audit Dashboard](../plans/plan-audit-ui-ux-tema-dashboard.md); rencana produk/installer ada di [plan aplikasi Windows](../plans/plan-aplikasi-windows-pengaturan-https-tema.md). ID produk terkait: `P27`; kebutuhan sistem: `S30`; transport HTTPS runtime tetap mengikuti `S20`.
 
 ## Sumber kode aktual dan selisih
 
@@ -12,10 +12,10 @@
 - CLI hanya membuka Dashboard otomatis bila `stdin` dan `stdout` TTY interaktif. Menyembunyikan jendela `.cmd` saja tidak memenuhi mode Operator: prompt tidak dapat dipakai dan output/error tidak punya tujuan yang bisa dilihat.
 - `packaging/installer-config.ts` memilih compiler melalui `INNO_SETUP_COMPILER` atau path standar Inno Setup 6/7 dan memetakan semver LivePlay ke metadata file version Windows. Inno Setup 6.7.3 berhasil mengompilasi source; `VersionInfoProductVersion` menggunakan versi numerik file Windows yang diturunkan dari versi manifest.
 - `packaging/windows/LivePlay.iss` memakai `liveplay.ico` untuk Setup/Uninstall, icon executable dan shortcut; `wizard-small.png` untuk sudut wizard. `scripts/build.mjs` menyalin `apps/dashboard/favicon.ico` ke `dist` dan HTML Dashboard menautkannya; runtime menyajikan `/favicon.ico`. Tidak ada art portrait 164:314, jadi wizard memakai artwork besar bawaan. Asal/hash tercatat di `packaging/windows/assets/ASSET-SOURCES.md`; tampilan DPI masih UAT.
-- `packaging/stage.ts` mengemas runtime secara allowlist, termasuk `apps/server/local-https.ts`; skrip `scripts/setup-local-https.mjs` dan `mkcert` belum masuk paket.
+- `packaging/stage.ts` mengemas runtime secara allowlist, termasuk `apps/server/local-https-setup.ts`. Build Setup mencari mkcert v1.4.4 pada mesin build, memverifikasi versi dan SHA-256 tetap, lalu menyalinnya ke `tools/mkcert.exe` beserta lisensi BSD; build portable tidak membutuhkannya. Paket Setup tidak membawa CA maupun cert/key host.
 - `scripts/setup-local-https.mjs` memerlukan `mkcert` di PATH, melakukan `mkcert -install`, lalu menulis `certs/localhost.pem` dan `certs/localhost-key.pem` di root proyek.
 - `apps/server/local-https.ts` membaca pasangan cert/key pada startup dan fallback ke HTTP jika tidak ada atau invalid. `LIVEPLAY_LOCAL_HTTPS=0` dapat memaksa HTTP.
-- `apps/dashboard/index.tsx` menampilkan tab global Pengaturan Aplikasi tanpa bergantung pada game aktif. `apps/dashboard/app-settings.tsx` menawarkan tema Terang/Gelap dan placeholder HTTPS yang menyatakan setup belum tersedia.
+- `apps/dashboard/index.tsx` menampilkan tab global Pengaturan Aplikasi tanpa bergantung pada game aktif. `apps/dashboard/app-settings.tsx` menawarkan tema Terang/Gelap dan status transport HTTPS; `apps/dashboard/local-https-client.ts` mengirim setup dan langsung menyegarkan snapshot operator setelah berhasil.
 - `apps/dashboard/dashboard-theme.ts` membaca/menyimpan preferensi `liveplay:dashboard-theme` di localStorage dan memakai Terang sebagai fallback. `apps/dashboard/theme.css` menyediakan styling gelap untuk Dashboard; audit semua panel, notifikasi, modal dan focus belum selesai.
 - `tests/local-https.test.ts` meliputi fallback, pasangan cert invalid, pemaksaan HTTP, serta validasi origin. `tests/dashboard-theme.test.ts` dan browser E2E memeriksa pilihan tema, persistensi reload, dan cakupan yang tidak menyentuh iframe game. Tes kontrak installer memeriksa konfigurasi staging dan metadata; tes otomatis install/upgrade/uninstall belum tersedia.
 - Referensi installer pemilik `D:\INTISARI_SHORTMOVIE\installer.iss` memakai pemasangan per-user (`PrivilegesRequired=lowest`), aset `logo.ico`, `wizard.bmp` 164×314 dan `wizard_small.bmp` 55×55, shortcut desktop opsional, serta run-after-install. Payload-nya PyInstaller; pola itu bukan bentuk payload LivePlay.
@@ -60,27 +60,27 @@
 - Build menghasilkan satu Setup `.exe` repeatable; identitas ikon tampil pada Setup/Uninstall dan shortcut, sedangkan aset wizard tampil benar pada DPI yang diuji atau memakai fallback bawaan bila aset opsional belum disediakan.
 - Upgrade tidak merusak data lokal; uninstall memisahkan aplikasi dari data user.
 - Payload, versi, shortcut dan lifecycle menjalankan aplikasi cocok dengan manifest LivePlay; update/uninstall tidak menghapus database, token operator, sertifikat atau preferensi di user-data.
-- Instalasi dapat diuji pada akun admin dan akun standar dengan petunjuk elevasi yang benar.
+- Setup diuji pada akun Windows operator; mkcert trust disimpan oleh akun pemanggil tanpa elevasi otomatis. Akun CEF yang berbeda harus diuji tersendiri.
 
 ## S30-02 — Setup HTTPS lokal satu kali
 
-### TARGET
+### Implementasi saat ini
 
-1. Tab **Pengaturan Aplikasi** menampilkan transport runtime saat ini (`HTTP` atau `HTTPS`) serta status setup (`Belum dipasang`, `Sedang disiapkan`, `Siap—perlu mulai ulang`, `Aktif`, `Gagal`). Keberadaan cert file saja tidak berarti listener sudah HTTPS.
-2. Aksi **Pasang sertifikat HTTPS lokal** hanya dapat meminta helper aplikasi menjalankan operasi allowlisted `install-local-https`. Dashboard tidak menjalankan command, path, executable, atau argumen arbitrer.
-3. Helper menggunakan mkcert/runtime yang sudah diverifikasi dan meminta UAC hanya untuk memasang trust CA. Setup sukses membuat sertifikat SAN untuk `127.0.0.1`, `localhost`, dan `::1`.
-4. Operasi idempotent: retry dengan CA/cert valid melaporkan siap tanpa memasang ulang atau mengganti cert tanpa alasan. UAC cancel, dependency missing, trust store salah akun, cert invalid, atau proses gagal dilaporkan sebagai gagal; tidak boleh mengklaim sukses.
-5. Cert dan private key berada di user-data lokal (`%LOCALAPPDATA%\.liveplay\certs`) dengan izin hanya untuk akun pengguna. Tidak ditulis di Program Files atau repository. Perilaku migrasi cert legacy dari folder `certs/` dijelaskan sebelum transisi.
-6. Setup tidak merestart server secara paksa ketika sesi berjalan. Setelah sukses, status `Siap—perlu mulai ulang`; listener hanya menjadi `Aktif` setelah proses server baru memuat pasangan cert valid.
-7. API/IPC setup hanya loopback dan terikat otorisasi operator/aplikasi. Tidak diekspos melalui tunnel. Helper memvalidasi path tujuan dan tidak menerima input bebas dari UI.
-8. Setup ulang tidak mencabut Root CA atau menghapus cert otomatis. Pencabutan/penghapusan trust harus menjadi alur uninstall/perbaikan terpisah dengan konfirmasi dan hak admin.
+1. Tab **Pengaturan Aplikasi** menampilkan transport runtime (`HTTP`/`HTTPS`) dan state: `not-installed`, `setup-running`, `needs-restart`, `active`, `failed`, `unavailable`, atau `disabled`. Status aktif diturunkan dari listener yang berjalan, bukan hanya keberadaan cert.
+2. Tombol setup mengirim POST `/api/local-https/setup` dengan token operator. Route menolak permintaan forwarded/non-loopback, request tanpa token, menjalankan hanya callback tetap yang disediakan CLI, dan menolak setup bersamaan. Tidak ada endpoint shell, executable, path, atau argumen bebas.
+3. Setup mengemas mkcert Windows v1.4.4 yang dipin lewat SHA-256 `D2660B50A9ED59EADA480750561C96ABC2ED4C9A38C6A24D93E30E0977631398`. Build Setup hanya menerima binary dengan versi dan hash tersebut, tidak mengunduh binary secara otomatis, dan menyertakan lisensi BSD. Build portable/dev repo dapat menggunakan skrip `npm run setup:https` yang sudah ada.
+4. Helper menaruh `CAROOT` di `%LOCALAPPDATA%\\.liveplay\\mkcert-ca`, menjalankan `mkcert -install`, lalu menerbitkan SAN tetap `127.0.0.1`, `localhost`, dan `::1`. Implementasi mkcert Windows membuka Windows ROOT store proses pemanggil; aksi dijalankan sebagai akun operator yang sedang login, tanpa elevasi otomatis/UAC. Setup browser/CEF untuk akun lain tidak dijamin.
+5. Sertifikat/key aktif berada di `%LOCALAPPDATA%\\.liveplay\\certs\\localhost.pem` dan `localhost-key.pem`. ACL folder dibatasi ke SID akun Windows aktif dan SYSTEM; private key tidak ada di paket, Program Files, atau repo. CA root private key disimpan terpisah di `mkcert-ca` dengan ACL serupa. Test injeksi menguji bahwa dua direktori diproteksi; bukti ACL Windows aktual menunggu UAT.
+6. Pasangan cert dicek terhadap expiry, SAN dan kecocokan cryptographic key. Cert baru dibuat ke subfolder sementara lalu divalidasi sebelum mengganti file aktif. Penanda fingerprint CA mencegah penerbitan ulang bila CA dan pasangan valid masih sama. Kegagalan/hasil parsial mempertahankan pasangan sebelumnya dan dapat dicoba kembali.
+7. Setup tidak restart server atau mengganggu sesi. Sukses melaporkan `needs-restart`; setelah LivePlay ditutup/dibuka lagi, resolver lebih memilih cert user-data dan status menjadi `active` hanya jika server benar-benar memuat HTTPS. HTTP fallback tetap tersedia bila file tidak ada/invalid atau `LIVEPLAY_LOCAL_HTTPS=0`.
+8. Helper terpaketkan hanya di Setup dan route tidak melakukan tindakan trust pada build tanpa helper. Helper/CA/cert tidak dibawa ke ZIP release. Setup ulang tidak mencabut CA otomatis. Cert legacy folder proyek masih dipakai sebagai fallback dev ketika belum ada cert user-data; migrasi otomatis tidak dilakukan.
 
 ### Kriteria penerimaan
 
 - HTTP fallback tetap berjalan jika setup belum dilakukan atau cert rusak.
-- Pada Windows target, sertifikat dipercaya oleh akun dan browser/CEF yang membuka LivePlay; keberhasilan server HTTPS saja tidak membuktikan kepercayaan CEF.
-- Setup satu kali tidak meminta UAC lagi saat aplikasi sehari-hari dibuka. Bila cert/trust hilang, status dan tindakan perbaikan menjelaskan kebutuhan elevasi.
-- UAC batal, mkcert tidak ada, cert parsial, retry, dan server yang sudah HTTPS semua diuji.
+- Pada Windows target, tombol membuat CA/cert untuk akun saat ini dan listener aktif setelah restart; browser target dan CEF LIVE Studio mempercayainya. Status HTTPS server saja tidak membuktikan trust CEF.
+- Operasi harian tidak menjalankan UAC. Jika ACL/trust store menolak akses, UI melaporkan kegagalan aman; langkah manual yang diperlukan akan dicatat dari hasil UAT, bukan mengklaim elevasi satu kali.
+- Tes otomatis membuktikan helper missing, validasi cert gagal, retry/idempotensi, route auth, penolakan request forwarded, dan `needs-restart`. UAT Windows/CEF masih menunggu.
 
 ## S30-03 — Tab Pengaturan Aplikasi
 
@@ -88,7 +88,8 @@
 
 - Tab global **Pengaturan Aplikasi** tersedia di sidebar untuk seluruh pilihan game.
 - Panel **Tema Dashboard** menyediakan pilihan Terang/Gelap yang langsung diterapkan dan dipulihkan dari localStorage setelah reload.
-- Panel **HTTPS Lokal** baru berisi status **Belum tersedia** dan petunjuk ke pengaturan link. Belum ada tombol setup, status listener, helper, atau UAC.
+- Panel **HTTPS Lokal** menampilkan transport aktual, state, pesan hasil dan restart, serta tombol setup yang nonaktif bila helper tidak ada, listener sudah HTTPS, sertifikat telah siap, atau setup sedang berjalan.
+- API setup memakai timeout frontend 60 detik dan token operator; status operator ikut diperbarui sesudah aksi.
 
 ### TARGET
 
@@ -138,7 +139,7 @@
 | Domain | Bukti yang dibutuhkan |
 |---|---|
 | Dashboard/theme | tes preferensi persist, lintas game/tab, storage failure, semua kontrol/dialog di dua tema, browser E2E |
-| Transport/setup | tes state status, cert pairing, SAN, expiry, UAC cancel/fail, repeat setup, server restart dan HTTP fallback |
+| Transport/setup | tes state status, route auth/forwarding, cert pairing, SAN, expiry, ACL protector, repeat setup, server restart dan HTTP fallback |
 | Installer | packaging allowlist, manifest hash, Windows clean install/update/uninstall, akun standar/admin, Node/mkcert dependency path |
 | LIVE Studio | UAT perangkat membuktikan root trust pada CEF, `https://127.0.0.1:<port>/game.html` dan `wss://` setelah setup satu kali |
 

@@ -14,6 +14,7 @@ Mulai dari WINDOWS.md. Lakukan pengujian lokal dahulu. Jangan gunakan gift berba
 | U08 | Opsional dengan TikFinity Desktop di PC yang sama dan lingkungan uji yang diizinkan. Pilih TikFinity saat Siap, simpan, mulai, coba komentar sintetis lalu putus dan sambungkan kembali Desktop | Status lokal berubah dan pulih. Tombol simulasi nonaktif. Cek pesanan dan duplikasi. Jika payload tidak cocok, kembali ke simulator dan catat versi. Jangan memulai siaran publik untuk uji ini |
 | U09 | Jalankan 60 menit bersama pratinjau LIVE Studio. Catat CPU, GPU, RAM, FPS tiap 10 menit dan saat pesanan ramai | Target 30 FPS, RAM stabil, kontrol responsif, tidak ada crash. Catat penolakan saat kapasitas penuh |
 | U10 | Hentikan dengan Ctrl+C, jalankan salinan baru dan buka tautan operator baru | Mode kembali ke simulator, preset tersimpan, antrean dan skor lama hilang sesuai desain |
+| U15 | Pada Setup Windows kandidat, buka Pengaturan Aplikasi → Siapkan HTTPS Lokal, tunggu status `Siap — perlu mulai ulang`, tutup/buka LivePlay, lalu periksa transport dan `https://127.0.0.1:3210/game.html` | Sertifikat loopback tersimpan di user-data, server baru melaporkan HTTPS, Dashboard dan `/game.html` terbuka tanpa error sertifikat pada akun operator. Uji juga Browser Source LIVE Studio/CEF dan WSS, catat hasil sebagai UAT terpisah; tidak ada bukti CEF dari tes simulator. |
 
 ## U11 · Monitor dan suara Beta 5
 

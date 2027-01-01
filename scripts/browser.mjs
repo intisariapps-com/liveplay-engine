@@ -131,6 +131,8 @@ try {
   console.log('OK pengaturan terkunci → tautan baru di tab yang sama')
   await page.getByRole('tab',{name:'Pengaturan Aplikasi'}).click()
   await page.getByRole('heading',{name:'Pengaturan Aplikasi',level:1}).waitFor()
+  await page.getByText('Transport server saat ini:',{exact:false}).waitFor()
+  assert.ok(await page.getByRole('button',{name:'Siapkan HTTPS Lokal'}).isDisabled(),'helper tidak ada pada server E2E, tombol setup harus dinonaktifkan')
   await page.getByRole('radio',{name:/Gelap/}).click()
   assert.equal(await page.locator('html').getAttribute('data-liveplay-theme'),'dark')
   assert.equal(await page.locator('body').evaluate(element=>getComputedStyle(element).backgroundColor),'rgb(16, 24, 22)')

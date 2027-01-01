@@ -57,6 +57,21 @@ if (setupRequested && !existsSync(operatorCompiler)) {
   console.error(`[Setup] Compiler .NET Framework tidak ditemukan: ${operatorCompiler}`)
   process.exit(1)
 }
+const mkcertSha256 = 'D2660B50A9ED59EADA480750561C96ABC2ED4C9A38C6A24D93E30E0977631398'
+function resolveMkcertSource() {
+  const chocolateyRoot = process.env.ChocolateyInstall || join(process.env.ProgramData || 'C:\\ProgramData', 'chocolatey')
+  const candidates = [process.env.MKCERT_SOURCE, join(chocolateyRoot, 'lib', 'mkcert', 'tools', 'mkcert.exe')].filter(Boolean)
+  for (const candidate of candidates) {
+    if (!existsSync(candidate)) continue
+    const hash = createHash('sha256').update(readFileSync(candidate)).digest('hex').toUpperCase()
+    if (hash !== mkcertSha256) continue
+    const version = execFileSync(candidate, ['-version'], {cwd: root, encoding: 'utf8', windowsHide: true}).trim()
+    if (version === 'v1.4.4') return candidate
+  }
+  console.error('[Setup] mkcert v1.4.4 tervalidasi tidak ditemukan. Pasang versi Chocolatey v1.4.4 atau atur MKCERT_SOURCE ke mkcert.exe resmi yang SHA-256-nya cocok. Tidak ada unduhan otomatis.')
+  process.exit(1)
+}
+const mkcertSource = setupRequested ? resolveMkcertSource() : undefined
 
 function runCommand(cmd, args, opts = {}) {
   try {
@@ -167,6 +182,12 @@ function installProdDependencies(targetCwd) {
 
 try {
   stage(root, cwd)
+  if (mkcertSource) {
+    const toolsDir = join(cwd, 'tools')
+    mkdirSync(toolsDir, {recursive: true})
+    cpSync(mkcertSource, join(toolsDir, 'mkcert.exe'))
+    cpSync(join(root, 'packaging', 'windows', 'tools', 'MKCERT-LICENSE.txt'), join(toolsDir, 'MKCERT-LICENSE.txt'))
+  }
   installProdDependencies(cwd)
   rmSync(join(cwd, 'node_modules', '.bin'), {recursive: true, force: true})
   rmSync(join(cwd, 'pnpm-lock.yaml'), {force: true})

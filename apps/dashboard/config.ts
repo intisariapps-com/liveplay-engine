@@ -99,6 +99,12 @@ export type Operator = Configuration & DisplayState & {
   games?:{gameId:string; title:string; version?:string; ttsRoles?:GameTtsRoleSpec[]; capabilities?:{closedLabel?:string; cameraModes?:boolean; coreLimitField?:boolean}}[]
   tunnel?:TunnelState
   localHttpsEnabled?:boolean
+  localHttps?:{
+    state:'active'|'needs-restart'|'setup-running'|'unavailable'|'failed'|'not-installed'|'disabled'
+    transport:'http'|'https'
+    helperAvailable:boolean
+    message?:string
+  }
   linkMode?:'local-https'|'quick'|'named'
   dailyCoins?:{
     date:string
