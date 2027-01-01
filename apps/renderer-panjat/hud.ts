@@ -77,6 +77,11 @@ export function createPanjatHud(stage: HTMLElement) {
   oilBar.append(oilFill, oilText)
 
   const banner = document.createElement('div')
+  const followInvite = document.createElement('div')
+  followInvite.className = 'pp-break-follow'
+  followInvite.hidden = true
+  followInvite.textContent = 'Belum follow? Follow akun ini untuk LIVE berikutnya.'
+
   banner.className = 'pp-banner'
   banner.hidden = true
 
@@ -120,7 +125,7 @@ export function createPanjatHud(stage: HTMLElement) {
   queueRows.className = 'pp-q-rows'
   queueCard.append(queueTitle, queueList, queueRows)
 
-  stage.append(phaseBar, giftBoard, oilBar, banner, meter, hofCard, callEl, queueCard)
+  stage.append(phaseBar, giftBoard, oilBar, banner, followInvite, meter, hofCard, callEl, queueCard)
   const hypeHud = createPanjatHypeHud(stage)
   const menuBook = createPanjatMenuBook(stage)
 
@@ -222,6 +227,7 @@ export function createPanjatHud(stage: HTMLElement) {
     if (oilFill.style) oilFill.style.width = `${st.oilLevel}%`
     oilText.textContent = `🛢️ Kadar Oli Tiang: ${st.oilLevel}% (${oilZone === 'high' ? 'Banjir Oli!' : oilZone === 'mid' ? 'Licin' : 'Kesat'})`
 
+    followInvite.hidden = !live || st.runState !== 'BREAK'
     // Meteran Vertikal 0-15m
     const pct = Math.max(0, Math.min(100, (st.heightM / st.maxHeightM) * 100))
     if (meterPin.style) meterPin.style.bottom = `${pct}%`
@@ -232,6 +238,17 @@ export function createPanjatHud(stage: HTMLElement) {
       banner.hidden = false
       banner.className = 'pp-banner warn'
       banner.textContent = !online ? 'Koneksi terputus — menyambung ulang…' : snapshot.status === 'paused' ? '⏸️ Sesi Dijeda' : '🎋 Siap Dimulai — Tekan Mulai di Dashboard'
+    } else if (st.runState === 'CALLING' || st.runState === 'COUNTDOWN' || st.runState === 'BREAK') {
+      const c = st.sessionControl
+      banner.hidden = false
+      banner.className = 'pp-banner info'
+      const seconds = Math.ceil((c?.remainingMs ?? 0) / 1000)
+      if (st.runState === 'CALLING') banner.textContent = `@${c?.username ?? 'Peserta'}, ketik HADIR · ${seconds} detik`
+      else if (st.runState === 'COUNTDOWN') banner.textContent = `@${c?.username ?? 'Peserta'} · ${seconds}`
+      else if (c?.phase === 'break-tap') banner.textContent = `Istirahat · Tap layar ${c.progress.toLocaleString('id-ID')} / ${c.target.toLocaleString('id-ID')} · ${seconds} detik`
+      else if (c?.phase === 'break-comments') banner.textContent = `Kirim komentar baru · ${c.progress} / ${c.target} akun · ${seconds} detik`
+      else if (c?.phase === 'break-reading') banner.textContent = c.reading ? `${c.reading.username} · ${c.reading.text}` : `Istirahat · Membaca komentar · ${seconds} detik`
+      else banner.textContent = c?.outcome === 'timeout' ? `Waktu komentar habis · ${c.progress} / ${c.target} · Antrean segera lanjut` : 'Target tercapai · Antrean segera lanjut'
     } else if (st.runState === 'FAIL_SPLASH') {
       banner.hidden = false
       banner.className = 'pp-banner fail'
@@ -244,7 +261,7 @@ export function createPanjatHud(stage: HTMLElement) {
     } else if (st.runState === 'HANDOVER') {
       banner.hidden = false
       banner.className = 'pp-banner info'
-      banner.textContent = `🔄 Pergantian Pemanjat… (${st.stateRemainingSec.toFixed(1)}d)`
+      banner.textContent = st.sessionControl?.lastMissed ? `@${st.sessionControl.lastMissed} ${st.sessionControl.lastMissedFinal ? 'tiket terlewat' : 'belum merespons'} · Panggilan berikutnya segera dimulai` : `🔄 ${st.climber ? "@" + st.climber.username + " selesai · " : ""}Pergantian Pemanjat… (${st.stateRemainingSec.toFixed(1)}d)`
     } else if (st.cliffhanger.active) {
       banner.hidden = false
       banner.className = 'pp-banner cliff'
@@ -390,6 +407,7 @@ export function createPanjatHud(stage: HTMLElement) {
     giftBoard.remove()
     oilBar.remove()
     banner.remove()
+    followInvite.remove()
     meter.remove()
     hofCard.remove()
     callEl.remove()

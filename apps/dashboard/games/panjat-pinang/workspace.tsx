@@ -1,3 +1,5 @@
+import {SessionBreakPanel} from './session-break-panel.tsx'
+import type {SessionControlConfig} from '../../../../games/panjat-pinang/session-control.ts'
 import {useEffect, useMemo, useRef, useState} from 'react'
 import type {PanjatSnapshot} from '../../../../packages/client/panjat-pinang.ts'
 import {panjatGiftSequenceCatalog} from '../../../../games/panjat-pinang/gifts.ts'
@@ -165,6 +167,11 @@ export function PanjatPinangWorkspace({
   const presetAmbVol = Number(presetObj?.ambienceVolume ?? 45)
 
   return <>
+    {(tab === 'main' || tab === 'live') && <SessionBreakPanel session={session}
+      settings={(operator?.preset as {sessionBreak?: SessionControlConfig})?.sessionBreak}
+      showSettings={tab === 'live'} disabled={unavailable || isMismatch || busy}
+      applyLive={applyLive} request={request}/>}
+
     <div className="workspace-main" hidden={tab !== 'main'}>
       {isMismatch && (
         <section className="panel">
@@ -203,6 +210,7 @@ export function PanjatPinangWorkspace({
             </div>
 
             <div className="chip-strip">
+              <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'HADIR')], false)}>HADIR</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'PINANG')], autoRandom)}>💬 PINANG</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'NAIK')], autoRandom)}>⬆️ NAIK</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'LICIN')], autoRandom)}>🛢️ LICIN</button>

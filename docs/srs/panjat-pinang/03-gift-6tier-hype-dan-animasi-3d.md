@@ -45,3 +45,9 @@ Panjat Pinang **tidak menggunakan nama/tema gift makanan atau ATM Warung Bakso**
 3. `totalLikes` tetap kumulatif dan carry like per pengguna tidak kehilangan sisa hitungan pada milestone.
 
 **Tes terkait:** `tests/panjat-hype.test.ts`, `tests/gift-catalog.test.ts`, `tests/gift-catalog-v2.test.ts`, `tests/v3-integration.test.ts`, `tests/fever-and-v3-rules.test.ts`.
+
+## Like dan gift selama istirahat
+
+Target tap memakai pertambahan LIKE yang dinormalisasi melalui jalur event. Setiap target dimulai dari nol, minimal 1.000 dengan kenaikan default 250 pada setiap istirahat tap. Like tersebut tetap menambah total like serta poin normal, sedangkan penghitung target istirahat menerima kontribusi terpisah. Efek fisika dan bonus milestone panjat tidak dijalankan selama target tap aktif.
+
+Gift tetap memberi kredit dan tiket sesuai mode, termasuk saat panggilan, countdown, hasil dan istirahat. Tiket peserta yang dicadangkan diperbarui tanpa duplikasi. Efek pertarungan memakai buffer dan diproses saat memanjat. Lihat [SRS 08](08-giliran-kehadiran-dan-istirahat.md) untuk timeout tap dan komentar pengganti.

@@ -54,3 +54,9 @@
 - Siklus visual memakai waktu sesi 120 detik. Siang berlangsung pada detik 0–39, senja pada 40–79, lalu malam pada 80–119 dengan hujan singkat pada 104–113. Awan melintas penuh dari sisi ke sisi. Vote cuaca aktif mengambil alih suasana dan visual penutupan beralih ke malam. Fase skor dan oli tetap memakai timer gameplay.
 - Setiap 72 detik, kegiatan latar 12 detik bergantian antara arak-arakan bendera, balon merah putih, dan burung. Kegiatan tampil ketika sesi terbuka dan cuaca tenang. Aktivitas ini bersifat visual sehingga Auto Demo tetap OFF secara bawaan dan operator dapat menyalakannya dari Dashboard.
 - Subtitle TTS memakai teks terang dan outline gelap pada latar transparan. Buku 17-an tetap menjadi default supaya daftar perintah dan gift terbaca dalam satu tampilan. Opsi menu ringkas tetap tersedia.
+
+## Tampilan giliran dan istirahat
+
+Banner menampilkan nama peserta dan waktu HADIR, kemudian countdown 3–2–1. Model pemanjat disembunyikan selama CALLING, COUNTDOWN dan BREAK. Sesudah timeout, HANDOVER menampilkan status belum merespons atau tiket terlewat setelah panggilan ulang berbayar habis.
+
+BREAK menampilkan target tap atau komentar baru dan sisa waktu dari snapshot server, dengan ajakan follow terpisah selama istirahat. Hasil target atau timeout ditampilkan selama 2 detik sebelum melanjutkan antrean. Pada mode bacakan komentar, banner menampilkan teks yang dipilih operator. Overlay yang tersambung kembali memakai fase dan progres aktif dari server.

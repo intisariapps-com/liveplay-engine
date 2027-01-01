@@ -43,3 +43,11 @@
 **Tes terkait:** `tests/panjat-audio-tts.test.ts`, `tests/panjat-queue-tts.test.ts`, `tests/server-tts.test.ts`, `tests/dialogue-multigame-io.test.ts`, `tests/tts.test.ts`.
 
 Bank SQLite menambah 102 variasi kalimat bertema kampung untuk ajakan umum, komentar pemanjat, dan sorakan warga. Seed mempertahankan status nonaktif pilihan operator dan seleksi memakai LRU 12 per kategori.
+
+## Ucapan sesi SRS 08
+
+Kategori SQLite MC_CALL, MC_BREAK, MC_BREAK_COMMENTS dan MC_READ_COMMENT masing-masing memiliki tiga seed awal. Placeholder username, target dan comment mengikuti ekspor/impor bank yang sama. Pilihan ucapan mewarisi tone dan riwayat LRU. Kategori yang seluruh entrinya dinonaktifkan tidak diucapkan. MC_BREAK mengajak follow satu kali saat istirahat dimulai.
+
+Server memberi setiap klip ruang lingkup sesi, ID fase, tahap dan pilihan komentar. Sintesis yang selesai setelah konteks berubah dibuang. Renderer menghentikan audio dan mengosongkan antreannya saat fase berubah, sesi dijeda/ditutup, atau TTS dimatikan. Browser menerima teks hasil pemilihan SQLite, sedangkan provider neural menerima permintaan sintesis. Pembacaan hanya dimulai saat operator memilih komentar yang lolos filter dan berada dalam daftar istirahat aktif.
+
+Indikator berbicara dan ducking mengikuti playback mulai/berakhir/gagal. Ucapan tambahan gameplay ditahan selama panggilan, countdown dan istirahat. Kegagalan audio tetap mengikuti timer game. Tes tambahan ada di `tests/panjat-session-audio.test.ts`.

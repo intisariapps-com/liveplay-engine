@@ -1,6 +1,6 @@
 # SRS Khusus Game: Panjat Pinang 3D (`panjat-pinang`)
 
-> **ID Game:** `panjat-pinang` · **Versi Plugin:** `v3.2.0` (`TLG-002`, dari registry) · **Kontrak Engine:** `LivePlay v0.9.0-beta.7.27`
+> **ID Game:** `panjat-pinang` · **Versi Plugin:** `v3.3.0` (`TLG-002`, dari registry) · **Kontrak Engine:** `LivePlay v0.9.0-beta.7.27`
 > **Indeks Master Engine:** [`docs/SRS.md`](../../SRS.md) · **Aturan Wajib Update:** Setiap perubahan logika, animasi 3D, gift 17-an, HUD, kamera, parser, atau audio pada `panjat-pinang` **WAJIB** memperbarui bagian SRS terkait di folder ini (`AGENTS.md` — `CHANGE-IMPACT-GATE` #6).
 > **Standar Struktur:** [`Standar Struktur SRS Per Game`](../11-standar-struktur-srs-per-game.md)
 
@@ -58,7 +58,7 @@
 | **05** | **Dialog MC + Warga 17-an, SQLite, TTS, Ambience & SFX** | Bank SQLite, gaya/cooldown dialog, TTS dua peran, ambience, SFX dan tes audio | [05-dialog-mc-sanjung-dan-audio-tts.md](05-dialog-mc-sanjung-dan-audio-tts.md) |
 | **06** | **Kontrol Dashboard, Preset Live & Simulator** | Tombol/aksi cepat, gift simulator, aturan tanpa reset, kontrol interaksi dan pengaturan audio | [06-dashboard-preset-dan-simulator.md](06-dashboard-preset-dan-simulator.md) |
 | **07** | **Peta Tombol Interaksi Dashboard** | Kontrol identitas, Kirim, tujuh aksi cepat, enam gift, dan kontrol runner; tiap tombol memiliki SRS mandiri | [07-tombol-interaksi-dashboard.md](07-tombol-interaksi-dashboard.md) |
-| **08** | **Giliran Peserta, Konfirmasi Hadir & Sesi Istirahat** | Rancangan panggilan peserta, hitung mundur, jadwal istirahat, target tap meningkat, komentar pengganti, dan ajakan follow | [08-giliran-kehadiran-dan-istirahat.md](08-giliran-kehadiran-dan-istirahat.md) |
+| **08** | **Giliran Peserta, Konfirmasi Hadir & Sesi Istirahat** | Panggilan peserta, hitung mundur, jadwal istirahat, target tap meningkat, komentar pengganti, dan ajakan follow | [08-giliran-kehadiran-dan-istirahat.md](08-giliran-kehadiran-dan-istirahat.md) |
 
 ### Peta verifikasi
 
@@ -67,6 +67,7 @@
 | Gameplay, antrean, fisika, fase, penutupan | `panjat-v3-queue`, `panjat-queue`, `panjat-physics`, `panjat-pacing`, `panjat-closing` |
 | Parser, gift, Hype, dan aturan aman | `panjat-hype`, `gift-catalog`, `gift-catalog-v2`, `panjat-safe-fyp`, `anti-static-gate` |
 | Dashboard, kamera, renderer, audio | `panjat-e2e`, `panjat-renderer`, `dashboard-multigame`, `camera-sync`, `panjat-audio-tts`, `panjat-queue-tts` |
+| Giliran dan istirahat | `panjat-session-control`, `panjat-session-integration`, `panjat-session-audio`, `scripts/test-panjat-session.mjs` |
 | Hasil run dan batas UAT | [STATUS](../../STATUS.md) |
 
-Fondasi kontrol SRS 08 tersedia di `session-control.ts` dengan tes `panjat-session-control.test.ts`. Integrasi runtime dan antarmuka mengikuti [rencana implementasi](../../plans/plan-panjat-pinang-srs08.md).
+Kontrol SRS 08 terintegrasi melalui `session-control.ts`, `play.ts`, reservasi `queue.ts`, panel Dashboard, HUD dan TTS. Tes unit, integrasi dan browser mengikuti [rencana implementasi](../../plans/plan-panjat-pinang-srs08.md).

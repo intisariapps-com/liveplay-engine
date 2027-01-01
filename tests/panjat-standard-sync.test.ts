@@ -1,3 +1,4 @@
+import {confirmPanjatPresence} from './helpers/panjat-presence.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -118,6 +119,7 @@ test('PP-VIP-BUBBLE: komentar VIP di antrean memunculkan vipBubbles (<=42 char &
 test('PP-TURN-LIMIT: batas waktu giliran 60d (warning <=15d, sudden-death <=10d, 0d -> FAIL_SPLASH Waktu Habis)', () => {
   const game = panjatPinang({...panjatDefaults, giftMode: 'v2-hype'})
   game.onEvent({id: 'p1', source: 'simulator', timestamp: 1000, type: 'COMMENT', user: {id: 'u1', username: 'Raka17'}, data: {message: 'PINANG'}})
+  confirmPanjatPresence(game, 'u1')
   game.onEvent({id: 'p2', source: 'simulator', timestamp: 1050, type: 'COMMENT', user: {id: 'u2', username: 'Budi17'}, data: {message: 'PINANG'}})
   game.tick?.(100)
 
@@ -174,6 +176,7 @@ test('PP-LIKE-MICRO-FUEL: tap Like memberi dorongan mikro (+0.06m per 5 tap, cap
   // Integrasi di play.ts: LIKE 10x saat CLIMBING langsung menaikkan heightM & emit likeFuelPulse
   const game = panjatPinang({...panjatDefaults, giftMode: 'v2-hype'})
   game.onEvent({id: 'p-lf', source: 'simulator', timestamp: 1000, type: 'COMMENT', user: {id: 'u1', username: 'Raka17'}, data: {message: 'PINANG'}})
+  confirmPanjatPresence(game, 'u1')
   game.tick?.(100)
   const beforeH = game.snapshot().heightM
   game.onEvent({id: 'lf-1', source: 'simulator', timestamp: 1500, type: 'LIKE', user: {id: 'v1', username: 'PenontonTap'}, data: {count: 10}})
@@ -206,6 +209,7 @@ test('PP-LIVE-RULES-EXTENDED: turnLimitSec, oilScale, vipShieldSec, vipBubblesEn
 
   const game = panjatPinang({...panjatDefaults, giftMode: 'v2-hype'})
   game.onEvent({id: 'p1', source: 'simulator', timestamp: 1000, type: 'COMMENT', user: {id: 'u1', username: 'Raka17'}, data: {message: 'PINANG'}})
+  confirmPanjatPresence(game, 'u1')
   game.tick?.(100)
   game.onEvent({id: 'g1', source: 'simulator', timestamp: 1100, type: 'GIFT', user: {id: 'vip1', username: 'SultanVIP1'}, data: {giftId: 'botol-harapan', giftName: 'Botol Harapan', count: 1, coins: 10, streakId: 's1', final: true}})
 
@@ -260,6 +264,7 @@ test('PP-MONITOR-15S: monitor.ts menampilkan metrik Panjat Pinang (tinggi/oli/an
 test('PP-OVERFLOW-CAP: hypeOverflowCap opsional (cap-1-wave default aman LIVE, no-overflow, unlimited) tanpa kurangi totalCoins', () => {
   const game = panjatPinang({...panjatDefaults, giftMode: 'v2-hype'})
   game.onEvent({id: 'p1', source: 'simulator', timestamp: 1000, type: 'COMMENT', user: {id: 'u1', username: 'Budi17'}, data: {message: 'PINANG'}})
+  confirmPanjatPresence(game, 'u1')
   game.tick?.(100)
 
   // Default cap-1-wave: Bundaran HI 16.999k -> totalCoins utuh 16.999, tapi overflowBank ter-clamp <= 1 wave (~3360)

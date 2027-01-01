@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.35 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Integrasi SRS 08 Panjat Pinang 3.3.0
+
+- Implementasi menghubungkan reservasi tiket, HADIR 15 detik, countdown 3–2–1, panggilan ulang berbayar sekali, dan pergantian melalui HANDOVER. Seluruh entry point peserta nyata menggunakan alur tersebut.
+- Panel Sesi Istirahat menyimpan interval 1–10 giliran dan target tap minimal 1.000 dengan kenaikan. Target yang gagal membuka komentar pengganti unik per akun. Hasil ditampilkan 2 detik. Operator dapat memilih komentar untuk dibacakan, memperpanjang atau melanjutkan antrean melalui API host yang memvalidasi sesi dan ID istirahat.
+- Snapshot, HUD, model pemanjat, ajakan follow dan kategori SQLite MC_CALL/MC_BREAK/MC_BREAK_COMMENTS/MC_READ_COMMENT diselaraskan. Klip TTS terikat fase dan hasil sintesis kedaluwarsa dibuang. API host dan metadata TTS bersama tetap diuji bersama game lain.
+- ID kebutuhan PP08-01–PP08-06. Rincian berkas serta radius dampak tercatat pada [rencana integrasi](plans/plan-panjat-pinang-srs08.md). SRS 01–06, 08 dan indeks master diperbarui.
+- Pemeriksaan Linux mencakup pnpm check dan pnpm build, seluruh suite pnpm test 667/667 pada run akhir, browser Dashboard yang sudah ada, browser baru scripts/test-panjat-session.mjs, serta audit-interactions Panjat Pinang 16/16 tanpa error halaman. Tes regresi mencakup pause/reset, penolakan sesi lama, bonus tiket berbayar, serta nilai dorongan gift Tier 1 yang masuk selama countdown. Tes packaging lulus.
+- Sesi istirahat bawaan nonaktif untuk preset lama. Konfirmasi HADIR berlaku untuk peserta nyata. Fitur Tanya Jawab MC berbantuan AI mengikuti TODO terpisah.
+- UAT perangkat Windows, batching dan latensi event TikFinity LIVE aktual, serta audio provider/perangkat operator masih terbuka. Langkah berikutnya adalah UAT matriks SRS 08. Syarat lulus mencakup respons peserta tepat waktu, satu panggilan ulang tiket berbayar, kelanjutan antrean saat chat sepi, dan audio tidak tertinggal ketika istirahat selesai.
+
 ## Serah Terima 2027-01-01 — Fondasi kontrol sesi SRS 08 Panjat Pinang
 
 - **Selesai:** Modul domain `session-control.ts` untuk panggilan HADIR, countdown, jadwal istirahat, target tap meningkat, komentar pengganti, timeout, aksi operator ber-ID dan reset. Ditambahkan 5 tes perilaku dan daftar packaging runtime.

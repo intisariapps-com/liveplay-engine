@@ -6,7 +6,7 @@
 ## 1. Panel Interaksi Simulator
 
 - Panel menerima nama penonton dan satu perintah teks. `PINANG`, `NAIK`, `LICIN`, dan `KAPUR` dikirim sebagai komentar sintetis; gift dapat dipilih lewat urutan `#1–#6`, alias atau nama yang dikenali katalog Panjat Pinang. Semua aksi masuk melalui jalur simulator dan parser runtime yang sama.
-- Tombol cepat komentar: **PINANG**, **NAIK**, **LICIN**, **KAPUR**. Tombol sosial: **Like +100**, **Follow**, dan **Share**. Setiap tombol membuat event sintetis satu kali; efek akhirnya mengikuti aturan game pada SRS 02/03.
+- Tombol cepat komentar: **PINANG**, **HADIR**, **NAIK**, **LICIN**, **KAPUR**. Tombol sosial: **Like +100**, **Follow**, dan **Share**. Setiap tombol membuat event sintetis satu kali; efek akhirnya mengikuti aturan game pada SRS 02/03.
 - Kontrol simulasi penonton: **Auto-ganti penonton** mengubah rotasi identitas sintetis setelah aksi; **Acak nama** memilih penonton lain. Aksi dinonaktifkan bila sesi bukan `running`, game server tidak cocok, atau input nama/perintah tidak tersedia.
 - `GiftSequencePanel` memakai `panjatGiftSequenceCatalog()` sebagai sumber nama, key, tier, koin, key simulator, dan deskripsi efek. Panel mendukung kirim gift terpilih/berurutan, menandai gift yang sudah dicoba, serta reset penanda lokal. Reset penanda tidak menghapus state game atau data SQLite.
 - Footer simulator menampilkan Hype/Wave jika aktif, energi dan ambang berikutnya, progres Like, tinggi/oli/run state, pemanjat dan ukuran antrean, serta skor Sultan teratas.
@@ -49,3 +49,11 @@ Tombol **Reset Kuota Sesi Penonton** mengirim `POST /api/viewer/quota/reset`. Ef
 **Tes terkait:** `tests/panjat-e2e.test.ts`, `tests/dashboard-multigame.test.ts`, `tests/panjat-audio-tts.test.ts`, `tests/panjat-renderer.test.ts`, `tests/panjat-standard-sync.test.ts`.
 
 **Batas bukti:** Tes otomatis memverifikasi simulator/browser lokal dan kontrak Dashboard. Penggunaan TikFinity LIVE, mutu audio yang diterima penonton, dan kecocokan perangkat pemilik tetap memerlukan UAT.
+
+## Panel Sesi Istirahat
+
+Panel pada tab Gameplay menyimpan sessionBreak melalui POST /api/live dan pembaruan operator yang sama. Interval menerima 1–10 peserta, target awal minimal 1.000, dan kenaikan minimal 1. Pilihan mode tap atau bacakan komentar serta timeout dan target komentar divalidasi saat disimpan. Preset lama menggunakan istirahat nonaktif. Mode dan nilai yang disimpan berlaku pada batas fase berikutnya, sedangkan istirahat aktif memakai konfigurasi ketika dimulai.
+
+Panel utama dan Gameplay menampilkan fase, nomor istirahat, progres dan waktu. Tombol Lanjut antrean, Perpanjang 15 detik dan Bacakan memakai POST /api/host dengan sessionId, requestId serta ID istirahat aktif. Aksi pp-resume-ID, pp-extend-ID dan pp-read-ID-COMMENT_ID melewati otorisasi operator dan validasi sesi yang sudah ada. Daftar kandidat komentar menyimpan maksimal 20 komentar baru yang lolos filter. Satu komentar hanya dipilih sekali pada istirahat yang sama. Saat jeda atau sesi ditutup, tombol aksi tidak aktif.
+
+Uji browser alur lengkap dijalankan melalui `node scripts/test-panjat-session.mjs`, setelah build.

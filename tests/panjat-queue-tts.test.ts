@@ -1,3 +1,4 @@
+import {confirmPanjatPresence} from './helpers/panjat-presence.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {panjatPinang} from '../games/panjat-pinang/play.ts'
@@ -87,6 +88,7 @@ test('createPanjatServerTts memutar P2.5 queueVoiceCue dan mematuhi cooldown glo
     user: {id: 'u1', username: 'Rina'},
     data: {giftId: 'rose', giftName: 'Rose', count: 1, coins: 1, streakId: 'g1', final: true}
   })
+  confirmPanjatPresence(game, 'u1', 'Rina')
   await tts.inspect(makeSnapshot(game.snapshot(), 1), 10000)
   assert.equal(spoken.length, 1)
   assert.match(spoken[0], /Rina/)

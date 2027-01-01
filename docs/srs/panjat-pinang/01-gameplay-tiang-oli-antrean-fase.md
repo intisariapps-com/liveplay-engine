@@ -5,18 +5,24 @@
 
 ---
 
-## 1. Alur Lomba Single-Spotlight (`CLIMBING → CLIFFHANGER → WIN_SUMMIT / FAIL_SPLASH → HANDOVER`)
+## 1. Alur Lomba Single-Spotlight (`CALLING → COUNTDOWN → CLIMBING → WIN_SUMMIT / FAIL_SPLASH → HANDOVER`)
 
 ```mermaid
 flowchart LR
-  Q["Antrean Aktif Maks 8\n(VIP diprioritaskan)"] --> CLIMB["CLIMBING\n(Tiang 0m -> 15m)"]
+  Q["Antrean Aktif Maks 8\n(VIP diprioritaskan)"] --> CALL["CALLING\nHADIR dalam 15 detik"]
+  CALL -- "HADIR dari akun yang dipanggil" --> COUNT["COUNTDOWN 3-2-1"]
+  CALL -- "Tidak merespons" --> HAND
+  COUNT --> CLIMB["CLIMBING\n(Tiang 0m -> 15m)"]
   CLIMB -- "Oli tinggi / Sabotase" --> CLIFF["CLIFFHANGER\n(Bergelantung 1 tangan)"]
   CLIFF -- "NAIK / Kapur / Helper" --> CLIMB
   CLIFF -- "Gagal diselamatkan" --> FAIL["FAIL_SPLASH\n(Jatuh ke kolam lumpur)"]
   CLIMB -- "Tembus 15.0m" --> WIN["WIN_SUMMIT\n(Juara Puncak + Hall of Fame)"]
   FAIL --> HAND["HANDOVER\n(Giliran pemanjat berikutnya)"]
   WIN --> HAND
-  HAND --> Q
+  CLIMB -- "KELUAR" --> HAND
+  HAND -- "Belum waktunya istirahat" --> Q
+  HAND -- "Interval giliran tercapai" --> BREAK["BREAK\nTap atau bacakan komentar"]
+  BREAK --> Q
 ```
 
 ## 2. Sistem Antrean Terbatas & Jalur VIP (`queue.ts`)
@@ -29,7 +35,7 @@ flowchart LR
   - **Batas Waktu Giliran (`turnMaxSec`):** Default **`60` detik** (menggantikan batas lama `120` detik yang terlalu lama; dapat disesuaikan lewat `config.ts`).
   - **Peringatan FOMO (`turnWarningSec: 15` detik tersisa):** HUD menampilkan penghitung mundur kuning/oranye di dekat pemanjat + MC TTS mengumumkan *"15 detik terakhir buat @Nama! Ayo bantu NAIK atau kirim gift sebelum waktu habis!"*.
   - **Sudden Death (`turnSuddenDeathSec: 10` detik tersisa):** Penghitung mundur berkedip merah + kelelahan ekstra (`fatigueExtraSlipPerSec`) meningkat tajam agar duel mencapai klimaks.
-  - **Waktu Habis (`remainingSec === 0`):** Pemanjat otomatis masuk `FAIL_SPLASH` dengan alasan `'Waktu Habis'`, melorot `BYUR!` ke kolam lumpur, skor ketinggian tercatat, dan giliran langsung berpindah (`HANDOVER`) ke pemanjat berikutnya (VIP `#1` / antrean terdepan).
+  - **Waktu Habis (`remainingSec === 0`):** Pemanjat otomatis masuk `FAIL_SPLASH` dengan alasan `'Waktu Habis'`, melorot `BYUR!` ke kolam lumpur, skor ketinggian tercatat, lalu animasi hasil dan `HANDOVER` selesai sebelum istirahat atau panggilan peserta berikutnya.
   - **Kontrak State (`PanjatState`):** Menyediakan `turnRemainingSec: number`, `turnMaxSec: number`, dan `turnUrgency: 'normal' | 'warning' | 'sudden-death'` untuk HUD 9:16 dan TTS MC.
 
 ## 3. Fisika Tiang Oli (`physics.ts`) & 4 Fase Lomba (`pacing.ts`)
@@ -44,3 +50,9 @@ flowchart LR
 3. Fase, fisika oli/tinggi, dan penutupan sesi memberi snapshot yang konsisten dengan HUD.
 
 **Tes terkait:** `tests/panjat-v3-queue.test.ts`, `tests/panjat-queue.test.ts`, `tests/panjat-physics.test.ts`, `tests/panjat-pacing.test.ts`, `tests/panjat-closing.test.ts`.
+
+## Giliran dan istirahat SRS 08
+
+Pemilihan peserta nyata mencadangkan satu tiket selama CALLING dan COUNTDOWN. Gift tambahan memperbarui tiket tersebut. Satu panggilan ulang tiket berbayar menjaga bonus dan daftar tiket yang sudah menunggu saat timeout. Peserta baru dapat mengikuti prioritas biasa sambil menunggu daftar itu habis, kemudian panggilan ulang mendapat kesempatan sebelum tiket baru berikutnya. Fisika dan timer giliran dimulai setelah countdown.
+
+Sesudah hasil serta HANDOVER, runtime menghitung giliran nyata tepat sekali dan memutuskan apakah membuka istirahat atau panggilan berikutnya. Bot demo dan panggilan yang tidak dikonfirmasi tidak menambah hitungan. Rincian ada di [SRS 08](08-giliran-kehadiran-dan-istirahat.md).

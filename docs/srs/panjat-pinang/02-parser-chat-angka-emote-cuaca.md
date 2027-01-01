@@ -22,7 +22,7 @@ Seluruh teks komentar penonton dinormalkan melalui `normalizeViewerText()` (mena
 
 ## 2. Gimmick Khas Lomba 17-an & Alias Typo Alami (`parsePanjatGimmick`, `PP-NATURAL-TYPO`)
 - Kata kunci **`protes`, `curang`, `licik`, `wasit`, `diskualifikasi`** memicu balasan kocak MC Panjat Pinang (`cooldown 8` detik) tanpa mengganggu antrean — menjaga keseruan obrolan khas Agustusan.
-- Perintah **`keluar` / `kluar` / `batal`** melepaskan penonton dari antrean secara tertib.
+- Perintah **`keluar` / `turun` / `mundur` / `nyerah`** melepaskan penonton dari antrean secara tertib.
 - **Alias Typo & Frasa Alami Penonton (`PP-NATURAL-TYPO`):** parser otomatis menerima frasa/typo organik dari papan ketik HP agar komentar penonton tidak ditolak: `ikut` / `mau ikut` → `pinang`; `baik` / `nail` / `aik` / `nalk` / `alnaik` → `naik`; `kicin` → `licin`; `kapu` → `kapur`.
 
 ## Kriteria penerimaan dan verifikasi
@@ -32,3 +32,9 @@ Seluruh teks komentar penonton dinormalkan melalui `normalizeViewerText()` (mena
 3. Vote cuaca hanya berganti setelah ambang voter unik terpenuhi dan hasilnya terlihat pada state/arena.
 
 **Tes terkait:** `tests/panjat-e2e.test.ts`, `tests/panjat-chat-bot.test.ts`, `tests/chat-triggers-complete.test.ts`, `tests/dashboard-multigame.test.ts`.
+
+## Konfirmasi giliran dan komentar istirahat
+
+Kata utuh HADIR menerima spasi awal/akhir dan kapital yang berbeda. Hanya ID akun yang sedang dipanggil dapat memulai countdown. KELUAR beserta alias parser membatalkan panggilan sendiri atau mengakhiri giliran melalui HANDOVER. Komentar pengganti dihitung maksimal satu per akun pada fase aktif. PINANG, alias perintah panjat, angka cepat, HADIR dan vote cuaca tetap menjalankan fungsi asalnya. Komentar dukungan seperti semangat dapat dihitung sambil tetap memicu emote. Filter kata operator dan deduplikasi event diterapkan sebelum penghitung.
+
+Dashboard menyediakan chip HADIR untuk simulator. Gunakan nama peserta yang dipanggil dan matikan auto-ganti penonton ketika menguji giliran sendiri.

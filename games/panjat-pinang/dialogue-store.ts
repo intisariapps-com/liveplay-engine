@@ -3,6 +3,10 @@ import type {PanjatMcStyle} from './preset.ts'
 import {isFypSafeText} from '../../packages/game-sdk/anti-static.ts'
 
 export const PANJAT_DIALOGUE_CATEGORIES = [
+  'MC_CALL',
+  'MC_BREAK',
+  'MC_BREAK_COMMENTS',
+  'MC_READ_COMMENT',
   'MC_CLIMB',
   'MC_CLIMB_NEAR',
   'MC_CLIMB_OIL',
@@ -35,6 +39,19 @@ export type PanjatDialogueRow = {
 const GAME_ID = 'panjat-pinang'
 
 const SEED_ENTRIES: readonly PanjatDialogueRow[] = [
+  {id: 'pp-mc_call-1', category: 'MC_CALL', speaker: 'chef', tone: 'any', template: '{username}, giliranmu. Ketik hadir dalam lima belas detik.', weight: 10},
+  {id: 'pp-mc_call-2', category: 'MC_CALL', speaker: 'chef', tone: 'any', template: 'Panggilan untuk {username}. Silakan ketik hadir untuk mulai.', weight: 10},
+  {id: 'pp-mc_call-3', category: 'MC_CALL', speaker: 'chef', tone: 'any', template: '{username}, sudah siap? Konfirmasi dengan mengetik hadir.', weight: 10},
+  {id: 'pp-mc_break-1', category: 'MC_BREAK', speaker: 'chef', tone: 'any', template: 'Kita istirahat sejenak. Belum follow? Follow akun ini untuk live berikutnya.', weight: 10},
+  {id: 'pp-mc_break-2', category: 'MC_BREAK', speaker: 'chef', tone: 'any', template: 'Waktunya jeda lomba. Kalau belum follow, boleh follow agar bertemu lagi di live berikutnya.', weight: 10},
+  {id: 'pp-mc_break-3', category: 'MC_BREAK', speaker: 'chef', tone: 'any', template: 'Istirahat dulu di lapangan kampung. Follow akun ini jika ingin mengikuti live berikutnya.', weight: 10},
+  {id: 'pp-mc_break_comments-1', category: 'MC_BREAK_COMMENTS', speaker: 'chef', tone: 'any', template: 'Target tap belum tercapai. Kirim {target} komentar baru dari akun berbeda untuk lanjut.', weight: 10},
+  {id: 'pp-mc_break_comments-2', category: 'MC_BREAK_COMMENTS', speaker: 'chef', tone: 'any', template: 'Sekarang sesi komentar. Kita tunggu {target} komentar baru dari penonton berbeda.', weight: 10},
+  {id: 'pp-mc_break_comments-3', category: 'MC_BREAK_COMMENTS', speaker: 'chef', tone: 'any', template: 'Mari isi jeda dengan {target} komentar baru dari akun yang berbeda.', weight: 10},
+  {id: 'pp-mc_read_comment-1', category: 'MC_READ_COMMENT', speaker: 'chef', tone: 'any', template: '{username} berkomentar. {comment}', weight: 10},
+  {id: 'pp-mc_read_comment-2', category: 'MC_READ_COMMENT', speaker: 'chef', tone: 'any', template: 'Komentar dari {username}. {comment}', weight: 10},
+  {id: 'pp-mc_read_comment-3', category: 'MC_READ_COMMENT', speaker: 'chef', tone: 'any', template: 'Kita baca komentar {username}. {comment}', weight: 10},
+
   // MC_FAIL (Jatuh ke lumpur — 10 variasi anti-loop)
   {id: 'pp-fail-01', category: 'MC_FAIL', speaker: 'chef', tone: 'heboh', template: 'Byur! {climber} nyebur ke kolam lumpur gara-gara {by}! Siapa berani gantiin?', weight: 10},
   {id: 'pp-fail-02', category: 'MC_FAIL', speaker: 'chef', tone: 'kompor', template: 'Waduh licin banget! {climber} melorot bebas kena {by}, langsung mandi lumpur!', weight: 10},

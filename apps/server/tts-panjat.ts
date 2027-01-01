@@ -43,6 +43,10 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
   let disposed = false
 
   let sessionId = ''
+  let activeScope = ''
+  let audioContext = ''
+  let generation = 0
+  let lastSpecial = ''
   let prevRunState = ''
   let prevCoupId = ''
   let prevGiftId = ''
@@ -103,6 +107,8 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
 
   async function emit(rawText: string, role: TtsRole, cacheable = false, meta?: {category?: string; entryId?: string}) {
     if (disposed) return
+    const requestedScope = activeScope
+    const requestedGeneration = generation
     const text = normalizePanjatSpeech(rawText).trim()
     if (!text) return
     const salt = provider.cacheSalt?.('panjat-pinang', role, activeEngine) ?? activeEngine
@@ -110,7 +116,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
     const cached = textCache.get(cacheKey)
     if (cached) {
       setCache(cacheKey, cached)
-      options.onClip(storeClip(cached, role, text, meta))
+      options.onClip({...storeClip(cached, role, text, meta), panjatScope: requestedScope})
       return
     }
     if (inFlightKeys.has(cacheKey)) return
@@ -125,9 +131,9 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
         gameId: 'panjat-pinang',
         cacheable
       })
-      if (!disposed && Buffer.isBuffer(audio) && audio.length > 0) {
+      if (!disposed && requestedScope === activeScope && requestedGeneration === generation && Buffer.isBuffer(audio) && audio.length > 0) {
         setCache(cacheKey, audio)
-        options.onClip(storeClip(audio, role, text, meta))
+        options.onClip({...storeClip(audio, role, text, meta), panjatScope: requestedScope})
       }
     } catch {
       // Fail-soft: kegagalan/timeout provider TTS tidak boleh mengganggu permainan
@@ -157,7 +163,26 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
     const st = snapshot.state
     const audio = st?.audio
     const engine = audio?.ttsEngine ?? 'neural-edge'
-    if (snapshot.status !== 'running' || !st || !audio?.tts || engine === 'browser' || st.interaction?.mcEnabled === false) {
+    const c = st?.sessionControl
+    activeScope = c ? `${snapshot.sessionId}:${c.id}:${c.phase}:${c.reading?.id ?? 0}` : ''
+    const nextContext = `${activeScope}:${snapshot.status}:${audio?.tts}:${engine}:${st?.interaction?.mcEnabled}:${st?.liveSession?.phase}`
+    if (audioContext !== nextContext) {generation++; audioContext = nextContext}
+    if (snapshot.status === 'running' && st && audio?.tts && st.liveSession?.phase !== 'closed' && st.interaction?.mcEnabled !== false && c && c.phase !== 'idle') {
+      const specialKey = activeScope
+      if (specialKey !== lastSpecial) {
+        lastSpecial = specialKey
+        const category = c.phase === 'calling' ? 'MC_CALL' : c.phase === 'break-comments' ? 'MC_BREAK_COMMENTS'
+          : c.phase === 'break-reading' && c.reading ? 'MC_READ_COMMENT'
+          : c.phase === 'break-reading' || c.phase === 'break-tap' ? 'MC_BREAK' : null
+        const row = category ? dialogueStore?.pick(category, {username: c.reading?.username ?? c.username, comment: c.reading?.text, target: c.target}, st.interaction?.mcStyle ?? 'heboh') : null
+        if (row) {
+          if (engine === 'browser') options.onClip({id: randomUUID(), url: '', text: row.text, role: 'chef', engine: 'browser', panjatScope: activeScope, category: row.category, utteranceId: `${snapshot.sessionId}-${row.id}`})
+          else {activeEngine = engine; await emit(row.text, 'chef', false, {category: row.category, entryId: row.id})}
+        }
+      }
+      return
+    }
+    if (snapshot.status !== 'running' || !st || st.liveSession?.phase === 'closed' || !audio?.tts || engine === 'browser' || st.interaction?.mcEnabled === false) {
       return
     }
     activeEngine = engine
@@ -296,9 +321,14 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
     getClip: (id: string) => clipStore.get(id),
     reset() {
       clipStore.clear()
+      activeScope = ''
+      generation++
+      lastSpecial = ''
       resetTracking()
     },
     dispose() {
+      activeScope = ''
+      generation++
       disposed = true
       clipStore.clear()
       textCache.clear()

@@ -11,6 +11,8 @@ import {
 } from '../../games/panjat-pinang/phrases.ts'
 
 export type PanjatTtsClip = {
+  panjatScope?: string
+  engine?: 'browser' | 'neural-edge' | 'azure-tts'
   id: string
   url: string
   role: 'chef' | 'customer'
@@ -74,6 +76,7 @@ export function createPanjatClientTts(options: {
 
   // Pelacakan snapshot untuk mode Browser SpeechSynthesis
   let prevSession = ''
+  let scope = ''
   let prevRunState = ''
   let prevCoupId = ''
   let prevGiftId = ''
@@ -108,13 +111,12 @@ export function createPanjatClientTts(options: {
         if (!currentAudio && !currentUtter) setSpeaking(false)
       }
       el.onplaying = () => {
-        if (currentAudio === el && next.text) options.onCaption?.(next.text)
+        if (currentAudio === el) {setSpeaking(true); if (next.text) options.onCaption?.(next.text)}
       }
       el.onended = finish
       el.onerror = finish
       clipTimer = setTimeout(finish, FALLBACK_END_MS)
       if (typeof clipTimer === 'object' && 'unref' in clipTimer) clipTimer.unref()
-      setSpeaking(true)
       const p = el.play()
       if (p && typeof p.catch === 'function') p.catch(finish)
     } catch {
@@ -144,13 +146,12 @@ export function createPanjatClientTts(options: {
         flushSpeech()
         if (!currentAudio && !currentUtter) setSpeaking(false)
       }
-      utter.onstart = () => { if (currentUtter === utter) options.onCaption?.(utter.text) }
+      utter.onstart = () => { if (currentUtter === utter) {setSpeaking(true); options.onCaption?.(utter.text)} }
       utter.onend = finish
       utter.onerror = finish
       utterTimer = setTimeout(finish, FALLBACK_END_MS)
       if (typeof utterTimer === 'object' && 'unref' in utterTimer) utterTimer.unref()
       if (synth.paused && typeof synth.resume === 'function') synth.resume()
-      setSpeaking(true)
       synth.speak(utter)
     } catch {
       currentUtter = null
@@ -183,11 +184,19 @@ export function createPanjatClientTts(options: {
   }
 
   return {
+    syncScope(snapshot: PanjatSnapshot, active: boolean) {
+      const c = snapshot.state?.sessionControl
+      const next = c ? `${snapshot.sessionId}:${c.id}:${c.phase}:${c.reading?.id ?? 0}` : ''
+      if (scope !== next || !active || snapshot.state?.liveSession?.phase === 'closed' || !snapshot.state?.audio?.tts || snapshot.state?.interaction?.mcEnabled === false) stopAll()
+      scope = next
+    },
     playClip(clip: PanjatTtsClip | undefined, myDisplayId: string, enabled: boolean, active: boolean) {
       if (!clip || !enabled || !active || previewMuted) return
+      if (clip.panjatScope && clip.panjatScope !== scope) return
       if (clip.ownerDisplayId && clip.ownerDisplayId !== myDisplayId) return
       if (clip.id === lastClipId) return
       lastClipId = clip.id
+      if (clip.engine === 'browser') { if (clip.text) enqueueBrowser(clip.text, clip.role); return }
       clipQueue.push(clip)
       if (clipQueue.length > MAX_QUEUE) clipQueue.splice(0, clipQueue.length - MAX_QUEUE)
       flushClips()
@@ -206,6 +215,7 @@ export function createPanjatClientTts(options: {
         wasCliff = false
         lastIdleAt = nowMs
       }
+      if (st.sessionControl && st.sessionControl.phase !== 'idle') return
       if (st.runState === 'FAIL_SPLASH' && prevRunState !== 'FAIL_SPLASH') {
         enqueueBrowser(formatPanjatFailSplash(st.lastOutcome?.climber ?? 'Pemanjat', st.lastOutcome?.by, variant++), 'chef')
         lastIdleAt = nowMs

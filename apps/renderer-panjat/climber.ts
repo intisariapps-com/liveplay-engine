@@ -362,6 +362,7 @@ export function createClimberActor(scene: T.Scene) {
     crowdEmote: 'dance' | 'jump' | 'cheer' | 'laugh' | null = null,
     onSplashImpact?: () => void
   ) {
+    root.visible = Boolean(profile) && !['CALLING', 'COUNTDOWN', 'BREAK'].includes(runState)
     applyProfile(profile)
     const alpha = Math.min(1, Math.max(0.1, dt * 8))
     dizzyGroup.visible = false

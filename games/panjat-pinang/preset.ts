@@ -1,3 +1,4 @@
+import {validateSessionControlConfig, type SessionControlConfig} from './session-control.ts'
 import type {PanjatMacroPhaseId, PanjatTimeOfDay} from '../../packages/client/panjat-pinang.ts'
 
 export type PanjatPhaseSpec = {
@@ -52,6 +53,7 @@ export type PanjatPreset = {
   vipShieldSec?: number
   vipBubblesEnabled?: boolean
   autoCam?: boolean
+  sessionBreak?: SessionControlConfig
   interaction?: PanjatInteractionPreset
   tts?: boolean
   ttsEngine?: PanjatTtsEngine
@@ -75,6 +77,7 @@ export type PanjatLiveRules = {
   vipShieldSec?: number
   vipBubblesEnabled?: boolean
   autoCam?: boolean
+  sessionBreak?: SessionControlConfig
   interaction?: PanjatInteractionPreset
   tts?: boolean
   ttsEngine?: PanjatTtsEngine
@@ -136,12 +139,12 @@ export function buildSessionConfig(totalMinutes: number): LiveSessionConfig {
 const presetKeys = new Set([
   'quality', 'blocked', 'giftId', 'durationMinutes', 'autoDemo', 'cooldown',
   'sessionDurationSec', 'autoKillLiveStudio', 'giftMode', 'giftBoardStyle', 'hypeOverflowCap', 'giftPoints',
-  'turnLimitSec', 'oilScale', 'vipShieldSec', 'vipBubblesEnabled', 'autoCam', 'interaction',
+  'turnLimitSec', 'oilScale', 'vipShieldSec', 'vipBubblesEnabled', 'autoCam', 'interaction', 'sessionBreak',
   'tts', 'ttsEngine', 'sfxVolume', 'ambienceMode', 'ambienceVolume'
 ])
 const liveKeys = new Set([
   'durationMinutes', 'autoDemo', 'cooldown', 'sessionDurationSec', 'autoKillLiveStudio', 'giftMode', 'giftBoardStyle', 'hypeOverflowCap', 'giftPoints',
-  'turnLimitSec', 'oilScale', 'vipShieldSec', 'vipBubblesEnabled', 'autoCam', 'interaction',
+  'turnLimitSec', 'oilScale', 'vipShieldSec', 'vipBubblesEnabled', 'autoCam', 'interaction', 'sessionBreak',
   'tts', 'ttsEngine', 'sfxVolume', 'ambienceMode', 'ambienceVolume'
 ])
 
@@ -159,6 +162,12 @@ const validInteraction = (v: unknown): boolean => {
     (i.queueCueCooldownSec === undefined || (Number.isInteger(i.queueCueCooldownSec) && i.queueCueCooldownSec >= 5 && i.queueCueCooldownSec <= 60))
 }
 
+const validSessionBreak = (value: unknown): boolean => {
+  if (value === undefined) return true
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  try { validateSessionControlConfig(value); return true } catch { return false }
+}
+
 const validExtendedRules = (o: PanjatLiveRules) =>
   (o.turnLimitSec === undefined || (Number.isInteger(o.turnLimitSec) && o.turnLimitSec >= 30 && o.turnLimitSec <= 120)) &&
   (o.oilScale === undefined || (typeof o.oilScale === 'number' && VALID_OIL_SCALES.has(o.oilScale))) &&
@@ -166,7 +175,7 @@ const validExtendedRules = (o: PanjatLiveRules) =>
   (o.vipBubblesEnabled === undefined || typeof o.vipBubblesEnabled === 'boolean') &&
   (o.autoCam === undefined || typeof o.autoCam === 'boolean') &&
   (o.hypeOverflowCap === undefined || VALID_OVERFLOW_CAPS.has(o.hypeOverflowCap)) &&
-  validInteraction(o.interaction)
+  validInteraction(o.interaction) && validSessionBreak(o.sessionBreak)
 
 const validAudioFields = (o: PanjatLiveRules) =>
   (o.tts === undefined || typeof o.tts === 'boolean') &&

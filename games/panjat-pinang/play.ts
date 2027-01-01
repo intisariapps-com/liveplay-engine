@@ -1,3 +1,4 @@
+import {createPanjatSessionControl} from './session-control.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 import type {
   PanjatChatCueKind,
@@ -40,25 +41,37 @@ type BufferedGift = {
   count: number
   cameraMode?: PanjatCameraCue
   forceCliffhangerSec?: number
+  heightNudge?: number
 }
 
 /**
  * Domain Panjat Pinang 3D V2 (v0.2.0-beta):
  * - Antrian 1 koin Rose, VIP Salip 20 koin Parfum + shield 3 dtk, fallback NAIK.
  * - Fisika tiang 15m, Kadar Oli 0–100%, Cliffhanger 1 tangan, 5 Hadiah 17-an.
- * - 4-State Closing Machine (CLIMBING / FAIL_SPLASH 4s / WIN_SUMMIT 5s / HANDOVER 2s) + Gift Buffer.
+ * - CALLING / COUNTDOWN sebelum memanjat, hasil dan HANDOVER, serta BREAK + Gift Buffer.
  */
 export function panjatPinang(
   preset: PanjatPreset = panjatDefaults,
   explain?: (reason: 'blocked' | 'other' | 'cooldown') => void,
   sourceMode: 'simulator' | 'tikfinity' = 'simulator',
   viewerStore?: {find: (gameId: string, source: 'simulator' | 'tikfinity', userId: string) => {orders: number; visits: number; gifts: number; totalCoins: number} | null | undefined; touchSessionQuota?: (gameId: string, source: 'simulator' | 'tikfinity', sessionKey: string, userId: string, deltaFree?: number) => unknown}
-): GamePlugin<PanjatState> & {hostAction(action: 'close-soon'): boolean} {
+): GamePlugin<PanjatState> & {hostAction(action: string): boolean} {
   let activePreset = {...preset}
   let sessionCfg = buildSessionConfig(activePreset.durationMinutes)
   const blocked = activePreset.blocked.toLowerCase().split(',').map(w => w.trim()).filter(Boolean)
 
   const queue = createClimberQueue()
+  const control = createPanjatSessionControl(activePreset.sessionBreak)
+  const seenEvents = new Set<string>()
+  let pendingClimber: PanjatClimber | null = null
+  let pendingInitial = false
+  let completedTurn = false
+  let lastMissed: string | undefined
+  let lastMissedFinal = false
+  let readingComments: {id: number; username: string; text: string}[] = []
+  let reading: {id: number; username: string; text: string} | undefined
+  let commentSeq = 0
+  const readCommentIds = new Set<number>()
   const giftBuffer = createGiftBuffer<BufferedGift>()
   const hofMap = new Map<string, {username: string; wins: number; bestPrize: string}>()
   const sultanMap = new Map<string, {username: string; score: number}>()
@@ -216,7 +229,28 @@ export function panjatPinang(
   }
 
   function assignNextClimber(initial = false) {
-    const next = queue.popNext(activePreset.autoDemo)
+    if (control.snapshot().phase !== 'idle') return
+    const next = queue.reserveNext(activePreset.autoDemo)
+    if (next && !isDemoClimber(next)) {
+      lastMissed = undefined
+      pendingClimber = next
+      pendingInitial = initial
+      climber = null
+      shieldMs = 0
+      cliffhangerActive = false
+      cliffhangerMs = 0
+      turnElapsedMs = 0
+      control.call(next.id, next.username)
+      runState = 'CALLING'
+      return
+    }
+    startClimber(next, initial)
+  }
+
+  function startClimber(next: PanjatClimber | null, initial = false) {
+    queue.releaseReservation(false)
+    pendingClimber = null
+    runState = 'CLIMBING'
     climber = next
     if (next) {
       shieldMs = next.shieldSec * 1000
@@ -237,6 +271,7 @@ export function panjatPinang(
   }
 
   function enterFailSplash(by?: string) {
+    completedTurn = Boolean(climber && !isDemoClimber(climber))
     runState = 'FAIL_SPLASH'
     stateRemainingMs = Math.round(sessionCfg.closingDurationsSec.failSplash * 1000)
     heightM = 0
@@ -251,6 +286,7 @@ export function panjatPinang(
   }
 
   function enterWinSummit() {
+    completedTurn = Boolean(climber && !isDemoClimber(climber))
     runState = 'WIN_SUMMIT'
     stateRemainingMs = Math.round(sessionCfg.closingDurationsSec.winSummit * 1000)
     heightM = MAX_HEIGHT_M
@@ -293,6 +329,7 @@ export function panjatPinang(
   }
 
   function executeCombatGift(item: BufferedGift, forceSummit = false) {
+    if (runState !== 'CLIMBING' || !climber) { giftBuffer.push(item); return }
     activeGift = {
       eventId: item.eventId,
       key: item.mapped.key,
@@ -303,6 +340,12 @@ export function panjatPinang(
       ...(item.cameraMode ? {cameraMode: item.cameraMode} : {})
     }
     activeGiftMs = 3500
+
+    if (item.heightNudge !== undefined) {
+      heightM = clampHeight(heightM + item.heightNudge)
+      if (heightM >= MAX_HEIGHT_M) enterWinSummit()
+      return
+    }
 
     if (forceSummit) {
       cliffhangerActive = false
@@ -391,6 +434,26 @@ export function panjatPinang(
 
   return {
     hostAction(action) {
+      const command = /^pp-(resume|extend|read)-(\d+)(?:-(\d+))?$/.exec(action)
+      if (command) {
+        if (liveSessionState().phase === 'closed') return false
+        const id = Number(command[2])
+        if (command[1] === 'extend') return control.extend(id)
+        if (command[1] === 'resume') {
+          if (!control.resume(id)) return false
+          reading = undefined
+          readingComments = []
+          runState = 'CLIMBING'
+          assignNextClimber()
+          return true
+        }
+        if (control.snapshot().id !== id || control.snapshot().phase !== 'break-reading') return false
+        const selected = readingComments.find(c => c.id === Number(command[3]))
+        if (!selected || readCommentIds.has(selected.id)) return false
+        readCommentIds.add(selected.id)
+        reading = selected
+        return true
+      }
       if (action !== 'close-soon') return false
       const live = liveSessionState()
       if (live.phase === 'closed') return false
@@ -404,12 +467,17 @@ export function panjatPinang(
         explain?.('blocked')
         return 'ignored'
       }
+      const eventKey = e.source + ':' + e.id
+      if (seenEvents.has(eventKey)) return 'ignored'
+      seenEvents.add(eventKey)
+      if (seenEvents.size > 4096) seenEvents.delete(seenEvents.values().next().value!)
       if (e.type === 'LIKE') {
+        const breakLike = control.likes(e.data.count)
         const liked = likeTracker.add(e.user.id, e.data.count)
         if (liked.awardedPoints > 0 && (activePreset.giftPoints ?? true)) {
           addSultanScore(e.user.id, e.user.username, liked.awardedPoints)
         }
-        if (activePreset.giftMode === 'v1-legacy') return 'accepted'
+        if (breakLike || activePreset.giftMode === 'v1-legacy') return 'accepted'
         if (runState === 'CLIMBING' && climber) {
           const microM = likeFuel.consume(e.data.count, e.timestamp)
           if (microM > 0) {
@@ -434,7 +502,7 @@ export function panjatPinang(
         if (activePreset.giftMode === 'v1-legacy') return 'ignored'
         const fCfg = C.freeInteractions.follow
         addSultanScore(e.user.id, e.user.username, fCfg.score)
-        if (climber && climber.id === e.user.id) {
+        if (runState === 'CLIMBING' && climber && climber.id === e.user.id) {
           climber.chalkBonusPct = Math.min(50, climber.chalkBonusPct + fCfg.staminaBonusPct)
         } else {
           queue.enqueue({id: e.user.id, username: e.user.username}, {source: 'fast-track', staminaBonusPct: fCfg.staminaBonusPct})
@@ -447,7 +515,7 @@ export function panjatPinang(
         if (activePreset.giftMode === 'v1-legacy') return 'ignored'
         const sCfg = C.freeInteractions.share
         addSultanScore(e.user.id, e.user.username, sCfg.score)
-        if (climber && climber.id === e.user.id) {
+        if (runState === 'CLIMBING' && climber && climber.id === e.user.id) {
           shieldMs = Math.max(shieldMs, sCfg.shieldSec * 1000)
         } else {
           queue.enqueue({id: e.user.id, username: e.user.username}, {source: 'fast-track', shieldSec: sCfg.shieldSec})
@@ -457,6 +525,15 @@ export function panjatPinang(
         return 'accepted'
       }
       if (e.type === 'COMMENT') {
+        if (control.confirm(e.user.id, e.data.message)) { runState = 'COUNTDOWN'; return 'accepted' }
+        if (parsePanjatChatCommand(e.data.message) === 'keluar' && pendingClimber?.id === e.user.id) {
+          control.cancelCall()
+          queue.releaseReservation(false)
+          pendingClimber = null
+          lastMissed = undefined
+          enterHandover()
+          return 'accepted'
+        }
         recordVipBubble(e.user.id, e.user.username, e.data.message)
         const menuNum = parsePanjatMenuNumber(e.data.message)
         if (parsePanjatGimmick(e.data.message) === 'protes') {
@@ -465,12 +542,20 @@ export function panjatPinang(
         }
         const normalizedMsg = menuNum ?? e.data.message
         const cmd = parsePanjatChatCommand(normalizedMsg)
+        let acceptedComment = false
+        if (!cmd && !menuNum && !parsePanjatGimmick(normalizedMsg) && !parsePanjatWeatherVote(normalizedMsg)) {
+          acceptedComment = control.comment(e.user.id, e.data.message)
+          if (control.snapshot().phase === 'break-reading' && e.data.message.trim().toUpperCase() !== 'HADIR') {
+            readingComments = [...readingComments, {id: ++commentSeq, username: e.user.username, text: e.data.message}].slice(-20)
+            acceptedComment = true
+          }
+        }
         const isV3 = activePreset.giftMode !== 'v1-legacy'
-        // v3.1.1: PINANG bekerja di V3 & V1, dan penonton nyata langsung menggantikan bot demo di tiang!
+        // PINANG pada V3/V1 memanggil peserta nyata melalui HADIR, termasuk pengganti demo.
         if (cmd === 'pinang') {
           if (isV3) addSultanScore(e.user.id, e.user.username, C.freeInteractions.chatRegisterKeyword.score)
           let tookPole = false
-          if (!climber || climber.id !== e.user.id) {
+          if (runState !== 'CLIMBING' || !climber || climber.id !== e.user.id) {
             const outcome = queue.enqueue({id: e.user.id, username: e.user.username}, {source: 'pinang'})
             if (canTakePoleNow()) {
               assignNextClimber(true)
@@ -542,7 +627,8 @@ export function panjatPinang(
         }
         if (cmd === 'keluar') {
           if (runState === 'CLIMBING' && climber && climber.id === e.user.id) {
-            assignNextClimber(false)
+            completedTurn = !isDemoClimber(climber)
+            enterHandover()
             emitChatCue('keluar', e.user.username, 'turun dari tiang, giliran berikutnya!')
             return 'accepted'
           }
@@ -575,7 +661,7 @@ export function panjatPinang(
         }
         const cEmote = parsePanjatCrowdEmote(normalizedMsg)
         if (cEmote) {
-          if (crowdEmoteCooldownMs > 0) return 'ignored'
+          if (crowdEmoteCooldownMs > 0) return acceptedComment ? 'accepted' : 'ignored'
           crowdEmoteCooldownMs = 2000
           crowdEmote = {id: `pp-emote-${++chatCueSeq}`, kind: cEmote, username: e.user.username}
           crowdEmoteMs = 2500
@@ -588,6 +674,7 @@ export function panjatPinang(
           emitChatCue('emote', e.user.username, eText[cEmote])
           return 'accepted'
         }
+        if (acceptedComment) return 'accepted'
         explain?.('other')
         return 'ignored'
       }
@@ -609,7 +696,7 @@ export function panjatPinang(
         if (!isV3) {
           if (mapped.queueTicket) {
             const isVip = mapped.queueTicket === 'vip'
-            if (climber && climber.id === e.user.id) {
+            if (runState === 'CLIMBING' && climber && climber.id === e.user.id) {
               if (runState === 'CLIMBING') executeCombatGift(item)
               else giftBuffer.push(item)
             } else {
@@ -632,7 +719,7 @@ export function panjatPinang(
         giftStat.paidCoins += eventCoins
         if (activePreset.giftPoints ?? true) addSultanScore(e.user.id, e.user.username, eventCoins * C.universalCoinToScore)
         const isVipTier = eventCoins >= C.queue.vipMinCoins
-        if (climber && climber.id === e.user.id) {
+        if (runState === 'CLIMBING' && climber && climber.id === e.user.id) {
           if (isVipTier) shieldMs = Math.max(shieldMs, C.queue.vipShieldSec * 1000)
           else climber.chalkBonusPct = Math.min(50, climber.chalkBonusPct + 10)
         } else {
@@ -662,6 +749,10 @@ export function panjatPinang(
         if (!isVipTier && !isSig && bursts.length === 0 && eventCoins >= 1) {
           emitQueueVoiceCue('rose-thanks', e.user.id, e.user.username, Math.max(1, giftStat.attempts + 1), eventCoins)
         }
+        if (!isVipTier && !isSig && bursts.length === 0 && ['CALLING', 'COUNTDOWN', 'BREAK'].includes(runState)) {
+          giftBuffer.push({...item, heightNudge: Math.min(C.queue.tier1MaxPushM, eventCoins * C.queue.tier1PushPerCoinM)})
+          return 'accepted'
+        }
         if (!isVipTier && runState === 'CLIMBING' && climber && bursts.length === 0) {
           const nudge = Math.min(C.queue.tier1MaxPushM, eventCoins * C.queue.tier1PushPerCoinM)
           heightM = clampHeight(heightM + nudge)
@@ -687,6 +778,7 @@ export function panjatPinang(
       if (!isPanjatLiveRules(value)) return false
       activePreset = {
         ...activePreset,
+        ...(value.sessionBreak !== undefined ? {sessionBreak: value.sessionBreak} : {}),
         ...(value.durationMinutes !== undefined ? {durationMinutes: value.durationMinutes} : {}),
         ...(value.autoDemo !== undefined ? {autoDemo: value.autoDemo} : {}),
         ...(value.cooldown !== undefined ? {cooldown: value.cooldown} : {}),
@@ -712,6 +804,7 @@ export function panjatPinang(
         sessionDurationMs = Math.max(0, value.sessionDurationSec * 1000)
       }
       if (value.hypeOverflowCap !== undefined) hype.setOverflowMode(value.hypeOverflowCap)
+      control.configure(activePreset.sessionBreak ?? {})
       sessionCfg = buildSessionConfig(activePreset.durationMinutes)
       return true
     },
@@ -723,7 +816,7 @@ export function panjatPinang(
       if (sessionDurationMs > 0 && elapsedMs > sessionDurationMs) elapsedMs = sessionDurationMs
       const nextLive = liveSessionState()
       let changed = Math.floor(elapsedMs / 1000) !== prevSec || prevLive.phase !== nextLive.phase || prevLive.remainingSec !== nextLive.remainingSec
-      if (nextLive.phase === 'closed') return changed
+      if (nextLive.phase === 'closed') { control.close(); pendingClimber = null; queue.releaseReservation(false); reading = undefined; readingComments = []; return changed }
 
       if (activeGiftMs > 0) {
         activeGiftMs = Math.max(0, activeGiftMs - ms)
@@ -775,6 +868,24 @@ export function panjatPinang(
           .filter(b => b.remainingMs > 0 && vipIds.has(b.userId))
         if (vipBubbles.length !== prevLen) changed = true
       }
+      if (runState === 'CALLING' || runState === 'COUNTDOWN' || runState === 'BREAK') {
+        const transition = control.tick(ms)
+        if (transition === 'start-turn') startClimber(queue.reservedClimber() ?? pendingClimber, pendingInitial)
+        if (transition === 'call-timeout') {
+          lastMissed = pendingClimber?.username
+          pendingClimber = null
+          lastMissedFinal = queue.releaseReservation(true) === 'missed'
+          enterHandover()
+        }
+        if (transition === 'resume-queue') {
+          reading = undefined
+          readingComments = []
+          runState = 'CLIMBING'
+          assignNextClimber()
+        }
+        return true
+      }
+
       if (activePreset.giftMode !== 'v1-legacy') {
         const prevH = hype.snapshot()
         const hBursts = hype.tick(ms, runState === 'CLIMBING')
@@ -798,8 +909,18 @@ export function panjatPinang(
         stateRemainingMs = Math.max(0, stateRemainingMs - ms)
         changed = true
         if (stateRemainingMs === 0) {
-          runState = 'CLIMBING'
-          assignNextClimber(false)
+          climber = null
+          if (control.finishTurn(completedTurn)) {
+            completedTurn = false
+            reading = undefined
+            readingComments = []
+            readCommentIds.clear()
+            runState = 'BREAK'
+          } else {
+            completedTurn = false
+            runState = 'CLIMBING'
+            assignNextClimber(false)
+          }
         }
         return changed
       }
@@ -808,6 +929,7 @@ export function panjatPinang(
       if (!climber) {
         assignNextClimber(true)
         if (climber) changed = true
+        if (runState !== 'CLIMBING') return true
       }
 
       if (shieldMs > 0) shieldMs = Math.max(0, shieldMs - ms)
@@ -872,7 +994,11 @@ export function panjatPinang(
         versionTag: 'v3.0.0',
         quality: activePreset.quality,
         runState,
-        stateRemainingSec: Number((stateRemainingMs / 1000).toFixed(1)),
+        sessionControl: (() => {
+          const {called, ...state} = control.snapshot()
+          return {...state, ...(called ? {username: called.username} : {}), comments: readingComments.map(c => ({...c})), reading: reading ? {...reading} : undefined, lastMissed, lastMissedFinal}
+        })(),
+        stateRemainingSec: Number(((['CALLING', 'COUNTDOWN', 'BREAK'].includes(runState) ? control.snapshot().remainingMs : stateRemainingMs) / 1000).toFixed(1)),
         heightM,
         maxHeightM: MAX_HEIGHT_M,
         oilLevel,

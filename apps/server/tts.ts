@@ -40,6 +40,8 @@ export type TtsSynthesizeContext = {
 }
 
 export type TtsClip = {
+  panjatScope?: string
+  category?: string
   id: string
   url: string
   role: TtsRole

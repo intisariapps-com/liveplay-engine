@@ -1,3 +1,4 @@
+import {confirmPanjatPresence} from './helpers/panjat-presence.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {createSession} from '../packages/core/index.ts'
@@ -36,6 +37,7 @@ test('v0.2.0-beta 4-State Machine: WIN_SUMMIT (5s) -> HANDOVER (2s, oli turun 40
   // 2 peserta antre via Rose 1k
   const rose = simulatorPanjatGift('rose')
   s.dispatch({id: 'r1', source: 'simulator', timestamp: 1, user: {id: 'u1', username: 'Budi'}, type: 'GIFT', data: {...rose, count: 1, streakId: 'r1', final: true}}, sid)
+  confirmPanjatPresence(s, 'u1', 'Budi')
   s.dispatch({id: 'r2', source: 'simulator', timestamp: 2, user: {id: 'u2', username: 'Sari'}, type: 'GIFT', data: {...rose, count: 1, streakId: 'r2', final: true}}, sid)
   assert.equal(s.snapshot().state?.climber?.username, 'Budi')
   assert.equal(s.snapshot().state?.queue[0]?.username, 'Sari')
@@ -73,6 +75,7 @@ test('v0.2.0-beta 4-State Machine: WIN_SUMMIT (5s) -> HANDOVER (2s, oli turun 40
 
   // 2 detik berlalu -> Sari masuk CLIMBING, oli berkurang ~40%, lalu Coffee dari buffer tereksekusi!
   for (let i = 0; i < 2; i++) s.tick(1000)
+  confirmPanjatPresence(s, 'u2', 'Sari')
   const nextSnap = s.snapshot().state!
   assert.equal(nextSnap.runState, 'CLIMBING')
   assert.equal(nextSnap.climber?.username, 'Sari')
@@ -90,6 +93,7 @@ test('v0.2.0-beta Cliffhanger & FAIL_SPLASH (4s): selamat lewat 3x NAIK, atau ny
   // Masuk sebagai Budi & naik ke ketinggian >= 6m
   const rose = simulatorPanjatGift('rose')
   s.dispatch({id: 'r1', source: 'simulator', timestamp: 1, user: {id: 'u1', username: 'Budi'}, type: 'GIFT', data: {...rose, count: 1, streakId: 'r1', final: true}}, sid)
+  confirmPanjatPresence(s, 'u1', 'Budi')
   const mg = simulatorPanjatGift('moneygun')
   s.dispatch({id: 'm1', source: 'simulator', timestamp: 2, user: {id: 'u1', username: 'Budi'}, type: 'GIFT', data: {...mg, count: 1, streakId: 'm1', final: true}}, sid)
   assert.ok(s.snapshot().state!.heightM >= 6)

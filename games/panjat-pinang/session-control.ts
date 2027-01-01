@@ -13,27 +13,36 @@ export type SessionControlConfig = {
 type Phase = 'idle' | 'calling' | 'countdown' | 'break-tap' | 'break-comments' | 'break-reading' | 'break-result' | 'closed'
 type Transition = 'start-turn' | 'call-timeout' | 'resume-queue' | null
 
-const defaults: SessionControlConfig = {
+export const sessionControlDefaults: SessionControlConfig = {
   enabled: false, every: 3, mode: 'tap', baseTarget: 1000, increment: 250,
   tapSec: 45, commentTarget: 5, commentSec: 30
 }
 
-export function createPanjatSessionControl(input: Partial<SessionControlConfig> = {}) {
-  const config = {...defaults, ...input}
+export function validateSessionControlConfig(input: Partial<SessionControlConfig>): SessionControlConfig {
+  const config = {...sessionControlDefaults, ...input}
   for (const key of ['every', 'baseTarget', 'increment', 'tapSec', 'commentTarget', 'commentSec'] as const) {
-    if (!Number.isSafeInteger(config[key]) || config[key] < 1) throw new Error(`Invalid ${key}`)
+    if (!Number.isSafeInteger(config[key]) || config[key] < 1 || config[key] > 1000000000) throw new Error(`Invalid ${key}`)
   }
   if (config.every > 10 || config.baseTarget < 1000 ||
       typeof config.enabled !== 'boolean' || !['tap', 'read-comments'].includes(config.mode)) {
     throw new Error('Invalid session control configuration')
   }
+  if (Object.keys(input).some(key => !Object.hasOwn(sessionControlDefaults, key))) throw new Error('Unknown session setting')
+  return config
+}
+
+export function createPanjatSessionControl(input: Partial<SessionControlConfig> = {}) {
+  let config = validateSessionControlConfig(input)
+  let pendingConfig = config
   let phase: Phase = 'idle'
   let remainingMs = 0
   let id = 0
   let completed = 0
+  let breakNumber = 0
   let lastTarget = 0
   let target = 0
   let progress = 0
+  let outcome: 'target-met' | 'timeout' | undefined
   let called: {userId: string; username: string} | undefined
   const commenters = new Set<string>()
 
@@ -51,6 +60,8 @@ export function createPanjatSessionControl(input: Partial<SessionControlConfig> 
   return {
     call(userId: string, username: string): boolean {
       if (phase !== 'idle') return false
+      config = pendingConfig
+      outcome = undefined
       called = {userId, username}
       phase = 'calling'
       remainingMs = 15000
@@ -64,18 +75,22 @@ export function createPanjatSessionControl(input: Partial<SessionControlConfig> 
       return true
     },
     finishTurn(realParticipant: boolean): boolean {
-      if (phase !== 'idle' || !realParticipant || !config.enabled) return false
+      if (phase !== 'idle' || !realParticipant) return false
+      config = pendingConfig
+      if (!config.enabled) {completed = 0; return false}
       completed++
       if (completed < config.every) return false
       id++
       progress = 0
+      outcome = undefined
+      breakNumber++
       commenters.clear()
       if (config.mode === 'read-comments') {
         phase = 'break-reading'
         target = 0
         remainingMs = 60000
       } else {
-        target = lastTarget === 0 ? config.baseTarget : lastTarget + config.increment
+        target = lastTarget === 0 ? config.baseTarget : Math.max(config.baseTarget, lastTarget + config.increment)
         if (!Number.isSafeInteger(target)) throw new Error('Tap target exceeds supported integer range')
         lastTarget = target
         phase = 'break-tap'
@@ -108,8 +123,10 @@ export function createPanjatSessionControl(input: Partial<SessionControlConfig> 
     tick(ms: number): Transition {
       if (!Number.isFinite(ms) || ms <= 0 || phase === 'idle' || phase === 'closed') return null
       if ((phase === 'break-tap' || phase === 'break-comments') && progress >= target) {
-        finishBreak()
-        return 'resume-queue'
+        phase = 'break-result'
+        outcome = 'target-met'
+        remainingMs = 2000
+        return null
       }
       remainingMs = Math.max(0, remainingMs - ms)
       if (remainingMs > 0) return null
@@ -123,14 +140,20 @@ export function createPanjatSessionControl(input: Partial<SessionControlConfig> 
           commenters.clear()
           remainingMs = config.commentSec * 1000
           return null
-        case 'break-comments': phase = 'break-result'; remainingMs = 2000; return null
+        case 'break-comments': phase = 'break-result'; outcome = 'timeout'; remainingMs = 2000; return null
         case 'break-reading':
         case 'break-result': finishBreak(); return 'resume-queue'
       }
       return null
     },
+    configure(input: Partial<SessionControlConfig>) {pendingConfig = validateSessionControlConfig(input)},
+    cancelCall() {
+      if (phase !== 'calling' && phase !== 'countdown') return false
+      idle()
+      return true
+    },
     close() {phase = 'closed'; remainingMs = 0; called = undefined; commenters.clear()},
-    reset() {idle(); id++; completed = 0; lastTarget = 0; target = 0; progress = 0; commenters.clear()},
-    snapshot() {return {id, phase, remainingMs, target, progress, completed, called: called ? {...called} : undefined}}
+    reset() {idle(); id++; completed = 0; breakNumber = 0; lastTarget = 0; target = 0; progress = 0; outcome = undefined; commenters.clear()},
+    snapshot() {return {id, phase, breakNumber, outcome, remainingMs, target, progress, completed, called: called ? {...called} : undefined}}
   }
 }

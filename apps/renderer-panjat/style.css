@@ -167,3 +167,5 @@ body{margin:0;background:#0d2922;height:100dvh;display:grid;place-items:center;f
 .pp-safe-fyp .pp-banner{top:28.6%}
 /* Zona aman facecam host di pojok kiri-bawah (?facecam=1) */
 .pp-facecam-safe .pp-hof-card{top:38.5%}
+
+.pp-break-follow{position:absolute;left:8%;right:8%;top:42%;z-index:5;padding:1cqw 2cqw;border-radius:1.4cqw;background:rgba(15,23,42,.9);color:#fffbe8;text-align:center;font-size:2.5cqw;pointer-events:none}

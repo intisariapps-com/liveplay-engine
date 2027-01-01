@@ -182,7 +182,7 @@ const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof resta
 const panjatPinangGame: RegisteredGame<PanjatPreset, ReturnType<ReturnType<typeof panjatPinang>['snapshot']>> = {
   gameId: 'panjat-pinang',
   title: 'Panjat Pinang 3D',
-  version: '3.2.0',
+  version: '3.3.0',
   ttsRoles: PANJAT_TTS_ROLES,
   capabilities: {closedLabel: 'Arena tutup', cameraModes: true, coreLimitField: false},
   defaultPreset: panjatDefaults,
@@ -192,6 +192,7 @@ const panjatPinangGame: RegisteredGame<PanjatPreset, ReturnType<ReturnType<typeo
     const rules = rawRules as PanjatLiveRules
     return {
       ...preset,
+      ...(rules.sessionBreak !== undefined ? {sessionBreak: rules.sessionBreak} : {}),
       ...(rules.durationMinutes !== undefined ? {durationMinutes: rules.durationMinutes} : {}),
       ...(rules.autoDemo !== undefined ? {autoDemo: rules.autoDemo} : {}),
       ...(rules.cooldown !== undefined ? {cooldown: rules.cooldown} : {}),

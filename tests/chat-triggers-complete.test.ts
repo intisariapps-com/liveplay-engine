@@ -1,3 +1,4 @@
+import {confirmPanjatPresence} from './helpers/panjat-presence.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {createSession} from '../packages/core/index.ts'
@@ -116,6 +117,7 @@ test('Panjat Pinang v3.2.0: kapur/bersih (-4% oli), keluar/turun (khusus diri se
   // Rizal naik tiang, Sari masuk antrean
   assert.equal(s.dispatch(chat('p1', 'u-rizal', 'Rizal', 'pinang', 1), sid), 'accepted')
   assert.equal(s.dispatch(chat('p2', 'u-sari', 'Sari', 'pinang', 2), sid), 'accepted')
+  confirmPanjatPresence(s, 'u-rizal', 'Rizal')
   assert.equal(s.snapshot().state!.climber?.username, 'Rizal')
   assert.equal(s.snapshot().state!.queue[0]?.username, 'Sari')
 
@@ -134,8 +136,12 @@ test('Panjat Pinang v3.2.0: kapur/bersih (-4% oli), keluar/turun (khusus diri se
 
   // Rizal sendiri ketik 'turun' -> langsung handover ke Sari!
   assert.equal(s.dispatch(chat('x1', 'u-rizal', 'Rizal', 'turun', 7), sid), 'accepted')
-  assert.equal(s.snapshot().state!.climber?.username, 'Sari')
   assert.equal(s.snapshot().state!.lastChatCue?.kind, 'keluar')
+  assert.equal(s.snapshot().state!.runState, 'HANDOVER')
+  s.tick(1000)
+  s.tick(1000)
+  confirmPanjatPresence(s, 'u-sari', 'Sari')
+  assert.equal(s.snapshot().state!.climber?.username, 'Sari')
 
   // Vote cuaca 'malam': 1 voter -> weatherVote 1/3; 3 voter unik -> timeOfDay = 'night'
   assert.equal(s.dispatch(chat('pw1', 'pv1', 'PV1', 'malam', 8), sid), 'accepted')

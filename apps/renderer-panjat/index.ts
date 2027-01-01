@@ -184,7 +184,8 @@ function onSnapshot(s: PanjatSnapshot) {
     const stormy = st.activeGift?.key === 'topi' || villageScene.rain || villageScene.sky === 'night'
     const rainy = villageScene.rain || st.activeGift?.key === 'eskrim'
     ambience.update({active: running, mode: audioCfg.ambienceMode, volume: audioCfg.ambienceVolume, stormy, rainy})
-    if (s.ttsClip && audioCfg.ttsEngine !== 'browser') {
+    clientTts.syncScope(s, running)
+    if (s.ttsClip && (s.ttsClip.engine === 'browser' || audioCfg.ttsEngine !== 'browser')) {
       clientTts.playClip(s.ttsClip, display.displayId, audioCfg.tts, running)
     }
     clientTts.syncBrowser(s, running)

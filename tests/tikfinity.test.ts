@@ -220,7 +220,7 @@ test('TikFinity -> Panjat Pinang end-to-end: simpan mode tikfinity via POST /api
     logsDir,
     gameId: 'panjat-pinang',
     evalChat: true,
-    clock: false,
+    clock: true,
     tikPort: Number(new URL(upUrl).port)
   })
   const origin = await server.listen({host: '127.0.0.1', port: 0})
@@ -242,7 +242,7 @@ test('TikFinity -> Panjat Pinang end-to-end: simpan mode tikfinity via POST /api
     return {status: res.status, json: (await res.json()) as Record<string, unknown>}
   }
   async function until(check: () => boolean) {
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < 500; i++) {
       if (check()) return
       await wait(10)
     }
@@ -268,11 +268,14 @@ test('TikFinity -> Panjat Pinang end-to-end: simpan mode tikfinity via POST /api
   assert.equal((await post('session/start')).status, 200)
   for (const client of upstream.websocketServer.clients) {
     client.send(JSON.stringify({event: 'chat', data: {userId: 'u101', msgId: 'm1', uniqueId: 'RizalLive', comment: 'pinag'}}))
+    client.send(JSON.stringify({event: 'chat', data: {userId: 'u101', msgId: 'm1-hadir', uniqueId: 'RizalLive', comment: 'HADIR'}}))
     client.send(JSON.stringify({event: 'chat', data: {userId: 'u102', msgId: 'm2', uniqueId: 'DinaLive', comment: 'naik'}}))
     client.send(JSON.stringify({event: 'like', data: {userId: 'u103', msgId: 'm3', uniqueId: 'TonoLive', likeCount: 15}}))
     client.send(JSON.stringify({event: 'gift', data: {userId: 'u104', msgId: 'm4', uniqueId: 'SultanLive', giftId: 5655, giftName: 'Rose', giftType: 1, repeatCount: 1, repeatEnd: true, groupId: 'g1', diamondCount: 1}}))
   }
 
+  await until(() => (snaps.at(-1)?.state as {climber?: {username?: string}} | null)?.climber?.username === 'RizalLive')
+  for (const client of upstream.websocketServer.clients) client.send(JSON.stringify({event:'chat', data:{userId:'u102',msgId:'after-countdown',uniqueId:'DinaLive',comment:'naik'}}))
   await until(() => {
     const last = snaps.at(-1)?.state as {climber?: {username?: string}; heightM?: number; coinStats?: {giftCount?: number}} | null
     return last?.climber?.username === 'RizalLive' && (last?.heightM ?? 0) > 1.5 && (last?.coinStats?.giftCount ?? 0) >= 1
@@ -300,7 +303,7 @@ test('Switch game dari warung-bakso (mode tikfinity) ke panjat-pinang tetap meny
     token: 'test-sw',
     gameId: 'warung-bakso',
     initialMode: 'tikfinity',
-    clock: false,
+    clock: true,
     tikPort: Number(new URL(upUrl).port)
   })
   const origin = await server.listen({host: '127.0.0.1', port: 0})
@@ -321,7 +324,7 @@ test('Switch game dari warung-bakso (mode tikfinity) ke panjat-pinang tetap meny
     assert.equal(res.status, 200)
   }
   async function until(check: () => boolean) {
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < 500; i++) {
       if (check()) return
       await wait(10)
     }
@@ -334,6 +337,7 @@ test('Switch game dari warung-bakso (mode tikfinity) ke panjat-pinang tetap meny
   await post('session/start')
   for (const client of upstream.websocketServer.clients) {
     client.send(JSON.stringify({event: 'chat', data: {userId: 'u201', msgId: 'msw1', uniqueId: 'LinaSwitch', comment: 'pinang'}}))
+    client.send(JSON.stringify({event: 'chat', data: {userId: 'u201', msgId: 'msw1-hadir', uniqueId: 'LinaSwitch', comment: 'HADIR'}}))
   }
   await until(() => {
     const st = snaps.at(-1)?.state as {climber?: {username?: string}} | null
@@ -420,7 +424,7 @@ test('POST /api/config tikPort dinamis: validasi ketat, rebind langsung ke port 
     token: 'tok-dyn',
     database: join(dir, 'settings.db'),
     gameId: 'panjat-pinang',
-    clock: false
+    clock: true
   })
   const origin = await server.listen({host: '127.0.0.1', port: 0})
   const overlay = new WebSocket(origin.replace('http', 'ws') + '/ws')
@@ -443,7 +447,7 @@ test('POST /api/config tikPort dinamis: validasi ketat, rebind langsung ke port 
     return {status: res.status, json: (await res.json()) as Record<string, unknown>}
   }
   const until = async (check: () => boolean) => {
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < 500; i++) {
       if (check()) return
       await wait(10)
     }
@@ -469,6 +473,7 @@ test('POST /api/config tikPort dinamis: validasi ketat, rebind langsung ke port 
   assert.equal((await post('session/start')).status, 200)
   for (const client of srvB.websocketServer.clients) {
     client.send(JSON.stringify({event: 'chat', data: {userId: 'u-b', msgId: 'mb1', uniqueId: 'PortBUser', comment: 'pinang'}}))
+    client.send(JSON.stringify({event: 'chat', data: {userId: 'u-b', msgId: 'mb1-hadir', uniqueId: 'PortBUser', comment: 'HADIR'}}))
   }
   await until(() => (snaps.at(-1)?.state as {climber?: {username?: string}} | null)?.climber?.username === 'PortBUser')
 

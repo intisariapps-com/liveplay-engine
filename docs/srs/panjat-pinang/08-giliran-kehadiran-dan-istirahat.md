@@ -1,13 +1,12 @@
 # SRS 08 — Giliran peserta, konfirmasi hadir, dan sesi istirahat
 
-Status spesifikasi disetujui untuk pengembangan. Perilaku baru di bawah ini belum diimplementasikan. Cakupan hanya Panjat Pinang.
+Implementasi tersedia pada plugin Panjat Pinang 3.3.0. Verifikasi simulator, browser dan fixture koneksi tersedia pada bagian bukti. UAT perangkat operator dan LIVE aktual masih diperlukan.
 
-## Dasar kode saat ini
+## Pemetaan kode
 
-- `play.ts` dapat menempatkan peserta langsung ketika tiang kosong atau ditempati bot demo. Menang dan jatuh melewati animasi hasil lalu `HANDOVER` dengan durasi bawaan 2 detik. Perintah `KELUAR` dari pemanjat bisa langsung memindahkan giliran.
-- `queue.ts` memilih berdasarkan prioritas VIP, gift, fast-track, dan PINANG, dengan 8 tempat aktif dan 25 tempat di waiting pool. Pengambilan peserta belum memeriksa respons saat dipanggil.
-- Event `LIKE` sudah dipakai oleh skor, Hype, dan dorongan panjat. Event `COMMENT` dan `FOLLOW` sudah tersedia di runtime. Gunakan event yang sudah dinormalisasi oleh jalur LIVE dan simulator.
-- Bagian ini menambah rancangan untuk [gameplay](01-gameplay-tiang-oli-antrean-fase.md), [chat](02-parser-chat-angka-emote-cuaca.md), [like](03-gift-6tier-hype-dan-animasi-3d.md), [overlay](04-visual-3d-kamera-hud-dan-zona-aman.md), [TTS](05-dialog-mc-sanjung-dan-audio-tts.md), dan [Dashboard](06-dashboard-preset-dan-simulator.md).
+`session-control.ts` mengatur fase dan waktu server. `queue.ts` menyimpan reservasi dan panggilan ulang tiket. `play.ts` menghubungkan entry point game, filter komentar, penghitung LIKE, buffer gift dan snapshot publik. `preset.ts` serta registry menyimpan konfigurasi sessionBreak. Panel Sesi Istirahat mengendalikan runtime melalui API operator, sedangkan HUD dan bus TTS membaca snapshot yang sama.
+
+Rincian domain terkait ada di [gameplay](01-gameplay-tiang-oli-antrean-fase.md), [chat](02-parser-chat-angka-emote-cuaca.md), [like](03-gift-6tier-hype-dan-animasi-3d.md), [overlay](04-visual-3d-kamera-hud-dan-zona-aman.md), [TTS](05-dialog-mc-sanjung-dan-audio-tts.md), dan [Dashboard](06-dashboard-preset-dan-simulator.md).
 
 ## PP08-01 — Pergantian giliran
 
@@ -84,8 +83,8 @@ Snapshot Panjat Pinang menyediakan fase, waktu tersisa, dan nama peserta yang di
 
 Verifikasi implementasi dengan simulator, tes transisi dan batas waktu, serta UAT dari event LIVE aktual untuk batching like, komentar, dan latensi respons. Pisahkan hasil simulator dari hasil UAT.
 
-## Implementasi bertahap dan bukti
+## Implementasi dan bukti
 
-Fondasi tersedia di `games/panjat-pinang/session-control.ts`, diuji melalui `tests/panjat-session-control.test.ts`. Modul domain ini mengatur panggilan 15 detik, countdown 3 detik, interval giliran, target tap meningkat, komentar pengganti unik per akun, timeout, aksi lanjut/perpanjang dengan ID fase, dan reset. Caller wajib memasok event yang sudah dimoderasi dan dideduplikasi.
+Tes transisi tersedia di `tests/panjat-session-control.test.ts`, integrasi entry point dan tiket di `tests/panjat-session-integration.test.ts`, serta bank dan pembatalan TTS di `tests/panjat-session-audio.test.ts`. Browser alur Dashboard dan overlay menggunakan `node scripts/test-panjat-session.mjs`. Audit interaksi memakai `node scripts/audit-interactions.mjs panjat-pinang` dengan fixture TikFinity sintetis. Hasil simulator dan fixture koneksi disimpan pada STATUS serta dibedakan dari UAT LIVE aktual.
 
-Integrasi ke `play.ts`, reservasi dan panggilan ulang tiket, snapshot publik, preset, Dashboard, overlay dan TTS masih pending. Konfigurasi modul ditetapkan saat pembuatan; penerapan perubahan preset pada batas fase menjadi pekerjaan integrasi. Modul belum mengubah perilaku game aktif. Lihat [rencana dan radius dampak](../../plans/plan-panjat-pinang-srs08.md).
+Lihat [rencana dan radius dampak](../../plans/plan-panjat-pinang-srs08.md). Tanya Jawab MC berbantuan AI berada pada TODO terpisah.
