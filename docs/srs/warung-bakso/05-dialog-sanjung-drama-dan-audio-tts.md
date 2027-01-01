@@ -35,6 +35,41 @@ Aturan keyword operator berada di Dashboard Warung dan tabel `other_chat_keyword
 - **Anti-Repetisi & Variasi Variabel:** `dialogue-engine.ts` mengisi variabel dinamis (`freeSeats`, `dirtyBowls`, `servedTotal`, `nextMilestone`, `toMilestone`, `lastGuest`, `weatherNow`, `totalLikes`, `userLikes`, `points`) dan melacak tingkat kejenuhan (*saturation*) agar kalimat tidak monoton. Variabel lama `level` dan `wave` masih dapat dibaca pada entri SQLite kustom lama, tetapi tidak diisi dari Tangki Hype bersama.
 - **Pemicu skor pribadi dan FEVER (`hype-speech.ts`):** `CROWN_COUP` dipicu saat pemimpin `#1 Sultan Bakso` berganti (`cooldown 15 dtk`); `EGO_SPARK` dengan `subIntent: 'fever_active'` dipicu saat FEVER 2× aktif. Pemicu `SNIPING` dan `hype_burst` dari Tangki Hype bersama telah dihentikan. Kalimat lama di SQLite tetap disimpan agar data operator tidak hilang.
 
+### 1.2 Prioritas Dialog, TTS, dan Komentar (`play.ts`, `director.ts`, `apps/server/tts.ts`)
+
+Bagian ini mendokumentasikan prioritas runtime yang benar-benar diterapkan. Prioritas bukan satu antrean universal: state dialog game, suara dari VoiceRule, komentar luar perintah, pengumuman penutupan, reminder, dan cue TTS memakai jalur serta aturan berbeda.
+
+#### Prioritas saat memilih dialog game
+
+1. **Pemeriksaan V5 dan bank.** `say()` menolak ucapan jika V5 mati, kecuali `PAY_HONEST`, atau jika engine dialog tidak tersedia. Kandidat harus berhasil dipilih dari bank SQLite dan lolos `director.speech()`; panggilan gagal tidak disimpan untuk dicoba ulang.
+2. **Dialog aktif membatasi penggantian.** Selama `SOFT_CTA` atau `VIP_ACCESS_EXPLAIN` aktif, ucapan non-CTA baru ditolak kecuali pemanggil memberi flag `priority`. `CROWN_COUP` menahan kategori lain; hanya `CROWN_COUP` berikutnya yang dapat menggantikannya. Flag `priority` hanya melewati gerbang CTA dan bukan antrean prioritas umum.
+3. **CTA gift tunduk pada anggaran Director.** CTA gift hanya lolos jika `canGiftCta()` mengizinkan berdasarkan overload, room band, serta rasio ucapan hiburan terhadap CTA gift. Ucapan lain yang ditolak tidak otomatis menunggu.
+4. **Satu notice game aktif.** Ucapan yang lolos mengganti `dialogueNotice`, menaikkan ID, dan memulai timer tampilan: 4,2 detik untuk ucapan biasa, 8 detik untuk CTA. Ini state dialog/overlay, bukan buffer komentar.
+
+#### Gerbang komentar non-perintah
+
+Parser perintah game berjalan lebih dahulu. Komentar yang dikenali sebagai order, bayar, bersih, cuaca, emote, atau perintah lain mengikuti respons fitur tersebut. Komentar lain hanya mencoba balasan bank `OTHER_*` jika V5 dan `otherChatReplyEnabled` aktif, sesi masih fase `open`, serta tidak ada gift aktif/menunggu, dialog aktif, reminder, drama, atau challenge. Setelah klasifikasi, `DROP_SILENT` tidak diucapkan. Batas penerimaan ialah 18 detik antarbalasan ruangan dan 45 detik per `(source,userId)`. Komentar yang tertahan/ditolak tidak diantrikan untuk dibacakan nanti; teks mentahnya tidak dibacakan.
+
+#### Urutan pemrosesan pemutar TTS server
+
+Pada setiap pemeriksaan snapshot saat sesi berjalan dan TTS aktif, urutannya:
+
+1. **Antrean VoiceRule**: keluarkan satu item FIFO lebih dahulu, lalu akhiri pemeriksaan itu. Kapasitas maksimal delapan; saat item kesembilan masuk, item terlama dibuang. Antrean ini hanya memuat teks hasil aturan VoiceRule, bukan semua komentar.
+2. **Penutupan sesi**: `last-call` atau `farewell` baru dikirim sebelum ucapan rutin snapshot.
+3. **Reminder S08**: reminder baru membatalkan epoch sintesis yang sedang berjalan, lalu dikirim sesuai teks yang tampil. Reminder yang sama tidak dikirim ulang pada setiap polling.
+4. **Thanks dan dialog**: thanks baru diproses; thanks gift mengubah epoch. Dialog baru hanya dikirim jika ID berubah dan syarat hubungannya dengan thanks mengizinkan. Dialog dari event thanks yang sama dapat menggantikan thanks visual/audio. Balasan duet memakai peran pelanggan setelah jeda 500 ms, selama epoch belum berubah.
+5. **Cue situasional**: cue TTS tambahan diproses bila belum ada pekerjaan sebelumnya pada pemeriksaan tersebut dan syarat cooldown/kesibukan terpenuhi.
+
+Urutan ini **tidak** berarti penutupan selalu mengalahkan semua ucapan: VoiceRule dikeluarkan sebelum pemeriksaan penutupan dan reminder. Saat engine browser digunakan, item VoiceRule dikirim sebagai clip browser dan pemeriksaan berakhir; sintesis rutin server tidak dijalankan lewat cabang itu. Saat sesi berhenti atau TTS mati, antrean VoiceRule dibersihkan. Reset sesi mereset pelacakan TTS.
+
+#### Batas dan kriteria penerimaan
+
+- Dialog yang ditolak oleh gerbang tidak menjadi pekerjaan tertunda dan tidak dijamin akan diucapkan kemudian.
+- Komentar mentah tidak masuk VoiceRule queue; VoiceRule dievaluasi dari profil penonton setelah event diterima.
+- Tidak ada jaminan FIFO untuk semua kategori dialog. Urutan aktual ditentukan oleh gerbang `say()`, state aktif, urutan `inspect()`, dan pembatalan epoch.
+- Bukti runtime komentar luar perintah: `tests/other-chat-runtime.test.ts`; classifier/keyword: `tests/other-chat-classifier.test.ts` dan `tests/other-chat-keywords.test.ts`; antrean/pemilihan engine TTS: `tests/server-tts.test.ts` dan tes suite `tests/tts*.test.ts`.
+- Spesifikasi ini menjelaskan implementasi lokal; tidak membuktikan UAT suara TikFinity atau keluaran speaker LIVE.
+
 ## 2. Interaction Director & Rasio CTA 3:1 (`director.ts`)
 
 - **Deteksi Suasana Ruangan (`roomBand`):** Mengklasifikasikan aktivitas ruangan ke `quiet`, `active`, atau `hype` berdasarkan laju chat, pesanan, like, dan gift.

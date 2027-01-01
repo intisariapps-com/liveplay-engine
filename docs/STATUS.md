@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.35 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — SRS prioritas dialog dan TTS Warung Bakso
+
+- **Selesai:** Menambahkan bagian 1.2 pada SRS Warung Bakso yang memetakan gerbang pemilihan dialog, respons komentar biasa, urutan pemeriksaan TTS, antrean VoiceRule terpisah, kapasitas/pembuangan item, dan batas klaim FIFO berdasarkan kode aktual.
+- **ID terkait:** `S06`, `S21`, `S22`, `S23`, `S27`.
+- **File utama:** `docs/srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md`.
+- **Keputusan/dampak:** Dokumen menyatakan tidak ada antrean universal untuk semua komentar/dialog. Urutan pemutar TTS tidak menyamakan prioritas: VoiceRule diperiksa sebelum penutupan/reminder, sedangkan balasan komentar non-perintah dapat ditolak dan tidak ditunda.
+- **Pemeriksaan:** Cocokkan rincian dengan `play.ts`, `director.ts`, `apps/server/tts.ts`, dan tes `other-chat-runtime`, classifier/keywords, `server-tts`; `git diff --check` lulus. Perubahan dokumentasi saja, tidak memerlukan build.
+- **Batasan:** Belum UAT audio LIVE; dokumen ini bukan perubahan perilaku runtime.
+- **Langkah berikutnya dan syarat lulus:** Commit/push ke branch aktif `dev`, verifikasi SHA remote. Lulus bila SRS menerangkan gerbang dan antrean aktual tanpa menyebut seluruh komentar sebagai FIFO.
+
 ## Serah Terima 2027-01-01 — Pengucapan VoiceRule melalui TTS
 
 - **Selesai:** Menyambungkan hasil `voiceRuleEngine.evaluate()` ke antrean suara; sebelumnya server hanya menulis `[VoiceRule] ...` ke terminal. Neural/Azure disintesis backend dan browser memakai Web Speech API. Antrean dibuang jika sesi berhenti atau TTS OFF; saat OFF terminal sekarang menyebut pengaturan yang perlu diaktifkan. Kegagalan provider TTS dilaporkan dengan alasan tanpa menghentikan game.
