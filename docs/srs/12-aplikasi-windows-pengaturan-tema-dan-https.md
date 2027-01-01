@@ -1,23 +1,23 @@
 # SRS 12 — Aplikasi Windows, Pengaturan Dashboard, HTTPS Lokal, dan Tema
 
-> **Status: IMPLEMENTASI BERTAHAP.** Tab global Pengaturan Aplikasi dan tema Dashboard Terang/Gelap tersedia. Source Inno Setup dan perintah `npm run build:setup` sudah dibuat (`pnpm build:setup` juga bisa); installer `.exe` belum dikompilasi atau diuji pasang. Setup HTTPS serta audit tema menyeluruh masih TARGET. Lihat [plan aplikasi Windows](../plans/plan-aplikasi-windows-pengaturan-https-tema.md). ID produk terkait: `P27`; kebutuhan sistem: `S30`; transport HTTPS runtime tetap mengikuti `S20`.
+> **Status: IMPLEMENTASI BERTAHAP.** Tab global Pengaturan Aplikasi dan tema Dashboard Terang/Gelap tersedia. `npm run build:setup` berhasil menghasilkan `.exe` dengan Inno Setup 6.7.3 dan checksum terverifikasi; tes install/upgrade/uninstall belum dilakukan. Setup HTTPS serta audit tema menyeluruh masih TARGET. Lihat [plan aplikasi Windows](../plans/plan-aplikasi-windows-pengaturan-https-tema.md). ID produk terkait: `P27`; kebutuhan sistem: `S30`; transport HTTPS runtime tetap mengikuti `S20`.
 
 ## Sumber kode aktual dan selisih
 
 - `packaging/release-folder.mjs` tetap menghasilkan folder rilis portable dan menjalankan check/build/test. Opsi `--setup` (perintah `pnpm build:setup`) menambahkan compile Inno Setup dari payload yang sama; `pnpm build:release` tidak mensyaratkan ISCC.
 - `packaging/windows/LivePlay.iss` memasang payload Node 24 x64 secara per-user ke `%LOCALAPPDATA%\Programs\LivePlay`, membuat shortcut Start Menu/Desktop, dan menawarkan launch setelah setup. Metadata versi/file version berasal dari manifest; output setup mendapat `SETUP-SHA256.txt`.
-- `packaging/installer-config.ts` memilih compiler melalui `INNO_SETUP_COMPILER` atau path standar Inno Setup 6/7 dan memetakan semver LivePlay ke metadata file version Windows. Mesin kerja mendeteksi Inno Setup 6, tetapi compiler belum dijalankan.
+- `packaging/installer-config.ts` memilih compiler melalui `INNO_SETUP_COMPILER` atau path standar Inno Setup 6/7 dan memetakan semver LivePlay ke metadata file version Windows. Inno Setup 6.7.3 berhasil mengompilasi source; `VersionInfoProductVersion` menggunakan versi numerik file Windows yang diturunkan dari versi manifest.
 - `packaging/stage.ts` mengemas runtime secara allowlist, termasuk `apps/server/local-https.ts`; skrip `scripts/setup-local-https.mjs` dan `mkcert` belum masuk paket.
 - `scripts/setup-local-https.mjs` memerlukan `mkcert` di PATH, melakukan `mkcert -install`, lalu menulis `certs/localhost.pem` dan `certs/localhost-key.pem` di root proyek.
 - `apps/server/local-https.ts` membaca pasangan cert/key pada startup dan fallback ke HTTP jika tidak ada atau invalid. `LIVEPLAY_LOCAL_HTTPS=0` dapat memaksa HTTP.
 - `apps/dashboard/index.tsx` menampilkan tab global Pengaturan Aplikasi tanpa bergantung pada game aktif. `apps/dashboard/app-settings.tsx` menawarkan tema Terang/Gelap dan placeholder HTTPS yang menyatakan setup belum tersedia.
 - `apps/dashboard/dashboard-theme.ts` membaca/menyimpan preferensi `liveplay:dashboard-theme` di localStorage dan memakai Terang sebagai fallback. `apps/dashboard/theme.css` menyediakan styling gelap untuk Dashboard; audit semua panel, notifikasi, modal dan focus belum selesai.
-- `tests/local-https.test.ts` meliputi fallback, pasangan cert invalid, pemaksaan HTTP, serta validasi origin. `tests/dashboard-theme.test.ts` dan browser E2E memeriksa pilihan tema, persistensi reload, dan cakupan yang tidak menyentuh iframe game. Belum ada test installer.
+- `tests/local-https.test.ts` meliputi fallback, pasangan cert invalid, pemaksaan HTTP, serta validasi origin. `tests/dashboard-theme.test.ts` dan browser E2E memeriksa pilihan tema, persistensi reload, dan cakupan yang tidak menyentuh iframe game. Tes kontrak installer memeriksa konfigurasi staging dan metadata; tes otomatis install/upgrade/uninstall belum tersedia.
 - Referensi installer pemilik `D:\INTISARI_SHORTMOVIE\installer.iss` memakai pemasangan per-user (`PrivilegesRequired=lowest`), aset `logo.ico`, `wizard.bmp` 164×314 dan `wizard_small.bmp` 55×55, shortcut desktop opsional, serta run-after-install. Payload-nya PyInstaller; pola itu bukan bentuk payload LivePlay.
 
 ## S30-01 — Installer aplikasi Windows
 
-### Implementasi source (compile dan UAT masih menunggu)
+### Implementasi source (compile lulus; install dan UAT masih menunggu)
 
 1. Distribusi menyediakan satu `LivePlay-Setup-vX.X.X.exe` untuk Windows x64 yang memasang aplikasi dan shortcut. Launcher membuka runtime LivePlay dan Dashboard tanpa pengguna mengetik perintah terminal.
 2. Installer memakai Inno Setup, memasang ke `%LOCALAPPDATA%\Programs\LivePlay\`, membuat shortcut Desktop, dan membundel Node.js 24 x64 portable sebagai runtime sidecar.

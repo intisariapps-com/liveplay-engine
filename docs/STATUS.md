@@ -1,13 +1,24 @@
 # LivePlay v0.9.0-beta.7.38 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Build installer Inno Setup
+
+- **Selesai:** `npm run build:setup` berhasil. Memperbaiki metadata `VersionInfoProductVersion` agar memakai versi numerik Windows dan menghapus `VersionInfoComments` yang tidak didukung Inno Setup 6.
+- **ID terkait:** `P27`, `S30-01`.
+- **File utama:** `packaging/windows/LivePlay.iss`, `packaging/release-folder.mjs`, `tests/installer-config.test.ts`, plan aplikasi Windows, TODO, dan SRS 12.
+- **Keputusan/dampak:** Setup tetap memakai metadata versi yang sama dengan manifest, tetapi field versi resource Windows harus numerik. Inno Setup 6 tidak menerima directive `VersionInfoComments`; metadata Git commit tidak dicantumkan di resource installer.
+- **Pemeriksaan:** `npm run build:setup` lulus: `pnpm check`, bundle build, 694/694 tes, portable smoke test, staging, dan kompilasi Inno Setup 6.7.3. File setup dan `SETUP-SHA256.txt` dibuat; SHA-256 hasil hitung ulang cocok. Tes installer terarah 4/4 lulus dan `git diff --check` lulus.
+- **Artefak lokal:** `releases/LivePlay-v0.9.0-beta.7.38__wb-v5.0.0-beta.8_pp-v3.3.0__20270101-1705/LivePlay-Setup-v0.9.0-beta.7.38.exe`.
+- **Batasan:** Hanya build dan portable smoke test yang terbukti. Installer belum dijalankan; install/update/uninstall, shortcut, retensi data, tampilan DPI, akun admin/standar, HTTPS/UAC, dan UAT CEF masih belum diuji. Aset resmi installer belum ada; wizard default Inno Setup digunakan.
+- **Langkah berikutnya dan syarat lulus:** Uji instalasi, peluncuran shortcut, upgrade, uninstall dan retensi `%LOCALAPPDATA%\\.liveplay` pada Windows x64 akun standar/admin; pastikan aplikasi berjalan tanpa Node di PATH dan cek UI wizard pada DPI normal/tinggi. Jangan tandai tahap selesai sampai bukti tiap jalur dicatat.
+
 ## Serah Terima 2027-01-01 — Source pipeline installer Inno Setup
 
 - **Selesai:** Menambahkan `packaging/windows/LivePlay.iss`, konfigurasi compiler/versi Windows, dan perintah `npm run build:setup` (`pnpm build:setup` juga bisa). Jalur memakai payload Node 24 x64 yang sudah di-stage, metadata manifest, install per-user, shortcut Start Menu/Desktop, tawaran launch, serta `SETUP-SHA256.txt`. `pnpm build:release` tetap portable dan tidak memerlukan Inno Setup. Data `%LOCALAPPDATA%\.liveplay` tidak disentuh oleh installer/uninstaller.
 - **ID terkait:** `P27`, `S30-01`.
 - **File utama:** `packaging/windows/LivePlay.iss`, `packaging/installer-config.ts`, `packaging/release-folder.mjs`, `package.json`, `tests/installer-config.test.ts`, `docs/WINDOWS.md`, TODO dan SRS 12.
-- **Keputusan/dampak:** Inno assets khusus belum tersedia, jadi Setup memakai aset wizard bawaan (tanpa placeholder). Compiler ditemukan di mesin, tetapi sengaja tidak dijalankan sesuai permintaan pemilik agar tidak melakukan build. Karena itu syntax installer, file `.exe`, checksum hasil nyata, install/update/uninstall dan visual DPI belum terbukti.
-- **Pemeriksaan:** `node --test tests/installer-config.test.ts tests/packaging.test.ts` lulus 6/6; `pnpm check` lulus; `pnpm test` lulus 694/694 saat `NODE_OPTIONS=--use-system-ca`; `node --check packaging/release-folder.mjs` dan `git diff --check` lulus. Tidak menjalankan `pnpm build`, `pnpm build:release`, `pnpm build:setup`, ISCC, atau build artefak lain.
-- **Langkah berikutnya dan syarat lulus:** Setelah pemilik meminta build, jalankan `npm run build:setup` (`pnpm build:setup` juga bisa); lulus bila executable `LivePlay-Setup-v0.9.0-beta.7.38.exe` dan `SETUP-SHA256.txt` ada dalam folder rilis, checksum cocok, install per-user/shortcut/launch/update/uninstall lulus pada Windows x64, dan data user tetap utuh. UAT HTTPS tetap langkah terpisah.
+- **Keputusan/dampak:** Inno assets khusus belum tersedia, jadi Setup memakai aset wizard bawaan (tanpa placeholder). Build awal di sesi berikutnya mengungkap directive metadata Inno yang invalid; perbaikan dan hasil kompilasi terbaru dicatat pada serah terima terbaru di atas.
+- **Pemeriksaan:** Pada serah terima ini, tes source dan pemeriksaan awal lulus; kompilasi belum dijalankan saat catatan dibuat. Bukti hasil build terbaru ada pada serah terima paling atas.
+- **Langkah berikutnya dan syarat lulus:** Build `.exe` kini lulus. Langkah tersisa adalah instalasi, update, uninstall, retensi data, DPI dan UAT seperti serah terima terbaru.
 
 ## Serah Terima 2027-01-01 — Tab Pengaturan Aplikasi dan tema Dashboard
 

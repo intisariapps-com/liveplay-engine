@@ -1,6 +1,6 @@
 # Plan Aplikasi Windows LivePlay — Installer, HTTPS Lokal, dan Tema
 
-**Status:** BERTAHAP. Tab global Pengaturan Aplikasi dan tema Terang/Gelap sudah tersedia. Source Inno Setup dan pipeline `npm run build:setup` sekarang siap pada branch kerja (`pnpm build:setup` juga bisa); `.exe` belum dikompilasi atau diuji pasang sesuai batas tugas saat ini. Panel/setup HTTPS tetap TARGET dan audit visual semua tab/modal belum lengkap. Rincian bukti ada di [STATUS](../STATUS.md) dan [SRS 12](../srs/12-aplikasi-windows-pengaturan-tema-dan-https.md).
+**Status:** BERTAHAP. Tab global Pengaturan Aplikasi dan tema Terang/Gelap tersedia. `npm run build:setup` berhasil mengompilasi installer dengan Inno Setup 6.7.3 dan membuat checksum. Instalasi, upgrade, uninstall, DPI, HTTPS/UAC, dan audit tema menyeluruh belum diuji. Panel/setup HTTPS tetap TARGET. Rincian bukti ada di [STATUS](../STATUS.md) dan [SRS 12](../srs/12-aplikasi-windows-pengaturan-tema-dan-https.md).
 
 ## Tujuan
 
@@ -15,7 +15,7 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 - `packaging/stage.ts` memasukkan runtime `local-https.ts`, tetapi belum memasukkan helper setup/mkcert.
 - Dashboard kini mempunyai tab Pengaturan Aplikasi dan preferensi tema terang/gelap yang tersimpan lokal. CSS gelap sudah diterapkan pada shell dan beberapa panel; semua tab, dialog/modal, status, notifikasi dan focus masih perlu diaudit.
 - Source installer `packaging/windows/LivePlay.iss`, konfigurasi metadata, tes kontrak packaging, serta `pnpm build:setup` sudah tersedia. Jalur setup mengecek ISCC sebelum build, kemudian memakai payload release-folder dan menyimpan installer serta SHA-256 di folder rilis.
-- Inno Setup 6 terdeteksi pada mesin kerja. Compiler sengaja belum dijalankan; syntax `.iss`, executable hasil kompilasi, instalasi, upgrade dan uninstall belum terverifikasi.
+- Inno Setup 6.7.3 terdeteksi dan sudah berhasil mengompilasi `.iss`; versi metadata produk memakai versi numerik Windows hasil pemetaan manifest. Kompilasi bukan bukti instalasi, upgrade, uninstall, atau tampilan DPI.
 - Referensi pemilik ditemukan di `D:\INTISARI_SHORTMOVIE\installer.iss` (bukan `D:\INTISARI\_SHORTMOVIE\installer.iss`). Aset yang dirujuk: `assets\logo.ico`, `assets\wizard.bmp` (164×314), dan `assets\wizard_small.bmp` (55×55).
 
 ## Perbandingan dengan installer Intisari ShortMovie
@@ -53,12 +53,12 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 - Audit entry point Windows, packaging allowlist, Node 24 portable, `mkcert`, lokasi user-data, manifest, dan cara aplikasi mendapat URL.
 - [x] Tambahkan `packaging/windows/LivePlay.iss` dan perintah terpisah `npm run build:setup`; output bernama `LivePlay-Setup-vX.X.X.exe` memakai versi manifest dan checksum SHA-256 di file samping. `build:release` tetap menghasilkan folder portable tanpa Inno Setup.
 - Buat aset branding installer: ikon `.ico` multi-resolusi, logo kecil wizard PNG persegi, dan gambar besar wizard opsional berasio 164:314. Uji pada DPI normal dan tinggi; putuskan warna latar/kontras serta fallback default bila gambar besar tidak dipakai.
-- [x] Source Inno Setup menggunakan mode per-user `%LOCALAPPDATA%\Programs\LivePlay\`, shortcut Desktop/Start Menu, dan tawaran meluncurkan launcher setelah instalasi. **Belum dikompilasi atau diuji install** pada akun admin/standar.
+- [x] Source Inno Setup menggunakan mode per-user `%LOCALAPPDATA%\Programs\LivePlay\`, shortcut Desktop/Start Menu, dan tawaran meluncurkan launcher setelah instalasi. Kompilasi Inno Setup 6.7.3 lulus; install belum diuji pada akun admin/standar.
 - Adaptasi hanya pola relevan dari `D:\INTISARI_SHORTMOVIE\installer.iss`; audit seluruh path, `[Run]`, `[InstallDelete]`, dan `[UninstallDelete]` terhadap struktur payload LivePlay serta retensi data.
 - Putuskan mekanisme helper elevated yang dibatasi allowlist serta cara memastikan root CA dipercaya oleh akun yang menjalankan LIVE Studio. Uji kasus UAC meminta kredensial admin lain; jangan mengklaim setup satu kali berhasil bila trust store berada di akun yang salah.
 - Tetapkan migrasi cert legacy, validasi SAN/masa berlaku/key pair, izin private key, dan perilaku sertifikat invalid.
 
-**Lulus:** `build:release` menghasilkan installer Inno Setup repeatable dari staging; ikon dan wizard assets muncul dengan benar pada DPI yang diuji (atau default resmi dipakai untuk aset opsional); aplikasi terpasang dan dibuka dari shortcut pada Windows bersih tanpa Node di PATH; dependency mkcert jelas; setup elevated tidak memberi proses Dashboard hak menjalankan perintah bebas; trust store akun yang benar terbukti.
+**Status syarat lulus:** kompilasi dari staging lulus dan aset wizard bawaan Inno dipakai. Tahap belum lulus penuh sampai install/launch/upgrade/uninstall diuji pada Windows x64 bersih, perilaku DPI diverifikasi, prasyarat mkcert/helper ditetapkan, dan trust store akun dibuktikan.
 
 ### Tahap 2 — Installer HTTPS satu kali dan status runtime
 

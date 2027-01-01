@@ -5,7 +5,6 @@
 #define FileVersion GetEnv("LIVEPLAY_FILE_VERSION")
 #define PayloadDir GetEnv("LIVEPLAY_PAYLOAD_DIR")
 #define OutputDir GetEnv("LIVEPLAY_OUTPUT_DIR")
-#define GitCommit GetEnv("LIVEPLAY_GIT_COMMIT")
 
 #if AppVersion == ""
   #error "LIVEPLAY_APP_VERSION must be provided by packaging/release-folder.mjs"
@@ -40,9 +39,8 @@ Uninstallable=yes
 VersionInfoCompany=Intisari Apps
 VersionInfoDescription=LivePlay Windows Installer
 VersionInfoProductName=LivePlay
-VersionInfoProductVersion={#AppVersion}
+VersionInfoProductVersion={#FileVersion}
 VersionInfoVersion={#FileVersion}
-VersionInfoComments=Git {#GitCommit}
 
 [Files]
 Source: "{#PayloadDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

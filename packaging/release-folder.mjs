@@ -271,7 +271,6 @@ try {
         LIVEPLAY_FILE_VERSION: fileVersion,
         LIVEPLAY_PAYLOAD_DIR: targetDir,
         LIVEPLAY_OUTPUT_DIR: setupOutputDir,
-        LIVEPLAY_GIT_COMMIT: manifest.git.commit
       },
       stdio: 'inherit'
     })

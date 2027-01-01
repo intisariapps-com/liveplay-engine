@@ -47,6 +47,8 @@ test('Inno script uses staged payload, per-user installation, and no user-data c
   const script = readFileSync(join(import.meta.dirname, '../packaging/windows/LivePlay.iss'), 'utf8')
   assert.match(script, /DefaultDirName=\{localappdata\}\\Programs\\LivePlay/)
   assert.match(script, /PrivilegesRequired=lowest/)
+  assert.match(script, /VersionInfoProductVersion=\{#FileVersion\}/)
+  assert.doesNotMatch(script, /VersionInfoComments|LIVEPLAY_GIT_COMMIT|GitCommit/)
   assert.match(script, /ArchitecturesAllowed=x64compatible/)
   assert.match(script, /PayloadDir.*GetEnv\("LIVEPLAY_PAYLOAD_DIR"\)/)
   assert.match(script, /Source: "\{#PayloadDir\}\\\*"/)
