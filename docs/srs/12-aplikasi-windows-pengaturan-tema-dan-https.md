@@ -56,6 +56,56 @@
 - Log Operator berada di user-data, punya batas/rotasi yang ditentukan, dan tidak memuat rahasia.
 - Kedua mode lulus smoke test Windows x64, clean install/update/uninstall, serta retensi data `%LOCALAPPDATA%\.liveplay`.
 
+## S30-05 — Identitas visual dan feedback startup aplikasi
+
+### Kondisi aktual
+
+- Layar startup Operator memakai latar solid `#F7F6EF`, judul dan teks status, keterangan tahap, serta tombol buka folder log/tutup aplikasi.
+- Belum ada progress bar atau animasi loading. Karena tahapan startup memiliki durasi yang tidak diketahui sebelumnya, persentase tetap akan memberi kesan progres yang tidak akurat.
+
+### Standar visual LivePlay
+
+| Elemen | Nama | HEX | RGB | Pemakaian |
+| --- | --- | --- | --- | --- |
+| Latar utama | Midnight Navy | `#0E1223` | `14, 18, 35` | Latar gelap aplikasi, sidebar, dan startup Operator |
+| Highlight ikon | Electric Cyan | `#05E0FC` | `5, 224, 252` | Aksen primer dan sisi kiri-atas ikon |
+| Wordmark/link | Bright Cyan | `#08E3FB` | `8, 227, 251` | Teks “Play”, link dan elemen interaktif |
+| Faset biru | Ocean Blue | `#2894C9` | `40, 148, 201` | Faset ikon dan transisi gradasi |
+| Transisi tengah | Deep Violet | `#6C5596` | `108, 85, 150` | Transisi gradasi cyan ke magenta |
+| Faset plum | Berry Plum | `#C14685` | `193, 70, 133` | Faset dalam sisi magenta ikon |
+| Status live/CTA | Live Magenta | `#FB2B6E` | `251, 43, 110` | Status LIVE dan aksen CTA penting |
+| Teks utama | Pure White | `#FEFEFE` | `254, 254, 254` | Wordmark “Live” dan teks utama pada latar gelap |
+| Teks sekunder | Cool Silver | `#9FB1CA` | `159, 177, 202` | Subjudul, keterangan sekunder, border halus |
+
+Gradasi identitas bergerak diagonal 135°: `#05E0FC` → `#2894C9` → `#6C5596` → `#FB2B6E` pada stop 0%, 32%, 58%, dan 100%. Proporsi 70% permukaan gelap, 20% teks netral, dan 10% aksen adalah panduan komposisi, bukan batas hitung kaku. Teks kecil harus tetap memenuhi kontras aksesibilitas; jangan memakai cyan atau magenta terang sebagai paragraf kecil tanpa permukaan/warna teks yang lolos kontras.
+
+Token CSS rujukan:
+
+```css
+:root {
+  --lp-bg: #0E1223;
+  --lp-cyan: #05E0FC;
+  --lp-cyan-text: #08E3FB;
+  --lp-blue-facet: #2894C9;
+  --lp-violet: #6C5596;
+  --lp-plum-facet: #C14685;
+  --lp-magenta: #FB2B6E;
+  --lp-text-primary: #FEFEFE;
+  --lp-text-secondary: #9FB1CA;
+  --lp-gradient: linear-gradient(135deg, #05E0FC 0%, #2894C9 32%, #6C5596 58%, #FB2B6E 100%);
+}
+```
+
+### TARGET — startup yang direkomendasikan
+
+1. Ganti panel startup putih-krem menjadi permukaan Midnight Navy dengan wordmark/icon LivePlay dan token warna di atas. Warna logo mengikuti palet; teks informatif tetap putih/perak dengan kontras teruji.
+2. Tampilkan indikator loading **indeterminate** yang halus (misalnya bar cyan bergerak atau ring kecil), bukan progress persen. Indikator hanya tampil saat startup sedang bekerja dan berhenti saat Dashboard siap atau error ditampilkan.
+3. Pertahankan pesan tahap nyata yang sudah dimiliki launcher, seperti “Memastikan WebView2 tersedia”, “Memeriksa port layanan”, “Menunggu layanan lokal siap”, dan “Membuka Dashboard”. Tidak membuat estimasi durasi atau persentase palsu.
+4. Saat terjadi error, hentikan animasi, pertahankan sebab/actionable message, dan sediakan akses log serta tombol tutup.
+5. Verifikasi ukuran jendela, high-DPI, keyboard focus, teks dan kontras; Dashboard setelah startup tetap mengikuti preferensi tema Dashboard yang tersimpan dan tidak dipaksa berubah oleh warna panel launcher.
+
+**Status:** palet dan spesifikasi startup dicatat; tampilan startup belum diubah. Implementasi dan verifikasi UI adalah item TODO.
+
 ### Kriteria penerimaan
 
 - Instalasi bersih Windows x64 membuat shortcut yang menjalankan aplikasi.

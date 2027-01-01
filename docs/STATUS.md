@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.41 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-02 — Palet logo dan desain loading Operator
+
+- **Selesai:** SRS 12 S30-05 kini menyimpan komposisi lengkap palet LivePlay (HEX/RGB/fungsi), token CSS, gradasi 135°, proporsi 70/20/10 sebagai panduan, dan spesifikasi startup.
+- **Temuan aktual:** Layar launcher saat ini memakai latar `#F7F6EF`, teks status/tahap, dan tombol log/tutup. Belum ada loading bar/animasi. Karena durasi tahapan tidak diketahui, desain menetapkan indikator indeterminate halus tanpa persen yang dibuat-buat.
+- **Keputusan/dampak:** Palet logo menjadi acuan visual startup; teks kecil tetap harus memenuhi kontras. Startup launcher dan preferensi tema Dashboard dipisah sehingga warna launcher tidak memaksa tema Dashboard.
+- **File utama:** `docs/srs/12-aplikasi-windows-pengaturan-tema-dan-https.md`, `docs/SRS.md`, `docs/TODO.md`, dan `docs/STATUS.md`.
+- **Pemeriksaan:** Dokumentasi dan anchor TODO ditinjau; `git diff --check` lulus.
+- **Batasan:** Perubahan ini hanya mencatat spesifikasi. Warna layar startup dan indikator loading belum diterapkan.
+- **Langkah berikutnya dan syarat lulus:** Implementasikan TODO startup S30-05. Lulus bila loading menunjukkan tahap nyata dengan indikator indeterminate, berhenti saat siap/error, serta lolos pemeriksaan kontras, keyboard dan DPI.
+
 ## Serah Terima 2027-01-01 — Dashboard di jendela aplikasi LivePlay
 
 - **Selesai:** Mode Operator kini menampilkan Dashboard langsung dalam jendela native WebView2. Jendela mengelola server Node miliknya; close meminta shutdown melalui named pipe. Launcher mendeteksi server/layanan lain pada port 3210 sebelum memulai dan tidak menghentikan proses asing. Setup memeriksa .NET Framework 4.6.2 dan menyiapkan WebView2 Evergreen Runtime melalui bootstrapper Microsoft bertanda tangan bila belum ada.
