@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.35 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — SRS jeda penyajian dan ucapan pesanan
+
+- **Selesai:** Menambahkan SRS draft yang memetakan alur order aktual dari penerimaan sampai selesai, cooldown per penonton, prioritas layanan reguler, lane delivery VIP, gate follow `0/2/unlimited`, kategori TTS dan kondisi yang menahan/meniadakan ucapan. Bagian rancangan memisahkan jeda global baru dan ucapan kuota dari perilaku yang sudah berjalan.
+- **ID terkait:** `WB-SERVE-INTERVAL-TTS`, `WB-BAKSO-FOLLOW-GATE`, `WB-ORDER-PRIORITY`, `WB-SANJUNG-SESSION-ROTATION`.
+- **File utama:** `docs/srs/warung-bakso/29-jeda-penyajian-dan-ucapan-pesanan.md`, indeks `docs/srs/warung-bakso/README.md`, dan `docs/SRS.md`.
+- **Keputusan/dampak:** Dokumen menandai rancangan sebagai belum diterapkan. Temuan aktual: cooldown `Jeda pesanan` hanya membatasi order baru per user; belum ada jeda global penyajian. Jalur reguler dan VIP punya jalur terpisah. `BAKSO_FOLLOW_REQUIRED` saat ini bisa menyebut dua order bebas juga pada konfigurasi limit `0`; belum diperbaiki.
+- **Pemeriksaan:** Fakta dicocokkan dengan `play.ts`, `order-gate.ts`, `vip.ts`, dan preset; tautan indeks dicek; `git diff --check` lulus. Tidak ada perubahan kode/runtime, jadi build tidak dijalankan.
+- **Batasan:** Kebijakan apakah jeda baru mencakup lane VIP, titik hitung interval, ucapan saat kuota tercapai, serta detail tambahan pemilik masih terbuka. Dokumen ini bukan bukti implementasi atau UAT.
+- **Langkah berikutnya dan syarat lulus:** Pemilik menambahkan kondisi/aturan yang diinginkan ke rancangan. Sebelum implementasi, sepakati cakupan interval dan pemicu ucapan; lulus implementasi bila acceptance criteria SRS 29 dan tes jalur tepi terkait terpenuhi.
+
 ## Serah Terima 2027-01-01 — Rotasi dialog S.A.N.J.U.N.G. tanpa pengulangan per sesi
 
 - **Selesai:** Dialog hasil bank SQLite dan kombinasi fragmen Warung Bakso dicatat melalui fingerprint template dan teks render. Kandidat terpakai tidak dikeluarkan ulang lintas kategori selama sesi; bila pool eligible habis, pemanggilan dilewati. Tone aktif diprioritaskan lalu kandidat tone lain boleh dipakai sesudahnya. Duet yang teks balasannya telah dipakai tetap dapat menyajikan kalimat Koki unik, tanpa mengulang balasan. Kandidat reservasi baru dikonsumsi jika Director menerima ucapan.

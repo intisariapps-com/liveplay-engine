@@ -1,0 +1,133 @@
+# SRS 29 — Jeda Penyajian dan Ucapan Pesanan Warung Bakso
+
+> **ID:** `WB-SERVE-INTERVAL-TTS` · **Status:** rancangan SRS; perilaku usulan belum diterapkan · **Game:** `warung-bakso`
+> Dokumen ini memisahkan fakta implementasi dari rancangan agar aturan tambahan dapat dibahas tanpa mengubah arti perilaku yang sudah berjalan.
+
+## 1. Tujuan dan batas
+
+Memetakan dari order diterima sampai disajikan, jarak waktu yang telah tersedia, TTS terkait order, gate follow, serta kondisi yang dapat menunda atau melewati ucapan. Dokumen ini juga menyiapkan rancangan untuk jeda antar penyajian dan ucapan bersyarat. Tidak ada perubahan runtime yang ditetapkan oleh dokumen ini.
+
+Istilah **penyajian reguler** berarti pelanggan reguler berhasil mendapat kursi dan transisi `RECEIVING → WALK_TO_SEAT`. **Penyajian order VIP** berarti satu item antrean order VIP selesai melalui `tickVipDelivery()`. Keduanya adalah jalur state yang berbeda saat ini.
+
+## 2. Fakta aktual yang sudah ada
+
+### 2.1 Penerimaan order dan jeda per penonton
+
+1. Pesan diurai menjadi order dan diperiksa terhadap sesi yang masih menerima order, identitas penonton, kapasitas, serta status pelanggan aktif.
+2. Untuk penonton yang belum memiliki pelanggan aktif, `nextOrder` memeriksa cooldown per `user.id`. Jika belum lewat, event diabaikan dan penjelasan cooldown dapat diberikan.
+3. Sesudah lolos pemeriksaan cooldown, `orderGate.accept()` memeriksa jatah order non-follower. Jika diterima, cooldown baru disimpan sebagai waktu jatuh tempo `clock + preset.cooldown × 1000`.
+4. Pelanggan baru berjalan melalui `SPAWN` (1 dtk) → `WALK_TO_QUEUE` (2 dtk) → `WAITING` → `ORDERING` (2 dtk) → `RECEIVING` (1 dtk). Kecepatan fase dapat dipengaruhi rush/turbo.
+5. Pada `RECEIVING`, bila koki sedang inspeksi atau tidak ada kursi yang dapat digunakan, transisi menunggu. Setelah berhasil, pelanggan mendapat kursi, skor/order dilaporkan, lalu berjalan ke kursi (2 dtk).
+
+`Jeda pesanan (detik)` adalah cooldown **per penonton untuk masuk dengan order baru**. Ini bukan timer bersama di antara penyajian dua pelanggan. Cabang pelanggan aktif diperiksa lebih dahulu: pelanggan reguler mendapat jawaban `ORDER_ACTIVE` dengan pembatas balasan 20 dtk; pelanggan VIP dapat menambah antrean order VIP (maksimum 3). Karena itu cooldown tersebut tidak mengatur order lanjutan pelanggan aktif.
+
+### 2.2 Urutan layanan yang berlaku
+
+- Jalur reguler tidak memulai pelanggan `ORDERING` baru selama ada pelanggan dalam fase `ORDERING` atau `RECEIVING`.
+- Di antara pelanggan reguler yang menunggu, `nextWaitingOrder()` memilih follower terverifikasi lebih dulu, lalu penonton non-NPC, lalu kandidat tersisa; urutan dalam kelas yang sama mengikuti urutan array.
+- Pemanggil di `play.ts` memberi helper daftar pelanggan non-VIP. VIP tidak ikut seleksi reguler karena punya lane layanan sendiri.
+- `startVipDelivery()`/`tickVipDelivery()` mengatur order VIP yang sedang makan. Satu order VIP memerlukan 4 dtk delivery; order selesai membuat mangkuk dan menaikkan hitungan order.
+- Jalur VIP dan reguler tidak memakai satu scheduler bersama. Perubahan jeda global di masa depan harus menetapkan apakah kedua lane berbagi batas mulai penyajian; perilaku sekarang tidak menjamin jarak antara TTS atau penyajian VIP dan reguler.
+- Jeda waktu game mengikuti `clock` simulasi. Implementasi jeda baru perlu menentukan secara eksplisit efek pause, perubahan nilai saat runtime, penutupan, reset, dan perubahan game.
+
+### 2.3 Gate follow yang berlaku
+
+`nonFollowerOrderLimit` mendukung `0`, `2` (default), atau `unlimited`. Counter dipisah menurut sumber, sesi, dan user. Status following lolos batas; mode unlimited tidak membatasi order. Bila status tidak diketahui pada LIVE, order non-follower tidak dianggap follower. Pemeriksaan dijalankan saat order baru diterima, termasuk order VIP baru.
+
+Penolakan `follow_required` memanggil `BAKSO_FOLLOW_REQUIRED` paling sering sekali per 15 dtk untuk pasangan sumber/penonton. Saat ini pesan ini **reaktif**: disampaikan setelah order ditolak, bukan otomatis tepat setelah order bebas terakhir dilayani.
+
+**Ketidaksesuaian aktual yang perlu ditangani:** `rejectFollow()` hanya mengirim `{name}` ke kategori pesan. Seed kategori menyebut “dua order awal habis”. Pada mode limit `0`, pesan itu dapat menyatakan dua order bebas padahal penolakan terjadi sejak order pertama. Mode `unlimited` tidak mencapai penolakan kuota, dan follower juga tidak ditolak. Perbaikan teks yang sesuai mode belum ada.
+
+## 3. TTS dan dialog terkait order saat ini
+
+Semua kategori di bawah hanya menghasilkan ucapan bank saat V5 aktif dan pemilih/Director menerima kalimat. Pengiriman kategori tidak menjamin suara terdengar bila TTS operator mati atau backend/browser gagal.
+
+| Kejadian | Kategori dan sub-intent | Syarat/perilaku aktual |
+| --- | --- | --- |
+| Order baru diterima | `ORDER_ONE` | Dipanggil hanya bila `hasOrderQuantity(message)` bernilai benar dan tidak ada gift/notice aktif; order biasa tidak selalu mendapat ucapan saat diterima. |
+| Order reguler selesai disajikan | `SERVE` atau `SERVE_LOYAL` | Pada transisi `RECEIVING` yang berhasil, ketika V5 aktif dan slot rutin tersedia. `SERVE_LOYAL` dipilih dari hitungan order pelanggan `st.orders >= 2`; selain itu `SERVE`. Setelah berhasil, `routineAfter` maju 55 dtk. Jika tidak diucapkan, order masuk agregat `batchOrders` untuk ringkasan rutin. |
+| Order VIP masuk antrean pelanggan aktif | `VIP_ORDER`, `received` | Diucapkan ketika order VIP aktif berhasil ditambahkan. Antrean VIP penuh menolak penambahan; alur tidak menyatakan ucapan diterima untuk order yang ditolak. |
+| Order VIP selesai | `VIP_ORDER`, `served` | Dipanggil ketika delivery 4 dtk selesai. Panggilan memakai prioritas `true`; tetap mengikuti ketersediaan kandidat bank dan mekanisme Director. |
+| Order ditolak karena kuota follow | `BAKSO_FOLLOW_REQUIRED` | Dipanggil saat `orderGate.accept()` mengembalikan `follow_required`, dengan cooldown ucapan 15 dtk per sumber/penonton. Kalimat saat ini belum menerima jumlah limit sebagai variabel. |
+| Rangkuman pesanan | `ROUTINE_SUMMARY` | Dapat merangkum `batchOrders` bersama like saat timer rutin 55 dtk tercapai dan tidak ada notice/gift/drama yang memblokir. Ini bukan receipt satu order. |
+| Ajakan akses VIP | `VIP_ACCESS_EXPLAIN` | Bisa muncul dari CTA berulang berbasis statistik pelanggan, bukan ucapan kuota follower. Ada budget/kelayakan Director dan pembatas CTA pelanggan. |
+| Order baru dari pelanggan yang sedang aktif | `ORDER_ACTIVE` | Balasan reguler dibatasi 20 dtk per pelanggan. Ini bukan cooldown penerimaan order pelanggan baru. |
+
+Aturan rotasi tanpa pengulangan per sesi berlaku pada pemilihan bank. Jika kandidat eligible habis, pemanggilan dapat tidak menghasilkan teks; tidak ada fallback yang mengulang kalimat terpakai. Drama, gift, reminder S08, notice CTA, dan prioritas dialog dapat mengambil slot ucapan. Status layanan pesanan tidak boleh bergantung pada keberhasilan TTS.
+
+## 4. Rancangan perilaku yang belum diterapkan
+
+Bagian ini memberi bentuk awal bagi tambahan yang sedang dibahas. Angka/default dan rincian kebijakan lintas-lane tetap menunggu kebutuhan tambahan pemilik.
+
+### 4.1 Jeda antar penyajian
+
+Usulan kontrol terpisah bernama **Jeda antar penyajian (detik)** agar cooldown penerimaan per penonton tidak berubah makna.
+
+- `0` berarti tidak menambahkan jeda baru dan mempertahankan pacing sekarang.
+- Nilai positif berarti setelah satu penyajian dinyatakan selesai, penyajian berikutnya menunggu interval yang ditentukan sebelum mulai. Menyelesaikan order berarti status gameplay sudah maju; jeda hanya menahan awal layanan berikutnya, tidak menahan pelanggan pada fase yang telah selesai.
+- Order yang menunggu tetap berada di antrean dan kebijakan prioritas reguler yang ada tetap menentukan kandidat berikutnya.
+- Timer sebaiknya memakai waktu simulasi agar berhenti saat game dijeda. Semantik perubahan nilai di tengah timer, reset, closing, dan timer yang sedang menunggu perlu ditetapkan saat implementasi.
+- **Keputusan terbuka:** apakah interval tunggal berlaku pada kedua jalur reguler dan VIP, atau masing-masing punya pacing terpisah. Implementasi saat ini membolehkan kedua jalur berkembang terpisah; jangan menganggap sudah ada jarak global.
+- **Keputusan terbuka:** definisi “selesai” untuk interval VIP—akhir delivery 4 dtk, atau titik lain—dan apakah interval berlaku sebelum layanan pertama setelah sesi dimulai.
+
+### 4.2 Ucapan status order dan kuota
+
+Ucapan berikut dapat ditambahkan setelah pemilik menyepakati trigger dan bunyinya. Belum ada trigger otomatis “order bebas terakhir selesai, sekarang harus follow”.
+
+| Kondisi calon | Usulan pemicu | Guard yang diperlukan |
+| --- | --- | --- |
+| Order pertama penonton baru berhasil disajikan | Ucapan satu kali bahwa pesanan pertama telah selesai | Pastikan hanya setelah layanan sukses; bedakan dari order masuk dan hindari pengulangan sesi. |
+| Order kedua/lanjutan selesai | Variasi ucapan hitungan order atau apresiasi | Gunakan counter yang definisinya disepakati: order diterima, disajikan, atau statistik lifetime. Counter `st.orders` saat ini adalah hitungan order yang disajikan menurut ego state; gate memakai counter diterima per sesi. Keduanya tidak identik. |
+| Mode limit `2`, non-follower mencapai dua order bebas | Ajakan follow setelah order kedua benar-benar selesai, atau sebelum order berikutnya—pilih satu trigger | Pastikan status bukan `following`, tepat sekali per sesi/kuota, dan jangan mengatakan order ditolak sebelum terjadi. |
+| Mode limit `0`, order pertama ditolak | Pesan sesuai mode: follow diperlukan sejak order pertama | Trigger aktual adalah penolakan pertama. Teks wajib tidak menyebut “dua order awal”. |
+| Mode `unlimited` | Tidak ada peringatan syarat follow | Jangan mengeluarkan ucapan yang menyiratkan order berikutnya terkunci karena follow. |
+| Follower terverifikasi | Apresiasi tanpa ajakan wajib follow | Status harus diketahui; unknown tidak boleh disebut follower. |
+| Order VIP selesai | Ucapan receipt VIP yang sudah ada | Gunakan `VIP_ORDER/served`; aturan jeda baru harus menentukan koordinasinya dengan regular lane. |
+| Order masuk tetapi layanan tertunda | Opsional: pemberitahuan sedang antre | Jangan menyamakan diterima dengan disajikan; tambahkan kategori terpisah jika pemilik menghendaki. |
+
+### 4.3 Urutan keputusan ucapan yang disarankan untuk dibahas
+
+1. Selesaikan transisi gameplay dan pembaruan counter terlebih dahulu.
+2. Tentukan event semantik yang terjadi: diterima, mulai antre, selesai disajikan, ditolak gate, atau VIP selesai.
+3. Evaluasi guard mode follow, status follow, counter, dan idempotensi per penonton/session.
+4. Ajukan maksimal satu ucapan utama untuk event tersebut ke bank S.A.N.J.U.N.G.; terapkan aturan rotasi sesi dan Director yang ada.
+5. Bila slot tidak tersedia, catat/akumulasi sesuai aturan yang dipilih; jangan mengulang otomatis setelah slot terbuka kecuali desain menetapkan antrean khusus.
+6. TTS tidak boleh mengubah hasil order, prioritas antrean, skor, kursi, atau durasi layanan.
+
+## 5. Kondisi tepi dan hasil yang harus ditentukan
+
+| Kondisi | Fakta/perilaku saat ini | Pertanyaan rancangan |
+| --- | --- | --- |
+| Pesanan diterima tetapi belum ada kursi | Pelanggan menunggu; fase `RECEIVING` tidak maju sampai kursi usable tersedia. | Jeda penyajian baru dihitung saat sukses mendapat kursi atau saat pelanggan mulai `ORDERING`? |
+| Koki inspeksi/cleaning | Penyajian reguler bisa tertahan; kursi cleaning tidak dianggap tersedia. | Apakah timer interval berjalan selama tertahan atau baru mulai setelah sukses? |
+| Jeda game | Clock simulasi berhenti bersama state game. | Konfirmasi timer baru juga membeku, bukan memakai wall-clock. |
+| TTS/V5 mati, bank habis, atau Director menolak | Order tetap diproses; ucapan dapat tidak ada. | Apakah event ucapan perlu antre ulang, diringkas, atau sengaja dilewati? Rekomendasi awal: lewati agar ucapan tidak terlambat dan membingungkan. |
+| CTA/drama/gift/S08 aktif | Dapat menutup atau mengambil slot ucapan rutin. | Ucapan receipt wajib memiliki prioritas tertentu atau mengikuti Director biasa? |
+| Status follow `unknown` di LIVE | Tidak mendapatkan pengecualian `following`; kena limit dan dapat ditolak. | Apakah pesan perlu mengatakan “status follow belum terbaca” atau cukup instruksi follow? |
+| Storage quota gagal | `orderGate.accept()` menghasilkan `storage_error`; order ditahan. | Pastikan ucapan kesalahan operasional berbeda dari ajakan follow bila nanti ditambahkan. |
+| Perubahan limit saat sesi berjalan | Nilai preset aktif dibaca pada setiap order baru; counter diterima tetap ada. | Apakah ucapan kuota mengikuti limit aktif saat ini atau snapshot saat counter dibuat? |
+| Penonton mengirim banyak order cepat | Cooldown membatasi order baru per user; order aktif mengikuti cabang berbeda; VIP queue maksimal 3. | Jeda antar penyajian tidak boleh dianggap sebagai cooldown input atau alasan menghapus order yang sudah diterima. |
+
+## 6. Syarat penerimaan untuk implementasi berikutnya
+
+1. Dokumen dan kode memisahkan cooldown input per penonton dari jeda antar layanan global.
+2. Definisi titik mulai/selesai interval dan cakupan lane reguler/VIP tertulis serta teruji.
+3. Interval `0` mempertahankan perilaku yang sekarang; nilai positif konsisten saat pause/resume, reset, dan perubahan live.
+4. Ucapan tiap kondisi memakai trigger eksplisit serta guard limit/status follow/counter yang benar; tidak ada ucapan syarat follow pada mode unlimited atau follower terverifikasi.
+5. Mode `0` tidak menghasilkan teks yang menjanjikan dua order bebas. Counter diterima dan counter disajikan tidak tertukar.
+6. Dialog tidak berulang dalam sesi sesuai ledger yang sudah ada; kegagalan ucapan tidak mengubah state order.
+7. Tes mencakup jalur sukses, kuota 0/2/unlimited, unknown, cooldown, pelanggan aktif, VIP queue penuh, pause, tidak ada kursi, bank/dialogue OFF, dan prioritas antrean.
+8. Perubahan runtime memperbarui SRS ini, SRS order follow bila kontraknya berubah, tes, versi bila kontrak berubah, dan STATUS dengan bukti aktual.
+
+## 7. Peta implementasi dan verifikasi
+
+| Lapisan | Sumber aktual | Peran |
+| --- | --- | --- |
+| Preset/UI | `games/warung-bakso/preset.ts`, `apps/dashboard/settings.tsx` | Cooldown input saat ini; kandidat pengaturan jeda baru nantinya perlu kontrak validasi dan kontrol terpisah. |
+| Order/gameplay | `games/warung-bakso/play.ts` | Penerimaan, fase pelanggan, serial gate reguler, selesai penyajian, TTS, dan pemanggil VIP. |
+| Follow/urutan | `games/warung-bakso/order-gate.ts`, `games/warung-bakso/viewer-store.ts` | Status follow, counter order diterima per sesi, prioritas waiting reguler. |
+| Delivery VIP | `games/warung-bakso/vip.ts` | Antrean maksimal tiga order aktif dan penyelesaian delivery 4 dtk. |
+| Dialog | `games/warung-bakso/dialogue-seed.ts`, `dialogue-store.ts`, `dialogue-engine.ts`, `director.ts` | Bank kategori, pemilihan, rotasi sesi, prioritas dan kelayakan ucapan. |
+| Dasbor dan tes | `apps/dashboard/settings.tsx`, `tests/follow-gated-order.test.ts`, `tests/warung-vip.test.ts`, tes gameplay/dialog | Kontrol serta bukti perilaku aktual. |
+
+Tes relevan untuk perubahan mendatang minimal mencakup `follow-gated-order`, `warung-vip`, tes gameplay Warung Bakso, `dialogue-engine`, dan tes dashboard/runtime rules sesuai radius perubahan.

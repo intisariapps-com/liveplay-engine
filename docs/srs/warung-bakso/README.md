@@ -15,11 +15,11 @@
 | `index.ts` | Pendaftaran metadata plugin (`gameId`, `version`, `ttsRoles`, `capabilities`) | `01`, `05` |
 | `types.ts` | Kontrak tipe `Restaurant`, `Customer`, `Phase`, `TableState`, `Score` | `01`, `06` |
 | `preset.ts` | Konfigurasi `defaults`, validasi `isLiveRules` (aturan langsung tanpa reset) | `01`, `04` |
-| `play.ts` | Mesin state utama antrean, bayar-jalan-ke-koki, gift masuk/keluar, meja, mangkuk, cuaca, S08, closing 30d | `01`–`06`, `28` |
+| `play.ts` | Mesin state utama antrean, bayar-jalan-ke-koki, gift masuk/keluar, meja, mangkuk, cuaca, S08, closing 30d | `01`–`06`, `28`, `29` |
 | `activity.ts` | State aktivitas koki (`idle/cooking/serving/cleaning/fever`) | `01`, `04` |
 | `npc.ts` | Generator NPC acak (`36` nama × `8` warna baju, anti-duplikat nama aktif) | `01` |
 | `phrases.ts` | Parser chat pintar (Unicode, angka pesanan, varian, emote, bersih/keluar, vote cuaca) | `02` |
-| `payment-policy.ts`, `presentation.ts`, `vip.ts` | Kebijakan bayar, state presentasi sementara, dan akses VIP | `06`, `07` |
+| `payment-policy.ts`, `presentation.ts`, `vip.ts` | Kebijakan bayar, state presentasi sementara, dan akses VIP | `06`, `07`, `29` |
 | `dash-animation-config.ts` | Katalog enam pose DINE_AND_DASH, mode `random`/pose khusus/`off`, dan validator | `06` |
 | `gifts.ts` | Katalog `V3_GIFTS` (13 visual key 3D), resolusi 6-Tier (`visualKeyForResolved`), poin & durasi | `03` |
 | `ambience.ts` | Siklus suasana otomatis (`pagi/siang/sore/malam/angin/hujan`) & validasi mix | `02`, `05` |
@@ -30,7 +30,7 @@
 | `random-events.ts` | 6 Drama Warung Acak (interval dinamis + cooldown + efek state) | `05` |
 | `challenges.ts` | Micro-Challenge interaktif (`joget`, `pedas`, `tap-wake`, `clean`) | `05` |
 | `viewer-store.ts` | Profil penonton lokal dan energi pribadi sesi SQLite untuk VIP dari like | `05`, `07` |
-| `hype-speech.ts`, `order-gate.ts` | Akumulasi like dan gate kuota order/follow per sesi | `08`, `28` |
+| `hype-speech.ts`, `order-gate.ts` | Akumulasi like dan gate kuota order/follow per sesi | `08`, `28`, `29` |
 
 ### B. Lapisan Visual 3D, HUD & Audio Klien (`apps/renderer/`)
 
@@ -78,6 +78,7 @@ Kontrak registry/SDK, route Dashboard, SQLite, dan transport bersama dijelaskan 
 | **08** | **Tap Layar / LIKE Menjadi TTS** | Satu klik Suka simulator = satu LIKE; burst ditutup setelah 1 detik tanpa tap per pengguna, dihitung terpisah, dan mendapat satu TTS dari bank minimal 100 kalimat (`P23`, `WB-TAP-TTS-100`) | [08-tap-layar-like-tts.md](08-tap-layar-like-tts.md) |
 | **09** | **Interaksi Penonton Dashboard** | Indeks panel Interaksi penonton dan 18 SRS mandiri, satu untuk tiap tombol aksi cepat; tiap tombol mencatat hasil, animasi/visual, status dialog SQLite, prasyarat dan acceptance criteria (`WB-INTERACTION-CONTROLS`) | [09-interaksi-penonton-dashboard.md](09-interaksi-penonton-dashboard.md) |
 | **28** | **Order Berulang, Follow & Prioritas** | Opsi `0`/`2`/tanpa batas order non-follower; prioritas layanan VIP → follower → lainnya tetap terpisah dan FIFO; dua bank dialog ≥100 kalimat per kategori (`P24`) | [28-follow-gated-order-dan-prioritas.md](28-follow-gated-order-dan-prioritas.md) |
+| **29** | **Jeda Penyajian dan Ucapan Pesanan** | Peta aktual lifecycle layanan dan TTS; cooldown penerimaan per penonton; lane reguler/VIP; gate follow dan mismatch teks mode `0`; rancangan jeda/ucapan baru yang belum diterapkan (`WB-SERVE-INTERVAL-TTS`) | [29-jeda-penyajian-dan-ucapan-pesanan.md](29-jeda-penyajian-dan-ucapan-pesanan.md) |
 
 ### SRS mandiri — Daftar 6 Gift Berurutan
 
