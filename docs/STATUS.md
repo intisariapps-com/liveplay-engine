@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.40 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Diagnosis Setup HTTPS dan backlog payload installer
+
+- **Temuan log:** lima log Operator lokal dibaca. Operator hidup normal dan menulis status awal; log tidak menyimpan kegagalan route setup HTTPS. Pada percobaan terakhir, `mkcert-ca` dan `certs` ada tetapi kosong. ACL kedua direktori masih mewarisi akses induk (termasuk grup `CodexSandboxUsers`) alih-alih hanya SID pengguna dan SYSTEM. Ini menempatkan kegagalan sebelum/dalam proteksi ACL, atau pada pemanggilan yang sama; bukti tidak cukup untuk memilih satu sebab. UI memakai pesan fallback generik, sedangkan helper saat ini meredaksi stderr mkcert dan kegagalan Windows tool.
+- **ID terkait:** `P27`, `S30-02`.
+- **Perubahan dokumentasi:** TODO kini mencatat audit payload/struktur folder terpasang dan diagnostik setup HTTPS per tahap. SRS 12 tidak lagi menyatakan build masih berjalan; hasil build terverifikasi dicatat, sementara sebab error instalasi ditandai belum diketahui.
+- **File utama:** `docs/TODO.md`, `docs/srs/12-aplikasi-windows-pengaturan-tema-dan-https.md`, `docs/STATUS.md`.
+- **Pemeriksaan:** Membaca lima log terbaru, daftar dan isi direktori `mkcert-ca`/`certs`, versi helper terpasang (`mkcert v1.4.4`), serta ACL. Perubahan dokumentasi diperiksa dengan `git diff --check`; tidak mengubah sertifikat, trust store, atau konfigurasi akun.
+- **Batasan:** Log yang ada tidak menyimpan kegagalan endpoint setup. Karena itu penyebab spesifik belum terbukti; pesan pada UI saja terlalu umum untuk memutuskan apakah `icacls` atau mkcert yang gagal.
+- **Langkah berikutnya dan syarat lulus:** Tambahkan diagnostik aman per tahap ke helper dan uji kegagalan terinjeksi untuk ACL, instalasi CA, serta penerbitan sertifikat. Lulus bila log lokal menunjukkan tahap dan tindakan perbaikan tanpa mencatat rahasia; kemudian pemilik dapat menekan setup ulang dan membagikan pesan tahap jika masih gagal.
+
 ## Serah Terima 2027-01-01 — Setup HTTPS lokal dari Pengaturan Aplikasi
 
 - **Selesai:** Tab Pengaturan Aplikasi kini memperlihatkan transport/runtime HTTPS dan tombol setup. Route `POST /api/local-https/setup` mensyaratkan token operator, menolak request forwarded, membatasi aksi ke callback helper tetap, serta mencegah operasi paralel pada proses yang sama. Helper memanggil mkcert v1.4.4 untuk SAN `127.0.0.1`, `localhost`, `::1`; membuat CA/cert di `%LOCALAPPDATA%\\.liveplay`; membatasi ACL ke SID akun Windows aktif dan SYSTEM; memvalidasi SAN, expiry, dan kecocokan key. Setup idempotent menghasilkan state `needs-restart`; listener aktif baru dilaporkan setelah proses server berikutnya memuat cert. Helper dan lisensi BSD hanya masuk Setup.
