@@ -78,6 +78,7 @@ Berikan operator satu aplikasi Windows yang dapat dipasang, dibuka dari shortcut
 - [x] Bagian **Tema Dashboard** menyediakan Terang/Gelap, tersimpan lokal, berlaku seketika dan setelah reload.
 - [x] Tambahkan token warna utama dan styling gelap untuk shell serta panel yang divalidasi. Perbaiki kontras ringkasan koin dan panel bank S.A.N.J.U.N.G.; game/preview tidak ikut berubah.
 - [ ] Audit panel seluruh tab, modal, dropdown, tabel, badge, status, fokus keyboard, disabled/error, scrollbar, kontras dan responsive layout.
+- Rincian inventaris, tahapan, standar kontras dan file kandidat audit UI/UX ada di [plan audit UI/UX tema Dashboard](plan-audit-ui-ux-tema-dashboard.md); audit tersebut mencakup semua game dan tombol, bukan hanya panel Settings.
 - [ ] Setelah helper HTTPS tersedia, tampilkan transport proses saat ini, status setup sertifikat, kebutuhan restart, dan detail error tanpa private key/path sensitif; implementasikan tindakan allowlisted dengan feedback.
 - [x] Tambahkan UI tab Settings tanpa mengubah urutan dan nomor tab game.
 

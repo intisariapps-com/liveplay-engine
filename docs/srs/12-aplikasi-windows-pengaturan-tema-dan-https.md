@@ -1,6 +1,6 @@
 # SRS 12 — Aplikasi Windows, Pengaturan Dashboard, HTTPS Lokal, dan Tema
 
-> **Status: IMPLEMENTASI BERTAHAP.** Tab global Pengaturan Aplikasi dan tema Dashboard Terang/Gelap tersedia. `npm run build:setup` berhasil menghasilkan `.exe` dengan Inno Setup 6.7.3 dan checksum terverifikasi; tes install/upgrade/uninstall belum dilakukan. Setup HTTPS serta audit tema menyeluruh masih TARGET. Lihat [plan aplikasi Windows](../plans/plan-aplikasi-windows-pengaturan-https-tema.md). ID produk terkait: `P27`; kebutuhan sistem: `S30`; transport HTTPS runtime tetap mengikuti `S20`.
+> **Status: IMPLEMENTASI BERTAHAP.** Tab global Pengaturan Aplikasi dan tema Dashboard Terang/Gelap tersedia. `npm run build:setup` berhasil menghasilkan `.exe` dengan Inno Setup 6.7.3 dan checksum terverifikasi; tes install/upgrade/uninstall belum dilakukan. Setup HTTPS serta audit tema menyeluruh masih TARGET. Rencana audit UI/UX dan perbaikan CSS lintas tab ada di [plan audit Dashboard](../plans/plan-audit-ui-ux-tema-dashboard.md); rencana produk/installer ada di [plan aplikasi Windows](../plans/plan-aplikasi-windows-pengaturan-https-tema.md). ID produk terkait: `P27`; kebutuhan sistem: `S30`; transport HTTPS runtime tetap mengikuti `S20`.
 
 ## Sumber kode aktual dan selisih
 
@@ -88,6 +88,7 @@
 - Pilihan Terang/Gelap, default Terang, penyimpanan lokal browser, penerapan langsung, dan pemulihan reload sudah diterapkan.
 - Tema diarahkan ke Dashboard operator dan tidak masuk ke iframe preview/game.
 - Tes browser sudah memeriksa pengalihan tema, persistensi setelah reload, permukaan halaman Settings, dan atribut root iframe game. Cek visual manual lokal sudah dilakukan pada Settings, Gameplay, dan Dialog & Reaksi; aturan khusus kontras panel bank S.A.N.J.U.N.G. dan ringkasan koin harian ditambahkan setelah ditemukan residu.
+- Sweep visual browser lokal terbaru mencakup delapan tab Warung Bakso pada tema Terang/Gelap (235 kemunculan tombol terlihat, termasuk kontrol berulang). Ditemukan tombol simulasi/generik dengan latar putih dan teks terang dalam tema Gelap, beberapa disabled terlalu redup, serta teks sekunder di ringkasan koin dan Studio Suara Multi-Provider kurang jelas. Modal, seluruh game, seluruh aksi, dan viewport sempit belum tercakup.
 - Audit seluruh tab, dialog/modal, keadaan error/sukses, keyboard focus, serta UAT pemilik masih terbuka; jangan anggap target aksesibilitas menyeluruh selesai.
 
 ### TARGET
@@ -97,12 +98,16 @@
 3. Tema berlaku ke seluruh Dashboard: header, sidebar, panel, kartu, modal, tombol, input/select, tabel, badge, status, pesan sukses/error, focus ring dan scrollbar.
 4. Permukaan Preview 9:16 dan halaman `/game` tidak ikut berubah tema karena tema mengatur alat operator, bukan permainan siaran.
 5. Kedua tema mempertahankan rasio kontras teks/kontrol dan indikator state. Pilihan tidak boleh mengandalkan warna saja.
+6. Sistem visual menetapkan hierarki teks dan peran semantik tombol yang konsisten. Teks isi umum tidak kurang dari 14 px; metadata padat tidak kurang dari 12 px. Warna final termasuk opacity harus memenuhi WCAG 2.2 AA: teks normal 4.5:1, teks besar 3:1, dan komponen/fokus non-teks 3:1.
+7. Panel dan dialog lintas Warung Bakso, Panjat Pinang, serta `GenericGameWorkspace` mengikuti token tema bersama; tidak ada aturan global yang meregangkan checkbox/radio/range atau mewarnai iframe game.
+8. Tombol utama, sekunder, aman, destruktif dan disabled mempunyai state hover, active, keyboard focus, serta disabled yang terlihat dan terbaca. Aksi tombol tidak berubah karena audit styling.
 
 ### Kriteria penerimaan
 
 - Terang tetap sama secara visual dengan tampilan sekarang.
 - Gelap berlaku tanpa reload; reload dan perpindahan game tetap memakai pilihan terakhir.
 - Semua tab dan dialog tetap terbaca serta focus-visible jelas dalam kedua mode.
+- Matriks seluruh tab/panel/modal lintas game dan viewport yang didukung punya bukti visual; pemeriksaan kontras dan tes aksi keyboard/pointer terkait lulus.
 - Browser storage kosong, rusak, atau tidak tersedia jatuh ke tema Terang tanpa menghalangi Dashboard.
 
 ## Matriks verifikasi TARGET

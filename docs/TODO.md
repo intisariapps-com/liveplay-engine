@@ -15,7 +15,7 @@ Daftar ini berisi pekerjaan yang direncanakan dan belum diterapkan. Progres dan 
 - [ ] Implementasikan setup HTTPS idempotent satu kali; tangani UAC cancel, kegagalan, cert parsial, retry, status `needs-restart`, aktivasi listener setelah restart, dan HTTP fallback.
 - [x] Tambahkan tab global Pengaturan Aplikasi yang tampil terlepas dari game aktif. Bagian HTTPS saat ini hanya menjelaskan bahwa status/setup belum tersedia; belum mengklaim transport aktual.
 - [x] Tambahkan tema Dashboard Terang/Gelap dengan default Terang, simpan preferensi di localStorage browser, terapkan langsung, pulihkan setelah reload, dan jangan ubah `/game` atau preview 3D.
-- [ ] Audit kontras, focus-visible, status, notifikasi, modal, serta tampilan semua panel Dashboard dalam kedua tema; tambah cakupan visual/E2E bila ada residu.
+- [ ] Audit dan seragamkan tipografi kecil, tombol, kontrol, status, notifikasi, modal, fokus, disabled, dan responsive layout pada semua tab/game dalam kedua tema. Ikuti tahapan dan kriteria lulus di [plan audit UI/UX tema](plans/plan-audit-ui-ux-tema-dashboard.md); khususnya perbaiki tombol generik/simulasi berkontras rendah dan teks ringkasan koin serta Studio Suara Multi-Provider.
 - [x] Perbarui packaging, SRS 12, WINDOWS, tes installer dan STATUS sesuai source pipeline yang tersedia.
 - [ ] Setelah compile dan UAT, sinkronkan SRS 02/03, README, LOCAL, manual testing, hasil visual DPI, dan status HTTPS/installer sesuai bukti aktual.
 

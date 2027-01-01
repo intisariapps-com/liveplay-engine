@@ -1,5 +1,16 @@
 # LivePlay v0.9.0-beta.7.38 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Rencana audit UI/UX CSS dan tema Dashboard
+
+- **Selesai:** Mencatat temuan awal dari sweep browser delapan tab Warung Bakso di tema Terang/Gelap, lalu menyusun tahapan audit/perbaikan untuk tipografi kecil, tombol, kontrol, status, modal, akses keyboard, dan responsive layout. Ditambahkan kebutuhan SRS untuk hierarki teks, peran tombol, batas kontras, cakupan lintas tiga workspace, dan isolasi preview/game.
+- **ID terkait:** `P27`, `S30-04`.
+- **File utama:** [plan audit UI/UX tema](plans/plan-audit-ui-ux-tema-dashboard.md), [SRS 12](srs/12-aplikasi-windows-pengaturan-tema-dan-https.md), `docs/SRS.md`, `docs/TODO.md`, serta plan aplikasi Windows.
+- **Temuan awal:** 235 kemunculan tombol terlihat (bukan tombol unik karena kontrol bersama berulang). Tombol simulasi/generik tertentu memiliki latar putih dan teks terang saat tema Gelap; disabled terlalu redup; teks sekunder ringkasan koin dan Studio Suara Multi-Provider kurang jelas. Semua modal, aksi tombol, tiga workspace, dan viewport sempit belum diaudit.
+- **Keputusan/dampak:** Ini serah terima dokumentasi dan spesifikasi saja; tidak mengubah CSS/runtime. Implementasi kelak mempertahankan tema terang, makna aksi dan iframe game, serta memetakan tombol berdasarkan peran alih-alih memberi satu warna ke semua tombol.
+- **Pemeriksaan:** Review tautan dokumen dan `git diff --check`. Build/test runtime tidak dijalankan karena belum ada perubahan kode.
+- **Batasan:** Temuan berasal dari sweep lokal Warung Bakso dan belum membuktikan seluruh antarmuka lulus; angka tombol adalah kemunculan lintas tab. Belum ada UAT pemilik.
+- **Langkah berikutnya dan syarat lulus:** Jalankan Tahap 1 plan untuk menginventarisasi setiap tab, modal, aksi, state, viewport dan game; lulus bila setiap permukaan interaktif memiliki pemetaan komponen/tema/state serta bukti baseline sebelum perubahan CSS.
+
 ## Serah Terima 2027-01-01 — Build installer Inno Setup
 
 - **Selesai:** `npm run build:setup` berhasil. Memperbaiki metadata `VersionInfoProductVersion` agar memakai versi numerik Windows dan menghapus `VersionInfoComments` yang tidak didukung Inno Setup 6.
