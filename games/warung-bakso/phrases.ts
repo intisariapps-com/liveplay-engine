@@ -34,6 +34,13 @@ export function formatServeSpeech(username: string, variant?: string, servedOrde
   return `${menu} buat ${who}, monggo!`
 }
 
+/** TTS cue for the non-successful, ten-second preparation window. */
+export function formatPreparationSpeech(username:string,variant?:string):string{
+  const clean=username.trim()||'Kak',who=clean.length>14?`${clean.slice(0,13)}…`:clean
+  const menu=variant==='spicy'?'Bakso pedas':variant==='jumbo'?'Bakso jumbo':'Bakso hangat'
+  return `${menu} untuk ${who} sedang disiapkan Koki. Sebentar lagi diantar.`
+}
+
 export type ThanksBanner = {
   kind: 'FOLLOW' | 'GIFT' | 'LIKE' | 'SHARE'
   username: string

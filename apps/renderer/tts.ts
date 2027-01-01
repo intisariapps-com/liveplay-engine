@@ -31,7 +31,7 @@ export type SpeechSynthLike = {
 }
 
 export type ReminderLike = {id: string; username: string; text: string}
-export type ChefSpeechInput = {key: string; text: string; kind: 'serve' | 'idle'}
+export type ChefSpeechInput = {key: string; text: string; kind: 'prepare'|'serve'|'idle'}
 export type TtsClipInput = {id: string; url: string; role: 'chef' | 'customer'; text?: string; utteranceId?:string; reminderKey?:string; ownerDisplayId?: string; engine?:'browser'|'neural-edge'|'azure-tts'}
 export type AudioClipLike = {
   src: string
@@ -392,6 +392,9 @@ export function createTts(
     }
     if (!speech || !speech.key || !speech.text) return false
     if (speech.key === lastChefKey) return false
+    if(speech.kind==='prepare'){
+      wasEnabled=true;lastChefKey=speech.key;enqueue(speech.text,'chef');return true
+    }
     if (speech.kind === 'serve') {
       if (queue.length > 0) return false
       if (nowMs - lastServeAt < SERVE_COOLDOWN_MS) return false

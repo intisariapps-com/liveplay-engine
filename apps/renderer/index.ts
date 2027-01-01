@@ -10,7 +10,7 @@ import {createGiftWeather, weatherOverrideForGift} from './gift-weather.ts'
 import {createGiftComedy} from './gift-comedy.ts'
 import {createGiftPremium} from './gift-premium.ts'
 import {createHologramSky, createStageSpotlights, createCrownMesh} from './hologram.ts'
-import {createCameraRig, DEFAULT_CAMERA_FOV} from './camera.ts'
+import {createCameraRig, DEFAULT_CAMERA_FOV, shouldFrameServiceAsHero, shouldRenderServiceQueueVisitor} from './camera.ts'
 import {shopTextBounds} from './shop-text-bounds.ts'
 import {projectSafeLabel, resolveLabelStack, type LabelPlacement} from './safe-zone.ts'
 import {disposeAssets} from './resources.ts'
@@ -257,6 +257,7 @@ function refresh(s:Snapshot){
   const scale=state?.quality==="low"?0.8:state?.quality==="high"?2:1.5
   if(scale!==quality){quality=scale;resize()}
   const active=new Set(people.map(p=>`${p.source}\0${p.id}`))
+  const serviceHero=shouldFrameServiceAsHero(state?.servingShot?.id,state?.autoCam??true,s.cameraMode??'default',Boolean(state?.giftScene))
   for(const [key,v] of visitors){
     if(session!==s.sessionId||!active.has(key)){
       scene.remove(v.group)
@@ -267,7 +268,8 @@ function refresh(s:Snapshot){
   let queue=0
   for(const p of people){
     const queued=['WAITING','SPAWN','WALK_TO_QUEUE','ORDERING','RECEIVING'].includes(p.phase)
-    const visible=!queued || queue<10
+    const serviceTarget=state?.servingShot?.customerId===p.id&&state.servingShot.source===p.source
+    const visible=(!queued||queue<10)&&shouldRenderServiceQueueVisitor(serviceHero,queued,serviceTarget)
     const visitorKey=`${p.source}\0${p.id}`
     let v=visitors.get(visitorKey)
     if(p.seat!==null && v) v.lastSeat=p.seat

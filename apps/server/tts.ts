@@ -3,6 +3,7 @@ import {
   CHEF_CALLS,
   formatCustomerPraise,
   formatInspect,
+  formatPreparationSpeech,
   formatReminder,
   formatSpilled,
   formatServeSpeech,
@@ -22,7 +23,7 @@ export type ServerTtsState = {
   tts?: boolean
   ttsEngine?: 'browser' | ServerTtsEngine
   servedTotal?: number
-  servingShot?: {id:number;source:string;customerId:string;kind:'regular'|'vip';phase?:'pickup'|'handoff'|'follow'|'return';remainingMs:number;dialogueId?:number}
+  servingShot?: {id:number;source:string;customerId:string;kind:'regular'|'vip';phase?:'prepare'|'pickup'|'handoff'|'follow'|'return';remainingMs:number;dialogueId?:number}
   director?:unknown
   dialogue?: {id:number;text:string;reply?:string;eventId?:string}
   closingSpeech?: {stage:'last-call'|'farewell';text:string}
@@ -102,6 +103,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
   let lastReminderKey = ''
   let lastClosingKey = ''
   let lastServeKey = ''
+  let lastPrepareKey = ''
   let lastServedTotal = 0
   let wasSpilled = false
   let wasInspecting = false
@@ -144,6 +146,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     lastReminderKey = ''
     lastClosingKey = ''
     lastServeKey = ''
+    lastPrepareKey = ''
     lastServedTotal = 0
     wasSpilled = false
     wasInspecting = false
@@ -287,7 +290,12 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     // P2: Sajian sukses, bukan pelanggan yang masih tertahan di RECEIVING.
     const customers = state.customers ?? []
     const shot = state.servingShot
-    const rec = shot?.kind === 'regular' ? customers.find(c => c.id === shot.customerId && c.source === shot.source && !isNpcEntry(c as {npc?: boolean; source?: string})) : undefined
+    const target=shot?customers.find(c=>c.id===shot.customerId&&c.source===shot.source&&!isNpcEntry(c as {npc?:boolean;source?:string})):undefined
+    const rec = shot?.kind === 'regular' ? target : undefined
+    if(target&&shot?.phase==='prepare'&&jobs.length===0){
+      const key=`${snapshot.sessionId}:prepare:${shot.id}`
+      if(key!==lastPrepareKey){lastPrepareKey=key;jobs.push(emit(formatPreparationSpeech(target.username,target.variant),'chef',false,key))}
+    }
     if (rec && (shot?.phase === 'handoff' || shot?.phase === undefined) && jobs.length === 0) {
       const served = state.servedTotal ?? 0
       const servedOrders = (state.scores ?? []).find(s => s.id === rec.id)?.servedOrders ?? 0

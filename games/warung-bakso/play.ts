@@ -134,14 +134,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     c.seat=null
     if(keepForGift){c.giftGuest=true;advance(c,'WAITING',0)}else advance(c,'LEAVING',3000)
   }
-  const startVipDelivery=()=>{
-    const previous=vipDelivery
-    vipDelivery=nextVipDelivery(customers,vipDelivery)
-    if(!previous&&vipDelivery){
-      const target=customerFor(vipDelivery.source,vipDelivery.customerId)
-      if(target) servingShot.start(target,'vip',vipDelivery.seat)
-    }
-  }
+  const startVipDelivery=()=>{if(servingShot.snapshot()) return;const previous=vipDelivery;vipDelivery=nextVipDelivery(customers,vipDelivery);if(!previous&&vipDelivery){const target=customerFor(vipDelivery.source,vipDelivery.customerId);if(target) servingShot.start(target,'vip',vipDelivery.seat)}}
   const tables:TableState[]=SEAT_INDICES.map(()=>({bowls:0,spilled:false}))
   const effects = {lamp:0,steam:0,rain:0,flower:0,coffee:0,party:0,cheer:0,turbo:0}
   const LIKE_TARGET = 500, FEVER_DURATION_MS = 15000
@@ -496,6 +489,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           const chefSnap=chef.snapshot()
           if(chefSnap.phase==='inspect'||!servingShot.canServe(clock,activePreset.serveIntervalSec??0)) continue
           const cleaningSeat=chefSnap.phase==='clean'&&chefSnap.targetSeat!==undefined?chefSnap.targetSeat:-1
+          if(servingShot.snapshot()) continue
           const free=SEAT_INDICES.filter(i=>!tables[i].spilled && i!==cleaningSeat && !customers.some(p=>p.seat===i))
           if(!free.length) continue
           const minBowls=Math.min(...free.map(i=>tables[i].bowls))
@@ -503,7 +497,8 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           const seat=SEAT_INDICES.map(o=>(nextSeat+o)%SEAT_COUNT).find(i=>best.includes(i))!
           c.seat=seat
           nextSeat=(seat+1)%SEAT_COUNT
-          if(c.npc||!servingShot.start(c,'regular',seat)) finishRegularHandoff(c)
+          if(servingShot.start(c,'regular',seat)){if(!c.npc&&activePreset.v5Dialogue) say('ORDER_ACTIVE',{name:c.username},undefined,undefined,undefined,undefined,true)}
+          else c.seat=null
           break
         }
         case 'WALK_TO_SEAT':

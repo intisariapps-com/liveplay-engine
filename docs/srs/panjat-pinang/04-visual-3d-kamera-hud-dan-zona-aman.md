@@ -27,6 +27,7 @@
 ## 2. Kamera 4-Mode & Auto-Director 14 Detik (`POST /api/camera`, `PP-AUTOCAM-DIRECTOR`)
 - Mendukung 4 mode permanen (`Auto | Wide 3D | Hero | Orbit`) via `POST /api/camera` → WebSocket `cameraMode` ke **Pratinjau Dashboard maupun Browser Source TikTok LIVE Studio**.
 - **Auto-Director 14 Detik (`camera.ts`):** Saat `autoCam` aktif dan tidak ada override manual/gift, kamera otomatis berotasi halus setiap `14` detik (`climberFollow → widePole → orbit360 → climberFollow`) agar frame siaran selalu dinamis dan tidak terbaca statis oleh AI moderasi TikTok LIVE.
+- **Shot warga saat BREAK:** Dalam sesi istirahat, Auto-Cam beralih halus antara kelompok warga sisi kiri dan kanan arena pada interval 12 detik, memakai waktu sesi server agar pergantian berhenti saat sesi dijeda. Fokus diarahkan ke warga yang sudah bergerak di sekitar lapak; tiang dan area lomba tidak menjadi pusat shot. Kamera manual dan kamera gift tetap diutamakan. Shot ini hanya komposisi visual dan tidak mengubah timer, antrean, penghitung tap/komentar, TTS, atau state permainan.
 - **Aturan Zero Engagement-Bait (`PP-NO-ENGAGEMENT-BAIT`):** Footer Papan Buku Menu (`.pp-book-foot`) dan pita ajakan bawah (`.pp-call` / `pickPanjatCallHint`) dilarang menampilkan teks eksplisit `Follow / Share / Tap Like / Fast-Track` berulang; seluruh teks wajib berupa narasi lomba 17-an yang natural & FYP-Safe.
 
 
@@ -60,3 +61,5 @@
 Banner menampilkan nama peserta dan waktu HADIR, kemudian countdown 3–2–1. Model pemanjat disembunyikan selama CALLING, COUNTDOWN dan BREAK. Sesudah timeout, HANDOVER menampilkan status belum merespons atau tiket terlewat setelah panggilan ulang berbayar habis.
 
 BREAK menampilkan target tap atau komentar baru dan sisa waktu dari snapshot server, dengan ajakan follow terpisah selama istirahat. Hasil target atau timeout ditampilkan selama 2 detik sebelum melanjutkan antrean. Pada mode bacakan komentar, banner menampilkan teks yang dipilih operator. Overlay yang tersambung kembali memakai fase dan progres aktif dari server.
+
+Pada fase BREAK, Auto-Cam membingkai warga kampung secara bergantian: kiri lalu kanan, satu sisi selama 12 detik. Pergantian memakai `liveSession.elapsedSec`, sehingga komposisi tidak berputar ketika sesi dijeda. Kamera tidak menyorot antrean peserta di sisi frame dan tidak memindahkan HUD. Kamera manual atau gift tetap menang prioritas. Kamera kembali ke director gameplay setelah BREAK.

@@ -41,8 +41,8 @@ export type Restaurant = {
   giftQueue?: {pending:number,compact:number}
   giftScene?: {eventId:string,key:string,kind:GiftKind,username?:string,targetSource?:string,targetCustomerId?:string}
   vipAnimation?: {eventId:string,source:string,customerId:string,key:VipAnimationKey,remainingMs:number}
-  vipDelivery?: {source:string,customerId:string,seat:number,variant?:OrderVariant,elapsedMs:number,durationMs:number,handedOff?:boolean}
-  servingShot?: {id:number,source:string,customerId:string,seat?:number|null,kind:'regular'|'vip',phase?:'pickup'|'handoff'|'follow'|'return',remainingMs:number,dialogueId?:number}
+  vipDelivery?: {source:string,customerId:string,seat:number,variant?:OrderVariant,phase?:'prepare'|'delivery',prepareMs?:number,prepareDurationMs?:number,elapsedMs:number,durationMs:number,handedOff?:boolean}
+  servingShot?: {id:number,source:string,customerId:string,seat?:number|null,kind:'regular'|'vip',phase?:'prepare'|'pickup'|'handoff'|'follow'|'return',remainingMs:number,dialogueId?:number}
   reminder?: {id:string,source?:string,customerId?:string,seat?:number,username:string,text:string}
   weatherVote?: {scene:Scene,count:number,target:number}
   likeGoal?: {count:number,target:number}

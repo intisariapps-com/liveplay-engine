@@ -4,7 +4,7 @@ import {tables} from './layout.ts'
 
 export type ChefState=NonNullable<import('../../packages/client/index.ts').State['chef']>
 export type CounterServicePhase = 'ORDERING' | 'RECEIVING' | null
-export type ChefServiceShot = {kind:'regular'|'vip';phase:'pickup'|'handoff'|'follow'|'return'}
+export type ChefServiceShot = {kind:'regular'|'vip';phase:'prepare'|'pickup'|'handoff'|'follow'|'return'}
 export type ChefGiftKind = 'flower' | 'coffee' | 'party' | 'rain' | null
 
 const up=new T.Vector3(0,1,0)
@@ -355,7 +355,7 @@ export function chefStation(){
     if(vipDelivery){
       bowl.visible=!vipDelivery.handedOff
       if(!vipDelivery.handedOff) bowl.position.set(hand.position.x,hand.position.y+.13,hand.position.z-.02)
-    }else bowl.visible=!(serviceShot?.kind==='regular'&&serviceShot.phase!=='pickup')
+    }else bowl.visible=!(serviceShot?.kind==='regular'&&serviceShot.phase!=='prepare')
     arm.position.copy(shoulder)
     direction.subVectors(hand.position,shoulder)
     arm.scale.y=direction.length()

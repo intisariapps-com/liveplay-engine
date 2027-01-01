@@ -1,6 +1,6 @@
 # Rencana implementasi SRS 08 Panjat Pinang
 
-Acuan [SRS 08](../srs/panjat-pinang/08-giliran-kehadiran-dan-istirahat.md). Branch kerja `feature/panjat-pinang-dev`. Tanya Jawab AI memiliki [TODO terpisah](../TODO.md).
+Acuan [SRS 08](../srs/panjat-pinang/08-giliran-kehadiran-dan-istirahat.md). Implementasi kamera BREAK dilanjutkan di branch aktif `feature/warung-handoff-mangkuk-kamera-layanan-s08`. Tanya Jawab AI memiliki [TODO terpisah](../TODO.md).
 
 ## 1. Fondasi transisi dan waktu
 
@@ -28,6 +28,7 @@ Acuan [SRS 08](../srs/panjat-pinang/08-giliran-kehadiran-dan-istirahat.md). Bran
 
 - [x] `apps/renderer-panjat/hud.ts` menampilkan panggilan, countdown, progres tap/komentar dan ajakan follow dari snapshot server.
 - [x] Tinjau `climber.ts`, `index.ts`, `camera.ts` agar animasi dan kamera sesuai fase baru.
+- [x] Saat BREAK, arahkan Auto-Cam ke warga sisi kiri/kanan bergantian 12 detik memakai waktu sesi server; override manual/gift tetap diutamakan.
 - [x] `apps/server/tts-panjat.ts` dan `apps/renderer-panjat/tts.ts` memberi prioritas panggilan dan countdown, pembacaan komentar pilihan, serta membatalkan audio lama setelah istirahat.
 - [x] Sinkronkan animasi bicara dengan playback aktual, tangani TTS OFF/gagal, dan uji overlay tersambung ulang.
 
@@ -45,5 +46,7 @@ Pengurutan tiket, anti-duplikasi, manfaat VIP/gift, pergantian peserta, fisika d
 ## Hasil integrasi
 
 Runtime, Dashboard, snapshot, overlay dan TTS telah dihubungkan. Build, tes, browser dan audit menggunakan lingkungan Linux serta data sintetis. UAT Windows dan event LIVE aktual tetap terbuka untuk memeriksa latensi, batching like dan audio perangkat operator.
+
+Shot warga kiri/kanan BREAK diimplementasikan di renderer dengan slot 12 detik dari `liveSession.elapsedSec`. Tes renderer memvalidasi target sisi berbeda dan prioritas manual/gift. Detail kontrak visual ada di SRS 04 dan PP08-07; ini tidak mengubah state atau pacing giliran.
 
 - [ ] UAT Windows dan LIVE aktual pada perangkat operator.

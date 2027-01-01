@@ -81,10 +81,20 @@ Snapshot Panjat Pinang menyediakan fase, waktu tersisa, dan nama peserta yang di
 | TTS gagal, koneksi pulih, atau operator klik ganda | Game dapat lanjut, penghitung tidak ganda, dan state lama tidak membuka giliran kedua. |
 | LIVE ditutup saat panggilan, hitung mundur atau istirahat | Timer berhenti dan peserta berikutnya tidak dimulai. |
 
+## PP08-07 — Komposisi kamera warga selama istirahat
+
+- Saat `runState=BREAK`, Auto-Cam memakai dua komposisi yang menyorot warga bergerak di sisi kiri dan kanan arena. Setiap komposisi bertahan 12 detik lalu berpindah dengan easing kamera yang sudah ada.
+- Pergantian diturunkan dari `liveSession.elapsedSec` server, bukan timer lokal renderer. Jeda sesi membekukan sisi yang sedang ditampilkan; reconnect memilih sisi dari snapshot waktu sesi terkini tanpa mengubah state istirahat.
+- Kamera manual operator dan kamera gift tetap berprioritas. Bila override aktif, shot warga ditangguhkan dan kamera kembali ke komposisi istirahat pada slot sisi yang sedang berlaku setelah override selesai.
+- Shot tidak mengubah timer istirahat, target tap/komentar, antrean, fase, atau prioritas audio. HUD tetap memuat progres dan waktu istirahat; peserta yang mengantre tidak dijadikan fokus komposisi.
+- Sesudah BREAK, renderer kembali memakai kamera sesuai fase lomba dan aturan Auto-Cam sebelumnya.
+
+Kriteria penerimaan tambahan: pasangan shot kiri/kanan harus memiliki target visual berbeda; perpindahan halus; pause tidak memajukan pergantian sisi; override manual/gift menang; setelah override kamera masuk kembali ke sisi yang dihitung dari sesi.
+
 Verifikasi implementasi dengan simulator, tes transisi dan batas waktu, serta UAT dari event LIVE aktual untuk batching like, komentar, dan latensi respons. Pisahkan hasil simulator dari hasil UAT.
 
 ## Implementasi dan bukti
 
-Tes transisi tersedia di `tests/panjat-session-control.test.ts`, integrasi entry point dan tiket di `tests/panjat-session-integration.test.ts`, serta bank dan pembatalan TTS di `tests/panjat-session-audio.test.ts`. Browser alur Dashboard dan overlay menggunakan `node scripts/test-panjat-session.mjs`. Audit interaksi memakai `node scripts/audit-interactions.mjs panjat-pinang` dengan fixture TikFinity sintetis. Hasil simulator dan fixture koneksi disimpan pada STATUS serta dibedakan dari UAT LIVE aktual.
+Tes transisi tersedia di `tests/panjat-session-control.test.ts`, integrasi entry point dan tiket di `tests/panjat-session-integration.test.ts`, bank dan pembatalan TTS di `tests/panjat-session-audio.test.ts`, serta prioritas dan komposisi kamera BREAK di `tests/panjat-renderer.test.ts`. Browser alur Dashboard dan overlay menggunakan `node scripts/test-panjat-session.mjs`. Audit interaksi memakai `node scripts/audit-interactions.mjs panjat-pinang` dengan fixture TikFinity sintetis. Hasil simulator dan fixture koneksi disimpan pada STATUS serta dibedakan dari UAT LIVE aktual.
 
 Lihat [rencana dan radius dampak](../../plans/plan-panjat-pinang-srs08.md). Tanya Jawab MC berbantuan AI berada pada TODO terpisah.

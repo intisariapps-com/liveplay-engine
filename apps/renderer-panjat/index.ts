@@ -6,7 +6,7 @@ import {subscribePanjat, type PanjatSnapshot} from '../../packages/client/panjat
 import {createPanjatArena} from './arena.ts'
 import {createPinangPole} from './pole.ts'
 import {createClimberActor} from './climber.ts'
-import {createPanjatCameraRig, PANJAT_CAM_FOV} from './camera.ts'
+import {createPanjatCameraRig, panjatBreakShot, PANJAT_CAM_FOV} from './camera.ts'
 import {createParticlePool, createCorgiActor, createNameplateSprite} from './effects.ts'
 import {createPanjatSfx} from './sfx.ts'
 import {createPanjatAmbience} from './ambience.ts'
@@ -340,7 +340,11 @@ function frame(now: number) {
       : manualCamMode === 'orbit'
         ? 'orbit360'
         : st?.activeGift?.cameraMode
-  cameraRig.step(adv || 0.016, heightM, runState, giftKey, lowQ, resolvedCamMode, st?.autoCam ?? true)
+  const autoCam = st?.autoCam ?? true
+  const restShot = runState === 'BREAK' && autoCam && manualCamMode === 'default' && !giftKey
+    ? panjatBreakShot(elapsed)
+    : undefined
+  cameraRig.step(adv || 0.016, heightM, runState, giftKey, lowQ, resolvedCamMode, autoCam, restShot)
   const emoteKind = st?.crowdEmote?.kind ?? null
   const arenaStorm = giftKey === 'topi' || giftKey === 'eskrim' ||
     panjatVillageScene(elapsed, st?.weatherOverride?.kind, st?.liveSession?.phase === 'closing' || st?.liveSession?.phase === 'closed').rain

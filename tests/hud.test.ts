@@ -387,6 +387,9 @@ test('S15.3 resolveChefSpeech & createHud menahan visual balon sajian 3 detik da
   assert.ok(spServe)
   assert.equal(spServe.kind, 'serve')
   assert.equal(spServe.text, 'Bakso pedas buat Raka, monggo!')
+  const spPrep=resolveChefSpeech(snap('running',[{source:'simulator',id:'u9',username:'Raka',phase:'RECEIVING',seat:0,variant:'spicy'}],{servingShot:{id:2,source:'simulator',customerId:'u9',kind:'regular',phase:'prepare',remainingMs:12000}}),true,8)
+  assert.equal(spPrep?.kind,'prepare')
+    assert.match(spPrep?.text??'',/Bakso pedas untuk Raka sedang disiapkan/i)
   assert.equal(resolveChefSpeech(snap('running', [{source:'simulator',id:'u9',username:'Raka',phase:'RECEIVING',seat:null}]),true,8),null,'belum tersaji tidak boleh bicara')
 
   const spIdle = resolveChefSpeech(snap('running', []), true, 7)
