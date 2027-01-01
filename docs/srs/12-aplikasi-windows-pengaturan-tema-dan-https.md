@@ -6,6 +6,8 @@
 
 - `packaging/release-folder.mjs` tetap menghasilkan folder rilis portable dan menjalankan check/build/test. Opsi `--setup` (perintah `pnpm build:setup`) menambahkan compile Inno Setup dari payload yang sama; `pnpm build:release` tidak mensyaratkan ISCC.
 - `packaging/windows/LivePlay.iss` memasang payload Node 24 x64 secara per-user ke `%LOCALAPPDATA%\Programs\LivePlay`, membuat shortcut Start Menu/Desktop, dan menawarkan launch setelah setup. Metadata versi/file version berasal dari manifest; output setup mendapat `SETUP-SHA256.txt`.
+- Setup saat ini menghasilkan satu installer `.exe`, bukan executable aplikasi mandiri. Kedua shortcut dan post-install `[Run]` menargetkan `Start LivePlay.cmd`, yang menjalankan `node.exe apps/server/cli.ts`; terminal terlihat dan CLI memakai stdout/prompt. Belum ada launcher aplikasi GUI-subsystem tanpa terminal.
+- CLI hanya membuka Dashboard otomatis bila `stdin` dan `stdout` TTY interaktif. Menyembunyikan jendela `.cmd` saja tidak memenuhi mode Operator: prompt tidak dapat dipakai dan output/error tidak punya tujuan yang bisa dilihat.
 - `packaging/installer-config.ts` memilih compiler melalui `INNO_SETUP_COMPILER` atau path standar Inno Setup 6/7 dan memetakan semver LivePlay ke metadata file version Windows. Inno Setup 6.7.3 berhasil mengompilasi source; `VersionInfoProductVersion` menggunakan versi numerik file Windows yang diturunkan dari versi manifest.
 - `packaging/windows/LivePlay.iss` saat ini belum menetapkan ikon Setup/Uninstall, ikon shortcut, atau image wizard khusus. `WizardStyle=modern` masih memakai artwork bawaan Inno Setup. Paket pemilik `C:\Users\ripal\Downloads\liveplay-icon-pack` telah diperiksa: `liveplay.ico` dan `favicon.ico` punya SHA-256 sama dan memuat 16, 24, 32, 48, 64, 128, serta 256 px; PNG tersedia dari 16×16 sampai 1024×1024. Belum ada panel wizard 164:314 atau metadata asal/lisensi, dan aset belum disalin ke aplikasi.
 - `packaging/stage.ts` mengemas runtime secara allowlist, termasuk `apps/server/local-https.ts`; skrip `scripts/setup-local-https.mjs` dan `mkcert` belum masuk paket.
@@ -20,7 +22,7 @@
 
 ### Implementasi source (compile lulus; install dan UAT masih menunggu)
 
-1. Distribusi menyediakan satu `LivePlay-Setup-vX.X.X.exe` untuk Windows x64 yang memasang aplikasi dan shortcut. Launcher membuka runtime LivePlay dan Dashboard tanpa pengguna mengetik perintah terminal.
+1. `build:setup` saat ini menyediakan satu `LivePlay-Setup-vX.X.X.exe` untuk Windows x64. Installer bukan aplikasi yang dijalankan sehari-hari; launcher app mandiri tanpa terminal belum tersedia.
 2. Installer memakai Inno Setup, memasang ke `%LOCALAPPDATA%\Programs\LivePlay\`, membuat shortcut Desktop, dan membundel Node.js 24 x64 portable sebagai runtime sidecar.
 3. Skrip sumber Inno Setup berada di `packaging/windows/LivePlay.iss`. `npm run build:setup` menggunakan `packaging/release-folder.mjs --setup`; compiler menerima payload dan versi dari manifest rilis lalu menghasilkan `LivePlay-Setup-vX.X.X.exe` serta `SETUP-SHA256.txt` di folder release.
 4. Paket ikon LivePlay sudah disediakan pemilik tetapi belum diintegrasikan. Source `.iss` masih menggunakan ikon/wizard Inno Setup bawaan: Setup icon, ikon shortcut, favicon web, small wizard image, dan panel wizard besar belum dihubungkan. Paket tidak memuat ilustrasi 164:314; kebutuhan integrasi serta beda fungsi gambar wizard dirinci di [plan aplikasi Windows](../plans/plan-aplikasi-windows-pengaturan-https-tema.md).
@@ -30,7 +32,24 @@
 8. Installer tidak menjalankan instalasi VC++ redist atau dependency lain tanpa bukti kebutuhan LivePlay. `[Run]` hanya menawarkan launcher LivePlay setelah install; HTTPS CA setup tidak otomatis berjalan saat install dan tetap memerlukan aksi operator terpisah.
 9. Update/uninstall hanya menghapus file aplikasi yang dimiliki paket. Direktif cleanup legacy harus berupa daftar path eksplisit dan tidak boleh menghapus `%LOCALAPPDATA%\.liveplay`; hindari penghapusan recursive `{app}` tanpa jaminan folder itu steril dari file operator.
 
-**Belum dibuktikan:** ISCC compile, output `.exe` dan checksum, jalan shortcut pada Windows bersih tanpa Node PATH, update/uninstall, serta retensi data pada akun Windows standar/admin. Sumber `.iss` belum dapat disebut kandidat rilis sebelum pemeriksaan compiler dan UAT lulus.
+### TARGET — dua mode launcher aplikasi
+
+1. Satu installer `LivePlay-Setup-vX.X.X.exe` memasang dua mode aplikasi; jangan membuat dua installer penuh dengan payload duplikat.
+2. **LivePlay Dev (Terminal):** console terlihat, log server realtime dan prompt CLI aktif. Menutup terminal mengirim shutdown tertib. Ini jalur diagnosis/dev.
+3. **LivePlay (Operator):** executable Windows tanpa console menjadi parent/manager server, membuka Dashboard saat server siap, memberi status startup/error, dan menyediakan stop/keluar tertib serta akses log di `%LOCALAPPDATA%\.liveplay\logs`.
+4. Mode Operator mengalihkan stdout/stderr ke log lokal yang dibatasi aksesnya dan tidak mencatat token operator, private key, atau kredensial. Startup gagal harus tampil dalam launcher walau server tidak pernah siap.
+5. Hanya mode Dev menerima perintah terminal. Mode Operator memakai UI Dashboard atau kontrol launcher yang telah ditetapkan; tidak boleh membuat endpoint shell/CLI arbitrer.
+6. Shortcut `LivePlay` dan post-install default meluncurkan mode Operator; shortcut `LivePlay Dev (Terminal)` meluncurkan mode console. Kedua mode memakai payload/runtime dan user-data yang sama tanpa menjalankan dua server bersamaan.
+
+**Belum dibuktikan:** executable aplikasi tanpa console, lifecycle child process, log aman, install/upgrade/uninstall, shortcut, atau UAT. Kompilasi installer yang sudah pernah lulus hanya membuktikan Inno Setup dapat menyusun payload/Setup `.exe`, bukan dua mode launcher.
+
+### Kriteria penerimaan launcher
+
+- Build membuat satu installer dan kedua entrypoint; installer membuat shortcut bernama jelas dan menjalankan mode Operator setelah install bila opsi launch dipilih.
+- Mode Dev menampilkan log dan menerima prompt; mode Operator tidak menampilkan terminal, membuka Dashboard setelah readiness, serta menampilkan alasan bila startup gagal.
+- Stop/close menutup server sesuai urutan, menutup child yang dimiliki tanpa proses yatim, dan tidak mengganggu server lain/port yang sudah dipakai.
+- Log Operator berada di user-data, punya batas/rotasi yang ditentukan, dan tidak memuat rahasia.
+- Kedua mode lulus smoke test Windows x64, clean install/update/uninstall, serta retensi data `%LOCALAPPDATA%\.liveplay`.
 
 ### Kriteria penerimaan
 

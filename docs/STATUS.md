@@ -1,12 +1,23 @@
 # LivePlay v0.9.0-beta.7.38 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Pemetaan ulang build Setup dan dua mode launcher Windows
+
+- **Selesai:** Memetakan alur build aktual dan menambahkan TARGET dua mode aplikasi: Dev dengan terminal interaktif dan Operator tanpa terminal. Satu `LivePlay-Setup-vX.X.X.exe` tetap menjadi installer yang memasang kedua entrypoint; ia bukan aplikasi harian.
+- **ID terkait:** `P27`, `S30-01`.
+- **Temuan aktual:** `build:setup` menjalankan pipeline check/build/test/staging, menyalin `node.exe` serta `Start LivePlay.cmd`, lalu mengompilasi satu Setup via Inno Setup. Shortcut Start Menu/Desktop dan post-install `[Run]` sama-sama memanggil `.cmd`; jadi terminal tampil untuk seluruh cara launch sekarang. CLI membuka Dashboard otomatis hanya pada TTY. Belum ada executable GUI-subsystem, proses manager, atau log file untuk mode tanpa terminal.
+- **Keputusan/dampak:** Rencana satu installer/two launcher menghindari dua payload Setup yang duplikat. Mode Dev mempertahankan prompt/log; mode Operator harus punya status/error, membuka Dashboard setelah readiness, stop tertib, serta log aman di `%LOCALAPPDATA%\.liveplay\logs`. Target post-install diarahkan ke mode Operator setelah implementasi.
+- **File utama:** [plan aplikasi Windows](plans/plan-aplikasi-windows-pengaturan-https-tema.md#tahap-1a--dua-mode-launcher-aplikasi), [SRS 12](srs/12-aplikasi-windows-pengaturan-tema-dan-https.md), `docs/PRD.md`, `docs/SRS.md`, `docs/TODO.md`, dan `docs/STATUS.md`.
+- **Pemeriksaan:** Review `package.json`, `packaging/release-folder.mjs`, `packaging/windows/LivePlay.iss`, `packaging/Start LivePlay.cmd`, `apps/server/cli.ts`, serta tes installer. `git diff --check` dan review tautan dokumen akan dijalankan sebelum commit. Tidak ada runtime/build berubah, jadi build/test tidak dijalankan untuk pemetaan dokumen ini.
+- **Batasan:** Arsitektur launcher Windows/IPC, format log/rotasi, status tray/jendela, kepemilikan dan shutdown child process belum dispike atau diimplementasikan. Mode tanpa terminal masih TARGET; hasil compile Setup sebelumnya hanya membuktikan installer dapat dikompilasi.
+- **Langkah berikutnya dan syarat lulus:** Spike launcher GUI-subsystem yang menjalankan Node sidecar; lulus bila terminal Dev tetap interaktif, mode Operator tanpa console membuka Dashboard, menampilkan error startup, menghentikan server tanpa proses yatim, dan log bebas token/private key. Setelah keputusan teknik dikunci, implementasikan dua entrypoint dan uji di Windows x64.
+
 ## Serah Terima 2027-01-01 — Responsif dan fokus keyboard tema Dashboard
 
 - **Selesai:** Memeriksa seluruh tab Warung Bakso dan Panjat Pinang pada lebar 390 px; tidak ditemukan overflow horizontal atau tombol yang keluar viewport. Tes keyboard Tab membuktikan focus-visible 2 px dan kontras ring minimal 3:1 pada tema Terang maupun Gelap. Token warna ring fokus sekarang berbeda per tema.
 - **ID terkait:** `P27`, `S30-04`.
 - **Keputusan/dampak:** Ring fokus hijau tua dipakai pada permukaan terang dan hijau terang pada gelap. Ini memenuhi kontras non-teks pada konteks uji tanpa mengubah aksi atau preview.
 - **File utama:** `apps/dashboard/theme.css`, `scripts/browser.mjs`, `tests/dashboard-theme.test.ts`, [plan audit](plans/plan-audit-ui-ux-tema-dashboard.md), SRS 12, `docs/TODO.md`, dan `docs/STATUS.md`.
-- **Pemeriksaan:** `node --test tests/dashboard-theme.test.ts` 4/4; `pnpm e2e` lulus mencakup matriks tombol dua tema, 390 px kedua game, fokus keyboard kedua tema, dan alur aksi simulator; `git diff --check` akan dijalankan sebelum commit.
+- **Pemeriksaan:** `node --test tests/dashboard-theme.test.ts` 4/4; `pnpm e2e` lulus mencakup matriks tombol dua tema, 390 px kedua game, fokus keyboard kedua tema, dan alur aksi simulator; `git diff --check` lulus sebelum commit.
 - **Batasan:** Belum diuji ukuran responsive lain atau zoom, semua modal, semua teks/kontrol non-tombol, GenericGameWorkspace, screenshot perbandingan, atau UAT perangkat pemilik.
 - **Langkah berikutnya dan syarat lulus:** Audit modal/notifikasi/error dan semua kontrol selain tombol, lalu uji breakpoint/zoom dan screenshot. Lulus bila semua elemen interaktif terbaca/terjangkau di kedua tema tanpa overflow, serta perubahan visual tetap mengisolasi preview.
 
