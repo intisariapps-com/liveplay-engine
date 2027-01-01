@@ -119,6 +119,30 @@ test('S22 game memakai bank V5 secara opsional, gelar naik tanpa skor tambahan, 
   } finally {db.close()}
 })
 
+test('S.A.N.J.U.N.G. anti-repeat berhenti saat pool habis dan reset hanya pada sesi baru',()=>{
+  const db=new DatabaseSync(':memory:')
+  try{
+    const store=createDialogueStore(db)
+    db.prepare("UPDATE dialogue_entries SET enabled=0 WHERE game_id='warung-bakso'").run()
+    db.prepare("UPDATE dialogue_fragments SET enabled=0 WHERE game_id='warung-bakso'").run()
+    store.addCustom({id:'one_join',category:'JOIN',subIntent:'one',template:'Selamat datang di warung, Kak!',weight:10})
+    const game=restaurant({...defaults,v5Dialogue:true,joinEnabled:true,npc:false},undefined,undefined,'simulator',store)
+    const join=(id:string)=>({id,source:'simulator' as const,timestamp:0,user:{id,username:'Rani'},type:'JOIN' as const,data:{}})
+
+    game.setSessionId?.('rotation-session-1')
+    assert.equal(game.onEvent(join('u1')),'accepted')
+    assert.equal(game.snapshot().dialogue?.text,'Selamat datang di warung, Kak!')
+    game.tick?.(20000)
+    assert.equal(game.onEvent(join('u2')),'accepted')
+    assert.equal(game.snapshot().dialogue,undefined)
+
+    game.setSessionId?.('rotation-session-2')
+    game.tick?.(20000)
+    assert.equal(game.onEvent(join('u3')),'accepted')
+    assert.equal(game.snapshot().dialogue?.text,'Selamat datang di warung, Kak!')
+  }finally{db.close()}
+})
+
 test('S22 TikFinity member hanya diterima dengan ID sumber valid',()=>{
   const data={msgId:'m1',userId:'u1',uniqueId:'Rani'}
   assert.equal(mapTikFinity({event:'member',data})?.type,'JOIN')

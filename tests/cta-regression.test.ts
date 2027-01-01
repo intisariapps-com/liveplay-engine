@@ -19,7 +19,12 @@ test('CTA intent matches text, all random choices, and existing database rows',(
     assert.ok(store.list('SOFT_CTA').every(e=>e.ctaIntent))
     for(const intent of ['gift','follow','free'] as const){
       const engine=createDialogueEngine(store,{random:()=>0.9})
-      for(let i=0;i<50;i++) assert.equal(engine.next('SOFT_CTA',{},'normal',undefined,78,intent)?.ctaIntent,intent)
+      const lines=[]
+      for(let i=0;i<200;i++){const line=engine.next('SOFT_CTA',{},'normal',undefined,78,intent);if(!line)break;lines.push(line)}
+      assert.ok(lines.length>0)
+      assert.ok(lines.every(line=>line.ctaIntent===intent))
+      assert.equal(new Set(lines.map(line=>line.text)).size,lines.length)
+      assert.equal(engine.next('SOFT_CTA',{},'normal',undefined,78,intent),null)
     }
     assert.throws(()=>store.addCustom({id:'bad_cta',category:'SOFT_CTA',subIntent:'test',template:'Halo!',weight:10}))
   } finally {db.close()}

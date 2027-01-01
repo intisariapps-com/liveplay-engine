@@ -26,7 +26,7 @@
 | `director.ts` | Interaction Director: metrik ruangan (`quiet/active/hype`), kuota bicara & rasio CTA 3:1 | `05` |
 | `dialogue-seed.ts` | Bank S.A.N.J.U.N.G. V5/V6 termasuk 100+ dialog bayar + kategori & variabel | `05`, `06` |
 | `dialogue-store.ts` | Persistensi SQLite bank dialog, moderasi kata blokir, deteksi intent CTA | `05` |
-| `dialogue-engine.ts`, `dialogue-variety.ts` | Selektor anti-repetisi berbasis `roomBand`, `tone`, dan `ctaIntent`; ragam kalimat dan deduplikasi | `05` |
+| `dialogue-engine.ts`, `dialogue-variety.ts` | Selektor tanpa pengembalian per sesi lintas kategori, fingerprint template/hasil render, pelebaran tone saat pool utama habis, dan variasi kalimat | `05` |
 | `random-events.ts` | 6 Drama Warung Acak (interval dinamis + cooldown + efek state) | `05` |
 | `challenges.ts` | Micro-Challenge interaktif (`joget`, `pedas`, `tap-wake`, `clean`) | `05` |
 | `viewer-store.ts` | Profil penonton lokal dan energi pribadi sesi SQLite untuk VIP dari like | `05`, `07` |

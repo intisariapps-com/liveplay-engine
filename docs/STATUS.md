@@ -1,5 +1,16 @@
 # LivePlay v0.9.0-beta.7.35 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Rotasi dialog S.A.N.J.U.N.G. tanpa pengulangan per sesi
+
+- **Selesai:** Dialog hasil bank SQLite dan kombinasi fragmen Warung Bakso dicatat melalui fingerprint template dan teks render. Kandidat terpakai tidak dikeluarkan ulang lintas kategori selama sesi; bila pool eligible habis, pemanggilan dilewati. Tone aktif diprioritaskan lalu kandidat tone lain boleh dipakai sesudahnya. Duet yang teks balasannya telah dipakai tetap dapat menyajikan kalimat Koki unik, tanpa mengulang balasan. Kandidat reservasi baru dikonsumsi jika Director menerima ucapan.
+- **ID terkait:** `WB-SANJUNG-SESSION-ROTATION`, `S22`, `S23`, `P15`.
+- **Radius dampak:** Engine dialog bank, panggilan `say()` Warung Bakso, reset sesi core, mode V5 ON/OFF, seed/variasi/dialogue-store tanpa migrasi schema, evaluasi dialog, SRS Warung Bakso dan target PRD. Registry, game Panjat Pinang, endpoint bank, dan schema SQLite tidak berubah.
+- **File utama:** `games/warung-bakso/dialogue-engine.ts`, `games/warung-bakso/play.ts`, `tests/dialogue-engine.test.ts`, `tests/dialogue-100.test.ts`, `tests/sanjung-v5.test.ts`, `tests/cta-regression.test.ts`, `docs/srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md`, `08-tap-layar-like-tts.md`, `28-follow-gated-order-dan-prioritas.md`, `docs/PRD.md`, dan plan [Rotasi Dialog S.A.N.J.U.N.G.](plans/plan_sanjung_rotasi-dialog-tanpa-pengulangan.md).
+- **Keputusan/dampak:** Ledger hidup di memori dan mulai ulang hanya saat core menetapkan ID sesi baru; V5 OFF/ON tidak membuka ulang kalimat. Tidak ada fallback pengulangan. Filter kategori, sub-intent, room band, panjang, keselamatan teks, dan CTA tetap berlaku; pool sempit dapat habis lebih cepat daripada 100 pilihan. `cooldown_sec` dipertahankan untuk kompatibilitas tetapi bukan izin reuse dalam sesi.
+- **Pemeriksaan:** Tes rotasi/CTA/VIP terarah lulus (52/52); `pnpm check` lulus; `pnpm test` lulus (658/658 dengan `$env:NODE_OPTIONS='--use-system-ca'`); `pnpm build` lulus; `pnpm e2e` lulus; `node --test tests/packaging.test.ts` lulus (2/2); `git diff --check` lulus.
+- **Batasan:** Bukti otomatis mencakup simulasi seleksi 100 kalimat unik per kategori pada konteks luas. Kategori/sub-intent/room-band yang memiliki kandidat lebih sedikit tetap dapat habis dan dilewati. Belum membuktikan audio terdengar pada perangkat LIVE atau TikFinity pemilik.
+- **Langkah berikutnya dan syarat lulus:** Commit/push ke `dev` dan cocokkan SHA lokal dengan `origin/dev`. Sesudahnya UAT simulator 10–15 menit memakai beberapa kategori dan `npm run eval:report -- warung-bakso`; lulus bila teks terpilih pada satu session ID tidak memiliki pengulangan. UAT audio LIVE tetap terpisah dan memerlukan bukti playback perangkat.
+
 ## Serah Terima 2027-01-01 — SRS prioritas dialog dan TTS Warung Bakso
 
 - **Selesai:** Menambahkan bagian 1.2 pada SRS Warung Bakso yang memetakan gerbang pemilihan dialog, respons komentar biasa, urutan pemeriksaan TTS, antrean VoiceRule terpisah, kapasitas/pembuangan item, dan batas klaim FIFO berdasarkan kode aktual.

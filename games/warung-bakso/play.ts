@@ -53,6 +53,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     if(r.changed) speakChallenge(r.speech,r.wonKind,Boolean(r.wonKind),r.speechIntent,r.speechVars)
   }
   const dialogueEngine=dialogueStore?createDialogueEngine(dialogueStore,{blocked}):undefined
+  let dialogueSessionId:string|undefined
   const scores=new Map<string,Score & {servedOrders:number}>((viewerStore?.baksoScores('warung-bakso',sourceMode)??[]).map(s=>[s.id,s]))
   let currentLeaderId = '', currentLeaderName = '', crownCoupMs = 0, hypeEventSeq = 0
   let crownCoup: {username:string;prevLeader?:string;eventId:string} | undefined
@@ -86,13 +87,12 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       : !activePreset.dialogueStyle || activePreset.dialogueStyle==='heboh-sultan' ? 'hype'
       : activePreset.dialogueStyle
     const speechVars=vars??{},band=director.metrics(clock).roomBand,selectedSubIntent=category==='ROUTINE_SUMMARY'?(Number(speechVars.orders??0)>0?(Number(speechVars.count??0)>0?'mixed':'orders_only'):'likes_only'):subIntent
-    const selected:DialogueResult|null=dialogueEngine.next(category,vars,band,tone,band==='hype'?55:78,ctaIntent,selectedSubIntent)
-    if(!selected || !director.speech(category,isCta,clock,selected.ctaIntent,dialogueSeq+1)) return false
+    const reservation=dialogueEngine.reserve(category,vars,band,tone,band==='hype'?55:78,ctaIntent,selectedSubIntent),selected:DialogueResult|undefined=reservation?.result
+    if(!reservation || !selected || !director.speech(category,isCta,clock,selected.ctaIntent,dialogueSeq+1) || !reservation.commit()) return false
     dialogueNotice={id:++dialogueSeq,text:selected.text,category,
       ...(selected.ctaIntent && ctaContext?{ctaIntent:selected.ctaIntent,ctaContext}:{}),
       ...(activePreset.duetEnabled && selected.reply ? {reply:selected.reply}: {}),...(eventId?{eventId}:{})}
-    dialogueMs=isCta?8000:4200
-    lastSpeechAt=clock
+    dialogueMs=isCta?8000:4200;lastSpeechAt=clock
     if(isCta) ctaExpires=clock+20000
     return true
   }
@@ -605,7 +605,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   }
   const dirtyTable=()=>findDirtyTable(tables,customers)
   return {
-    setSessionId(id){orderGate.setSessionId(id);followSpeechAt.clear();otherSpeechAt.clear();lastOtherSpeechAt=-Infinity},
+    setSessionId(id){if(dialogueSessionId!==id){dialogueEngine?.reset();dialogueSessionId=id}orderGate.setSessionId(id);followSpeechAt.clear();otherSpeechAt.clear();lastOtherSpeechAt=-Infinity},
     acknowledgeDialogue(id:number){return Boolean(activePreset.v5Dialogue && director.acknowledge(id,clock))},
     hostAction(action:'cook'|'clean'|'close-soon'|'clear-gifts'){
       if(action==='clear-gifts'){
@@ -940,7 +940,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         if(value.microChallengeIntervalSec!==undefined) challenges.setMinIntervalMs(value.microChallengeIntervalSec*1000)
         if(value.microChallengesEnabled===false){challenges.cancel();pendingCleanChallenge=false;sultanRivalryPending=false}
         if(value.dramaEnabled===false){dramas.reset();lastDramaId=0;lastDramaSpeechKey=''}
-        if(value.v5Dialogue===false){nextNonGiftCta='follow';batchLikes=0;batchOrders=0;routineAfter=clock;dialogueNotice=undefined;dialogueMs=0;dramas.reset();challenges.cancel();pendingCleanChallenge=false;sultanRivalryPending=false;director.reset();dialogueEngine?.reset();lastDramaId=0;lastDramaSpeechKey='';lastCtaAt=clock;lastIdleDialogueAt=clock}
+        if(value.v5Dialogue===false){nextNonGiftCta='follow';batchLikes=0;batchOrders=0;routineAfter=clock;dialogueNotice=undefined;dialogueMs=0;dramas.reset();challenges.cancel();pendingCleanChallenge=false;sultanRivalryPending=false;director.reset();lastDramaId=0;lastDramaSpeechKey='';lastCtaAt=clock;lastIdleDialogueAt=clock}
         if(!activePreset.cooldown) nextOrder.clear()
         if(!activePreset.maxBowls) for(const t of tables){t.bowls=0;t.spilled=false}
         if(!activePreset.autoCleanSec || !activePreset.maxBowls) autoCleanMs=0
