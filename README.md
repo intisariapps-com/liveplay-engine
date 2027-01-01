@@ -1,6 +1,6 @@
-# LivePlay Engine v0.9.0-beta.7.37
+# LivePlay Engine v0.9.0-beta.7.38
 
-Beta 7.37 menambahkan **Jeda antar penyajian (detik)** `0–120` di Gameplay Warung Bakso. Jeda dihitung antar sajian reguler, NPC, dan VIP yang benar-benar selesai; `0` mempertahankan pacing sebelumnya. Pengaturan dapat diubah tanpa reset dan terpisah dari cooldown order per penonton. Lihat [SRS penyajian](docs/srs/warung-bakso/29-jeda-penyajian-dan-ucapan-pesanan.md).
+Beta 7.38 membatasi **Jeda antar penyajian reguler (detik)** `0–120` di Gameplay Warung Bakso pada sajian reguler/NPC. VIP duduk tetap dilayani dalam 4 detik tanpa jeda tambahan, dan sajiannya tidak menunda reguler. Akses Mawar 30 detik dapat memuat order VIP berurutan selama gate follow dan antrean mengizinkan. `0` mempertahankan pacing reguler lama. Lihat [SRS penyajian](docs/srs/warung-bakso/29-jeda-penyajian-dan-ucapan-pesanan.md).
 
 Beta 7.36 menambahkan shot kamera Auto saat mangkuk Warung Bakso berhasil disajikan. Snapshot layanan yang sama memicu ucapan sajian fallback, sehingga pelanggan yang masih tertahan di counter belum diumumkan selesai. Mode kamera manual, Auto-Cam OFF, dan adegan gift tetap didahulukan. Lihat [SRS penyajian](docs/srs/warung-bakso/29-jeda-penyajian-dan-ucapan-pesanan.md).
 

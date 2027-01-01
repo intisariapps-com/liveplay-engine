@@ -523,14 +523,14 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       }
       changed=true
     }
-    startNextGift();const deliveryTick=tickVipDelivery(vipDelivery,customers,servingShot.canServe(clock,activePreset.serveIntervalSec??0)?ms:0,active=>{
+    startNextGift();const deliveryTick=tickVipDelivery(vipDelivery,customers,ms,active=>{
       active.remaining=Math.max(active.remaining,5000)
       addBowlAtSeat(active.seat)
       servedTotal+=1
       addScore(active.id,active.username,1,active.source,1,false)
       const stats=egoFor(active.id);stats.orders++;updateEgo(active.id);lastServedName=active.username
       try { viewerStore?.touchSessionQuota?.('warung-bakso',sourceMode,'live',active.id,1) } catch {}
-      const dialogueBefore=dialogueSeq; say('VIP_ORDER',{name:active.username,menu:vipMenuLabel(active.variant)},undefined,undefined,undefined,'served',true); servingShot.start(active,'vip',dialogueSeq>dialogueBefore && dialogueNotice?.category==='VIP_ORDER'?dialogueNotice.id:undefined);servingShot.served(clock)
+      const dialogueBefore=dialogueSeq; say('VIP_ORDER',{name:active.username,menu:vipMenuLabel(active.variant)},undefined,undefined,undefined,'served',true); servingShot.start(active,'vip',dialogueSeq>dialogueBefore && dialogueNotice?.category==='VIP_ORDER'?dialogueNotice.id:undefined)
     })
     vipDelivery=deliveryTick.value
     changed ||= deliveryTick.changed

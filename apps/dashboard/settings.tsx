@@ -446,9 +446,9 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
         <label>Jeda pesanan (detik)
           <input name="cooldown" type="number" required min="0" max="120" defaultValue={preset.cooldown}/>
         </label>
-        <label>Jeda antar penyajian (detik)
+        <label>Jeda antar penyajian reguler (detik)
           <input key={'serve-interval-'+String(preset.serveIntervalSec??0)} name="serveIntervalSec" type="number" required min="0" max="120" step="1" defaultValue={preset.serveIntervalSec??0}/>
-          <small>Jarak minimum antar sajian semua pelanggan, termasuk VIP. 0 = tanpa jeda tambahan.</small>
+          <small>Jarak minimum antar sajian reguler dan NPC. VIP tidak ikut jeda ini; 0 = tanpa jeda tambahan.</small>
         </label>
         <label>Tinggi mangkuk (0 = mati)
           <input name="maxBowls" type="number" required min="0" max="15" defaultValue={preset.maxBowls??3}/>

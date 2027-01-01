@@ -27,8 +27,8 @@ Istilah **penyajian reguler** berarti pelanggan reguler berhasil mendapat kursi 
 - Di antara pelanggan reguler yang menunggu, `nextWaitingOrder()` memilih follower terverifikasi lebih dulu, lalu penonton non-NPC, lalu kandidat tersisa; urutan dalam kelas yang sama mengikuti urutan array.
 - Pemanggil di `play.ts` memberi helper daftar pelanggan non-VIP. VIP tidak ikut seleksi reguler karena punya lane layanan sendiri.
 - `startVipDelivery()`/`tickVipDelivery()` mengatur order VIP yang sedang makan. Satu order VIP memerlukan 4 dtk delivery; order selesai membuat mangkuk dan menaikkan hitungan order.
-- Jalur VIP dan reguler tetap memiliki scheduler masing-masing. Namun, keduanya memeriksa satu batas waktu **penyelesaian sajian** `serveIntervalSec` dari jam game; layanan yang siap lebih awal menunggu sampai batas terlewati. NPC reguler memakai batas yang sama. Jika reguler dan VIP siap pada tick yang sama, loop reguler diperiksa lebih dahulu. Jeda tidak mengatur selisih waktu ucapan TTS.
-- `serveIntervalSec` bawaan `0`, rentang `0–120` bilangan bulat. Sajian pertama langsung boleh selesai. Setelah tiap sajian sukses, waktu sukses itu menjadi awal interval berikutnya. Saat sesi dijeda, jam game tidak maju. Mengubah angka di Gameplay berlaku langsung terhadap waktu sukses terakhir; mengganti sesi/reset membersihkan riwayat waktu.
+- Jalur VIP dan reguler memiliki scheduler masing-masing. `serveIntervalSec` hanya menahan penyajian reguler/NPC di `RECEIVING`; delivery VIP duduk terus maju 4 detik tanpa menunggu jeda reguler. Sukses VIP tidak memulai ulang jeda reguler. Jika keduanya siap pada tick yang sama, loop reguler diperiksa lebih dahulu. Jeda tidak mengatur selisih waktu ucapan TTS.
+- `serveIntervalSec` bawaan `0`, rentang `0–120` bilangan bulat. Sajian reguler pertama langsung boleh selesai. Setelah tiap sajian reguler/NPC sukses, waktu sukses itu menjadi awal interval berikutnya. Saat sesi dijeda, jam game tidak maju. Mengubah angka di Gameplay berlaku langsung terhadap waktu sukses reguler/NPC terakhir; mengganti sesi/reset membersihkan riwayat waktu.
 
 ### 2.3 Gate follow yang berlaku
 
@@ -70,11 +70,11 @@ Jeda penyajian pada §4.1 sudah diterapkan. Ucapan kuota pada §4.2 masih rancan
 
 ### 4.1 Jeda antar penyajian
 
-Kontrol **Jeda antar penyajian (detik)** ada di Tab 3 Gameplay Warung Bakso, terpisah dari **Jeda pesanan** per penonton. Menekan **Simpan aturan gameplay** mengirim `serveIntervalSec` melalui `POST /api/live`; server memvalidasi, menerapkan ke game aktif, menyimpan preset SQLite, dan Dashboard memperbarui state operator langsung.
+Kontrol **Jeda antar penyajian reguler (detik)** ada di Tab 3 Gameplay Warung Bakso, terpisah dari **Jeda pesanan** per penonton. Menekan **Simpan aturan gameplay** mengirim `serveIntervalSec` melalui `POST /api/live`; server memvalidasi, menerapkan ke game aktif, menyimpan preset SQLite, dan Dashboard memperbarui state operator langsung.
 
-- `0` berarti tanpa jeda tambahan dan mempertahankan pacing lama. Nilai `1–120` menetapkan selisih minimum antara dua sajian yang benar-benar selesai.
-- Reguler ditahan di `RECEIVING` sebelum penetapan kursi/skor; VIP menahan kemajuan delivery 4 detik ketika batas belum lewat. Order dan antrean tetap tersimpan. VIP yang tidak lagi valid tetap dibersihkan walau timer sedang menunggu.
-- Interval bersama mencakup reguler, NPC, dan VIP; dihitung dari akhir sajian sebelumnya. Sajian pertama sesi baru tidak ditunda. Nilai baru langsung dihitung terhadap waktu sukses terakhir, termasuk ketika operator menurunkan nilai menjadi `0`.
+- `0` berarti tanpa jeda tambahan dan mempertahankan pacing lama. Nilai `1–120` menetapkan selisih minimum antara dua sajian reguler/NPC yang benar-benar selesai.
+- Reguler/NPC ditahan di `RECEIVING` sebelum penetapan kursi/skor. VIP yang sudah duduk dapat mengantre hingga tiga pesanan; delivery masing-masing berjalan 4 detik tanpa `serveIntervalSec`. Order VIP tetap memerlukan gate follow yang berlaku; timer akses 30 detik Mawar terus turun saat duduk.
+- Interval hanya mencakup reguler dan NPC; dihitung dari akhir sajian reguler/NPC sebelumnya. VIP tidak menunggu interval ini dan sukses VIP tidak menggeser awal interval. Sajian reguler pertama sesi baru tidak ditunda. Nilai baru langsung dihitung terhadap waktu sukses reguler/NPC terakhir, termasuk ketika operator menurunkan nilai menjadi `0`.
 - Timer memakai clock game: pause membekukan jeda; reset/sesi baru menghapusnya. Tidak ada dialog atau TTS baru yang dipaksa oleh pengaturan ini. Shot kamera tetap memakai durasi mandiri 3 detik.
 
 ### 4.2 Ucapan status order dan kuota
@@ -89,7 +89,7 @@ Ucapan berikut dapat ditambahkan setelah pemilik menyepakati trigger dan bunyiny
 | Mode limit `0`, order pertama ditolak | Pesan sesuai mode: follow diperlukan sejak order pertama | Trigger aktual adalah penolakan pertama. Teks wajib tidak menyebut “dua order awal”. |
 | Mode `unlimited` | Tidak ada peringatan syarat follow | Jangan mengeluarkan ucapan yang menyiratkan order berikutnya terkunci karena follow. |
 | Follower terverifikasi | Apresiasi tanpa ajakan wajib follow | Status harus diketahui; unknown tidak boleh disebut follower. |
-| Order VIP selesai | Ucapan receipt VIP yang sudah ada | Gunakan `VIP_ORDER/served`; aturan jeda baru harus menentukan koordinasinya dengan regular lane. |
+| Order VIP selesai | Ucapan receipt VIP yang sudah ada | Gunakan `VIP_ORDER/served`; delivery VIP 4 detik berjalan mandiri dari jeda reguler. |
 | Order masuk tetapi layanan tertunda | Opsional: pemberitahuan sedang antre | Jangan menyamakan diterima dengan disajikan; tambahkan kategori terpisah jika pemilik menghendaki. |
 
 ### 4.3 Urutan keputusan ucapan yang disarankan untuk dibahas
@@ -137,7 +137,7 @@ Ucapan berikut dapat ditambahkan setelah pemilik menyepakati trigger dan bunyiny
 ## 6. Syarat penerimaan dan pekerjaan lanjutan
 
 1. **Diterapkan:** cooldown input per penonton dan jeda sajian global berbeda; rentang `0–120` tervalidasi pada form/API/preset.
-2. **Diterapkan:** interval dihitung dari sajian selesai sebelumnya dan berlaku lintas lane reguler/NPC/VIP; `0` menjaga perilaku lama.
+2. **Diterapkan:** interval dihitung dari sajian reguler/NPC selesai sebelumnya; VIP tidak menunggu atau memulai interval reguler. `0` menjaga perilaku reguler lama.
 3. **Diterapkan pada kode, UAT perangkat tertunda:** pause membekukan clock, reset membersihkan waktu terakhir, perubahan live menghitung ulang batas tanpa menghapus antrean.
 4. Ucapan tiap kondisi memakai trigger eksplisit serta guard limit/status follow/counter yang benar; tidak ada ucapan syarat follow pada mode unlimited atau follower terverifikasi.
 5. Mode `0` tidak menghasilkan teks yang menjanjikan dua order bebas. Counter diterima dan counter disajikan tidak tertukar.

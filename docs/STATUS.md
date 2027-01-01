@@ -1,6 +1,16 @@
-# LivePlay v0.9.0-beta.7.37 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.38 · Status Fitur Teruji (*Verified-Only*)
 
-## Serah Terima 2027-01-01 — Menu jeda antar penyajian di Gameplay
+## Serah Terima 2027-01-01 — VIP bebas dari jeda antar penyajian reguler
+
+- **Selesai:** `serveIntervalSec` `0–120` kini hanya mengatur jarak antarsajian reguler/NPC. VIP yang sudah duduk tetap menjalankan delivery 4 detik tanpa menunggu jeda tambahan, dan sajiannya tidak menggeser clock jeda reguler. Label Gameplay menjelaskan cakupan baru; SRS VIP, SRS 29, PRD, indeks, dan plan diselaraskan.
+- **ID terkait:** `P19`, `P26`, `WB-VIP-ORDER-AT-SEAT`, `WB-SERVE-INTERVAL-TTS`.
+- **File utama:** `games/warung-bakso/play.ts`, `apps/dashboard/settings.tsx`, `tests/serve-interval.test.ts`, `tests/registry.test.ts`, `games/registry.ts`, `package.json`, `docs/PRD.md`, `docs/srs/warung-bakso/07-vip-meja-gift-one-coin.md`, `29-jeda-penyajian-dan-ucapan-pesanan.md`, `docs/plans/plan_warung-jeda-antar-penyajian.md`.
+- **Keputusan/dampak:** Akses Mawar 30 detik dapat memuat order VIP berurutan tanpa jeda reguler 20 detik. Cooldown order masuk per penonton memang sudah dilewati untuk VIP aktif; gate follow, antrean maksimum tiga, timer hak duduk, delivery 4 detik, dan prioritas kamera/TTS tetap berlaku. Versi engine `0.9.0-beta.7.38`, plugin Warung Bakso `5.0.0-beta.8`; tidak ada perubahan API, SQLite, atau Panjat Pinang.
+- **Pemeriksaan:** Dua tes regresi gagal pada implementasi lama, lalu `tests/serve-interval.test.ts` 6/6 lulus. `pnpm check` lulus, `pnpm test` 670/670 lulus dengan `NODE_OPTIONS=--use-system-ca`, `pnpm build` lulus, `tests/packaging.test.ts` 2/2 lulus, `pnpm e2e` lulus termasuk simpan aturan Gameplay, dan `npm run audit:interactions -- warung-bakso --json` exit 0 (seluruh kasus backend/DOM true, `wbPageErrors=0`, FYP-Safe true). `git diff --check` lulus.
+- **Batasan:** UAT pada perangkat LIVE Studio pemilik belum dilakukan. Delivery VIP masih memerlukan 4 detik dan hanya berlangsung selagi hak duduk valid; gift scene, kursi, gate follow, antrean, serta antrean TTS dapat memengaruhi pengalaman visual/audio tanpa menambah jeda penyajian ini. Server/browser yang sudah berjalan perlu memuat build baru.
+- **Langkah berikutnya dan syarat lulus:** UAT 9:16 pada perangkat pemilik dengan Mawar 1 koin, `serveIntervalSec=20`, dua order VIP sah, dan satu order reguler. Lulus bila VIP mendapat dua mangkuk selama saldo 30 detik, reguler tetap mengikuti jeda antarsajian reguler saja, dan shot/TTS menunjuk pelanggan yang tepat.
+
+## Serah Terima 2027-01-01 — Menu jeda antar penyajian di Gameplay (riwayat Beta 7.37; cakupan VIP direvisi di atas)
 
 - **Selesai:** Tab 3 Gameplay Warung Bakso memiliki `Jeda antar penyajian (detik)` `0–120`, bawaan `0`, terpisah dari cooldown pesanan per penonton. Satu batas waktu sukses bersama berlaku pada reguler, NPC, dan VIP. Reguler menunggu di `RECEIVING`; VIP delivery tetap tercatat. Nilai live langsung berlaku tanpa reset; pause membekukan clock dan reset membersihkan waktu sajian sebelumnya.
 - **ID terkait:** `P26`, `WB-SERVE-INTERVAL-TTS`, `P25`, `S15`.
