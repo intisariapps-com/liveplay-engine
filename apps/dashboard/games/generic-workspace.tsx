@@ -5,7 +5,7 @@ import {simulate, simulateCustomGift} from '../simulator.ts'
 import {TtsVoicePicker} from '../tts-voice-picker.tsx'
 import type {AudioApiCall} from '../tts-setup-modal.tsx'
 
-export type GenericWorkspaceTab = 'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core' | 'database'
+export type GenericWorkspaceTab = 'main' | 'live' | 'break' | 'sanjung' | 'sound' | 'broadcast' | 'core' | 'database'
 
 /**
  * Workspace permanen otomatis untuk setiap gameId baru yang didaftarkan di games/registry.ts

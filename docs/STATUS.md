@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.35 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Tab Gameplay dan Sesi Istirahat Panjat Pinang
+
+- **Selesai:** Panel `Sesi Istirahat` dipindahkan dari bagian atas tab Gameplay menjadi tab Dashboard mandiri khusus Panjat Pinang. Tab `Gameplay` tetap menampilkan aturan gameplay sebagai panel pertama; tab istirahat mempertahankan kontrol dan penyimpanan `SessionBreakPanel`.
+- **ID terkait:** `S26`, `PP-SESSION-BREAK`, `PP-LIVE-RULES-EXTENDED`.
+- **File utama:** `apps/dashboard/index.tsx`, `apps/dashboard/games/panjat-pinang/workspace.tsx`, `apps/dashboard/games/generic-workspace.tsx`, `apps/dashboard/games/warung-bakso/workspace.tsx`, `tests/dashboard-multigame.test.ts`.
+- **Keputusan/dampak:** Sidebar menampilkan `Sesi Istirahat` hanya saat game Panjat Pinang aktif. Tipe tab lintas workspace menerima nilai `break` supaya Dashboard tetap type-safe; Warung Bakso dan game generic tidak merender panel istirahat. Tidak ada perubahan kontrak server, state game, atau database.
+- **Pemeriksaan:** `pnpm check` lulus; tes Dashboard/Panjat lulus; `git diff --check` lulus. Build dan browser smoke test dijalankan sebelum commit.
+- **Batasan:** UAT manual pada browser pemilik belum dilakukan; urutan nomor sidebar lama untuk Dialog/Audio/Simulator dipertahankan agar paritas tab lintas game tidak berubah.
+- **Langkah berikutnya dan syarat lulus:** Muat ulang Dashboard Panjat Pinang, pilih `3. Gameplay`, lalu `4. Sesi Istirahat`; lulus bila masing-masing panel hanya menampilkan pengaturan yang sesuai dan penyimpanan istirahat tetap berlaku pada pergantian sesi berikutnya.
+
 ## Serah Terima 2027-01-01 — Integrasi SRS 08 Panjat Pinang 3.3.0
 
 - Implementasi menghubungkan reservasi tiket, HADIR 15 detik, countdown 3–2–1, panggilan ulang berbayar sekali, dan pergantian melalui HANDOVER. Seluruh entry point peserta nyata menggunakan alur tersebut.

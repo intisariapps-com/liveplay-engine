@@ -130,7 +130,7 @@ function Dashboard() {
   const [copiedFlash, setCopiedFlash] = useState(false)
   const [selectedGameId, setSelectedGameId] = useState<string>('')
   const [pendingSwitchGame, setPendingSwitchGame] = useState<{gameId: string; title: string} | null>(null)
-  const [tab, setTab] = useState<'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core' | 'database'>('main')
+  const [tab, setTab] = useState<'main' | 'live' | 'break' | 'sanjung' | 'sound' | 'broadcast' | 'core' | 'database'>('main')
   const [autoRandom, setAutoRandom] = useState(true)
   const [previewSound, setPreviewSound] = useState(false)
   const [camMode, setCamMode] = useState<'default' | 'iso' | 'closeup' | 'orbit'>('default')
@@ -608,9 +608,9 @@ function Dashboard() {
                   </span>
                 </button>
                 <button type="button" role="tab" aria-selected={tab === 'live'} className={tab === 'live' ? 'sb-item active' : 'sb-item'} title="Aturan Gameplay (tanpa reset)" onClick={() => setTab('live')}>
-                  <span className="sb-ico">⚙️</span>
-                  <span className="sb-text">3. Gameplay</span>
+                  <span className="sb-ico">⚙️</span><span className="sb-text">3. Gameplay</span>
                 </button>
+                {workspaceKind === 'panjat-pinang' && <button type="button" role="tab" aria-selected={tab === 'break'} className={tab === 'break' ? 'sb-item active' : 'sb-item'} title="Sesi Istirahat Panjat Pinang" onClick={() => setTab('break')}><span className="sb-ico">⏸️</span><span className="sb-text">4. Sesi Istirahat</span></button>}
                 <button type="button" role="tab" aria-selected={tab === 'sanjung'} className={tab === 'sanjung' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('sanjung')}>
                   <span className="sb-ico">💬</span>
                   <span className="sb-text">4. Dialog &amp; Reaksi</span>

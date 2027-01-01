@@ -19,7 +19,7 @@ import {
   type GiftCatalogItem
 } from '../../components/gift-sequence.ts'
 
-export type PanjatWorkspaceTab = 'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core' | 'database'
+export type PanjatWorkspaceTab = 'main' | 'live' | 'break' | 'sanjung' | 'sound' | 'broadcast' | 'core' | 'database'
 
 const DURATION_OPTIONS = [
   [4, '4 menit (Uji Cepat)'],
@@ -167,9 +167,9 @@ export function PanjatPinangWorkspace({
   const presetAmbVol = Number(presetObj?.ambienceVolume ?? 45)
 
   return <>
-    {(tab === 'main' || tab === 'live') && <SessionBreakPanel session={session}
+    {tab === 'break' && <SessionBreakPanel session={session}
       settings={(operator?.preset as {sessionBreak?: SessionControlConfig})?.sessionBreak}
-      showSettings={tab === 'live'} disabled={unavailable || isMismatch || busy}
+      showSettings disabled={unavailable || isMismatch || busy}
       applyLive={applyLive} request={request}/>}
 
     <div className="workspace-main" hidden={tab !== 'main'}>
