@@ -1,15 +1,17 @@
 # SRS 12 — Aplikasi Windows, Pengaturan Dashboard, HTTPS Lokal, dan Tema
 
-> **Status: IMPLEMENTASI BERTAHAP.** Tab global Pengaturan Aplikasi dan tema Dashboard Terang/Gelap tersedia. Perbaikan kontras awal diterapkan untuk kontrol umum, tombol disabled, metadata koin/TTS, tombol S.A.N.J.U.N.G., dan aksi modal Setup Azure. Sweep tombol setiap tab Warung Bakso dan Panjat Pinang serta dialog jadwal LIVE, Setup Azure, dan konfirmasi bank lulus pada kedua tema. Uji keyboard fokus (ring 2 px, kontras minimal 3:1) dan responsive 390 px untuk semua tab kedua game juga lulus lokal. Audit seluruh kontrol, semua modal, ukuran lain/zoom, GenericGameWorkspace, dan UAT masih terbuka. `npm run build:setup` berhasil menghasilkan `.exe` dengan Inno Setup 6.7.3 dan checksum terverifikasi; tes install/upgrade/uninstall belum dilakukan. Setup HTTPS masih TARGET. Rencana audit UI/UX ada di [plan audit Dashboard](../plans/plan-audit-ui-ux-tema-dashboard.md); rencana produk/installer ada di [plan aplikasi Windows](../plans/plan-aplikasi-windows-pengaturan-https-tema.md). ID produk terkait: `P27`; kebutuhan sistem: `S30`; transport HTTPS runtime tetap mengikuti `S20`.
+> **Status: IMPLEMENTASI BERTAHAP.** Tab global Pengaturan Aplikasi dan tema Dashboard Terang/Gelap tersedia. Dua source launcher kini terpasang pada satu Setup: Operator tanpa console dan Dev terminal. `npm run build:setup` lulus dengan Inno Setup 6.7.3; pipeline juga men-smoke launcher Operator untuk server readiness dan shutdown. Tes install/upgrade/uninstall/shortcut belum dilakukan. Audit seluruh kontrol, semua modal, ukuran lain/zoom, GenericGameWorkspace, dan UAT tema masih terbuka. Setup HTTPS masih TARGET. Rencana audit UI/UX ada di [plan audit Dashboard](../plans/plan-audit-ui-ux-tema-dashboard.md); rencana produk/installer ada di [plan aplikasi Windows](../plans/plan-aplikasi-windows-pengaturan-https-tema.md). ID produk terkait: `P27`; kebutuhan sistem: `S30`; transport HTTPS runtime tetap mengikuti `S20`.
 
 ## Sumber kode aktual dan selisih
 
 - `packaging/release-folder.mjs` tetap menghasilkan folder rilis portable dan menjalankan check/build/test. Opsi `--setup` (perintah `pnpm build:setup`) menambahkan compile Inno Setup dari payload yang sama; `pnpm build:release` tidak mensyaratkan ISCC.
 - `packaging/windows/LivePlay.iss` memasang payload Node 24 x64 secara per-user ke `%LOCALAPPDATA%\Programs\LivePlay`, membuat shortcut Start Menu/Desktop, dan menawarkan launch setelah setup. Metadata versi/file version berasal dari manifest; output setup mendapat `SETUP-SHA256.txt`.
-- Setup saat ini menghasilkan satu installer `.exe`, bukan executable aplikasi mandiri. Kedua shortcut dan post-install `[Run]` menargetkan `Start LivePlay.cmd`, yang menjalankan `node.exe apps/server/cli.ts`; terminal terlihat dan CLI memakai stdout/prompt. Belum ada launcher aplikasi GUI-subsystem tanpa terminal.
+- Setup tetap satu installer `.exe`, tetapi source memiliki dua entrypoint: `LivePlay.Operator.exe` (WinForms GUI-subsystem) dan `Start LivePlay.cmd` (Dev/terminal). Shortcut Start Menu/Desktop dan post-install menjalankan Operator; shortcut tambahan **LivePlay Dev (Terminal)** tetap menjalankan `.cmd`. Build Setup terbaru lulus; clean install belum dibuktikan.
+- `packaging/release-folder.mjs --setup` mengompilasi launcher Operator melalui compiler C# .NET Framework yang tersedia pada Windows build host. Launcher memerlukan .NET Framework 4.5+ pada PC target; Inno Setup menolak pemasangan bila Release key prasyarat tidak memenuhi batas. Executable launcher kecil dan tidak membundel runtime .NET kedua.
+- Operator menjalankan `node.exe apps/server/cli.ts --no-open` dengan `PORT=3210`, menunggu `/health`, lalu membuka Dashboard. Port bentrok tidak memicu fallback ke port lain. Stdout/stderr disimpan di `%LOCALAPPDATA%\.liveplay\logs`; file aktif dibatasi 2 MB dan maksimal lima file disimpan. Close meminta shutdown lewat named pipe random per-run dengan satu pesan tetap `shutdown`; bila proses belum berhenti setelah 10 detik, `taskkill /T /F` menutup child tree lalu `Process.Kill()` menjadi fallback terakhir.
 - CLI hanya membuka Dashboard otomatis bila `stdin` dan `stdout` TTY interaktif. Menyembunyikan jendela `.cmd` saja tidak memenuhi mode Operator: prompt tidak dapat dipakai dan output/error tidak punya tujuan yang bisa dilihat.
 - `packaging/installer-config.ts` memilih compiler melalui `INNO_SETUP_COMPILER` atau path standar Inno Setup 6/7 dan memetakan semver LivePlay ke metadata file version Windows. Inno Setup 6.7.3 berhasil mengompilasi source; `VersionInfoProductVersion` menggunakan versi numerik file Windows yang diturunkan dari versi manifest.
-- `packaging/windows/LivePlay.iss` saat ini belum menetapkan ikon Setup/Uninstall, ikon shortcut, atau image wizard khusus. `WizardStyle=modern` masih memakai artwork bawaan Inno Setup. Paket pemilik `C:\Users\ripal\Downloads\liveplay-icon-pack` telah diperiksa: `liveplay.ico` dan `favicon.ico` punya SHA-256 sama dan memuat 16, 24, 32, 48, 64, 128, serta 256 px; PNG tersedia dari 16×16 sampai 1024×1024. Belum ada panel wizard 164:314 atau metadata asal/lisensi, dan aset belum disalin ke aplikasi.
+- `packaging/windows/LivePlay.iss` memakai `liveplay.ico` untuk Setup/Uninstall, icon executable dan shortcut; `wizard-small.png` untuk sudut wizard. `scripts/build.mjs` menyalin `apps/dashboard/favicon.ico` ke `dist` dan HTML Dashboard menautkannya; runtime menyajikan `/favicon.ico`. Tidak ada art portrait 164:314, jadi wizard memakai artwork besar bawaan. Asal/hash tercatat di `packaging/windows/assets/ASSET-SOURCES.md`; tampilan DPI masih UAT.
 - `packaging/stage.ts` mengemas runtime secara allowlist, termasuk `apps/server/local-https.ts`; skrip `scripts/setup-local-https.mjs` dan `mkcert` belum masuk paket.
 - `scripts/setup-local-https.mjs` memerlukan `mkcert` di PATH, melakukan `mkcert -install`, lalu menulis `certs/localhost.pem` dan `certs/localhost-key.pem` di root proyek.
 - `apps/server/local-https.ts` membaca pasangan cert/key pada startup dan fallback ke HTTP jika tidak ada atau invalid. `LIVEPLAY_LOCAL_HTTPS=0` dapat memaksa HTTP.
@@ -20,19 +22,19 @@
 
 ## S30-01 — Installer aplikasi Windows
 
-### Implementasi source (compile lulus; install dan UAT masih menunggu)
+### Implementasi source dan build (install dan UAT masih menunggu)
 
-1. `build:setup` saat ini menyediakan satu `LivePlay-Setup-vX.X.X.exe` untuk Windows x64. Installer bukan aplikasi yang dijalankan sehari-hari; launcher app mandiri tanpa terminal belum tersedia.
+1. `build:setup` menyediakan satu `LivePlay-Setup-vX.X.X.exe` untuk Windows x64. Installer bukan aplikasi harian; source sudah mendefinisikan Operator tanpa terminal dan Dev terminal.
 2. Installer memakai Inno Setup, memasang ke `%LOCALAPPDATA%\Programs\LivePlay\`, membuat shortcut Desktop, dan membundel Node.js 24 x64 portable sebagai runtime sidecar.
 3. Skrip sumber Inno Setup berada di `packaging/windows/LivePlay.iss`. `npm run build:setup` menggunakan `packaging/release-folder.mjs --setup`; compiler menerima payload dan versi dari manifest rilis lalu menghasilkan `LivePlay-Setup-vX.X.X.exe` serta `SETUP-SHA256.txt` di folder release.
-4. Paket ikon LivePlay sudah disediakan pemilik tetapi belum diintegrasikan. Source `.iss` masih menggunakan ikon/wizard Inno Setup bawaan: Setup icon, ikon shortcut, favicon web, small wizard image, dan panel wizard besar belum dihubungkan. Paket tidak memuat ilustrasi 164:314; kebutuhan integrasi serta beda fungsi gambar wizard dirinci di [plan aplikasi Windows](../plans/plan-aplikasi-windows-pengaturan-https-tema.md).
+4. Source pemilik dipakai langsung: Setup/Uninstall, executable dan shortcut menggunakan `liveplay.ico`; Dashboard menggunakan favicon yang sama; gambar wizard kecil memakai PNG 256×256. Wizard image besar tetap bawaan Inno karena pack tidak menyertakan panel 164:314. File source/hash ada di `packaging/windows/assets/ASSET-SOURCES.md`.
 5. Berkas build mempunyai manifest versi/hash. Artefak tidak boleh menyertakan `.env`, token, SQLite pengguna, logs, recordings, atau private key sertifikat.
 6. Update mempertahankan database, preset, bank dialog, sertifikat lokal dan preferensi. Uninstall tidak menghapus data/cert user tanpa pilihan eksplisit.
 7. Alur compiler menerima payload hasil `release-folder.mjs` dan metadata manifest sebagai input; sumber file tidak mengacu `dist\intisariShortMovie` atau struktur PyInstaller aplikasi lain. Versi Setup dan `VersionInfo*` diambil dari versi rilis yang sama.
-8. Installer tidak menjalankan instalasi VC++ redist atau dependency lain tanpa bukti kebutuhan LivePlay. `[Run]` hanya menawarkan launcher LivePlay setelah install; HTTPS CA setup tidak otomatis berjalan saat install dan tetap memerlukan aksi operator terpisah.
+8. Installer tidak menjalankan instalasi VC++ redist atau dependency lain tanpa bukti kebutuhan LivePlay. `[Run]` menawarkan Operator setelah install; HTTPS CA setup tidak otomatis berjalan saat install dan tetap memerlukan aksi operator terpisah.
 9. Update/uninstall hanya menghapus file aplikasi yang dimiliki paket. Direktif cleanup legacy harus berupa daftar path eksplisit dan tidak boleh menghapus `%LOCALAPPDATA%\.liveplay`; hindari penghapusan recursive `{app}` tanpa jaminan folder itu steril dari file operator.
 
-### TARGET — dua mode launcher aplikasi
+### Implementasi source — dua mode launcher aplikasi (build/UAT belum terverifikasi)
 
 1. Satu installer `LivePlay-Setup-vX.X.X.exe` memasang dua mode aplikasi; jangan membuat dua installer penuh dengan payload duplikat.
 2. **LivePlay Dev (Terminal):** console terlihat, log server realtime dan prompt CLI aktif. Menutup terminal mengirim shutdown tertib. Ini jalur diagnosis/dev.
@@ -41,7 +43,8 @@
 5. Hanya mode Dev menerima perintah terminal. Mode Operator memakai UI Dashboard atau kontrol launcher yang telah ditetapkan; tidak boleh membuat endpoint shell/CLI arbitrer.
 6. Shortcut `LivePlay` dan post-install default meluncurkan mode Operator; shortcut `LivePlay Dev (Terminal)` meluncurkan mode console. Kedua mode memakai payload/runtime dan user-data yang sama tanpa menjalankan dua server bersamaan.
 
-**Belum dibuktikan:** executable aplikasi tanpa console, lifecycle child process, log aman, install/upgrade/uninstall, shortcut, atau UAT. Kompilasi installer yang sudah pernah lulus hanya membuktikan Inno Setup dapat menyusun payload/Setup `.exe`, bukan dua mode launcher.
+**Bukti lokal:** `npm run build:setup` lulus setelah memasukkan kedua launcher. Pipeline menjalankan TypeScript check, build, semua unit test, portable smoke, compile launcher, smoke start/readiness/shutdown, dan Inno Setup. `LivePlay.Operator.exe --smoke` hanya lulus bila server health-ready lalu berhenti lewat named pipe dalam batas waktu.
+**Belum dibuktikan:** startup error/port conflict UI, batas/rotasi log, mode Dev setelah install, shortcut, clean install/upgrade/uninstall, dan UAT.
 
 ### Kriteria penerimaan launcher
 

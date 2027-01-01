@@ -1,5 +1,7 @@
 import {createInterface,clearLine,cursorTo} from 'node:readline'
+import type {Server} from 'node:net'
 import {mkdirSync,readFileSync} from 'node:fs'
+import {createOperatorShutdownPipe} from './operator-launcher-control.ts'
 import {join} from 'node:path'
 import {homedir} from 'node:os'
 import {buildServer, type TunnelState} from './index.ts'
@@ -29,6 +31,7 @@ const {version}=JSON.parse(readFileSync(new URL('../../package.json',import.meta
 const interactive=!!(process.stdin.isTTY && process.stdout.isTTY)
 const pending:string[]=[]
 let input:ReturnType<typeof createInterface>|undefined
+let operatorPipe:Server|undefined
 let closing=false
 function report(line:string){
   if(closing) return
@@ -204,7 +207,24 @@ function stop(){
     try { handle.kill() } catch {}
   }
   input?.close()
+  if(operatorPipe?.listening) operatorPipe.close()
   void app.close()
 }
 input.once('SIGINT',stop)
 for (const signal of ['SIGTERM','SIGINT']) process.once(signal,stop)
+const launcherPipe = process.env.LIVEPLAY_SHUTDOWN_PIPE?.trim()
+if(launcherPipe){
+  try {
+    operatorPipe=createOperatorShutdownPipe(launcherPipe,()=>{
+      report('[Launcher] Permintaan shutdown diterima')
+      stop()
+    })
+    operatorPipe.once('error',err=>{
+      report('[Launcher] Kanal shutdown gagal: '+(err instanceof Error?err.message:'unknown'))
+      stop()
+    })
+  } catch(err) {
+    report('[Launcher] Kanal shutdown gagal disiapkan: '+(err instanceof Error?err.message:'unknown'))
+    stop()
+  }
+}

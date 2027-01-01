@@ -1,4 +1,4 @@
-# LivePlay • Indeks Master SRS (`v0.9.0-beta.7.38`)
+# LivePlay • Indeks Master SRS (`v0.9.0-beta.7.39`)
 
 > **Struktur Modular:** Dokumen SRS telah dipecah per domain di folder [`docs/srs/`](srs/). README setiap game mengikuti [Standar Struktur SRS Per Game](srs/11-standar-struktur-srs-per-game.md), dengan peta kode, indeks domain, spesifikasi mandiri, dan verifikasi.
 > **Bukti Pengujian Aktual:** Lihat [STATUS.md](STATUS.md) (*Verified-Only*).  
@@ -21,7 +21,7 @@
 | **09** | **Arsitektur & Skema Database SQLite Lokal (`13+` Tabel)** | `S22–S27`, `eval-store`, `settings.db` | [09-database-sqlite.md](srs/09-database-sqlite.md) |
 | **10** | **Standar Permanen Game Baru — Anti-Static & Blueprint Kode/Animasi** | `S28`, `ANTI_STATIC_CONTRACT` | [10-standar-game-baru-anti-static.md](srs/10-standar-game-baru-anti-static.md) |
 | **11** | **Standar Struktur SRS Per Game** | Struktur modular, peta sumber kode, kriteria penerimaan, dan verifikasi berbasis kode aktual | [11-standar-struktur-srs-per-game.md](srs/11-standar-struktur-srs-per-game.md) |
-| **12** | **Aplikasi Windows, Pengaturan Dashboard, HTTPS Lokal, dan Tema** | `P27`, `S30` (implementasi bertahap; dua mode launcher masih TARGET; audit tema menyeluruh masih berjalan) | [12-aplikasi-windows-pengaturan-tema-dan-https.md](srs/12-aplikasi-windows-pengaturan-tema-dan-https.md) · [plan aplikasi Windows](plans/plan-aplikasi-windows-pengaturan-https-tema.md) · [plan audit UI/UX tema](plans/plan-audit-ui-ux-tema-dashboard.md) |
+| **12** | **Aplikasi Windows, Pengaturan Dashboard, HTTPS Lokal, dan Tema** | `P27`, `S30` (source launcher Operator/Dev dan smoke build sudah lulus; install/UAT dan HTTPS setup masih terbuka; audit tema menyeluruh berjalan) | [12-aplikasi-windows-pengaturan-tema-dan-https.md](srs/12-aplikasi-windows-pengaturan-tema-dan-https.md) · [plan aplikasi Windows](plans/plan-aplikasi-windows-pengaturan-https-tema.md) · [plan audit UI/UX tema](plans/plan-audit-ui-ux-tema-dashboard.md) |
 
 Perbaikan jalur keluar pelanggan Warung Bakso (tepi kiri/kanan, belok di ujung meja, fase `LEAVING` 3 detik) tercatat pada [SRS gameplay Warung Bakso](srs/warung-bakso/01-gameplay-alur-antrean-meja.md).
 

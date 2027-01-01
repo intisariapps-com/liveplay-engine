@@ -468,6 +468,7 @@ export function buildServer({
   app.get('/health',async ()=>({result:'ok'}))
   app.get('/',async (req,reply)=>reply.redirect('/dashboard'))
   app.get('/dashboard',async (_req,reply)=>reply.sendFile('dashboard.html'))
+  app.get('/favicon.ico',async (_req,reply)=>reply.sendFile('favicon.ico'))
   app.get('/dashboard.js',async (_req,reply)=>reply.sendFile('dashboard.js'))
   app.get('/dashboard.css',async (_req,reply)=>reply.sendFile('dashboard.css'))
   app.get('/game',async (_req,reply)=>{reply.header('Cache-Control','no-store');return reply.sendFile(gameBundle+'.html',{cacheControl:false})})

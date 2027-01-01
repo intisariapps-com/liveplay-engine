@@ -52,6 +52,11 @@ if (setupRequested && !innoCompiler) {
   console.error('[Setup] Inno Setup Compiler (ISCC.exe) tidak ditemukan. Pasang Inno Setup 6/7 atau atur INNO_SETUP_COMPILER ke path ISCC.exe. Tidak ada build yang dijalankan.')
   process.exit(1)
 }
+const operatorCompiler = join(process.env.WINDIR || 'C:\\Windows', 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe')
+if (setupRequested && !existsSync(operatorCompiler)) {
+  console.error(`[Setup] Compiler .NET Framework tidak ditemukan: ${operatorCompiler}`)
+  process.exit(1)
+}
 
 function runCommand(cmd, args, opts = {}) {
   try {
@@ -190,6 +195,18 @@ try {
     }
   }
 
+  if (setupRequested) {
+    console.log('\n[Setup] Membangun launcher Windows Operator tanpa console...')
+    runCommand(operatorCompiler, [
+      '/nologo', '/target:winexe', `/out:${join(cwd, 'LivePlay.Operator.exe')}`,
+      `/win32icon:${join(root, 'packaging', 'windows', 'assets', 'liveplay.ico')}`,
+      '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll',
+      join(root, 'packaging', 'windows', 'launcher', 'Program.cs')
+    ])
+    console.log('[Setup] Smoke test launcher Operator: start, health/readiness, dan shutdown...')
+    runCommand(join(cwd, 'LivePlay.Operator.exe'), ['--smoke'], {cwd, timeout: 30000})
+  }
+
   assertPortable(cwd)
 
   // 4. Portable Smoke Test lengkap (Dashboard + semua game + versi operator + audio)
@@ -234,6 +251,8 @@ try {
           const response = await fetch(base + '/' + extra)
           if (!response.ok || !(await response.text()).trim()) throw Error('Bundle hilang: ' + extra)
         }
+        const favicon = await fetch(base + '/favicon.ico')
+        if (!favicon.ok || (await favicon.arrayBuffer()).byteLength < 1000) throw Error('Favicon Dashboard hilang')
       } finally {
         await app.close()
       }
@@ -271,6 +290,7 @@ try {
         LIVEPLAY_FILE_VERSION: fileVersion,
         LIVEPLAY_PAYLOAD_DIR: targetDir,
         LIVEPLAY_OUTPUT_DIR: setupOutputDir,
+        LIVEPLAY_ASSETS_DIR: join(root, 'packaging', 'windows', 'assets'),
       },
       stdio: 'inherit'
     })

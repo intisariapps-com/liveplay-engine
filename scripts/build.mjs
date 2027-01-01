@@ -1,5 +1,5 @@
 import {build} from 'esbuild'
-import {writeFile} from 'node:fs/promises'
+import {copyFile,writeFile} from 'node:fs/promises'
 await build({
   entryPoints:{
     dashboard:'apps/dashboard/index.tsx',
@@ -18,7 +18,9 @@ for(const {name, title} of pages){
   await writeFile('dist/'+name+'.html',`<!doctype html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+${name==='dashboard'?'<link rel="icon" href="/favicon.ico">':''}
 <title>LivePlay · ${title}</title>
 <link rel="stylesheet" href="/${name}.css"><script defer src="/${name}.js"></script>
 </head><body><div id="root"></div></body></html>`)
 }
+await copyFile('apps/dashboard/favicon.ico','dist/favicon.ico')

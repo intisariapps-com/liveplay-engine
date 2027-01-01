@@ -1,4 +1,6 @@
-# LivePlay Engine v0.9.0-beta.7.38
+# LivePlay Engine v0.9.0-beta.7.39
+
+Beta 7.39 menambahkan dua launcher pada Setup Windows: **LivePlay** membuka Dashboard tanpa terminal, sementara **LivePlay Dev (Terminal)** mempertahankan prompt CLI. Setup memeriksa .NET Framework 4.5+ dan pipeline build menjalankan smoke test start/readiness/shutdown. Instalasi/update/uninstall dan UAT pemilik masih menunggu.
 
 Beta 7.38 membatasi **Jeda antar penyajian reguler (detik)** `0–120` di Gameplay Warung Bakso pada sajian reguler/NPC. VIP duduk tetap dilayani dalam 4 detik tanpa jeda tambahan, dan sajiannya tidak menunda reguler. Akses Mawar 30 detik dapat memuat order VIP berurutan selama gate follow dan antrean mengizinkan. `0` mempertahankan pacing reguler lama. Lihat [SRS penyajian](docs/srs/warung-bakso/29-jeda-penyajian-dan-ucapan-pesanan.md).
 
