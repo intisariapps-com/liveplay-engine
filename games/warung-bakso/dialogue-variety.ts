@@ -16,12 +16,12 @@ const sensitiveLeads: Record<Tone, readonly string[]> = {
 }
 const sensitiveCategories = new Set<DialogueCategory>(['DINE_AND_DASH','BURONAN_RETURN','BAKSO_FOLLOW_REQUIRED','VIP_EXIT','ORDER_ACTIVE'])
 
-/** Exact seed sentences retired from the simulator; custom operator entries stay untouched. */
-export const retiredDialogueVarietyTemplates = [
+/** Keep these two curated Sultan challenge lines out of generated generic variants. */
+const curatedSultanChallengeTemplates = [
   'Mantap, rebutan takhta Sultan dimulai di warung.',
   'Wuih, cerita rebutan takhta Sultan selesai dulu.'
 ] as const
-const retiredDialogueVarietyTemplateSet = new Set<string>(retiredDialogueVarietyTemplates)
+const curatedSultanChallengeTemplateSet = new Set<string>(curatedSultanChallengeTemplates)
 
 // Inti kalimat ditulis per kejadian; awalan memberi empat pembawaan koki tanpa mengubah fakta game.
 const cores: Partial<Record<DialogueCategory, readonly string[]>> = {
@@ -90,7 +90,7 @@ function eventCores(category: DialogueCategory, intent: string): readonly string
     : ['Cuaca pilihan {name} kini {weatherNow}.', '{name} mengubah suasana jadi {weatherNow}.', 'Warung sekarang {weatherNow}, terima kasih {name}.', 'Pilihan cuaca {name} sudah aktif.', 'Koki melihat cuaca berubah: {weatherNow}.']
   const [kind, phase] = intent.match(/^(.*)_(open|progress|won|expired|success|ending)$/)?.slice(1) ?? [intent, 'open']
   const eventLabels: Record<string, string> = {
-    sultan_rivalry: 'rebutan takhta Sultan',
+    sultan: 'rebutan takhta Sultan',
     tap_wake: 'lomba tap layar',
     weather: 'voting cuaca',
     chef_sleepy: 'abang ngantuk',
@@ -137,7 +137,7 @@ export function expandDialogueVariety(base: readonly DialogueEntry[]): DialogueE
       const messages = key === undefined ? core ?? [selected.template] : eventCores(category,key)
       const message = messages[Math.floor(ordinal / 5) % messages.length]
       const template = `${lead} ${message.replace(/^([A-Z][a-z])/u, first => first.toLowerCase())}`
-      if (unique.has(template) || retiredDialogueVarietyTemplateSet.has(template)) continue
+      if (unique.has(template) || curatedSultanChallengeTemplateSet.has(template)) continue
       unique.add(template)
       counts[tone]++
       additions.push({

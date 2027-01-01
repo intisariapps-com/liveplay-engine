@@ -244,9 +244,10 @@ const interactionDialogueSpecs: readonly {category:DialogueCategory;subIntent:st
     'Kinclong lagi berkat {name}! Koki lanjut melayani.'
   ]},
   ...([
-    ['joget','KETIK JOGET'],['pedas','BAKSO PEDAS'],['clean','KETIK BERSIH'],['weather','PILIH CUACA'],['tap-wake','TAP / KOMENTAR']
+    ['joget','KETIK JOGET'],['pedas','BAKSO PEDAS'],['clean','KETIK BERSIH'],['weather','PILIH CUACA'],['tap-wake','TAP / KOMENTAR'],['sultan','SALIP TAKHTA SULTAN']
   ] as const).flatMap(([kind,label]) => [
     {category:'MICRO_CHALLENGE' as const,subIntent:`${kind}_open`,tone:'hype' as const,templates:[
+      ...(kind === 'sultan' ? ['Mantap, rebutan takhta Sultan dimulai di warung.'] : []),
       `${label}! Tantangan dimulai, siapa yang mau meramaikan warung?`,
       `Koki buka tantangan ${label}! Ayo ikut, waktunya terbatas!`
     ]},
@@ -259,15 +260,15 @@ const interactionDialogueSpecs: readonly {category:DialogueCategory;subIntent:st
       'Tantangan tuntas berkat {lastGuest}! Warung ikut bersorak!'
     ]},
     {category:'MICRO_CHALLENGE' as const,subIntent:`${kind}_expired`,tone:'comedy' as const,templates:[
+      ...(kind === 'sultan' ? ['Wuih, cerita rebutan takhta Sultan selesai dulu.'] : []),
       `Waktu tantangan ${label} habis. Koki coba lagi nanti ya!`,
-      `Tantangan ${label} selesai dulu. Terima kasih sudah ikut meramaikan!`
+      ...(kind === 'sultan' ? ['Papan Sultan kembali tenang, koki menunggu persaingan berikutnya.'] : [`Tantangan ${label} selesai dulu. Terima kasih sudah ikut meramaikan!`])
     ]}
   ])
   ,...([
     ['chef-sleepy','Koki hampir tidur, tap layar bareng yuk!','Koki kembali semangat berkat suasana warung!','Koki belum sempat bangun, kita coba lagi nanti.'],
     ['treat-warung','Warung mengadakan pesta kecil untuk semua!','Semua meja ikut bersorak bersama!','Pesta warung selesai, terima kasih sudah menemani.'],
     ['broth-fortune','Koki membaca ramalan dari kuah hangat!','Ramalan kuah disambut hangat oleh penonton!','Ramalan selesai, kuah kembali mengepul.'],
-    ['sultan-rivalry','Papan Sultan memanas, dua nama saling mengejar!','Persaingan Sultan berlangsung seru dan sportif!','Papan kembali tenang, siapa unggul berikutnya?'],
     ['flash-mission','Misi kilat dimulai, warung siap beraksi!','Misi kilat berhasil, lampu warung berpesta!','Waktu misi habis, koki siap coba lagi.']
   ] as const).flatMap(([kind,open,success,ending]) => [
     {category:'DRAMA_EVENT' as const,subIntent:`${kind.replaceAll('-','_')}_open`,tone:'comedy' as const,templates:[open,`Kejadian baru di warung: ${open}`]},

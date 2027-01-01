@@ -62,13 +62,15 @@ test('V5: drama Corgi Lapar lama dinonaktifkan hanya untuk seed, tanpa mengubah 
   } finally { db.close() }
 })
 
-test('V5: dua ucapan Rebutan Takhta Sultan tidak masuk seed simulator dan seed lama dinonaktifkan saja', () => {
+test('V5: ucapan Sultan pindah dari drama ke micro-challenge dan seed drama lama dipensiunkan', () => {
   const retired = [
     'Mantap, rebutan takhta Sultan dimulai di warung.',
     'Wuih, cerita rebutan takhta Sultan selesai dulu.'
   ]
-  assert.equal(seedDialogueEntries.some(entry => retired.includes(entry.template)), false)
-  assert.equal(expandDialogueVariety(seedDialogueEntries).some(entry => retired.includes(entry.template)), false)
+  assert.equal(seedDialogueEntries.some(entry => entry.category === 'DRAMA_EVENT' && entry.subIntent.startsWith('sultan_rivalry_')), false)
+  assert.ok(seedDialogueEntries.some(entry => entry.category === 'MICRO_CHALLENGE' && entry.subIntent === 'sultan_open' && entry.template === retired[0]))
+  assert.ok(seedDialogueEntries.some(entry => entry.category === 'MICRO_CHALLENGE' && entry.subIntent === 'sultan_expired' && entry.template === retired[1]))
+  assert.equal(expandDialogueVariety(seedDialogueEntries).some(entry => entry.category === 'DRAMA_EVENT' && entry.subIntent.startsWith('sultan_rivalry_')), false)
 
   const db = new DatabaseSync(':memory:')
   try {
@@ -86,6 +88,8 @@ test('V5: dua ucapan Rebutan Takhta Sultan tidak masuk seed simulator dan seed l
       assert.equal(rows.find(entry => entry.id === id)?.enabled, false)
     }
     assert.equal(rows.find(entry => entry.id === 'operator_sultan_custom')?.enabled, true)
+    assert.equal(reopened.list('MICRO_CHALLENGE').find(entry => entry.template === retired[0])?.enabled, true)
+    assert.equal(reopened.list('MICRO_CHALLENGE').find(entry => entry.template === retired[1])?.enabled, true)
   } finally { db.close() }
 })
 

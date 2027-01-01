@@ -20,6 +20,9 @@ test('WB-SANJUNG-INTERACTION: bank SQLite memiliki variasi untuk VIP, drama, tan
       {category:'VIP_EXIT',subIntent:'expired',minimum:3},
       {category:'MICRO_CHALLENGE',subIntent:'joget_open',minimum:2},
       {category:'MICRO_CHALLENGE',subIntent:'clean_won',minimum:2},
+      {category:'MICRO_CHALLENGE',subIntent:'sultan_open',minimum:3},
+      {category:'MICRO_CHALLENGE',subIntent:'sultan_won',minimum:2},
+      {category:'MICRO_CHALLENGE',subIntent:'sultan_expired',minimum:3},
       {category:'INTERACTION_RESULT',subIntent:'weather_changed',minimum:2},
       {category:'INTERACTION_RESULT',subIntent:'clean_done',minimum:2}
     ]
@@ -28,6 +31,7 @@ test('WB-SANJUNG-INTERACTION: bank SQLite memiliki variasi untuk VIP, drama, tan
       assert.ok(entries.length>=item.minimum,`${item.category}/${item.subIntent} butuh variasi; ada ${entries.length}`)
     }
     assert.equal(store.list('DRAMA_EVENT').some(entry=>entry.enabled && entry.subIntent.startsWith('hungry_corgi_')),false)
+    assert.equal(store.list('DRAMA_EVENT').some(entry=>entry.enabled && entry.subIntent.startsWith('sultan_rivalry_')),false)
     assert.equal(store.list('VIP_ACCESS_EXPLAIN').some(entry=>entry.enabled&&/gift satu koin/i.test(entry.template)),false,'CTA VIP harus mencakup enam gift unggulan, bukan hanya Mawar')
     for(const category of ['VIP_ACCESS','VIP_ORDER','VIP_EXIT','MICRO_CHALLENGE','DRAMA_EVENT','INTERACTION_RESULT'] as const)
       for(const entry of store.list(category)) assert.equal(isSafeDialogueText(entry.template),true,`${entry.id} harus lolos batas dan filter FYP-Safe`)

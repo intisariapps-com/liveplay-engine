@@ -144,3 +144,16 @@ test('WB-CHALLENGE-TAP-WAKE: sepuluh poin tap/komentar/order menyelesaikan tanta
   assert.equal(ch.react({kind: 'COMMENT', username: 'Eka'}).changed, true)
   assert.equal(ch.react({kind: 'ORDER', username: 'Fajar'}).wonKind, 'challenge-tap-wake')
 })
+
+test('WB-CHALLENGE-SULTAN: pergantian pemimpin membuka tantangan dan dua pergantian berikutnya menang', () => {
+  const ch = createMicroChallenges(65_000)
+  const quiet = {roomBand: 'quiet' as const, dirtyBowls: 0, freeSeats: 0, realCount: 0, weatherAgeMs: 0, quietDurationMs: 0}
+  ch.tick(20_000, {...quiet, sultanRivalryReady: false}, false)
+  assert.notEqual(ch.snapshot()?.kind, 'challenge-sultan')
+  ch.reset()
+  ch.tick(20_000, {...quiet, sultanRivalryReady: true}, false)
+  assert.equal(ch.snapshot()?.kind, 'challenge-sultan')
+  assert.equal(ch.react({kind: 'ORDER', username: 'Ayu'}).changed, false)
+  assert.equal(ch.react({kind: 'LEADER_CHANGE', username: 'Budi'}).speechIntent, 'sultan_progress')
+  assert.equal(ch.react({kind: 'LEADER_CHANGE', username: 'Ayu'}).wonKind, 'challenge-sultan')
+})

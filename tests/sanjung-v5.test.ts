@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite'
 import {createInteractionDirector} from '../games/warung-bakso/director.ts'
 import {createRandomEvents} from '../games/warung-bakso/random-events.ts'
 import {createDialogueStore} from '../games/warung-bakso/dialogue-store.ts'
+import {createViewerStore} from '../games/warung-bakso/viewer-store.ts'
 import {restaurant} from '../games/warung-bakso/play.ts'
 import {defaults} from '../games/warung-bakso/preset.ts'
 import {mapTikFinity} from '../packages/connectors/tikfinity/index.ts'
@@ -77,8 +78,8 @@ test('R1: hanya bukti pertama yang membuka kuota gift, selama 10 menit simulasi'
   assert.equal(d.canGiftCta(50000),false)
 })
 
-test('S22 lima drama terjadwal tanpa Corgi Lapar: gift menunda, respons/timeout, pause implisit, reset bersih',()=>{
-  const kinds=['chef-sleepy','treat-warung','broth-fortune','sultan-rivalry','flash-mission']
+test('S22 empat drama terjadwal tanpa Corgi Lapar atau Rebutan Sultan: gift menunda, respons/timeout, reset bersih',()=>{
+  const kinds=['chef-sleepy','treat-warung','broth-fortune','flash-mission']
   for(let i=0;i<kinds.length;i++){
     const events=createRandomEvents(60000,()=>i/kinds.length)
     assert.equal(events.tick(60000,true,0),false)
@@ -87,7 +88,7 @@ test('S22 lima drama terjadwal tanpa Corgi Lapar: gift menunda, respons/timeout,
     assert.equal(events.snapshot()?.kind,kinds[i])
     const remaining=events.snapshot()!.remainingMs
     assert.equal(events.snapshot()!.remainingMs,remaining) // tanpa tick saat paused
-    events.react(i===0?'LIKE':i===3?'COMMENT':'GIFT')
+    events.react(i===0?'LIKE':'GIFT')
     events.tick(30000,false,0)
     assert.equal(events.stats().ended,1)
     events.reset()
@@ -190,18 +191,45 @@ test('S23 metrik V5 agregat anonim dibersihkan saat sesi baru',()=>{
   assert.equal(evaler.insights().v5?.dialogueTotal,0)
 })
 
-test('S23 aksen drama 3D hanya muncul sesuai jenis dan dilepas bersih',()=>{
+test('S23 aksen drama 3D hanya muncul untuk empat drama dan tidak lagi memiliki aksen Rebutan Sultan',()=>{
   const scene=new T.Scene()
   const visual=createRandomEventsVisual(scene)
   const props=scene.children.filter(child=>child.name.startsWith('sanjung-drama-'))
-  assert.equal(props.length,5) // Corgi memakai prop gift-comedy lama
+  assert.equal(props.length,4) // Corgi memakai prop gift-comedy lama
   assert.equal(props.filter(prop=>prop.visible).length,0)
-  for(const kind of ['chef-sleepy','treat-warung','broth-fortune','sultan-rivalry','flash-mission']){
+  for(const kind of ['chef-sleepy','treat-warung','broth-fortune','flash-mission']){
     visual.update(kind);visual.step(3)
     assert.equal(props.filter(prop=>prop.visible).length,1,kind)
   }
+  visual.update('sultan-rivalry')
+  assert.equal(props.filter(prop=>prop.visible).length,0)
   visual.update();assert.equal(props.filter(prop=>prop.visible).length,0)
   visual.dispose();assert.equal(scene.children.some(child=>child.name.startsWith('sanjung-drama-')),false)
+})
+
+test('WB-CHALLENGE-SULTAN: pemimpin baru membuka challenge melalui skor sajian aktual',()=>{
+  const db=new DatabaseSync(':memory:')
+  try {
+    const viewers=createViewerStore(db)
+    viewers.addBaksoScore('warung-bakso','simulator','rival','Penantang',10)
+    viewers.addBaksoScore('warung-bakso','simulator','leader','Pemimpin',10)
+    assert.equal(viewers.baksoScores('warung-bakso','simulator')[0]?.id,'leader')
+    const game=restaurant({...defaults,v5Dialogue:true,dramaEnabled:false,microChallengesEnabled:true,dashAnimationMode:'off',eatDurationSec:5},undefined,undefined,'simulator',createDialogueStore(db),viewers)
+    const order={id:'rival-order',source:'simulator' as const,timestamp:0,user:{id:'rival',username:'Penantang'},type:'COMMENT' as const,data:{message:'bakso'}}
+    assert.equal(game.onEvent(order),'accepted')
+    const observed:string[]=[]
+    let sultanDialogueSeen=false
+    for(let i=0;i<145;i++){
+      game.tick!(1000)
+      const snapshot=game.snapshot()
+      const kind=snapshot.challenge?.kind
+      if(kind && observed.at(-1)!==kind) observed.push(kind)
+      if(kind==='challenge-sultan' && snapshot.dialogue?.category==='MICRO_CHALLENGE') sultanDialogueSeen=true
+    }
+    assert.equal(game.snapshot().scores[0]?.id,'rival',JSON.stringify(game.snapshot().scores))
+    assert.ok(observed.includes('challenge-sultan'),JSON.stringify(observed))
+    assert.equal(sultanDialogueSeen,true)
+  } finally { db.close() }
 })
 
 test('V5 merangkum like dan sajian dalam satu ucapan rutin per 28 detik dan menyembunyikan angka nol',()=>{

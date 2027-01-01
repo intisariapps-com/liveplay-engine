@@ -37,12 +37,13 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   const blocked=activePreset.blocked.toLowerCase().split(',').map(w=>w.trim()).filter(Boolean)
   const director=createInteractionDirector(true),dramas=createRandomEvents(Math.max(60,activePreset.dramaIntervalSec??70)*1000)
   const challenges=createMicroChallenges((activePreset.microChallengeIntervalSec??120)*1000)
-  let lastWeatherChangeAt=0,quietSinceAt=0,pendingCleanChallenge=false,spilledSpeechAt=-Infinity
+  let lastWeatherChangeAt=0,quietSinceAt=0,pendingCleanChallenge=false,sultanRivalryPending=false,spilledSpeechAt=-Infinity
   let cleanCredit:string|undefined,lastDramaSpeechKey='',lastDramaId=0,lastCtaAt=0,lastIdleDialogueAt=0,idleTurn=0,nextIdleDelayMs=16000,lastSpeechAt=-Infinity,lastServedName='teman-teman'
   const speakChallenge=(text?:string,wonKind?:string,force=false,intent?:string,vars:DialogueVars={})=>{
     if(!text || (!force && (dialogueNotice?.category==='SOFT_CTA'||dialogueNotice?.category==='VIP_ACCESS_EXPLAIN'))) return
     if(activePreset.v5Dialogue && intent) say('MICRO_CHALLENGE',vars,undefined,undefined,undefined,intent,force)
     if(wonKind==='challenge-joget'){effects.lamp=Math.max(effects.lamp,5000);effects.cheer=Math.max(effects.cheer,5000)}
+    else if(wonKind==='challenge-sultan'){effects.lamp=Math.max(effects.lamp,5000);effects.cheer=Math.max(effects.cheer,5000)}
     else if(wonKind==='challenge-pedas' || wonKind==='challenge-tap-wake') effects.cheer=Math.max(effects.cheer,4000)
     else if(wonKind==='challenge-clean') effects.lamp=Math.max(effects.lamp,4000)
   }
@@ -162,6 +163,10 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         crownCoup = {username: top.username, prevLeader: currentLeaderName, eventId: `coup-${++hypeEventSeq}`}
         crownCoupMs = 4500
         hypeSpeech.onCrownCoup(clock, top.username, currentLeaderName, top.points)
+        if(activePreset.v5Dialogue){
+          if(challenges.snapshot()?.kind==='challenge-sultan') onChallenge({kind:'LEADER_CHANGE',username:top.username})
+          else sultanRivalryPending=true
+        }
       }
       currentLeaderId = top.id; currentLeaderName = top.username
     }
@@ -333,16 +338,19 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       }
       if(activePreset.microChallengesEnabled===false){
         if(challenges.snapshot() || pendingCleanChallenge){challenges.cancel();pendingCleanChallenge=false;noticeChanged=true}
+        sultanRivalryPending=false
       } else if(isClosingOrClosed){
         if(challenges.snapshot()){challenges.cancel();pendingCleanChallenge=false;noticeChanged=true}
+        sultanRivalryPending=false
       } else if(!giftActive && !reminder){
         const band=director.metrics(clock).roomBand
         if(band==='quiet'){if(!quietSinceAt) quietSinceAt=clock} else quietSinceAt=0
         const sv=stateVars()
         const blockNewChallenge=!challenges.snapshot() && ((dialogueNotice?.category==='SOFT_CTA'||dialogueNotice?.category==='VIP_ACCESS_EXPLAIN') || Boolean(dramas.snapshot()))
-        const ch=challenges.tick(ms,{roomBand:band,dirtyBowls:sv.dirtyBowls,spilledCount:tables.filter(t=>t.spilled).length,freeSeats:sv.freeSeats,realCount:customers.filter(c=>!c.npc&&!c.giftGuest).length,weatherAgeMs:clock-lastWeatherChangeAt,quietDurationMs:quietSinceAt?clock-quietSinceAt:0},Boolean(giftActive || blockNewChallenge))
+        const ch=challenges.tick(ms,{roomBand:band,dirtyBowls:sv.dirtyBowls,spilledCount:tables.filter(t=>t.spilled).length,freeSeats:sv.freeSeats,realCount:customers.filter(c=>!c.npc&&!c.giftGuest).length,weatherAgeMs:clock-lastWeatherChangeAt,quietDurationMs:quietSinceAt?clock-quietSinceAt:0,sultanRivalryReady:sultanRivalryPending},Boolean(giftActive || blockNewChallenge))
         if(ch.changed){
-        speakChallenge(ch.speech,undefined,Boolean(ch.expiredKind),ch.speechIntent,ch.speechVars)
+          if(ch.speechIntent==='sultan_open') sultanRivalryPending=false
+          speakChallenge(ch.speech,undefined,Boolean(ch.expiredKind),ch.speechIntent,ch.speechVars)
           if(ch.expiredKind==='challenge-clean'){
             const dirty=dirtyTable()
             if(dirty>=0){
@@ -930,9 +938,9 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         if(value.sessionDurationSec!==undefined) sessionDurationMs=Math.max(0,value.sessionDurationSec*1000)
         if(value.dramaIntervalSec!==undefined) dramas.setIntervalMs(value.dramaIntervalSec*1000)
         if(value.microChallengeIntervalSec!==undefined) challenges.setMinIntervalMs(value.microChallengeIntervalSec*1000)
-        if(value.microChallengesEnabled===false){challenges.cancel();pendingCleanChallenge=false}
+        if(value.microChallengesEnabled===false){challenges.cancel();pendingCleanChallenge=false;sultanRivalryPending=false}
         if(value.dramaEnabled===false){dramas.reset();lastDramaId=0;lastDramaSpeechKey=''}
-        if(value.v5Dialogue===false){nextNonGiftCta='follow';batchLikes=0;batchOrders=0;routineAfter=clock;dialogueNotice=undefined;dialogueMs=0;dramas.reset();challenges.cancel();pendingCleanChallenge=false;director.reset();dialogueEngine?.reset();lastDramaId=0;lastDramaSpeechKey='';lastCtaAt=clock;lastIdleDialogueAt=clock}
+        if(value.v5Dialogue===false){nextNonGiftCta='follow';batchLikes=0;batchOrders=0;routineAfter=clock;dialogueNotice=undefined;dialogueMs=0;dramas.reset();challenges.cancel();pendingCleanChallenge=false;sultanRivalryPending=false;director.reset();dialogueEngine?.reset();lastDramaId=0;lastDramaSpeechKey='';lastCtaAt=clock;lastIdleDialogueAt=clock}
         if(!activePreset.cooldown) nextOrder.clear()
         if(!activePreset.maxBowls) for(const t of tables){t.bowls=0;t.spilled=false}
         if(!activePreset.autoCleanSec || !activePreset.maxBowls) autoCleanMs=0

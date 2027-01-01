@@ -4,6 +4,7 @@ export type ChallengeKind =
   | 'challenge-clean'
   | 'challenge-weather'
   | 'challenge-tap-wake'
+  | 'challenge-sultan'
 
 export type ChallengeSnapshot = {
   id: number
@@ -24,6 +25,7 @@ export type ChallengeContext = {
   realCount: number
   weatherAgeMs: number
   quietDurationMs: number
+  sultanRivalryReady?: boolean
 }
 
 export type ChallengeEvent =
@@ -33,6 +35,7 @@ export type ChallengeEvent =
   | {kind: 'WEATHER'; username: string}
   | {kind: 'LIKE'; count: number; username: string}
   | {kind: 'COMMENT'; username: string}
+  | {kind: 'LEADER_CHANGE'; username: string}
 
 type ChallengeSpeechVars = {name?:string;left?:number;lastGuest?:string;dirtyBowls?:number}
 type ChallengeChange = {changed:boolean;speech?:string;speechIntent?:string;speechVars?:ChallengeSpeechVars;wonKind?:ChallengeKind;expiredKind?:ChallengeKind}
@@ -104,6 +107,14 @@ const specs: Record<ChallengeKind, {
     progress: (name, left) => `Ayo ${name}, kurang ${left} lagi biar koki bangun!`,
     win: winners => `Koki kaget dan melek lagi! Makasih ${winners}!`,
     expire: () => 'Koki nguap dulu ya, tetap temani warung!'
+  },
+  'challenge-sultan': {
+    label: 'SALIP TAKHTA SULTAN',
+    goal: 2,
+    open: () => 'Papan Sultan berubah! Dua jagoan saling salip—siapa memimpin berikutnya?',
+    progress: (name, left) => `Papan kembali berganti! ${name} ikut bikin persaingan seru, kurang ${left} kali salip!`,
+    win: winners => `Wuih, dua kali saling salip! Takhta Sultan makin seru berkat ${winners}!`,
+    expire: () => 'Cerita rebutan takhta Sultan selesai dulu. Koki pantau papan lagi ya!'
   }
 }
 
@@ -111,6 +122,7 @@ function pickKind(ctx: ChallengeContext, lastKind?: ChallengeKind): ChallengeKin
   const candidates: ChallengeKind[] = []
   const needsClean = ctx.spilledCount !== undefined ? ctx.spilledCount > 0 : ctx.dirtyBowls >= 2
   if (needsClean) candidates.push('challenge-clean')
+  if (ctx.sultanRivalryReady) candidates.push('challenge-sultan')
   if (ctx.quietDurationMs >= 90_000) candidates.push('challenge-tap-wake')
   if (ctx.roomBand === 'quiet' && ctx.realCount >= 1) candidates.push('challenge-joget')
   if ((ctx.roomBand === 'quiet' || ctx.roomBand === 'normal') && ctx.freeSeats > 0) candidates.push('challenge-pedas')
@@ -167,6 +179,7 @@ export function createMicroChallenges(intervalMs = DEFAULT_MICRO_CHALLENGE_INTER
     else if (active.kind === 'challenge-pedas' && ev.kind === 'ORDER' && (ev.variant === 'spicy' || ev.variant === 'jumbo')) gain = 1
     else if (active.kind === 'challenge-clean' && ev.kind === 'CLEAN') gain = 1
     else if (active.kind === 'challenge-weather' && ev.kind === 'WEATHER') gain = 1
+    else if (active.kind === 'challenge-sultan' && ev.kind === 'LEADER_CHANGE') gain = 1
     else if (active.kind === 'challenge-tap-wake') {
       if (ev.kind === 'LIKE') gain = Math.max(1, ev.count)
       else if (ev.kind === 'COMMENT' || ev.kind === 'ORDER') gain = 5
