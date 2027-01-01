@@ -85,7 +85,7 @@ test('PP-SAFE-ZONE: CSS Panjat Pinang mematuhi standar HP 9:19.5 (margin 6%, ata
   const phaseTop = Number(css.match(/\.pp-phase\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
   assert.ok(phaseTop >= 13.5, `.pp-phase harus di bawah bar HP TikTok >= 13.5% (aktual: ${phaseTop}%)`)
   assert.match(css, /\.pp-hype-hud\{[^}]*left:6%;right:6%/, '.pp-hype-hud wajib margin samping 6% anti-crop HP')
-  assert.match(css, /\.pp-queue\{[^}]*bottom:13%;right:6%;width:46%[^}]*z-index:20/, '.pp-queue wajib selalu terbaca di zona aman bawah-kanan, lebar 46% dan di atas HUD lain')
+  assert.match(css, /\.pp-queue\{[^}]*bottom:10\.5%;right:6%;width:46%[^}]*z-index:20/, '.pp-queue wajib sedikit lebih rendah agar tidak menutupi CTA/TTS, tetap di zona aman bawah-kanan, lebar 46% dan di atas HUD lain')
   assert.match(css, /\.pp-meter\{[^}]*right:6%/, '.pp-meter wajib margin kanan 6% anti-crop HP')
 })
 

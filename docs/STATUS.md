@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.35 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Kartu antrean Panjat Pinang diturunkan
+
+- **Selesai:** Kartu `.pp-queue` diturunkan dari `bottom:13%` ke `bottom:10.5%` agar jaraknya lebih aman dari CTA/TTS di tengah bawah, tanpa mengubah lebar, sisi kanan, atau isi antrean.
+- **ID terkait:** `S28`, `PP-SAFE-ZONE`.
+- **File utama:** `apps/renderer-panjat/style.css`, `tests/panjat-standard-sync.test.ts`.
+- **Pemeriksaan:** Tes safe-zone Panjat Pinang dan `git diff --check` dijalankan; build/audit visual dilakukan sebelum commit.
+- **Batasan:** Ini mengatur posisi kartu HUD, bukan posisi karakter antrean 3D. Validasi visual manusia pada Browser Source/LIVE Studio tetap diperlukan pada rasio 9:16.
+- **Langkah berikutnya dan syarat lulus:** Pastikan CTA/TTS terbaca tanpa tertutup kartu antrean pada pratinjau 9:16, baik saat daftar pendek maupun penuh.
+
 ## Serah Terima 2027-01-01 — Tab Gameplay dan Sesi Istirahat Panjat Pinang
 
 - **Selesai:** Panel `Sesi Istirahat` dipindahkan dari bagian atas tab Gameplay menjadi tab Dashboard mandiri khusus Panjat Pinang. Tab `Gameplay` tetap menampilkan aturan gameplay sebagai panel pertama; tab istirahat mempertahankan kontrol dan penyimpanan `SessionBreakPanel`.

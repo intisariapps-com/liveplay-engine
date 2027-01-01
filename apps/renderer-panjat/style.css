@@ -87,7 +87,7 @@ body{margin:0;background:#0d2922;height:100dvh;display:grid;place-items:center;f
 .pp-call.danger{background:#991b1b;border-color:#fef08a}
 .pp-call.warn{background:#92400e;border-color:#fde68a}
 /* === Kartu Antrian Diperpanjang (Kanan-Bawah, hingga 8 slot vertikal) === */
-.pp-queue{box-sizing:border-box;position:absolute;bottom:13%;right:6%;width:46%;padding:1cqw 1.5cqw;border-radius:1.55cqw;background:rgba(8,29,26,.97);border:.34cqw solid #facc15;color:#fffbe8;z-index:20;pointer-events:none;display:flex;flex-direction:column;gap:.35cqw;box-shadow:0 .48cqw rgba(0,0,0,.42)}
+.pp-queue{box-sizing:border-box;position:absolute;bottom:10.5%;right:6%;width:46%;padding:1cqw 1.5cqw;border-radius:1.55cqw;background:rgba(8,29,26,.97);border:.34cqw solid #facc15;color:#fffbe8;z-index:20;pointer-events:none;display:flex;flex-direction:column;gap:.35cqw;box-shadow:0 .48cqw rgba(0,0,0,.42)}
 .pp-q-head{font-size:2.55cqw;font-weight:950;color:#fde047;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pp-q-body{font-size:2.15cqw;font-weight:850;color:#a7f3d0;line-height:1.18;border-bottom:.15cqw solid rgba(250,204,21,.3);padding-bottom:.3cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pp-q-rows{display:flex;flex-direction:column;gap:.2cqw}
