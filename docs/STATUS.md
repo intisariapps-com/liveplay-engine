@@ -1,12 +1,22 @@
 # LivePlay v0.9.0-beta.7.38 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Responsif dan fokus keyboard tema Dashboard
+
+- **Selesai:** Memeriksa seluruh tab Warung Bakso dan Panjat Pinang pada lebar 390 px; tidak ditemukan overflow horizontal atau tombol yang keluar viewport. Tes keyboard Tab membuktikan focus-visible 2 px dan kontras ring minimal 3:1 pada tema Terang maupun Gelap. Token warna ring fokus sekarang berbeda per tema.
+- **ID terkait:** `P27`, `S30-04`.
+- **Keputusan/dampak:** Ring fokus hijau tua dipakai pada permukaan terang dan hijau terang pada gelap. Ini memenuhi kontras non-teks pada konteks uji tanpa mengubah aksi atau preview.
+- **File utama:** `apps/dashboard/theme.css`, `scripts/browser.mjs`, `tests/dashboard-theme.test.ts`, [plan audit](plans/plan-audit-ui-ux-tema-dashboard.md), SRS 12, `docs/TODO.md`, dan `docs/STATUS.md`.
+- **Pemeriksaan:** `node --test tests/dashboard-theme.test.ts` 4/4; `pnpm e2e` lulus mencakup matriks tombol dua tema, 390 px kedua game, fokus keyboard kedua tema, dan alur aksi simulator; `git diff --check` akan dijalankan sebelum commit.
+- **Batasan:** Belum diuji ukuran responsive lain atau zoom, semua modal, semua teks/kontrol non-tombol, GenericGameWorkspace, screenshot perbandingan, atau UAT perangkat pemilik.
+- **Langkah berikutnya dan syarat lulus:** Audit modal/notifikasi/error dan semua kontrol selain tombol, lalu uji breakpoint/zoom dan screenshot. Lulus bila semua elemen interaktif terbaca/terjangkau di kedua tema tanpa overflow, serta perubahan visual tetap mengisolasi preview.
+
 ## Serah Terima 2027-01-01 — Perbaikan awal audit UI/UX tema Dashboard
 
 - **Selesai:** Menambahkan token semantik permukaan tombol dan disabled; membatasi gaya tombol Dashboard agar preview tetap independen; menaikkan metadata ringkasan koin, tombol simulasi, dan deskripsi TTS ke minimal 12 px; memperbaiki warna gelap tombol aksi S.A.N.J.U.N.G. serta aksi modal Setup Azure. Audit E2E sekarang memeriksa rasio tombol solid dan stop warna gradient pada seluruh tab Warung Bakso/Panjat Pinang di dua tema dan tiga dialog terpilih.
 - **ID terkait:** `P27`, `S30-04`.
 - **Temuan dan keputusan:** Audit E2E menangkap `Simpan Saja` dan `Muat Suara` berkontras rendah pada modal Setup Azure ketika tema Gelap. Selector khusus modal memperbaikinya; disabled punya warna khusus yang tetap terbaca. Seluruh tombol yang terukur lulus 4.5:1 di sweep kedua tema. Perubahan tidak mengubah fungsi aksi maupun iframe game.
 - **File utama:** `apps/dashboard/theme.css`, `scripts/browser.mjs`, `tests/dashboard-theme.test.ts`, [plan audit UI/UX tema](plans/plan-audit-ui-ux-tema-dashboard.md), SRS 12, indeks `docs/SRS.md`, `docs/TODO.md`, dan `docs/STATUS.md`.
-- **Pemeriksaan:** `node --test tests/dashboard-theme.test.ts` lulus 4/4; `pnpm check` lulus; `pnpm test` lulus 695/695 dengan `LIVEPLAY_LOCAL_HTTPS=0`; `pnpm build` lulus; `pnpm e2e` lulus termasuk tombol per tab dua game, dialog jadwal LIVE/Setup Azure/konfirmasi bank, dan alur interaksi; `git diff --check` akan dijalankan sebelum commit.
+- **Pemeriksaan:** `node --test tests/dashboard-theme.test.ts` lulus 4/4; `pnpm check` lulus; `pnpm test` lulus 695/695 dengan `LIVEPLAY_LOCAL_HTTPS=0`; `pnpm build` lulus; `pnpm e2e` lulus termasuk tombol per tab dua game, dialog jadwal LIVE/Setup Azure/konfirmasi bank, dan alur interaksi; `git diff --check` lulus sebelum commit.
 - **Keterbatasan:** Tes pertama tanpa override HTTP gagal pada beberapa fetch karena sertifikat dev lokal tidak dipercaya Node, lalu lulus penuh saat server tes dipaksa HTTP. Audit seluruh kontrol non-tombol, modal lain, toast/error, keyboard focus, viewport sempit/zoom, GenericGameWorkspace dan screenshot belum dilakukan. Ini bukan UAT perangkat pemilik.
 - **Langkah berikutnya dan syarat lulus:** Lanjutkan audit permukaan/viewport yang tersisa sesuai [plan](plans/plan-audit-ui-ux-tema-dashboard.md). Lulus bila inventaris mencakup seluruh state dan modal, kontrol keyboard/kontras lolos di kedua tema, serta screenshot responsive ditinjau tanpa regresi preview/game.
 

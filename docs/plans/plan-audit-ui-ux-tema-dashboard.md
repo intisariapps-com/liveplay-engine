@@ -8,8 +8,9 @@
 - Teks metadata ringkasan koin, kontrol simulasi, dan keterangan Studio Suara Multi-Provider dipertahankan minimal 12 px dan memakai warna gelap yang terbaca.
 - Sweep E2E kini mengukur kontras tombol terlihat pada setiap tab Warung Bakso dan Panjat Pinang di dua tema, termasuk warna stop gradient, serta membuka modal jadwal LIVE, Setup Azure, dan konfirmasi pengosongan bank.
 - Sweep menemukan tombol `Simpan Saja` dan `Muat Suara` di modal Setup Azure masih rendah kontras pada tema Gelap. Gaya aksi modal ditambahkan; disabled modal kini memiliki token state sendiri.
+- Matriks responsive pada lebar 390 px melewati seluruh tab kedua game tanpa overflow horizontal atau tombol keluar viewport. Tes keyboard Tab membuktikan focus-visible 2 px dan kontras ring minimal 3:1 pada kedua tema.
 - **Bukti:** `node --test tests/dashboard-theme.test.ts` (4/4), `pnpm check`, `pnpm test` dengan `LIVEPLAY_LOCAL_HTTPS=0` (695/695), `pnpm build`, `pnpm e2e` (lulus), dan `git diff --check`.
-- **Cakupan yang belum dibuktikan:** audit komponen generik sebagai game aktif, semua modal/error/toast, focus-visible keyboard, viewport sempit/zoom, dan peninjauan screenshot sebelum/sesudah. Tidak ada klaim UAT pemilik.
+- **Cakupan yang belum dibuktikan:** audit komponen generik sebagai game aktif, semua modal/error/toast, ukuran selain 390 px dan zoom, serta peninjauan screenshot sebelum/sesudah. Tidak ada klaim UAT pemilik.
 
 ## Tujuan
 
@@ -49,7 +50,7 @@ Membuat Dashboard LivePlay konsisten dan mudah dibaca pada tema Terang maupun Ge
 - Samakan input, select, checkbox, range, tabel/list, badge dan indikator status di dua tema.
 - Pertahankan kontrak aksi dan selektor/aksesibilitas yang digunakan tes; perubahan tampilan tidak boleh mengirim aksi ganda atau mengubah nilai.
 
-**Lulus:** pada semua tab yang memakai komponen bersama, teks dan kontrol terbaca di dua tema; warna aksi tidak rancu; klik dan keyboard menghasilkan perilaku lama. **Status saat ini: sebagian**; sweep tombol seluruh tab dua game lulus, tetapi kontrol selain tombol, focus keyboard, serta generik belum tercakup.
+**Lulus:** pada semua tab yang memakai komponen bersama, teks dan kontrol terbaca di dua tema; warna aksi tidak rancu; klik dan keyboard menghasilkan perilaku lama. **Status saat ini: sebagian**; sweep tombol dan focus-visible lulus, tetapi kontrol selain tombol serta generik belum tercakup.
 
 ### Tahap 3 — Penerapan lintas panel, game, dan dialog
 
@@ -67,7 +68,7 @@ Membuat Dashboard LivePlay konsisten dan mudah dibaca pada tema Terang maupun Ge
 - Bandingkan screenshot sebelum/sesudah pada viewport desktop dan sempit; verifikasi tab, preview iframe, overflow dan console error.
 - Jalankan `pnpm check`, `pnpm test`, `pnpm build`, `pnpm e2e`, tes tema/multigame terkait, serta `git diff --check`.
 
-**Lulus:** tes otomatis lulus, tidak ada regresi aksi, seluruh matriks visual ditinjau, focus-visible dan kontras lolos kriteria di bawah. Hasil simulator/browser lokal dilaporkan terpisah dari UAT operator. **Status saat ini: sebagian**; check/test/build/E2E lulus lokal, tetapi matriks screenshot, keyboard, viewport, dan UAT belum lengkap.
+**Lulus:** tes otomatis lulus, tidak ada regresi aksi, seluruh matriks visual ditinjau, focus-visible dan kontras lolos kriteria di bawah. Hasil simulator/browser lokal dilaporkan terpisah dari UAT operator. **Status saat ini: sebagian**; check/test/build/E2E, focus-visible dua tema, serta lebar 390 px lulus lokal, tetapi matriks screenshot, ukuran lain/zoom, generic, dan UAT belum lengkap.
 
 ## Kriteria penerimaan visual dan aksesibilitas
 

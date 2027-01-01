@@ -162,7 +162,7 @@ try {
   for (const gameLabel of ['Warung Bakso','Panjat Pinang']) {
     if (gameLabel === 'Panjat Pinang') {
       await page.locator('.sidebar-nav').getByRole('button',{name:/Panjat Pinang/}).click()
-      await page.getByText('Panjat Pinang 3D',{exact:false}).first().waitFor()
+      await page.locator('.sidebar-nav .sb-item.active').filter({hasText:'Panjat Pinang'}).waitFor()
     }
     const tabCount = await page.getByRole('tab').count()
     for (let index = 0; index < tabCount; index++) {
@@ -206,7 +206,7 @@ try {
     console.log(`OK tombol seluruh tab ${gameLabel} memenuhi kontras minimum di tema Gelap`)
     if (gameLabel === 'Panjat Pinang') {
       await page.locator('.sidebar-nav').getByRole('button',{name:/Warung Bakso/}).click()
-      await page.getByText('Warung Bakso Nusantara',{exact:false}).first().waitFor()
+      await page.locator('.sidebar-nav .sb-item.active').filter({hasText:'Warung Bakso'}).waitFor()
     }
   }
   console.log('OK kontras teks koin/TTS dan tombol simulator/S.A.N.J.U.N.G. dalam tema Gelap')
@@ -264,6 +264,73 @@ try {
       await page.getByText('Warung Bakso Nusantara',{exact:false}).first().waitFor()
     }
   }
+  for (const themeName of ['Terang','Gelap']) {
+    await page.setViewportSize({width:1140,height:720})
+    await page.getByRole('tab',{name:'Pengaturan Aplikasi'}).click()
+    await page.getByRole('heading',{name:'Pengaturan Aplikasi',level:1}).waitFor()
+    await page.getByRole('radio',{name:new RegExp(themeName)}).click()
+    await page.setViewportSize({width:390,height:844})
+    for (const gameLabel of ['Warung Bakso','Panjat Pinang']) {
+      if (gameLabel === 'Panjat Pinang') {
+        await page.locator('.sidebar-nav').getByRole('button',{name:/Panjat Pinang/}).click()
+        await page.locator('.sidebar-nav .sb-item.active').filter({hasText:'Panjat Pinang'}).waitFor()
+      }
+      const tabCount = await page.getByRole('tab').count()
+      for (let index = 0; index < tabCount; index++) {
+        const tab = page.getByRole('tab').nth(index)
+        await tab.click()
+        await page.waitForTimeout(180)
+        const layout = await page.evaluate(() => ({
+          viewport:window.innerWidth,
+          document:document.documentElement.scrollWidth,
+          buttons:[...document.querySelectorAll('button')].filter(button => getComputedStyle(button).display !== 'none').map(button => {
+            const rect=button.getBoundingClientRect()
+            return {label:(button.innerText || button.getAttribute('aria-label') || '').trim().slice(0,40),left:rect.left,right:rect.right}
+          }).filter(button => button.left < -1 || button.right > window.innerWidth + 1)
+        }))
+        assert.ok(layout.document<=layout.viewport,`${gameLabel}, tab ${index + 1}, tema ${themeName}, viewport mobile mengalami overflow horizontal: ${JSON.stringify(layout)}`)
+        assert.deepEqual(layout.buttons,[],`${gameLabel}, tab ${index + 1}, tema ${themeName}, ada tombol yang keluar viewport mobile: ${JSON.stringify(layout.buttons.slice(0,5))}`)
+      }
+      if (gameLabel === 'Panjat Pinang') {
+        await page.locator('.sidebar-nav').getByRole('button',{name:/Warung Bakso/}).click()
+        await page.locator('.sidebar-nav .sb-item.active').filter({hasText:'Warung Bakso'}).waitFor()
+      }
+    }
+    await page.setViewportSize({width:1140,height:720})
+  }
+  await page.setViewportSize({width:1140,height:720})
+  await page.getByRole('tab',{name:'Pengaturan Aplikasi'}).click()
+  await page.getByRole('radio',{name:/Terang/}).click()
+  await page.getByRole('tab',{name:'Pengaturan Aplikasi'}).focus()
+  await page.keyboard.press('Tab')
+  const keyboardFocus = await page.locator(':focus-visible').evaluate(element => {
+    let background='rgb(255, 255, 255)'
+    for (let node=element.parentElement;node;node=node.parentElement) {
+      const color=getComputedStyle(node).backgroundColor
+      if (color !== 'rgba(0, 0, 0, 0)' && color !== 'transparent') {background=color;break}
+    }
+    const style=getComputedStyle(element)
+    return {tag:element.tagName,outlineStyle:style.outlineStyle,outlineWidth:style.outlineWidth,color:style.outlineColor,background}
+  })
+  assert.equal(keyboardFocus.outlineStyle,'solid','navigasi keyboard harus punya indikator fokus terlihat')
+  assert.ok(Number.parseFloat(keyboardFocus.outlineWidth)>=2,'indikator fokus keyboard harus cukup tebal')
+  assert.ok(contrastRatio(keyboardFocus.color,keyboardFocus.background)>=3,`focus ring harus kontras dengan latar terang: ${JSON.stringify(keyboardFocus)}`)
+  await page.getByRole('radio',{name:/Gelap/}).click()
+  await page.getByRole('tab',{name:'Pengaturan Aplikasi'}).focus()
+  await page.keyboard.press('Tab')
+  const darkKeyboardFocus = await page.locator(':focus-visible').evaluate(element => {
+    let background='rgb(255, 255, 255)'
+    for (let node=element.parentElement;node;node=node.parentElement) {
+      const color=getComputedStyle(node).backgroundColor
+      if (color !== 'rgba(0, 0, 0, 0)' && color !== 'transparent') {background=color;break}
+    }
+    const style=getComputedStyle(element)
+    return {outlineStyle:style.outlineStyle,outlineWidth:style.outlineWidth,color:style.outlineColor,background}
+  })
+  assert.equal(darkKeyboardFocus.outlineStyle,'solid','tema Gelap harus mempertahankan fokus keyboard')
+  assert.ok(Number.parseFloat(darkKeyboardFocus.outlineWidth)>=2,'focus ring tema Gelap harus cukup tebal')
+  assert.ok(contrastRatio(darkKeyboardFocus.color,darkKeyboardFocus.background)>=3,'focus ring harus kontras dengan latar Gelap')
+  await page.getByRole('radio',{name:/Terang/}).click()
   console.log('OK tab Pengaturan Aplikasi: tema Terang/Gelap tersimpan lintas reload dan tidak mengubah game iframe')
   await page.getByRole('tab',{name:/6\. Simulator & Pantau/}).click()
   await click('Mulai')
