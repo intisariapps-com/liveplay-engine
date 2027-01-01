@@ -9,7 +9,7 @@ import {createTableFurniture, createTableStacks} from '../apps/renderer/tables.t
 test('P0.3 Warung Bakso mendukung 12 kursi (2 meja panjang x 6 kanan-kiri) secara serentak tanpa tabrakan', () => {
   assert.equal(SEAT_COUNT, 12)
   assert.equal(tables.length, 12)
-  const game = restaurant({...defaults, maxBowls: 0, autoCleanSec: 0, queueS08: true})
+  const game = restaurant({...defaults, maxBowls: 0, autoCleanSec: 0, queueS08: true, eatDurationSec: 120})
   for (let i = 1; i <= 16; i++) {
     assert.equal(game.onEvent({
       id: `p03-${i}`, source: 'simulator', timestamp: i,
@@ -17,7 +17,7 @@ test('P0.3 Warung Bakso mendukung 12 kursi (2 meja panjang x 6 kanan-kiri) secar
       type: 'COMMENT', data: {message: 'bakso'}
     }), 'accepted')
   }
-  for (let t = 0; t < 32; t++) game.tick?.(500)
+  for (let t = 0; t < 80; t++) game.tick?.(500)
   const snap = game.snapshot()
   assert.equal(snap.tables.length, 12)
   const seated = snap.customers.filter(c => c.seat !== null)

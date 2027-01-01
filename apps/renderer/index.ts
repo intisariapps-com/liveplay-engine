@@ -18,7 +18,7 @@ import * as T from 'three'
 import {applyPaymentOrDashPose, formatReputationBadgeLabel} from './dash-animations.ts'
 import type {DashAnimKey} from '../../games/warung-bakso/payment-policy.ts'
 import {subscribe,type Snapshot} from '../../packages/client/index.ts'
-import {chefStation,type ChefState,type CounterServicePhase} from './chef.ts'
+import {chefStation,sampleVipDelivery,type ChefServiceShot,type ChefState,type CounterServicePhase} from './chef.ts'
 import {createTableStacks, createTableFurniture} from './tables.ts'
 import {giftEffects3d} from './gifts3d.ts'
 import {createTts} from './tts.ts'
@@ -250,7 +250,7 @@ function refresh(s:Snapshot){
   leadMs=0
   stage.dataset.chef=action?.phase??'idle'
   const people=state?.customers??[]
-  counterService=people.some(p=>p.phase==='RECEIVING')||state?.servingShot?.kind==='regular'?'RECEIVING':people.some(p=>p.phase==='ORDERING')?'ORDERING':null
+  counterService=people.some(p=>p.phase==='RECEIVING')?'RECEIVING':people.some(p=>p.phase==='ORDERING')?'ORDERING':null
   station.pose(action,0,time,counterService)
   const isClosed=state?.liveSession?.phase==='closed'
   sound(running && online && !isClosed ? state?.ambience : undefined)
@@ -337,12 +337,12 @@ function refresh(s:Snapshot){
     }
     if(p.phase==='EATING' && v.phase!=='EATING') v.eatStart=time
     v.phase=p.phase
-    v.bowl.visible=p.phase==='WALK_TO_SEAT'||p.phase==='RECEIVING'
+    v.bowl.visible=Boolean(p.served&&p.phase==='WALK_TO_SEAT'&&!p.vip)
   }
   session=s.sessionId
   tableStacks.update(state?.tables)
   meals.forEach((m,i)=>{
-    const eater=people.find(p=>p.phase==='EATING'&&p.seat===i)
+    const eater=people.find(p=>p.phase==='EATING'&&p.seat===i&&p.served)
     m.visible=!!eater
     mealJumbo[i]=eater?.variant==='jumbo'
     const nextId=eater?.id??null
@@ -411,14 +411,19 @@ function frame(now:number){
   leadMs=Math.min(100,leadMs+advance*1000)
   const shot=latestSnapshot?.state?.servingShot
   const target=shot?visitors.get(`${shot.source}\0${shot.customerId}`):undefined
+  const delivery=latestSnapshot?.state?.vipDelivery
+  const deliveryPose=delivery?sampleVipDelivery(delivery.seat,Math.min(.999999,(delivery.elapsedMs+leadMs)/Math.max(1,delivery.durationMs))):undefined
   const serviceFocus=shot && target && latestSnapshot?.state?.liveSession?.phase==='open'
-    ? {id:shot.id,customerX:target.group.position.x,customerZ:target.group.position.z,kind:shot.kind} : undefined
-  cameraRig.step(advance,activeGiftScene,lowQualityMode,giftComedy.corgiX(),autoCamEnabled,serviceFocus)
+    ? {id:shot.id,customerX:target.group.position.x,customerZ:target.group.position.z,kind:shot.kind,phase:shot.phase,chefX:deliveryPose?.x,chefZ:deliveryPose?.z} : undefined
+  const reminder=latestSnapshot?.state?.reminder
+  const reminderTarget=reminder?.source&&reminder.customerId?visitors.get(`${reminder.source}\0${reminder.customerId}`):undefined
+  const reminderFocus=reminder&&reminderTarget?{id:reminder.id,customerX:reminderTarget.group.position.x,customerZ:reminderTarget.group.position.z}:undefined
+  cameraRig.step(advance,activeGiftScene,lowQualityMode,giftComedy.corgiX(),autoCamEnabled,serviceFocus,reminderFocus)
   const closingFarewell = Boolean(latestSnapshot?.state?.liveSession?.farewell)
   const closingWave = latestSnapshot?.state?.liveSession?.phase === 'closing' && !closingFarewell ? 'flower' : null
-  const delivery=latestSnapshot?.state?.vipDelivery
+  const serviceShot:ChefServiceShot|undefined=shot?{kind:shot.kind,phase:shot.phase??'handoff'}:undefined
   station.pose(action,leadMs,time,counterService,giftKind ?? closingWave,activeGiftScene?.key ?? null,turboActive,closingFarewell,
-    delivery?{seat:delivery.seat,progress:Math.min(1,(delivery.elapsedMs+leadMs)/Math.max(1,delivery.durationMs))}:undefined)
+    delivery?{seat:delivery.seat,progress:Math.min(1,(delivery.elapsedMs+leadMs)/Math.max(1,delivery.durationMs)),handedOff:delivery.handedOff}:undefined,serviceShot)
   const activeScene=weatherOverrideForGift(activeGiftScene?.key,sceneName)
   weather.step(advance,activeScene,time,()=>sound.thunder())
   skyProps.step(advance,activeScene,activeGiftScene?.key ?? null,time)

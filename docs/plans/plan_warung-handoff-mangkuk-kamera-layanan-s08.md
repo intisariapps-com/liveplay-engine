@@ -1,6 +1,6 @@
 # Plan — Mangkuk VIP, Kamera Layanan, dan Teguran S08 Warung Bakso
 
-**Status:** analisis dan rencana; belum diterapkan · **Branch:** `dev` · **Kebutuhan terkait:** `P19`, `P25`, `S08`, `S15`, `WB-VIP-ORDER-AT-SEAT`, `WB-SERVE-CAMERA`. Rancangan kontrak baru: `WB-SERVE-HANDOFF-CAM`.
+**Status:** implementasi simulator dan tes terarah selesai; full test, rekaman 3 menit, dan audit akhir sedang berjalan · **Branch:** `feature/warung-handoff-mangkuk-layanan-s08` · **Kebutuhan terkait:** `P19`, `P25`, `S08`, `S15`, `WB-VIP-ORDER-AT-SEAT`, `WB-SERVE-CAMERA`, `WB-SERVE-HANDOFF-CAM`.
 
 ## 1. Temuan kode dan bukti visual
 
@@ -28,11 +28,11 @@
 
 ## 3. Tahap implementasi dan syarat lulus
 
-1. **Kontrak, SRS, dan tes merah.** Tetapkan event `pickup → handoff → follow → return` (VIP memakai `return`, reguler memakai `follow`), identitas target, seat/rute, dan aturan pembatalan. Tulis tes yang membuktikan bug prop VIP, meal VIP prematur, shot terlambat, target S08, dan semua 12 kursi. Tes harus gagal pada implementasi lama.
-2. **Perbaiki mangkuk dan handoff VIP.** Kaitkan mangkuk ke tangan Koki dalam ruang koordinat yang benar selama perjalanan; lepaskan tepat pada marker meja. Publikasikan status mangkuk VIP dari state game agar reconnect tidak menampilkan mangkuk sebelum disajikan. Pindahkan pencatatan sukses/ucapan/shot ke marker handoff tepat satu kali; sisa 4 detik delivery dipakai untuk rute pulang. Pertahankan akses VIP 30 detik, antrean maksimum 3, gate follow, dan pengecualian `serveIntervalSec` dari Beta 7.38.
-3. **Pickup reguler dan kamera mengikuti meja.** Buat cue pre-serve hanya untuk pelanggan yang benar-benar dapat dilayani; skor tetap pada handoff sah. Sinkronkan prop Koki → tangan pelanggan → meja dan rute karakter ke kursi. Kamera Auto mengambil hero pickup, mengikuti penerima menuju kursi yang sudah dipilih, menahan singkat, lalu pulih. Jangan mengubah mode Hero manual operator.
-4. **Shot teguran S08.** Tambah target `source/id/seat` pada snapshot reminder dan fokus karakter saat syarat S08 tetap benar. Pertahankan aturan pemicu/cooldown/teks yang ada; jangan membuat ucapan hardcode baru. Koordinasikan prioritas dengan shot sajian, gift, mode manual, pause, dan reset.
-5. **Integrasi dan UAT.** Jalankan pemeriksaan lintas lapisan, audit 9:16, rekam simulator pada kursi `0–11`, dua VIP berurutan, antrean penuh, gift bersamaan, mode manual/Auto-Cam OFF, pause/resume, dan S08. Perbarui SRS/STATUS dengan bukti aktual, naikkan versi bila kontrak snapshot berubah, commit/push `dev`, lalu UAT perangkat pemilik. Jangan tandai visual selesai hanya dari unit test.
+1. **[x] Kontrak, SRS, dan tes merah.** Event `pickup → handoff → follow → return`, identitas target, kursi, serta tes prop VIP, meal premature, shot, S08, dan 12 kursi sudah ditambahkan. Tes baru gagal di runtime lama sebelum implementasi.
+2. **[x] Mangkuk dan handoff VIP.** Mangkuk terikat ke tangan Koki saat delivery; `handedOff/served`, skor, ucapan, dan shot pindah ke marker sekitar `5/11` lintasan 4 detik. Sisa lintasan menggerakkan Koki pulang. Tes VIP lama tetap lulus.
+3. **[x] Pickup reguler dan kamera mengikuti meja.** Cue hanya dimulai untuk layanan eligible; skor/sajian/ucapan baru dicatat pada handoff. Kamera menerima fase target dan mengikuti layanan tanpa mengubah mode manual.
+4. **[x] Shot teguran S08.** Reminder membawa ID unik serta `source/customerId/seat`; kamera memakai fokus target dan mempertahankan prioritas layanan, gift, mode manual, Auto-Cam OFF, pause, dan reset.
+5. **Integrasi dan UAT.** [x] `pnpm check`, `pnpm test` (697 lulus, 1 skip Linux/Windows-only), `pnpm build`, packaging (2/2), `pnpm e2e`, audit Warung Bakso (25 kasus, 0 page error), serta rekaman simulator 9:16 selama 180 detik selesai. UAT 9:16 pada perangkat pemilik masih diperlukan; unit test/simulator tidak membuktikan visual LIVE Studio. Plugin Beta 7.39 mengiringi kontrak snapshot baru.
 
 ## 4. Peta berkas terdampak
 

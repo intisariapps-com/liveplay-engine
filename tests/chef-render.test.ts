@@ -90,3 +90,12 @@ test('WB-VIP-ORDER-AT-SEAT lintasan VIP lewat luar gerobak dan koki punya kaki y
   station.pose(undefined,0,1,null,null,null,false,false,{seat:0,progress:.51})
   assert.ok(Math.abs(station.legs[0]!.rotation.x)<0.001,'kaki berhenti saat koki mengantar mangkuk')
 })
+
+test('WB-SERVE-HANDOFF-CAM mangkuk VIP mengikuti tangan Koki dan hilang dari tangan setelah handoff',()=>{
+  const station=chefStation()
+  station.pose(undefined,0,1,null,null,null,false,false,{seat:8,progress:.28})
+  assert.equal(station.bowl.visible,true)
+  assert.ok(station.bowl.position.distanceTo(station.hand.position)<.5,'mangkuk tetap menempel di tangan')
+  station.pose(undefined,0,1,null,null,null,false,false,{seat:8,progress:.6,handedOff:true})
+  assert.equal(station.bowl.visible,false,'setelah handoff mangkuk tidak ikut pulang di tangan Koki')
+})

@@ -30,15 +30,15 @@ test('D1/D6 A01–A02: 30 pesanan FIFO diterima, ke-31 full, empat bangku terisi
   const seated = snap.customers.filter(c => c.seat !== null)
   assert.equal(seated.length, 12)
   assert.equal(new Set(seated.map(c => c.seat)).size, 12)
-  assert.equal(snap.customers.filter(c => c.phase === 'RECEIVING').length, 1)
-  const waiting=snap.customers.find(c=>c.phase==='RECEIVING')
+  assert.equal(snap.customers.filter(c => c.phase === 'RECEIVING'||c.phase==='ORDERING').length, 1)
+  const waiting=snap.customers.find(c=>c.phase==='RECEIVING'||c.phase==='ORDERING')
   assert.notEqual(snap.servingShot?.customerId,waiting?.id,'pelanggan yang masih tertahan di counter belum boleh mendapat shot sajian')
 })
 
 test('D3/D6 A03: jam makan 8d teguran (saat ada antrean), perintah keluar, dan 15d keluar otomatis', () => {
   const session = createSession({
     gameId: 'warung-bakso',
-    create: () => restaurant({...defaults, maxBowls: 0, autoCleanSec: 0, queueS08: true})
+    create: () => restaurant({...defaults, maxBowls: 0, autoCleanSec: 0, queueS08: true, eatDurationSec:30})
   })
   session.start()
   const sid = session.snapshot().sessionId
@@ -60,7 +60,7 @@ test('D3/D6 A03: jam makan 8d teguran (saat ada antrean), perintah keluar, dan 1
   assert.equal(session.snapshot().state!.reminder ?? null, null)
 
   // Setelah >= 8 detik makan & semua 12 kursi terisi: muncul 1 teguran karena masih ada u13 mengantre
-  for (let i = 0; i < 24 && !session.snapshot().state!.reminder; i++) session.tick(500)
+  for (let i = 0; i < 40 && !session.snapshot().state!.reminder; i++) session.tick(500)
   assert.ok(session.snapshot().state!.reminder?.text.includes('Budi'))
 
   // Komentar non-keluar & keluar dari pemain lain diabaikan
@@ -130,25 +130,25 @@ test('D3/S08 teguran 8d tidak muncul bila masih ada kursi lain kosong atau hanya
   }
 
   // 3. Dua belas kursi penuh penonton nyata + hanya 1 pengantre (u13): hanya u1 yang ditegur, u2..u12 TIDAK ikut ditegur semuanya
-  const full12 = restaurant({...defaults, maxBowls: 0, autoCleanSec: 0, queueS08: true})
+  const full12 = restaurant({...defaults, maxBowls: 0, autoCleanSec: 0, queueS08: true, eatDurationSec:30})
   for (let i = 1; i <= 13; i++) {
     assert.equal(full12.onEvent(comment(`f${i}`, `u${i}`, `Pemain${i}`, 'bakso', i)), 'accepted')
   }
   const warnedIds = new Set<string>()
-  for (let s = 1; s <= 40; s++) {
+  for (let s = 1; s <= 60; s++) {
     full12.tick!(500)
     const rem = full12.snapshot().reminder
     if (rem) warnedIds.add(rem.id)
   }
-  assert.deepEqual([...warnedIds], ['u1'])
+  assert.deepEqual([...warnedIds], ['reminder-1'])
 
   // 4. Jika saat u1 sedang ditegur, pemain meja sebelah (u2) keluar lebih dulu sehingga ada kursi kosong -> banner teguran langsung hilang
-  const quickFree = restaurant({...defaults, maxBowls: 0, autoCleanSec: 0, queueS08: true})
+  const quickFree = restaurant({...defaults, maxBowls: 0, autoCleanSec: 0, queueS08: true, eatDurationSec:30})
   for (let i = 1; i <= 13; i++) {
     assert.equal(quickFree.onEvent(comment(`q${i}`, `u${i}`, `User${i}`, 'bakso', i)), 'accepted')
   }
-  for (let s = 1; s <= 44 && !quickFree.snapshot().reminder; s++) quickFree.tick!(500)
-  assert.equal(quickFree.snapshot().reminder?.id, 'u1')
+  for (let s = 1; s <= 60 && !quickFree.snapshot().reminder; s++) quickFree.tick!(500)
+  assert.equal(quickFree.snapshot().reminder?.customerId, 'u1')
   assert.equal(quickFree.onEvent(comment('q-out', 'u2', 'User2', 'keluar', 10)), 'accepted')
   quickFree.tick!(100)
   assert.equal(quickFree.snapshot().reminder ?? null, null)

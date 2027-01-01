@@ -37,7 +37,7 @@ test('WB-SERVE-INTERVAL-TTS: sajian kedua menunggu 15 detik setelah sajian perta
   assert.equal(game.snapshot().servedTotal,1)
   assert.equal(game.snapshot().customers.find(c=>c.id==='b')?.phase,'RECEIVING')
   assert.equal(game.configure?.({serveIntervalSec:0}),true)
-  game.tick?.(500)
+  for(let i=0;i<8 && (game.snapshot().servedTotal??0)<2;i++) game.tick?.(500)
   assert.equal(game.snapshot().servedTotal,2)
 })
 

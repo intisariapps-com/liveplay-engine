@@ -103,7 +103,7 @@ export function resolveChefSpeech(snapshot: Snapshot, online: boolean, timeSec =
   if (snapshot.state?.director) return null
   const list = snapshot.state?.customers ?? []
   const shot = snapshot.state?.servingShot
-  const rec = shot?.kind === 'regular' ? list.find(c => c.id === shot.customerId && c.source === shot.source && !isNpcEntry(c as {npc?: boolean; source?: string})) : undefined
+  const rec = shot?.kind === 'regular' && (shot.phase === 'handoff' || shot.phase === undefined) ? list.find(c => c.id === shot.customerId && c.source === shot.source && !isNpcEntry(c as {npc?: boolean; source?: string})) : undefined
   if (rec) {
     const servedOrders = (snapshot.state?.scores ?? []).find(s => s.id === rec.id)?.servedOrders ?? 0
     const served = snapshot.state?.servedTotal ?? 0

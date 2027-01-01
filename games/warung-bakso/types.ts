@@ -17,7 +17,7 @@ export type Customer = {
   paid?:boolean, dashAnim?:DashAnimKey, reputationBadge?:ReputationStatus,
   lifetimeOrders?:number, viewerSegment?:'new'|'returning'|'regular'|'sultan',
   vip?:boolean, vipRemainingMs?:number, vipCoins?:number, vipOrderQueue?:(OrderVariant|undefined)[]
-  giftGuest?:boolean
+  giftGuest?:boolean, served?:boolean
   followStatus?:'following'|'not_following'|'unknown'
 }
 export type Score = {id:string, username:string, points:number, servedOrders?:number}
@@ -41,9 +41,9 @@ export type Restaurant = {
   giftQueue?: {pending:number,compact:number}
   giftScene?: {eventId:string,key:string,kind:GiftKind,username?:string,targetSource?:string,targetCustomerId?:string}
   vipAnimation?: {eventId:string,source:string,customerId:string,key:VipAnimationKey,remainingMs:number}
-  vipDelivery?: {source:string,customerId:string,seat:number,variant?:OrderVariant,elapsedMs:number,durationMs:number}
-  servingShot?: {id:number,source:string,customerId:string,kind:'regular'|'vip',remainingMs:number,dialogueId?:number}
-  reminder?: {id:string,username:string,text:string}
+  vipDelivery?: {source:string,customerId:string,seat:number,variant?:OrderVariant,elapsedMs:number,durationMs:number,handedOff?:boolean}
+  servingShot?: {id:number,source:string,customerId:string,seat?:number|null,kind:'regular'|'vip',phase?:'pickup'|'handoff'|'follow'|'return',remainingMs:number,dialogueId?:number}
+  reminder?: {id:string,source?:string,customerId?:string,seat?:number,username:string,text:string}
   weatherVote?: {scene:Scene,count:number,target:number}
   likeGoal?: {count:number,target:number}
   totalLikes?: number

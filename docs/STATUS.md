@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.38 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-01 — Handoff mangkuk, kamera layanan, dan S08 Warung Bakso
+
+- **Selesai:** Menerapkan fondasi `WB-SERVE-HANDOFF-CAM` di plugin Warung Bakso Beta 7.39. Sajian reguler memakai fase pickup/handoff/follow; skor dan counter sukses berpindah ke handoff. Delivery VIP memulai shot saat Koki mengambil mangkuk, menandai handoff sekitar `5/11` lintasan 4 detik, lalu menyelesaikan perjalanan pulang. Meal meja hanya tampil setelah pelanggan berstatus `served`. Reminder S08 membawa ID event unik dan identitas sumber/pelanggan/kursi, lalu kamera membingkai target jika prioritas kamera mengizinkan.
+- **ID terkait:** `S08`, `S15`, `P19`, `P25`, `WB-VIP-ORDER-AT-SEAT`, `WB-SERVE-CAMERA`, `WB-SERVE-HANDOFF-CAM`.
+- **File utama:** `games/warung-bakso/{play.ts,serving-shot.ts,types.ts,vip.ts}`, `apps/renderer/{camera.ts,chef.ts,hud.ts,index.ts}`, `apps/server/tts.ts`, `packages/client/index.ts`, tes layanan/renderer/queue/interval/layout, SRS 04/07/29, `docs/SRS.md`, plan [handoff mangkuk dan kamera S08](plans/plan_warung-handoff-mangkuk-kamera-layanan-s08.md), dan skrip [rekaman simulator 3 menit](../scripts/record-warung-handoff-s08-3min.mjs).
+- **Pemeriksaan:** Tes terarah 52/52; `pnpm check`; `pnpm test` 697 lulus, 0 gagal, 1 skip untuk fixture resolusi path Windows pada Linux; `pnpm build`; `tests/packaging.test.ts` 2/2; `pnpm e2e`; audit interaksi Warung Bakso 25/25, `wbPageErrors=0`, FYP-Safe true; `git diff --check`. Rekaman [180 detik](../recordings/warung-bakso/handoff-mangkuk-kamera-s08-3menit.webm) memuat handoff VIP, antrean/sajian reguler, dan reminder S08 dengan metadata event simulasi.
+- **Dampak:** Kontrak snapshot game Warung Bakso berubah dan plugin naik dari `5.0.0-beta.8` ke `5.0.0-beta.9`. Tidak ada perubahan schema database atau endpoint baru; Panjat Pinang tidak berubah. Tes layout/pacing diselaraskan dengan durasi fase handoff yang baru.
+- **Batasan:** Rekaman memakai event sintetis dan renderer lokal. Belum membuktikan UAT pada perangkat pemilik maupun TikTok LIVE Studio. Tes installer yang bergantung pada resolusi path Windows dilewati di Linux.
+- **Langkah berikutnya dan syarat lulus:** Jalankan UAT pemilik pada 9:16 untuk 12 kursi, dua VIP berurutan, antrean penuh, kamera manual/Auto-Cam OFF, gift bersamaan, pause/resume, dan S08. Lulus bila prop tetap melekat hingga marker, meja VIP kosong sebelum handoff, skor/dialog tepat sekali, framing tidak menutup HUD, dan kamera pulih sesuai prioritas.
+
 ## Serah Terima 2027-01-01 — Responsif dan fokus keyboard tema Dashboard
 
 - **Selesai:** Memeriksa seluruh tab Warung Bakso dan Panjat Pinang pada lebar 390 px; tidak ditemukan overflow horizontal atau tombol yang keluar viewport. Tes keyboard Tab membuktikan focus-visible 2 px dan kontras ring minimal 3:1 pada tema Terang maupun Gelap. Token warna ring fokus sekarang berbeda per tema.

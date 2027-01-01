@@ -48,7 +48,7 @@ export function nextVipDelivery(customers:Customer[],current:Restaurant['vipDeli
   const c=customers.find(p=>p.vip&&p.phase==='EATING'&&p.seat!==null&&p.vipOrderQueue?.length)
   if(!c||c.seat===null) return undefined
   const variant=c.vipOrderQueue?.shift()
-  return {source:c.source,customerId:c.id,seat:c.seat,...(variant?{variant}:{}),elapsedMs:0,durationMs:4000}
+  return {source:c.source,customerId:c.id,seat:c.seat,...(variant?{variant}:{}),elapsedMs:0,durationMs:4000,handedOff:false}
 }
 export function tickVipAnimation(current:Restaurant['vipAnimation'],ms:number){
   if(!current) return {value:current,changed:false}
@@ -60,12 +60,18 @@ export function tickVipAccess(c:Customer,ms:number){
   c.vipRemainingMs=Math.max(0,(c.vipRemainingMs??0)-ms)
   return {changed:Math.ceil(c.vipRemainingMs/1000)!==previousSeconds,expired:c.vipRemainingMs===0}
 }
-export function tickVipDelivery(current:Restaurant['vipDelivery'],customers:Customer[],ms:number,onServed:(c:Customer)=>void){
+export function tickVipDelivery(current:Restaurant['vipDelivery'],customers:Customer[],ms:number,onHandoff:(c:Customer)=>void){
   if(!current) return {value:current,changed:false}
   const active=vipCustomerFor(customers,current.source,current.customerId)
   if(!active?.vip||active.phase!=='EATING'||active.seat!==current.seat) return {value:undefined,changed:true}
   current.elapsedMs=Math.min(current.durationMs,current.elapsedMs+ms)
-  if(current.elapsedMs>=current.durationMs){active.variant=current.variant;onServed(active);return {value:undefined,changed:true}}
+  if(!current.handedOff&&current.elapsedMs>=current.durationMs*5/11){
+    current.handedOff=true
+    active.variant=current.variant
+    active.served=true
+    onHandoff(active)
+  }
+  if(current.elapsedMs>=current.durationMs) return {value:undefined,changed:true}
   return {value:current,changed:ms>0}
 }
 export function applyVipGift(customers:Customer[],source:string,id:string,username:string,count:number,eventCoins:number,tier:GiftTierId|undefined,liveOpen:boolean,reopen:(c:Customer)=>void){
@@ -73,7 +79,7 @@ export function applyVipGift(customers:Customer[],source:string,id:string,userna
   let accessMsAdded=0
   if(tier&&liveOpen){
     if(customer?.phase==='LEAVING'){reopen(customer);customer=vipCustomerFor(customers,source,id)}
-    if(!customer){customer={id,source,username,seat:null,phase:'SPAWN',remaining:1000};customers.push(customer)}
+    if(!customer){customer={id,source,username,seat:null,phase:'SPAWN',remaining:1000,served:false};customers.push(customer)}
     if(!customer.vip){customer.vip=true;customer.vipCoins=0;customer.vipRemainingMs=0;customer.vipOrderQueue=[]}
     customer.giftGuest=false
     const units=Number.isSafeInteger(count)?Math.max(1,count):1

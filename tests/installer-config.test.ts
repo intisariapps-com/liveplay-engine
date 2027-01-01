@@ -17,7 +17,8 @@ test('maps LivePlay beta and stable versions to valid Windows file versions', ()
   assert.throws(() => toWindowsFileVersion('1.2.3-beta.700.1'), /rentang Windows/)
 })
 
-test('uses explicit Inno Setup compiler path and supports known install candidates', () => {
+test('uses explicit Inno Setup compiler path and supports known install candidates', t => {
+  if (process.platform !== 'win32') return t.skip('Windows-specific resolve() expectations')
   const files = new Set(['C:/Tools/Inno/ISCC.exe', 'C:/Program Files (x86)/Inno Setup 6/ISCC.exe'])
   const exists = (path: string) => files.has(path.replaceAll('\\', '/'))
   assert.equal(
