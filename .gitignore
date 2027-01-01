@@ -9,3 +9,7 @@ settings.secrets.*
 
 logs/
 certs/
+
+# Local Windows launcher build outputs
+packaging/windows/launcher/bin/
+packaging/windows/launcher/obj/
