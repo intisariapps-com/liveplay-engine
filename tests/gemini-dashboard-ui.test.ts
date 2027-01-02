@@ -7,6 +7,7 @@ import {
   getCookieHealthCooldownMs,
   resolveProfileCookieUiStatus
 } from '../apps/dashboard/gemini-cookie-status.ts'
+import {createGeminiSidecarLifecycle} from '../apps/server/gemini-sidecar-lifecycle.ts'
 import {buildServer} from '../apps/server/index.ts'
 
 test('resolveProfileCookieUiStatus membedakan 4 mode dan mencegah false-alarm login Chrome', () => {
@@ -112,4 +113,43 @@ test('API /api/gemini-setup/* memerlukan token, menolak forwarded tunnel, dan me
   assert.equal(del.status, 200)
   const afterDel = await del.json() as {profiles: {profileId: string}[]}
   assert.equal(afterDel.profiles.some(p => p.profileId === 'prof_01'), false)
+})
+
+test('createGeminiSidecarLifecycle mengelola start idempotent dan stop bersih tanpa proses yatim', async () => {
+  let spawns = 0
+  let kills = 0
+  let running = false
+  const lifecycle = createGeminiSidecarLifecycle({
+    scriptPath: import.meta.filename,
+    cookieDir: tmpdir(),
+    sidecarUrl: 'http://127.0.0.1:4981',
+    spawnFn: (() => {
+      spawns++
+      running = true
+      return {
+        exitCode: null,
+        kill() {
+          kills++
+          running = false
+          return true
+        },
+        once() {}
+      }
+    }) as unknown as typeof import('node:child_process').spawn,
+    checkHealth: async () => running
+  })
+  assert.equal(lifecycle.isManagedRunning(), false)
+  const ok1 = await lifecycle.start()
+  assert.equal(ok1, true)
+  assert.equal(spawns, 1)
+  assert.equal(lifecycle.isManagedRunning(), true)
+
+  // Start kedua idempotent (tidak spawn ganda)
+  const ok2 = await lifecycle.start()
+  assert.equal(ok2, true)
+  assert.equal(spawns, 1)
+
+  lifecycle.stop()
+  assert.equal(kills, 1)
+  assert.equal(lifecycle.isManagedRunning(), false)
 })

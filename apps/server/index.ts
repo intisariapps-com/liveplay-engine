@@ -572,7 +572,7 @@ export function buildServer({
   const panjatDialogueStore=createPanjatDialogueStore(db)
   const panjatTts=createPanjatServerTts(ttsRouter,{onClip:emitTtsClip,dialogueStore:panjatDialogueStore})
   const panjatMcQa=createPanjatMcQaBridge({app,db,synthesizeQaClip:panjatTts.synthesizeQaClip,emitTtsClip,report})
-  registerGeminiSetupRoutes({app,userDataDir:appDataDir,repoRoot,report})
+  const geminiSetup=registerGeminiSetupRoutes({app,userDataDir:appDataDir,repoRoot,report})
   function activeServerTtsEngine(): ServerTtsEngine {
     const raw = (preset as {ttsEngine?: unknown})?.ttsEngine
     return raw === 'azure-tts' ? 'azure-tts' : 'neural-edge'
@@ -991,6 +991,6 @@ export function buildServer({
     log.session(game.snapshot().status)
     summary=setInterval(log.summary,15000).unref()
   })
-  app.addHook('onClose',async ()=>{ panjatMcQa.stop(); liveCycle?.stop(); viewerWatchdog.stopSession(); cancelAutoKill(); clearInterval(summary); clearInterval(timer); clearInterval(watchdogTimer); bridge.stop(); displays.clear(); previewClips.clear(); serverTts.dispose(); panjatTts.dispose(); game.destroy(); db.close() })
+  app.addHook('onClose',async ()=>{ geminiSetup.stop(); panjatMcQa.stop(); liveCycle?.stop(); viewerWatchdog.stopSession(); cancelAutoKill(); clearInterval(summary); clearInterval(timer); clearInterval(watchdogTimer); bridge.stop(); displays.clear(); previewClips.clear(); serverTts.dispose(); panjatTts.dispose(); game.destroy(); db.close() })
   return app
 }

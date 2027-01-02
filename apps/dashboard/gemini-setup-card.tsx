@@ -14,6 +14,8 @@ type GeminiProfileRow = {
 
 type GeminiSetupStatus = {
   sidecarAvailable: boolean
+  sidecarScriptAvailable?: boolean
+  sidecarManagedRunning?: boolean
   sidecarUrl: string
   sidecar: {ok: boolean; active: number; expired: number; error?: string}
   inFlight: boolean
@@ -113,6 +115,34 @@ export function GeminiSetupCard({active, request}: {
     finally { setBusy(false) }
   }
 
+  async function startSidecar() {
+    setBusy(true)
+    setNote('Menyalakan Local Gemini Sidecar (127.0.0.1:4981)…')
+    try {
+      const res = await request('gemini-setup/sidecar/start', {})
+      if (res.ok) {
+        setStatus(await res.json() as GeminiSetupStatus)
+        setNote('Local Gemini Sidecar aktif dan siap digunakan.')
+      } else {
+        const err = await res.json().catch(() => ({})) as {message?: string}
+        setNote(err.message ?? 'Gagal menyalakan sidecar.')
+      }
+    } catch { setNote('Gagal menyalakan sidecar.') }
+    finally { setBusy(false) }
+  }
+
+  async function stopSidecar() {
+    setBusy(true)
+    try {
+      const res = await request('gemini-setup/sidecar/stop', {})
+      if (res.ok) {
+        setStatus(await res.json() as GeminiSetupStatus)
+        setNote('Local Gemini Sidecar dihentikan.')
+      }
+    } catch { setNote('Gagal menghentikan sidecar.') }
+    finally { setBusy(false) }
+  }
+
   const sidecarOk = Boolean(status?.sidecar.ok)
   return <section className="app-settings-card" aria-labelledby="gemini-setup-title">
     <div className="app-settings-card-heading">
@@ -126,6 +156,8 @@ export function GeminiSetupCard({active, request}: {
     </div>
 
     <div className="app-settings-actions">
+      {!sidecarOk && status?.sidecarScriptAvailable && <button type="button" className="send" disabled={busy} onClick={() => void startSidecar()}>Nyalakan Sidecar</button>}
+      {status?.sidecarManagedRunning && <button type="button" disabled={busy} onClick={() => void stopSidecar()}>Hentikan Sidecar</button>}
       <button type="button" disabled={busy} onClick={() => void refresh()}>Cek Ulang</button>
       <button type="button" className="send" disabled={busy || !status?.sidecarAvailable || (status?.profiles.length ?? 0) === 0} onClick={() => void syncAll()}>
         Sync Semua (Headless)

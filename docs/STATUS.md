@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-02 — Lifecycle 1-Klik Local Sidecar & Perbaikan Login Chrome Asli
+
+- **Selesai:**
+  - Menambahkan [gemini-sidecar-lifecycle.ts](file:///d:/liveplay-engine/liveplay-engine/apps/server/gemini-sidecar-lifecycle.ts), rute `POST /api/gemini-setup/sidecar/start` & `/stop` di `apps/server/gemini-setup-routes.ts`, hook `onClose` di `apps/server/index.ts` (tetap 996 baris `< 1.000`), serta tombol **Nyalakan Sidecar** / **Hentikan Sidecar** di `apps/dashboard/gemini-setup-card.tsx` — operator cukup 1 klik dari Dashboard tanpa membuka terminal kedua, dan proses Python otomatis berhenti bersih saat LivePlay ditutup.
+  - Memperbaiki `extract-gemini-cookies.mjs` untuk meluncurkan **Google Chrome asli** lewat CDP tanpa `--enable-automation` dan membiarkan jendela tetap terbuka sampai ditutup mandiri oleh user; memperbaiki `gemini_session_manager.py` (injeksi full cookies ke `curl_cffi.requests.cookies.Cookies`, `auto_refresh=False`); serta membedakan badge **`Cookies: Tersimpan`** di Dashboard saat Sidecar offline.
+- **Bukti Live UAT Gemini Web:** Cookie lokal `profile_prof_01.txt` terinisialisasi dalam **`2.595 ms`** (`active: 1`) dan 1-shot kurasi 5 komentar → 3 pertanyaan valid merespons dalam **`4.343 ms`** (`wallMs: 4.349 ms`).
+- **Pemeriksaan:** `9/9` tes terarah (`gemini-dashboard-ui`, `packaging`), `4/4` Pytest sidecar, `npm run check`, dan `npm run build` lulus.
+- **Langkah berikutnya dan syarat lulus:** Restart `node apps/server/cli.ts open`, buka Pengaturan Aplikasi, klik **Nyalakan Sidecar** (1 klik) dan pastikan badge berubah menjadi **Sidecar Aktif** + **Cookies: Aktif**, lalu uji **Kurasi Sekarang** di Sesi Istirahat Panjat Pinang.
+
 ## Serah Terima 2027-01-02 — Menu Setup AI & Profil Chrome Gemini di Dashboard (`S30-03` / `PP08-08`)
 
 - **Selesai:** Mengimplementasikan kartu global **AI & Profil Chrome Gemini (Local Sidecar)** di tab Pengaturan Aplikasi sesuai [plan-dashboard-gemini-sidecar-ui.md](plans/plan-dashboard-gemini-sidecar-ui.md):

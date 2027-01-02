@@ -4,6 +4,7 @@ import {homedir} from 'node:os'
 import {join} from 'node:path'
 import {promisify} from 'node:util'
 import type {FastifyInstance} from 'fastify'
+import {createGeminiSidecarLifecycle} from './gemini-sidecar-lifecycle.ts'
 
 const execFileAsync = promisify(execFile)
 const PROFILE_ID_RE = /^[a-z0-9_-]{2,24}$/
@@ -60,6 +61,13 @@ export function registerGeminiSetupRoutes(options: {
   const cookiesDir = join(dataDir, 'cookies')
   const registryPath = join(dataDir, 'profiles.json')
   const syncScript = join(repoRoot, 'services', 'gemini-sidecar', 'cookie-harvester', 'sync-gemini-cookies.mjs')
+  const sidecarScript = join(repoRoot, 'services', 'gemini-sidecar', 'local_server.py')
+  const lifecycle = createGeminiSidecarLifecycle({
+    scriptPath: sidecarScript,
+    cookieDir: cookiesDir,
+    sidecarUrl,
+    report
+  })
 
   let inFlightProfile: string | null = null
   let inFlightAll = false
@@ -107,6 +115,8 @@ export function registerGeminiSetupRoutes(options: {
     })
     return {
       sidecarAvailable: existsSync(syncScript),
+      sidecarScriptAvailable: existsSync(sidecarScript),
+      sidecarManagedRunning: lifecycle.isManagedRunning(),
       sidecarUrl,
       sidecar,
       inFlight: inFlightAll || Boolean(inFlightProfile),
@@ -201,4 +211,27 @@ export function registerGeminiSetupRoutes(options: {
       inFlightAll = false
     }
   })
+
+  app.post('/api/gemini-setup/sidecar/start', async (_req, reply) => {
+    try {
+      const ok = await lifecycle.start()
+      if (!ok) {
+        return reply.code(502).send({result: 'error', message: 'Local Sidecar gagal siap dalam 14 detik. Periksa Python & gemini-webapi.'})
+      }
+      return buildStatus()
+    } catch (err) {
+      return reply.code(500).send({result: 'error', message: err instanceof Error ? err.message : 'Gagal menyalakan sidecar.'})
+    }
+  })
+
+  app.post('/api/gemini-setup/sidecar/stop', async () => {
+    lifecycle.stop()
+    return buildStatus()
+  })
+
+  return {
+    stop() {
+      lifecycle.stop()
+    }
+  }
 }
