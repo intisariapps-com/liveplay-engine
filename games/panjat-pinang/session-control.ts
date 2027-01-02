@@ -2,7 +2,7 @@
 export type SessionControlConfig = {
   enabled: boolean
   every: number
-  mode: 'tap' | 'read-comments'
+  mode: 'tap' | 'read-comments' | 'mc-qa'
   baseTarget: number
   increment: number
   tapSec: number
@@ -10,7 +10,7 @@ export type SessionControlConfig = {
   commentSec: number
 }
 
-type Phase = 'idle' | 'calling' | 'countdown' | 'break-tap' | 'break-comments' | 'break-reading' | 'break-result' | 'closed'
+type Phase = 'idle' | 'calling' | 'countdown' | 'break-tap' | 'break-comments' | 'break-reading' | 'break-qa' | 'break-result' | 'closed'
 type Transition = 'start-turn' | 'call-timeout' | 'resume-queue' | null
 
 export const sessionControlDefaults: SessionControlConfig = {
@@ -24,7 +24,7 @@ export function validateSessionControlConfig(input: Partial<SessionControlConfig
     if (!Number.isSafeInteger(config[key]) || config[key] < 1 || config[key] > 1000000000) throw new Error(`Invalid ${key}`)
   }
   if (config.every > 10 || config.baseTarget < 1000 ||
-      typeof config.enabled !== 'boolean' || !['tap', 'read-comments'].includes(config.mode)) {
+      typeof config.enabled !== 'boolean' || !['tap', 'read-comments', 'mc-qa'].includes(config.mode)) {
     throw new Error('Invalid session control configuration')
   }
   if (Object.keys(input).some(key => !Object.hasOwn(sessionControlDefaults, key))) throw new Error('Unknown session setting')
@@ -89,6 +89,10 @@ export function createPanjatSessionControl(input: Partial<SessionControlConfig> 
         phase = 'break-reading'
         target = 0
         remainingMs = 60000
+      } else if (config.mode === 'mc-qa') {
+        phase = 'break-qa'
+        target = 0
+        remainingMs = 60000
       } else {
         target = lastTarget === 0 ? config.baseTarget : Math.max(config.baseTarget, lastTarget + config.increment)
         if (!Number.isSafeInteger(target)) throw new Error('Tap target exceeds supported integer range')
@@ -116,7 +120,7 @@ export function createPanjatSessionControl(input: Partial<SessionControlConfig> 
       return true
     },
     extend(breakId: number): boolean {
-      if (breakId !== id || !['break-tap', 'break-comments', 'break-reading'].includes(phase)) return false
+      if (breakId !== id || !['break-tap', 'break-comments', 'break-reading', 'break-qa'].includes(phase)) return false
       remainingMs += 15000
       return true
     },
@@ -142,6 +146,7 @@ export function createPanjatSessionControl(input: Partial<SessionControlConfig> 
           return null
         case 'break-comments': phase = 'break-result'; outcome = 'timeout'; remainingMs = 2000; return null
         case 'break-reading':
+        case 'break-qa':
         case 'break-result': finishBreak(); return 'resume-queue'
       }
       return null

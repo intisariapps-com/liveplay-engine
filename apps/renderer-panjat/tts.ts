@@ -18,6 +18,10 @@ export type PanjatTtsClip = {
   role: 'chef' | 'customer'
   text?: string
   ownerDisplayId?: string
+  qaQuestion?: string
+  qaUsername?: string
+  qaIndex?: number
+  qaTotal?: number
 }
 
 type AudioClipLike = {
@@ -111,7 +115,15 @@ export function createPanjatClientTts(options: {
         if (!currentAudio && !currentUtter) setSpeaking(false)
       }
       el.onplaying = () => {
-        if (currentAudio === el) {setSpeaking(true); if (next.text) options.onCaption?.(next.text)}
+        if (currentAudio === el) {
+          setSpeaking(true)
+          if (next.qaQuestion) {
+            const who = next.qaUsername ? `@${next.qaUsername}: ` : ''
+            options.onCaption?.(`${who}${next.qaQuestion}${next.text ? ' — ' + next.text : ''}`)
+          } else if (next.text) {
+            options.onCaption?.(next.text)
+          }
+        }
       }
       el.onended = finish
       el.onerror = finish
@@ -198,7 +210,8 @@ export function createPanjatClientTts(options: {
       lastClipId = clip.id
       if (clip.engine === 'browser') { if (clip.text) enqueueBrowser(clip.text, clip.role); return }
       clipQueue.push(clip)
-      if (clipQueue.length > MAX_QUEUE) clipQueue.splice(0, clipQueue.length - MAX_QUEUE)
+      const cap = clip.qaQuestion ? 3 : MAX_QUEUE
+      if (clipQueue.length > cap) clipQueue.splice(0, clipQueue.length - cap)
       flushClips()
     },
     syncBrowser(snapshot: PanjatSnapshot, active: boolean, nowMs = Date.now()) {

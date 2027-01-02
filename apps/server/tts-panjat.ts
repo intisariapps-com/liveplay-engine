@@ -316,8 +316,40 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
     }
   }
 
+  async function synthesizeQaClip(
+    rawText: string,
+    meta: {qaQuestion: string; qaUsername: string; qaIndex: number; qaTotal: number}
+  ): Promise<TtsClip | null> {
+    if (disposed) return null
+    const text = normalizePanjatSpeech(rawText).trim()
+    if (!text) return null
+    const requestedScope = activeScope
+    const requestedGeneration = generation
+    const ctrl = new AbortController()
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs)
+    if (typeof timer === 'object' && 'unref' in timer) timer.unref()
+    try {
+      const audio = await provider.synthesize(text, 'chef', ctrl.signal, {
+        engine: activeEngine,
+        gameId: 'panjat-pinang',
+        cacheable: false
+      })
+      if (disposed || requestedGeneration !== generation) return null
+      return {
+        ...storeClip(audio, 'chef', text, {category: 'MC_QA'}),
+        ...(requestedScope ? {panjatScope: requestedScope} : {}),
+        ...meta
+      }
+    } catch {
+      return null
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
   return {
     inspect,
+    synthesizeQaClip,
     getClip: (id: string) => clipStore.get(id),
     reset() {
       clipStore.clear()

@@ -248,6 +248,7 @@ export function createPanjatHud(stage: HTMLElement) {
       else if (c?.phase === 'break-tap') banner.textContent = `Istirahat · Tap layar ${c.progress.toLocaleString('id-ID')} / ${c.target.toLocaleString('id-ID')} · ${seconds} detik`
       else if (c?.phase === 'break-comments') banner.textContent = `Kirim komentar baru · ${c.progress} / ${c.target} akun · ${seconds} detik`
       else if (c?.phase === 'break-reading') banner.textContent = c.reading ? `${c.reading.username} · ${c.reading.text}` : `Istirahat · Membaca komentar · ${seconds} detik`
+      else if (c?.phase === 'break-qa') banner.textContent = `Istirahat · Tanya Jawab MC · ${seconds} detik`
       else banner.textContent = c?.outcome === 'timeout' ? `Waktu komentar habis · ${c.progress} / ${c.target} · Antrean segera lanjut` : 'Target tercapai · Antrean segera lanjut'
     } else if (st.runState === 'FAIL_SPLASH') {
       banner.hidden = false

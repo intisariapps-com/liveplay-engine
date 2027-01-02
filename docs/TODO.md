@@ -69,17 +69,17 @@ Daftar ini berisi pekerjaan yang direncanakan dan belum diterapkan. Progres dan 
 
 ## Tanya Jawab MC berbantuan AI — Panjat Pinang
 
-Fitur baru untuk sesi istirahat. Bergantung pada fase istirahat dan pergantian peserta dalam [SRS 08](srs/panjat-pinang/08-giliran-kehadiran-dan-istirahat.md).
+Fitur baru untuk sesi istirahat (`PP08-08` di [SRS 08](srs/panjat-pinang/08-giliran-kehadiran-dan-istirahat.md)) menggunakan **Local Gemini WebAPI Sidecar** (`http://127.0.0.1:4981/v1/chat/completions`).
 
-- [ ] Tambahkan mode **Tanya Jawab MC** di Dashboard. Kumpulkan kandidat pertanyaan LIVE dalam jendela 3 menit, saring spam, duplikat, dan perintah game, lalu kirim kandidat beserta sumber jawaban yang disetujui ke AI dari backend.
-- [ ] Minta AI memilih maksimal tiga pertanyaan yang bisa dijawab dari sumber tersebut. Hasil untuk setiap pilihan memuat ID komentar asal, pertanyaan yang dirapikan tanpa mengubah maksud, serta jawaban singkat. Validasi hasil di backend sebelum memesan klip TTS.
-- [ ] Buat satu klip untuk setiap pasangan pertanyaan dan jawaban melalui jalur TTS yang sudah ada. Renderer menampilkan pertanyaan dan memutar klip satu per satu. Animasi bicara mulai saat audio mulai dan berhenti saat klip selesai, gagal, atau dibatalkan.
-- [ ] Putar klip yang siap ketika sesi istirahat dimulai. Setelah klip terakhir atau waktu istirahat habis, panggil peserta teratas melalui alur `HADIR` lalu 3–2–1. Pertahankan pendaftaran dan prioritas antrean selama pemrosesan AI maupun pemutaran.
+- [x] Tambahkan mode **Tanya Jawab MC** (`sessionBreak.mode = 'mc-qa'`, fase `'break-qa'`) dan panel **Tanya Jawab MC (AI Local Sidecar)** di Dashboard Panjat Pinang (`apps/dashboard/games/panjat-pinang/mc-qa-panel.tsx`, `session-break-panel.tsx`). Kumpulkan kandidat pertanyaan LIVE dalam jendela 3 menit, saring spam, duplikat, URL, `blockedWords`, *per-user cooldown*, dan perintah game (`apps/server/mc-qa-core.ts`), lalu kirim kandidat beserta sumber jawaban yang disetujui (`knowledgeSource`) ke sidecar loopback dari backend (`apps/server/mc-qa-orchestrator.ts`).
+- [x] Minta AI memilih maksimal tiga pertanyaan yang bisa dijawab dari sumber tersebut (`buildMcQaPrompt`). Validasi hasil di backend (`parseAndValidateMcQaReplies` — strip `<FollowUp/>`/fence, verifikasi `selected_id` asli, `confidence >= minConfidence`, sanitasi kata terlarang/URL) sebelum memesan klip TTS.
+- [x] Buat satu klip untuk setiap pasangan pertanyaan dan jawaban melalui jalur TTS Panjat Pinang (`apps/server/tts-panjat.ts` `synthesizeQaClip`). Renderer (`apps/renderer-panjat/tts.ts`, `hud.ts`) menampilkan pertanyaan dan memutar klip satu per satu; animasi bicara (`onSpeakingChange`) mulai saat audio mulai dan berhenti saat klip selesai, gagal, atau dibatalkan.
+- [x] Putar klip yang siap ketika sesi istirahat `'break-qa'` dimulai (`apps/server/mc-qa-routes.ts`, terikat `panjatScope`). Setelah klip terakhir atau waktu istirahat habis, alur kembali memanggil peserta teratas lewat `HADIR` lalu `3–2–1`. Pendaftaran dan prioritas antrean tetap dipertahankan selama pemrosesan AI maupun pemutaran.
 
 ### Syarat lulus
 
-- [ ] Simulator membuktikan pemrosesan setiap 3 menit berjalan tanpa menahan gameplay, hasil kosong hingga tiga pilihan ditangani, dan klip serta animasi diputar sesuai urutan tanpa tumpang tindih.
-- [ ] AI atau TTS gagal, klip datang terlambat, atau LIVE ditutup. Dalam setiap kasus, audio lama tidak ikut diputar pada giliran berikutnya dan antrean mengikuti fase game yang berlaku.
+- [x] Unit test & simulator (`tests/panjat-mc-qa.test.ts`, `748/748` suite penuh, `audit:interactions panjat-pinang` 16/16) membuktikan pemrosesan 3 menit non-blocking, hasil 0–3 pilihan, Dry-Run, Circuit Breaker, serta pembatalan klip lama saat reset/tutup/ganti sesi.
+- [ ] UAT lokal bersama Local Gemini WebAPI Sidecar (`http://127.0.0.1:4981`) dan sesi LIVE nyata: verifikasi audio & caption pertanyaan di layar 9:16 serta pemulihan saat sidecar/TTS lambat atau mati.
 
 ## Jawaban chat di luar trigger Warung Bakso
 

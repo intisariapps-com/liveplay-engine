@@ -52,6 +52,10 @@ export type TtsClip = {
   reminderKey?: string
   ownerDisplayId?: string
   engine?: 'browser' | ServerTtsEngine
+  qaQuestion?: string
+  qaUsername?: string
+  qaIndex?: number
+  qaTotal?: number
 }
 
 export interface TtsProvider {

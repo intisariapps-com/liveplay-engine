@@ -64,7 +64,7 @@ export type PanjatState = {
   runState: PanjatRunState
   sessionControl?: {
     id: number
-    phase: 'idle' | 'calling' | 'countdown' | 'break-tap' | 'break-comments' | 'break-reading' | 'break-result' | 'closed'
+    phase: 'idle' | 'calling' | 'countdown' | 'break-tap' | 'break-comments' | 'break-reading' | 'break-qa' | 'break-result' | 'closed'
     remainingMs: number
     target: number
     progress: number

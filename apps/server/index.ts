@@ -20,6 +20,7 @@ import {MAX_RECORDING_BYTES, isWebmBuffer, saveEvaluationRecording} from './reco
 import {createServerTts, type ServerTtsEngine, type TtsClip, type TtsProvider} from './tts.ts'
 import {createEdgeTtsProvider} from './tts-edge.ts'
 import {createPanjatServerTts} from './tts-panjat.ts'
+import {createPanjatMcQaBridge} from './mc-qa-routes.ts'
 import {createPanjatDialogueStore} from '../../games/panjat-pinang/dialogue-store.ts'
 import {createAzureSecretStore} from './tts-secrets.ts'
 import {createVoiceProfileStore} from './tts-profiles.ts'
@@ -254,6 +255,7 @@ export function buildServer({
       const msg=(event as {data?:{message?:unknown}})?.data?.message
       if(typeof msg==='string') chatEval.record({sessionId:activeSid,mode,outcome,text:msg})
       evalStore.recordChat(activeSid,entry.gameId,mode,uid,outcome)
+      panjatMcQa.onComment(entry.gameId,event)
     } else {
       log?.event(event,outcome)
       if(evType==='GIFT'){
@@ -342,7 +344,7 @@ export function buildServer({
     const {origin, host, authorization} = req.headers
     const port = req.raw.socket.localPort
     const path = req.url.split('?')[0]
-    if((path==='/api/recording' || path==='/api/local-https/setup' || path.startsWith('/api/live-studio/') || path.startsWith('/api/live-cycle/') || path==='/api/game/switch' || path.startsWith('/api/audio/') || path==='/api/tunnel/config' || path==='/api/viewer/quota/reset' || path.startsWith('/api/database/')) && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
+    if((path==='/api/recording' || path==='/api/local-https/setup' || path.startsWith('/api/live-studio/') || path.startsWith('/api/live-cycle/') || path==='/api/game/switch' || path.startsWith('/api/audio/') || path==='/api/tunnel/config' || path==='/api/viewer/quota/reset' || path.startsWith('/api/database/') || path.startsWith('/api/panjat/mc-qa')) && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
       return reply.code(403).send({result:'forbidden'})
     }
     const localHost = host === '127.0.0.1:'+port || host === 'localhost:'+port
@@ -568,6 +570,7 @@ export function buildServer({
   const serverTts=createServerTts(ttsRouter,{onClip:emitTtsClip,onError:(error,_text,role)=>report?.(`[TTS] Sintesis ${role} gagal: ${error.message}`)})
   const panjatDialogueStore=createPanjatDialogueStore(db)
   const panjatTts=createPanjatServerTts(ttsRouter,{onClip:emitTtsClip,dialogueStore:panjatDialogueStore})
+  const panjatMcQa=createPanjatMcQaBridge({app,db,synthesizeQaClip:panjatTts.synthesizeQaClip,emitTtsClip,report})
   function activeServerTtsEngine(): ServerTtsEngine {
     const raw = (preset as {ttsEngine?: unknown})?.ttsEngine
     return raw === 'azure-tts' ? 'azure-tts' : 'neural-edge'
@@ -698,6 +701,7 @@ export function buildServer({
     sendWs(withServerMeta(snapshot))
     if (snapshot.gameId === 'panjat-pinang') {
       void panjatTts.inspect(snapshot as Parameters<typeof panjatTts.inspect>[0])
+      panjatMcQa.onSnapshot(snapshot)
     } else {
       void serverTts.inspect(snapshot as Parameters<typeof serverTts.inspect>[0])
     }
@@ -985,6 +989,6 @@ export function buildServer({
     log.session(game.snapshot().status)
     summary=setInterval(log.summary,15000).unref()
   })
-  app.addHook('onClose',async ()=>{ liveCycle?.stop(); viewerWatchdog.stopSession(); cancelAutoKill(); clearInterval(summary); clearInterval(timer); clearInterval(watchdogTimer); bridge.stop(); displays.clear(); previewClips.clear(); serverTts.dispose(); panjatTts.dispose(); game.destroy(); db.close() })
+  app.addHook('onClose',async ()=>{ panjatMcQa.stop(); liveCycle?.stop(); viewerWatchdog.stopSession(); cancelAutoKill(); clearInterval(summary); clearInterval(timer); clearInterval(watchdogTimer); bridge.stop(); displays.clear(); previewClips.clear(); serverTts.dispose(); panjatTts.dispose(); game.destroy(); db.close() })
   return app
 }
