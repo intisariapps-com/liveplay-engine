@@ -76,5 +76,10 @@ export function position(phase: string, seat: number | null, index: number): Poi
   }
 }
 
+/** Barisan sementara di luar frame Hero layanan; kembali ke jalur normal setelah shot selesai. */
+export function serviceQueuePosition(index:number):Point {
+  return [-10-index*1.15,.9+Math.min(index,6)*.04]
+}
+
 /** Guest/antrean yang menjadi sasaran gift maju ke area tengah selama adegan aktif. */
 export function giftPresentationPosition(phase:string,seat:number|null,index:number,center:boolean):Point {return center?[0,1.35]:position(phase,seat,index)}

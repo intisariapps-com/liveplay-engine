@@ -29,7 +29,7 @@ import {formatVipTimerLabel} from './vip-label.ts'
 import {createSignBoard} from './board.ts'
 import {createStageLife} from './stage-life.ts'
 import {actorRig,market,meal,flowers,kitchenTools} from './art.ts'
-import {giftPresentationPosition,leavePath,paymentPath,position,seatFacing,tables} from './layout.ts'
+import {giftPresentationPosition,leavePath,paymentPath,position,seatFacing,serviceQueuePosition,tables} from './layout.ts'
 import './style.css'
 
 const stage=document.getElementById('root')!
@@ -269,14 +269,17 @@ function refresh(s:Snapshot){
   for(const p of people){
     const queued=['WAITING','SPAWN','WALK_TO_QUEUE','ORDERING','RECEIVING'].includes(p.phase)
     const serviceTarget=state?.servingShot?.customerId===p.id&&state.servingShot.source===p.source
-    const visible=(!queued||queue<10)&&shouldRenderServiceQueueVisitor(serviceHero,queued,serviceTarget)
+    const queueIndex=queue
+    const visible=shouldRenderServiceQueueVisitor(queued,queueIndex,serviceTarget)
     const visitorKey=`${p.source}\0${p.id}`
     let v=visitors.get(visitorKey)
     if(p.seat!==null && v) v.lastSeat=p.seat
     const seatForPos=(p.phase==='LEAVING'||p.phase==='PAYING'||p.phase==='WALK_TO_CHEF'||p.phase==='DINE_AND_DASH') ? (v?.lastSeat ?? p.seat) : p.seat
     const giftFocus=state?.giftScene?.targetCustomerId===p.id&&(!state.giftScene.targetSource||state.giftScene.targetSource===p.source)&&!['LEAVING','DINE_AND_DASH','PAYING','WALK_TO_CHEF'].includes(p.phase)
-    const [x,z]=giftPresentationPosition(p.phase,seatForPos,queue,giftFocus)
-    if(['WAITING','SPAWN','WALK_TO_QUEUE'].includes(p.phase)) queue++
+    const [x,z]=serviceHero&&queued&&!serviceTarget
+      ? serviceQueuePosition(queueIndex)
+      : giftPresentationPosition(p.phase,seatForPos,queueIndex,giftFocus)
+    if(queued) queue++
     const isNpc=Boolean((p as {npc?:boolean}).npc)
     if(!v){
       v=visitor([...p.username].reduce((a,c)=>a+c.charCodeAt(0),0),isNpc)

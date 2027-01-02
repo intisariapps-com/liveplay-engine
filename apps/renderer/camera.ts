@@ -11,7 +11,7 @@ export type CameraReminderFocus = {id:string;customerX:number;customerZ:number}
 export type CameraManualMode = 'default' | 'iso' | 'closeup' | 'orbit'
 
 export function shouldFrameServiceAsHero(serviceId:number|undefined,autoCam:boolean,mode:CameraManualMode,hasGift:boolean){return Boolean(serviceId&&!hasGift&&(mode==='closeup'||(mode==='default'&&autoCam)))}
-export function shouldRenderServiceQueueVisitor(heroActive:boolean,isQueued:boolean,isTarget:boolean){return !heroActive||!isQueued||isTarget}
+export function shouldRenderServiceQueueVisitor(isQueued:boolean,queueIndex:number,isTarget:boolean){return !isQueued||queueIndex<10||isTarget}
 
 export const DEFAULT_CAMERA_FOV = 40
 export const DEFAULT_CAMERA_POS: [number, number, number] = [1.4, 10.8, 26.2]

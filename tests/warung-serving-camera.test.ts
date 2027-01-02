@@ -8,7 +8,7 @@ import {createDialogueStore} from '../games/warung-bakso/dialogue-store.ts'
 import {createServingShot} from '../games/warung-bakso/serving-shot.ts'
 import {DatabaseSync} from 'node:sqlite'
 import {createCameraRig, DEFAULT_CAMERA_FOV, shouldFrameServiceAsHero, shouldRenderServiceQueueVisitor} from '../apps/renderer/camera.ts'
-import {projectSeat} from '../apps/renderer/layout.ts'
+import {projectSeat,serviceQueuePosition} from '../apps/renderer/layout.ts'
 
 const order=(id:string)=>({id:`order-${id}`,source:'simulator' as const,timestamp:1,user:{id,username:id},type:'COMMENT' as const,data:{message:'bakso'}})
 
@@ -191,7 +191,7 @@ test('WB-SERVE-CAMERA: wajah Koki dan penerima VIP tetap di area aman 9:16',()=>
   }
 })
 
-test('WB-SERVE-HERO: layanan mendapat Hero sementara dan karakter antre dikeluarkan dari shot',()=>{
+test('WB-SERVE-HERO: layanan mendapat Hero sementara dan pelanggan lain tetap dirender di luar shot',()=>{
   assert.equal(shouldFrameServiceAsHero(1,true,'default',false),true)
   assert.equal(shouldFrameServiceAsHero(1,true,'closeup',false),true)
   assert.equal(shouldFrameServiceAsHero(1,false,'closeup',false),true,'mode Hero manual tetap mengikuti shot layanan saat Auto-Cam OFF')
@@ -200,9 +200,11 @@ test('WB-SERVE-HERO: layanan mendapat Hero sementara dan karakter antre dikeluar
   assert.equal(shouldFrameServiceAsHero(1,true,'orbit',false),false)
   assert.equal(shouldFrameServiceAsHero(1,true,'default',true),false)
   assert.equal(shouldFrameServiceAsHero(1,false,'closeup',true),false,'gift tetap mengambil prioritas atas Hero layanan')
-  assert.equal(shouldRenderServiceQueueVisitor(true,true,false),false)
-  assert.equal(shouldRenderServiceQueueVisitor(true,true,true),true)
-  assert.equal(shouldRenderServiceQueueVisitor(true,false,false),true)
+  assert.equal(shouldRenderServiceQueueVisitor(true,0,false),true,'antrean tetap dirender, bukan disembunyikan')
+  assert.equal(shouldRenderServiceQueueVisitor(true,9,false),true,'sepuluh slot antrean tetap dirender')
+  assert.equal(shouldRenderServiceQueueVisitor(true,10,false),false,'batas maksimum sepuluh avatar antre dipertahankan')
+  assert.equal(shouldRenderServiceQueueVisitor(true,10,true),true,'target layanan tetap dirender')
+  assert.equal(shouldRenderServiceQueueVisitor(false,10,false),true)
   const camera=new T.PerspectiveCamera(DEFAULT_CAMERA_FOV,9/16,.1,120)
   const rig=createCameraRig(camera)
   const focus={id:10,customerX:0,customerZ:-.64,kind:'regular' as const,phase:'prepare' as const}
@@ -218,4 +220,23 @@ test('WB-SERVE-HERO: layanan mendapat Hero sementara dan karakter antre dikeluar
   switchedRig.setManualMode('closeup')
   for(let frame=0;frame<30;frame++) switchedRig.step(.1,null,false,undefined,false,{...focus,id:12})
   assert.ok(Math.abs(switchedCamera.fov-52)<.05,'memilih Hero saat layanan sedang berlangsung mengambil shot aktif')
+})
+
+test('WB-SERVE-HERO: sepuluh slot antrean tetap di luar frustum Hero sepanjang shot layanan',()=>{
+  const project=(camera:T.PerspectiveCamera,[x,z]:[number,number])=>{
+    const point=new T.Vector3(x,1.2,z).project(camera)
+    return (point.x+1)*50
+  }
+  const targets:[[number,number],[number,number],...Array<[number,number]>]=[[0,-.64],[-3.22,2.85],[3.22,6.25]]
+  for(const [targetIndex,[customerX,customerZ]] of targets.entries()){
+    for(const phase of ['prepare','pickup','handoff','follow'] as const){
+      const camera=new T.PerspectiveCamera(DEFAULT_CAMERA_FOV,9/16,.1,120)
+      const rig=createCameraRig(camera)
+      for(let frame=0;frame<60;frame++) rig.step(.1,null,false,undefined,true,{id:targetIndex+1,customerX,customerZ,kind:'regular',phase})
+      for(let slot=0;slot<10;slot++){
+        const x=project(camera,serviceQueuePosition(slot))
+        assert.ok(x<0||x>100,`antrean ${slot+1}, target ${targetIndex}, fase ${phase} masuk frame di x=${x}`)
+      }
+    }
+  }
 })

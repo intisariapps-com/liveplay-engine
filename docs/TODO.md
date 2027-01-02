@@ -4,7 +4,7 @@ Daftar ini berisi pekerjaan yang direncanakan dan belum diterapkan. Progres dan 
 
 ## UAT kamera Hero layanan dan jeda pelanggan nyata — P25/P26
 
-- [ ] Pada pratinjau 9:16 mode Hero, sajikan satu pesanan dengan minimal dua pelanggan lain mengantre. Pastikan Hero mengikuti Koki/penerima dan avatar antrean tidak masuk frame, sementara panel antre tetap terbaca.
+- [ ] Pada pratinjau 9:16 mode Hero, sajikan satu pesanan dengan minimal dua pelanggan lain mengantre. Pastikan Hero mengikuti Koki/penerima, avatar antrean tetap terlihat di luar frame (bukan hilang), kembali ke posisi antre setelah shot selesai, dan panel antre tetap terbaca.
 - [ ] Dengan jeda reguler `20` detik, pastikan NPC dapat memulai layanan segera setelah shot aktif kosong tetapi tidak memotong shot yang sedang berjalan; handoff NPC tidak memulai ulang jeda pelanggan nyata.
 - [ ] Pastikan sajian pelanggan nyata berikutnya tetap menunggu hingga 20 detik dari handoff pelanggan nyata sebelumnya; cek gift override dan pemulihan kamera tanpa memutar ulang shot yang tertutup gift.
 

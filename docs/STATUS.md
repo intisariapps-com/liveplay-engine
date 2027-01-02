@@ -1,5 +1,16 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-02 — Antrean terlihat di luar frame Hero layanan
+
+- **Selesai:** Saat shot penyajian Hero/Auto aktif, koki dan pelanggan target tetap menjadi fokus. Avatar pelanggan lain tidak lagi dihapus dari scene; hingga 10 slot antre dipindahkan sementara ke barisan kiri di luar frustum. Saat layanan berakhir, target gerak renderer mengembalikan mereka ke jalur antre normal. Urutan antre, fase pelanggan dan panel HUD tidak diubah.
+- **ID terkait:** `P25`, `WB-SERVE-HANDOFF-CAM`.
+- **Peta dampak enam lapisan:** (1) tidak mengubah tipe SDK atau kontrak API; (2) renderer Warung Bakso mengubah posisi dan visibilitas avatar saja; (3) snapshot/WebSocket tetap; (4) pratinjau 9:16/LIVE Studio memakai transform renderer yang sama dan HUD antre tetap; (5) Panjat Pinang tidak terdampak; (6) tes proyeksi kamera serta SRS 04/29, PRD, TODO dan STATUS diselaraskan.
+- **Keputusan/dampak:** Barisan samping berada pada koordinat kiri `x=-10-index×1.15`; tes memproyeksikan sepuluh slot pada `prepare`, `pickup`, `handoff`, dan `follow` untuk tiga posisi target dan membuktikan semuanya di luar frame horizontal. Pelanggan tetap berada di scene dan bergerak kembali ketika shot selesai.
+- **File utama:** `apps/renderer/index.ts`, `apps/renderer/layout.ts`, `apps/renderer/camera.ts`, `tests/warung-serving-camera.test.ts`, `docs/srs/warung-bakso/04-visual-3d-kamera-hud-dan-zona-aman.md`, `docs/srs/warung-bakso/29-jeda-penyajian-dan-ucapan-pesanan.md`, `docs/PRD.md`, `docs/TODO.md`.
+- **Pemeriksaan:** Reproduksi TDD gagal pada aturan lama karena avatar antre non-target disembunyikan; sesudah perubahan tes kamera 11/11 lulus. `pnpm check`, `pnpm build`, `NODE_OPTIONS=--use-system-ca pnpm test` (737/737), `node --test tests/packaging.test.ts` (3/3), `pnpm audit:interactions warung-bakso --json`, `pnpm e2e`, dan `git diff --check` lulus.
+- **Batasan:** Geometri diuji dengan kamera Three.js dan browser e2e umum; belum ada pemeriksaan visual manual pemilik saat antrean sungguhan/simulator berjalan.
+- **Langkah berikutnya dan syarat lulus:** UAT Dashboard → Pratinjau 9:16 → Hero dengan minimal dua avatar antre dan satu layanan. Lulus bila koki/penerima fokus, avatar antre tetap terlihat saat kamera kembali ke Wide/Auto, tidak menumpuk di shot Hero, dan kartu HUD tetap akurat.
+
 ## Serah Terima 2027-01-02 — Hero layanan dan jeda NPC
 
 - **Selesai:** Mode kamera Hero/close-up kini mengambil shot layanan sementara dan mengikuti Koki/pelanggan walau Auto-Cam OFF. Ketika shot Hero aktif, avatar pelanggan lain di fase antre disembunyikan tetapi kartu antrean HUD tetap tampil. Mode Iso/Orbit dan gift cinematic tetap berprioritas; sajian yang tertutup gift tidak dimainkan ulang.
