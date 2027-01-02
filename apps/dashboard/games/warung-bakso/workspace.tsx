@@ -4,7 +4,7 @@ import type {Snapshot} from '../../../../packages/client/index.ts'
 import {giftMenu} from '../../../../games/warung-bakso/gifts.ts'
 import {simulatorCatalogGift} from '../../../../packages/game-sdk/gift-catalog.ts'
 import type {Operator, TtsAudioStatusDto, TtsEngineChoice} from '../../config.ts'
-import {burst, simulate, simulateCustomGift, voteBurst} from '../../simulator.ts'
+import {burst, simulate, simulateCustomGift, simulateLike, voteBurst} from '../../simulator.ts'
 import {LiveRulesPanel} from '../../settings.tsx'
 import {Ambience} from '../../ambience.tsx'
 import {TtsVoicePicker} from '../../tts-voice-picker.tsx'
@@ -21,6 +21,7 @@ import {
 export type WarungWorkspaceTab = 'main' | 'live' | 'break' | 'sanjung' | 'sound' | 'broadcast' | 'core' | 'database' | 'guide'
 
 const quick = [
+  ['LIKE1', 'Suka ×1'],
   ['LIKE', 'Suka ×100'],
   ['FOLLOW', 'Ikuti'],
   ['SHARE', 'Bagikan'],
@@ -239,7 +240,7 @@ export function WarungBaksoWorkspace({
                     type="button"
                     className="mini-chip"
                     disabled={kind !== 'BURST' && empty}
-                    onClick={() => void sendViewerEvents(kind === 'BURST' ? burst(new Set(activeViewerIds)) : kind === 'BERSIH' ? [simulate('COMMENT', name, 'bersih')] : [simulate(kind, name)])}
+                    onClick={() => void sendViewerEvents(kind === 'BURST' ? burst(new Set(activeViewerIds)) : kind === 'BERSIH' ? [simulate('COMMENT', name, 'bersih')] : kind === 'LIKE1' ? [simulateLike(name, 1)] : [simulate(kind, name)])}
                   >
                     {text}
                   </button>

@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import {GIFT_PSYCHOLOGY_TIERS, curatedGiftMenu, simulatorCatalogGift} from '../../../packages/game-sdk/gift-catalog.ts'
 import type {Operator, TtsAudioStatusDto, TtsEngineChoice} from '../config.ts'
-import {simulate, simulateCustomGift} from '../simulator.ts'
+import {simulate, simulateCustomGift, simulateLike} from '../simulator.ts'
 import {TtsVoicePicker} from '../tts-voice-picker.tsx'
 import type {AudioApiCall} from '../tts-setup-modal.tsx'
 
@@ -87,6 +87,7 @@ export function GenericGameWorkspace({
             </button>
           </div>
           <div className="chip-strip">
+            <button type="button" className="mini-chip" disabled={!canSimulate || empty} onClick={() => void send([simulateLike(name, 1)], autoRandom)}>❤️ Suka ×1</button>
             <button type="button" className="mini-chip" disabled={!canSimulate || empty} onClick={() => void send([simulate('LIKE', name)], autoRandom)}>❤️ Suka ×100</button>
             <button type="button" className="mini-chip" disabled={!canSimulate || empty} onClick={() => void send([simulate('FOLLOW', name)], autoRandom)}>➕ Ikuti</button>
             <button type="button" className="mini-chip" disabled={!canSimulate || empty} onClick={() => void send([simulate('SHARE', name)], autoRandom)}>↗️ Bagikan</button>

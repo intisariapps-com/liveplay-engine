@@ -6,7 +6,7 @@ import {panjatGiftSequenceCatalog} from '../../../../games/panjat-pinang/gifts.t
 import {simulatorCatalogGift} from '../../../../packages/game-sdk/gift-catalog.ts'
 import {createPanjatSfx, type PanjatSfxKind} from '../../../renderer-panjat-pinang/sfx.ts'
 import type {Operator, TtsAudioStatusDto, TtsEngineChoice} from '../../config.ts'
-import {simulate, simulateCustomGift} from '../../simulator.ts'
+import {simulate, simulateCustomGift, simulateLike} from '../../simulator.ts'
 import {TtsVoicePicker} from '../../tts-voice-picker.tsx'
 import type {AudioApiCall} from '../../tts-setup-modal.tsx'
 import {GiftSequencePanel} from '../../components/gift-sequence-panel.tsx'
@@ -212,6 +212,7 @@ export function PanjatPinangWorkspace({
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'NAIK')], autoRandom)}>⬆️ NAIK</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'LICIN')], autoRandom)}>🛢️ LICIN</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name.trim(), 'KAPUR')], autoRandom)}>🧽 KAPUR</button>
+              <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulateLike(name.trim(), 1)], autoRandom)}>❤️ Like +1</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('LIKE', name.trim())], autoRandom)}>❤️ Like +100</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('FOLLOW', name.trim())], autoRandom)}>➕ Follow</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('SHARE', name.trim())], autoRandom)}>↗️ Share</button>

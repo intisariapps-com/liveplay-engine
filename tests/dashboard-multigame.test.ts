@@ -296,6 +296,21 @@ test('S28/S31-02: Tab 6. Simulator & Pantau kedua game menyediakan tombol sosial
   assert.match(pp, /simulate\('LIKE',/, 'Panjat Pinang Simulator wajib menyediakan tombol Like')
   assert.match(pp, /simulate\('FOLLOW',/, 'Panjat Pinang Simulator wajib menyediakan tombol Follow')
   assert.match(pp, /simulate\('SHARE',/, 'Panjat Pinang Simulator wajib menyediakan tombol Share')
+  const gen = readFileSync('apps/dashboard/games/generic-workspace.tsx', 'utf8')
+  assert.match(wb, /simulateLike\(name,\s*1\)/, 'Warung Bakso Simulator wajib menyediakan tombol Suka ×1 (count: 1)')
+  assert.match(pp, /simulateLike\(name\.trim\(\),\s*1\)/, 'Panjat Pinang Simulator wajib menyediakan tombol Like +1 (count: 1)')
+  assert.match(gen, /simulateLike\(name,\s*1\)/, 'GenericGameWorkspace wajib menyediakan tombol Suka ×1 (count: 1)')
+})
+
+test('SIM-LIKE-1: simulateLike(name, 1) menghasilkan tepat 1 like, sedangkan simulate(LIKE) tetap 100', async () => {
+  const {simulate, simulateLike} = await import('../apps/dashboard/simulator.ts')
+  const one = simulateLike('Budi', 1)
+  assert.equal(one.type, 'LIKE')
+  assert.equal(one.data.count, 1)
+  assert.equal(one.user.username, 'Budi')
+  const hundred = simulate('LIKE', 'Budi')
+  assert.equal(hundred.type, 'LIKE')
+  assert.equal((hundred.data as {count?: number}).count, 100)
 })
 
 test('S30-06/GUIDE: Tab global Panduan Fitur hadir lintas game dengan 4 sub-tab horizontal & bebas inline style Light Mode', () => {

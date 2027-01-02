@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-03 — Tombol Global Simulator `Like +1` (`Suka ×1`) Lintas Semua Game (`SIM-LIKE-1`)
+
+- **Selesai:**
+  - **Helper Global ([apps/dashboard/simulator.ts](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/simulator.ts)):** menambahkan `simulateLike(name, count = 1)` untuk mengirim jumlah tap presisi (`count: 1`), tetap menjaga `simulate('LIKE', name)` = `100` demi kompatibilitas mundur.
+  - **Paritas Lintas Game ([warung-bakso/workspace.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/games/warung-bakso/workspace.tsx), [panjat-pinang/workspace.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/games/panjat-pinang/workspace.tsx), [generic-workspace.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/games/generic-workspace.tsx)):** menambahkan tombol **`Suka ×1`** / **`❤️ Like +1`** tepat di sebelah `×100` pada ketiga workspace Simulator, mengikuti centang **`🎲 Auto-ganti penonton`** (`autoRandom`) agar konsisten lintas semua game.
+- **ID terkait:** `SIM-LIKE-1` ([SRS 13](file:///d:/liveplay-engine/liveplay-engine/docs/srs/13-perbandingan-dan-paritas-multi-game.md) `8dc2728`).
+- **Pemeriksaan:** `npm run check` (`0` error), `npm run build`, dan `node --test tests/dashboard-multigame.test.ts` (**22/22** lulus, termasuk tes baru `SIM-LIKE-1`).
+- **Langkah berikutnya dan syarat lulus:** Muat ulang Dashboard (`Ctrl+F5`) lalu coba tombol **`❤️ Like +1`** / **`Suka ×1`** di Simulator Panjat Pinang maupun Warung Bakso; atau panggil `/session-end` untuk menutup sesi kerja.
+
 ## Serah Terima 2027-01-03 — Paket 5 Pilar Anti-Static & Interaksi Responsif Panjat Pinang V2 (`PP-ANTISTATIC-V2`)
 
 - **Selesai:**

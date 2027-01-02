@@ -70,6 +70,20 @@ export function simulate(type: Action, name: string, message = 'bakso') {
   }
 }
 
+export function simulateLike(name: string, count = 1) {
+  const id = crypto.randomUUID()
+  const username = name.trim()
+  const safeCount = Math.max(1, Math.floor(Number.isFinite(count) ? count : 1))
+  return {
+    id,
+    user: {id: username.toLowerCase(), username},
+    source: 'simulator' as const,
+    timestamp: Date.now(),
+    type: 'LIKE' as const,
+    data: {count: safeCount}
+  }
+}
+
 export function simulateGift(name: string, kind: GiftPreset, count = 1) {
   const g = simulatorCatalogGift(kind)
   return simulateCustomGift(name, g.giftId, g.giftName, count)
