@@ -1,5 +1,13 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-02 — Pencatatan backlog lanjutan AI Sidecar & Multi-Game
+
+- **Selesai:** Mengarsipkan dua dokumen plan detail ([plan-local-gemini-sidecar.md](plans/plan-local-gemini-sidecar.md) dan [plan-dashboard-gemini-sidecar-ui.md](plans/plan-dashboard-gemini-sidecar-ui.md)) serta mencatat seluruh item lanjutan (implementasi Sidecar + Harvester, menu Dashboard 4-mode & Chrome Login, Lifecycle 1-klik, Fallback Gemini API Key DPAPI untuk Setup publik, dan Ekspansi Q&A Warung Bakso) beserta syarat lulusnya ke `docs/TODO.md`. Belum ada perubahan kode runtime pada serah terima ini.
+- **ID terkait:** `PP08-08`, `P27`, `S30-03`.
+- **File utama:** `docs/plans/plan-local-gemini-sidecar.md`, `docs/plans/plan-dashboard-gemini-sidecar-ui.md`, `docs/TODO.md`, `docs/STATUS.md`.
+- **Pemeriksaan:** Review diff dokumentasi, verifikasi tautan Markdown, dan `git diff --check` lulus.
+- **Langkah berikutnya dan syarat lulus:** Mulai eksekusi `plan-local-gemini-sidecar.md` (Fase 1–5) lalu lanjut ke `plan-dashboard-gemini-sidecar-ui.md`; lulus bila seluruh unit test Python/Node mock lulus 100%, tidak ada cookie/kredensial di repo atau Setup publik, dan gerbang penuh LivePlay tetap hijau.
+
 ## Serah Terima 2027-01-02 — Mode Tanya Jawab MC berbantuan AI Panjat Pinang (Local Sidecar `PP08-08`)
 
 - **Selesai:** Mengimplementasikan mode **Tanya Jawab MC** (`sessionBreak.mode = 'mc-qa'`, fase `'break-qa'`) pada Panjat Pinang berbasis blueprint **Local Gemini WebAPI Sidecar** (`http://127.0.0.1:4981/v1/chat/completions`, loopback-only):

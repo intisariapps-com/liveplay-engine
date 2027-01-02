@@ -81,6 +81,19 @@ Fitur baru untuk sesi istirahat (`PP08-08` di [SRS 08](srs/panjat-pinang/08-gili
 - [x] Unit test & simulator (`tests/panjat-mc-qa.test.ts`, `748/748` suite penuh, `audit:interactions panjat-pinang` 16/16) membuktikan pemrosesan 3 menit non-blocking, hasil 0–3 pilihan, Dry-Run, Circuit Breaker, serta pembatalan klip lama saat reset/tutup/ganti sesi.
 - [ ] UAT lokal bersama Local Gemini WebAPI Sidecar (`http://127.0.0.1:4981`) dan sesi LIVE nyata: verifikasi audio & caption pertanyaan di layar 9:16 serta pemulihan saat sidecar/TTS lambat atau mati.
 
+## Lanjutan Ekosistem AI Sidecar & Multi-Game (Backlog Terencana)
+
+- [ ] **Implementasi Local Gemini Sidecar (`127.0.0.1:4981`) & Playwright Cookie Harvester:** bangun `services/gemini-sidecar/` (FastAPI, `GeminiSessionManager`, watcher 3 detik, atomic reload, harvester sekuensial `concurrency = 1`, data privat di `%LOCALAPPDATA%\.liveplay\gemini-sidecar\`). Lihat [plan-local-gemini-sidecar.md](plans/plan-local-gemini-sidecar.md).
+- [ ] **Menu Setup AI & Profil Chrome Login di Dashboard:** tambahkan kartu global **AI & Profil Chrome Gemini** di tab Pengaturan Aplikasi dengan status 4-mode anti-false-alarm (`active`, `syncing`, `cookie_expired_sync_only`, `login_required`), cooldown polling cerdas (`300 dtk` / `25 dtk`), tombol **Buka Chrome Login (`--headed`)**, **Sync Semua**, dan API bertoken + anti-tunnel. Lihat [plan-dashboard-gemini-sidecar-ui.md](plans/plan-dashboard-gemini-sidecar-ui.md).
+- [ ] **Lifecycle Otomatis Sidecar (1-Klik Bersama LivePlay):** jalankan Sidecar Python lokal otomatis di latar belakang saat MC-QA aktif, pantau crash/restart otomatis, dan hentikan bersih saat LivePlay ditutup tanpa proses yatim.
+- [ ] **Fallback Provider Gemini Official API Key (Setup Publik):** tambahkan opsi adapter `Gemini API Resmi` dengan penyimpanan API Key write-only terenkripsi DPAPI (pola `tts-secrets.ts`) agar user `LivePlay-Setup-*.exe` publik dapat memakai Tanya Jawab MC tanpa Python/Playwright.
+- [ ] **Ekspansi AI Q&A ke Warung Bakso (Multi-Game):** hubungkan orkestrator Q&A yang sama ke Koki Warung Bakso saat momen *idle*, dengan prioritas di bawah order, gift, dan drama V5 S.A.N.J.U.N.G.
+
+### Syarat lulus
+
+- Sidecar lokal & Dashboard UI lulus unit test (Pytest/Node mock penuh tanpa jaringan/browser nyata), tidak membocorkan cookie/kredensial ke repo atau Setup publik, serta lolos UAT login `--headed` → `Cookies: Aktif` → kurasi Dry-Run/LIVE.
+- Setiap item opsional (Lifecycle 1-klik, Gemini API Key DPAPI, Ekspansi Warung Bakso) dibuatkan SRS & tes perilaku sebelum diaktifkan secara default.
+
 ## Jawaban chat di luar trigger Warung Bakso
 
 Tahap pertama dibatasi pada Warung Bakso. Classifier, bank, serta jalur runtime dengan sakelar OFF bawaan tersedia. Rincian tahap ada di [rencana teruji](plans/plan-database-pusat-chat-luar-trigger.md).
