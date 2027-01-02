@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-02 — Perbaikan Kamera Auto-Director Panjat Pinang Anti-Pusing (`PP-AUTOCAM-DIRECTOR`)
+
+- **Selesai:**
+  - **Kamera Auto-Director 3 Sudut Depan ([camera.ts](file:///d:/liveplay-engine/liveplay-engine/apps/renderer-panjat-pinang/camera.ts), `121` baris):** menghapus `orbit360` dari rotasi otomatis `CLIMBING` dan menggantinya ke siklus 3 sudut depan sinematik setiap 14 detik (`climberFollow → widePole → closeupHero`, selalu mempertahankan `z > 0` agar tidak memutar melewati belakang tiang).
+  - **Pelambatan `orbit360` Manual / Gift `kacamata`:** kecepatan putar diturunkan dari `1.25 rad/s` (~5 dtk/putaran) menjadi **`0.55 rad/s`** (~11 dtk/putaran) serta ayunan horizontal `closeupHero` & `widePole` diperhalus.
+  - **SRS & Unit Test:** diperbarui di [SRS 04 Panjat Pinang](file:///d:/liveplay-engine/liveplay-engine/docs/srs/panjat-pinang/04-visual-3d-kamera-hud-dan-zona-aman.md) (`3a960ca`) dan [panjat-standard-sync.test.ts](file:///d:/liveplay-engine/liveplay-engine/tests/panjat-standard-sync.test.ts).
+- **ID terkait:** `PP-AUTOCAM-DIRECTOR`, `S28`.
+- **Pemeriksaan:** `npm run check` (`0` error), `node --test tests/panjat-standard-sync.test.ts tests/panjat-renderer.test.ts` (**31/31**), `npm run build`, dan `npm run audit:interactions -- panjat-pinang --json` (**16/16**, `diff=99.40% fypSafe=true`, `ppPageErrors=0`).
+- **Langkah berikutnya dan syarat lulus:** Muat ulang layar game (`Ctrl+F5`) untuk mengecek kenyamanan rotasi kamera Auto Panjat Pinang; atau lanjutkan pembahasan terpisah mengenai jeda & scope TTS `JOIN` lintas semua game.
+
 ## Serah Terima 2027-01-02 — Tombol `👋 Gabung` (`JOIN`) Simulator Panjat Pinang & Standar 6 Komponen Wajib Tab Simulator (`S28` / `S31-02`)
 
 - **Selesai:**

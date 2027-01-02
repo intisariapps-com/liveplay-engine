@@ -53,7 +53,7 @@ export function createPanjatCameraRig(camera: T.PerspectiveCamera) {
     const baseY = T.MathUtils.clamp(heightM + 2.2, 4.2, 16.2)
     let targetFov = PANJAT_CAM_FOV
     const autoDirectorMode = !cameraMode && !activeGiftKey && autoCam && runState === 'CLIMBING'
-      ? (['climberFollow', 'widePole', 'orbit360'] as const)[Math.floor(clock / 14) % 3]
+      ? (['climberFollow', 'widePole', 'closeupHero'] as const)[Math.floor(clock / 14) % 3]
       : undefined
     const effectiveMode = cameraMode ?? autoDirectorMode
 
@@ -68,15 +68,16 @@ export function createPanjatCameraRig(camera: T.PerspectiveCamera) {
       targetPos.set(Math.sin(clock * 1.4) * 1.6, 4.0, 15.8)
       targetLook.set(0, 1.2, 0.6)
     } else if (effectiveMode === 'orbit360' || activeGiftKey === 'kacamata') {
-      const a = clock * 1.25 * scale
+      // Hanya untuk tombol manual Orbit atau Gift kacamata; kecepatan halus ~11 dtk/putaran
+      const a = clock * 0.55 * scale
       targetPos.set(Math.sin(a) * 18.5, baseY + 1.4, Math.cos(a) * 18.5)
       targetLook.set(0, Math.max(2.5, heightM + 0.8), 0)
     } else if (effectiveMode === 'closeupHero') {
-      targetPos.set(Math.sin(clock * 1.6) * 1.2 * scale, baseY + 0.4, 13.6)
+      targetPos.set(Math.sin(clock * 0.75) * 1.3 * scale, baseY + 0.4, 13.6)
       targetLook.set(0, Math.max(2.2, heightM + 0.7), 0)
       targetFov = PANJAT_CAM_FOV - 3 * scale
     } else if (effectiveMode === 'widePole') {
-      targetPos.set(Math.sin(clock * 0.9) * 2.4 * scale, Math.max(6.2, baseY + 1.6), 25.2)
+      targetPos.set(Math.sin(clock * 0.55) * 2.2 * scale, Math.max(6.2, baseY + 1.6), 25.2)
       targetLook.set(0, Math.max(4.0, heightM + 1.2), 0)
       targetFov = PANJAT_CAM_FOV + 2 * scale
     } else if (activeGiftKey === 'corgi') {

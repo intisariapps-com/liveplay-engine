@@ -378,16 +378,22 @@ test('PP-NO-ENGAGEMENT-BAIT: menu-book.ts & pickPanjatCallHint bebas teks ekspli
   }
 })
 
-test('PP-AUTOCAM-DIRECTOR: createPanjatCameraRig merotasi sudut kamera halus >14 detik saat autoCam=true', async () => {
+test('PP-AUTOCAM-DIRECTOR: createPanjatCameraRig merotasi 3 sudut depan halus tanpa orbit360 otomatis saat autoCam=true', async () => {
   const T = await import('three')
   const {createPanjatCameraRig} = await import('../apps/renderer-panjat-pinang/camera.ts')
   const cam = new T.PerspectiveCamera(44, 9 / 16, 0.1, 200)
   const rig = createPanjatCameraRig(cam)
+  let minZ = Infinity
   // 0..10s -> fase climberFollow (z ~ 21.5)
-  for (let i = 0; i < 20; i++) rig.step(0.5, 5, 'CLIMBING', null, false, undefined, true)
+  for (let i = 0; i < 20; i++) { rig.step(0.5, 5, 'CLIMBING', null, false, undefined, true); minZ = Math.min(minZ, cam.position.z) }
   const zFollow = cam.position.z
   // 10..20s -> melewati 14 detik masuk fase widePole (z mendekati 25.2)
-  for (let i = 0; i < 20; i++) rig.step(0.5, 5, 'CLIMBING', null, false, undefined, true)
+  for (let i = 0; i < 20; i++) { rig.step(0.5, 5, 'CLIMBING', null, false, undefined, true); minZ = Math.min(minZ, cam.position.z) }
   const zWide = cam.position.z
+  // 20..36s -> melewati 28 detik masuk fase closeupHero (z mendekati 13.6, tetap di depan)
+  for (let i = 0; i < 32; i++) { rig.step(0.5, 5, 'CLIMBING', null, false, undefined, true); minZ = Math.min(minZ, cam.position.z) }
+  const zCloseup = cam.position.z
   assert.ok(zWide - zFollow >= 2.0, `Auto-Director wajib pindah sudut dari climberFollow (z=${zFollow.toFixed(2)}) ke widePole (z=${zWide.toFixed(2)}) setelah 14 dtk`)
+  assert.ok(zFollow - zCloseup >= 5.0, `Auto-Director wajib pindah ke closeupHero (z=${zCloseup.toFixed(2)}) setelah 28 dtk`)
+  assert.ok(minZ > 10, `Auto-Director tidak boleh memutar ke belakang tiang (minZ=${minZ.toFixed(2)})`)
 })
