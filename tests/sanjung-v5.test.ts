@@ -113,7 +113,7 @@ test('S22 game memakai bank V5 secara opsional, gelar naik tanpa skor tambahan, 
     assert.equal(game.snapshot().egoTitles?.find(e=>e.id==='u1')?.title,'Jempol Sakti')
     assert.deepEqual(game.snapshot().scores,[])
     assert.ok((game.snapshot().dialogue?.text.length??0)<=78)
-    const off=restaurant({...defaults,v5Dialogue:false},undefined,undefined,'simulator',store)
+    const off=restaurant({...defaults,v5Dialogue:false,joinEnabled:false},undefined,undefined,'simulator',store)
     assert.equal(off.onEvent(ev('u1','JOIN') as Parameters<typeof off.onEvent>[0]),'ignored')
     assert.equal(off.snapshot().dialogue,undefined)
   } finally {db.close()}

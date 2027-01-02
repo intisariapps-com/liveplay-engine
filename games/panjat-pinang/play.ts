@@ -721,7 +721,8 @@ export function panjatPinang(
       }
       if (value.hypeOverflowCap !== undefined) hype.setOverflowMode(value.hypeOverflowCap)
       control.configure(activePreset.sessionBreak ?? {})
-      sessionCfg = buildSessionConfig(activePreset.durationMinutes)
+      const effectiveDurMin = sessionDurationMs > 0 ? Math.max(4, Math.round(sessionDurationMs / 60_000)) : activePreset.durationMinutes
+      sessionCfg = buildSessionConfig(effectiveDurMin)
       return true
     },
     tick(ms) {

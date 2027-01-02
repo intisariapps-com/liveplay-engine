@@ -232,12 +232,13 @@ export function buildServer({
       (result==='accepted' || (evType==='COMMENT' && (result==='ignored'||result==='active'))) &&
       event && typeof event==='object'){
       const gCoinsRaw = evType==='GIFT' ? Number((event as {data?:{coins?:unknown}})?.data?.coins ?? 0) : 0
+      const prevLastSeen = uid ? viewerStore.find(entry.gameId, mode, uid)?.lastSeen : undefined
       viewerBridge.recordEvent(entry.gameId, event, id, outcome, newOrder, Number.isFinite(gCoinsRaw) ? gCoinsRaw : 0)
       if(uid && result==='accepted'){
         const prof=viewerStore.find(entry.gameId,mode,uid)
         const ruleHit=prof ? voiceRuleEngine.evaluate({
           gameId:entry.gameId,userId:uid,username:prof.username,visits:prof.visits,
-          daysSinceLastVisit:Math.floor((Date.now()-prof.lastSeen)/86_400_000),
+          daysSinceLastVisit:prevLastSeen!==undefined ? Math.floor((Date.now()-prevLastSeen)/86_400_000) : 0,
           reputationStatus:prof.reputationStatus,trollCount:prof.trollCount
         }) : null
         if(ruleHit){
@@ -536,12 +537,13 @@ export function buildServer({
     const reminder=(current.state as {reminder?:{id:string;text:string}}|null)?.reminder
     if(ttsClip.reminderKey && (!reminder || ttsClip.reminderKey!==reminder.id+'|'+reminder.text)) return
     if(ttsClip.utteranceId && !ttsClip.utteranceId.startsWith(current.sessionId+'-')) return
+    const meta = ttsClip.utteranceId ? recentSpeech.get(ttsClip.utteranceId) : undefined
+    const clipCategory = meta?.category ?? (ttsClip as TtsClip & {category?: string}).category
     if(ttsClip.text && ttsClip.role==='chef'){
-      const evidence=ttsClip.utteranceId?recentSpeech.get(ttsClip.utteranceId):undefined
-      if(evidence && evidence.category!=='SOFT_CTA') game.acknowledgeDialogue(evidence.id)
+      if(meta && meta.category!=='SOFT_CTA') game.acknowledgeDialogue(meta.id)
       chatEval.recordSpeech({sessionId:current.sessionId,stage:'clip_ready',mode,role:'chef',text:ttsClip.text,utteranceId:ttsClip.utteranceId,
-        category:evidence?.category,intent:evidence?.intent,context:evidence?.context})
-      evalStore.recordSpeech(current.sessionId,entry.gameId,mode,evidence?.category)
+        category:clipCategory,intent:meta?.intent,context:meta?.context})
+      evalStore.recordSpeech(current.sessionId,entry.gameId,mode,clipCategory)
     }
     const activeGames=displays.read(performance.now())
       .filter(d=>d.kind==='game' && (d.status==='healthy' || d.status==='waiting'))
@@ -550,8 +552,6 @@ export function buildServer({
       activeGames.sort((a,b)=>(a.status==='healthy'?0:1)-(b.status==='healthy'?0:1) || a.ageMs-b.ageMs)
       ownerDisplayId=activeGames[0].displayId
     }
-    const meta = ttsClip.utteranceId ? recentSpeech.get(ttsClip.utteranceId) : undefined
-    const clipCategory = meta?.category ?? (ttsClip as TtsClip & {category?: string}).category
     const animTag = ` | anim=${resolveAnimId(current)}`
     const roleLabel = entry.gameId === 'panjat-pinang'
       ? (ttsClip.role === 'chef' ? 'MC 17-an' : 'Warga')
@@ -563,9 +563,6 @@ export function buildServer({
       ? ` | ${clipCategory}${meta?.intent ? ':' + meta.intent : ''}${animTag}${shortUid ? ' | ' + shortUid : ''}`
       : shortUid ? `${animTag} | ${shortUid}` : animTag
     report?.(ttsClip.engine==='browser'?'[TTS] Ucapan browser dikirim ('+roleLabel+')'+dbTag:'[TTS] Klip neural siap ('+roleLabel+', 48kHz)'+dbTag)
-    if(ttsClip.text && entry.gameId==='panjat-pinang' && ttsClip.role==='chef'){
-      evalStore.recordSpeech(current.sessionId,entry.gameId,mode,clipCategory)
-    }
     sendWs({...withServerMeta(current),ttsClip:ownerDisplayId?{...ttsClip,ownerDisplayId}:ttsClip})
   }
   const serverTts=createServerTts(ttsRouter,{onClip:emitTtsClip,onError:(error,_text,role)=>report?.(`[TTS] Sintesis ${role} gagal: ${error.message}`)})

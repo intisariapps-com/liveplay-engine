@@ -16,6 +16,7 @@ export type PanjatTtsClip = {
   id: string
   url: string
   role: 'chef' | 'customer'
+  category?: string
   text?: string
   ownerDisplayId?: string
   qaQuestion?: string
@@ -83,6 +84,7 @@ export function createPanjatClientTts(options: {
   let speaking = false
   let lastClipId = ''
   let currentAudio: AudioClipLike | null = null
+  let currentClipCategory = ''
   let currentUtter: SpeechSynthesisUtterance | null = null
   let clipTimer: ReturnType<typeof setTimeout> | undefined
   let utterTimer: ReturnType<typeof setTimeout> | undefined
@@ -117,10 +119,12 @@ export function createPanjatClientTts(options: {
       const el = makeAudio(next.url)
       el.volume = 0.92
       currentAudio = el
+      currentClipCategory = next.category ?? ''
       const finish = () => {
         if (currentAudio !== el) return
         if (clipTimer) { clearTimeout(clipTimer); clipTimer = undefined }
         currentAudio = null
+        currentClipCategory = ''
         options.onCaption?.(null)
         options.onQaCard?.(null)
         flushClips()
@@ -239,6 +243,7 @@ export function createPanjatClientTts(options: {
     if (currentAudio) {
       const a = currentAudio
       currentAudio = null
+      currentClipCategory = ''
       try { a.pause() } catch {}
     }
     if (currentUtter) {
@@ -254,7 +259,11 @@ export function createPanjatClientTts(options: {
     syncScope(snapshot: PanjatSnapshot, active: boolean) {
       const c = snapshot.state?.sessionControl
       const next = c ? `${snapshot.sessionId}:${c.id}:${c.phase}:${c.reading?.id ?? 0}` : ''
-      if (scope !== next || !active || snapshot.state?.liveSession?.phase === 'closed' || !snapshot.state?.audio?.tts || snapshot.state?.interaction?.mcEnabled === false) stopAll()
+      const hardStop = !active || snapshot.state?.liveSession?.phase === 'closed' || !snapshot.state?.audio?.tts || snapshot.state?.interaction?.mcEnabled === false
+      const isJoinClip = currentClipCategory === 'JOIN_NEW' || currentClipCategory === 'JOIN_RETURNING'
+      const sameSession = Boolean(scope && next && scope.split(':')[0] === next.split(':')[0])
+      const regularTransition = sameSession && c?.phase !== undefined && (c.phase === 'idle' || c.phase === 'calling' || c.phase === 'countdown')
+      if (hardStop || (scope !== next && !(isJoinClip && regularTransition))) stopAll()
       scope = next
     },
     playClip(clip: PanjatTtsClip | undefined, myDisplayId: string, enabled: boolean, active: boolean) {

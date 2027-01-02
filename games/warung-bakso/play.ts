@@ -79,7 +79,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
   let routineAfter=0, lastReminderAt=-Infinity, reminderVariant=0, reminderSeq=0, batchLikes=0, batchOrders=0, ctaExpires=0, lastDebtAt=-Infinity
   let nextNonGiftCta:'follow'|'free'='follow'
   function say(category:DialogueCategory, vars:Parameters<NonNullable<typeof dialogueEngine>['next']>[1],eventId?:string, ctaIntent?:'gift'|'follow'|'free', ctaContext?:NonNullable<Restaurant['dialogue']>['ctaContext'], subIntent?:string, priority=false){
-    if((!activePreset.v5Dialogue&&category!=='PAY_HONEST') || !dialogueEngine) return false
+    if((!activePreset.v5Dialogue&&category!=='PAY_HONEST'&&category!=='JOIN'&&category!=='JOIN_RETURN') || !dialogueEngine) return false
     const isCta=category==='SOFT_CTA'||category==='VIP_ACCESS_EXPLAIN';if(!priority && !isCta && (dialogueNotice?.category==='SOFT_CTA'||dialogueNotice?.category==='VIP_ACCESS_EXPLAIN')) return false
     if(category!=='CROWN_COUP' && dialogueNotice?.category==='CROWN_COUP') return false
     const tone = activePreset.dialogueStyle==='tenang' ? 'warm'
@@ -642,7 +642,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       if(activePreset.v5Dialogue && e.type!=='JOIN') director.event(e.type,clock)
       switch(e.type){
         case 'JOIN':
-          if(!activePreset.v5Dialogue || !activePreset.joinEnabled || !director.canJoin(clock,Boolean(giftActive),(activePreset.joinCooldownSec??10)*1000)) return 'ignored'
+          if(!activePreset.joinEnabled || !director.canJoin(clock,Boolean(giftActive),(activePreset.joinCooldownSec??10)*1000)) return 'ignored'
           director.event('JOIN',clock)
           egoFor(e.user.id)
           {
@@ -925,6 +925,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           ...(value.dialogueStyle!==undefined?{dialogueStyle:value.dialogueStyle}:{}),
           ...(value.dramaEnabled!==undefined?{dramaEnabled:value.dramaEnabled}:{}),
           ...(value.joinEnabled!==undefined?{joinEnabled:value.joinEnabled}:{}),
+          ...(value.joinCooldownSec!==undefined?{joinCooldownSec:value.joinCooldownSec}:{}),
           ...(value.duetEnabled!==undefined?{duetEnabled:value.duetEnabled}:{}),
           ...(value.dramaIntervalSec!==undefined?{dramaIntervalSec:value.dramaIntervalSec}:{}),
           ...(value.microChallengesEnabled!==undefined?{microChallengesEnabled:value.microChallengesEnabled}:{}),
@@ -979,7 +980,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       ...(reminder?{reminder}:{}), ...(weatherVoteBanner?{weatherVote:weatherVoteBanner}:{}), ...(helper?{helper}:{}),
       servedTotal, liveSession, ...(closingSpeech?{closingSpeech}:{}),
       coinStats:{totalCoins,verifiedCoins,giftCount,giftEvents,...(topGift?{topGift}:{})},
-      ...(activePreset.v5Dialogue||dialogueNotice?.category==='PAY_HONEST'?{
+      ...(activePreset.v5Dialogue||dialogueNotice?.category==='PAY_HONEST'||dialogueNotice?.category==='JOIN'||dialogueNotice?.category==='JOIN_RETURN'?{
         ...(dialogueNotice?{dialogue:dialogueNotice}:{}),
         ...(activePreset.dramaEnabled && dramas.snapshot()?{drama:dramas.snapshot()}:{}),
         ...(challenges.snapshot()?{challenge:challenges.snapshot()}:{}),

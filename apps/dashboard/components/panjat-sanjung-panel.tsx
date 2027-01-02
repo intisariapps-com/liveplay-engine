@@ -63,7 +63,7 @@ export function PanjatSanjungPanel({
             <input key={'mc-join-' + String(joinEnabled)} type="checkbox" name="joinEnabled" defaultChecked={joinEnabled}/>
             <span>Sambut penonton masuk (JOIN)</span>
           </label>
-          <label>Jeda sapaan penonton masuk (detik, 5–120)
+          <label>Jeda sapaan penonton masuk (detik, 3–60)
             <input key={'mc-jcd-' + joinCooldownSec} type="number" name="joinCooldownSec" min={3} max={60} defaultValue={joinCooldownSec}/>
           </label>
           <label>Gaya Komentator MC

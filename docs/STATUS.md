@@ -1,5 +1,16 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-02 — Perbaikan 6 Kontradiksi Logika Audit `d7bfb5a` (`S32-FIX`)
+
+- **Selesai:**
+  - **1 & 2. Warung Bakso `JOIN` Live & Bebas Kunci V5 ([warung-bakso/play.ts](file:///d:/liveplay-engine/liveplay-engine/games/warung-bakso/play.ts), `994` baris `< 1.000`):** menyalin `value.joinCooldownSec` pada `configure()` agar perubahan live dari Dashboard berlaku seketika, serta mengecualikan `JOIN`/`JOIN_RETURN` dari syarat `v5Dialogue` di `say()`, `case 'JOIN'`, dan `snapshot()` agar `joinEnabled: true` langsung aktif pada preset default Warung Bakso tanpa merusak mode V5.
+  - **3. Ketahanan Scope Klip `JOIN` Panjat Pinang & Label UI ([renderer-panjat-pinang/tts.ts](file:///d:/liveplay-engine/liveplay-engine/apps/renderer-panjat-pinang/tts.ts), [panjat-sanjung-panel.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/components/panjat-sanjung-panel.tsx)):** `syncScope()` tidak memotong klip `JOIN_NEW`/`JOIN_RETURNING` pada transisi reguler `idle ↔ calling ↔ countdown` dalam sesi yang sama (tetap berhenti pada `pause`, `closed`, atau `break-*`), dan label jeda sapaan masuk diperbarui dari `5–120` → `3–60`.
+  - **4 & 5. Server `COMEBACK` `prevLastSeen` & Fix Double-Counting `recordSpeech` ([apps/server/index.ts](file:///d:/liveplay-engine/liveplay-engine/apps/server/index.ts), `993` baris `< 1.000`):** membaca `prevLastSeen` dari `viewerStore` *sebelum* `viewerBridge.recordEvent()` menimpa `last_seen` sehingga aturan `COMEBACK` kembali hidup, serta menghapus panggilan duplikat `evalStore.recordSpeech()` untuk MC Panjat Pinang (net `-3` baris).
+  - **6. Sinkronisasi Durasi Ronde Panjat Pinang ([panjat-pinang/play.ts](file:///d:/liveplay-engine/liveplay-engine/games/panjat-pinang/play.ts), `963` baris):** saat `sessionDurationSec > 0` diatur oleh operator/`liveCycle`, `configure()` menyelaraskan `sessionCfg = buildSessionConfig(effectiveDurMin)` agar kurva 4 fase & oli mengikuti durasi ronde aktual ([SRS 08](file:///d:/liveplay-engine/liveplay-engine/docs/srs/panjat-pinang/08-giliran-kehadiran-dan-istirahat.md) `26f8756`).
+- **ID terkait:** `S32`, `PP08`, `AUDIT-D7BFB5A`.
+- **Pemeriksaan:** `npm run check` (`0` error), `npm run build`, `NODE_OPTIONS=--use-system-ca npm test` (**779/779**, `0` gagal, `0` skip, termasuk 4 tes regresi baru di `tests/global-tts-join-s32.test.ts`), dan `npm run audit:interactions -- --json` lulus kedua game.
+- **Langkah berikutnya dan syarat lulus:** Muat ulang server & Dashboard (`Ctrl+F5`) untuk uji akhir di Simulator/LIVE; atau panggil `/session-end` untuk menutup sesi kerja hari ini.
+
 ## Serah Terima 2027-01-02 — Implementasi Standar Global Prioritas TTS, Sapaan Masuk (`JOIN`) & Migrasi `GIFT_CALLOUT` SQLite (`S32`)
 
 - **Selesai:**
