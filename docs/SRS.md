@@ -22,6 +22,7 @@
 | **10** | **Standar Permanen Game Baru — Anti-Static & Blueprint Kode/Animasi** | `S28`, `ANTI_STATIC_CONTRACT` | [10-standar-game-baru-anti-static.md](srs/10-standar-game-baru-anti-static.md) |
 | **11** | **Standar Struktur SRS Per Game** | Struktur modular, peta sumber kode, kriteria penerimaan, dan verifikasi berbasis kode aktual | [11-standar-struktur-srs-per-game.md](srs/11-standar-struktur-srs-per-game.md) |
 | **12** | **Aplikasi Windows, Pengaturan Dashboard, HTTPS Lokal, dan Tema** | `P27`, `S30` (Dashboard WebView2 dan lifecycle close diimplementasikan; palet dan tampilan startup terimplementasi; visual DPI/instalasi/UAT masih perlu divalidasi; audit tema menyeluruh berjalan) | [12-aplikasi-windows-pengaturan-tema-dan-https.md](srs/12-aplikasi-windows-pengaturan-tema-dan-https.md) · [plan aplikasi Windows](plans/plan-aplikasi-windows-pengaturan-https-tema.md) · [plan audit UI/UX tema](plans/plan-audit-ui-ux-tema-dashboard.md) |
+| **13** | **Perbandingan & Paritas Fitur Multi-Game (`warung-bakso` vs `panjat-pinang`)** | `S31`, `PARITY-MATRIX` (`S31-01` s.d. `S31-08`) | [13-perbandingan-dan-paritas-multi-game.md](srs/13-perbandingan-dan-paritas-multi-game.md) |
 
 Perbaikan jalur keluar pelanggan Warung Bakso (tepi kiri/kanan, belok di ujung meja, fase `LEAVING` 3 detik) tercatat pada [SRS gameplay Warung Bakso](srs/warung-bakso/01-gameplay-alur-antrean-meja.md).
 

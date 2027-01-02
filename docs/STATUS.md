@@ -1,5 +1,13 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-02 — Pencatatan SRS 13 Perbandingan & Paritas Multi-Game (`S31`)
+
+- **Selesai:** Menyusun dan mendaftarkan dokumen perbandingan mendalam 8 dimensi antara `warung-bakso` (`v5.0.0-beta.12`) dan `panjat-pinang` (`v3.3.0`), peta celah paritas (`S31-01` s.d. `S31-08`, termasuk mode sapaan `JOIN` Panjat Pinang, ekspansi AI Q&A Warung Bakso, `Other Chat Reply`, kontrol volume SFX/Ambience, dan audit kesehatan kode batas `1.000` baris) ke [SRS 13](srs/13-perbandingan-dan-paritas-multi-game.md), menautkannya di indeks [SRS.md](SRS.md), serta mencatat backlog pelacakan di [TODO.md](TODO.md). Belum ada perubahan kode runtime pada serah terima ini.
+- **ID terkait:** `S31` (`S31-01` s.d. `S31-08`).
+- **File utama:** `docs/srs/13-perbandingan-dan-paritas-multi-game.md`, `docs/SRS.md`, `docs/TODO.md`, `docs/STATUS.md`.
+- **Pemeriksaan:** Review diff dokumentasi, verifikasi tautan Markdown, dan `git diff --check` lulus.
+- **Langkah berikutnya dan syarat lulus:** Mulai dari `S31-01` (modularisasi `games/panjat-pinang/play.ts` dari `1.071` menjadi `< 900` baris) lalu lanjut `S31-02` (aktifkan mode sapaan `JOIN_NEW`/`JOIN_RETURNING` + sakelar Dashboard Panjat Pinang); lulus bila tes perilaku & `audit:interactions panjat-pinang` lulus 100% tanpa regresi.
+
 ## Serah Terima 2027-01-02 — Kesiapan LIVE Tanya Jawab MC (Kartu Q&A 2-Baris, Equalizer Bicara, Auto-Lanjut, & Auto-Heal)
 
 - **Selesai:**

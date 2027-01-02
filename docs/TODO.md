@@ -170,3 +170,21 @@ Tahap pertama dibatasi pada Warung Bakso. Classifier, bank, serta jalur runtime 
 - OFF membatalkan tantangan aktif dengan bersih tanpa klaim kemenangan/kedaluwarsa palsu; fitur S.A.N.J.U.N.G. lain tetap berjalan.
 - ON hanya memulai tantangan yang memenuhi syarat dan tidak melanggar jarak minimum pembukaan-ke-pembukaan.
 - Tipe tantangan, interval, label, serta efek pembatalan sesuai antara kode, tes, dan SRS Warung Bakso.
+
+## Paritas Fitur Multi-Game & Kesehatan Kode — `S31` (`warung-bakso` vs `panjat-pinang`)
+
+Rincian perbandingan 8 dimensi, celah paritas, dan metrik berkas dicatat di [SRS 13 — Perbandingan & Paritas Multi-Game](srs/13-perbandingan-dan-paritas-multi-game.md).
+
+- [ ] **`S31-01` — Modularisasi `games/panjat-pinang/play.ts` (`< 900` baris):** ekstrak sub-modul helper agar turun dari `1.071` baris menjadi di bawah batas `1.000` baris sebelum menambah fitur baru.
+- [ ] **`S31-02` — Mode Sapaan Penonton Masuk (`JOIN_NEW` / `JOIN_RETURNING`) di Panjat Pinang:** hubungkan event `JOIN` ke bank SQLite yang sudah ada di `games/panjat-pinang/dialogue-store.ts`, tambah cooldown & sakelar `Sambut penonton masuk` (`joinEnabled`, default `false`) di Dashboard Panjat Pinang tanpa reset.
+- [ ] **`S31-03` — Ekspansi AI Q&A (Local Gemini Sidecar) ke Warung Bakso:** gunakan orkestrator Q&A yang sama saat momen *idle* Warung Bakso di bawah prioritas order/gift/drama V5.
+- [ ] **`S31-04` — Balas Komentar Luar Trigger (`Other Chat Reply`) di Panjat Pinang:** sambungkan `other-chat-router.ts` dengan sakelar default OFF tanpa bentrok dengan buffer AI MC Q&A.
+- [ ] **`S31-05` — Kontrol Volume SFX & Mode Ambience Live di Warung Bakso:** setarakan kontrol `sfxVolume`, `ambienceMode`, dan `ambienceVolume` tanpa reset seperti di Dashboard Panjat Pinang.
+- [ ] **`S31-06` — Kebijakan Follow-Gated Antrean Gratis (`NAIK`) di Panjat Pinang:** tambah opsi pembatasan antrean gratis non-follower tanpa mengganggu jalur VIP/Rose berbayar.
+- [ ] **`S31-07` — Micro-Challenges & Drama/Duet Berkala di Panjat Pinang:** tambah tantangan mini opsional dengan sakelar mandiri ON/OFF tanpa reset.
+- [ ] **`S31-08` — Modularisasi Proaktif `games/warung-bakso/play.ts` (`< 900` baris):** ekstrak helper dari `993` baris sebelum menambah fitur baru agar tetap aman di bawah batas `1.000` baris.
+
+### Syarat lulus
+
+- Setiap item `S31-xx` dikerjakan dengan pendekatan TDD, menjaga semua berkas `< 1.000` baris, tidak merusak kontrak game lain, dan lulus `npm run check`, `npm run build`, `npm test`, serta `npm run audit:interactions` pada game terkait.
+- Status pada [SRS 13](srs/13-perbandingan-dan-paritas-multi-game.md), `docs/TODO.md`, dan `docs/STATUS.md` disinkronkan setelah tiap item terverifikasi.
