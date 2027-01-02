@@ -4,6 +4,8 @@ import {isFypSafeText} from '../../packages/game-sdk/anti-static.ts'
 
 export const PANJAT_DIALOGUE_CATEGORIES = [
   'MC_CALL',
+  'MC_INTRO_RULES',
+  'MC_ENTERTAIN_IDLE',
   'MC_BREAK',
   'MC_BREAK_COMMENTS',
   'MC_READ_COMMENT',
@@ -40,9 +42,25 @@ export type PanjatDialogueRow = {
 const GAME_ID = 'panjat-pinang'
 
 const SEED_ENTRIES: readonly PanjatDialogueRow[] = [
-  {id: 'pp-mc_call-1', category: 'MC_CALL', speaker: 'chef', tone: 'any', template: '{username}, giliranmu. Ketik hadir dalam lima belas detik.', weight: 10},
-  {id: 'pp-mc_call-2', category: 'MC_CALL', speaker: 'chef', tone: 'any', template: 'Panggilan untuk {username}. Silakan ketik hadir untuk mulai.', weight: 10},
-  {id: 'pp-mc_call-3', category: 'MC_CALL', speaker: 'chef', tone: 'any', template: '{username}, sudah siap? Konfirmasi dengan mengetik hadir.', weight: 10},
+  {id: 'pp-mc_call-1', category: 'MC_CALL', speaker: 'chef', tone: 'any', template: '{username}, giliranmu. Ketik hadir atau tap layar dalam lima belas detik.', weight: 10},
+  {id: 'pp-mc_call-2', category: 'MC_CALL', speaker: 'chef', tone: 'any', template: 'Panggilan untuk {username}. Silakan ketik hadir atau tap layar untuk mulai.', weight: 10},
+  {id: 'pp-mc_call-3', category: 'MC_CALL', speaker: 'chef', tone: 'any', template: '{username}, sudah siap? Konfirmasi dengan ketik hadir atau tap layar sekarang.', weight: 10},
+  // MC_INTRO_RULES (Penjelasan alur permainan 15 detik pertama & berkala — 6 variasi FYP-Safe)
+  {id: 'pp-intro-01', category: 'MC_INTRO_RULES', speaker: 'chef', tone: 'heboh', template: 'Selamat datang di Lomba Panjat Pinang tujuh belasan! Ketik PINANG buat antre memanjat, tap layar atau ketik NAIK buat bantu dorong sampai puncak lima belas meter, atau ketik LICIN kalau mau iseng bikin melorot!', weight: 10},
+  {id: 'pp-intro-02', category: 'MC_INTRO_RULES', speaker: 'chef', tone: 'santai', template: 'Halo warga! Cara mainnya gampang banget: ketik PINANG untuk daftar antre, lalu bantu dorong pemanjat dengan tap layar atau ketik NAIK biar tembus puncak lima belas meter!', weight: 10},
+  {id: 'pp-intro-03', category: 'MC_INTRO_RULES', speaker: 'chef', tone: 'kompor', template: 'Arena Panjat Pinang resmi dibuka! Mau jadi juara? Ketik PINANG buat naik tiang, tap layar biar melesat ke atas, atau ketik LICIN buat ngerjain pemanjat sampai nyebur!', weight: 10},
+  {id: 'pp-intro-04', category: 'MC_INTRO_RULES', speaker: 'chef', tone: 'heboh', template: 'Merdeka! Yuk ikut lomba Panjat Pinang bareng warga! Ketik PINANG untuk masuk antrean, ketik NAIK atau tap layar buat dorong pemanjat, dan ketik KAPUR untuk bersihkan oli tiang!', weight: 10},
+  {id: 'pp-intro-05', category: 'MC_INTRO_RULES', speaker: 'chef', tone: 'santai', template: 'Baru mampir? Tenang, aturannya seru kok! Ketik PINANG supaya avatarmu ikut memanjat, lalu tap layar secepat mungkin atau ketik NAIK supaya cepat sampai puncak hadiah!', weight: 10},
+  {id: 'pp-intro-06', category: 'MC_INTRO_RULES', speaker: 'chef', tone: 'kompor', template: 'Siap-siap adu seru di tiang pinang lima belas meter! Ketik PINANG buat daftar, bantu dorong pakai NAIK dan tap layar, atau gabung tim jahil ketik LICIN sekarang juga!', weight: 10},
+  // MC_ENTERTAIN_IDLE (Fallback hiburan lokal saat AI Sidecar offline / sepi — 8 variasi FYP-Safe)
+  {id: 'pp-entertain-01', category: 'MC_ENTERTAIN_IDLE', speaker: 'chef', tone: 'heboh', template: 'Jalan-jalan ke pasar beli ketupat, pulangnya mampir beli bakwan. Kalau tiang pinang sudah di depan mata, yuk rame-rame kita soraki bareng kawan!', weight: 10},
+  {id: 'pp-entertain-02', category: 'MC_ENTERTAIN_IDLE', speaker: 'chef', tone: 'santai', template: 'Ngomong-ngomong, dulu waktu lomba tujuh belasan di kampung kalian, paling seru lomba panjat pinang, balap karung, atau makan kerupuk nih? Tulis di komentar ya!', weight: 10},
+  {id: 'pp-entertain-03', category: 'MC_ENTERTAIN_IDLE', speaker: 'chef', tone: 'kompor', template: 'Beli es cendol di pinggir jalan, diminum siang rasanya segar. Tiang pinang hari ini licin bukan main, kira-kira siapa nih yang berani duluan jadi juara?', weight: 10},
+  {id: 'pp-entertain-04', category: 'MC_ENTERTAIN_IDLE', speaker: 'chef', tone: 'santai', template: 'Tebak-tebakan santai dulu yuk! Lomba apa yang pesertanya naik rame-rame tapi pas jatuh malah ketawa bareng? Ya jelas Panjat Pinang tujuh belasan!', weight: 10},
+  {id: 'pp-entertain-05', category: 'MC_ENTERTAIN_IDLE', speaker: 'chef', tone: 'heboh', template: 'Makan gorengan hangat pakai cabai rawit, duduk santai di pinggir lapangan. Ayo warga yang baru mampir, tulis asal kota kalian di komentar biar MC sapa!', weight: 10},
+  {id: 'pp-entertain-06', category: 'MC_ENTERTAIN_IDLE', speaker: 'chef', tone: 'santai', template: 'Suasana lapangan kampung makin adem nih. Sambil santai, kalian tim yang suka bantu dorong sampai puncak atau tim yang hobi bikin pemanjat kepleset?', weight: 10},
+  {id: 'pp-entertain-07', category: 'MC_ENTERTAIN_IDLE', speaker: 'chef', tone: 'kompor', template: 'Pergi ke warung membeli jamu, jamu diminum badan pun kuat. Itu tiang pinang sudah menantangmu, ayo tunjukkan siapa pemanjat paling hebat!', weight: 10},
+  {id: 'pp-entertain-08', category: 'MC_ENTERTAIN_IDLE', speaker: 'chef', tone: 'heboh', template: 'Lomba tujuh belasan memang paling asyik kalau rame! Jangan malu-malu, sapa teman-teman di kolom komentar dan pilih jagoanmu hari ini!', weight: 10},
   {id: 'pp-mc_break-1', category: 'MC_BREAK', speaker: 'chef', tone: 'any', template: 'Kita istirahat sejenak. Belum follow? Follow akun ini untuk live berikutnya.', weight: 10},
   {id: 'pp-mc_break-2', category: 'MC_BREAK', speaker: 'chef', tone: 'any', template: 'Waktunya jeda lomba. Kalau belum follow, boleh follow agar bertemu lagi di live berikutnya.', weight: 10},
   {id: 'pp-mc_break-3', category: 'MC_BREAK', speaker: 'chef', tone: 'any', template: 'Istirahat dulu di lapangan kampung. Follow akun ini jika ingin mengikuti live berikutnya.', weight: 10},

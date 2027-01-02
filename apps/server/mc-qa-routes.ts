@@ -68,6 +68,7 @@ export function createPanjatMcQaBridge(options: {
   onAutoResumeBreak?: (breakId: number) => void
   onTriggerReadyQaBreak?: () => void
   onReactiveAutoHeal?: () => Promise<boolean>
+  onIdleFallback?: (sessionId: string) => Promise<boolean>
   emitTtsClip: (clip: TtsClip) => void
   report?: (line: string) => void
 }) {
@@ -79,6 +80,7 @@ export function createPanjatMcQaBridge(options: {
     cacheStore,
     getArenaContext: () => latestArenaContext,
     onReactiveAutoHeal: options.onReactiveAutoHeal,
+    onIdleFallback: options.onIdleFallback,
     synthesizeClip: async (item, _sid, index, total) => {
       const meta = {
         qaQuestion: item.questionClean,

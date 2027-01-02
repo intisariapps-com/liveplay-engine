@@ -88,6 +88,12 @@ export function createPanjatSessionControl(input: Partial<SessionControlConfig> 
       remainingMs = 3000
       return true
     },
+    confirmByLike(userId: string): boolean {
+      if (phase !== 'calling' || called?.userId !== userId) return false
+      phase = 'countdown'
+      remainingMs = 3000
+      return true
+    },
     triggerReadyQaBreak(): boolean {
       if (phase !== 'idle') return false
       config = pendingConfig

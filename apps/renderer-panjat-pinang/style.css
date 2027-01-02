@@ -185,3 +185,10 @@ body{margin:0;background:#0d2922;height:100dvh;display:grid;place-items:center;f
 .pp-qa-card.is-speaking .pp-qa-eq i:nth-child(2){animation-delay:.12s}
 .pp-qa-card.is-speaking .pp-qa-eq i:nth-child(3){animation-delay:.24s}
 .pp-qa-card.is-speaking .pp-qa-eq i:nth-child(4){animation-delay:.36s}
+
+/* === Feed Multi-Pendorong Simultan (PP-ANTISTATIC-V2, 9:16 FYP-Safe) === */
+.pp-boost-feed{position:absolute;left:6%;top:35.2%;z-index:16;display:flex;flex-direction:column;gap:.45cqw;max-width:56%;pointer-events:none}
+.pp-boost-pill{padding:.42cqw 1.05cqw;border-radius:999px;font-size:1.9cqw;font-weight:800;color:#f8fafc;background:rgba(15,23,42,.74);border:1px solid rgba(255,255,255,.18);text-shadow:0 1px 2px rgba(0,0,0,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-boost-pill.self{background:rgba(180,83,9,.86);border-color:rgba(253,224,71,.78);color:#fef9c3}
+.pp-boost-pill.helper{background:rgba(6,95,70,.8);border-color:rgba(110,231,183,.55)}
+.pp-boost-pill.troll{background:rgba(153,27,27,.8);border-color:rgba(252,165,165,.55)}

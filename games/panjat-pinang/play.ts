@@ -12,6 +12,8 @@ import {isPanjatSignatureBypass, panjatGiftMenu, resolvePanjatGift, type PanjatG
 import {parsePanjatChatCommand, parsePanjatCrowdEmote, parsePanjatGimmick, parsePanjatMenuNumber, parsePanjatWeatherVote} from './phrases.ts'
 import {createPanjatLikeTracker} from './hype-speech.ts'
 import {createPanjatLikeFuel} from './like-fuel.ts'
+import {createNpcDemoPacing} from './npc-pacing.ts'
+import {createBoostFeed} from './boost-feed.ts'
 import {buildSessionConfig, isPanjatLiveRules, mergePanjatLiveRules, panjatDefaults, type PanjatPreset} from './preset.ts'
 import {resolvePacingPhase} from './pacing.ts'
 import {createClimberQueue, createGiftBuffer} from './queue.ts'
@@ -76,6 +78,8 @@ export function panjatPinang(
   hype.setOverflowMode(activePreset.hypeOverflowCap ?? 'cap-1-wave')
   const likeTracker = createPanjatLikeTracker(50)
   const likeFuel = createPanjatLikeFuel()
+  const npcPacing = createNpcDemoPacing()
+  const boostFeed = createBoostFeed()
   let likeFuelPulse: PanjatState['likeFuelPulse']
   let likeFuelPulseSeq = 0
 
@@ -196,6 +200,7 @@ export function panjatPinang(
     runState = 'CLIMBING'
     climber = next
     if (next) {
+      if (isDemoClimber(next)) npcPacing.nextProfile()
       shieldMs = next.shieldSec * 1000
       if (next.chalkBonusPct > 0) {
         oilLevel = clampOil(oilLevel - Math.round(next.chalkBonusPct * 0.4))
@@ -439,6 +444,7 @@ export function panjatPinang(
         return cue ? 'accepted' : 'ignored'
       }
       if (e.type === 'LIKE') {
+        if (control.confirmByLike(e.user.id)) { runState = 'COUNTDOWN'; return 'accepted' }
         const breakLike = control.likes(e.data.count)
         const liked = likeTracker.add(e.user.id, e.data.count)
         if (liked.awardedPoints > 0 && (activePreset.giftPoints ?? true)) {
@@ -446,10 +452,13 @@ export function panjatPinang(
         }
         if (breakLike || activePreset.giftMode === 'v1-legacy') return 'accepted'
         if (runState === 'CLIMBING' && climber) {
-          const microM = likeFuel.consume(e.data.count, e.timestamp)
+          const isSelf = e.user.id === climber.id
+          const microM = likeFuel.consume(e.data.count, e.timestamp, isSelf)
           if (microM > 0) {
             heightM = clampHeight(heightM + microM)
+            if (!isSelf && oilLevel > 0) oilLevel = clampOil(oilLevel - 0.35)
             likeFuelPulse = {id: `lf-${++likeFuelPulseSeq}`, username: e.user.username, boostM: microM}
+            boostFeed.push({userId: e.user.id, username: e.user.username, kind: isSelf ? 'self-tap' : 'tap', count: e.data.count, boostM: microM}, elapsedMs)
             if (heightM >= MAX_HEIGHT_M) enterWinSummit()
           }
         }
@@ -566,6 +575,7 @@ export function panjatPinang(
             }
           }
           emitChatCue('naik', e.user.username, `dorong NAIK +${(stepM * boost).toFixed(2)}m!`)
+          boostFeed.push({userId: e.user.id, username: e.user.username, kind: 'naik', count: 1, boostM: Number((stepM * boost).toFixed(2))}, elapsedMs)
           if (isV3) {
             applyHypeBursts(hype.addNaik(e.user.username, runState === 'CLIMBING'))
           }
@@ -580,6 +590,7 @@ export function panjatPinang(
             if (heightM <= 0) enterFailSplash(e.user.username)
           }
           emitChatCue('licin', e.user.username, `siram oli LICIN (+${oilAdd}%)!`)
+          boostFeed.push({userId: e.user.id, username: e.user.username, kind: 'licin', count: 1}, elapsedMs)
           if (isV3) {
             applyHypeBursts(hype.addLicin(e.user.username, runState === 'CLIMBING'))
           }
@@ -590,6 +601,7 @@ export function panjatPinang(
           kapurCooldownMs = 2000
           oilLevel = clampOil(oilLevel - 4)
           emitChatCue('kapur', e.user.username, 'gosok KAPUR (-4% oli)!')
+          boostFeed.push({userId: e.user.id, username: e.user.username, kind: 'kapur', count: 1}, elapsedMs)
           return 'accepted'
         }
         if (cmd === 'keluar') {
@@ -856,8 +868,13 @@ export function panjatPinang(
         }
       }
 
+      // Profil panjat aktif bot demo anti-loop 27 detik (PP-ANTISTATIC-V2)
+      if (climber && isDemoClimber(climber)) {
+        const npcDelta = npcPacing.stepClimb(ms, heightM)
+        if (npcDelta > 0) { heightM = clampHeight(heightM + npcDelta); changed = true }
+      }
       // Melorot alami sesuai Kadar Oli * oilScale + stamina awal + Fatigue Timer V3
-      if (climber && shieldMs <= 0) {
+      if (climber && shieldMs <= 0 && (!isDemoClimber(climber) || !npcPacing.isHoldingOrClimbing())) {
         const staminaFactor = isV3 ? Math.max(0.5, 1 - climber.chalkBonusPct / 100) : 1
         const oilScale = activePreset.oilScale ?? 1
         const fatigueStart = Math.round(turnCapSec * 0.75)
@@ -946,6 +963,7 @@ export function panjatPinang(
         giftMode: activePreset.giftMode ?? 'v2-hype',
         giftBoardStyle: activePreset.giftBoardStyle ?? 'book-17an',
         ...(likeFuelPulse ? {likeFuelPulse} : {}),
+        ...(boostFeed.snapshot(elapsedMs).length ? {boostFeed: boostFeed.snapshot(elapsedMs)} : {}),
         hype: {...hype.snapshot(), ...(crownCoup ? {crownCoup} : {})},
         giftMenu: panjatGiftMenu(activePreset.giftId),
         liveSession,

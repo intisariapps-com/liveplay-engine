@@ -76,44 +76,20 @@ flowchart TD
 ## 4. TODO / Checklist Detail Bertingkat
 
 ### Fase 1: Dokumentasi & Sinkronisasi SRS (Auto-SRS & Auto-Commit)
-- [ ] Perbarui SRS Panjat Pinang (`docs/srs/panjat-pinang/`) untuk mendokumentasikan:
-  - Pilar 1: `npc-pacing.ts` (anti-loop 27 detik + pacing ramah `WIN_SUMMIT`) & rotasi 4 sudut `camera.ts`.
-  - Pilar 3 & 5: 2 kategori dialog SQLite baru (`MC_ENTERTAIN_IDLE` untuk fallback sidecar offline, `MC_INTRO_RULES` untuk penjelasan alur main di 15 detik pertama + berkala) serta pembaruan `MC_CALL` (*"ketik hadir atau tap layar"*).
-  - Pilar 4: Self-Tap Boost (`+0.15m/5 tap`, cap `0.75m/dtk`), Supporter Tap (`+0.08m/5 tap`, cap `0.48m/dtk`), dan Feed Multi-Pendorong (`boostFeed`, maks 4 pil simultan).
-  - Pilar 5: Validasi kehadiran `CALLING` menerima ketik `HADIR` **atau** tap layar (`LIKE`) dari peserta yang dipanggil.
-- [ ] Perbarui SRS Global (`docs/srs/14-standar-prioritas-tts-dan-sapaan-join-global.md`) untuk multi-variasi & cooldown per-user `NIGHT_CONTEXT`.
-- [ ] Commit perubahan SRS (`docs(srs): perbarui spesifikasi anti-static panjat pinang v2, self-tap boost, calling via tap, dan intro 15 detik`) sebelum menyentuh kode aplikasi.
+- [x] Perbarui SRS Panjat Pinang (`docs/srs/panjat-pinang/`) untuk mendokumentasikan 5 pilar `PP-ANTISTATIC-V2`.
+- [x] Perbarui SRS Global (`docs/srs/14-standar-prioritas-tts-dan-sapaan-lintas-game.md`) untuk multi-variasi & cooldown per-user `NIGHT_CONTEXT`.
+- [x] Commit perubahan SRS (`49b71eb`) sebelum menyentuh kode aplikasi.
 
 ### Fase 2: TDD Pre-Flight (Tulis Tes Gagal Terlebih Dahulu)
-- [ ] **Tes Pilar 1 & 4 & 5 (`tests/panjat-antistatic-v2.test.ts`):**
-  - [ ] Verifikasi `npc-pacing.ts` memvariasikan target tinggi NPC (`>= 3` rentang berbeda termasuk `>= 7m`) dan tidak jatuh identik tiap 27 detik.
-  - [ ] Verifikasi rotasi kamera `camera.ts` menyertakan 4 sudut termasuk `summitHero` dalam interval `<= 15` detik.
-  - [ ] Verifikasi *Self-Tap Boost* memberi dorongan lebih besar dari *Supporter Tap* saat `e.user.id === climber.id`.
-  - [ ] Verifikasi `boost-feed.ts` menyimpan hingga 4 pendorong simultan, menggabungkan (*coalesce*) tap dari akun sama, dan kedaluwarsa setelah TTL.
-  - [ ] Verifikasi `CALLING` langsung terkonfirmasi menjadi `COUNTDOWN` saat peserta yang dipanggil mengirim event `LIKE` (tap layar), sementara `LIKE` dari akun lain tidak memicu konfirmasi.
-  - [ ] Verifikasi `MC_INTRO_RULES` otomatis terpicu 1× pada 15 detik pertama saat sesi baru berjalan.
-- [ ] **Tes Pilar 2 (`tests/global-tts-join-s32.test.ts`):**
-  - [ ] Verifikasi `NIGHT_CONTEXT` menghasilkan variasi berbeda antar penonton dan memblokir pengulangan ke akun yang sama dalam jendela 15 menit.
-- [ ] **Tes Pilar 3 (`tests/mc-qa-orchestrator.test.ts` & `tests/dialogue-multigame-io.test.ts`):**
-  - [ ] Verifikasi `MC_ENTERTAIN_IDLE` (`>= 8` seed) dan `MC_INTRO_RULES` (`>= 6` seed) terdaftar di SQLite Panjat Pinang, 100% FYP-Safe, dan otomatis ikut ekspor/impor JSON & Prompt AI.
-  - [ ] Verifikasi saat sidecar `fetch failed` / `OPEN`, `mc-qa-orchestrator` memicu callback fallback hiburan lokal.
-- [ ] Jalankan tes baru dan amati kegagalan (*Red*) sebelum implementasi.
+- [x] Tulis 5 tes perilaku lintas seluruh pilar di `tests/panjat-antistatic-v2.test.ts` dan amati kegagalan (*Red*).
 
 ### Fase 3: Modifikasi Kode (Modular & `< 1.000` Baris)
-- [ ] Buat `games/panjat-pinang/npc-pacing.ts` dan `games/panjat-pinang/boost-feed.ts`, lalu daftarkan keduanya di `packaging/stage.ts`.
-- [ ] Perbarui `games/panjat-pinang/like-fuel.ts` untuk *Self-Tap Boost* vs *Supporter Tap*.
-- [ ] Perbarui `games/panjat-pinang/session-control.ts` dengan `confirmByLike(userId)`.
-- [ ] Perbarui `games/panjat-pinang/dialogue-store.ts` dengan kategori `MC_ENTERTAIN_IDLE`, `MC_INTRO_RULES`, dan pembaruan seed `MC_CALL`.
-- [ ] Integrasikan semua modul ke `games/panjat-pinang/play.ts` (jaga ketat **`< 975` baris**!) dan perbarui tipe `packages/client/panjat-pinang.ts`.
-- [ ] Perbarui `apps/renderer-panjat-pinang/camera.ts` (4 sudut rotasi 12 dtk), `hud.ts` (render `.pp-boost-feed` 4 pil simultan + banner `CALLING` *"ketik HADIR atau TAP LAYAR"*), dan `style.css`.
-- [ ] Perbarui `apps/server/voice-rule-engine.ts` (8 variasi `NIGHT_CONTEXT` + cooldown per-user 15 menit) dan `apps/server/mc-qa-orchestrator.ts` + `apps/server/index.ts` (fallback hiburan lokal saat sidecar offline).
+- [x] Buat `games/panjat-pinang/npc-pacing.ts` & `games/panjat-pinang/boost-feed.ts`, daftarkan di `packaging/stage.ts`.
+- [x] Perbarui `like-fuel.ts`, `session-control.ts`, `dialogue-store.ts`, `play.ts`, `packages/client/panjat-pinang.ts`.
+- [x] Perbarui `camera.ts`, `hud.ts`, `style.css`, `voice-rule-engine.ts`, `mc-qa-orchestrator.ts`, `mc-qa-routes.ts`, `tts-panjat.ts`, & `apps/server/index.ts`.
 
 ### Fase 4: Validasi, Build & Audit Interaksi End-to-End
-- [ ] Jalankan `npm run check` (`tsc --noEmit`) — pastikan `0` error.
-- [ ] Jalankan `npm run build` (`node scripts/build.mjs`) — pastikan semua bundle terkompilasi bersih.
-- [ ] Jalankan full test suite (`$env:NODE_OPTIONS='--use-system-ca'; npm test`) — pastikan 100% lulus termasuk `tests/packaging.test.ts`, `tests/dialogue-multigame-io.test.ts`, dan `tests/anti-static-gate.test.ts`.
-- [ ] Jalankan `npm run audit:interactions -- panjat-pinang --json` — pastikan Anti-Static Gate lulus (`diffRatio > 0`, `pageErrors = 0`).
+- [x] `npm run check` (`0` error), `npm run build` (sukses), `NODE_OPTIONS=--use-system-ca npm test` (**796/796** lulus), dan `npm run audit:interactions -- panjat-pinang --json` (exit `0`).
 
 ### Fase 5: Final Commit, Push & Serah Terima
-- [ ] Perbarui `docs/STATUS.md` dengan bukti tes, metrik berkas, dan panduan UAT LIVE 15 menit berikutnya.
-- [ ] Commit seluruh perubahan ke branch `dev`, push ke `origin/dev`, dan verifikasi `git rev-parse HEAD === git ls-remote origin refs/heads/dev`.
+- [x] Perbarui `docs/STATUS.md`, commit & push ke `origin/dev`, serta verifikasi hash.

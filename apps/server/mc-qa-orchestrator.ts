@@ -56,6 +56,7 @@ export function createMcQaOrchestrator(options: {
   synthesizeClip: (item: ValidatedMcQaReply, sessionId: string, index: number, total: number) => Promise<TtsClip | null>
   getArenaContext?: () => McIdleBanterContext
   onReactiveAutoHeal?: () => Promise<boolean>
+  onIdleFallback?: (sessionId: string) => Promise<boolean>
   report?: (line: string) => void
   nowFn?: () => number
 }) {
@@ -229,6 +230,9 @@ export function createMcQaOrchestrator(options: {
         }
         breaker.recordSuccess()
       } else if (cacheReplies.length === 0) {
+        if (config.idleBanterEnabled && !config.dryRunMode && options.onIdleFallback) {
+          await options.onIdleFallback(targetSession).catch(() => false)
+        }
         lastSkipReason = 'BREAKER_OR_QUOTA'
         scheduleNext(breaker.state() === 'OPEN' ? breaker.remainingOpenMs() : config.cycleIntervalSec * 1000)
         return false
@@ -316,6 +320,9 @@ export function createMcQaOrchestrator(options: {
       }
       const bState = breaker.recordFailure()
       options.report?.(`[MC-QA] Kurasi gagal (${bState}): ${msg}`)
+      if (cacheReplies.length === 0 && config.idleBanterEnabled && !config.dryRunMode && options.onIdleFallback) {
+        await options.onIdleFallback(targetSession).catch(() => false)
+      }
       scheduleNext(bState === 'OPEN' ? breaker.remainingOpenMs() : config.cycleIntervalSec * 1000)
       return false
     } finally {

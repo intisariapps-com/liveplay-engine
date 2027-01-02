@@ -32,6 +32,19 @@ export type VoiceRuleResult = {
   text: string
 }
 
+const NIGHT_CONTEXT_VARIANTS: readonly string[] = [
+  'Halo tim begadang {username}! Mantap masih melek menemani siaran malam ini!',
+  'Wah {username} masih on jam segini! Salam tim malam, yuk ikut ramaikan arena!',
+  'Mantap {username}, pejuang malam hadir! Jangan lupa minum air biar tetap segar!',
+  'Eh ada {username} di shift malam! Suasana makin seru nih ditemani tim begadang!',
+  'Selamat malam {username}! Keren banget masih semangat mampir di siaran malam ini!',
+  'Tim ronda malam kedatangan {username}! Siap-siap seru-seruan bareng warga!',
+  'Halo {username}, masih kuat melek ya! Yuk santai sambil lihat keseruan di layar!',
+  'Asyik, {username} ikutan ronda malam! Semoga malam ini makin rame dan bikin ketawa!'
+]
+
+const NIGHT_USER_COOLDOWN_MS = 15 * 60_000
+
 const DEFAULT_RULES: readonly {code: VoiceRuleCode; threshold: number; cooldownSec: number; priority: number; template: string}[] = [
   {code: 'COMEBACK', threshold: 3, cooldownSec: 180, priority: 90, template: 'Wah lama tidak mampir {username}! Senang banget lihat kamu balik meramaikan lagi!'},
   {code: 'RANK_UP', threshold: 1, cooldownSec: 90, priority: 85, template: 'Keren banget {username}! Resmi naik gelar jadi {rank}, makin mantap di arena!'},
@@ -39,7 +52,7 @@ const DEFAULT_RULES: readonly {code: VoiceRuleCode; threshold: number; cooldownS
   {code: 'HAPPY_HOUR', threshold: 1, cooldownSec: 120, priority: 75, template: 'Suasana makin meriah! Mode jam ramai aktif, yuk ikut interaksi bareng di komentar!'},
   {code: 'TROLL_TAG', threshold: 3, cooldownSec: 90, priority: 70, template: 'Hahaha {username} jahil lagi nih, warga langsung waspada sama aksi kocaknya!'},
   {code: 'ANTI_SPAM', threshold: 1, cooldownSec: 45, priority: 65, template: 'Santai dulu {username}, tarik napas sebentar biar antrean komentar tetap seru!'},
-  {code: 'NIGHT_CONTEXT', threshold: 1, cooldownSec: 180, priority: 50, template: 'Halo tim begadang {username}! Mantap masih melek menemani siaran malam ini!'}
+  {code: 'NIGHT_CONTEXT', threshold: 1, cooldownSec: 900, priority: 50, template: NIGHT_CONTEXT_VARIANTS[0]}
 ]
 
 const FORBIDDEN_HARD_SELL = /\b(?:wajib|harus)\s+(?:gift|koin|kirim|bayar)\b/i
@@ -82,6 +95,7 @@ export function createVoiceRuleEngine(db: DatabaseSync) {
   `)
   const seededGames = new Set<string>()
   const lastFired = new Map<string, number>()
+  let nightCursor = 0
 
   function ensureGameSeeded(gameId: string) {
     if (seededGames.has(gameId)) return
@@ -109,7 +123,10 @@ export function createVoiceRuleEngine(db: DatabaseSync) {
     for (const r of rows) {
       const key = `${ctx.gameId}:${r.code}:${ctx.userId}`
       const prev = lastFired.get(key) ?? -Infinity
-      if (now - prev < r.cooldownSec * 1000) continue
+      const effectiveCooldownMs = r.code === 'NIGHT_CONTEXT'
+        ? Math.max(r.cooldownSec * 1000, NIGHT_USER_COOLDOWN_MS)
+        : r.cooldownSec * 1000
+      if (now - prev < effectiveCooldownMs) continue
 
       let matched = false
       if (r.code === 'COMEBACK') matched = (ctx.daysSinceLastVisit ?? 0) >= r.threshold
@@ -122,7 +139,10 @@ export function createVoiceRuleEngine(db: DatabaseSync) {
 
       if (matched) {
         lastFired.set(key, now)
-        return {ruleCode: r.code, priority: r.priority, text: renderTemplate(r.template, ctx)}
+        const tpl = r.code === 'NIGHT_CONTEXT'
+          ? NIGHT_CONTEXT_VARIANTS[(nightCursor++) % NIGHT_CONTEXT_VARIANTS.length]
+          : r.template
+        return {ruleCode: r.code, priority: r.priority, text: renderTemplate(tpl, ctx)}
       }
     }
     return null

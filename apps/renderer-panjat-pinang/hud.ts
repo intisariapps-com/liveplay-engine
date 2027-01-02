@@ -82,6 +82,10 @@ export function createPanjatHud(stage: HTMLElement) {
   followInvite.hidden = true
   followInvite.textContent = 'Belum follow? Follow akun ini untuk LIVE berikutnya.'
 
+  const boostFeedEl = document.createElement('div')
+  boostFeedEl.className = 'pp-boost-feed'
+  boostFeedEl.hidden = true
+
   banner.className = 'pp-banner'
   banner.hidden = true
 
@@ -125,7 +129,7 @@ export function createPanjatHud(stage: HTMLElement) {
   queueRows.className = 'pp-q-rows'
   queueCard.append(queueTitle, queueList, queueRows)
 
-  stage.append(phaseBar, giftBoard, oilBar, banner, followInvite, meter, hofCard, callEl, queueCard)
+  stage.append(phaseBar, giftBoard, oilBar, banner, boostFeedEl, followInvite, meter, hofCard, callEl, queueCard)
   const hypeHud = createPanjatHypeHud(stage)
   const menuBook = createPanjatMenuBook(stage)
 
@@ -134,6 +138,7 @@ export function createPanjatHud(stage: HTMLElement) {
   let lastCall = ''
   let lastQueueRowsKey = ''
   let lastHofRowsKey = '__init__'
+  let lastBoostFeedKey = ''
 
   function makeRow(items: readonly PanjatGiftMenuItem[], colsClass: string) {
     const row = document.createElement('div')
@@ -243,7 +248,7 @@ export function createPanjatHud(stage: HTMLElement) {
       banner.hidden = false
       banner.className = 'pp-banner info'
       const seconds = Math.ceil((c?.remainingMs ?? 0) / 1000)
-      if (st.runState === 'CALLING') banner.textContent = `@${c?.username ?? 'Peserta'}, ketik HADIR · ${seconds} detik`
+      if (st.runState === 'CALLING') banner.textContent = `@${c?.username ?? 'Peserta'}, ketik HADIR atau TAP LAYAR · ${seconds} detik`
       else if (st.runState === 'COUNTDOWN') banner.textContent = `@${c?.username ?? 'Peserta'} · ${seconds}`
       else if (c?.phase === 'break-tap') banner.textContent = `Istirahat · Tap layar ${c.progress.toLocaleString('id-ID')} / ${c.target.toLocaleString('id-ID')} · ${seconds} detik`
       else if (c?.phase === 'break-comments') banner.textContent = `Kirim komentar baru · ${c.progress} / ${c.target} akun · ${seconds} detik`
@@ -302,6 +307,36 @@ export function createPanjatHud(stage: HTMLElement) {
       banner.textContent = `🌦️ VOTE ${labels[wv.kind] ?? wv.kind}: ${wv.count}/${wv.target} — ketik ${labels[wv.kind] ?? wv.kind}!`
     } else {
       banner.hidden = true
+    }
+
+    // Feed Multi-Pendorong Simultan (hingga 4 pil ringan sekaligus — PP-ANTISTATIC-V2)
+    const feedItems = live && st.runState === 'CLIMBING' ? (st.boostFeed ?? []) : []
+    const feedKey = feedItems.map(i => `${i.id}:${i.count}:${i.boostM ?? ''}`).join('|')
+    if (feedKey !== lastBoostFeedKey) {
+      lastBoostFeedKey = feedKey
+      boostFeedEl.hidden = feedItems.length === 0
+      if (feedItems.length > 0) {
+        const nodes = feedItems.map(item => {
+          const pill = document.createElement('div')
+          const tone = item.kind === 'licin' ? 'troll' : item.kind === 'self-tap' ? 'self' : 'helper'
+          pill.className = `pp-boost-pill ${tone}`
+          const icon = item.kind === 'self-tap' ? '💪' : item.kind === 'tap' ? '❤️' : item.kind === 'naik' ? '⬆️' : item.kind === 'kapur' ? '🤍' : '🛢️'
+          const detail = item.kind === 'self-tap'
+            ? `+${(item.boostM ?? 0.15).toFixed(2)}m (Tap Sendiri!)`
+            : item.kind === 'tap'
+              ? `bantu dorong (${item.count} tap)`
+              : item.kind === 'naik'
+                ? 'dorong NAIK!'
+                : item.kind === 'kapur'
+                  ? 'gosok KAPUR'
+                  : 'siram LICIN!'
+          pill.textContent = `${icon} @${item.username} ${detail}`
+          return pill
+        })
+        boostFeedEl.replaceChildren(...nodes)
+      } else {
+        boostFeedEl.replaceChildren()
+      }
     }
 
     // CTA Rotasi
@@ -408,6 +443,7 @@ export function createPanjatHud(stage: HTMLElement) {
     giftBoard.remove()
     oilBar.remove()
     banner.remove()
+    boostFeedEl.remove()
     followInvite.remove()
     meter.remove()
     hofCard.remove()

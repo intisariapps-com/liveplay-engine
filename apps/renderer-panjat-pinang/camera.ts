@@ -53,7 +53,7 @@ export function createPanjatCameraRig(camera: T.PerspectiveCamera) {
     const baseY = T.MathUtils.clamp(heightM + 2.2, 4.2, 16.2)
     let targetFov = PANJAT_CAM_FOV
     const autoDirectorMode = !cameraMode && !activeGiftKey && autoCam && runState === 'CLIMBING'
-      ? (['climberFollow', 'widePole', 'closeupHero'] as const)[Math.floor(clock / 14) % 3]
+      ? (['climberFollow', 'widePole', 'closeupHero', 'summitHero'] as const)[Math.floor(clock / 12) % 4]
       : undefined
     const effectiveMode = cameraMode ?? autoDirectorMode
 

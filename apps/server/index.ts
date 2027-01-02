@@ -574,7 +574,7 @@ export function buildServer({
   const panjatDialogueStore=createPanjatDialogueStore(db)
   const panjatTts=createPanjatServerTts(ttsRouter,{onClip:emitTtsClip,dialogueStore:panjatDialogueStore})
   const geminiSetup=registerGeminiSetupRoutes({app,userDataDir:appDataDir,repoRoot,report})
-  const panjatMcQa=createPanjatMcQaBridge({app,db,synthesizeQaClip:panjatTts.synthesizeQaClip,emitTtsClip,report,getTtsEngine:()=>String((preset as {ttsEngine?:unknown})?.ttsEngine??'neural-edge'),onAutoResumeBreak:id=>{if(entry.gameId==='panjat-pinang'&&game.hostAction?.(`pp-resume-${id}`,`mcqa-${id}`,game.snapshot().sessionId)==='accepted')broadcast()},onTriggerReadyQaBreak:()=>{if(entry.gameId==='panjat-pinang'&&game.hostAction?.('pp-trigger-ready-qa',`mcqa-auto-${Date.now()}`,game.snapshot().sessionId)==='accepted')broadcast()},onReactiveAutoHeal:()=>geminiSetup.triggerHeadlessSync()})
+  const panjatMcQa=createPanjatMcQaBridge({app,db,synthesizeQaClip:panjatTts.synthesizeQaClip,emitTtsClip,report,getTtsEngine:()=>String((preset as {ttsEngine?:unknown})?.ttsEngine??'neural-edge'),onAutoResumeBreak:id=>{if(entry.gameId==='panjat-pinang'&&game.hostAction?.(`pp-resume-${id}`,`mcqa-${id}`,game.snapshot().sessionId)==='accepted')broadcast()},onTriggerReadyQaBreak:()=>{if(entry.gameId==='panjat-pinang'&&game.hostAction?.('pp-trigger-ready-qa',`mcqa-auto-${Date.now()}`,game.snapshot().sessionId)==='accepted')broadcast()},onReactiveAutoHeal:()=>geminiSetup.triggerHeadlessSync(),onIdleFallback:()=>panjatTts.emitLocalEntertain()})
   function activeServerTtsEngine(): ServerTtsEngine {
     const raw = (preset as {ttsEngine?: unknown})?.ttsEngine
     return raw === 'azure-tts' ? 'azure-tts' : 'neural-edge'

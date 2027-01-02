@@ -164,14 +164,14 @@ test('PP-HUD-17AN-CLEAN: hype-hud.ts 100% bebas label makanan/hewan sisa Warung 
   }
 })
 
-test('PP-LIKE-MICRO-FUEL: tap Like memberi dorongan mikro (+0.06m per 5 tap, cap <=0.36m/dtk) & memicu likeFuelPulse', async () => {
+test('PP-LIKE-MICRO-FUEL: tap Like memberi dorongan mikro (+0.08m per 5 tap, cap <=0.48m/dtk) & memicu likeFuelPulse', async () => {
   const {createPanjatLikeFuel} = await import('../games/panjat-pinang/like-fuel.ts')
   const fuel = createPanjatLikeFuel()
   assert.equal(fuel.consume(2, 1000), 0, '2 tap belum cukup 1 batch (5 tap)')
-  assert.equal(fuel.consume(3, 1100), 0.06, 'Akumulasi 2+3=5 tap wajib menghasilkan +0.06m')
-  // Spam 100 tap dalam 1 detik yang sama harus dibatasi cap <= 0.36m total per detik
+  assert.equal(fuel.consume(3, 1100), 0.08, 'Akumulasi 2+3=5 tap wajib menghasilkan +0.08m')
+  // Spam 100 tap dalam 1 detik yang sama harus dibatasi cap <= 0.48m total per detik
   const capped = fuel.consume(100, 1200)
-  assert.ok(capped > 0 && Number((0.06 + capped).toFixed(2)) <= 0.36, `Cap per detik wajib <= 0.36m, aktual: ${0.06 + capped}`)
+  assert.ok(capped > 0 && Number((0.08 + capped).toFixed(2)) <= 0.48, `Cap per detik wajib <= 0.48m, aktual: ${0.08 + capped}`)
 
   // Integrasi di play.ts: LIKE 10x saat CLIMBING langsung menaikkan heightM & emit likeFuelPulse
   const game = panjatPinang({...panjatDefaults, giftMode: 'v2-hype'})
@@ -378,7 +378,7 @@ test('PP-NO-ENGAGEMENT-BAIT: menu-book.ts & pickPanjatCallHint bebas teks ekspli
   }
 })
 
-test('PP-AUTOCAM-DIRECTOR: createPanjatCameraRig merotasi 3 sudut depan halus tanpa orbit360 otomatis saat autoCam=true', async () => {
+test('PP-AUTOCAM-DIRECTOR: createPanjatCameraRig merotasi 4 sudut depan halus (termasuk summitHero) tanpa orbit360 otomatis saat autoCam=true', async () => {
   const T = await import('three')
   const {createPanjatCameraRig} = await import('../apps/renderer-panjat-pinang/camera.ts')
   const cam = new T.PerspectiveCamera(44, 9 / 16, 0.1, 200)
@@ -387,13 +387,13 @@ test('PP-AUTOCAM-DIRECTOR: createPanjatCameraRig merotasi 3 sudut depan halus ta
   // 0..10s -> fase climberFollow (z ~ 21.5)
   for (let i = 0; i < 20; i++) { rig.step(0.5, 5, 'CLIMBING', null, false, undefined, true); minZ = Math.min(minZ, cam.position.z) }
   const zFollow = cam.position.z
-  // 10..20s -> melewati 14 detik masuk fase widePole (z mendekati 25.2)
+  // 10..20s -> melewati 12 detik masuk fase widePole (z mendekati 25.2)
   for (let i = 0; i < 20; i++) { rig.step(0.5, 5, 'CLIMBING', null, false, undefined, true); minZ = Math.min(minZ, cam.position.z) }
   const zWide = cam.position.z
-  // 20..36s -> melewati 28 detik masuk fase closeupHero (z mendekati 13.6, tetap di depan)
-  for (let i = 0; i < 32; i++) { rig.step(0.5, 5, 'CLIMBING', null, false, undefined, true); minZ = Math.min(minZ, cam.position.z) }
+  // 20..30s -> melewati 24 detik masuk fase closeupHero (z mendekati 13.6, tetap di depan)
+  for (let i = 0; i < 20; i++) { rig.step(0.5, 5, 'CLIMBING', null, false, undefined, true); minZ = Math.min(minZ, cam.position.z) }
   const zCloseup = cam.position.z
-  assert.ok(zWide - zFollow >= 2.0, `Auto-Director wajib pindah sudut dari climberFollow (z=${zFollow.toFixed(2)}) ke widePole (z=${zWide.toFixed(2)}) setelah 14 dtk`)
-  assert.ok(zFollow - zCloseup >= 5.0, `Auto-Director wajib pindah ke closeupHero (z=${zCloseup.toFixed(2)}) setelah 28 dtk`)
+  assert.ok(zWide - zFollow >= 2.0, `Auto-Director wajib pindah sudut dari climberFollow (z=${zFollow.toFixed(2)}) ke widePole (z=${zWide.toFixed(2)}) setelah 12 dtk`)
+  assert.ok(zFollow - zCloseup >= 5.0, `Auto-Director wajib pindah ke closeupHero (z=${zCloseup.toFixed(2)}) setelah 24 dtk`)
   assert.ok(minZ > 10, `Auto-Director tidak boleh memutar ke belakang tiang (minZ=${minZ.toFixed(2)})`)
 })

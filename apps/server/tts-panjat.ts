@@ -54,6 +54,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
   let prevJoinSeq = 0
   let wasCliff = false
   let wasTurnWarn = false
+  let introSpoken = false
   let lastP1At = -Infinity
   let lastGiftAt = -Infinity
   let lastQueueCueAt = -Infinity
@@ -98,6 +99,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
     prevJoinSeq = 0
     wasCliff = false
     wasTurnWarn = false
+    introSpoken = false
     lastP1At = -Infinity
     lastGiftAt = -Infinity
     lastQueueCueAt = -Infinity
@@ -198,6 +200,13 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
     const queueCueMs = st.interaction?.queueCueCooldownSec && st.interaction.queueCueCooldownSec !== 8
       ? Math.max(5, Math.min(60, st.interaction.queueCueCooldownSec)) * 1000
       : QUEUE_CUE_COOLDOWN_MS
+
+    // P1: Penjelasan alur permainan otomatis 1x pada 15 detik pertama sesi baru (`MC_INTRO_RULES`)
+    if (!introSpoken && st.runState === 'CLIMBING' && !st.activeGift && !st.queueVoiceCue && !st.hype?.crownCoup && (st.liveSession?.elapsedSec ?? 0) <= 15) {
+      introSpoken = true
+      const line = pickDbOr('MC_INTRO_RULES', {}, mcStyle, 'Selamat datang di Lomba Panjat Pinang tujuh belasan! Ketik PINANG buat antre memanjat, tap layar atau ketik NAIK buat bantu dorong sampai puncak lima belas meter!')
+      jobs.push(emit(line.text, 'chef', false, line))
+    }
 
     // P1: Peringatan 15 detik terakhir batas giliran
     if (st.interaction?.turnWarningTts !== false && st.runState === 'CLIMBING' && st.turnUrgency === 'warning' && !wasTurnWarn && st.climber) {
@@ -371,9 +380,18 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
     }
   }
 
+  async function emitLocalEntertain(tone: 'heboh' | 'santai' | 'kompor' = 'heboh'): Promise<boolean> {
+    if (disposed || !dialogueStore) return false
+    const row = dialogueStore.pick('MC_ENTERTAIN_IDLE', {}, tone)
+    if (!row) return false
+    await emit(row.text, 'chef', false, {category: row.category, entryId: row.id})
+    return true
+  }
+
   return {
     inspect,
     synthesizeQaClip,
+    emitLocalEntertain,
     getClip: (id: string) => clipStore.get(id),
     reset() {
       clipStore.clear()

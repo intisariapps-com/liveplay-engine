@@ -158,6 +158,7 @@ export type PanjatState = {
   giftMode?: 'v2-hype' | 'v1-legacy'
   giftBoardStyle?: PanjatGiftBoardStyle
   likeFuelPulse?: {id: string; username: string; boostM: number}
+  boostFeed?: Array<{id: string; userId: string; username: string; kind: 'self-tap' | 'tap' | 'naik' | 'kapur' | 'licin'; count: number; boostM?: number}>
   hype?: PanjatHypeSnapshot & {crownCoup?: {username: string; prevLeader?: string; eventId: string}}
   giftMenu: PanjatGiftMenuItem[]
   liveSession: {durationSec: number; elapsedSec: number; remainingSec: number; phase: 'open' | 'closing' | 'closed'}
