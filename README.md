@@ -1,4 +1,6 @@
-# LivePlay Engine v0.9.0-beta.7.42
+# LivePlay Engine v0.9.0-beta.7.43
+
+Beta 7.43 memperbaiki kamera Hero saat penyajian: mode Hero mengikuti Koki dan pembeli, sementara avatar pelanggan yang antre disembunyikan dari shot. Jeda reguler kini hanya membatasi pelanggan nyata; NPC tetap terserialisasi dengan satu shot layanan dan tidak menggeser acuan jeda. Lihat [SRS Warung Bakso](docs/srs/warung-bakso/29-jeda-penyajian-dan-ucapan-pesanan.md).
 
 Beta 7.41 menampilkan Dashboard langsung di jendela LivePlay melalui WebView2. Menutup jendela menghentikan server dengan tertib; Setup memeriksa WebView2 Runtime dan membawakan bootstrapper Microsoft untuk mesin yang belum memilikinya. Build Setup lulus; instalasi dan UAT perangkat masih perlu diuji.
 

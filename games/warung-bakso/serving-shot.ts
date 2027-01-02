@@ -15,7 +15,7 @@ export function createServingShot(){
   let handoffMs=SERVICE_PREPARATION_MS+REGULAR_PICKUP_MS
   let durationMs=SERVICE_PREPARATION_MS+REGULAR_PICKUP_MS+HANDOFF_MS+REGULAR_FOLLOW_MS
   return {
-    canServe(clock:number,intervalSec:number){return clock-lastServedAt>=intervalSec*1000},
+    canServe(clock:number,intervalSec:number,exemptFromInterval=false){return exemptFromInterval||clock-lastServedAt>=intervalSec*1000},
     start(customer:Customer,kind:'regular'|'vip',seat:number|null=customer.seat){
       if(active) return false
       activeElapsed=0
@@ -39,7 +39,7 @@ export function createServingShot(){
       if(dialogueId) active.dialogueId=dialogueId
       return true
     },
-    served(clock:number){lastServedAt=clock},
+    served(clock:number,countTowardInterval=true){if(countTowardInterval) lastServedAt=clock},
     finish(source:string,customerId:string){
       if(active?.source===source&&active.customerId===customerId){active=undefined;return true}
       return false

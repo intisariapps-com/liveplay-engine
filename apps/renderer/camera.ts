@@ -10,7 +10,7 @@ export type CameraReminderFocus = {id:string;customerX:number;customerZ:number}
 
 export type CameraManualMode = 'default' | 'iso' | 'closeup' | 'orbit'
 
-export function shouldFrameServiceAsHero(serviceId:number|undefined,autoCam:boolean,mode:CameraManualMode,hasGift:boolean){return Boolean(serviceId&&autoCam&&mode==='default'&&!hasGift)}
+export function shouldFrameServiceAsHero(serviceId:number|undefined,autoCam:boolean,mode:CameraManualMode,hasGift:boolean){return Boolean(serviceId&&!hasGift&&(mode==='closeup'||(mode==='default'&&autoCam)))}
 export function shouldRenderServiceQueueVisitor(heroActive:boolean,isQueued:boolean,isTarget:boolean){return !heroActive||!isQueued||isTarget}
 
 export const DEFAULT_CAMERA_FOV = 40
@@ -36,6 +36,7 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
   let lastEventId = ''
   let lastServiceId = 0
   let activeServiceId = 0
+  let giftBlockedServiceId = 0
   let lastReminderId = ''
   let activeReminderId = ''
   let manualMode: CameraManualMode = 'default'
@@ -46,6 +47,7 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
     lastEventId = ''
     lastServiceId = 0
     activeServiceId = 0
+    giftBlockedServiceId = 0
     lastReminderId = ''
     activeReminderId = ''
     manualMode = 'default'
@@ -81,12 +83,11 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
       eventClock = 0
     }
     eventClock += dt
-    if(serviceFocus && serviceFocus.id!==lastServiceId){
-      lastServiceId=serviceFocus.id
-      activeServiceId=!giftScene && manualMode==='default' && autoCam ? serviceFocus.id : 0
-      if(activeServiceId){activeReminderId='';lastReminderId=''}
-    }
-    if(giftScene || manualMode!=='default' || !autoCam) {activeServiceId=0;activeReminderId=''}
+    if(serviceFocus && serviceFocus.id!==lastServiceId){lastServiceId=serviceFocus.id;giftBlockedServiceId=0}
+    if(giftScene&&serviceFocus) giftBlockedServiceId=serviceFocus.id
+    activeServiceId=serviceFocus&&serviceFocus.id!==giftBlockedServiceId&&shouldFrameServiceAsHero(serviceFocus.id,autoCam,manualMode,Boolean(giftScene)) ? serviceFocus.id : 0
+    if(activeServiceId){activeReminderId='';lastReminderId=''}
+    if(giftScene) {activeServiceId=0;activeReminderId=''}
     if(!serviceFocus || serviceFocus.id!==activeServiceId) activeServiceId=0
     if(!reminderFocus || reminderFocus.id!==activeReminderId) activeReminderId=''
     if(!serviceFocus && reminderFocus && !giftScene && manualMode==='default' && autoCam && reminderFocus.id!==lastReminderId){
@@ -241,6 +242,21 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
         basePos.z - 2.6 * scale
       )
       targetLook.set(0, baseLook.y - 0.1, baseLook.z - 0.25)
+    } else if (activeServiceId && serviceFocus) {
+      // Auto and explicit Hero modes temporarily follow the active service target.
+      const vip=serviceFocus.kind==='vip'
+      if(serviceFocus.phase==='prepare'){
+        targetPos.set(.45+serviceFocus.customerX*.45,basePos.y-4.4*scale,serviceFocus.customerZ+19)
+        targetLook.set(serviceFocus.customerX*.25,baseLook.y+.55*scale,serviceFocus.customerZ*.2-.5)
+        targetFov=52
+      }else{
+        const chefRoute=vip&&serviceFocus.phase!=='handoff'&&serviceFocus.chefX!==undefined
+        const x=chefRoute?serviceFocus.chefX!:serviceFocus.customerX
+        const z=chefRoute?(serviceFocus.chefZ??serviceFocus.customerZ):serviceFocus.customerZ
+        targetPos.set(.45+x*.15,basePos.y-4.4*scale,z+14)
+        targetLook.set(x*.5,baseLook.y+.35*scale,z-.35)
+        targetFov=46
+      }
     } else if (manualMode === 'closeup') {
       targetPos.set(0.45, basePos.y - 4.4 * scale, basePos.z - 12.2 * scale)
       targetLook.set(0, baseLook.y + 0.55 * scale, baseLook.z - 2.8 * scale)
@@ -253,24 +269,6 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
         basePos.y + Math.sin(idleClock * 1.1) * 0.75 * scale,
         baseLook.z + Math.cos(angle) * radius
       )
-    } else if (activeServiceId && serviceFocus) {
-      // Temporary Hero matches the operator's close-up and follows the active service target.
-      const vip=serviceFocus.kind==='vip'
-      if(serviceFocus.phase==='prepare'){
-        // Hold the recognizable Hero angle while pulling back enough to keep both
-        // the chef and the served guest inside the vertical broadcast frame.
-        targetPos.set(.45+serviceFocus.customerX*.45,basePos.y-4.4*scale,serviceFocus.customerZ+19)
-        targetLook.set(serviceFocus.customerX*.25,baseLook.y+.55*scale,serviceFocus.customerZ*.2-.5)
-        // The shot stays close to the chef, but opens the lens for both endpoints on 9:16.
-        targetFov=52
-      }else{
-      const chefRoute=vip&&serviceFocus.phase!=='handoff'&&serviceFocus.chefX!==undefined
-      const x=chefRoute?serviceFocus.chefX!:serviceFocus.customerX
-      const z=chefRoute?(serviceFocus.chefZ??serviceFocus.customerZ):serviceFocus.customerZ
-      targetPos.set(.45+x*.15,basePos.y-4.4*scale,z+14)
-      targetLook.set(x*.5,baseLook.y+.35*scale,z-.35)
-      targetFov=46
-      }
     } else if(activeReminderId&&reminderFocus){
       targetPos.set(.4+reminderFocus.customerX*.3,7.6,23)
       targetLook.set(reminderFocus.customerX*.58,1.7,reminderFocus.customerZ*.3-.7)

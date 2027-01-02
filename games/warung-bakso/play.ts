@@ -303,7 +303,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         if(dialogueSeq>dialogueBefore&&(dialogueNotice?.category==='SERVE'||dialogueNotice?.category==='SERVE_LOYAL')) servingShot.handoff(c.source,c.id,dialogueNotice.id)
       }
     }
-    servingShot.served(clock);advance(c,'WALK_TO_SEAT',2000);return true
+    servingShot.served(clock,!c.npc);advance(c,'WALK_TO_SEAT',2000);return true
   }
   function step(ms:number){
     const prevLive = liveSessionState();clock+=ms;const shotTick=servingShot.tick(ms)
@@ -487,7 +487,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         case 'ORDERING': advance(c,'RECEIVING',1000); break
         case 'RECEIVING': {
           const chefSnap=chef.snapshot()
-          if(chefSnap.phase==='inspect'||!servingShot.canServe(clock,activePreset.serveIntervalSec??0)) continue
+          if(chefSnap.phase==='inspect'||!servingShot.canServe(clock,activePreset.serveIntervalSec??0,c.npc)) continue
           const cleaningSeat=chefSnap.phase==='clean'&&chefSnap.targetSeat!==undefined?chefSnap.targetSeat:-1
           if(servingShot.snapshot()) continue
           const free=SEAT_INDICES.filter(i=>!tables[i].spilled && i!==cleaningSeat && !customers.some(p=>p.seat===i))

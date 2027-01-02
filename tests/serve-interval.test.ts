@@ -26,6 +26,29 @@ test('WB-SERVE-INTERVAL-TTS: clock interval berhenti saat waktu game tidak maju 
   assert.equal(clock.canServe(1000,12),true)
 })
 
+test('WB-SERVE-INTERVAL-TTS: NPC bebas dari jeda reguler dan tidak menggeser acuan pelanggan nyata',()=>{
+  const clock=createServingShot()
+  clock.served(1000)
+  assert.equal(clock.canServe(2000,20),false,'pelanggan nyata masih menunggu interval reguler')
+  assert.equal(clock.canServe(2000,20,true),true,'NPC boleh dilayani setelah slot shot serial tersedia')
+  clock.served(2000,false)
+  assert.equal(clock.canServe(2000,20),false,'handoff NPC tidak memulai ulang jeda pelanggan nyata')
+  assert.equal(clock.canServe(21000,20),true,'jeda berakhir relatif ke sajian nyata sebelumnya')
+})
+
+test('WB-SERVE-INTERVAL-TTS: NPC mulai setelah shot aktif selesai walau jeda pelanggan nyata belum habis',()=>{
+  const game=restaurant({...defaults,npc:true,npcCount:1,maxBowls:0,autoCleanSec:0,serveIntervalSec:60})
+  assert.equal(game.onEvent(order('human')),'accepted')
+  let npcShot=false
+  for(let i=0;i<160&&!npcShot;i++){
+    game.tick?.(500)
+    const snap=game.snapshot()
+    npcShot=(snap.servedTotal??0)===1&&Boolean(snap.servingShot?.customerId.startsWith('npc:'))
+  }
+  assert.equal(npcShot,true,'NPC tidak menunggu jeda 60 detik setelah sajian nyata')
+  assert.equal(game.snapshot().servedTotal,1,'NPC tidak menambah counter sajian pelanggan nyata')
+})
+
 test('WB-SERVE-INTERVAL-TTS: sajian kedua menunggu 15 detik setelah sajian pertama; ubah aturan tanpa reset membebaskannya',()=>{
   const game=restaurant({...defaults,npc:false,npcCount:0,maxBowls:0,autoCleanSec:0,serveIntervalSec:15})
   game.setSessionId?.('serve-interval-session')

@@ -2,6 +2,14 @@
 
 Daftar ini berisi pekerjaan yang direncanakan dan belum diterapkan. Progres dan bukti tiap serah terima tetap dicatat di [`STATUS.md`](STATUS.md).
 
+## UAT kamera Hero layanan dan jeda pelanggan nyata — P25/P26
+
+- [ ] Pada pratinjau 9:16 mode Hero, sajikan satu pesanan dengan minimal dua pelanggan lain mengantre. Pastikan Hero mengikuti Koki/penerima dan avatar antrean tidak masuk frame, sementara panel antre tetap terbaca.
+- [ ] Dengan jeda reguler `20` detik, pastikan NPC dapat memulai layanan segera setelah shot aktif kosong tetapi tidak memotong shot yang sedang berjalan; handoff NPC tidak memulai ulang jeda pelanggan nyata.
+- [ ] Pastikan sajian pelanggan nyata berikutnya tetap menunggu hingga 20 detik dari handoff pelanggan nyata sebelumnya; cek gift override dan pemulihan kamera tanpa memutar ulang shot yang tertutup gift.
+
+**Lulus bila:** seluruh perilaku terlihat benar pada simulator build terbaru dan tidak ada pelanggan/order yang hilang. UAT LIVE Studio tetap dicatat terpisah.
+
 ## Installer aplikasi Windows, setup HTTPS Lokal, dan tema Dashboard — P27 / S30
 
 **Status:** BERTAHAP. Dua launcher, icon pack, tema Dashboard, serta alur setup HTTPS lokal kini ada di source. Setup memakai mkcert v1.4.4 dengan hash terpin, CA/cert user-data dan ACL per-user; tes sumber berjalan. Build Setup kandidat dan UAT install, browser/CEF/WSS, ACL Windows serta upgrade/uninstall masih terbuka. Lihat [plan aplikasi Windows](plans/plan-aplikasi-windows-pengaturan-https-tema.md), [SRS 12](srs/12-aplikasi-windows-pengaturan-tema-dan-https.md), dan [STATUS](STATUS.md).

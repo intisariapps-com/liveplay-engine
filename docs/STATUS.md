@@ -1,4 +1,15 @@
-# LivePlay v0.9.0-beta.7.42 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
+
+## Serah Terima 2027-01-02 — Hero layanan dan jeda NPC
+
+- **Selesai:** Mode kamera Hero/close-up kini mengambil shot layanan sementara dan mengikuti Koki/pelanggan walau Auto-Cam OFF. Ketika shot Hero aktif, avatar pelanggan lain di fase antre disembunyikan tetapi kartu antrean HUD tetap tampil. Mode Iso/Orbit dan gift cinematic tetap berprioritas; sajian yang tertutup gift tidak dimainkan ulang.
+- **Selesai:** `serveIntervalSec` hanya menahan sajian pelanggan reguler nyata. NPC bebas dari jeda reguler, tetap menunggu satu `servingShot` aktif selesai, dan handoff NPC tidak menggeser timestamp jeda pelanggan nyata. VIP tidak berubah.
+- **ID terkait:** `P25`, `P26`, `WB-SERVE-HANDOFF-CAM`, `WB-SERVE-INTERVAL-TTS`.
+- **Peta dampak 6 lapisan:** (1) tidak ada perubahan SDK/API/persistensi atau payload; (2) game Warung Bakso mengubah eligibility kamera dan interval layanan; (3) snapshot `servingShot`/transport tetap; (4) pratinjau renderer menyaring avatar antre hanya saat Hero layanan benar-benar aktif dan mempertahankan HUD antre; (5) hanya aturan game Warung Bakso berubah, Panjat Pinang tidak terdampak; (6) tes layanan/kamera, SRS 04/29, indeks SRS, PRD, versi, README, TODO dan STATUS disinkronkan.
+- **File utama:** `apps/renderer/camera.ts`, `games/warung-bakso/play.ts`, `games/warung-bakso/serving-shot.ts`, `tests/warung-serving-camera.test.ts`, `tests/serve-interval.test.ts`, `tests/registry.test.ts`, SRS Warung Bakso 04/29, `docs/PRD.md`, `docs/SRS.md`, `docs/TODO.md`, `package.json`, dan `games/registry.ts`.
+- **Verifikasi:** Tes target TDD gagal sebelum implementasi pada Hero manual dan bypass NPC, lalu lulus sesudah perubahan. `pnpm check`, `pnpm build`, tes penuh dengan `NODE_OPTIONS=--use-system-ca pnpm test` (736/736), tes renderer/interval/registry terarah (43/43), `tests/packaging.test.ts` (3/3), `pnpm e2e`, `pnpm audit:interactions warung-bakso --json` (exit 0), dan `git diff --check` lulus.
+- **Batasan:** Simulator/unit test tidak menggantikan UAT visual 9:16 pada perangkat pemilik. Perubahan interval mengizinkan NPC mulai segera saat slot shot kosong; NPC tetap tidak dapat memotong prep/handoff sajian lain.
+- **Langkah berikutnya dan syarat lulus:** UAT lokal dengan mode Hero, antrean beberapa karakter, satu NPC aktif, dan jeda reguler `20` detik. Lulus bila hanya target layanan masuk shot, HUD antre tetap terlihat, NPC tidak menunggu 20 detik setelah sajian pelanggan nyata, dan sajian pelanggan nyata berikutnya tetap menunggu berdasarkan timestamp pelanggan nyata terakhir.
 
 ## Serah Terima — Integrasi branch Warung/Panjat ke dev
 
