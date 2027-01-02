@@ -23,7 +23,7 @@ test('A2 perubahan aktivitas hanya mengikuti waktu simulasi',()=>{
   s.tick(500)
   order('b')
   assert.deepEqual(read(),{kind:'serving',startedAtMs:500,durationMs:null})
-  for(let i=0;i<30;i++) s.tick(1000)
+  for(let i=0;i<50;i++) s.tick(1000)
   assert.equal(read().kind,'idle')
   assert.ok(read().startedAtMs>1000)
   s.reset()

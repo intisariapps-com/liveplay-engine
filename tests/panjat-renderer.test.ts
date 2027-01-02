@@ -4,7 +4,7 @@ import * as T from 'three'
 import {createPanjatArena} from '../apps/renderer-panjat/arena.ts'
 import {createPinangPole} from '../apps/renderer-panjat/pole.ts'
 import {createClimberActor} from '../apps/renderer-panjat/climber.ts'
-import {createPanjatCameraRig, PANJAT_CAM_FOV} from '../apps/renderer-panjat/camera.ts'
+import {createPanjatCameraRig, panjatBreakShot, PANJAT_CAM_FOV} from '../apps/renderer-panjat/camera.ts'
 import {createParticlePool, createCorgiActor, createNameplateSprite} from '../apps/renderer-panjat/effects.ts'
 import {createPanjatSfx, PANJAT_SFX_KINDS} from '../apps/renderer-panjat/sfx.ts'
 import {createPanjatHud, pickPanjatCallHint} from '../apps/renderer-panjat/hud.ts'
@@ -216,6 +216,31 @@ test('v0.5.0-beta camera: mengikuti ketinggian 0-15m & auto-cut (WIN_SUMMIT, FAI
 
   rig.reset()
   assert.equal(cam.fov, PANJAT_CAM_FOV)
+})
+
+test('kamera BREAK menyorot warga sisi kiri dan kanan, lalu menghormati override manual/gift', () => {
+  assert.equal(panjatBreakShot(0), 'left')
+  assert.equal(panjatBreakShot(11.99), 'left')
+  assert.equal(panjatBreakShot(12), 'right')
+  assert.equal(panjatBreakShot(24), 'left')
+  assert.equal(panjatBreakShot(12), 'right', 'waktu sesi yang tetap saat pause mempertahankan sisi kamera')
+
+  const cam = new T.PerspectiveCamera(PANJAT_CAM_FOV, 9 / 16, 0.1, 120)
+  const rig = createPanjatCameraRig(cam)
+
+  for (let i = 0; i < 18; i++) rig.step(0.1, 1.5, 'BREAK', null, false, undefined, true, 'left')
+  const left = cam.position.clone()
+  assert.ok(left.x < -3.5 && left.z < 7, `shot kiri harus mendekati warga kiri (x=${left.x}, z=${left.z})`)
+
+  for (let i = 0; i < 18; i++) rig.step(0.1, 1.5, 'BREAK', null, false, undefined, true, 'right')
+  const right = cam.position.clone()
+  assert.ok(right.x > 3.5 && right.z < 7, `shot kanan harus mendekati warga kanan (x=${right.x}, z=${right.z})`)
+  assert.ok(right.distanceTo(left) > 7, 'dua shot harus benar-benar membingkai sisi arena berbeda')
+
+  for (let i = 0; i < 18; i++) rig.step(0.1, 1.5, 'BREAK', null, false, 'widePole', true, 'left')
+  assert.ok(cam.position.z > right.z + 10, 'mode kamera manual mengalahkan shot istirahat')
+  for (let i = 0; i < 18; i++) rig.step(0.1, 1.5, 'BREAK', 'kacamata', false, undefined, true, 'left')
+  assert.ok(cam.position.length() > 12, 'kamera gift orbit tetap mengalahkan shot istirahat')
 })
 
 test('v0.7.0-beta effects: ParticlePool <= 120 sekali alokasi, Corgi 3D, NameplateSprite reuse & dispose bersih', () => {

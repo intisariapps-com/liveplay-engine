@@ -176,7 +176,7 @@ test('D6 TikFinity chat keluar memetakan COMMENT dan memicu keluar pada queueS08
   const sid = session.snapshot().sessionId
   const evOrder = mapTikFinity({event: 'chat', data: {...base, msgId: 'tk1', comment: 'bakso'}}, 100)!
   assert.equal(session.dispatch(evOrder, sid), 'accepted')
-  for (let i = 0; i < 8; i++) session.tick(1000)
+  for (let i = 0; i < 18; i++) session.tick(1000)
   assert.equal(session.snapshot().state!.customers[0]?.phase, 'EATING')
   const evLeave = mapTikFinity({event: 'chat', data: {...base, msgId: 'tk2', comment: 'keluar'}}, 200)!
   assert.equal(session.dispatch(evLeave, sid), 'accepted')

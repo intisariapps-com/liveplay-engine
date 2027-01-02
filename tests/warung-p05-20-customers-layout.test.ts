@@ -34,7 +34,7 @@ test('P0.5 20 pelanggan aktif: 12 duduk serentak + 8 antre memanjang kiri->kanan
         type: 'COMMENT', data: {message: 'bakso'}
       }, 's0', 'accepted', true)
     }
-    const game = restaurant({...defaults, maxBowls: 0, autoCleanSec: 0, queueS08: true}, undefined, undefined, 'simulator', undefined, viewerStore)
+    const game = restaurant({...defaults, maxBowls: 0, autoCleanSec: 0, queueS08: true, eatDurationSec: 240}, undefined, undefined, 'simulator', undefined, viewerStore)
     for (let i = 1; i <= 20; i++) {
       assert.equal(game.onEvent({
         id: `c20-${i}`, source: 'simulator', timestamp: i,
@@ -42,7 +42,7 @@ test('P0.5 20 pelanggan aktif: 12 duduk serentak + 8 antre memanjang kiri->kanan
         type: 'COMMENT', data: {message: 'bakso'}
       }), 'accepted')
     }
-    for (let t = 0; t < 32; t++) game.tick?.(500)
+    for (let t = 0; t < 340; t++) game.tick?.(500)
     const snap = game.snapshot()
     const seated = snap.customers.filter(c => c.seat !== null)
     const waiting = snap.customers.filter(c => c.seat === null)

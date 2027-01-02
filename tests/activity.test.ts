@@ -15,15 +15,17 @@ test('B4 masak dan melayani bersamaan tanpa skor tambahan atau pelanggan tertaha
     const id=String(i)
     assert.equal(game.onEvent({...order,id,user:{id,username:'U'+id}}),'accepted')
   }
-  for(let i=1;i<=300;i++){
+  for(let i=1;i<=600;i++){
     game.tick!(100)
     if(i===30) assert.equal(read().chef?.phase,'cook')
     if(i===75){
       assert.equal(read().chef?.phase,'done')
       assert.equal(read().chef?.batches,1)
+    }
+    if(i===175){
       assert.equal(read().scores.reduce((n,s)=>n+s.points,0),1,'poin masuk ketika mangkuk pertama tersaji')
     }
-    if(i===150) assert.ok(game.hostAction('clean'))
+    if(i===250) assert.ok(game.hostAction('clean'))
   }
   assert.equal(read().chef?.cleanups,1)
   assert.equal(read().chef?.batches,1)

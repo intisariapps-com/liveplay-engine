@@ -43,9 +43,9 @@ test('moderasi, batas pesanan, gift dan cooldown mengikuti jam simulasi',()=>{
   assert.equal(send('Ali'),'accepted')
   assert.equal(send('Bob'),'full')
   assert.equal(send('Ali','GIFT',{giftId:'bad',streakId:'1',count:2,final:true}),'ignored')
-  for(let i=0;i<20;i++) s.tick(1000)
+  for(let i=0;i<35;i++) s.tick(1000)
   assert.equal(send('Ali'),'ignored')
-  for(let i=0;i<40;i++) s.tick(1000)
+  for(let i=0;i<25;i++) s.tick(1000)
   assert.equal(send('Ali'),'accepted')
 })
 

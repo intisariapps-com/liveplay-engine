@@ -14,7 +14,7 @@ export type State = {
   customers: {
     source:string,id:string,username:string,phase:string,seat:number|null,
     emote?:'dance'|'jump'|'thumb'|'spicy',variant?:'spicy'|'jumbo',
-    paid?:boolean,dashAnim?:string,reputationBadge?:'TELADAN'|'NETRAL'|'BURONAN',
+    paid?:boolean,served?:boolean,dashAnim?:string,reputationBadge?:'TELADAN'|'NETRAL'|'BURONAN',
     lifetimeOrders?:number,viewerSegment?:'new'|'returning'|'regular'|'sultan',
     vip?:boolean,vipRemainingMs?:number,vipCoins?:number,giftGuest?:boolean
   }[]
@@ -25,9 +25,9 @@ export type State = {
   giftQueue?: {pending:number,compact:number}
   giftScene?: {eventId:string,key:string,kind:'flower'|'coffee'|'party'|'rain',targetSource?:string,targetCustomerId?:string}
   vipAnimation?: {eventId:string,source:string,customerId:string,key:VipAnimationKey,remainingMs:number}
-  vipDelivery?: {source:string,customerId:string,seat:number,variant?:OrderVariant,elapsedMs:number,durationMs:number}
-  servingShot?: {id:number,source:string,customerId:string,kind:'regular'|'vip',remainingMs:number,dialogueId?:number}
-  reminder?: {id:string,username:string,text:string}
+  vipDelivery?: {source:string,customerId:string,seat:number,variant?:OrderVariant,phase?:'prepare'|'delivery',prepareMs?:number,prepareDurationMs?:number,elapsedMs:number,durationMs:number,handedOff?:boolean}
+  servingShot?: {id:number,source:string,customerId:string,seat?:number|null,kind:'regular'|'vip',phase?:'prepare'|'pickup'|'handoff'|'follow'|'return',remainingMs:number,dialogueId?:number}
+  reminder?: {id:string,source?:string,customerId?:string,seat?:number,username:string,text:string}
   weatherVote?: {scene:Scene,count:number,target:number}
   likeGoal?: {count:number,target:number}
   likeParty?: boolean

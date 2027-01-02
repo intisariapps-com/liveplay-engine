@@ -27,7 +27,7 @@ test('B1 masak dan bersihkan hanya atas perintah, hasil dihitung sekali',()=>{
   assert.deepEqual(status(),{...idle,batches:1})
   assert.equal(game.hostAction('clean'),false)
   assert.equal(game.onEvent({source:'simulator',id:'d1',user:{id:'d1',username:'D1'},timestamp:0,type:'COMMENT',data:{message:'bakso'}}),'accepted')
-  for(let n=0;n<14;n++) game.tick!(1000)
+  for(let n=0;n<26;n++) game.tick!(1000)
   assert.ok(game.hostAction('clean'))
   assert.deepEqual(status(),{...idle,phase:'clean',durationMs:4000,batches:1,targetSeat:0})
   for(let n=0;n<4;n++) game.tick!(1000)
@@ -63,7 +63,7 @@ test('B1 pesanan tetap FIFO dengan waktu dan skor yang sama selama memasak',()=>
       assert.equal(game.onEvent({source:'simulator',id,user:{id,username:id},timestamp:0,type:'COMMENT',data:{message:'bakso'}}),'accepted')
     }
   }
-  for(let n=0;n<25;n++){
+  for(let n=0;n<55;n++){
     active.tick!(1000)
     baseline.tick!(1000)
     assert.deepEqual(active.snapshot().customers,baseline.snapshot().customers)

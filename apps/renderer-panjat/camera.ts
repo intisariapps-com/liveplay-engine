@@ -3,6 +3,10 @@ import type {PanjatRunState} from '../../packages/client/panjat-pinang.ts'
 
 export const PANJAT_CAM_FOV = 44
 
+export function panjatBreakShot(elapsedSec: number): 'left' | 'right' {
+  return Math.floor(Math.max(0, elapsedSec) / 12) % 2 === 0 ? 'left' : 'right'
+}
+
 /**
  * Kamera Vertikal 3-Lapis Panjat Pinang 3D (Fase 4 · v0.5.0-beta):
  * - Lapis 1: Mengikuti ketinggian pemanjat (0m..15m) + gentle vertical/horizontal sway.
@@ -40,7 +44,8 @@ export function createPanjatCameraRig(camera: T.PerspectiveCamera) {
     activeGiftKey: string | null,
     lowQuality: boolean,
     cameraMode?: 'climberFollow' | 'widePole' | 'closeupHero' | 'orbit360' | 'summitHero',
-    autoCam = true
+    autoCam = true,
+    restShot?: 'left' | 'right'
   ) {
     if (dt <= 0) return
     clock += dt
@@ -81,6 +86,11 @@ export function createPanjatCameraRig(camera: T.PerspectiveCamera) {
       targetPos.set(Math.sin(clock * 0.8) * 2.2, Math.max(4.0, heightM - 1.2), 20.5)
       targetLook.set(0, Math.min(17.5, heightM + 3.5), 0)
       targetFov = PANJAT_CAM_FOV + 4 * scale
+    } else if (runState === 'BREAK' && restShot && !effectiveMode && !activeGiftKey) {
+      const side = restShot === 'left' ? -1 : 1
+      targetPos.set(side * 5.2, 4.8, 4.2)
+      targetLook.set(side * 5.2, 1.35, -5.1)
+      targetFov = PANJAT_CAM_FOV - 2
     } else {
       const swayX = Math.sin(clock * 0.55) * 1.8 * scale
       targetPos.set(swayX, baseY + 1.4, 21.5)

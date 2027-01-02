@@ -59,6 +59,19 @@ test('server TTS mengucapkan announcement VoiceRule sekali dan mengirim teks ke 
   engine.dispose()
 })
 
+test('WB-SERVE-HERO TTS mengirim status persiapan satu kali selama fase 10 detik',async()=>{
+  const calls:string[]=[],clips:TtsClip[]=[]
+  const engine=createServerTts({id:'prepare-mock',async synthesize(text){calls.push(text);return Buffer.from(text)}},{onClip:clip=>clips.push(clip)})
+  const servingShot={id:7,source:'simulator',customerId:'budi',kind:'regular' as const,phase:'prepare' as const,remainingMs:12000}
+  const customers=[{source:'simulator',id:'budi',username:'Budi',phase:'RECEIVING',seat:0,variant:'spicy' as const}]
+  await engine.inspect(snap('running',{servingShot,customers}),1000)
+  await engine.inspect(snap('running',{servingShot,customers},'sess-1',2),1200)
+  assert.equal(calls.length,1)
+  assert.match(calls[0]??'',/Bakso pedas untuk Budi sedang disiapkan/i)
+  assert.equal(clips.length,1)
+  engine.dispose()
+})
+
 test('server TTS membuang announcement yang tiba saat TTS mati dan melaporkan error provider', async () => {
   const clips:TtsClip[]=[]
   const errors:string[]=[]

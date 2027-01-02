@@ -1,5 +1,5 @@
 import type {Snapshot} from '../../packages/client/index.ts'
-import {CHEF_CALLS, callToAction, formatServeSpeech} from '../../games/warung-bakso/phrases.ts'
+import {CHEF_CALLS, callToAction, formatPreparationSpeech, formatServeSpeech} from '../../games/warung-bakso/phrases.ts'
 import type {SpeechCaption} from './tts.ts'
 import {createMenuBook} from './menu-book.ts'
 
@@ -70,7 +70,7 @@ const IDLE_TIPS: SpotlightCard[] = [
 ]
 
 export type CookPill = {stage: 'cooking' | 'ready'; badge: string; detail: string}
-export type ChefSpeech = {key: string; text: string; kind: 'serve' | 'idle'}
+export type ChefSpeech = {key: string; text: string; kind: 'prepare'|'serve'|'idle'}
 
 const SERVE_BUBBLE_HOLD_SEC = 3
 
@@ -103,7 +103,9 @@ export function resolveChefSpeech(snapshot: Snapshot, online: boolean, timeSec =
   if (snapshot.state?.director) return null
   const list = snapshot.state?.customers ?? []
   const shot = snapshot.state?.servingShot
-  const rec = shot?.kind === 'regular' ? list.find(c => c.id === shot.customerId && c.source === shot.source && !isNpcEntry(c as {npc?: boolean; source?: string})) : undefined
+  const preparing=shot?.phase==='prepare'?list.find(c=>c.id===shot.customerId&&c.source===shot.source&&!isNpcEntry(c as {npc?:boolean;source?:string})):undefined
+  if(preparing) return {key:`${snapshot.sessionId}:prepare:${shot!.id}`,text:formatPreparationSpeech(preparing.username,(preparing as {variant?:string}).variant),kind:'prepare'}
+  const rec = shot?.kind === 'regular' && (shot.phase === 'handoff' || shot.phase === undefined) ? list.find(c => c.id === shot.customerId && c.source === shot.source && !isNpcEntry(c as {npc?: boolean; source?: string})) : undefined
   if (rec) {
     const servedOrders = (snapshot.state?.scores ?? []).find(s => s.id === rec.id)?.servedOrders ?? 0
     const served = snapshot.state?.servedTotal ?? 0
@@ -497,7 +499,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
 
     const rawSpeech = resolveChefSpeech(snapshot, online, online ? timeSec : -1)
     let activeSpeech: ChefSpeech | null = rawSpeech
-    if (rawSpeech?.kind === 'serve') {
+    if (rawSpeech?.kind === 'serve' || rawSpeech?.kind==='prepare') {
       if (!heldServe || heldServe.key !== rawSpeech.key) {
         heldServe = {
           sessionId: snapshot.sessionId,
@@ -517,7 +519,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
     }
 
     const serverNeural = snapshot.state?.ttsEngine === 'neural-edge' || snapshot.state?.ttsEngine === 'azure-tts'
-    const bubble = closing || spot || (snapshot.state?.tts && serverNeural) ? null : rawSpeech?.kind === 'serve'
+    const bubble = closing || spot || (snapshot.state?.tts && serverNeural) ? null : rawSpeech?.kind === 'serve'||rawSpeech?.kind==='prepare'
       ? rawSpeech.text
       : heldServe
         ? heldServe.text

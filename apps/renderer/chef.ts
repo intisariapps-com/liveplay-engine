@@ -4,6 +4,7 @@ import {tables} from './layout.ts'
 
 export type ChefState=NonNullable<import('../../packages/client/index.ts').State['chef']>
 export type CounterServicePhase = 'ORDERING' | 'RECEIVING' | null
+export type ChefServiceShot = {kind:'regular'|'vip';phase:'prepare'|'pickup'|'handoff'|'follow'|'return'}
 export type ChefGiftKind = 'flower' | 'coffee' | 'party' | 'rain' | null
 
 const up=new T.Vector3(0,1,0)
@@ -128,7 +129,8 @@ export function chefStation(){
     giftKey: string | null = null,
     turbo = false,
     closingFarewell = false,
-    vipDelivery?: {seat:number;progress:number}
+    vipDelivery?: {seat:number;progress:number;handedOff?:boolean},
+    serviceShot?: ChefServiceShot
   ){
     const phase=action?.phase??'idle'
     const tAnim = turbo ? time * 2 : time
@@ -342,7 +344,6 @@ export function chefStation(){
       const sample=sampleVipDelivery(vipDelivery.seat,vipDelivery.progress)
       x=sample.x;y=sample.y;z=sample.z;yaw=sample.yaw;lean=.06*Math.sin(time*5);rise=0
       walking=sample.walking
-      bowl.position.set(.43,.72,.28)
       reach=.7
       target.set(x+.32,y+.68,z+.38)
     }
@@ -351,6 +352,10 @@ export function chefStation(){
     legs.forEach((leg,index)=>{leg.rotation.x=walking ? .48*Math.sin(time*11+index*Math.PI) : 0})
     shoulder.set(.34,.68,0).multiplyScalar(1.03).applyQuaternion(chef.quaternion).add(chef.position)
     hand.position.set(.34,.49,.112).multiplyScalar(1.03).applyQuaternion(chef.quaternion).add(chef.position).lerp(target,reach)
+    if(vipDelivery){
+      bowl.visible=!vipDelivery.handedOff
+      if(!vipDelivery.handedOff) bowl.position.set(hand.position.x,hand.position.y+.13,hand.position.z-.02)
+    }else bowl.visible=!(serviceShot?.kind==='regular'&&serviceShot.phase!=='prepare')
     arm.position.copy(shoulder)
     direction.subVectors(hand.position,shoulder)
     arm.scale.y=direction.length()

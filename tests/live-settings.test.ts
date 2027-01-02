@@ -42,12 +42,12 @@ test('live configure mengubah cooldown dan npc tanpa reset sesi', () => {
   for (let i = 0; i < 45; i++) game.tick?.(100)
   assert.equal(game.snapshot().customers.filter(c => c.npc).length, 1)
 
-  // Kirim pesanan pertama, lalu tunggu selesai dan keluar (~15 detik)
+  // Kirim pesanan pertama, lalu tunggu NPC dan pelanggan selesai melalui prep dan handoff.
   assert.equal(game.onEvent({
     id: 'e1', source: 'simulator', timestamp: 1,
     user: {id: 'u1', username: 'Budi'}, type: 'COMMENT', data: {message: 'bakso'}
   }), 'accepted')
-  for (let i = 0; i < 200; i++) game.tick?.(100)
+  for (let i = 0; i < 500; i++) game.tick?.(100)
   assert.equal(game.snapshot().scores[0].points, 1)
 
   // Matikan cooldown secara live -> pesanan kedua langsung diterima

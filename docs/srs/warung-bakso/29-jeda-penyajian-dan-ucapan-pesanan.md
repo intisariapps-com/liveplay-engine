@@ -17,7 +17,7 @@ Istilah **penyajian reguler** berarti pelanggan reguler berhasil mendapat kursi 
 2. Untuk penonton yang belum memiliki pelanggan aktif, `nextOrder` memeriksa cooldown per `user.id`. Jika belum lewat, event diabaikan dan penjelasan cooldown dapat diberikan.
 3. Sesudah lolos pemeriksaan cooldown, `orderGate.accept()` memeriksa jatah order non-follower. Jika diterima, cooldown baru disimpan sebagai waktu jatuh tempo `clock + preset.cooldown × 1000`.
 4. Pelanggan baru berjalan melalui `SPAWN` (1 dtk) → `WALK_TO_QUEUE` (2 dtk) → `WAITING` → `ORDERING` (2 dtk) → `RECEIVING` (1 dtk). Kecepatan fase dapat dipengaruhi rush/turbo.
-5. Pada `RECEIVING`, bila koki sedang inspeksi atau tidak ada kursi yang dapat digunakan, transisi menunggu. Setelah berhasil, pelanggan mendapat kursi, skor/order dilaporkan, lalu berjalan ke kursi (2 dtk).
+5. Pada `RECEIVING`, bila koki sedang inspeksi atau tidak ada kursi yang dapat digunakan, transisi menunggu. Setelah berhasil, pelanggan mendapat kursi dan memasuki fase persiapan penyajian 10 dtk; skor/order baru dilaporkan pada marker handoff, lalu pelanggan berjalan ke kursi (2 dtk).
 
 `Jeda pesanan (detik)` adalah cooldown **per penonton untuk masuk dengan order baru**. Ini bukan timer bersama di antara penyajian dua pelanggan. Cabang pelanggan aktif diperiksa lebih dahulu: pelanggan reguler mendapat jawaban `ORDER_ACTIVE` dengan pembatas balasan 20 dtk; pelanggan VIP dapat menambah antrean order VIP (maksimum 3). Karena itu cooldown tersebut tidak mengatur order lanjutan pelanggan aktif.
 
@@ -26,8 +26,8 @@ Istilah **penyajian reguler** berarti pelanggan reguler berhasil mendapat kursi 
 - Jalur reguler tidak memulai pelanggan `ORDERING` baru selama ada pelanggan dalam fase `ORDERING` atau `RECEIVING`.
 - Di antara pelanggan reguler yang menunggu, `nextWaitingOrder()` memilih follower terverifikasi lebih dulu, lalu penonton non-NPC, lalu kandidat tersisa; urutan dalam kelas yang sama mengikuti urutan array.
 - Pemanggil di `play.ts` memberi helper daftar pelanggan non-VIP. VIP tidak ikut seleksi reguler karena punya lane layanan sendiri.
-- `startVipDelivery()`/`tickVipDelivery()` mengatur order VIP yang sedang makan. Satu order VIP memerlukan 4 dtk delivery; order selesai membuat mangkuk dan menaikkan hitungan order.
-- Jalur VIP dan reguler memiliki scheduler masing-masing. `serveIntervalSec` hanya menahan penyajian reguler/NPC di `RECEIVING`; delivery VIP duduk terus maju 4 detik tanpa menunggu jeda reguler. Sukses VIP tidak memulai ulang jeda reguler. Jika keduanya siap pada tick yang sama, loop reguler diperiksa lebih dahulu. Jeda tidak mengatur selisih waktu ucapan TTS.
+- `startVipDelivery()`/`tickVipDelivery()` mengatur order VIP yang sedang makan. Satu order VIP memerlukan 10 dtk persiapan lalu 4 dtk delivery; mangkuk dan hitungan order baru dikomit pada handoff.
+- Jalur VIP dan reguler memiliki scheduler masing-masing tetapi memakai satu shot layanan agar animasi tidak tumpang-tindih. `serveIntervalSec` hanya menahan penyajian reguler/NPC di `RECEIVING`; delivery VIP yang duduk maju setelah slot shot tersedia dan tidak menunggu jeda reguler. Sukses VIP tidak memulai ulang jeda reguler. Jeda tidak mengatur selisih waktu ucapan TTS.
 - `serveIntervalSec` bawaan `0`, rentang `0–120` bilangan bulat. Sajian reguler pertama langsung boleh selesai. Setelah tiap sajian reguler/NPC sukses, waktu sukses itu menjadi awal interval berikutnya. Saat sesi dijeda, jam game tidak maju. Mengubah angka di Gameplay berlaku langsung terhadap waktu sukses reguler/NPC terakhir; mengganti sesi/reset membersihkan riwayat waktu.
 
 ### 2.3 Gate follow yang berlaku
@@ -41,8 +41,8 @@ Penolakan `follow_required` memanggil `BAKSO_FOLLOW_REQUIRED` paling sering seka
 ### 2.4 Kamera dan gerak Koki yang berlaku (`WB-SERVE-CAMERA`)
 
 - Renderer membaca fase pelanggan dan memberi `ORDERING` atau `RECEIVING` ke `chefStation().pose()`. Ketika `RECEIVING`, Koki bergeser/membungkuk ke counter, menjangkau, menggerakkan centong, dan menyiapkan mangkuk. Pose `RECEIVING` dipertahankan selama shot reguler aktif. Ini animasi di stasiun; Koki tidak berjalan mendekati kursi pembeli.
-- Ketika kursi tersedia dan sajian reguler benar-benar selesai, game menerbitkan `servingShot` dengan ID, sumber, ID pelanggan, `kind=regular`, waktu 3.000 ms, serta `dialogueId` bila bank V5 benar-benar memilih `SERVE`/`SERVE_LOYAL`. Pelanggan lalu masuk `WALK_TO_SEAT` sambil membawa mangkuk. `RECEIVING` yang tertahan tidak menerbitkan event.
-- Delivery VIP selesai menerbitkan event `kind=vip` setelah empat detik layanan; `dialogueId` hanya diisi bila bank memilih `VIP_ORDER/served`. Event tidak mengubah skor, rute, atau kursi.
+- Saat kursi tersedia, game menerbitkan satu `servingShot` reguler bersumber server: `prepare` 10 dtk → `pickup` → `handoff` → `follow`. Target tetap `RECEIVING` sampai handoff; skor dan order penonton nyata dicatat tepat sekali di handoff, kemudian karakter berjalan ke kursi sambil membawa mangkuk. NPC juga harus mencapai handoff dan meninggalkan `RECEIVING`, tetapi tidak menambah skor atau `servedTotal`. `RECEIVING` yang tertahan tidak menerbitkan event.
+- VIP memakai `prepare` 10 dtk sebelum lintasan delivery 4 dtk, dengan handoff di sekitar `5/11` lintasan. `dialogueId` hanya diisi bila bank memilih kategori yang sesuai; event handoff mengubah status sajian satu kali.
 - Kamera Auto dengan `autoCam=true` melakukan blend ke shot medium Koki dan pelanggan selama event aktif. Target reguler dilacak dari karakter yang berjalan dari counter; target VIP dibingkai di kursi. Hanya satu shot aktif; event lain saat shot masih aktif dilewati. Mode kamera manual, Auto-Cam OFF, gift cinematic, serta closing mengambil prioritas. Event yang terhalang tidak dimainkan terlambat.
 - Fallback suara sajian pada HUD/browser dan server neural kini dibaca dari `servingShot` reguler. Saat V5 aktif, kategori bank tetap mengikuti Director dan dapat tidak terpilih. Kegagalan TTS tidak mengubah status sajian. `dialogueId` adalah tautan event bila ucapan V5 terpilih; klip TTS tetap mengikuti antrean dan waktu sintesis masing-masing.
 - Waktu shot mengikuti tick game: jeda sesi membekukan sisa waktunya; reset/sesi baru membersihkan event dan kamera kembali ke mode dasar. Jika pelanggan hilang, renderer melepas fokus. Kamera tidak menyebabkan Koki berjalan ke kursi.
@@ -54,9 +54,11 @@ Semua kategori di bawah hanya menghasilkan ucapan bank saat V5 aktif dan pemilih
 | Kejadian | Kategori dan sub-intent | Syarat/perilaku aktual |
 | --- | --- | --- |
 | Order baru diterima | `ORDER_ONE` | Dipanggil hanya bila `hasOrderQuantity(message)` bernilai benar dan tidak ada gift/notice aktif; order biasa tidak selalu mendapat ucapan saat diterima. |
-| Order reguler selesai disajikan | `SERVE` atau `SERVE_LOYAL` | Pada transisi `RECEIVING` yang berhasil, ketika V5 aktif dan slot rutin tersedia. `SERVE_LOYAL` dipilih dari hitungan order pelanggan `st.orders >= 2`; selain itu `SERVE`. Setelah berhasil, `routineAfter` maju 55 dtk. Jika tidak diucapkan, order masuk agregat `batchOrders` untuk ringkasan rutin. |
+| Persiapan order reguler | `ORDER_ACTIVE` (V5) atau status persiapan TTS | Dipanggil satu kali ketika shot `prepare` dimulai. Server/browser TTS membuat status dengan `servingShot.id`; status bukan konfirmasi sajian sukses. |
+| Order reguler selesai disajikan | `SERVE` atau `SERVE_LOYAL` | Pada marker handoff sesudah 10 dtk persiapan dan pickup, ketika V5 aktif dan slot rutin tersedia. Skor dan counter sajian juga dicatat hanya sekali di handoff. `SERVE_LOYAL` dipilih dari hitungan order pelanggan `st.orders >= 2`; selain itu `SERVE`. Setelah berhasil, `routineAfter` maju 55 dtk. Jika tidak diucapkan, order masuk agregat `batchOrders` untuk ringkasan rutin. |
 | Order VIP masuk antrean pelanggan aktif | `VIP_ORDER`, `received` | Diucapkan ketika order VIP aktif berhasil ditambahkan. Antrean VIP penuh menolak penambahan; alur tidak menyatakan ucapan diterima untuk order yang ditolak. |
-| Order VIP selesai | `VIP_ORDER`, `served` | Dipanggil ketika delivery 4 dtk selesai. Panggilan memakai prioritas `true`; tetap mengikuti ketersediaan kandidat bank dan mekanisme Director. |
+| Persiapan order aktif | `ORDER_ACTIVE` | Dipanggil satu kali ketika fase persiapan sajian 10 dtk dimulai untuk memberi TTS kabar proses berjalan. Pada V5 mati, jalur TTS standar memakai naskah “Koki sedang menyiapkan …” dari ID serving shot. Tidak menambah skor/order served. |
+| Order VIP selesai | `VIP_ORDER`, `served` | Dipanggil pada handoff meja sekitar `5/11` lintasan delivery 4 dtk setelah 10 dtk persiapan saat state pelanggan menjadi `served`. Panggilan memakai prioritas `true`; tetap mengikuti ketersediaan kandidat bank dan mekanisme Director. |
 | Order ditolak karena kuota follow | `BAKSO_FOLLOW_REQUIRED` | Dipanggil saat `orderGate.accept()` mengembalikan `follow_required`, dengan cooldown ucapan 15 dtk per sumber/penonton. Kalimat saat ini belum menerima jumlah limit sebagai variabel. |
 | Rangkuman pesanan | `ROUTINE_SUMMARY` | Dapat merangkum `batchOrders` bersama like saat timer rutin 55 dtk tercapai dan tidak ada notice/gift/drama yang memblokir. Ini bukan receipt satu order. |
 | Ajakan akses VIP | `VIP_ACCESS_EXPLAIN` | Bisa muncul dari CTA berulang berbasis statistik pelanggan, bukan ucapan kuota follower. Ada budget/kelayakan Director dan pembatas CTA pelanggan. |
@@ -101,20 +103,17 @@ Ucapan berikut dapat ditambahkan setelah pemilik menyepakati trigger dan bunyiny
 5. Bila slot tidak tersedia, catat/akumulasi sesuai aturan yang dipilih; jangan mengulang otomatis setelah slot terbuka kecuali desain menetapkan antrean khusus.
 6. TTS tidak boleh mengubah hasil order, prioritas antrean, skor, kursi, atau durasi layanan.
 
-### 4.4 Shot penyajian Koki dan pembeli
+### 4.4 Shot penyajian dan handoff Koki (`WB-SERVE-HANDOFF-CAM`)
 
-**Status: inti shot telah diterapkan pada Beta 7.36.** Bagian ini tetap mencatat tujuan dan peningkatan yang belum dikerjakan. Pelanggan mengikuti state gameplay dan Koki tidak perlu berjalan ke kursi untuk order reguler.
+**Status: implementasi simulator pada plugin Beta 7.40.** `servingShot` membawa sequence ID, `source + customerId`, kursi, jenis layanan, dan fase. Clock ini memakai waktu game, jadi pause membekukan tahap dan reset/session baru menghapus target.
 
-1. Shot dimulai ketika pelanggan reguler **berhasil keluar** dari `RECEIVING` dengan kursi dan mangkuk, atau delivery VIP selesai. Jangan mulai saat order baru diterima atau `RECEIVING` masih tertahan.
-2. Kamera bergerak halus dari shot aktif ke framing medium yang memuat wajah/torso Koki, mangkuk, dan pelanggan penerima di counter. Framing harus diperiksa pada 9:16 dan safe-zone HUD; jangan memotong nameplate atau menutupi teks penting.
-3. Pose Koki saat ini dapat dipakai sebagai dasar. Tambahan gerak hanya perlu memperjelas serah-terima (centong/mangkuk mengarah ke target, tatapan/anggukan), tanpa mengubah rute, kursi, timer, atau hitungan order.
-4. Ucapan `SERVE`/`SERVE_LOYAL` yang lolos Director dicatat pada event dengan `dialogueId`. Caption/klip V5 tetap memakai jalur `dialogue.id` dan tidak menjamin audio mulai tepat pada frame shot karena sintesis/antrean TTS asinkron. Kamera tidak menunggu TTS untuk memajukan gameplay.
-5. Setelah 3 detik waktu game, kamera kembali blend ke Auto-Director. Saat jeda, timer dan kamera berhenti; saat lanjut, shot menyelesaikan sisa waktu. Reset/sesi baru membuang shot lama. TTS OFF, bank kosong, atau audio gagal tidak menahan gameplay.
-6. Untuk VIP, `VIP_ORDER/served` dapat memakai shot yang sama hanya bila order VIP memang selesai delivery dan target dapat dibingkai. Shot VIP tidak boleh mengganggu hadiah/gift cinematic yang sedang aktif.
-7. Pilihan kamera manual operator dan Auto-Cam OFF menonaktifkan shot layanan. Gift cinematic/closing yang sudah aktif melewati shot tersebut. Setelah override usai, kembali ke mode kamera operator yang berlaku.
-8. Bila beberapa event berdekatan, satu shot aktif pada satu waktu. Target baru tidak mengganti target di tengah shot; event kamera berikutnya dilewati dan tidak diantrikan terlambat. Kebijakan ucapan V5 tetap mandiri.
-
-**Masih terbuka:** apakah setiap sajian perlu memperoleh ucapan V5 meski Director/pool tidak memilihnya, serta UAT visual/audio di perangkat pemilik. Implementasi saat ini memakai toggle Auto-Cam, durasi shot 3 detik, VIP setelah delivery selesai, dan melewati shot yang tertutup gift.
+1. Layanan reguler yang memenuhi syarat memulai `prepare` selama 10.000 ms setelah target dan kursi dipilih, lalu `pickup`, `handoff`, `follow`. Penonton tetap `RECEIVING` selama persiapan; kursi sudah dikunci. Saat prep dimulai, V5 dapat mengeluarkan `ORDER_ACTIVE` satu kali. Dengan V5 mati, server/browser TTS mengeluarkan status persiapan satu kali berdasarkan `servingShot.id`. Handoff setelah prep + pickup mencatat sajian/skor sekali, memindahkan target ke `WALK_TO_SEAT`, lalu `SERVE`/`SERVE_LOYAL` boleh keluar. TTS persiapan bukan ucapan sukses.
+2. Hero Auto memakai komposisi close-up sementara pada Koki dan target aktif; avatar pelanggan yang antre tidak dirender selama shot Hero, namun panel antrean HUD tetap tampak. Komposisi mengikuti penerima ke kursi. Handoff menampakkan meal meja saat pelanggan `served`. Gift cinematic atau mode kamera manual mengalahkan Hero dan tidak membatalkan proses layanan; Auto-Cam OFF tidak mengaktifkan Hero.
+3. Layanan VIP memulai fase `prepare` 10 detik sebelum delivery 4 detik. TTS `VIP_ORDER/received` dari event order dapat disintesis/diputar pada fase prep. Koki membawa mangkuk bersama tangan selama delivery. Marker meja berada sekitar `5/11` lintasan 4 detik: state `served`, skor, ucapan `VIP_ORDER/served`, dan handoff kamera berlaku satu kali; prop tangan hilang dan bowl meja tampil. Sisa delivery menggerakkan Koki pulang.
+4. Reminder S08 mempertahankan aturan trigger, cooldown, dan teks yang ada; target membawa ID unik, sumber, customer ID, dan nomor kursi. Kamera menunggu sampai Hero layanan/gift override usai jika reminder masih hidup; cue kedaluwarsa tidak diputar ulang. Urutan prioritasnya: manual/Auto-Cam OFF atau gift, Hero layanan, reminder, Auto-Director.
+5. Semua tahap memakai clock game. Pause membekukan 10 detik persiapan, lintasan, TTS cue, dan kamera; reset/session baru membuang event lama. Jika target keluar/hak VIP habis sebelum handoff, persiapan/delivery dibatalkan tanpa skor/served sukses. Jika TTS OFF, synthesis error, atau bank tidak memberi kandidat, layanan tetap lanjut.
+6. Sajian reguler/VIP diserialkan terhadap satu `servingShot`; target kedua menunggu sampai shot aktif selesai sebelum memulai prep sendiri. `serveIntervalSec` mulai dari handoff reguler yang sukses dan tidak menghitung persiapan VIP. Akses VIP tetap berkurang selama prep karena pelanggan masih duduk.
+7. Durasi dan TTS dibuktikan lewat tes clock/state. Kamera 9:16, kursi `0–11`, hero crop saat antrean penuh, dan pemulihan override perlu dilihat lagi pada rekaman simulator serta UAT perangkat pemilik; unit test tidak membuktikan kualitas visual LIVE Studio.
 
 ## 5. Kondisi tepi dan hasil yang harus ditentukan
 
@@ -153,7 +152,7 @@ Ucapan berikut dapat ditambahkan setelah pemilik menyepakati trigger dan bunyiny
 | Preset/UI | `games/warung-bakso/preset.ts`, `games/registry.ts`, `apps/dashboard/config.ts`, `apps/dashboard/settings.tsx` | Validasi `serveIntervalSec` `0–120`, merge preset, form Gameplay, dan POST live. |
 | Order/gameplay | `games/warung-bakso/play.ts` | Penerimaan, fase pelanggan, serial gate reguler, selesai penyajian, TTS, dan pemanggil VIP. |
 | Follow/urutan | `games/warung-bakso/order-gate.ts`, `games/warung-bakso/viewer-store.ts` | Status follow, counter order diterima per sesi, prioritas waiting reguler. |
-| Delivery VIP | `games/warung-bakso/vip.ts` | Antrean maksimal tiga order aktif dan penyelesaian delivery 4 dtk. |
+| Delivery VIP | `games/warung-bakso/vip.ts` | Antrean maksimal tiga order aktif, prep 10 dtk, delivery 4 dtk, handoff tepat sekali. |
 | Pose/camera | `apps/renderer/chef.ts`, `apps/renderer/camera.ts`, `apps/renderer/index.ts`, `games/warung-bakso/serving-shot.ts` | Pose layanan Koki, shot Auto, target event stabil, dan clock bersama interval sajian. |
 | Dialog | `games/warung-bakso/dialogue-seed.ts`, `dialogue-store.ts`, `dialogue-engine.ts`, `director.ts` | Bank kategori, pemilihan, rotasi sesi, prioritas dan kelayakan ucapan. |
 | Dasbor dan tes | `apps/dashboard/settings.tsx`, `tests/follow-gated-order.test.ts`, `tests/warung-vip.test.ts`, tes gameplay/dialog | Kontrol serta bukti perilaku aktual. |

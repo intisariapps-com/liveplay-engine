@@ -4,6 +4,7 @@ import { connect } from 'node:net'
 import { createOperatorShutdownPipe } from '../apps/server/operator-launcher-control.ts'
 
 test('kanal launcher hanya menerima perintah shutdown lokal yang tetap', async t => {
+  if (process.platform !== 'win32') return t.skip('Named pipe launcher hanya tersedia di Windows')
   const pipeName = `\\\\.\\pipe\\LivePlay-${crypto.randomUUID()}`
   let stopped = 0
   const server = createOperatorShutdownPipe(pipeName, () => { stopped++ })
