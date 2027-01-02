@@ -44,3 +44,14 @@ Untuk menjaga konsistensi multi-game dan memudahkan audit dampak lintas-lapisan,
 | **Kontrak Klien / Snapshot** | `packages/client/<gameId>.ts` | `packages/client/panjat-pinang.ts` *(shared + default `warung-bakso` tetap di `index.ts`)* |
 | **Bundle Output (`scripts/build.mjs`)** | `dist/game-<gameId>.html` | `dist/game-panjat-pinang.html` *(default `warung-bakso` tetap `dist/game.html` demi kompatibilitas URL OBS/LIVE Studio)* |
 | **TTS Server Khusus Game** | `apps/server/tts-<gameId>.ts` | `apps/server/tts-panjat.ts` *(shared/default tetap `tts.ts`)* |
+
+## 5. Standar Wajib Tab `6. Simulator & Pantau` (Lintas Semua Game)
+
+Di luar tombol aksi khusus gameplay yang unik per game, setiap `apps/dashboard/games/<gameId>/workspace.tsx` **WAJIB** menyediakan **6 komponen standar tetap** pada tab `6. Simulator & Pantau`:
+
+1. **Header & Rotasi Penonton (`.interact-head`):** judul game, sakelar **`🎲 Auto-ganti penonton`** (`GLOBAL_FAKE_VIEWER_NAMES` 36 nama natural), tombol **`Acak nama`**, serta `<output>` umpan balik pengiriman event.
+2. **Input Perintah Terpadu (`.unified-cmd` + `resolveUnifiedCommand`):** input **Nama penonton**, input **Perintah terpadu** (komentar bebas, perintah game, pintasan sosial `/join` `/like` `/follow` `/share`, serta pintasan gift `#1–#6` / `/gift`), dan tombol primer `.send` (**Kirim**).
+3. **4 Tombol Sosial TikTok Universal (`.chip-strip`):** wajib selalu menyertakan **`❤️ Like`**, **`➕ Follow`**, **`↗️ Share`**, dan **`👋 Gabung` (`simulate('JOIN', ...)`)** di samping tombol aksi khusus game agar sapaan masuk (`JOIN_NEW`/`JOIN_RETURNING`), like, follow, dan share dapat langsung diuji dalam 1 klik.
+4. **Daftar 6 Gift Berurutan (`<GiftSequencePanel />`):** memakai komponen bersama `<GiftSequencePanel />` (6 gift terkurasi T1–T6 vertikal lengkap nilai koin, nama animasi, kirim berurutan, penanda `is-tested`, dan reset).
+5. **Footer Status Arena Ringkas (`.live-footer-bar`):** baris ringkas status real-time inti (antrean/peserta aktif, skor/top board, atau Hype/cuaca) agar hasil klik simulator langsung terverifikasi di Dashboard.
+6. **Guard Status & Tema (`S30-04`/`S30-06`):** otomatis terkunci (`disabled`) saat mode `tikfinity`, `status !== 'running'`, atau `gameId` server tidak cocok (dengan pesan panduan), serta mematuhi kontras Mode Terang & Mode Gelap (`--dashboard-text` `#e0ebe5`).
