@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-02 — Upgrade UI Panel Tanya Jawab MC & Penyelarasan Kontras Mode Gelap (`S30-04-UI`)
+
+- **Selesai:**
+  - **Upgrade Panel `Tanya Jawab MC (AI Local Sidecar)` ([mc-qa-panel.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/games/panjat-pinang/mc-qa-panel.tsx), `221` baris):** menata header + badge status, 5 kartu KPI ringkas (`Buffer Chat`, `Klip Siap`, `Cache SQLite`, `Hemat Gemini`, `Mesin TTS`), toolbar aksi semantik (`▶ Kurasi Sekarang` primer, `Cek Sidecar` sekunder, `Kosongkan Cache` destruktif/disabled), grid 2x2 kartu toggle sejajar vertikal, serta `field-full` untuk `Topik terlarang`, `Knowledge Source`, dan `Gaya bahasa MC`.
+  - **Penyelarasan Tema Gelap & `Daftar 6 Gift Berurutan` ([theme.css](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/theme.css), `535` baris):** menambahkan token tombol primer `--dashboard-primary-bg`/`--dashboard-primary-hover`/`--dashboard-primary-text` (`#146c59` → `#1a826b` di Mode Gelap), gaya `.settings textarea` full-width (`font: inherit`, radius `9px`), serta menyelaraskan seluruh teks, border, hover, dan state `is-tested` pada `Daftar 6 Gift Berurutan` dan label/toggle Dashboard di Mode Gelap tanpa memengaruhi `/game` atau pratinjau `9:16`.
+- **ID terkait:** `P27`, `S30-04`.
+- **Pemeriksaan:** `npm run check`, `npm run build`, `node --test tests/dashboard-theme.test.ts tests/dashboard-multigame.test.ts` (**22/22**), `NODE_OPTIONS=--use-system-ca npm test` (**768/768**), serta verifikasi visual Playwright Mode Gelap pada panel `Tanya Jawab MC` dan `Daftar 6 Gift Berurutan`.
+- **Langkah berikutnya dan syarat lulus:** Muat ulang Dashboard (`Ctrl+F5`) pada Mode Gelap & Terang untuk peninjauan visual akhir oleh pemilik; atau panggil `/session-end` untuk menutup sesi kerja hari ini.
+
 ## Serah Terima 2027-01-02 — AI MC-QA V2 (`PP08-08-V2`): Mode Respon AI, Rentang 2–10 Menit / 1–5 Jawaban, Kurasi On-Demand & Database Cadangan SQLite (`mc_qa_cache`)
 
 - **Selesai:**

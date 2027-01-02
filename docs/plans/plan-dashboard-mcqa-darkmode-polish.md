@@ -1,6 +1,6 @@
 # Plan Artefak — Upgrade UI Tanya Jawab MC & Penyelarasan Tema Gelap Dashboard (`S30-04-UI`)
 
-> **Status:** Menunggu Review & Persetujuan Pemilik (Belum menyentuh kode runtime)  
+> **Status:** Selesai & Terverifikasi (`22/22` tes tema/multigame + `768/768` suite penuh + verifikasi screenshot Playwright Mode Gelap)
 > **Branch Kerja:** `dev` (sinkron `origin/dev`)  
 > **Acuan SRS & Skill:** [SRS 12 — Tema & Pengaturan Dashboard](../srs/12-aplikasi-windows-pengaturan-tema-dan-https.md), [Plan Audit UI/UX Tema](plan-audit-ui-ux-tema-dashboard.md)
 

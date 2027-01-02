@@ -57,3 +57,24 @@ test('dark theme keeps simulation, S.A.N.J.U.N.G., and TTS controls readable wit
   assert.match(css, /button:disabled\{[^}]*opacity:1/, 'disabled buttons must not dim their text through opacity')
   assert.match(css, /:where\(\.app-shell main article,\.app-shell main \.sidebar-nav\) button:disabled\{[^}]*background:var\(--dashboard-disabled-bg\)[^}]*color:var\(--dashboard-disabled-text\)/, 'disabled Dashboard buttons need their own readable state')
 })
+
+test('dark theme aligns primary buttons, MC-QA textareas/KPIs, and Daftar 6 Gift Berurutan contrast', () => {
+  const css = readFileSync('apps/dashboard/theme.css', 'utf8')
+  const mcqa = readFileSync('apps/dashboard/games/panjat-pinang/mc-qa-panel.tsx', 'utf8')
+  // Token tombol primer Mode Terang & Gelap
+  assert.match(css, /--dashboard-primary-bg:/, 'primary action button needs semantic background token')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\][^}]*--dashboard-primary-bg:/, 'dark theme needs distinct primary button surface token')
+  // Textarea MC-QA full-width & font:inherit
+  assert.match(css, /\.settings textarea\{[^}]*width:100%/, 'settings textarea must span full width')
+  assert.match(css, /\.mcqa-kpi-grid/, 'MC-QA panel needs structured KPI pills grid')
+  assert.match(mcqa, /className="mcqa-kpi-grid"/, 'McQaPanel must render KPI status pills')
+  assert.match(mcqa, /className="field-full"/, 'McQaPanel textareas must span full grid width')
+  assert.match(mcqa, /className="send"/, 'McQaPanel submit/primary button must use semantic primary class')
+  // Penyelarasan kontras Daftar 6 Gift Berurutan di Mode Gelap (tidak pakai coklat gelap / putih terang)
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.gift-seq-title h3/, 'gift list title needs dark theme text color')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.gift-note-line/, 'gift note line needs dark theme muted color')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.gift-row-coins/, 'gift coin badge needs readable dark theme color')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.gi-sub/, 'gift animation subtitle needs dark theme muted color')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.gift-sequence-list button\.gift-item\.is-tested/, 'tested gift row must use dark surface instead of bright light-green')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.gift-sequence-list button\.gift-item:enabled:hover/, 'gift row hover must use dark hover instead of bright yellow')
+})
