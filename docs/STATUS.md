@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## SRS peluncuran Panggung Tanya (`P28`) — rancangan, belum implementasi game
+
+- **Selesai:** Mengatasi benturan ID kebutuhan: `P19` tetap fitur VIP Warung Bakso; Panggung Tanya kini `P28` di PRD, indeks dan SRS aktif. Menambahkan SRS Panggung Tanya 05–11 untuk state sesi/ronde, moderasi, kurasi AI, antrean TTS, Dashboard/simulator, data/API/isolasi, serta gerbang simulator → kandidat LIVE → UAT → distribusi. README, SRS 01–04, indeks master dan TODO diselaraskan. Model prosedural Bu Guru Nara dapat menjadi karakter awal; VRM adalah opsi dengan syarat terpisah.
+- **ID terkait:** `P28`, `PT-SES-01`–`08`, `PT-MOD-01`–`08`, `PT-CUR-01`–`09`, `PT-AUD-01`–`10`, `PT-OPS-01`–`10`, `PT-DATA-01`–`10`, `PT-REL-01`–`09`; rujukan `PT-AI-*`, `PT-VIS-*`, `PT-CHAR-*`, `S28`. Seluruh domain baru berstatus **TARGET**.
+- **File utama:** `docs/PRD.md`, `docs/SRS.md`, `docs/TODO.md`, `docs/srs/panggung-tanya/{README.md,01-*.md,02-*.md,03-*.md,04-*.md,05-*.md,06-*.md,07-*.md,08-*.md,09-*.md,10-*.md,11-*.md}`, `docs/STATUS.md`. Tidak ada perubahan runtime.
+- **Pemeriksaan:** Review dokumen terhadap `games/registry.ts`, `packages/game-sdk/index.ts`, `apps/server/mc-qa-core.ts`, standar SRS 10/11; pemeriksaan tautan relatif 15 dokumen / 200 tautan: **0 hilang**; `git diff --check` lulus. Tes kode tidak diperlukan untuk perubahan dokumentasi saja.
+- **Batasan:** `panggung-tanya` belum terdaftar, belum mempunyai snapshot, moderasi, AI/TTS terhubung, Dashboard atau UAT LIVE. Nilai TARGET tidak boleh dibaca sebagai implementasi aktif. Riwayat STATUS lama yang menyebut `P19` Panggung Tanya dipertahankan sebagai catatan historis; pemetaan kebutuhan terkini ialah `P28`.
+- **Langkah berikutnya dan syarat lulus:** Mulai Tahap A dari [SRS 11](srs/panggung-tanya/11-penerimaan-dan-peluncuran.md): plugin/preset/snapshot, rute game dan simulator, kemudian uji state 180 detik, 0–3 pasangan, pause/reset/reconnect, audit S28 dan regresi multi-game pada commit yang sama.
+
 ## Bu Guru Nara dan Kelas Nusantara (`PT-GURU-NUSANTARA`)
 
 - **Selesai:** Menerapkan patch pemilik pada branch `feat/tanya-jawab-live-host`: host prosedural Bu Guru Nara dengan kacamata, blazer batik, buku, pointer, kedip, ekspresi dan lima pose; studio kelas dengan peta ilustratif, jam bergerak, papan pertanyaan, podium, serta cahaya hangat. Judul pratinjau dirapikan untuk layar 9:16 sempit. SRS 01/02/04 dan indeks diperbarui agar sesuai kode aktual.

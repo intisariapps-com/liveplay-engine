@@ -1,4 +1,4 @@
-# SRS Panggung Tanya 01 · Konsep game dan host 3D (`P19`)
+# SRS Panggung Tanya 01 · Konsep game dan host 3D (`P28`)
 
 Status: **rancangan + modul host 3D awal**. Game `panggung-tanya` belum masuk registry, belum memiliki loop Q&A, AI, TTS, atau halaman LIVE.
 
@@ -29,7 +29,7 @@ Posisi layar 9:16: host di sisi kiri, kartu pertanyaan di sisi kanan atas/tengah
 4. **Tayang:** host berpose `listen` saat kartu pertanyaan masuk, `think` saat transisi, lalu `speak` dengan amplitudo TTS. Satu audio aktif; antrean berikutnya menunggu selesai atau timeout. Subtitle mengikuti potongan audio. Operator dapat lewati, jeda, atau hentikan.
 5. **Jeda interaktif:** tampilkan pilihan topik atau ringkasan tema yang aman; host dan panggung tetap bergerak. Sesudah maksimal tiga pasangan selesai, kembali ke ronde kumpul.
 
-Syarat game aktif nanti: registrasi `gameId`, persistensi SQLite terisolasi, kontrol dashboard, simulator, dokumentasi kontrak dan tes, serta seluruh gerbang S28 (kamera, ambient 3D, teks aman, bank TTS ≥40 dengan LRU ≥10, audit visual). Integrasi ke Warung/Panjat baru dinilai sesudah game ini teruji.
+Syarat game aktif nanti: registrasi `gameId`, persistensi SQLite terisolasi, kontrol dashboard, simulator, dokumentasi kontrak dan tes, serta seluruh gerbang S28 (kamera, ambient 3D, teks aman, bank TTS ≥40 dengan LRU ≥10, audit visual). [SRS 05](05-sesi-dan-ronde.md) menetapkan state dan [SRS 11](11-penerimaan-dan-peluncuran.md) memisahkan gerbang simulator, LIVE, dan distribusi. Integrasi ke Warung/Panjat baru dinilai sesudah game ini teruji.
 
 ## Tahapan dan syarat lulus
 

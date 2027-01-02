@@ -1,6 +1,6 @@
 # SRS Panggung Tanya 04 · Latar studio 3D awal
 
-**Game ID target:** `panggung-tanya` · **ID:** `PT-VIS-01`–`PT-VIS-05` · **Status:** modul latar dan pratinjau simulator lokal tersedia; game belum terdaftar di registry.
+**Game ID target:** `panggung-tanya` · **Kebutuhan:** `P28`, `PT-VIS-01`–`PT-VIS-05` · **Status:** modul latar dan pratinjau simulator lokal tersedia; game belum terdaftar di registry.
 
 **Sumber kode aktual:** [`stage.ts`](../../../apps/renderer-panggung-tanya/stage.ts), [`preview.ts`](../../../apps/renderer-panggung-tanya/preview.ts), [`preview.css`](../../../apps/renderer-panggung-tanya/preview.css), [`build-panggung-preview.mjs`](../../../scripts/build-panggung-preview.mjs), [`serve-panggung-preview.mjs`](../../../scripts/serve-panggung-preview.mjs).
 

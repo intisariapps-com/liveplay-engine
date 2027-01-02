@@ -1,6 +1,6 @@
 # SRS Panggung Tanya 03 · Rencana integrasi kurasi AI dari `dev`
 
-**Game ID:** `panggung-tanya` · **Kebutuhan:** `P19`, `PT-AI-01` sampai `PT-AI-06` · **Status:** kode sidecar tersedia setelah merge `origin/dev` `2e269fc`; basis terbaru `14d97e8` menyeragamkan folder renderer. Adaptor untuk game mandiri belum dibuat.
+**Game ID:** `panggung-tanya` · **Kebutuhan:** `P28`, `PT-AI-01` sampai `PT-AI-06` · **Status:** kode sidecar tersedia setelah merge `origin/dev` `2e269fc`; branch fitur telah menyerap refactor `14d97e8`. Adaptor untuk game mandiri belum dibuat. Kontrak kurasi terperinci ada di [SRS 07](07-kurasi-ai-dan-validasi.md).
 
 ## 1. Pemeriksaan acuan `origin/dev`
 
@@ -11,7 +11,7 @@ Setelah `origin/dev` **`2e269fc`** ditarik ke branch fitur, Blueprint Local Gemi
 - Commit [`f05ec18`](https://github.com/intisariapps-com/liveplay-engine/commit/f05ec18) menambahkan kartu Q&A dua tingkat, animasi bicara MC, auto-resume, serta pemulihan kesalahan 502.
 - Commit [`2e269fc`](https://github.com/intisariapps-com/liveplay-engine/commit/2e269fc) mengimplementasikan fisika oli, konfirmasi `HADIR` fleksibel, sapaan `JOIN`, pemicu Q&A otomatis, dan mode hiburan AI saat sepi yang sebelumnya baru direncanakan di `735d9fb`.
 
-Kode acuan yang tersedia: `apps/server/mc-qa-core.ts`, `mc-qa-orchestrator.ts`, `mc-qa-routes.ts`, `services/gemini-sidecar/`, `apps/renderer-panjat/tts.ts`, dan panel Dashboard Panjat Pinang. Status `dev` mencatat uji satu kali dengan cookie/Gemini Web nyata, sementara tes otomatis memakai mock sidecar/TTS; alur audio LIVE lengkap dan mode game mandiri belum terbukti.
+Kode acuan yang tersedia: `apps/server/mc-qa-core.ts`, `mc-qa-orchestrator.ts`, `mc-qa-routes.ts`, `services/gemini-sidecar/`, `apps/renderer-panjat-pinang/tts.ts`, dan panel Dashboard Panjat Pinang. Status historis `dev` mencatat uji satu kali dengan cookie/Gemini Web nyata, sementara tes otomatis memakai mock sidecar/TTS; alur audio LIVE lengkap dan mode game mandiri belum terbukti.
 
 **Batas integrasi:** modul AI kini ada pada branch ini, tetapi **Panggung Tanya belum memakainya**. Jangan menyalin rute `/api/panjat/mc-qa` sebagai rute game baru. Kode `mc-qa-routes.ts` saat ini menyimpan preset `panjat-pinang/mc-qa-v1`, memfilter `gameId !== 'panjat-pinang'`, dan memakai fase `break-qa`; default persona/knowledge di `mc-qa-core.ts` juga khusus Panjat Pinang.
 

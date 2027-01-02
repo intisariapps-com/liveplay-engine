@@ -1,6 +1,6 @@
 # SRS Panggung Tanya 02 · Bu Guru Nara sebagai karakter 3D
 
-**Game ID:** `panggung-tanya` · **Kebutuhan:** `P19`, `PT-CHAR-01` sampai `PT-CHAR-10`, `PT-GURU-NUSANTARA` · **Status:** host prosedural Bu Guru Nara dan lima pose tersedia dalam pratinjau; belum ada aset VRM atau game aktif.
+**Game ID:** `panggung-tanya` · **Kebutuhan:** `P28`, `PT-CHAR-01` sampai `PT-CHAR-10`, `PT-GURU-NUSANTARA` · **Status:** host prosedural Bu Guru Nara dan lima pose tersedia dalam pratinjau; belum ada aset VRM atau game aktif.
 
 ## 1. Keputusan visual
 
@@ -32,12 +32,12 @@ Lisensi **kode alat** berbeda dari lisensi **model, tekstur, dan aksesori**. Ase
 | ID | Kebutuhan dan syarat terima |
 | :--- | :--- |
 | `PT-CHAR-01` | Satu model wanita anime 3D yang dapat diputar kameranya; bukan sprite, gambar 2D, atau video loop. Render diuji dari depan, tiga perempat, dan samping. |
-| `PT-CHAR-02` | Berkas sumber edit tersedia (`.vroid` bila dibuat di Studio, atau `.blend` bila diedit lanjut), beserta VRM hasil ekspor dan catatan sumber/lisensi aset. |
+| `PT-CHAR-02` | Model prosedural awal memiliki sumber edit `host.ts`/`materials.ts` dalam repo. **Jika** jalur VRM dipilih, berkas `.vroid` atau `.blend`, hasil ekspor VRM, dan catatan sumber/lisensi aset wajib tersedia. |
 | `PT-CHAR-03` | Rig humanoid menyediakan kepala/leher, torso, kedua bahu/lengan/siku/tangan. Pose `idle`, `listen`, `think`, `speak`, `celebrate` bergerak kontinu tanpa sendi terbalik atau pakaian menembus badan secara mencolok. |
 | `PT-CHAR-04` | Ekspresi minimal netral, penasaran, berpikir, berbicara, gembira, dan kedip. Mapping blendshape/morph VRM diperiksa pada model terpilih; nama ekspresi tidak diasumsikan sama pada semua berkas. |
 | `PT-CHAR-05` | Audio TTS memicu gerak mulut dari amplitudo atau viseme bila tersedia. Mulut kembali netral saat audio selesai, dilewati, dijeda, atau dibatalkan; gerak hanya saat audio aktif. |
 | `PT-CHAR-06` | Host tetap terbaca di frame 9:16 tanpa menutup kartu pertanyaan, subtitle, atau overlay LIVE. Kamera dekat saat bicara; kamera lebar saat transisi, mengikuti batas rotasi S28. |
-| `PT-CHAR-07` | Loader memiliki fallback ke host prosedural jika file gagal, terlambat, atau tidak kompatibel. Jeda/resume/reset tidak menggandakan scene, animation mixer, atau audio; resource dilepas saat ganti game. |
+| `PT-CHAR-07` | Jeda/resume/reset tidak menggandakan scene atau audio; resource dilepas saat ganti game. **Jika** memakai VRM, loader memiliki fallback ke host prosedural ketika file gagal, terlambat, atau tidak kompatibel, dan animation mixer ikut dilepas. |
 | `PT-CHAR-08` | Uji visual dan kinerja dijalankan pada simulator browser: beberapa menit animasi, kedip, ekspresi TTS, transisi pose, dan penempatan 9:16. Target ukuran/poligon ditentukan dari pengukuran aktual, bukan diasumsikan dari berkas contoh. |
 | `PT-CHAR-09` | Review desain dalam tiga tampak dan satu frame 9:16 memastikan proporsi, rambut, pakaian, panggung, dan HUD berbeda jelas dari gambar referensi; hasil review dicatat sebelum model final diimpor. |
 | `PT-CHAR-10` | Proporsi chibi yang dipilih tetap kompatibel dengan rig humanoid dan pose bicara; uji gerak bahu/siku, leher, mata, dan mulut pada model sesungguhnya. Jika penyesuaian proporsi merusak rig, rapikan rig di Blender sebelum ekspor. |

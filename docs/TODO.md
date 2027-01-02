@@ -2,11 +2,15 @@
 
 Daftar ini berisi pekerjaan yang direncanakan dan belum diterapkan. Progres dan bukti tiap serah terima tetap dicatat di [`STATUS.md`](STATUS.md).
 
-## Game `panggung-tanya` — setelah fondasi latar 3D (`P19`)
+## Game `panggung-tanya` — target peluncuran (`P28`)
 
-- [ ] Buat model Kak Nara anime wanita 3D yang orisinal dengan sumber edit dan lisensi jelas, lalu pasang di anchor kiri panggung. **Lulus:** rig kepala/bahu/siku dan ekspresi bergerak tanpa cacat mencolok pada pratinjau 9:16; lihat [SRS 02](srs/panggung-tanya/02-karakter-anime-wanita-3d.md).
-- [ ] Daftarkan `panggung-tanya` sebagai plugin game aktif, lengkapi preset, dashboard, rute `/game/panggung-tanya`, SQLite, bank dialog TTS ≥40 dengan LRU ≥10, dan audit S28. **Lulus:** check, build, unit test, audit interaksi 9:16 dan tes packaging tanpa regresi; lihat [SRS 04](srs/panggung-tanya/04-latar-studio-3d.md).
-- [ ] Adaptasi orkestrator Q&A yang sudah ditarik dari `dev` untuk game mandiri tanpa memakai rute/preset/fase Panjat Pinang. **Lulus:** 0–3 pertanyaan per ronde, audio serial, batal/reset aman, sidecar offline tidak membekukan scene, dan tes Panjat Pinang tetap hijau; lihat [SRS 03](srs/panggung-tanya/03-integrasi-kurasi-ai-dari-dev.md).
+Fondasi Bu Guru Nara dan Kelas Nusantara sudah ada sebagai **pratinjau**, belum game aktif. [Indeks SRS 01–11](srs/panggung-tanya/README.md) memisahkan hasil aktual dari target. `P19` tetap ID VIP Warung Bakso.
+
+- [ ] **Tahap A · Simulator:** daftarkan plugin/preset/snapshot, `/game/panggung-tanya`, Dashboard dasar, intake komentar sintetis, ronde 180 detik dan 0–3 pasangan, HUD/host 9:16, SQLite terisolasi, bank rutin ≥40 + LRU ≥10. **Lulus:** [SRS 05](srs/panggung-tanya/05-sesi-dan-ronde.md), [06](srs/panggung-tanya/06-komentar-dan-moderasi.md), [08](srs/panggung-tanya/08-antrean-tts-dan-sinkronisasi.md), [09](srs/panggung-tanya/09-dashboard-dan-simulator.md), [10](srs/panggung-tanya/10-data-api-dan-isolasi.md) dan gerbang A [SRS 11](srs/panggung-tanya/11-penerimaan-dan-peluncuran.md) terbukti pada tes.
+- [ ] **Tahap B · AI dan audio nyata:** pisahkan adaptor sidecar dari aturan Panjat, response guard, operator dry-run/kurasi manual, TTS serial, sinkron subtitle/mulut, serta pemulihan offline/timeout/skip/reset. **Lulus:** [SRS 03](srs/panggung-tanya/03-integrasi-kurasi-ai-dari-dev.md), [07](srs/panggung-tanya/07-kurasi-ai-dan-validasi.md), [08](srs/panggung-tanya/08-antrean-tts-dan-sinkronisasi.md), tes regresi Panjat/Warung dan gerbang B [SRS 11](srs/panggung-tanya/11-penerimaan-dan-peluncuran.md).
+- [ ] **Tahap C · UAT LIVE:** uji TikFinity, provider lokal, suara yang terdengar, moderasi, reconnect, jeda, sesi panjang dan kinerja pada perangkat pemilik. **Lulus:** bukti nyata gerbang C [SRS 11](srs/panggung-tanya/11-penerimaan-dan-peluncuran.md) dicatat terpisah dari simulator.
+- [ ] **Tahap D · Distribusi:** uji paket/installer, lisensi, tanpa rahasia/data penonton, upgrade/rollback dan pemeriksaan kebijakan platform. **Lulus:** gerbang D [SRS 11](srs/panggung-tanya/11-penerimaan-dan-peluncuran.md).
+- [ ] **Opsi aset VRM:** hanya bila dipilih setelah review model prosedural; simpan sumber edit/lisensi, uji rig/ekspresi dan fallback sesuai [SRS 02](srs/panggung-tanya/02-karakter-anime-wanita-3d.md). Bukan syarat otomatis untuk Tahap A–D.
 
 ## UAT kamera Hero layanan dan jeda pelanggan nyata — P25/P26
 
