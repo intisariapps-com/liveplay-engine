@@ -81,7 +81,7 @@ const server = buildServer({
   clock: true
 })
 const origin = await server.listen({host: '127.0.0.1', port: 0})
-const browser = await chromium.launch({headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader']})
+const browser = await chromium.launch({executablePath: existsSync(chromium.executablePath()) ? undefined : '/usr/bin/chromium', headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader']})
 
 async function post(route, body = {}) {
   const res = await fetch(`${origin}/api/${route}`, {
@@ -137,8 +137,10 @@ try {
     ]) {
       mockTik.send('chat', {userId: uid, uniqueId: uname, comment: msg})
       const ok = await until(() => sub.last()?.state?.customers?.some(c => c.id === uid), 4000)
+      // Nameplate safe-zone deliberately hides characters still outside the 9:16 viewport.
+      // Verify DOM ownership here; visibility after entry is covered by renderer safe-zone tests.
       const domOk = await page.locator('.label', {hasText: uname}).first()
-        .waitFor({state:'visible',timeout:2000}).then(()=>true,()=>false)
+        .waitFor({state:'attached',timeout:2000}).then(()=>true,()=>false)
       record(report.warungBakso, `Pesanan "${msg}"`, ok, domOk, `user=${uname}`)
     }
 
@@ -259,10 +261,14 @@ try {
       ['p2', 'Sari', '𝙥𝙞𝙣𝙖𝙣𝙜']
     ]) {
       mockTik.send('chat', {userId: uid, uniqueId: uname, comment: msg})
-      const ok = await until(() => sub.last()?.state?.climber?.id === uid || sub.last()?.state?.queue?.some(q => q.id === uid), 3000)
+      const ok = await until(() => sub.last()?.state?.sessionControl?.username === uname || sub.last()?.state?.climber?.id === uid || sub.last()?.state?.queue?.some(q => q.id === uid), 3000)
       await wait(120)
       const ban = await page.locator('.pp-banner').innerText({timeout: 1200}).catch(() => '')
       record(report.panjatPinang, `Daftar "${msg}"`, ok, ban.includes(uname), ban)
+      if (sub.last()?.state?.runState === 'CALLING') {
+        mockTik.send('chat', {userId: uid, uniqueId: uname, comment: 'HADIR'})
+        await until(() => sub.last()?.state?.climber?.id === uid, 4500)
+      }
     }
 
     // NAIK & LICIN
@@ -290,10 +296,14 @@ try {
 
     // KELUAR / TURUN oleh pemanjat aktif -> handover ke Sari
     mockTik.send('chat', {userId: 'p1', uniqueId: 'Rizal', comment: 'turun'})
-    const keluarOk = await until(() => sub.last()?.state?.climber?.username === 'Sari' && sub.last()?.state?.lastChatCue?.kind === 'keluar', 2500)
+    const keluarOk = await until(() => sub.last()?.state?.runState === 'HANDOVER' && sub.last()?.state?.lastChatCue?.kind === 'keluar', 1500)
     await wait(120)
     const keluarBan = await page.locator('.pp-banner').innerText({timeout: 1200}).catch(() => '')
     record(report.panjatPinang, 'Keluar/Turun ("turun")', keluarOk, keluarBan.includes('Rizal'), `climber -> ${sub.last()?.state?.climber?.username}`)
+
+    await until(() => sub.last()?.state?.sessionControl?.username === 'Sari', 3500)
+    mockTik.send('chat', {userId: 'p2', uniqueId: 'Sari', comment: 'HADIR'})
+    await until(() => sub.last()?.state?.climber?.username === 'Sari', 4500)
 
     // Vote cuaca malam 1/3 -> 3/3
     mockTik.send('chat', {userId: 'pw1', uniqueId: 'W1', comment: 'malam'})

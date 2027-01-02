@@ -2,19 +2,15 @@ import {normalizeViewerText} from '../../packages/game-sdk/index.ts'
 import type {LiveEvent} from '../../packages/game-sdk/index.ts'
 import {seedDialogueEntries} from './dialogue-seed.ts'
 import type {ReputationStatus, ViewerStore} from './viewer-store.ts'
+import {DASH_ANIMATION_KEYS, type DashAnimKey, type DashAnimationMode} from './dash-animation-config.ts'
+export {DASH_ANIMATION_KEYS} from './dash-animation-config.ts'
+export type {DashAnimKey, DashAnimationMode} from './dash-animation-config.ts'
 
 export type AutoTimeoutMode = 'NEUTRAL_LEAVE' | 'GRACE_DASH' | 'STRICT_PAY'
 
-export const DASH_ANIMATION_KEYS = [
-  'CHEF_LADLE_CHASE',
-  'SLIP_FALL',
-  'DISHWASH_PENALTY',
-  'SNEAK_SPOTLIGHT',
-  'LEFT_SHOE_DASH',
-  'PET_CHASE'
-] as const
-
-export type DashAnimKey = (typeof DASH_ANIMATION_KEYS)[number]
+export function eatReminderThresholdMs(eatDurationSec: number): number {
+  return Math.max(3000, Math.round(eatDurationSec * 1000 * 8 / 15))
+}
 
 /** Single Source of Truth dari `dialogue-seed.ts` (SQLite `dialogue_entries`). */
 export const MOD8_TTS_TEMPLATES = {
@@ -34,7 +30,7 @@ export function isFypSafePaymentText(text: string): boolean {
 export function parsePayCommand(message: string): boolean {
   const text = normalizeViewerText(message).toLowerCase()
   if (!text) return false
-  return /\b(?:baya+r+|luna+s+|cash|kasir|bayarin)\b/.test(text)
+  return /\b(?:baya+r+|bayal+|pay|paye|luna+s+|cash|kasir|bayarin)\b/.test(text)
 }
 
 export function parseDashCommand(message: string): boolean {
@@ -71,8 +67,12 @@ export function createPaymentPolicy(viewerStore?: ViewerStore) {
     return res ?? {honestPayCount: 1, reputationStatus: 'NETRAL' as ReputationStatus}
   }
 
-  function recordDineDash(source: LiveEvent['source'], sessionId: string, userId: string, username: string, rng = Math.random) {
-    const animKey = pickDashAnim(rng)
+  function recordDineDash(source: LiveEvent['source'], sessionId: string, userId: string, username: string, rng = Math.random, mode: Exclude<DashAnimationMode, 'off'> = 'random') {
+    const animKey = mode === 'random' ? pickDashAnim(rng) : mode
+    if (mode !== 'random') {
+      lastPlayedAnim = animKey
+      viewerStore?.markDashAnimPlayed?.(animKey)
+    }
     const res = viewerStore?.recordDineDash?.('warung-bakso', source, sessionId, userId, username, animKey)
     return {
       animKey,
@@ -182,6 +182,3 @@ export function resolveCustomerViewerMeta(
     : lifetimeOrders >= 2 ? 'returning' : 'new'
   return {lifetimeOrders, viewerSegment}
 }
-
-
-

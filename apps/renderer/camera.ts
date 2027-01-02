@@ -5,8 +5,13 @@ export type CameraGiftScene = {
   key: string
   kind: 'flower' | 'coffee' | 'party' | 'rain'
 }
+export type CameraServiceFocus = {id:number;customerX:number;customerZ:number;kind:'regular'|'vip';phase?:'prepare'|'pickup'|'handoff'|'follow'|'return';chefX?:number;chefZ?:number}
+export type CameraReminderFocus = {id:string;customerX:number;customerZ:number}
 
 export type CameraManualMode = 'default' | 'iso' | 'closeup' | 'orbit'
+
+export function shouldFrameServiceAsHero(serviceId:number|undefined,autoCam:boolean,mode:CameraManualMode,hasGift:boolean){return Boolean(serviceId&&!hasGift&&(mode==='closeup'||(mode==='default'&&autoCam)))}
+export function shouldRenderServiceQueueVisitor(isQueued:boolean,queueIndex:number,isTarget:boolean){return !isQueued||queueIndex<10||isTarget}
 
 export const DEFAULT_CAMERA_FOV = 40
 export const DEFAULT_CAMERA_POS: [number, number, number] = [1.4, 10.8, 26.2]
@@ -29,12 +34,22 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
   let eventClock = 0
   let idleClock = 0
   let lastEventId = ''
+  let lastServiceId = 0
+  let activeServiceId = 0
+  let giftBlockedServiceId = 0
+  let lastReminderId = ''
+  let activeReminderId = ''
   let manualMode: CameraManualMode = 'default'
 
   function reset() {
     eventClock = 0
     idleClock = 0
     lastEventId = ''
+    lastServiceId = 0
+    activeServiceId = 0
+    giftBlockedServiceId = 0
+    lastReminderId = ''
+    activeReminderId = ''
     manualMode = 'default'
     targetPos.copy(basePos)
     targetLook.copy(baseLook)
@@ -55,7 +70,9 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
     giftScene: CameraGiftScene | null | undefined,
     lowQuality: boolean,
     corgiX?: number,
-    autoCam = true
+    autoCam = true,
+    serviceFocus?: CameraServiceFocus,
+    reminderFocus?: CameraReminderFocus
   ) {
     if (dt <= 0) return
 
@@ -66,6 +83,17 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
       eventClock = 0
     }
     eventClock += dt
+    if(serviceFocus && serviceFocus.id!==lastServiceId){lastServiceId=serviceFocus.id;giftBlockedServiceId=0}
+    if(giftScene&&serviceFocus) giftBlockedServiceId=serviceFocus.id
+    activeServiceId=serviceFocus&&serviceFocus.id!==giftBlockedServiceId&&shouldFrameServiceAsHero(serviceFocus.id,autoCam,manualMode,Boolean(giftScene)) ? serviceFocus.id : 0
+    if(activeServiceId){activeReminderId='';lastReminderId=''}
+    if(giftScene) {activeServiceId=0;activeReminderId=''}
+    if(!serviceFocus || serviceFocus.id!==activeServiceId) activeServiceId=0
+    if(!reminderFocus || reminderFocus.id!==activeReminderId) activeReminderId=''
+    if(!serviceFocus && reminderFocus && !giftScene && manualMode==='default' && autoCam && reminderFocus.id!==lastReminderId){
+      activeReminderId=reminderFocus.id
+      lastReminderId=reminderFocus.id
+    }
 
     const scale = lowQuality ? 0.45 : 1
     targetPos.copy(basePos)
@@ -214,6 +242,21 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
         basePos.z - 2.6 * scale
       )
       targetLook.set(0, baseLook.y - 0.1, baseLook.z - 0.25)
+    } else if (activeServiceId && serviceFocus) {
+      // Auto and explicit Hero modes temporarily follow the active service target.
+      const vip=serviceFocus.kind==='vip'
+      if(serviceFocus.phase==='prepare'){
+        targetPos.set(.45+serviceFocus.customerX*.45,basePos.y-4.4*scale,serviceFocus.customerZ+19)
+        targetLook.set(serviceFocus.customerX*.25,baseLook.y+.55*scale,serviceFocus.customerZ*.2-.5)
+        targetFov=52
+      }else{
+        const chefRoute=vip&&serviceFocus.phase!=='handoff'&&serviceFocus.chefX!==undefined
+        const x=chefRoute?serviceFocus.chefX!:serviceFocus.customerX
+        const z=chefRoute?(serviceFocus.chefZ??serviceFocus.customerZ):serviceFocus.customerZ
+        targetPos.set(.45+x*.15,basePos.y-4.4*scale,z+14)
+        targetLook.set(x*.5,baseLook.y+.35*scale,z-.35)
+        targetFov=46
+      }
     } else if (manualMode === 'closeup') {
       targetPos.set(0.45, basePos.y - 4.4 * scale, basePos.z - 12.2 * scale)
       targetLook.set(0, baseLook.y + 0.55 * scale, baseLook.z - 2.8 * scale)
@@ -226,6 +269,10 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
         basePos.y + Math.sin(idleClock * 1.1) * 0.75 * scale,
         baseLook.z + Math.cos(angle) * radius
       )
+    } else if(activeReminderId&&reminderFocus){
+      targetPos.set(.4+reminderFocus.customerX*.3,7.6,23)
+      targetLook.set(reminderFocus.customerX*.58,1.7,reminderFocus.customerZ*.3-.7)
+      targetFov=46
     } else if (!autoCam) {
       // Sakelar Auto-Cam OFF (Lapis 3 Blueprint V3): kunci tenang di Front Hero
       targetPos.copy(basePos)

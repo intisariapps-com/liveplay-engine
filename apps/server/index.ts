@@ -1,4 +1,6 @@
 import {isAllowedLocalOrigin, resolveLocalHttps} from './local-https.ts'
+import type {LocalHttpsSetupResult} from './local-https-setup.ts'
+import {createLocalHttpsSetupController} from './local-https-routes.ts'
 import {displayRegistry} from './displays.ts'
 import {createDisplayDiagnostics} from './display-diag.ts'
 import type {TunnelConfigStore, SaveTunnelConfigInput} from './tunnel-config.ts'
@@ -9,13 +11,17 @@ import {resolveTikTokGift} from '../../packages/game-sdk/gift-catalog.ts'
 import {createLiveStudioController, type LiveStudioController, type LiveStudioStopResult} from './live-studio.ts'
 import {createLiveCycle, type LiveCycleState} from './live-cycle.ts'
 import {createViewerWatchdog, startWatchdogLoop} from './viewer-watchdog.ts'
+import {registerDashboardDevReload} from './dashboard-dev-reload.ts'
 import {registerLiveRoutes, registerSessionApiRoutes} from './live-routes.ts'
+import {registerDatabaseRoutes} from './database-routes.ts'
 import {createViewerBridge} from './viewer-bridge.ts'
 import {createVoiceRuleEngine} from './voice-rule-engine.ts'
 import {MAX_RECORDING_BYTES, isWebmBuffer, saveEvaluationRecording} from './recording.ts'
 import {createServerTts, type ServerTtsEngine, type TtsClip, type TtsProvider} from './tts.ts'
 import {createEdgeTtsProvider} from './tts-edge.ts'
 import {createPanjatServerTts} from './tts-panjat.ts'
+import {createPanjatMcQaBridge} from './mc-qa-routes.ts'
+import {registerGeminiSetupRoutes} from './gemini-setup-routes.ts'
 import {createPanjatDialogueStore} from '../../games/panjat-pinang/dialogue-store.ts'
 import {createAzureSecretStore} from './tts-secrets.ts'
 import {createVoiceProfileStore} from './tts-profiles.ts'
@@ -35,31 +41,19 @@ import {createViewerStore} from '../../games/warung-bakso/viewer-store.ts'
 import Fastify, {type FastifyInstance} from 'fastify'
 import websocket from '@fastify/websocket'
 import staticFiles from '@fastify/static'
-import {readFileSync} from 'node:fs'
 import {dirname, join} from 'node:path'
-import {fileURLToPath} from 'node:url'
 import {createSession} from '../../packages/core/index.ts'
-
-const ENGINE_VERSION: string = (() => {
-  try {
-    const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as {version?: unknown}
-    return typeof pkg.version === 'string' && pkg.version.trim() ? pkg.version.trim() : '0.0.0'
-  } catch {
-    return '0.0.0'
-  }
-})()
-
+import {resolveAppRoot, resolveEngineVersion} from './runtime-paths.ts'
+const ENGINE_VERSION: string = resolveEngineVersion(import.meta.url)
 export type TunnelState = {
   status: 'off' | 'connecting' | 'ready' | 'error'
   url?: string
   error?: string
 }
-
 export type TunnelController = {
   status: () => TunnelState
   control: (action: 'start' | 'stop') => boolean
 }
-
 interface ServerOptions {
   report?:(line:string)=>void
   database?:string
@@ -84,8 +78,11 @@ interface ServerOptions {
   liveStudio?: LiveStudioController
   liveStudioGraceMs?: number
   localHttps?: boolean
+  localHttpsBaseDir?: string
+  userDataDir?: string
+  localHttpsSetup?: () => Promise<LocalHttpsSetupResult>
+  dashboardDevReloadKey?: string
 }
-
 export function buildServer({
   report,
   database=':memory:',
@@ -100,8 +97,8 @@ export function buildServer({
   initialMode = 'simulator',
   autoStart = false,
   registry = defaultRegistry,
-  recordingsDir = fileURLToPath(new URL('../../recordings/', import.meta.url)),
-  logsDir = fileURLToPath(new URL('../../logs/', import.meta.url)),
+  recordingsDir = join(resolveAppRoot(import.meta.url), 'recordings'),
+  logsDir = join(resolveAppRoot(import.meta.url), 'logs'),
   evalChat = process.env.LIVEPLAY_EVAL_CHAT === '1',
   ttsProvider = createEdgeTtsProvider(),
   azureClient,
@@ -109,18 +106,23 @@ export function buildServer({
   tunnelConfig,
   liveStudio = createLiveStudioController(),
   liveStudioGraceMs = 5000,
-  localHttps
+  dashboardDevReloadKey,
+  localHttps,
+  localHttpsBaseDir,
+  userDataDir,
+  localHttpsSetup
 }: ServerOptions) {
   if (!token.trim()) throw new Error('Operator token required')
   let currentToken = token
   const initialEntry = registry.getGame(gameId)
   if (!initialEntry) throw new Error('Unknown gameId: ' + gameId)
   const bundleNameFor = (id: string) => id === DEFAULT_GAME_ID ? 'game' : `game-${id}`
-  const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
+  const repoRoot = resolveAppRoot(import.meta.url)
   const shouldAutoHttps = localHttps ?? database !== ':memory:'
+  const appDataDir = userDataDir ?? (database !== ':memory:' ? dirname(database) : undefined)
   const httpsCfg = !shouldAutoHttps
     ? {enabled: false, certPath: '', keyPath: ''}
-    : resolveLocalHttps(repoRoot)
+    : resolveLocalHttps(localHttpsBaseDir ?? repoRoot, process.env, appDataDir)
   const app = (httpsCfg.enabled && httpsCfg.key && httpsCfg.cert
     ? Fastify({bodyLimit: 8192, https: {key: httpsCfg.key, cert: httpsCfg.cert}})
     : Fastify({bodyLimit: 8192})) as unknown as FastifyInstance
@@ -136,7 +138,7 @@ export function buildServer({
   voiceRuleEngine.ensureGameSeeded(initialEntry.gameId)
   const dailyCoins=createDailyCoinStore(db)
   const evalStore=createEvalStore(db)
-  const runtimeDir = secretsDir ?? (database === ':memory:' ? fileURLToPath(new URL('../../', import.meta.url)) : dirname(database))
+  const runtimeDir = secretsDir ?? (database === ':memory:' ? repoRoot : dirname(database))
   const resolvedCacheDir = cacheDir ?? join(runtimeDir, 'cache', 'tts')
   const secretStore = createAzureSecretStore(runtimeDir)
   const voiceProfiles = createVoiceProfileStore(db, registry)
@@ -159,7 +161,6 @@ export function buildServer({
   let reason:string|undefined
   let mode:'simulator'|'tikfinity'=initialMode
   let evalChatEnabled = evalChat
-
   let entry = initialEntry
   let presetKey = entry.gameId + '/v1'
   let audioKey = entry.gameId + '/audio-v1'
@@ -187,7 +188,6 @@ export function buildServer({
   const recentSpeech=new Map<string,SpeechEvidence>()
   let game!: ReturnType<typeof createSession>
   let bridge!: ReturnType<typeof createTikFinity>
-
   function loadActiveGame(target: NonNullable<ReturnType<GameRegistry['getGame']>>) {
     entry = target
     presetKey = entry.gameId + '/v1'
@@ -228,7 +228,7 @@ export function buildServer({
     const uid=typeof userId==='string'?userId:undefined
     const after=evType==='COMMENT' && result==='accepted' && uid ? game.snapshot().state as {customers?:{id:string}[]}|null : null
     const newOrder=Boolean(evType==='COMMENT' && uid && !before?.customers?.some(c=>c.id===uid) && after?.customers?.some(c=>c.id===uid))
-    if(evalChatEnabled && reason!=='blocked' &&
+    if((evalChatEnabled || (mode==='simulator' && evType==='FOLLOW')) && reason!=='blocked' &&
       (result==='accepted' || (evType==='COMMENT' && (result==='ignored'||result==='active'))) &&
       event && typeof event==='object'){
       const gCoinsRaw = evType==='GIFT' ? Number((event as {data?:{coins?:unknown}})?.data?.coins ?? 0) : 0
@@ -240,7 +240,11 @@ export function buildServer({
           daysSinceLastVisit:Math.floor((Date.now()-prof.lastSeen)/86_400_000),
           reputationStatus:prof.reputationStatus,trollCount:prof.trollCount
         }) : null
-        if(ruleHit) report?.(`[VoiceRule] ${ruleHit.ruleCode}: ${ruleHit.text}`)
+        if(ruleHit){
+          const ttsEnabled=Boolean((preset as {tts?:boolean}).tts)
+          if(ttsEnabled) serverTts.enqueue(ruleHit.text,'chef')
+          report?.(`[VoiceRule] ${ruleHit.ruleCode}: ${ruleHit.text}${ttsEnabled?'':' | TTS mati; aktifkan Suara Ucapan (TTS) di tab Audio & Cuaca.'}`)
+        }
       }
     }
     if(result==='accepted' && trackV5 && before?.director){
@@ -252,6 +256,7 @@ export function buildServer({
       const msg=(event as {data?:{message?:unknown}})?.data?.message
       if(typeof msg==='string') chatEval.record({sessionId:activeSid,mode,outcome,text:msg})
       evalStore.recordChat(activeSid,entry.gameId,mode,uid,outcome)
+      panjatMcQa.onComment(entry.gameId,event)
     } else {
       log?.event(event,outcome)
       if(evType==='GIFT'){
@@ -325,7 +330,7 @@ export function buildServer({
   let requests = 0
   let nextAccessHint=0
   let accessReported=false
-
+  const localHttpsController=createLocalHttpsSetupController({enabled:httpsCfg.enabled,configured:shouldAutoHttps,setup:localHttpsSetup,reason:httpsCfg.reason})
   const registeredBundles = new Set<string>(['game'])
   const overlayPaths=new Set(['/game','/game.html','/game.js','/game.css','/warung.mp3','/angin.mp3','/hujan.mp3','/ws'])
   for (const g of registry.listGames()) {
@@ -340,7 +345,7 @@ export function buildServer({
     const {origin, host, authorization} = req.headers
     const port = req.raw.socket.localPort
     const path = req.url.split('?')[0]
-    if((path==='/api/recording' || path.startsWith('/api/live-studio/') || path.startsWith('/api/live-cycle/') || path==='/api/game/switch' || path.startsWith('/api/audio/') || path==='/api/tunnel/config' || path==='/api/viewer/quota/reset') && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
+    if((path==='/api/recording' || path==='/api/local-https/setup' || path.startsWith('/api/live-studio/') || path.startsWith('/api/live-cycle/') || path==='/api/game/switch' || path.startsWith('/api/audio/') || path==='/api/tunnel/config' || path==='/api/viewer/quota/reset' || path.startsWith('/api/database/') || path.startsWith('/api/panjat/mc-qa') || path.startsWith('/api/gemini-setup/')) && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
       return reply.code(403).send({result:'forbidden'})
     }
     const localHost = host === '127.0.0.1:'+port || host === 'localhost:'+port
@@ -390,6 +395,7 @@ export function buildServer({
       if (++requests > requestsPerSecond) return reply.code(429).send({result:'limited'})
       return
     }
+    if (dashboardDevReloadKey && path === '/api/dev/dashboard-reload') return
     if (authorization !== 'Bearer '+currentToken) {
       if(req.url==='/api/operator' && now>=nextAccessHint){
         report?.('[Operator] Tautan ditolak. Ketik link lalu tekan Enter.')
@@ -412,10 +418,11 @@ export function buildServer({
     done(null,body)
   })
   app.register(staticFiles, {
-    root:fileURLToPath(new URL('../../dist/', import.meta.url)),
+    root:join(repoRoot, 'dist'),
     serve:false
   })
-  const audioRoot=fileURLToPath(new URL('../../assets/ambience/',import.meta.url))
+  if (dashboardDevReloadKey) registerDashboardDevReload(app, dashboardDevReloadKey)
+  const audioRoot=join(repoRoot, 'assets', 'ambience')
   for(const scene of scenes){
     app.get('/'+scene+'.mp3',async(req,reply)=>reply.sendFile(scene+'.mp3',audioRoot))
   }
@@ -458,6 +465,7 @@ export function buildServer({
   app.get('/health',async ()=>({result:'ok'}))
   app.get('/',async (req,reply)=>reply.redirect('/dashboard'))
   app.get('/dashboard',async (_req,reply)=>reply.sendFile('dashboard.html'))
+  app.get('/favicon.ico',async (_req,reply)=>reply.sendFile('favicon.ico'))
   app.get('/dashboard.js',async (_req,reply)=>reply.sendFile('dashboard.js'))
   app.get('/dashboard.css',async (_req,reply)=>reply.sendFile('dashboard.css'))
   app.get('/game',async (_req,reply)=>{reply.header('Cache-Control','no-store');return reply.sendFile(gameBundle+'.html',{cacheControl:false})})
@@ -470,7 +478,6 @@ export function buildServer({
     if(req.params.gameId!==entry.gameId) return reply.code(404).send({result:'not_found'})
     return reply.sendFile(gameBundle+'.html')
   })
-
   let cameraMode: 'default'|'iso'|'closeup'|'orbit' = 'default'
   const withServerMeta = <T extends object>(snap:T)=>({...snap,cameraMode})
   app.register(websocket,{options:{maxPayload:1024}})
@@ -482,14 +489,13 @@ export function buildServer({
       socket.send(JSON.stringify(withServerMeta(game.snapshot())))
     })
   })
-
   let lastSound=''
   let lastAnimKey=''
   function resolveAnimId(snap: ReturnType<typeof game.snapshot>): string {
     const st = snap.state as {
       giftScene?: {key:string;kind:string;eventId?:string}
       activeGift?: {key:string;eventId?:string}
-      hype?: {crownCoup?:{eventId:string}}
+      crownCoup?: {eventId:string}
       fever?: {active:boolean}
       drama?: {id:number;kind:string}
       challenge?: {label:string;status:string}
@@ -498,7 +504,7 @@ export function buildServer({
     } | null
     if (st?.giftScene?.key) return `gift:${st.giftScene.key}`
     if (st?.activeGift?.key) return `gift:${st.activeGift.key}`
-    if (st?.hype?.crownCoup?.eventId) return `crown_coup:${st.hype.crownCoup.eventId}`
+    if (st?.crownCoup?.eventId) return `crown_coup:${st.crownCoup.eventId}`
     if (st?.drama?.kind) return `drama:${st.drama.kind}#${st.drama.id}`
     if (st?.fever?.active) return 'fever:2x'
     if (st?.challenge?.status === 'active' || st?.challenge?.status === 'won') return `challenge:${st.challenge.status}`
@@ -556,15 +562,17 @@ export function buildServer({
     const dbTag = clipCategory
       ? ` | ${clipCategory}${meta?.intent ? ':' + meta.intent : ''}${animTag}${shortUid ? ' | ' + shortUid : ''}`
       : shortUid ? `${animTag} | ${shortUid}` : animTag
-    report?.('[TTS] Klip neural siap ('+roleLabel+', 48kHz)'+dbTag)
+    report?.(ttsClip.engine==='browser'?'[TTS] Ucapan browser dikirim ('+roleLabel+')'+dbTag:'[TTS] Klip neural siap ('+roleLabel+', 48kHz)'+dbTag)
     if(ttsClip.text && entry.gameId==='panjat-pinang' && ttsClip.role==='chef'){
       evalStore.recordSpeech(current.sessionId,entry.gameId,mode,clipCategory)
     }
     sendWs({...withServerMeta(current),ttsClip:ownerDisplayId?{...ttsClip,ownerDisplayId}:ttsClip})
   }
-  const serverTts=createServerTts(ttsRouter,{onClip:emitTtsClip})
+  const serverTts=createServerTts(ttsRouter,{onClip:emitTtsClip,onError:(error,_text,role)=>report?.(`[TTS] Sintesis ${role} gagal: ${error.message}`)})
   const panjatDialogueStore=createPanjatDialogueStore(db)
   const panjatTts=createPanjatServerTts(ttsRouter,{onClip:emitTtsClip,dialogueStore:panjatDialogueStore})
+  const geminiSetup=registerGeminiSetupRoutes({app,userDataDir:appDataDir,repoRoot,report})
+  const panjatMcQa=createPanjatMcQaBridge({app,db,synthesizeQaClip:panjatTts.synthesizeQaClip,emitTtsClip,report,getTtsEngine:()=>String((preset as {ttsEngine?:unknown})?.ttsEngine??'neural-edge'),onAutoResumeBreak:id=>{if(entry.gameId==='panjat-pinang'&&game.hostAction?.(game.snapshot().sessionId,`mcqa-${id}`,`pp-resume-${id}`)==='accepted')broadcast()},onTriggerReadyQaBreak:()=>{if(entry.gameId==='panjat-pinang'&&game.hostAction?.(game.snapshot().sessionId,`mcqa-auto-${Date.now()}`,'pp-trigger-ready-qa')==='accepted')broadcast()},onReactiveAutoHeal:()=>geminiSetup.triggerHeadlessSync()})
   function activeServerTtsEngine(): ServerTtsEngine {
     const raw = (preset as {ttsEngine?: unknown})?.ttsEngine
     return raw === 'azure-tts' ? 'azure-tts' : 'neural-edge'
@@ -695,6 +703,7 @@ export function buildServer({
     sendWs(withServerMeta(snapshot))
     if (snapshot.gameId === 'panjat-pinang') {
       void panjatTts.inspect(snapshot as Parameters<typeof panjatTts.inspect>[0])
+      panjatMcQa.onSnapshot(snapshot)
     } else {
       void serverTts.inspect(snapshot as Parameters<typeof serverTts.inspect>[0])
     }
@@ -735,11 +744,19 @@ export function buildServer({
           displayDiag.dropped('stale')
         }
       }
-      for(const {utteranceId,stage} of body.playback??[]){
+      for(const item of body.playback??[]){
+        const {utteranceId,stage}=item
         if(!utteranceId.startsWith(sessionId+'-')) continue
         const evidence=recentSpeech.get(utteranceId)
         if(!evidence || now-evidence.selectedAt>60000) continue
-        if(stage==='playback_started' && !evidence.playbackDisplay){
+        if(stage==='playback_failed'){
+          if(!evidence.finished && (!evidence.playbackDisplay || evidence.playbackDisplay===body.displayId)){
+            evidence.finished=true
+            chatEval.recordSpeech({sessionId,stage:'playback_failed',mode,role:'chef',text:evidence.text,category:evidence.category,
+              utteranceId,intent:evidence.intent,context:evidence.context,reason:item.reason})
+            report?.(`[TTS] Pemutaran gagal | ${item.reason} | ${utteranceId}`)
+          }
+        } else if(stage==='playback_started' && !evidence.playbackDisplay){
           evidence.playbackDisplay=body.displayId
           recordDelivery(utteranceId,evidence,stage)
         } else if(stage==='playback_finished' && evidence.playbackDisplay===body.displayId && !evidence.finished){
@@ -754,10 +771,10 @@ export function buildServer({
     const body=req.body
     const id=(value:unknown):value is string=>typeof value==='string' && /^[a-zA-Z0-9_-]{1,64}$/.test(value)
     if(!body || Object.keys(body).length!==3 || !id(body.sessionId) || !id(body.requestId) ||
-       (body.action!=='cook' && body.action!=='clean' && body.action!=='clear-gifts')) return reply.code(400).send({result:'invalid'})
+       (body.action!=='cook' && body.action!=='clean' && body.action!=='clear-gifts' && !(typeof body.action==='string' && /^pp-(?:resume|extend)-\d+$|^pp-read-\d+-\d+$/.test(body.action)))) return reply.code(400).send({result:'invalid'})
     const result=game.hostAction(body.action,body.requestId,body.sessionId)
     if(result!=='accepted') return reply.code(409).send({result})
-    report?.(body.action==='clear-gifts' ? '[Gift] Antrean gift dihentikan operator' : '[Koki] '+(body.action==='cook'?'Mulai memasak':'Membersihkan meja'))
+    report?.(String(body.action).startsWith('pp-') ? '[Panjat] Kontrol sesi istirahat diterapkan' : body.action==='clear-gifts' ? '[Gift] Antrean gift dihentikan operator' : '[Koki] '+(body.action==='cook'?'Mulai memasak':'Membersihkan meja'))
     broadcast()
     return {result}
   })
@@ -781,6 +798,7 @@ export function buildServer({
       displayReports:displayDiag.read(),
       tunnel:tunnel.status(),
       localHttpsEnabled:httpsCfg.enabled,
+      localHttps:localHttpsController.status(),
       linkMode:tunnelConfig?(tunnelConfig.publicStatus().source!=='none'?tunnelConfig.publicStatus().mode:(httpsCfg.enabled?'local-https':'quick')):(httpsCfg.enabled?'local-https':'quick'),
       dailyCoins:dailyCoins.todaySummary(mode),
       totalLikesRoom:tikfinityDiagnostics.totalLikeCount,
@@ -790,6 +808,7 @@ export function buildServer({
       ...(lastLiveStudioResult ? {liveStudio: lastLiveStudioResult} : {})
     }
   })
+  localHttpsController.register(app)
   registerDialogueRoutes(app, {
     db,
     stores: {
@@ -807,6 +826,7 @@ export function buildServer({
     db,
     report
   })
+  registerDatabaseRoutes(app,db,registry,()=>game.snapshot().status!=='ready')
   app.post<{Body:{action?:unknown;mode?:unknown;url?:unknown;token?:unknown}}>('/api/tunnel/config',async(req,reply)=>{
     if(!tunnelConfig) return reply.code(404).send({result:'unavailable'})
     const action=req.body?.action
@@ -971,6 +991,6 @@ export function buildServer({
     log.session(game.snapshot().status)
     summary=setInterval(log.summary,15000).unref()
   })
-  app.addHook('onClose',async ()=>{ liveCycle?.stop(); viewerWatchdog.stopSession(); cancelAutoKill(); clearInterval(summary); clearInterval(timer); clearInterval(watchdogTimer); bridge.stop(); displays.clear(); previewClips.clear(); serverTts.dispose(); panjatTts.dispose(); game.destroy(); db.close() })
+  app.addHook('onClose',async ()=>{ geminiSetup.stop(); panjatMcQa.stop(); liveCycle?.stop(); viewerWatchdog.stopSession(); cancelAutoKill(); clearInterval(summary); clearInterval(timer); clearInterval(watchdogTimer); bridge.stop(); displays.clear(); previewClips.clear(); serverTts.dispose(); panjatTts.dispose(); game.destroy(); db.close() })
   return app
 }

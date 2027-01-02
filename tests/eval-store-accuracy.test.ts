@@ -65,6 +65,18 @@ test('EVAL-STORE: menghitung rerata durasi aktif penonton secara anonim per sesi
   assert.equal(Math.round(summary.avgActiveSec), 30, 'Rerata durasi aktif u1(40d) & u2(20d) wajib 30 detik')
 })
 
+test('EVAL-STORE: mempertahankan ringkasan evaluasi melewati 30 hari',()=>{
+  const db=new DatabaseSync(':memory:')
+  try {
+    const store=createEvalStore(db)
+    const t0=1_700_000_000_000
+    store.recordInteraction('old','warung-bakso','simulator','u1','LIKE',1,t0)
+    store.recordInteraction('new','warung-bakso','simulator','u2','LIKE',1,t0+31*24*60*60*1000)
+    assert.equal(Number(db.prepare('select count(*) n from eval_session_summary').get()?.n),2)
+    assert.equal(Number(db.prepare('select count(*) n from eval_speech_impact').get()?.n),0)
+  } finally {db.close()}
+})
+
 test('CHAT-EVAL: menyertakan sessionId di chat-eval-*.jsonl dan speech-eval-*.jsonl', () => {
   const dir = mkdtempSync(join(tmpdir(), 'liveplay-sess-eval-'))
   try {

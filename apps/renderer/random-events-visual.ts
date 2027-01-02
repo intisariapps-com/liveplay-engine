@@ -21,14 +21,9 @@ export function createRandomEventsVisual(scene:T.Scene){
   const ladle=new T.Mesh(new T.SphereGeometry(.24,10,8),make(0xfef08a))
   ladle.position.set(.63,2.05,-1.1)
   fortune.add(spoon,ladle)
-  const rivalry=new T.Group()
-  for(const x of [-.65,.65]){
-    const crown=new T.Mesh(new T.ConeGeometry(.22,.34,6),make(0xfacc15))
-    crown.position.set(x,3.6,-1.4);rivalry.add(crown)
-  }
   const mission=new T.Mesh(new T.TorusGeometry(1.35,.08,8,24),make(0x38bdf8))
   mission.position.set(0,3.6,-1.8)
-  const props=[sleepy,treat,fortune,rivalry,mission]
+  const props=[sleepy,treat,fortune,mission]
   for(const [index,prop] of props.entries()) prop.name=`sanjung-drama-${index}`
   scene.add(...props)
   let active=''
@@ -37,14 +32,12 @@ export function createRandomEventsVisual(scene:T.Scene){
     sleepy.visible=active==='chef-sleepy'
     treat.visible=active==='treat-warung'
     fortune.visible=active==='broth-fortune'
-    rivalry.visible=active==='sultan-rivalry'
     mission.visible=active==='flash-mission'
   }
   function step(time:number){
     if(sleepy.visible) sleepy.position.y=.12*Math.sin(time*2)
     if(treat.visible) treat.rotation.y=.08*Math.sin(time*3)
     if(fortune.visible) fortune.rotation.z=.13*Math.sin(time*2.5)
-    if(rivalry.visible) rivalry.rotation.y=time*.8
     if(mission.visible){mission.rotation.z=time*.9;mission.scale.setScalar(1+.08*Math.sin(time*4))}
   }
   function dispose(){

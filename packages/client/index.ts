@@ -1,6 +1,7 @@
 import type {ChefSnapshot} from '../../games/warung-bakso/activity.ts'
 import type {Mix,Scene} from '../../games/warung-bakso/ambience.ts'
-import type {HypeSnapshot} from '../../games/warung-bakso/hype-tank.ts'
+import type {OrderVariant} from '../../games/warung-bakso/phrases.ts'
+import type {VipAnimationKey} from '../../games/warung-bakso/vip.ts'
 import {shouldReloadOverlayForGame, type SessionSnapshot} from '../game-sdk/index.ts'
 
 export type State = {
@@ -13,23 +14,27 @@ export type State = {
   customers: {
     source:string,id:string,username:string,phase:string,seat:number|null,
     emote?:'dance'|'jump'|'thumb'|'spicy',variant?:'spicy'|'jumbo',
-    paid?:boolean,dashAnim?:string,reputationBadge?:'TELADAN'|'NETRAL'|'BURONAN',
-    lifetimeOrders?:number,viewerSegment?:'new'|'returning'|'regular'|'sultan'
+    paid?:boolean,served?:boolean,dashAnim?:string,reputationBadge?:'TELADAN'|'NETRAL'|'BURONAN',
+    lifetimeOrders?:number,viewerSegment?:'new'|'returning'|'regular'|'sultan',
+    vip?:boolean,vipRemainingMs?:number,vipCoins?:number,giftGuest?:boolean
   }[]
-  scores: {id:string,username:string,points:number}[]
+  scores: {id:string,username:string,points:number,servedOrders?:number}[]
   effects: {steam:number,lamp:number,rain:number,flower?:number,coffee?:number,party?:number,cheer?:number,turbo?:number}
   thanks?: {kind:'FOLLOW'|'GIFT'|'LIKE'|'SHARE',username:string,giftName?:string,count?:number,eventId?:string}
   giftReceipt?: {eventId:string,username:string,giftName:string,count:number,status:'playing'|'queued'|'compact'|'completed'}
   giftQueue?: {pending:number,compact:number}
-  giftScene?: {eventId:string,key:string,kind:'flower'|'coffee'|'party'|'rain'}
-  reminder?: {id:string,username:string,text:string}
+  giftScene?: {eventId:string,key:string,kind:'flower'|'coffee'|'party'|'rain',targetSource?:string,targetCustomerId?:string}
+  vipAnimation?: {eventId:string,source:string,customerId:string,key:VipAnimationKey,remainingMs:number}
+  vipDelivery?: {source:string,customerId:string,seat:number,variant?:OrderVariant,phase?:'prepare'|'delivery',prepareMs?:number,prepareDurationMs?:number,elapsedMs:number,durationMs:number,handedOff?:boolean}
+  servingShot?: {id:number,source:string,customerId:string,seat?:number|null,kind:'regular'|'vip',phase?:'prepare'|'pickup'|'handoff'|'follow'|'return',remainingMs:number,dialogueId?:number}
+  reminder?: {id:string,source?:string,customerId?:string,seat?:number,username:string,text:string}
   weatherVote?: {scene:Scene,count:number,target:number}
   likeGoal?: {count:number,target:number}
   likeParty?: boolean
   fever?: {pct:number,active:boolean,remainingSec:number}
   giftMode?: 'v4-hype' | 'v3-legacy'
   menuStyle?: 'book' | 'ticker-compact' | 'minimal-fyp'
-  hype?: HypeSnapshot & {crownCoup?: {username:string;prevLeader?:string;eventId:string}}
+  crownCoup?: {username:string;prevLeader?:string;eventId:string}
   autoCam?: boolean
   giftPoints?: boolean
   tts?: boolean
@@ -49,7 +54,7 @@ export type State = {
 }
 export type Snapshot = SessionSnapshot<State> & {
   cameraMode?: 'default'|'iso'|'closeup'|'orbit'
-  ttsClip?: {id:string,url:string,role:'chef'|'customer',text?:string,utteranceId?:string,reminderKey?:string,ownerDisplayId?:string}
+  ttsClip?: {id:string,url:string,role:'chef'|'customer',text?:string,utteranceId?:string,reminderKey?:string,ownerDisplayId?:string,engine?:'browser'|'neural-edge'|'azure-tts'}
 }
 type Cursor = Pick<Snapshot,'sessionId'|'seq'|'ttsClip'|'cameraMode'>
 export function acceptSnapshot(last:Cursor|undefined, next:Cursor) {

@@ -6,6 +6,7 @@ import {
   formatPanjatFailSplash,
   formatPanjatGiftCallout,
   formatPanjatIdleCall,
+  panjatIdleDelayMs,
   formatPanjatQueueVoiceCue,
   formatPanjatSultanCoup,
   formatPanjatWinSummit,
@@ -25,7 +26,7 @@ const GIFT_COOLDOWN_MS = 3200
 const CLIFF_COOLDOWN_MS = 4500
 const QUEUE_CUE_COOLDOWN_MS = 8500
 const CROWD_COOLDOWN_MS = 10000
-const IDLE_COOLDOWN_MS = 12000
+const OPTIONAL_SPEECH_LIMIT = 8
 
 /**
  * Inspektor Server Neural TTS khusus Panjat Pinang 3D (v3.1.0):
@@ -42,10 +43,15 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
   let disposed = false
 
   let sessionId = ''
+  let activeScope = ''
+  let audioContext = ''
+  let generation = 0
+  let lastSpecial = ''
   let prevRunState = ''
   let prevCoupId = ''
   let prevGiftId = ''
   let prevQueueCueId = ''
+  let prevJoinSeq = 0
   let wasCliff = false
   let wasTurnWarn = false
   let lastP1At = -Infinity
@@ -54,6 +60,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
   let lastCliffAt = -Infinity
   let lastCrowdAt = -Infinity
   let lastIdleAt = -Infinity
+  let recentSpeech: number[] = []
   let variant = 0
   let activeEngine: 'neural-edge' | 'azure-tts' = 'neural-edge'
 
@@ -88,6 +95,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
     prevCoupId = ''
     prevGiftId = ''
     prevQueueCueId = ''
+    prevJoinSeq = 0
     wasCliff = false
     wasTurnWarn = false
     lastP1At = -Infinity
@@ -96,10 +104,13 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
     lastCliffAt = -Infinity
     lastCrowdAt = -Infinity
     lastIdleAt = nowMs
+    recentSpeech = []
   }
 
   async function emit(rawText: string, role: TtsRole, cacheable = false, meta?: {category?: string; entryId?: string}) {
     if (disposed) return
+    const requestedScope = activeScope
+    const requestedGeneration = generation
     const text = normalizePanjatSpeech(rawText).trim()
     if (!text) return
     const salt = provider.cacheSalt?.('panjat-pinang', role, activeEngine) ?? activeEngine
@@ -107,7 +118,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
     const cached = textCache.get(cacheKey)
     if (cached) {
       setCache(cacheKey, cached)
-      options.onClip(storeClip(cached, role, text, meta))
+      options.onClip({...storeClip(cached, role, text, meta), panjatScope: requestedScope})
       return
     }
     if (inFlightKeys.has(cacheKey)) return
@@ -122,9 +133,9 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
         gameId: 'panjat-pinang',
         cacheable
       })
-      if (!disposed && Buffer.isBuffer(audio) && audio.length > 0) {
+      if (!disposed && requestedScope === activeScope && requestedGeneration === generation && Buffer.isBuffer(audio) && audio.length > 0) {
         setCache(cacheKey, audio)
-        options.onClip(storeClip(audio, role, text, meta))
+        options.onClip({...storeClip(audio, role, text, meta), panjatScope: requestedScope})
       }
     } catch {
       // Fail-soft: kegagalan/timeout provider TTS tidak boleh mengganggu permainan
@@ -154,14 +165,36 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
     const st = snapshot.state
     const audio = st?.audio
     const engine = audio?.ttsEngine ?? 'neural-edge'
-    if (snapshot.status !== 'running' || !st || !audio?.tts || engine === 'browser' || st.interaction?.mcEnabled === false) {
+    const c = st?.sessionControl
+    activeScope = c ? `${snapshot.sessionId}:${c.id}:${c.phase}:${c.reading?.id ?? 0}` : ''
+    const nextContext = `${activeScope}:${snapshot.status}:${audio?.tts}:${engine}:${st?.interaction?.mcEnabled}:${st?.liveSession?.phase}`
+    if (audioContext !== nextContext) {generation++; audioContext = nextContext}
+    if (snapshot.status === 'running' && st && audio?.tts && st.liveSession?.phase !== 'closed' && st.interaction?.mcEnabled !== false && c && c.phase !== 'idle') {
+      const specialKey = activeScope
+      if (specialKey !== lastSpecial) {
+        lastSpecial = specialKey
+        const category = c.phase === 'calling' ? 'MC_CALL' : c.phase === 'break-comments' ? 'MC_BREAK_COMMENTS'
+          : c.phase === 'break-reading' && c.reading ? 'MC_READ_COMMENT'
+          : c.phase === 'break-reading' || c.phase === 'break-tap' ? 'MC_BREAK' : null
+        const row = category ? dialogueStore?.pick(category, {username: c.reading?.username ?? c.username, comment: c.reading?.text, target: c.target}, st.interaction?.mcStyle ?? 'heboh') : null
+        if (row) {
+          if (engine === 'browser') options.onClip({id: randomUUID(), url: '', text: row.text, role: 'chef', engine: 'browser', panjatScope: activeScope, category: row.category, utteranceId: `${snapshot.sessionId}-${row.id}`})
+          else {activeEngine = engine; await emit(row.text, 'chef', false, {category: row.category, entryId: row.id})}
+        }
+      }
+      return
+    }
+    if (snapshot.status !== 'running' || !st || st.liveSession?.phase === 'closed' || !audio?.tts || engine === 'browser' || st.interaction?.mcEnabled === false) {
       return
     }
     activeEngine = engine
 
     const jobs: Promise<void>[] = []
     const mcStyle = st.interaction?.mcStyle ?? 'heboh'
-    const idleMs = Math.max(6, Math.min(60, st.interaction?.idleCallSec ?? 12)) * 1000
+    recentSpeech = recentSpeech.filter(at => nowMs - at < 60000)
+    const optionalSpeechAvailable = () => recentSpeech.length + jobs.length < OPTIONAL_SPEECH_LIMIT
+    const hasRealClimber = Boolean(st.climber && !st.climber.id.startsWith('demo-'))
+    const idleMs = panjatIdleDelayMs(st.interaction?.idleCallSec ?? 12, hasRealClimber)
     const queueCueMs = st.interaction?.queueCueCooldownSec && st.interaction.queueCueCooldownSec !== 8
       ? Math.max(5, Math.min(60, st.interaction.queueCueCooldownSec)) * 1000
       : QUEUE_CUE_COOLDOWN_MS
@@ -183,7 +216,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
         const climber = st.lastOutcome?.climber ?? st.climber?.username ?? 'Pemanjat'
         const line = pickDbOr('MC_FAIL', {climber, by: st.lastOutcome?.by ?? 'oli tiang'}, mcStyle, formatPanjatFailSplash(climber, st.lastOutcome?.by, variant++))
         jobs.push(emit(line.text, 'chef', false, line))
-        if (!isDemoBot && nowMs - lastCrowdAt >= CROWD_COOLDOWN_MS) {
+        if (!isDemoBot && optionalSpeechAvailable() && nowMs - lastCrowdAt >= CROWD_COOLDOWN_MS) {
           lastCrowdAt = nowMs
           const w = pickDbOr('WARGA_SORAK', {climber}, mcStyle, formatPanjatCrowdReaction('fail', variant++))
           jobs.push(emit(w.text, 'customer', false, w))
@@ -195,7 +228,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
         const climber = st.lastOutcome?.climber ?? st.climber?.username ?? 'Pemanjat'
         const line = pickDbOr('MC_WIN', {climber, prize: st.lastOutcome?.prize ?? 'hadiah puncak'}, mcStyle, formatPanjatWinSummit(climber, st.lastOutcome?.prize, variant++))
         jobs.push(emit(line.text, 'chef', false, line))
-        if (nowMs - lastCrowdAt >= CROWD_COOLDOWN_MS) {
+        if (optionalSpeechAvailable() && nowMs - lastCrowdAt >= CROWD_COOLDOWN_MS) {
           lastCrowdAt = nowMs
           const w = pickDbOr('WARGA_SORAK', {climber}, mcStyle, formatPanjatCrowdReaction('win', variant++))
           jobs.push(emit(w.text, 'customer', false, w))
@@ -256,10 +289,28 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
       }
     }
 
+    // P2.8: Sapaan penonton masuk (JOIN_NEW / JOIN_RETURNING dari SQLite S31-02)
+    const joinCue = st.lastJoinCue
+    if (joinCue && joinCue.seq > prevJoinSeq) {
+      prevJoinSeq = joinCue.seq
+      if (jobs.length === 0 && !gift && st.interaction?.joinEnabled !== false) {
+        const joinCat: PanjatDialogueCategory = joinCue.kind === 'returning' ? 'JOIN_RETURNING' : 'JOIN_NEW'
+        const line = pickDbOr(
+          joinCat,
+          {username: joinCue.username},
+          mcStyle,
+          joinCue.kind === 'returning'
+            ? `Wah ${joinCue.username} balik lagi meramaikan lomba panjat pinang!`
+            : `Selamat datang ${joinCue.username} di arena tujuh belasan! Boleh ketik PINANG buat ikut antre!`
+        )
+        jobs.push(emit(line.text, 'chef', false, line))
+      }
+    }
+
     // P3: Context-Aware Moderator Fokus Pemanjat (70% fokus pemanjat aktif {climber}, 30% rotasi SOFT_CTA umum)
-    if (jobs.length === 0 && activeRequests === 0 && st.runState === 'CLIMBING' && nowMs - lastIdleAt >= idleMs) {
+    if (jobs.length === 0 && optionalSpeechAvailable() && activeRequests === 0 && !gift && st.runState === 'CLIMBING' && nowMs - lastIdleAt >= idleMs) {
       lastIdleAt = nowMs
-      const activeClimber = st.climber?.username
+      const activeClimber = hasRealClimber ? st.climber?.username : undefined
       const topVip = st.queue.find(q => q.vip)?.username
       const cycle = variant++
       let cat: PanjatDialogueCategory = 'SOFT_CTA'
@@ -280,18 +331,56 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
 
     if (jobs.length > 0) {
       lastIdleAt = nowMs
+      recentSpeech.push(...jobs.map(() => nowMs))
       await Promise.allSettled(jobs)
+    }
+  }
+
+  async function synthesizeQaClip(
+    rawText: string,
+    meta: {qaQuestion: string; qaUsername: string; qaIndex: number; qaTotal: number}
+  ): Promise<TtsClip | null> {
+    if (disposed) return null
+    const text = normalizePanjatSpeech(rawText).trim()
+    if (!text) return null
+    const requestedScope = activeScope
+    const requestedGeneration = generation
+    const ctrl = new AbortController()
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs)
+    if (typeof timer === 'object' && 'unref' in timer) timer.unref()
+    try {
+      const audio = await provider.synthesize(text, 'chef', ctrl.signal, {
+        engine: activeEngine,
+        gameId: 'panjat-pinang',
+        cacheable: false
+      })
+      if (disposed || requestedGeneration !== generation) return null
+      return {
+        ...storeClip(audio, 'chef', text, {category: 'MC_QA'}),
+        ...(requestedScope ? {panjatScope: requestedScope} : {}),
+        ...meta
+      }
+    } catch {
+      return null
+    } finally {
+      clearTimeout(timer)
     }
   }
 
   return {
     inspect,
+    synthesizeQaClip,
     getClip: (id: string) => clipStore.get(id),
     reset() {
       clipStore.clear()
+      activeScope = ''
+      generation++
+      lastSpecial = ''
       resetTracking()
     },
     dispose() {
+      activeScope = ''
+      generation++
       disposed = true
       clipStore.clear()
       textCache.clear()

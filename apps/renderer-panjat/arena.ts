@@ -1,3 +1,5 @@
+import {createCharacterCloth} from './character-cloth.ts'
+import {createPanjatVillage} from './village.ts'
 import * as T from 'three'
 import type {PanjatTimeOfDay} from '../../packages/client/panjat-pinang.ts'
 
@@ -20,6 +22,7 @@ type ChibiSpectator = {
   armL: T.Group
   armR: T.Group
   head: T.Group
+  eyes: T.Group
   seed: number
   shirtMat: T.MeshLambertMaterial
   baseColor: number
@@ -160,6 +163,7 @@ export function createPanjatArena(
   // 6 Penonton Chibi Desa Berkarakter + blob shadow menapak rumput
   const crowdGroup = new T.Group()
   crowdGroup.name = 'panjat-crowd'
+  const cloth = createCharacterCloth()
   const crowdPalette = [0xef4444, 0x3b82f6, 0xf59e0b, 0x10b981, 0xa855f7, 0xec4899]
   const crowdBase: [number, number][] = [
     [-4.3, 1.4], [-3.8, -1.6], [-2.5, -3.2],
@@ -177,7 +181,17 @@ export function createPanjatArena(
   const bodyGeo = new T.SphereGeometry(0.32, 10, 8)
   const headGeo = new T.SphereGeometry(0.32, 12, 10)
   const armGeo = new T.CylinderGeometry(0.065, 0.06, 0.34, 6)
-  const eyeGeo = new T.SphereGeometry(0.048, 6, 6)
+  const eyeGeo = new T.SphereGeometry(0.048, 8, 6)
+  const hairGeo = new T.SphereGeometry(0.326, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.46)
+  const hairMat = new T.MeshLambertMaterial({color: 0x2c211e})
+  const shortsMat = new T.MeshLambertMaterial({color: 0x263651})
+  const shortsGeo = new T.CylinderGeometry(0.22, 0.24, 0.22, 10)
+  const shoeMat = new T.MeshLambertMaterial({color: 0xfff4dd})
+  const shoeGeo = new T.SphereGeometry(0.115, 8, 6)
+  const shineGeo = new T.SphereGeometry(0.018, 6, 5)
+  const bandGeo = new T.TorusGeometry(0.30, 0.025, 5, 15)
+  const smileGeo = new T.TorusGeometry(0.043, 0.011, 5, 10, Math.PI)
+  const smileMat = new T.MeshBasicMaterial({color: 0x7f1d1d})
   const blushGeo = new T.SphereGeometry(0.045, 6, 6)
   const crownBaseGeo = new T.CylinderGeometry(0.22, 0.18, 0.14, 7)
   const crownTipGeo = new T.ConeGeometry(0.065, 0.14, 5)
@@ -188,13 +202,22 @@ export function createPanjatArena(
   const spectators: ChibiSpectator[] = crowdBase.map(([x, z], i) => {
     const sp = new T.Group()
     const baseColor = crowdPalette[i % crowdPalette.length]
-    const shirtMat = new T.MeshLambertMaterial({color: baseColor})
+    const shirtMat = new T.MeshLambertMaterial({color: baseColor, map: cloth})
     const shirt = new T.Mesh(bodyGeo, shirtMat)
-    shirt.scale.set(1, 1.2, 0.9)
-    shirt.position.y = 0.42
+    shirt.scale.set(0.91, 1.02, 0.85)
+    shirt.position.y = 0.57
+    const shorts = new T.Mesh(shortsGeo, shortsMat)
+    shorts.position.y = 0.31
+    const shoes = new T.Group()
+    for (const side of [-1, 1]) {
+      const shoe = new T.Mesh(shoeGeo, shoeMat)
+      shoe.position.set(side * 0.13, 0.10, 0.08)
+      shoe.scale.set(0.93, 0.73, 1.18)
+      shoes.add(shoe)
+    }
 
     const head = new T.Group()
-    head.position.y = 0.96
+    head.position.y = 1.10
     const hMesh = new T.Mesh(headGeo, skinMat)
     const eL = new T.Mesh(eyeGeo, eyeMat)
     eL.position.set(-0.11, 0.03, 0.28)
@@ -215,19 +238,36 @@ export function createPanjatArena(
       crown.add(tip)
     }
     crown.visible = false
-    head.add(hMesh, eL, eR, bL, bR, crown)
+    const eyes = new T.Group()
+    eyes.add(eL, eR)
+    for (const eye of [eL, eR]) {
+      const glint = new T.Mesh(shineGeo, shoeMat)
+      glint.position.set(eye.position.x + 0.014, 0.044, 0.325)
+      eyes.add(glint)
+    }
+    const hair = new T.Mesh(hairGeo, hairMat)
+    hair.position.y = 0.024
+    const band = new T.Mesh(bandGeo, i % 2 ? shoeMat : flagSmallRed)
+    band.rotation.x = Math.PI / 2
+    band.position.y = 0.12
+    const smile = new T.Mesh(smileGeo, smileMat)
+    smile.rotation.z = Math.PI
+    smile.position.set(0, -0.065, 0.307)
+    head.add(hMesh, hair, band, eyes, smile, bL, bR, crown)
 
     const armL = new T.Group()
-    armL.position.set(-0.30, 0.60, 0)
+    armL.position.set(-0.26, 0.72, 0)
     const aL = new T.Mesh(armGeo, skinMat)
     aL.position.y = 0.14
     armL.add(aL)
+    armL.rotation.z = 2.55
 
     const armR = new T.Group()
-    armR.position.set(0.30, 0.60, 0)
+    armR.position.set(0.26, 0.72, 0)
     const aR = new T.Mesh(armGeo, skinMat)
     aR.position.y = 0.14
     armR.add(aR)
+    armR.rotation.z = -1.14
     if (i % 2 === 0) {
       const pole = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 0.55, 5), stickMat)
       pole.position.set(0, 0.44, 0)
@@ -240,9 +280,9 @@ export function createPanjatArena(
       armR.add(pom)
     }
 
-    sp.add(shirt, head, armL, armR)
+    sp.add(shirt, shorts, shoes, head, armL, armR)
     sp.position.set(x, 0, z)
-    sp.rotation.y = Math.atan2(-x, -z)
+    sp.rotation.y = Math.atan2(-x, -z) * 0.64
     crowdGroup.add(sp)
 
     // Blob shadow statis di rumput tepat di bawah posisi penonton
@@ -265,6 +305,7 @@ export function createPanjatArena(
       armL,
       armR,
       head,
+      eyes,
       seed: i * 1.15,
       shirtMat,
       baseColor,
@@ -342,6 +383,7 @@ export function createPanjatArena(
   stars.visible = false
   group.add(stars)
 
+  const village = createPanjatVillage(group, cloth)
   scene.add(group)
 
   const fog = new T.FogExp2(LIGHT_PRESET.day.fogHex, 0.016)
@@ -374,7 +416,8 @@ export function createPanjatArena(
     splashClock = 0
   }
 
-  function step(time: number, dt: number, cheering: boolean, windy: boolean, laughing = false, emoteKind: 'dance' | 'jump' | 'cheer' | 'laugh' | null = null) {
+  function step(time: number, dt: number, cheering: boolean, windy: boolean, laughing = false, emoteKind: 'dance' | 'jump' | 'cheer' | 'laugh' | null = null, villageSeconds = time, showVillageEvents = false) {
+    village.step(time, villageSeconds, showVillageEvents && !windy)
     const waveSpeed = windy ? 14 : 4.2
     const waveAmp = windy ? 0.65 : 0.22
     flagMeshes.forEach((f, i) => {
@@ -412,7 +455,7 @@ export function createPanjatArena(
 
     if (cloudGroup.visible) {
       for (const c of clouds) {
-        c.g.position.x = c.baseX + Math.sin(time * (windy ? c.speed * 2.2 : c.speed)) * 1.8
+        c.g.position.x = ((c.baseX + 27 + villageSeconds * c.speed * 2.6) % 54) - 27
       }
     }
 
@@ -428,25 +471,29 @@ export function createPanjatArena(
       }
     }
 
-    // 6 Penonton Chibi bereaksi hidup (sorak / joget / lompat / ketawa goyang / VIP bersorak)
-    const hopAmp = emoteKind === 'jump' ? 0.58 : cheering ? 0.42 : laughing ? 0.18 : 0.10
-    const hopFreq = emoteKind === 'jump' ? 12 : cheering ? 10.5 : laughing ? 13 : 3.8
+    // Feet stay planted at rest. Gestures use different phases and blend into reactions.
     for (const sp of spectators) {
       const isVip = Boolean(sp.vipUserId)
-      const localAmp = sp.vipTalking ? Math.max(hopAmp, 0.46) : isVip ? Math.max(hopAmp, 0.22) : hopAmp
-      const localFreq = sp.vipTalking ? 12 : isVip ? Math.max(hopFreq, 6.2) : hopFreq
-      const hop = Math.abs(Math.sin(time * localFreq + sp.seed)) * localAmp
-      sp.root.position.y = hop
-      sp.root.rotation.z = emoteKind === 'dance'
-        ? Math.sin(time * 12 + sp.seed) * 0.34
-        : laughing ? Math.sin(time * 13 + sp.seed) * 0.22 : Math.sin(time * 3 + sp.seed) * 0.06
-      sp.head.rotation.x = laughing ? -0.25 + Math.sin(time * 16 + sp.seed) * 0.16 : Math.sin(time * 4 + sp.seed) * 0.08
-      const wave = Math.sin(time * (cheering || sp.vipTalking ? 14 : isVip ? 9 : 6) + sp.seed)
-      sp.armL.rotation.z = 0.4 + wave * (cheering || sp.vipTalking ? 0.65 : 0.3)
-      sp.armR.rotation.z = -0.4 - wave * (cheering || sp.vipTalking ? 0.65 : 0.35)
+      const excited = cheering || sp.vipTalking
+      const rhythm = time * (1.35 + sp.seed * 0.09) + sp.seed
+      const bounce = Math.sin(time * 8 + sp.seed)
+      const sway = Math.sin(rhythm)
+      const lift = emoteKind === 'jump' ? 0.46 : excited ? 0.19 : 0
+      const wave = Math.sin(time * (excited ? 7.4 : 2.45) + sp.seed)
+      const blend = 1 - Math.exp(-dt * 11)
+      sp.root.position.y = T.MathUtils.lerp(sp.root.position.y, Math.max(0, bounce) ** 2 * lift, blend)
+      const tilt = emoteKind === 'dance' ? bounce * 0.20 : (laughing ? bounce * 0.12 : sway * 0.055)
+      sp.root.rotation.z = T.MathUtils.lerp(sp.root.rotation.z, tilt, blend)
+      sp.head.rotation.x = T.MathUtils.lerp(sp.head.rotation.x, laughing ? -0.18 + bounce * 0.10 : -0.075 + sway * 0.05, blend)
+      sp.head.rotation.y = T.MathUtils.lerp(sp.head.rotation.y, Math.sin(rhythm * 0.72) * 0.20, blend)
+      const left = excited || emoteKind === 'dance' ? 0.84 + wave * 0.44 : 2.55 + sway * 0.13
+      sp.armL.rotation.z = T.MathUtils.lerp(sp.armL.rotation.z, left, blend)
+      sp.armR.rotation.z = T.MathUtils.lerp(sp.armR.rotation.z, (excited ? -0.81 : -1.14) + wave * (excited ? 0.39 : 0.14), blend)
+      sp.armR.rotation.x = T.MathUtils.lerp(sp.armR.rotation.x, Math.cos(rhythm) * 0.17, blend)
+      const blink = (time + sp.seed * 0.77) % (3.6 + sp.seed * 0.13)
+      sp.eyes.scale.y = blink < 0.16 ? 1 - Math.sin(blink / 0.16 * Math.PI) * 0.86 : 1
       if (isVip) {
-        sp.aura.rotation.z = time * 1.8 + sp.seed
-        const pulse = sp.vipTalking ? 1.15 + Math.sin(time * 14) * 0.14 : 1 + Math.sin(time * 4 + sp.seed) * 0.06
+        const pulse = sp.vipTalking ? 1.15 + Math.sin(time * 10) * 0.11 : 1 + sway * 0.05
         sp.aura.scale.setScalar(pulse)
       }
     }
@@ -474,6 +521,7 @@ export function createPanjatArena(
     const geos = new Set<T.BufferGeometry>()
     const mats = new Set<T.Material>()
     group.traverse(obj => {
+      if (obj instanceof T.InstancedMesh) obj.dispose()
       const m = obj as T.Mesh
       if (m.geometry) geos.add(m.geometry)
       if (m.material) {
@@ -483,8 +531,7 @@ export function createPanjatArena(
     })
     for (const g of geos) g.dispose()
     for (const m of mats) m.dispose()
-    rainMesh.dispose()
-    stars.dispose()
+    cloth.dispose()
   }
 
   function syncVipSlots(vips: readonly {id: string; username: string}[], talkingUserIds: ReadonlySet<string>) {

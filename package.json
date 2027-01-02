@@ -1,9 +1,10 @@
 {
   "name": "liveplay",
-  "version": "0.9.0-beta.7.17",
+  "version": "0.9.0-beta.7.43",
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "node scripts/dev-dashboard.mjs",
     "doctor": "node scripts/local-check.ts",
     "test": "node --test tests/*.test.ts",
     "test:panjat": "node scripts/test-game.mjs panjat-pinang",
@@ -14,6 +15,8 @@
     "build": "node scripts/build.mjs",
     "clean:dist": "node scripts/clean-dist.mjs",
     "build:release": "node packaging/release-folder.mjs",
+    "build:setup": "node packaging/release-folder.mjs --setup",
+    "build:setupdev": "node packaging/release-folder.mjs --setup --dev",
     "live-studio:status": "node scripts/live-studio-ctl.mjs status",
     "live-studio:start": "node scripts/live-studio-ctl.mjs start",
     "live-studio:end": "node scripts/live-studio-ctl.mjs end",
@@ -26,7 +29,10 @@
     "viewer:data": "node scripts/viewer-data.mjs",
     "audit:interactions": "node scripts/audit-interactions.mjs",
     "eval:report": "node scripts/eval-report.mjs",
-    "e2e": "node scripts/browser.mjs"
+    "e2e": "node scripts/browser.mjs",
+    "sidecar:start": "python services/gemini-sidecar/local_server.py",
+    "sidecar:sync": "node services/gemini-sidecar/cookie-harvester/sync-gemini-cookies.mjs --reload-sidecar",
+    "sidecar:login": "node services/gemini-sidecar/cookie-harvester/sync-gemini-cookies.mjs --headed --reload-sidecar"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
@@ -36,15 +42,15 @@
     "@types/ws": "^8.18.2",
     "esbuild": "^0.28.2",
     "playwright": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0",
     "typescript": "~5.9.3"
   },
   "dependencies": {
     "@fastify/static": "^11.0.0",
     "@fastify/websocket": "^11.3.8",
-    "fastify": "^5.12.10",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "three": "^0.188.0"
+    "fastify": "^5.12.10"
   },
   "packageManager": "pnpm@11.25.0",
   "engines": {

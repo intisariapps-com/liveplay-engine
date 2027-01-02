@@ -154,7 +154,13 @@ export function useOperator(
   function setLinkModeLocal(mode: 'local-https' | 'quick' | 'named') {
     set(prev => prev ? {...prev, linkMode: mode} : prev)
   }
-  return {operator,issue,saving,apply,applyLive,controlTunnel,switchGame,setLinkModeLocal} as const
+  async function refreshOperator() {
+    try {
+      const response = await request('operator', {})
+      if (response.ok) {set(await response.json());error('')}
+    } catch { /* The regular poll can retry if the local server is reconnecting. */ }
+  }
+  return {operator,issue,saving,apply,applyLive,controlTunnel,switchGame,setLinkModeLocal,refreshOperator} as const
 }
 
 export function TunnelPanel({
@@ -195,7 +201,7 @@ export function TunnelPanel({
   const active = tunnel.status === 'ready' || tunnel.status === 'connecting'
   const localGameUrl = operator.localHttpsEnabled ? localUrl.replace(/\/game$/, '/game.html') : localUrl
   const badge = selectedMode === 'local-https'
-    ? (operator.localHttpsEnabled ? 'HTTPS Lokal Aktif' : 'Perlu setup:https')
+    ? (operator.localHttpsEnabled ? 'HTTPS Lokal Aktif' : 'Siapkan HTTPS di Pengaturan Aplikasi')
     : {
         ready: 'Tunnel Aktif',
         connecting: 'Menyambungkan…',
@@ -259,7 +265,7 @@ export function TunnelPanel({
               {copied === 'local' ? 'Tersalin' : 'Salin URL'}
             </button>
           </div>
-          {!operator.localHttpsEnabled && <small>Jalankan <code>npm run setup:https</code> sekali agar HTTPS lokal aktif.</small>}
+          {!operator.localHttpsEnabled && <small>Siapkan sertifikat di tab <strong>Pengaturan Aplikasi</strong> agar tautan HTTPS lokal aktif.</small>}
         </div>
       ) : (
         <>
@@ -388,7 +394,7 @@ export function CoreSettingsPanel({operator,disabled,apply}:{
 
 export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
   operator:Operator, liveDisabled:boolean,
-  applyLive:(rules:{cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge'|'azure-tts',queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy'})=>Promise<string>
+  applyLive:(rules:{cooldown:number,serveIntervalSec:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:'browser'|'neural-edge'|'azure-tts',queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy',eatDurationSec:number,dashAnimationMode:string,nonFollowerOrderLimit:0|2|'unlimited',microChallengesEnabled:boolean,microChallengeIntervalSec:number})=>Promise<string>
 }) {
   const [liveInfo,notifyLive] = useState('')
   const {preset} = operator
@@ -399,7 +405,10 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
     <form onChange={()=>notifyLive('')} onSubmit={async e=>{
       e.preventDefault()
       if (liveDisabled) return
-      const rules = readLive(new FormData(e.currentTarget))
+      const data = new FormData(e.currentTarget)
+      const challengeToggle = e.currentTarget.elements.namedItem('microChallengesEnabled') as HTMLInputElement|null
+      data.set('microChallengesEnabled', challengeToggle?.checked ? 'on' : 'off')
+      const rules = readLive(data)
       notifyLive(rules ? await applyLive(rules) : 'Periksa nilai aturan langsung.')
     }}>
       <fieldset disabled={liveDisabled}>
@@ -443,18 +452,59 @@ export function LiveRulesPanel({operator,liveDisabled,applyLive}:{
         <label>Jeda pesanan (detik)
           <input name="cooldown" type="number" required min="0" max="120" defaultValue={preset.cooldown}/>
         </label>
+        <label>Jeda antar penyajian reguler (detik)
+          <input key={'serve-interval-'+String(preset.serveIntervalSec??0)} name="serveIntervalSec" type="number" required min="0" max="120" step="1" defaultValue={preset.serveIntervalSec??0}/>
+          <small>Jarak minimum antar sajian reguler dan NPC. VIP tidak ikut jeda ini; 0 = tanpa jeda tambahan.</small>
+        </label>
         <label>Tinggi mangkuk (0 = mati)
           <input name="maxBowls" type="number" required min="0" max="15" defaultValue={preset.maxBowls??3}/>
         </label>
         <label>Auto-bersih (detik)
           <input name="autoCleanSec" type="number" required min="0" max="60" defaultValue={preset.autoCleanSec??5}/>
         </label>
-        <label>⚡ Batas Overflow Hype (Anti-Spam Sultan)
-          <select name="hypeOverflowCap" defaultValue={(preset as {hypeOverflowCap?: string}).hypeOverflowCap ?? 'cap-1-wave'}>
-            <option value="cap-1-wave">Aman LIVE · Maks 1 Wave Cadangan</option>
-            <option value="no-overflow">Sekali Ledak · Tanpa Overflow</option>
-            <option value="unlimited">Tanpa Batas · Mode Pesta/Demo</option>
+        <label>Mode saat durasi makan habis
+          <select name="autoTimeoutMode" defaultValue={(preset as {autoTimeoutMode?: string}).autoTimeoutMode ?? 'NEUTRAL_LEAVE'}>
+            <option value="NEUTRAL_LEAVE">NEUTRAL_LEAVE — Keluar Normal (Aman)</option>
+            <option value="GRACE_DASH">GRACE_DASH — 65% Normal / 35% Kabur Lucu</option>
+            <option value="STRICT_PAY">STRICT_PAY — Belum BAYAR = DINE_AND_DASH</option>
           </select>
+        </label>
+        <label>Durasi makan (5–60 detik)
+          <input name="eatDurationSec" type="number" required min="5" max="60" step="1" defaultValue={(preset as {eatDurationSec?: number}).eatDurationSec ?? (preset.queueS08 ? 15 : 5)}/>
+        </label>
+        <label>Gaya Papan Menu 9:16 (Anti-Static)
+          <select name="menuStyle" defaultValue={(preset as {menuStyle?: string}).menuStyle ?? 'book'}>
+            <option value="book">Buku Menu 2-Halaman (Default)</option>
+            <option value="ticker-compact">Pita 3 Gift Bergilir (6 detik)</option>
+            <option value="minimal-fyp">Satu Perintah Warung Bergilir (6 detik)</option>
+          </select>
+        </label>
+        <label>Gaya pose kabur (DINE_AND_DASH)
+          <select name="dashAnimationMode" defaultValue={(preset as {dashAnimationMode?: string;dashAnimsEnabled?: boolean}).dashAnimationMode ?? ((preset as {dashAnimsEnabled?: boolean}).dashAnimsEnabled === false ? 'off' : 'random')}>
+            <option value="random">Acak anti-repeat (default)</option>
+            <option value="CHEF_LADLE_CHASE">Zig-zag panik</option>
+            <option value="SLIP_FALL">Miring terpeleset</option>
+            <option value="DISHWASH_PENALTY">Gerak gosok cepat</option>
+            <option value="SNEAK_SPOTLIGHT">Jalan jinjit</option>
+            <option value="LEFT_SHOE_DASH">Lari terpincang</option>
+            <option value="PET_CHASE">Lompat panik</option>
+            <option value="off">Mati — keluar normal</option>
+          </select>
+        </label>
+        <label>Jatah order tanpa follow
+          <select name="nonFollowerOrderLimit" defaultValue={String((preset as {nonFollowerOrderLimit?: number|'unlimited'}).nonFollowerOrderLimit ?? 2)}>
+            <option value="0">0 order bebas — wajib follow dari awal</option>
+            <option value="2">2 order bebas — order ke-3 wajib follow</option>
+            <option value="unlimited">Tanpa batas — follow tidak diwajibkan</option>
+          </select>
+          <small>Prioritas layanan tetap terpisah: VIP → follower → lainnya.</small>
+        </label>
+        <label className="sim-toggle" style={{gridColumn: '1 / -1'}}>
+          <input key={'micro-challenges-'+String((preset as {microChallengesEnabled?: boolean}).microChallengesEnabled !== false)} type="checkbox" name="microChallengesEnabled" defaultChecked={(preset as {microChallengesEnabled?: boolean}).microChallengesEnabled !== false}/>
+          <span>Aktifkan micro-challenge (mandiri dari dialog V5 dan drama)</span>
+        </label>
+        <label>Jarak minimum antar pembukaan tantangan (detik)
+          <input key={'micro-challenge-interval-'+String((preset as {microChallengeIntervalSec?: number}).microChallengeIntervalSec ?? 120)} name="microChallengeIntervalSec" type="number" required min="60" max="600" step="1" defaultValue={(preset as {microChallengeIntervalSec?: number}).microChallengeIntervalSec ?? 120}/>
         </label>
         <button className="send">Simpan aturan gameplay</button>
       </fieldset>

@@ -14,7 +14,7 @@ export type LiveCycleRound = {
   gameId?: string
 }
 export type LiveCyclePlan = readonly LiveCycleRound[]
-export type LiveCyclePhase = 'idle'|'scheduled'|'preparing_game'|'live'|'closing'|'ending'|'stopped'|'completed'|'fault'
+export type LiveCyclePhase = 'idle'|'waiting_offline'|'scheduled'|'preparing_game'|'live'|'closing'|'ending'|'stopped'|'completed'|'fault'
 export type LiveCycleSource = 'tunnel'|'local-https'
 export type LiveCycleExecutionMode = 'live-studio' | 'simulator'
 export type LiveCycleArmOptions = {
@@ -58,6 +58,9 @@ type Timer = ReturnType<typeof setTimeout>
 const GAME_ID_RE = /^[a-z0-9-]+$/
 const CLOCK_HM_RE = /^([01]\d|2[0-3]):([0-5]\d)$/
 const IMMEDIATE_START_DELAY_MS = 5_000
+const OFFLINE_POLL_MS = 3_000
+const OFFLINE_CONFIRMATIONS = 2
+const MAX_WAIT_OFFLINE_MS = 7 * 24 * 60 * 60_000
 
 function parseLocalDateTime(value:string):number|undefined {
   if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return undefined
@@ -176,6 +179,8 @@ export function createLiveCycle(deps:{
   let plan:LiveCyclePlan=[]
   let timer:unknown
   let deadline=0
+  let waitingOfflineExpiresAt=0
+  let offlineConfirmations=0
   let generation=0
   let finishing=false
   let cycleSource:LiveCycleSource='tunnel'
@@ -235,8 +240,12 @@ export function createLiveCycle(deps:{
       const target=parseLocalDateTime(round.startAt!)!
       effectiveTarget=Math.max(target,notBefore)
     }
-    const waitMs=effectiveTarget-now()
-    if(waitMs<0){fault(`Slot sesi ${index+1} (${round.startAt ?? formatLocalDateTime(effectiveTarget)}) sudah lewat; LIVE tidak dimulai terlambat.`);return}
+    let waitMs=effectiveTarget-now()
+    if(waitMs<0){
+      if(-waitMs>60_000){fault(`Slot sesi ${index+1} (${round.startAt ?? formatLocalDateTime(effectiveTarget)}) sudah lewat; LIVE tidak dimulai terlambat.`);return}
+      effectiveTarget=now()
+      waitMs=0
+    }
     deadline=effectiveTarget
     const slotGame=round.gameId??deps.getGame().gameId
     const displayStartAt=cycleMode==='rest-interval' ? formatLocalDateTime(effectiveTarget) : round.startAt!
@@ -263,11 +272,49 @@ export function createLiveCycle(deps:{
     },waitMs)
   }
 
+  function waitForOffline(token:number):void {
+    if(token!==generation||state.phase!=='waiting_offline') return
+    if(now()>=waitingOfflineExpiresAt){fault('Waktu tunggu LIVE berakhir setelah 7 hari; jadwal tidak dimulai.');return}
+    timer=setTimer(()=>{timer=undefined;void checkQueuedOffline(token)},OFFLINE_POLL_MS)
+  }
+
+  async function checkQueuedOffline(token:number):Promise<void> {
+    if(token!==generation||state.phase!=='waiting_offline') return
+    if(now()>=waitingOfflineExpiresAt){fault('Waktu tunggu LIVE berakhir setelah 7 hari; jadwal tidak dimulai.');return}
+    try {
+      const stream=await deps.getStreamStatus()
+      if(token!==generation||state.phase!=='waiting_offline') return
+      if(stream.label==='offline') offlineConfirmations++
+      else if(stream.label==='live') offlineConfirmations=0
+      else {fault(`Antrean dibatalkan: status LIVE tidak pasti (terbaca: ${stream.label}).`);return}
+      if(offlineConfirmations>=OFFLINE_CONFIRMATIONS){
+        waitingOfflineExpiresAt=0
+        offlineConfirmations=0
+        scheduleRound(token,0)
+        return
+      }
+      set({detail:'LIVE terdeteksi selesai; memastikan status offline…'})
+      waitForOffline(token)
+    } catch {fault('Gagal membaca status LIVE saat menunggu offline; antrean dibatalkan aman.')}
+  }
+
   async function prepareRound(token:number,index:number):Promise<void> {
     if(token!==generation) return
     const round=plan[index]
     const currentBefore=deps.getGame()
     const targetGameId=round.gameId??currentBefore.gameId
+    if(cycleExecutionMode!=='simulator'){
+      const stream=await deps.getStreamStatus()
+      if(token!==generation) return
+      if(stream.label!=='offline'){fault(`Status LIVE harus offline sebelum menyiapkan game (terbaca: ${stream.label}); game tidak diubah.`);return}
+      if(cycleSource==='local-https'){
+        const local=deps.getLocalHttps?.()
+        if(!local?.enabled){fault('HTTPS lokal tidak aktif; game tidak diubah dan LIVE tidak dimulai.');return}
+      } else {
+        const tunnel=deps.getTunnel()
+        if(tunnel.status!=='ready'||!tunnel.url||tunnel.url!==cycleTunnelUrl){fault('Tunnel berubah atau tidak siap; game tidak diubah dan LIVE tidak dimulai.');return}
+      }
+    }
     set({phase:'preparing_game',round:index+1,total:plan.length,gameId:targetGameId,liveMinutes:round.liveMinutes,
       minimumRestMinutes:round.minimumRestMinutes,remainingMs:undefined,detail:`Menyiapkan game${targetGameId?` ${targetGameId}`:''} untuk sesi ${index+1}/${plan.length}…`})
     let switched=false
@@ -404,8 +451,6 @@ export function createLiveCycle(deps:{
     }
 
     if(executionMode!=='simulator'){
-      const stream=await deps.getStreamStatus()
-      if(stream.label!=='offline') return set({phase:'fault',source,scheduleMode,executionMode,round:0,total:plan.length,stopAfterRound:false,detail:`Arm ditolak: status LIVE harus offline (terbaca: ${stream.label}).`})
       if(source==='local-https'){
         const local=deps.getLocalHttps?.()
         if(!local?.enabled) return set({phase:'fault',source,scheduleMode,executionMode,round:0,total:plan.length,stopAfterRound:false,detail:'Arm ditolak: HTTPS lokal belum aktif (jalankan npm run setup:https).'})
@@ -414,6 +459,16 @@ export function createLiveCycle(deps:{
         if(tunnel.status!=='ready'||!tunnel.url) return set({phase:'fault',source,scheduleMode,executionMode,round:0,total:plan.length,stopAfterRound:false,detail:'Arm ditolak: tunnel /game belum ready.'})
         cycleTunnelUrl=tunnel.url
       }
+      const stream=await deps.getStreamStatus()
+      if(stream.label==='live'){
+        waitingOfflineExpiresAt=now()+MAX_WAIT_OFFLINE_MS
+        offlineConfirmations=0
+        set({phase:'waiting_offline',source,scheduleMode,executionMode,round:0,total:plan.length,stopAfterRound:false,
+          detail:'Jadwal diantrekan; menunggu siaran LIVE saat ini berakhir. LivePlay tidak mengubah siaran atau game.'})
+        waitForOffline(generation)
+        return status()
+      }
+      if(stream.label!=='offline') return set({phase:'fault',source,scheduleMode,executionMode,round:0,total:plan.length,stopAfterRound:false,detail:`Arm ditolak: status LIVE harus offline atau LIVE aktif (terbaca: ${stream.label}).`})
     }
     state={...state,source,scheduleMode,executionMode,operatingWindow:cycleOperatingWindow,lowViewerPolicy:cycleLowViewerPolicy}
     scheduleRound(generation,0)
@@ -439,8 +494,10 @@ export function createLiveCycle(deps:{
   }
 
   function stop():LiveCycleState {
-    if(state.phase==='scheduled'||state.phase==='preparing_game'){
-      generation++;clear();state={...state,phase:'stopped',remainingMs:undefined,stopAfterRound:false,detail:'Jadwal dihentikan; LIVE tetap offline dan tidak ada start berikutnya.'};return publish()
+    if(state.phase==='waiting_offline'||state.phase==='scheduled'||state.phase==='preparing_game'){
+      generation++;clear();waitingOfflineExpiresAt=0;offlineConfirmations=0
+      state={...state,phase:'stopped',remainingMs:undefined,stopAfterRound:false,
+        detail:state.phase==='waiting_offline'?'Antrean dibatalkan; LIVE yang sedang berjalan tidak diubah.':'Jadwal dihentikan; LIVE tetap offline dan tidak ada start berikutnya.'};return publish()
     }
     if(state.phase==='live'||state.phase==='closing'||state.phase==='ending') return set({stopAfterRound:true,detail:'Loop akan berhenti setelah LIVE aktif ditutup dengan aman; tidak ada sesi berikutnya.'})
     if(state.phase==='idle'||state.phase==='completed'||state.phase==='fault') return set({phase:'stopped',remainingMs:undefined,stopAfterRound:false,detail:'Loop dihentikan.'})

@@ -4,7 +4,7 @@ import * as T from 'three'
 import {createPanjatArena} from '../apps/renderer-panjat/arena.ts'
 import {createPinangPole} from '../apps/renderer-panjat/pole.ts'
 import {createClimberActor} from '../apps/renderer-panjat/climber.ts'
-import {createPanjatCameraRig, PANJAT_CAM_FOV} from '../apps/renderer-panjat/camera.ts'
+import {createPanjatCameraRig, panjatBreakShot, PANJAT_CAM_FOV} from '../apps/renderer-panjat/camera.ts'
 import {createParticlePool, createCorgiActor, createNameplateSprite} from '../apps/renderer-panjat/effects.ts'
 import {createPanjatSfx, PANJAT_SFX_KINDS} from '../apps/renderer-panjat/sfx.ts'
 import {createPanjatHud, pickPanjatCallHint} from '../apps/renderer-panjat/hud.ts'
@@ -30,9 +30,32 @@ test('v0.5.0-beta arena: membangun kolam lumpur, gapura, 6 penonton, 3 waktu har
   assert.equal(stars.visible, true)
   assert.match(fakeStage.style.background, /#020617/)
 
+  const crowd = scene.getObjectByName('panjat-crowd')!
+  const spectator = crowd.children[0]
+  const shirt = spectator.children[0] as T.Mesh<T.BufferGeometry, T.MeshLambertMaterial>
+  const cloth = shirt.material.map
+  assert.ok(cloth instanceof T.DataTexture)
+  let clothDisposed = false
+  cloth.addEventListener('dispose', () => { clothDisposed = true })
+  arena.step(0.9, 0.1, false, false)
+  assert.equal(spectator.position.y, 0, 'idle spectator keeps both feet on the ground')
+  const residents = scene.getObjectByName('warga-kampung-17-an')
+  assert.ok(residents instanceof T.InstancedMesh)
+  let disposed = false
+  residents.addEventListener('dispose', () => { disposed = true })
+  const pose = new T.Matrix4()
+  residents.getMatrixAt(3, pose)
   arena.triggerSplash()
   arena.step(1.2, 0.25, true, true)
+  const nextPose = new T.Matrix4()
+  residents.getMatrixAt(3, nextPose)
+  assert.equal(pose.equals(nextPose), false)
+  arena.step(1.2, 0, true, true)
+  residents.getMatrixAt(3, pose)
+  assert.equal(pose.equals(nextPose), true)
   arena.dispose()
+  assert.equal(disposed, true)
+  assert.equal(clothDisposed, true)
   assert.equal(scene.children.length, 0)
 })
 
@@ -65,6 +88,24 @@ test('v0.5.0-beta climber: mendukung 4 runState (CLIMBING, FAIL_SPLASH, WIN_SUMM
   actor.step(0.5, 0.1, 8.0, 'CLIMBING', 0, false, profile)
   const climbingY = actor.root.position.y
   assert.ok(climbingY > 1.5)
+  const gripL = actor.root.getObjectByName('pole-grip-left')!
+  const gripR = actor.root.getObjectByName('pole-grip-right')!
+  actor.root.updateMatrixWorld(true)
+  for (const grip of [gripL, gripR]) {
+    assert.equal(grip.visible, true)
+    const hand = grip.getWorldPosition(new T.Vector3())
+    assert.ok(Math.hypot(hand.x, hand.z) < 0.42, 'tangan menempel pada sisi tiang')
+  }
+  const face = actor.headGroup.getWorldPosition(new T.Vector3())
+  assert.ok(face.z > 0.4, 'kepala tetap di depan tiang dan terlihat kamera')
+  const firstGripY = gripL.getWorldPosition(new T.Vector3()).y
+  actor.step(0.9, 0.1, 14.5, 'CLIMBING', 0, false, profile)
+  actor.root.updateMatrixWorld(true)
+  assert.notEqual(gripL.getWorldPosition(new T.Vector3()).y, firstGripY, 'jangkauan tangan bergerak saat naik')
+  for (const grip of [gripL, gripR]) {
+    const hand = grip.getWorldPosition(new T.Vector3())
+    assert.ok(Math.hypot(hand.x, hand.z) < 0.42, 'telapak tetap menyentuh tiang yang menirus')
+  }
 
   // Cliffhanger memiringkan badan panik
   actor.step(1.0, 0.1, 8.0, 'CLIMBING', 0, true, profile)
@@ -175,6 +216,31 @@ test('v0.5.0-beta camera: mengikuti ketinggian 0-15m & auto-cut (WIN_SUMMIT, FAI
 
   rig.reset()
   assert.equal(cam.fov, PANJAT_CAM_FOV)
+})
+
+test('kamera BREAK menyorot warga sisi kiri dan kanan, lalu menghormati override manual/gift', () => {
+  assert.equal(panjatBreakShot(0), 'left')
+  assert.equal(panjatBreakShot(11.99), 'left')
+  assert.equal(panjatBreakShot(12), 'right')
+  assert.equal(panjatBreakShot(24), 'left')
+  assert.equal(panjatBreakShot(12), 'right', 'waktu sesi yang tetap saat pause mempertahankan sisi kamera')
+
+  const cam = new T.PerspectiveCamera(PANJAT_CAM_FOV, 9 / 16, 0.1, 120)
+  const rig = createPanjatCameraRig(cam)
+
+  for (let i = 0; i < 18; i++) rig.step(0.1, 1.5, 'BREAK', null, false, undefined, true, 'left')
+  const left = cam.position.clone()
+  assert.ok(left.x < -3.5 && left.z < 7, `shot kiri harus mendekati warga kiri (x=${left.x}, z=${left.z})`)
+
+  for (let i = 0; i < 18; i++) rig.step(0.1, 1.5, 'BREAK', null, false, undefined, true, 'right')
+  const right = cam.position.clone()
+  assert.ok(right.x > 3.5 && right.z < 7, `shot kanan harus mendekati warga kanan (x=${right.x}, z=${right.z})`)
+  assert.ok(right.distanceTo(left) > 7, 'dua shot harus benar-benar membingkai sisi arena berbeda')
+
+  for (let i = 0; i < 18; i++) rig.step(0.1, 1.5, 'BREAK', null, false, 'widePole', true, 'left')
+  assert.ok(cam.position.z > right.z + 10, 'mode kamera manual mengalahkan shot istirahat')
+  for (let i = 0; i < 18; i++) rig.step(0.1, 1.5, 'BREAK', 'kacamata', false, undefined, true, 'left')
+  assert.ok(cam.position.length() > 12, 'kamera gift orbit tetap mengalahkan shot istirahat')
 })
 
 test('v0.7.0-beta effects: ParticlePool <= 120 sekali alokasi, Corgi 3D, NameplateSprite reuse & dispose bersih', () => {
@@ -304,6 +370,11 @@ test('v0.7.0-beta hud: merender 14 chip gift Helper/Troll + sorotan .is-active, 
       }
     }, true, 2)
 
+    const queueCard = stage.children.find((child: MockEl) => child.className === 'pp-queue')
+    assert.ok(queueCard, 'Kartu antrean wajib selalu terpasang di HUD')
+    assert.equal(queueCard.hidden, false, 'Kartu antrean tidak boleh disembunyikan saat game berjalan')
+    assert.match(queueCard.children[2].children[0].textContent, /#1\s+@Sari.*ANTRE/, 'Nama penonton harus terlihat bersama posisi dan konfirmasi antre')
+
     const allChips: MockEl[] = []
     const walk = (n: MockEl) => {
       if (n.className.includes('pp-chip')) allChips.push(n)
@@ -320,4 +391,3 @@ test('v0.7.0-beta hud: merender 14 chip gift Helper/Troll + sorotan .is-active, 
     else (globalThis as {document?: unknown}).document = prevDoc
   }
 })
-

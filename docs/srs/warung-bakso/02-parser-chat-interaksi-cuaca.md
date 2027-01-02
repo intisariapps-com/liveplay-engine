@@ -7,6 +7,8 @@
 
 ## 1. Normalisasi Teks Penonton (`normalizeViewerText`)
 
+> **`WB-BAKSO-FOLLOW-GATE`:** Setelah parser mengenali order Bakso, penerimaan dan kuota dievaluasi menurut [SRS order follow](28-follow-gated-order-dan-prioritas.md); komentar lain dan order yang ditolak tidak mengurangi jatah. Parser tidak menyimpulkan status follow dari teks atau riwayat event FOLLOW.
+
 Sebelum dicocokkan dengan pola perintah apa pun, teks chat penonton melewati normalisasi:
 - Konversi *fullwidth* / huruf bergaya Unicode (mis. bold/italic/fancy TikTok fonts) ke ASCII dasar.
 - Lowercase, perapian spasi ganda, serta pelunakan tanda baca berlebih.

@@ -129,7 +129,7 @@ const PANJAT_TTS_ROLES: readonly GameTtsRoleSpec[] = [
 const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof restaurant>['snapshot']>> = {
   gameId: 'warung-bakso',
   title: 'Warung Bakso Nusantara',
-  version: '5.0.0-beta.2',
+  version: '5.0.0-beta.12',
   ttsRoles: WARUNG_TTS_ROLES,
   capabilities: {closedLabel: 'Warung tutup', cameraModes: true, coreLimitField: true},
   defaultPreset: defaults,
@@ -140,6 +140,7 @@ const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof resta
     return {
       ...preset,
       ...(rules.cooldown !== undefined ? {cooldown: rules.cooldown} : {}),
+      ...(rules.serveIntervalSec !== undefined ? {serveIntervalSec: rules.serveIntervalSec} : {}),
       ...(rules.npc !== undefined ? {npc: rules.npc} : {}),
       ...(rules.npcCount !== undefined ? {npcCount: rules.npcCount} : rules.npc !== undefined ? {npcCount: rules.npc ? 1 : 0} : {}),
       ...(rules.maxBowls !== undefined ? {maxBowls: rules.maxBowls} : {}),
@@ -154,15 +155,24 @@ const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof resta
       ...(rules.giftMode !== undefined ? {giftMode: rules.giftMode} : {}),
       ...(rules.hypeOverflowCap !== undefined ? {hypeOverflowCap: rules.hypeOverflowCap} : {}),
       ...(rules.autoTimeoutMode !== undefined ? {autoTimeoutMode: rules.autoTimeoutMode} : {}),
-      ...(rules.dashAnimsEnabled !== undefined ? {dashAnimsEnabled: rules.dashAnimsEnabled} : {}),
+      ...(rules.dashAnimationMode !== undefined
+        ? {dashAnimationMode: rules.dashAnimationMode, dashAnimsEnabled: rules.dashAnimationMode !== 'off'}
+        : rules.dashAnimsEnabled !== undefined
+          ? {dashAnimationMode: rules.dashAnimsEnabled ? 'random' as const : 'off' as const, dashAnimsEnabled: rules.dashAnimsEnabled}
+          : {}),
+      ...(rules.eatDurationSec !== undefined ? {eatDurationSec: rules.eatDurationSec} : {}),
+      ...(rules.nonFollowerOrderLimit !== undefined ? {nonFollowerOrderLimit: rules.nonFollowerOrderLimit} : {}),
       ...(rules.menuStyle !== undefined ? {menuStyle: rules.menuStyle} : {}),
       ...(rules.v5Dialogue !== undefined ? {v5Dialogue: rules.v5Dialogue} : {}),
+      ...(rules.otherChatReplyEnabled !== undefined ? {otherChatReplyEnabled: rules.otherChatReplyEnabled} : {}),
       ...(rules.dialogueStyle !== undefined ? {dialogueStyle: rules.dialogueStyle} : {}),
       ...(rules.dramaEnabled !== undefined ? {dramaEnabled: rules.dramaEnabled} : {}),
       ...(rules.joinEnabled !== undefined ? {joinEnabled: rules.joinEnabled} : {}),
       ...(rules.duetEnabled !== undefined ? {duetEnabled: rules.duetEnabled} : {}),
       ...(rules.dramaIntervalSec !== undefined ? {dramaIntervalSec: rules.dramaIntervalSec} : {}),
-      ...(rules.joinCooldownSec !== undefined ? {joinCooldownSec: rules.joinCooldownSec} : {})
+      ...(rules.joinCooldownSec !== undefined ? {joinCooldownSec: rules.joinCooldownSec} : {}),
+      ...(rules.microChallengesEnabled !== undefined ? {microChallengesEnabled: rules.microChallengesEnabled} : {}),
+      ...(rules.microChallengeIntervalSec !== undefined ? {microChallengeIntervalSec: rules.microChallengeIntervalSec} : {})
     }
   },
   create(preset, explain, mix = defaultMix, mode = 'simulator', dialogueStore, viewerStore) {
@@ -173,7 +183,7 @@ const warungBaksoGame: RegisteredGame<Preset, ReturnType<ReturnType<typeof resta
 const panjatPinangGame: RegisteredGame<PanjatPreset, ReturnType<ReturnType<typeof panjatPinang>['snapshot']>> = {
   gameId: 'panjat-pinang',
   title: 'Panjat Pinang 3D',
-  version: '3.2.0',
+  version: '3.3.0',
   ttsRoles: PANJAT_TTS_ROLES,
   capabilities: {closedLabel: 'Arena tutup', cameraModes: true, coreLimitField: false},
   defaultPreset: panjatDefaults,
@@ -183,6 +193,7 @@ const panjatPinangGame: RegisteredGame<PanjatPreset, ReturnType<ReturnType<typeo
     const rules = rawRules as PanjatLiveRules
     return {
       ...preset,
+      ...(rules.sessionBreak !== undefined ? {sessionBreak: rules.sessionBreak} : {}),
       ...(rules.durationMinutes !== undefined ? {durationMinutes: rules.durationMinutes} : {}),
       ...(rules.autoDemo !== undefined ? {autoDemo: rules.autoDemo} : {}),
       ...(rules.cooldown !== undefined ? {cooldown: rules.cooldown} : {}),

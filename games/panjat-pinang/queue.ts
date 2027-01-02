@@ -49,16 +49,11 @@ const SOURCE_RANK: Record<QueueSource, number> = {
   pinang: 1
 }
 
-const NATURAL_DEMO_NAMES = [
-  'Budi', 'Siti', 'Agus', 'Dewi', 'Raka', 'Putri', 'Hendra', 'Rina', 'Fajar',
-  'Nadia', 'Dimas', 'Ayu', 'Bagas', 'Tari', 'Ilham', 'Sari', 'Wawan', 'Lia',
-  'Dedi', 'Mega', 'Eko', 'Yuni', 'Taufik', 'Fitri', 'Reza', 'Wulan', 'Bayu',
-  'Indah', 'Galih', 'Ratna', 'Arif', 'Nisa', 'Joko', 'Maya', 'Rizky', 'Tiara'
-] as const
+import {GLOBAL_FAKE_VIEWER_NAMES} from '../../packages/game-sdk/fake-viewers.ts'
 
 function pickNaturalDemoName(seq: number): string {
-  const idx = Math.abs(seq - 1) % NATURAL_DEMO_NAMES.length
-  return NATURAL_DEMO_NAMES[idx]
+  const idx = Math.abs(seq - 1) % GLOBAL_FAKE_VIEWER_NAMES.length
+  return GLOBAL_FAKE_VIEWER_NAMES[idx]
 }
 
 function colorFromUser(id: string, username: string): number {
@@ -93,7 +88,10 @@ function makeClimber(user: QueueUser, vip: boolean, staminaBonusPct = 0, shieldS
 export function createClimberQueue() {
   const active: InternalSlot[] = []
   const pool: InternalSlot[] = []
-  const fallback: QueueUser[] = []
+  const fallback: (QueueUser & {seq: number})[] = []
+  let reserved: InternalSlot | undefined
+  let reservedRetry = false
+  const retries: {slot: InternalSlot; blockers: Set<number>}[] = []
   let seqCounter = 0
   let demoCounter = 0
 
@@ -152,6 +150,18 @@ export function createClimberQueue() {
     const defaultShield = isVip ? (legacyCall ? 3 : PANJAT_PINANG_V3_CONFIG.queue.vipShieldSec) : 0
     const shieldSec = Math.max(defaultShield, opts.shieldSec ?? 0)
     const staminaBonus = opts.staminaBonusPct ?? 0
+
+    const held = reserved?.climber.id === user.id ? reserved : retries.find(r => r.slot.climber.id === user.id)?.slot
+    if (held) {
+      held.climber.username = user.username
+      held.paid ||= paid
+      held.coins = Math.max(held.coins, coins)
+      held.climber.vip ||= isVip
+      held.climber.shieldSec = Math.max(held.climber.shieldSec, shieldSec)
+      held.climber.chalkBonusPct = Math.min(50, held.climber.chalkBonusPct + (staminaBonus || 10))
+      if (SOURCE_RANK[source] > SOURCE_RANK[held.source]) held.source = source
+      return {status: 'chalk-boost', climber: {...held.climber}}
+    }
 
     // 1. Cek apakah user sudah berada di Antrian Aktif (#1-#8) -> anti-dobel!
     const actIdx = active.findIndex(s => s.climber.id === user.id)
@@ -247,10 +257,11 @@ export function createClimberQueue() {
   }
 
   function registerFreeFallback(user: QueueUser) {
+    if (reserved?.climber.id === user.id || retries.some(r => r.slot.climber.id === user.id)) return
     if (active.some(s => s.climber.id === user.id)) return
     if (pool.some(s => s.climber.id === user.id)) return
     if (fallback.some(c => c.id === user.id)) return
-    fallback.push({id: user.id, username: user.username})
+    fallback.push({id: user.id, username: user.username, seq: ++seqCounter})
     if (fallback.length > MAX_FALLBACK_QUEUE) fallback.shift()
   }
 
@@ -268,6 +279,35 @@ export function createClimberQueue() {
       return makeClimber({id: `demo-${demoCounter}`, username: name}, false)
     }
     return null
+  }
+
+  function reserveNext(autoDemo: boolean): PanjatClimber | null {
+    if (reserved) return {...reserved.climber}
+    const waiting = new Set([...active, ...pool, ...fallback].map(s => s.seq))
+    const ready = retries.findIndex(r => ![...r.blockers].some(seq => waiting.has(seq)))
+    reservedRetry = ready >= 0
+    if (ready >= 0) reserved = retries.splice(ready, 1)[0].slot
+    else {
+      reserved = active.shift()
+      promoteFromPool()
+    }
+    if (!reserved && fallback.length) {
+      const user = fallback.shift()!
+      reserved = {climber: makeClimber(user, false), source: 'pinang', paid: false, coins: 0, legacyVipOrder: false, seq: user.seq}
+    }
+    if (reserved) return {...reserved.climber}
+    return popNext(autoDemo)
+  }
+
+  function releaseReservation(timeout: boolean): 'retry-scheduled' | 'missed' | 'released' {
+    let outcome: 'retry-scheduled' | 'missed' | 'released' = timeout && reserved?.paid && reservedRetry ? 'missed' : 'released'
+    if (reserved && timeout && reserved.paid && !reservedRetry) {
+      outcome = 'retry-scheduled'
+      retries.push({slot: reserved, blockers: new Set([...active, ...pool, ...fallback].map(s => s.seq))})
+    }
+    reserved = undefined
+    reservedRetry = false
+    return outcome
   }
 
   function meta(): QueueMeta {
@@ -296,6 +336,8 @@ export function createClimberQueue() {
       pool.splice(pIdx, 1)
       return true
     }
+    const retryIdx = retries.findIndex(r => r.slot.climber.id === userId)
+    if (retryIdx >= 0) { retries.splice(retryIdx, 1); return true }
     const fIdx = fallback.findIndex(c => c.id === userId)
     if (fIdx >= 0) {
       fallback.splice(fIdx, 1)
@@ -305,6 +347,9 @@ export function createClimberQueue() {
   }
 
   function clear() {
+    reserved = undefined
+    reservedRetry = false
+    retries.length = 0
     active.length = 0
     pool.length = 0
     fallback.length = 0
@@ -313,6 +358,9 @@ export function createClimberQueue() {
   }
 
   return {
+    reserveNext,
+    releaseReservation,
+    reservedClimber: () => reserved ? {...reserved.climber} : null,
     enqueue,
     registerFreeFallback,
     popNext,

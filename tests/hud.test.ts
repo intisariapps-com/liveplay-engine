@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {readFileSync} from 'node:fs'
 import {resolveBoardMessage} from '../apps/renderer/board.ts'
 import {
   createHud,
@@ -11,6 +12,7 @@ import {
   resolveChefBubble,
   resolveChefSpeech,
   resolveCookPill,
+  queueCardView,
   resolveSpotlight,
   type ChefSpeech
 } from '../apps/renderer/hud.ts'
@@ -43,6 +45,21 @@ test('S13 formatMenuStatus membedakan running, paused, ready dan putus koneksi',
   assert.equal(formatMenuStatus(snap('running'), false), 'Koneksi terputus')
 })
 
+test('WB-VIP-SEAT-1COIN kartu antrean tetap punya judul dan keadaan kosong saat tak ada yang menunggu',()=>{
+  assert.deepEqual(queueCardView([]),{title:'📋 Antre (0)',rows:[],emptyText:'Belum ada antrean'})
+  const active=queueCardView([{id:'u1',username:'Budi',phase:'WAITING'}])
+  assert.equal(active.title,'📋 Antre (1)')
+  assert.equal(active.rows[0]?.name,'Budi')
+  assert.equal(active.emptyText,null)
+})
+
+test('S13 kartu antrean dan Sultan bertahan di safe zone bawah frame 9:16',()=>{
+  const css=readFileSync(new URL('../apps/renderer/style.css',import.meta.url),'utf8')
+  assert.match(css,/#root\{[^}]*aspect-ratio:9\/16[^}]*overflow:hidden/)
+  assert.match(css,/\.queue-card\{[^}]*left:var\(--menu-left,6%\)[^}]*bottom:13%[^}]*width:40%/)
+  assert.match(css,/\.boards\{[^}]*bottom:13%[^}]*right:var\(--menu-left,6%\)[^}]*width:40%/)
+})
+
 test('S13 formatQueueRows & formatRankRows mengisi 2 papan berdampingan secara aman', () => {
   assert.deepEqual(formatQueueRows(snap('running', []), true), ['Belum ada antrean.', 'Pesan langsung masuk!'])
   assert.deepEqual(formatRankRows(snap('running', [])), [])
@@ -61,8 +78,8 @@ test('S13 formatQueueRows & formatRankRows mengisi 2 papan berdampingan secara a
     ]
   }))
   assert.deepEqual(ranks, [
-    {name: '1. Siti', score: '12 porsi'},
-    {name: '2. Budi', score: '5 porsi'}
+    {name: '1. Siti', score: '12p · 🍜0', servedOrders: 0},
+    {name: '2. Budi', score: '5p · 🍜0', servedOrders: 0}
   ])
 })
 
@@ -192,7 +209,7 @@ test('S15.3 resolveChefBubble menyapa pelanggan biasa, mengenali langganan (>=3 
     {source: 'simulator', id: 'u1', username: 'Dina', phase: 'RECEIVING', seat: 1, variant: 'spicy' as const}
   ]
   assert.equal(
-    resolveChefBubble(snap('running', recSpicy, {scores: [{id: 'u1', username: 'Dina', points: 2}]}), true, 8),
+    resolveChefBubble(snap('running', recSpicy, {scores: [{id: 'u1', username: 'Dina', points: 2}],servingShot:{id:1,source:'simulator',customerId:'u1',kind:'regular',remainingMs:3000}}), true, 8),
     'Bakso pedas buat Dina, monggo!'
   )
 
@@ -200,7 +217,7 @@ test('S15.3 resolveChefBubble menyapa pelanggan biasa, mengenali langganan (>=3 
     {source: 'simulator', id: 'u1', username: 'Dina', phase: 'RECEIVING', seat: 1}
   ]
   assert.equal(
-    resolveChefBubble(snap('running', recRegularLoyal, {scores: [{id: 'u1', username: 'Dina', points: 3}]}), true, 2),
+    resolveChefBubble(snap('running', recRegularLoyal, {scores: [{id: 'u1', username: 'Dina', points: 3, servedOrders: 3}],servingShot:{id:2,source:'simulator',customerId:'u1',kind:'regular',remainingMs:3000}}), true, 2),
     'Siap Dina, langganan balik lagi!'
   )
 
@@ -227,6 +244,7 @@ test('S15.3 createHud merender .cook-pill & .chef-bubble dengan textContent aman
   class FakeEl {
     tagName: string
     className = ''
+    hidden = false
     textContent = ''
     innerHTML = ''
     children: FakeEl[] = []
@@ -275,6 +293,11 @@ test('S15.3 createHud merender .cook-pill & .chef-bubble dengan textContent aman
 
     // 1. Saat sepi di detik 0 -> belum ada pil maupun balon koki
     hud.update(snap('running', []), true, false, 0)
+    const queueCard=stage.children.find(c=>c.className==='queue-card')
+    assert.ok(queueCard,'kartu antrean tetap dirender saat kosong')
+    assert.equal(queueCard.hidden,false)
+    assert.equal(queueCard.children[0]?.textContent,'📋 Antre (0)')
+    assert.equal(queueCard.children[1]?.children[0]?.textContent,'Belum ada antrean')
     assert.equal(stage.children.some(c => c.className.startsWith('cook-pill')), false)
     assert.equal(stage.children.some(c => c.className === 'chef-bubble'), false)
 
@@ -289,7 +312,7 @@ test('S15.3 createHud merender .cook-pill & .chef-bubble dengan textContent aman
     hud.update(
       snap('running', [
         {source: 'simulator', id: 'u9', username: '<b>Raka</b>', phase: 'RECEIVING', seat: 0, variant: 'spicy' as const}
-      ]),
+      ], {servingShot:{id:1,source:'simulator',customerId:'u9',kind:'regular',remainingMs:3000}}),
       true,
       false,
       8
@@ -300,6 +323,10 @@ test('S15.3 createHud merender .cook-pill & .chef-bubble dengan textContent aman
     assert.ok(bubble)
     assert.equal(bubble.textContent, 'Bakso pedas buat <b>Raka</b>, monggo!')
     assert.equal(bubble.innerHTML, '')
+
+    hud.update(snap('running',[{source:'simulator',id:'u10',username:'Budi',phase:'WAITING',seat:null}]),true,false,8)
+    assert.equal(queueCard.children[0]?.textContent,'📋 Antre (1)')
+    assert.equal(queueCard.children[1]?.children[0]?.children[0]?.textContent,'#1 @Budi')
 
     // 4. dispose() mencopot semua elemen HUD
     hud.dispose()
@@ -353,13 +380,17 @@ test('S15.3 resolveChefSpeech & createHud menahan visual balon sajian 3 detik da
   }
 
   const spServe = resolveChefSpeech(
-    snap('running', [{source: 'simulator', id: 'u9', username: 'Raka', phase: 'RECEIVING', seat: 0, variant: 'spicy' as const}]),
+    snap('running', [{source: 'simulator', id: 'u9', username: 'Raka', phase: 'RECEIVING', seat: 0, variant: 'spicy' as const}], {servingShot:{id:1,source:'simulator',customerId:'u9',kind:'regular',remainingMs:3000}}),
     true,
     8
   )
   assert.ok(spServe)
   assert.equal(spServe.kind, 'serve')
   assert.equal(spServe.text, 'Bakso pedas buat Raka, monggo!')
+  const spPrep=resolveChefSpeech(snap('running',[{source:'simulator',id:'u9',username:'Raka',phase:'RECEIVING',seat:0,variant:'spicy'}],{servingShot:{id:2,source:'simulator',customerId:'u9',kind:'regular',phase:'prepare',remainingMs:12000}}),true,8)
+  assert.equal(spPrep?.kind,'prepare')
+    assert.match(spPrep?.text??'',/Bakso pedas untuk Raka sedang disiapkan/i)
+  assert.equal(resolveChefSpeech(snap('running', [{source:'simulator',id:'u9',username:'Raka',phase:'RECEIVING',seat:null}]),true,8),null,'belum tersaji tidak boleh bicara')
 
   const spIdle = resolveChefSpeech(snap('running', []), true, 7)
   assert.ok(spIdle)
@@ -374,10 +405,10 @@ test('S15.3 resolveChefSpeech & createHud menahan visual balon sajian 3 detik da
     const speeches: ChefSpeech[] = []
     const hud = createHud(stage as unknown as HTMLElement, sp => speeches.push(sp))
 
-    // t=8: Raka masuk RECEIVING -> balon tampil & callback onChefSpeech terpanggil 1x
+    // t=8: event sajian sukses -> balon tampil & callback onChefSpeech terpanggil 1x
     const recSnap = snap('running', [
-      {source: 'simulator', id: 'u9', username: 'Raka', phase: 'RECEIVING', seat: 0, variant: 'spicy' as const}
-    ])
+      {source: 'simulator', id: 'u9', username: 'Raka', phase: 'WALK_TO_SEAT', seat: 0, variant: 'spicy' as const}
+    ],{servingShot:{id:1,source:'simulator',customerId:'u9',kind:'regular',remainingMs:3000}})
     hud.update(recSnap, true, false, 8)
     hud.update(recSnap, true, false, 8)
     assert.equal(speeches.length, 1)
@@ -401,7 +432,7 @@ test('S15.3 resolveChefSpeech & createHud menahan visual balon sajian 3 detik da
 
     // Jika balon sajian baru muncul di t=12 lalu sesi dijeda di t=13 -> hold langsung dibersihkan
     hud.update(
-      snap('running', [{source: 'simulator', id: 'u2', username: 'Siti', phase: 'RECEIVING', seat: 1}], {servedTotal: 1}),
+      snap('running', [{source: 'simulator', id: 'u2', username: 'Siti', phase: 'WALK_TO_SEAT', seat: 1}], {servedTotal: 1,servingShot:{id:2,source:'simulator',customerId:'u2',kind:'regular',remainingMs:3000}}),
       true,
       false,
       12
@@ -484,13 +515,13 @@ test('UI/UX 9:16: daftar gift, fever, banner dan peringkat mengikuti batas toko'
   assert.match(css, /\.drone-rec-frame\{[^}]*inset:34\.2% 6% 27\.8% 6%/, 'Viewfinder Drone 360° harus sejajar batas kanan-kiri Buku Menu (6%)')
   const {SAFE_ZONES} = await import('../apps/renderer/safe-zone.ts')
   assert.ok(SAFE_ZONES.bannerBottomPct + 2 <= SAFE_ZONES.hologramMinPct, 'Jarak aman antara Banner/Spotlight dan Hologram 3D minimal 2%')
-  assert.ok(SAFE_ZONES.labelMaxLeftPct <= 74, 'Batas kanan label nama wajib <= 74% agar tidak terpotong di layar HP 9:19.5')
+  assert.equal(SAFE_ZONES.labelMaxLeftPct, 94, 'Batas sisi kanan nameplate mengikuti tepi viewport dengan margin lebar label')
   const {TIKTOK_STUDIO_STANDARD} = await import('../packages/game-sdk/index.ts')
   assert.equal(TIKTOK_STUDIO_STANDARD.canvasWidth, 1080)
   assert.equal(TIKTOK_STUDIO_STANDARD.canvasHeight, 1920)
   assert.equal(TIKTOK_STUDIO_STANDARD.requiresAdmin, false)
 
-  // Badge khusus Sutradara 360° & Maling Bakso pada resolveSpotlight
+  // Badge khusus Sutradara 360° & Parade Bakso Sultan pada resolveSpotlight
   const droneSpot = resolveSpotlight(
     snap('running', [], {
       giftScene: {eventId: 'd1', key: 'drone', kind: 'rain'},

@@ -14,6 +14,8 @@ test('A1 laporan layar memiliki skema tertutup dan hitungan aman',()=>{
   const report={sessionId:'abc',displayId:'screen-1',kind:'game',frames:5,hidden:false,connected:true}
   assert.ok(isDisplayReport(report))
   assert.ok(isDisplayReport({...report,kind:'preview',frames:0}))
+  assert.ok(isDisplayReport({...report,playback:[{utteranceId:'s-1',stage:'playback_failed',reason:'play_rejected'}]}))
+  assert.equal(isDisplayReport({...report,playback:[{utteranceId:'s-1',stage:'playback_failed',reason:'raw browser exception'}]}),false)
   for(const invalid of [null,{},...[{frames:-1},{frames:Infinity},{kind:'dashboard'},{hidden:0},{displayId:'a'.repeat(65)},{sessionId:''},{token:'bad'}].map(x=>({...report,...x}))]){
     assert.equal(isDisplayReport(invalid),false)
   }

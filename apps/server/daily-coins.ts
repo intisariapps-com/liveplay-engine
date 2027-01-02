@@ -80,15 +80,12 @@ export function createDailyCoinStore(db: DatabaseSync) {
       top_gift_coins = CASE WHEN excluded.top_gift_coins > top_gift_coins THEN excluded.top_gift_coins ELSE top_gift_coins END,
       updated_at = excluded.updated_at
   `)
-  const pruneEvents = db.prepare(`DELETE FROM daily_coin_events WHERE recorded_at < ?`)
   const selectDay = db.prepare(`
     SELECT game_id, total_coins, verified_coins, gift_count, gift_events, top_gift_name, top_gift_coins
     FROM daily_coin_ledger
     WHERE date_local = ? AND source = ?
     ORDER BY total_coins DESC, game_id ASC
   `)
-
-  let lastPruneMs = 0
 
   function record(input: DailyCoinRecordInput): boolean {
     const coins = Number.isFinite(input.coins) ? Math.max(0, Math.floor(input.coins)) : 0
@@ -121,10 +118,6 @@ export function createDailyCoinStore(db: DatabaseSync) {
     } catch (err) {
       db.exec('ROLLBACK')
       throw err
-    }
-    if (nowMs - lastPruneMs > 6 * 3600_000) {
-      lastPruneMs = nowMs
-      pruneEvents.run(nowMs - 30 * 86_400_000)
     }
     return true
   }

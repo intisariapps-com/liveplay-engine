@@ -1,44 +1,9 @@
 import {normalizeViewerText, parseMenuSlotNumber} from '../../packages/game-sdk/index.ts'
 
 /** Kumpulan ucapan dan label teks di layar game Warung Bakso Nusantara. */
-export const npcLabels = [
-  'Raka_07',
-  'Sinta',
-  'Dika.id',
-  'Nadia',
-  'Fajar',
-  'Tika',
-  'Galih',
-  'Rina',
-  'Bayu',
-  'Maya',
-  'Yoga_88',
-  'Lia',
-  'Reza',
-  'Ayu',
-  'Dimas',
-  'Putri',
-  'Bima',
-  'Sari',
-  'Ilham',
-  'Wulan',
-  'Hendra',
-  'Dewi',
-  'Bagas',
-  'Citra',
-  'Rendy',
-  'Novi',
-  'Arif',
-  'Intan',
-  'Taufik',
-  'Mega',
-  'Wahyu',
-  'Laras',
-  'Eko',
-  'Vina',
-  'Doni',
-  'Tiara'
-] as const
+import {GLOBAL_FAKE_VIEWER_NAMES} from '../../packages/game-sdk/fake-viewers.ts'
+
+export const npcLabels = GLOBAL_FAKE_VIEWER_NAMES
 
 export const inspectGrumbles = [
   'Waduh, bersih semua kok! Siapa nih yang jail?!',
@@ -61,12 +26,19 @@ export const callToActionLines = [
 ] as const
 
 /** Naskah sajian yang sama dipakai TTS Neural, suara browser dan balon koki. */
-export function formatServeSpeech(username: string, variant?: string, points = 0): string {
+export function formatServeSpeech(username: string, variant?: string, servedOrders = 0): string {
   const clean = username.trim() || 'Kak'
   const who = clean.length > 14 ? `${clean.slice(0, 13)}…` : clean
-  if (points >= 3) return `Siap ${who}, langganan balik lagi!`
+  if (servedOrders >= 3) return `Siap ${who}, langganan balik lagi!`
   const menu = variant === 'spicy' ? 'Bakso pedas' : variant === 'jumbo' ? 'Bakso jumbo' : 'Bakso hangat'
   return `${menu} buat ${who}, monggo!`
+}
+
+/** TTS cue for the non-successful, ten-second preparation window. */
+export function formatPreparationSpeech(username:string,variant?:string):string{
+  const clean=username.trim()||'Kak',who=clean.length>14?`${clean.slice(0,13)}…`:clean
+  const menu=variant==='spicy'?'Bakso pedas':variant==='jumbo'?'Bakso jumbo':'Bakso hangat'
+  return `${menu} untuk ${who} sedang disiapkan Koki. Sebentar lagi diantar.`
 }
 
 export type ThanksBanner = {
@@ -170,14 +142,6 @@ export function formatThanks(t: ThanksBanner, variant = 0): string {
       return fill(likePhrases[idx], {name: t.username, count: t.count ?? 1})
     case 'GIFT': {
       const rawGift = (t.giftName || 'Hadiah').replace(/\blv\.?\s*\d+\s*[·•-]?\s*/gi, '').replace(/[·•]+/g, ' ').trim() || 'Hadiah'
-      if (t.eventId?.startsWith('hype-')) {
-        const hypeLines = [
-          'Boom! {name} meledakkan efek {gift}, warung langsung heboh!',
-          'Gokil {name}! Warung meledak {gift}, semua bersorak!',
-          'Mantap {name} jadi penentu ledakan {gift} hari ini!'
-        ]
-        return fill(hypeLines[idx % hypeLines.length], {name: t.username, gift: rawGift})
-      }
       return fill(giftPhrases[idx], {name: t.username, count: t.count ?? 1, gift: rawGift})
     }
   }

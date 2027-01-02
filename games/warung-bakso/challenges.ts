@@ -4,6 +4,7 @@ export type ChallengeKind =
   | 'challenge-clean'
   | 'challenge-weather'
   | 'challenge-tap-wake'
+  | 'challenge-sultan'
 
 export type ChallengeSnapshot = {
   id: number
@@ -24,6 +25,7 @@ export type ChallengeContext = {
   realCount: number
   weatherAgeMs: number
   quietDurationMs: number
+  sultanRivalryReady?: boolean
 }
 
 export type ChallengeEvent =
@@ -33,10 +35,15 @@ export type ChallengeEvent =
   | {kind: 'WEATHER'; username: string}
   | {kind: 'LIKE'; count: number; username: string}
   | {kind: 'COMMENT'; username: string}
+  | {kind: 'LEADER_CHANGE'; username: string}
+
+type ChallengeSpeechVars = {name?:string;left?:number;lastGuest?:string;dirtyBowls?:number}
+type ChallengeChange = {changed:boolean;speech?:string;speechIntent?:string;speechVars?:ChallengeSpeechVars;wonKind?:ChallengeKind;expiredKind?:ChallengeKind}
+const speechIntent=(kind:ChallengeKind,stage:'open'|'progress'|'won'|'expired')=>`${kind.replace('challenge-','')}_${stage}`
 
 const CHALLENGE_DURATION_MS = 30_000
 const CHALLENGE_RESULT_MS = 5_000
-const DEFAULT_INTERVAL_MS = 65_000
+export const DEFAULT_MICRO_CHALLENGE_INTERVAL_MS = 120_000
 
 const CLEAN_OPENS = [
   (n: number) => `Waduh, ${n} mangkuk kotor numpuk! Siapa pahlawan pertama ketik bersih?`,
@@ -100,6 +107,14 @@ const specs: Record<ChallengeKind, {
     progress: (name, left) => `Ayo ${name}, kurang ${left} lagi biar koki bangun!`,
     win: winners => `Koki kaget dan melek lagi! Makasih ${winners}!`,
     expire: () => 'Koki nguap dulu ya, tetap temani warung!'
+  },
+  'challenge-sultan': {
+    label: 'SALIP TAKHTA SULTAN',
+    goal: 2,
+    open: () => 'Papan Sultan berubah! Dua jagoan saling salip—siapa memimpin berikutnya?',
+    progress: (name, left) => `Papan kembali berganti! ${name} ikut bikin persaingan seru, kurang ${left} kali salip!`,
+    win: winners => `Wuih, dua kali saling salip! Takhta Sultan makin seru berkat ${winners}!`,
+    expire: () => 'Cerita rebutan takhta Sultan selesai dulu. Koki pantau papan lagi ya!'
   }
 }
 
@@ -107,6 +122,7 @@ function pickKind(ctx: ChallengeContext, lastKind?: ChallengeKind): ChallengeKin
   const candidates: ChallengeKind[] = []
   const needsClean = ctx.spilledCount !== undefined ? ctx.spilledCount > 0 : ctx.dirtyBowls >= 2
   if (needsClean) candidates.push('challenge-clean')
+  if (ctx.sultanRivalryReady) candidates.push('challenge-sultan')
   if (ctx.quietDurationMs >= 90_000) candidates.push('challenge-tap-wake')
   if (ctx.roomBand === 'quiet' && ctx.realCount >= 1) candidates.push('challenge-joget')
   if ((ctx.roomBand === 'quiet' || ctx.roomBand === 'normal') && ctx.freeSeats > 0) candidates.push('challenge-pedas')
@@ -115,15 +131,18 @@ function pickKind(ctx: ChallengeContext, lastKind?: ChallengeKind): ChallengeKin
   return candidates.find(k => k !== lastKind) ?? candidates[0]
 }
 
-export function createMicroChallenges(intervalMs = DEFAULT_INTERVAL_MS) {
-  let cooldown = 20_000
+export function createMicroChallenges(intervalMs = DEFAULT_MICRO_CHALLENGE_INTERVAL_MS) {
+  let minIntervalMs = intervalMs
+  let sinceLastStartMs = 0
+  let hasStarted = false
   let seq = 0
   let active: ChallengeSnapshot | undefined
   let winners: string[] = []
   let lastKind: ChallengeKind | undefined
 
-  function tick(ms: number, ctx: ChallengeContext, giftBusy: boolean): {changed: boolean; speech?: string; expiredKind?: ChallengeKind} {
+  function tick(ms: number, ctx: ChallengeContext, giftBusy: boolean): ChallengeChange {
     if (giftBusy) return {changed: false}
+    sinceLastStartMs += ms
     if (active) {
       active.remainingMs = Math.max(0, active.remainingMs - ms)
       if (active.remainingMs > 0) return {changed: false}
@@ -132,33 +151,35 @@ export function createMicroChallenges(intervalMs = DEFAULT_INTERVAL_MS) {
         const spec = specs[expiredKind]
         const expireText = spec.expire()
         active = {...active, status: 'expired', remainingMs: CHALLENGE_RESULT_MS, text: expireText}
-        return {changed: true, speech: expireText, expiredKind}
+        return {changed: true, speech: expireText, speechIntent:speechIntent(expiredKind,'expired'), expiredKind}
       }
       active = undefined
       winners = []
       return {changed: true}
     }
     if (ctx.roomBand === 'hype') return {changed: false}
-    cooldown = Math.max(0, cooldown - ms)
-    if (cooldown > 0) return {changed: false}
+    const waitMs = hasStarted ? minIntervalMs : 20_000
+    if (sinceLastStartMs < waitMs) return {changed: false}
     const kind = pickKind(ctx, lastKind)
     if (!kind) return {changed: false}
-    cooldown = intervalMs
+    sinceLastStartMs = 0
+    hasStarted = true
     lastKind = kind
     winners = []
     const spec = specs[kind]
     const text = spec.open(ctx)
     active = {id: ++seq, kind, label: spec.label, progress: 0, goal: spec.goal, remainingMs: CHALLENGE_DURATION_MS, status: 'active', text}
-    return {changed: true, speech: text}
+    return {changed: true, speech: text, speechIntent:speechIntent(kind,'open'), speechVars:kind==='challenge-clean'?{dirtyBowls:ctx.dirtyBowls}:{}}
   }
 
-  function react(ev: ChallengeEvent): {changed: boolean; speech?: string; wonKind?: ChallengeKind} {
+  function react(ev: ChallengeEvent): ChallengeChange {
     if (!active || active.status !== 'active') return {changed: false}
     let gain = 0
     if (active.kind === 'challenge-joget' && ev.kind === 'EMOTE' && (ev.emote === 'dance' || ev.emote === 'jump' || ev.emote === 'joget' || ev.emote === 'lompat')) gain = 1
     else if (active.kind === 'challenge-pedas' && ev.kind === 'ORDER' && (ev.variant === 'spicy' || ev.variant === 'jumbo')) gain = 1
     else if (active.kind === 'challenge-clean' && ev.kind === 'CLEAN') gain = 1
     else if (active.kind === 'challenge-weather' && ev.kind === 'WEATHER') gain = 1
+    else if (active.kind === 'challenge-sultan' && ev.kind === 'LEADER_CHANGE') gain = 1
     else if (active.kind === 'challenge-tap-wake') {
       if (ev.kind === 'LIKE') gain = Math.max(1, ev.count)
       else if (ev.kind === 'COMMENT' || ev.kind === 'ORDER') gain = 5
@@ -172,11 +193,11 @@ export function createMicroChallenges(intervalMs = DEFAULT_INTERVAL_MS) {
       const wonKind = active.kind
       const winText = spec.win(winners.slice(0, 2).join(' dan '))
       active = {...active, status: 'won', remainingMs: CHALLENGE_RESULT_MS, text: winText}
-      return {changed: true, speech: winText, wonKind}
+      return {changed: true, speech: winText, speechIntent:speechIntent(wonKind,'won'), speechVars:{lastGuest:winners.slice(0,2).join(' dan ')}, wonKind}
     }
     const text = spec.progress(who, active.goal - active.progress)
     active = {...active, text}
-    return {changed: true, speech: text}
+    return {changed: true, speech: text, speechIntent:speechIntent(active.kind,'progress'), speechVars:{name:who,left:active.goal-active.progress}}
   }
 
   function snapshot(): ChallengeSnapshot | undefined {
@@ -184,12 +205,24 @@ export function createMicroChallenges(intervalMs = DEFAULT_INTERVAL_MS) {
   }
 
   function reset() {
-    cooldown = 20_000
+    sinceLastStartMs = 0
+    hasStarted = false
     seq = 0
     active = undefined
     winners = []
     lastKind = undefined
   }
 
-  return {tick, react, snapshot, reset}
+  function cancel() {
+    sinceLastStartMs = 0
+    hasStarted = true
+    active = undefined
+    winners = []
+  }
+
+  function setMinIntervalMs(value: number) {
+    minIntervalMs = value
+  }
+
+  return {tick, react, snapshot, reset, cancel, setMinIntervalMs}
 }

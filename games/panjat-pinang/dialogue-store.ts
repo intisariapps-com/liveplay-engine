@@ -3,6 +3,10 @@ import type {PanjatMcStyle} from './preset.ts'
 import {isFypSafeText} from '../../packages/game-sdk/anti-static.ts'
 
 export const PANJAT_DIALOGUE_CATEGORIES = [
+  'MC_CALL',
+  'MC_BREAK',
+  'MC_BREAK_COMMENTS',
+  'MC_READ_COMMENT',
   'MC_CLIMB',
   'MC_CLIMB_NEAR',
   'MC_CLIMB_OIL',
@@ -35,6 +39,19 @@ export type PanjatDialogueRow = {
 const GAME_ID = 'panjat-pinang'
 
 const SEED_ENTRIES: readonly PanjatDialogueRow[] = [
+  {id: 'pp-mc_call-1', category: 'MC_CALL', speaker: 'chef', tone: 'any', template: '{username}, giliranmu. Ketik hadir dalam lima belas detik.', weight: 10},
+  {id: 'pp-mc_call-2', category: 'MC_CALL', speaker: 'chef', tone: 'any', template: 'Panggilan untuk {username}. Silakan ketik hadir untuk mulai.', weight: 10},
+  {id: 'pp-mc_call-3', category: 'MC_CALL', speaker: 'chef', tone: 'any', template: '{username}, sudah siap? Konfirmasi dengan mengetik hadir.', weight: 10},
+  {id: 'pp-mc_break-1', category: 'MC_BREAK', speaker: 'chef', tone: 'any', template: 'Kita istirahat sejenak. Belum follow? Follow akun ini untuk live berikutnya.', weight: 10},
+  {id: 'pp-mc_break-2', category: 'MC_BREAK', speaker: 'chef', tone: 'any', template: 'Waktunya jeda lomba. Kalau belum follow, boleh follow agar bertemu lagi di live berikutnya.', weight: 10},
+  {id: 'pp-mc_break-3', category: 'MC_BREAK', speaker: 'chef', tone: 'any', template: 'Istirahat dulu di lapangan kampung. Follow akun ini jika ingin mengikuti live berikutnya.', weight: 10},
+  {id: 'pp-mc_break_comments-1', category: 'MC_BREAK_COMMENTS', speaker: 'chef', tone: 'any', template: 'Target tap belum tercapai. Kirim {target} komentar baru dari akun berbeda untuk lanjut.', weight: 10},
+  {id: 'pp-mc_break_comments-2', category: 'MC_BREAK_COMMENTS', speaker: 'chef', tone: 'any', template: 'Sekarang sesi komentar. Kita tunggu {target} komentar baru dari penonton berbeda.', weight: 10},
+  {id: 'pp-mc_break_comments-3', category: 'MC_BREAK_COMMENTS', speaker: 'chef', tone: 'any', template: 'Mari isi jeda dengan {target} komentar baru dari akun yang berbeda.', weight: 10},
+  {id: 'pp-mc_read_comment-1', category: 'MC_READ_COMMENT', speaker: 'chef', tone: 'any', template: '{username} berkomentar. {comment}', weight: 10},
+  {id: 'pp-mc_read_comment-2', category: 'MC_READ_COMMENT', speaker: 'chef', tone: 'any', template: 'Komentar dari {username}. {comment}', weight: 10},
+  {id: 'pp-mc_read_comment-3', category: 'MC_READ_COMMENT', speaker: 'chef', tone: 'any', template: 'Kita baca komentar {username}. {comment}', weight: 10},
+
   // MC_FAIL (Jatuh ke lumpur — 10 variasi anti-loop)
   {id: 'pp-fail-01', category: 'MC_FAIL', speaker: 'chef', tone: 'heboh', template: 'Byur! {climber} nyebur ke kolam lumpur gara-gara {by}! Siapa berani gantiin?', weight: 10},
   {id: 'pp-fail-02', category: 'MC_FAIL', speaker: 'chef', tone: 'kompor', template: 'Waduh licin banget! {climber} melorot bebas kena {by}, langsung mandi lumpur!', weight: 10},
@@ -124,11 +141,32 @@ const SEED_ENTRIES: readonly PanjatDialogueRow[] = [
   {id: 'pp-warga-09', category: 'WARGA_SORAK', speaker: 'customer', tone: 'any', template: 'Warga sekampung ikut nonton nih, ayo buktikan bisa puncak!', weight: 10},
   {id: 'pp-warga-10', category: 'WARGA_SORAK', speaker: 'customer', tone: 'any', template: 'Mantap jiwa, tiang pinangnya goyang-goyang seru!', weight: 10},
 
-  // S27: JOIN_NEW, JOIN_RETURNING & QUEUE_CUE (100% FYP-Safe, SQLite LRU)
+  // S27 + S31-02: JOIN_NEW (12 variasi), JOIN_RETURNING (12 variasi) & QUEUE_CUE (100% FYP-Safe, SQLite LRU)
   {id: 'pp-join-new-01', category: 'JOIN_NEW', speaker: 'chef', tone: 'santai', template: 'Selamat datang {username} di arena tujuh belasan! Boleh langsung ketik PINANG buat ikut antre!', weight: 10},
   {id: 'pp-join-new-02', category: 'JOIN_NEW', speaker: 'chef', tone: 'heboh', template: 'Halo {username} baru mampir! Yuk ikut seru-seruan, ketik NAIK buat bantu dorong atau LICIN buat jahil!', weight: 10},
+  {id: 'pp-join-new-03', category: 'JOIN_NEW', speaker: 'chef', tone: 'kompor', template: 'Wih ada {username} baru datang! Berani nggak nih menaklukkan tiang licin lima belas meter? Ketik PINANG!', weight: 10},
+  {id: 'pp-join-new-04', category: 'JOIN_NEW', speaker: 'chef', tone: 'heboh', template: 'Selamat datang di lapangan kampung, {username}! Suasana lagi ramai, ayo ikut meriahkan lomba!', weight: 10},
+  {id: 'pp-join-new-05', category: 'JOIN_NEW', speaker: 'chef', tone: 'santai', template: 'Halo {username}, salam kenal dari panggung tujuh belasan! Duduk santai dulu atau langsung ketik PINANG ya!', weight: 10},
+  {id: 'pp-join-new-06', category: 'JOIN_NEW', speaker: 'chef', tone: 'kompor', template: 'Eits {username} baru merapat! Tim bantu dorong NAIK atau tim jahil siram LICIN nih?', weight: 10},
+  {id: 'pp-join-new-07', category: 'JOIN_NEW', speaker: 'chef', tone: 'heboh', template: 'Merdeka {username}! Senang banget kamu mampir ke arena panjat pinang hari ini!', weight: 10},
+  {id: 'pp-join-new-08', category: 'JOIN_NEW', speaker: 'chef', tone: 'santai', template: 'Selamat bergabung {username}! Hadiah puncak masih menggantung, bebas ikut antre kapan saja!', weight: 10},
+  {id: 'pp-join-new-09', category: 'JOIN_NEW', speaker: 'chef', tone: 'kompor', template: 'Nah {username} datang pas banget! Tiangnya lagi licin, ayo bantu tabur KAPUR atau ikut antre PINANG!', weight: 10},
+  {id: 'pp-join-new-10', category: 'JOIN_NEW', speaker: 'chef', tone: 'heboh', template: 'Hore ada pendatang baru {username}! Warga kampung langsung sorak menyambut kamu nih!', weight: 10},
+  {id: 'pp-join-new-11', category: 'JOIN_NEW', speaker: 'chef', tone: 'santai', template: 'Hai {username}, makasih sudah singgah! Boleh tulis PINANG di kolom komentar kalau mau coba naik tiang!', weight: 10},
+  {id: 'pp-join-new-12', category: 'JOIN_NEW', speaker: 'chef', tone: 'kompor', template: 'Wah {username} baru masuk! Kira-kira kuat nggak nih naik sampai puncak tanpa nyebur ke lumpur?', weight: 10},
+
   {id: 'pp-join-ret-01', category: 'JOIN_RETURNING', speaker: 'chef', tone: 'heboh', template: 'Wah {username} balik lagi meramaikan lomba! Siap taklukkan puncak lima belas meter hari ini?', weight: 10},
   {id: 'pp-join-ret-02', category: 'JOIN_RETURNING', speaker: 'chef', tone: 'santai', template: 'Halo sobat lama {username}, senang banget ketemu lagi di tiang pinang!', weight: 10},
+  {id: 'pp-join-ret-03', category: 'JOIN_RETURNING', speaker: 'chef', tone: 'kompor', template: 'Nah {username} kembali lagi! Kali ini mau balas dendam ke puncak atau mau jahilin pemanjat lain?', weight: 10},
+  {id: 'pp-join-ret-04', category: 'JOIN_RETURNING', speaker: 'chef', tone: 'heboh', template: 'Wih langganan arena hadir lagi! Selamat datang kembali {username}, panggung langsung makin meriah!', weight: 10},
+  {id: 'pp-join-ret-05', category: 'JOIN_RETURNING', speaker: 'chef', tone: 'santai', template: 'Asyik ketemu {username} lagi di sesi kali ini! Semoga hari ini hoki bawa pulang hadiah puncak!', weight: 10},
+  {id: 'pp-join-ret-06', category: 'JOIN_RETURNING', speaker: 'chef', tone: 'kompor', template: 'Awas warga, jagoan lama {username} sudah balik! Langsung ketik PINANG buat unjuk gigi lagi!', weight: 10},
+  {id: 'pp-join-ret-07', category: 'JOIN_RETURNING', speaker: 'chef', tone: 'heboh', template: 'Halo lagi {username}! Bebek karet di kolam lumpur sampai hafal sama semangatmu!', weight: 10},
+  {id: 'pp-join-ret-08', category: 'JOIN_RETURNING', speaker: 'chef', tone: 'santai', template: 'Terima kasih sudah mampir lagi {username}! Yuk nikmati suasana kampung tujuh belasan bareng warga!', weight: 10},
+  {id: 'pp-join-ret-09', category: 'JOIN_RETURNING', speaker: 'chef', tone: 'kompor', template: 'Waduh {username} datang lagi! Pemanjat yang di tiang siap-siap, bakal dibantu NAIK atau disiram LICIN nih?', weight: 10},
+  {id: 'pp-join-ret-10', category: 'JOIN_RETURNING', speaker: 'chef', tone: 'heboh', template: 'Keren banget {username} setia mampir! Ayo gas lagi, tiang pinang sudah menunggumu!', weight: 10},
+  {id: 'pp-join-ret-11', category: 'JOIN_RETURNING', speaker: 'chef', tone: 'santai', template: 'Selamat datang kembali {username}, senang lihat wajah familiar di lapangan kampung!', weight: 10},
+  {id: 'pp-join-ret-12', category: 'JOIN_RETURNING', speaker: 'chef', tone: 'kompor', template: 'Eh {username} nongol lagi! Giliran kali ini jangan sampai kepleset oli ya, yuk ketik PINANG!', weight: 10},
   {id: 'pp-qcue-2nd-01', category: 'QUEUE_CUE_2ND', speaker: 'chef', tone: 'heboh', template: 'Asyik {username} ikut antre lagi buat balas dendam di tiang! Semangat ronde ke {attempt}!', weight: 10},
   {id: 'pp-qcue-2nd-02', category: 'QUEUE_CUE_2ND', speaker: 'chef', tone: 'santai', template: 'Mantap {username} masuk barisan lagi! Semoga giliran kali ini tembus puncak!', weight: 10},
   {id: 'pp-qcue-3rd-01', category: 'QUEUE_CUE_3RD', speaker: 'chef', tone: 'heboh', template: 'Luar biasa semangatnya {username}, sudah antre ke {attempt}! Warga desa ikut sorak!', weight: 10},
@@ -136,6 +174,30 @@ const SEED_ENTRIES: readonly PanjatDialogueRow[] = [
   {id: 'pp-qcue-dup-01', category: 'QUEUE_CUE_DUP', speaker: 'chef', tone: 'santai', template: 'Sabar ya {username}, namamu sudah aman di daftar antrean pemanjat!', weight: 10},
   {id: 'pp-qcue-dup-02', category: 'QUEUE_CUE_DUP', speaker: 'chef', tone: 'heboh', template: 'Tenang {username}, posisimu sudah tercatat di antrean! Sambil nunggu boleh bantu ketik NAIK!', weight: 10}
 ]
+
+const villageOpeners = [
+  'Umbul-umbul berkibar.', 'Warga bersorak dari tepi lapangan.',
+  'Lampion bergoyang di gapura.', 'Lapangan kampung ikut meriah.',
+  'Bendera merah putih melambai.', 'Penonton menatap ke arah tiang.'
+] as const
+const villageEndings: Partial<Record<PanjatDialogueCategory, readonly string[]>> = {
+  SOFT_CTA: ['Giliran manjat masih terbuka.', 'Hadiah puncak masih menunggu.', 'Lomba tujuh belasan berlanjut.'],
+  MC_CLIMB: ['{climber} kini di {height} meter.', 'Langkah {climber} mencapai {height} meter.', '{climber} menjaga pijakan di {height} meter.'],
+  MC_CLIMB_NEAR: ['{climber} dekat puncak pada {height} meter.', 'Di {height} meter, {climber} mendekati hadiah.', 'Sedikit lagi untuk {climber} di {height} meter.'],
+  MC_CLIMB_OIL: ['{climber} menghadapi oli {oil} persen.', 'Oli {oil} persen, {climber} cari pijakan.', 'Cengkeraman {climber} diuji oli {oil} persen.'],
+  MC_CLIMB_RIVAL: ['{vipName} menanti giliran saat {climber} di tiang.', 'Di bawah {climber}, {vipName} sudah bersiap.'],
+  WARGA_SORAK: ['Seru sekali lombanya!', 'Hore, meriah sekali!', 'Wah, ikut deg-degan!']
+}
+const villageSeeds = Object.entries(villageEndings).flatMap(([category, endings]): PanjatDialogueRow[] =>
+  villageOpeners.flatMap((opening, i) => endings.map((ending, j) => ({
+    id: `pp-village-${category.toLowerCase()}-${i}-${j}`,
+    category: category as PanjatDialogueCategory,
+    speaker: category === 'WARGA_SORAK' ? 'customer' : 'chef',
+    tone: 'any',
+    template: `${opening} ${ending}`,
+    weight: 10
+  })))
+)
 
 function fillSlots(template: string, slots: Record<string, string | number | undefined>): string {
   const withAlias: Record<string, string | number | undefined> = {
@@ -176,7 +238,7 @@ export function createPanjatDialogueStore(db: DatabaseSync) {
   const syncSeed = db.prepare(`UPDATE dialogue_entries SET template=?, tone=?, speaker=? WHERE game_id=? AND id=? AND source='seed'`)
   db.exec('BEGIN')
   try {
-    for (const e of SEED_ENTRIES) {
+    for (const e of [...SEED_ENTRIES, ...villageSeeds]) {
       insertSeed.run(GAME_ID, e.id, e.category, e.speaker, e.tone, e.template, e.weight)
       syncSeed.run(e.template, e.tone, e.speaker, GAME_ID, e.id)
     }
@@ -257,22 +319,23 @@ export function createPanjatDialogueStore(db: DatabaseSync) {
     return Number(res.changes ?? 0) > 0
   }
 
-  function addCustom(entry: {id: string; category: string; subIntent?: string; speaker?: string; tone?: string; template: string; replyTemplate?: string; weight?: number}): void {
+  function addCustom(entry: {id: string; category: string; subIntent?: string; speaker?: string; tone?: string; template: string; replyTemplate?: string; weight?: number}, opts?: {allowBanned?: boolean}): void {
     const id = String(entry.id ?? '').trim()
     const category = String(entry.category ?? '').trim() as PanjatDialogueCategory
     const template = String(entry.template ?? '').trim()
     const weight = Number(entry.weight ?? 10)
-    if (!/^[a-zA-Z0-9_-]{3,48}$/.test(id)) throw new Error('invalid_id')
-    if (!PANJAT_DIALOGUE_CATEGORIES.includes(category)) throw new Error('invalid_category')
-    if (!template || template.length > 120 || !isFypSafeText(template)) throw new Error('invalid_template')
-    if (!Number.isFinite(weight) || weight < 1 || weight > 100) throw new Error('invalid_weight')
+    if (!/^[a-zA-Z0-9_-]{3,48}$/.test(id)) throw new Error('ID tidak valid')
+    if (!PANJAT_DIALOGUE_CATEGORIES.includes(category)) throw new Error(`Kategori "${category}" tidak dikenal`)
+    if (!template || template.length > 120) throw new Error('Kalimat kosong atau melebihi 120 karakter')
+    if (!opts?.allowBanned && !isFypSafeText(template)) throw new Error('Mengandung kata terlarang FYP-Safe')
+    if (!Number.isFinite(weight) || weight < 1 || weight > 100) throw new Error('Bobot harus 1-100')
     const rawSpeaker = String(entry.speaker ?? '').trim().toLowerCase()
     const speaker = rawSpeaker === 'customer' || rawSpeaker === 'warga' || category === 'WARGA_SORAK' ? 'customer' : 'chef'
     const rawTone = String(entry.tone ?? 'any').trim().toLowerCase()
     const tone = rawTone === 'heboh' || rawTone === 'santai' || rawTone === 'kompor' ? rawTone : 'any'
     const subIntent = String(entry.subIntent ?? 'custom').trim().slice(0, 32) || 'custom'
     const reply = typeof entry.replyTemplate === 'string' && entry.replyTemplate.trim() ? entry.replyTemplate.trim().slice(0, 100) : null
-    if (reply && !isFypSafeText(reply)) throw new Error('invalid_reply')
+    if (reply && !opts?.allowBanned && !isFypSafeText(reply)) throw new Error('Balasan mengandung kata terlarang FYP-Safe')
     db.prepare(`
       INSERT INTO dialogue_entries
         (game_id, id, category, sub_intent, speaker, tone, room_band, template, reply_template, weight, cooldown_sec, enabled, source)
@@ -280,7 +343,16 @@ export function createPanjatDialogueStore(db: DatabaseSync) {
     `).run(GAME_ID, id, category, subIntent, speaker, tone, template, reply, Math.round(weight))
   }
 
-  return {gameId: GAME_ID, categories: PANJAT_DIALOGUE_CATEGORIES, list, listAll, count, pick, setEnabled, addCustom}
+  function disableSeeds(categories: readonly string[]): number {
+    if (categories.length === 0) return 0
+    const valid = categories.filter(c => PANJAT_DIALOGUE_CATEGORIES.includes(c as PanjatDialogueCategory))
+    if (valid.length === 0) return 0
+    const placeholders = valid.map(() => '?').join(',')
+    const res = db.prepare(`UPDATE dialogue_entries SET enabled=0 WHERE game_id=? AND source='seed' AND enabled=1 AND category IN (${placeholders})`).run(GAME_ID, ...valid)
+    return Number(res.changes ?? 0)
+  }
+
+  return {gameId: GAME_ID, categories: PANJAT_DIALOGUE_CATEGORIES, list, listAll, count, pick, setEnabled, addCustom, disableSeeds}
 }
 
 export type PanjatDialogueStore = ReturnType<typeof createPanjatDialogueStore>

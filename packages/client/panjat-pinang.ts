@@ -1,7 +1,7 @@
 import {shouldReloadOverlayForGame, type SessionSnapshot} from '../game-sdk/index.ts'
 import type {PanjatHypeSnapshot} from '../../games/panjat-pinang/hype-tank.ts'
 
-export type PanjatRunState = 'CLIMBING' | 'FAIL_SPLASH' | 'WIN_SUMMIT' | 'HANDOVER'
+export type PanjatRunState = 'CLIMBING' | 'FAIL_SPLASH' | 'WIN_SUMMIT' | 'HANDOVER' | 'CALLING' | 'COUNTDOWN' | 'BREAK'
 export type PanjatTimeOfDay = 'day' | 'sunset' | 'night'
 export type PanjatWeatherKind = PanjatTimeOfDay | 'storm'
 export type PanjatQueueVoiceCueKind =
@@ -28,12 +28,20 @@ export type PanjatVipBubble = {
 
 export type PanjatTurnUrgency = 'normal' | 'warning' | 'sudden-death'
 export type PanjatGiftBoardStyle = 'book-17an' | 'ticker-compact' | 'minimal-fyp'
+export type PanjatJoinCue = {
+  seq: number
+  kind: 'new' | 'returning'
+  username: string
+}
+
 export type PanjatInteractionConfig = {
   mcEnabled: boolean
   turnWarningTts: boolean
   mcStyle: 'heboh' | 'santai' | 'kompor'
   idleCallSec: number
   queueCueCooldownSec: number
+  joinEnabled?: boolean
+  joinCooldownSec?: number
 }
 
 export type PanjatCrowdEmoteKind = 'dance' | 'jump' | 'cheer' | 'laugh'
@@ -62,6 +70,21 @@ export type PanjatState = {
   versionTag: string
   quality: string
   runState: PanjatRunState
+  sessionControl?: {
+    id: number
+    phase: 'idle' | 'calling' | 'countdown' | 'break-tap' | 'break-comments' | 'break-reading' | 'break-qa' | 'break-result' | 'closed'
+    remainingMs: number
+    target: number
+    progress: number
+    completed: number
+    breakNumber: number
+    outcome?: 'target-met' | 'timeout'
+    username?: string
+    comments: {id: number; username: string; text: string}[]
+    reading?: {id: number; username: string; text: string}
+    lastMissed?: string
+    lastMissedFinal?: boolean
+  }
   stateRemainingSec: number
   heightM: number
   maxHeightM: number
@@ -126,6 +149,7 @@ export type PanjatState = {
     username: string
   }
   queueVoiceCue?: PanjatQueueVoiceCue
+  lastJoinCue?: PanjatJoinCue
   lastOutcome?: {kind: 'fail' | 'win'; climber: string; by?: string; prize?: string}
   hallOfFame: {username: string; wins: number; bestPrize: string}[]
   sultanBoard?: {username: string; score: number}[]
@@ -149,7 +173,7 @@ export type PanjatState = {
 
 export type PanjatSnapshot = SessionSnapshot<PanjatState> & {
   cameraMode?: 'default' | 'iso' | 'closeup' | 'orbit'
-  ttsClip?: {id: string; url: string; role: 'chef' | 'customer'; text?: string; ownerDisplayId?: string}
+  ttsClip?: {panjatScope?: string; engine?: 'browser' | 'neural-edge' | 'azure-tts'; id: string; url: string; role: 'chef' | 'customer'; text?: string; ownerDisplayId?: string}
 }
 
 export function subscribePanjat(

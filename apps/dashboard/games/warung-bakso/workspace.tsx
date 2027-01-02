@@ -1,7 +1,7 @@
 import {useEffect, useMemo, useRef, useState} from 'react'
 import {createGiftSfx} from '../../../renderer/gift-sfx.ts'
 import type {Snapshot} from '../../../../packages/client/index.ts'
-import {giftMenu, V3_GIFTS} from '../../../../games/warung-bakso/gifts.ts'
+import {giftMenu} from '../../../../games/warung-bakso/gifts.ts'
 import {simulatorCatalogGift} from '../../../../packages/game-sdk/gift-catalog.ts'
 import type {Operator, TtsAudioStatusDto, TtsEngineChoice} from '../../config.ts'
 import {burst, simulate, simulateCustomGift, voteBurst} from '../../simulator.ts'
@@ -18,7 +18,7 @@ import {
   type GiftCatalogItem
 } from '../../components/gift-sequence.ts'
 
-export type WarungWorkspaceTab = 'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core'
+export type WarungWorkspaceTab = 'main' | 'live' | 'break' | 'sanjung' | 'sound' | 'broadcast' | 'core' | 'database'
 
 const quick = [
   ['LIKE', 'Suka ×100'],
@@ -79,10 +79,11 @@ export function WarungBaksoWorkspace({
   post: (path: string, body: unknown) => Promise<string>
   request: (path: string, body: unknown) => Promise<Response>
   applyLive: (rules: {
-    cooldown?: number; npc?: boolean; npcCount?: number; maxBowls?: number; autoCleanSec?: number;
+    cooldown?: number; serveIntervalSec?: number; npc?: boolean; npcCount?: number; maxBowls?: number; autoCleanSec?: number;
     tts?: boolean; ttsEngine?: TtsEngineChoice; queueS08?: boolean;
     sessionDurationSec?: number; autoKillLiveStudio?: boolean; autoCam?: boolean; giftPoints?: boolean;
-    giftMode?: 'v4-hype' | 'v3-legacy',v5Dialogue?:boolean,dialogueStyle?:'heboh-sultan'|'hangat-ramah'|'lucu-tongkrongan'|'tenang',dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number
+    giftMode?: 'v4-hype' | 'v3-legacy',v5Dialogue?:boolean,otherChatReplyEnabled?:boolean,dialogueStyle?:string,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number,
+    microChallengesEnabled?:boolean,microChallengeIntervalSec?:number,eatDurationSec?:number,dashAnimationMode?:string,nonFollowerOrderLimit?:0|2|'unlimited'
   }) => Promise<string>
   ttsAudio?: TtsAudioStatusDto
   onOpenAzureModal: () => void
@@ -91,7 +92,12 @@ export function WarungBaksoWorkspace({
 }) {
   const [nextGiftIdx, setNextGiftIdx] = useState(0)
   const [testedGifts, setTestedGifts] = useState<Set<string>>(() => new Set())
+  const [followStatus, setFollowStatus] = useState<'following'|'not_following'|'unknown'>('unknown')
   const warungSfxRef = useRef<ReturnType<typeof createGiftSfx> | null>(null)
+
+  const sendViewerEvents=(events:ReturnType<typeof simulate>[],rotateViewer=true)=>
+    send(events.map(event=>event.type==='COMMENT'
+      ? {...event,user:{...event.user,followStatus}} : event),rotateViewer)
 
   function playWarungSfxTest(key: string) {
     if (!warungSfxRef.current) warungSfxRef.current = createGiftSfx()
@@ -150,7 +156,7 @@ export function WarungBaksoWorkspace({
     setTestedGifts(prev => markGiftTested(prev, entry.key))
     setNextGiftIdx(advanceGiftCursor(idx, giftCatalog.length))
     const g = simulatorCatalogGift(entry.key)
-    await send([simulateCustomGift(name, g.giftId, g.giftName, 1)])
+    await sendViewerEvents([simulateCustomGift(name, g.giftId, g.giftName, 1)])
   }
 
   async function handleUnifiedSubmit() {
@@ -163,14 +169,14 @@ export function WarungBaksoWorkspace({
       }
     }
     if (parsed.kind === 'social') {
-      await send([simulate(parsed.action, name)])
+      await sendViewerEvents([simulate(parsed.action, name)])
       return
     }
     if (parsed.kind === 'burst') {
-      await send(burst(new Set(activeViewerIds)))
+      await sendViewerEvents(burst(new Set(activeViewerIds)))
       return
     }
-    await send([simulate('COMMENT', name, parsed.kind === 'comment' ? parsed.text : message)])
+    await sendViewerEvents([simulate('COMMENT', name, parsed.kind === 'comment' ? parsed.text : message)])
   }
 
   return (
@@ -199,6 +205,14 @@ export function WarungBaksoWorkspace({
 
           <form onSubmit={e => { e.preventDefault(); void handleUnifiedSubmit() }}>
             <fieldset disabled={!canSimulate}>
+              <label className="sim-follow-choice">
+                Status follow (simulator)
+                <select value={followStatus} onChange={e=>setFollowStatus(e.target.value as typeof followStatus)}>
+                  <option value="unknown">Tidak diketahui</option>
+                  <option value="not_following">Belum follow</option>
+                  <option value="following">Sudah follow</option>
+                </select>
+              </label>
               <div className="unified-cmd">
                 <label className="uc-name">
                   Nama penonton
@@ -224,22 +238,23 @@ export function WarungBaksoWorkspace({
                     type="button"
                     className="mini-chip"
                     disabled={kind !== 'BURST' && empty}
-                    onClick={() => void send(kind === 'BURST' ? burst(new Set(activeViewerIds)) : kind === 'BERSIH' ? [simulate('COMMENT', name, 'bersih')] : [simulate(kind, name)])}
+                    onClick={() => void sendViewerEvents(kind === 'BURST' ? burst(new Set(activeViewerIds)) : kind === 'BERSIH' ? [simulate('COMMENT', name, 'bersih')] : [simulate(kind, name)])}
                   >
                     {text}
                   </button>
                 ))}
-                <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name, 'bakso pedas')])}>Pedas 🌶️</button>
-                <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name, 'bakso jumbo')])}>Jumbo</button>
-                <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('COMMENT', name, 'ngutang bang')])}>Ngutang 🗯️</button>
-                <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void send([simulate('COMMENT', targetFor('emote'), 'joget')], false)}>Joget 💃</button>
-                <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void send([simulate('COMMENT', targetFor('emote'), 'lompat')], false)}>Lompat 🦘</button>
-                <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void send([simulate('COMMENT', targetFor('emote'), 'mantap')], false)}>Mantap 👍</button>
-                <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void send([simulate('COMMENT', targetFor('leave'), 'bayar')], false)}>Bayar 💳</button>
-                <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void send([simulate('COMMENT', targetFor('leave'), 'keluar')], false)}>Keluar</button>
-                <button type="button" className="mini-chip" onClick={() => void send(voteBurst('hujan'))}>Hujan 3×</button>
-                <button type="button" className="mini-chip" onClick={() => void send(voteBurst('malam'))}>Malam 3×</button>
-                <button type="button" className="mini-chip" onClick={() => void send(voteBurst('pagi'))}>Pagi 3×</button>
+                <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendViewerEvents([simulate('COMMENT', name, 'bakso')])}>Bakso 🍜</button>
+                <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendViewerEvents([simulate('COMMENT', name, 'bakso pedas')])}>Pedas 🌶️</button>
+                <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendViewerEvents([simulate('COMMENT', name, 'bakso jumbo')])}>Jumbo</button>
+                <button type="button" className="mini-chip" disabled={empty} onClick={() => void sendViewerEvents([simulate('COMMENT', name, 'ngutang bang')])}>Ngutang 🗯️</button>
+                <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void sendViewerEvents([simulate('COMMENT', targetFor('emote'), 'joget')], false)}>Joget 💃</button>
+                <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void sendViewerEvents([simulate('COMMENT', targetFor('emote'), 'lompat')], false)}>Lompat 🦘</button>
+                <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void sendViewerEvents([simulate('COMMENT', targetFor('emote'), 'mantap')], false)}>Mantap 👍</button>
+                <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void sendViewerEvents([simulate('COMMENT', targetFor('leave'), 'bayar')], false)}>Bayar 💳</button>
+                <button type="button" className="mini-chip" disabled={!hasTarget} onClick={() => void sendViewerEvents([simulate('COMMENT', targetFor('leave'), 'keluar')], false)}>Keluar</button>
+                <button type="button" className="mini-chip" onClick={() => void sendViewerEvents(voteBurst('hujan'))}>Hujan 3×</button>
+                <button type="button" className="mini-chip" onClick={() => void sendViewerEvents(voteBurst('malam'))}>Malam 3×</button>
+                <button type="button" className="mini-chip" onClick={() => void sendViewerEvents(voteBurst('pagi'))}>Pagi 3×</button>
               </div>
             </fieldset>
           </form>
@@ -264,39 +279,7 @@ export function WarungBaksoWorkspace({
             onResetTested={() => { setNextGiftIdx(0); setTestedGifts(new Set()) }}
           />
 
-          <details className="v3-test-drawer" style={{marginTop: '10px'}}>
-            <summary style={{cursor: 'pointer', fontSize: '12px', fontWeight: 700, color: '#0f4c45'}}>
-              🎬 Tes Cepat 13 Animasi 3D Warung Bakso (Simulator)
-            </summary>
-            <div className="chip-strip" style={{marginTop: '8px'}}>
-              {V3_GIFTS.map(g => (
-                <button
-                  key={g.key}
-                  type="button"
-                  className="mini-chip"
-                  disabled={empty || !canSimulate || busy}
-                  title={`${g.label} → ${g.fxShort}`}
-                  onClick={() => void send([simulateCustomGift(name, g.simulatorId, g.label, 1)])}
-                >
-                  {g.icon} {g.marqueeGift}
-                </button>
-              ))}
-            </div>
-          </details>
-
           <div className="live-footer-bar">
-            {session?.state?.hype && session?.state?.giftMode !== 'v3-legacy' && (
-              <div className="lf-group">
-                <strong>⚡ W{session.state.hype.wave}:</strong>
-                <div className="lf-chips">
-                  <span className="lf-score">{session.state.hype.energy}/{session.state.hype.nextThreshold}⚡</span>
-                  {session.state.hype.overflowBank > 0 && (
-                    <span className="lf-score">+{session.state.hype.overflowBank}⚡</span>
-                  )}
-                  <span className="lf-score">❤️ {session.state.hype.likeCount}/{session.state.hype.likeTarget}</span>
-                </div>
-              </div>
-            )}
             <div className="lf-group">
               <strong>Pelanggan ({customers.length}):</strong>
               {customers.length ? (
@@ -329,58 +312,11 @@ export function WarungBaksoWorkspace({
       </div>
 
       <div className="tab-scroll-pane" hidden={tab !== 'live'}>
-        {operator && !issue && <LiveRulesPanel operator={operator} liveDisabled={unavailable} applyLive={applyLive}/>}
-        {operator && !issue && (
-          <section className="settings panel">
-            <div className="row"><h2>Modul 8 · BAYAR / KELUAR &amp; 6 Animasi Kabur</h2></div>
-            <label>
-              Mode Waktu Makan Habis (15d)
-              <select
-                disabled={unavailable}
-                value={String((operator.preset as {autoTimeoutMode?: string} | undefined)?.autoTimeoutMode ?? 'NEUTRAL_LEAVE')}
-                onChange={e => void applyLive({autoTimeoutMode: e.target.value as 'NEUTRAL_LEAVE' | 'GRACE_DASH' | 'STRICT_PAY'} as never)}
-              >
-                <option value="NEUTRAL_LEAVE">NEUTRAL_LEAVE — Keluar Normal (Aman)</option>
-                <option value="GRACE_DASH">GRACE_DASH — 65% Normal / 35% Kabur Lucu</option>
-                <option value="STRICT_PAY">STRICT_PAY — Belum BAYAR = DINE_AND_DASH</option>
-              </select>
-            </label>
-            <label>
-              Gaya Papan Menu 9:16 (Anti-Static)
-              <select
-                disabled={unavailable}
-                value={String((operator.preset as {menuStyle?: string} | undefined)?.menuStyle ?? 'book')}
-                onChange={e => void applyLive({menuStyle: e.target.value as 'book' | 'ticker-compact' | 'minimal-fyp'} as never)}
-              >
-                <option value="book">Buku Menu 2-Halaman (Default)</option>
-                <option value="ticker-compact">Ringkas (Header + Footer 1 Baris)</option>
-                <option value="minimal-fyp">Minimal FYP (Header Status Saja)</option>
-              </select>
-            </label>
-            <label className="sim-toggle">
-              <input
-                type="checkbox"
-                disabled={unavailable}
-                checked={(operator.preset as {dashAnimsEnabled?: boolean} | undefined)?.dashAnimsEnabled !== false}
-                onChange={e => void applyLive({dashAnimsEnabled: e.target.checked} as never)}
-              />
-              <span>Aktifkan 6 Animasi 3D Komedi DINE_AND_DASH (Centong, Terpeleset, Cuci Mangkuk, Sorot, Sandal, Kucing)</span>
-            </label>
-            <div className="row">
-              <button
-                type="button"
-                disabled={unavailable}
-                onClick={() => void post('viewer/quota/reset', {})}
-              >
-                🔄 Reset Kuota Sesi Penonton
-              </button>
-            </div>
-          </section>
-        )}
+        {tab === 'live' && operator && !issue && <LiveRulesPanel operator={operator} liveDisabled={unavailable} applyLive={applyLive}/>}
       </div>
 
       <div className="tab-scroll-pane" hidden={tab !== 'sanjung'}>
-        {operator && !issue && <SanjungPanel operator={operator} disabled={unavailable} applyLive={applyLive} request={request} session={session}/>}
+        {tab === 'sanjung' && operator && !issue && <SanjungPanel operator={operator} disabled={unavailable} applyLive={applyLive} request={request} session={session}/>}
       </div>
 
       <div className="tab-scroll-pane" hidden={tab !== 'sound'}>
@@ -415,7 +351,7 @@ export function WarungBaksoWorkspace({
             <button type="button" className="mini-chip" onClick={() => playWarungSfxTest('rose')}>🌹 Gift Mawar</button>
             <button type="button" className="mini-chip" onClick={() => playWarungSfxTest('coffee')}>⚡ Turbo Kopi</button>
             <button type="button" className="mini-chip" onClick={() => playWarungSfxTest('chili')}>🌶️ Cabai Pedas</button>
-            <button type="button" className="mini-chip" onClick={() => playWarungSfxTest('corgi')}>🐶 Corgi Maling</button>
+            <button type="button" className="mini-chip" onClick={() => playWarungSfxTest('corgi')}>🐶 Corgi Parade SFX</button>
             <button type="button" className="mini-chip" onClick={() => playWarungSfxTest('lightning')}>⚡ Petir Hujan</button>
             <button type="button" className="mini-chip" onClick={() => playWarungSfxTest('galaxy')}>🌌 Galaxy Sultan</button>
           </div>

@@ -1,3 +1,4 @@
+import {confirmPanjatPresence} from './helpers/panjat-presence.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {createSession} from '../packages/core/index.ts'
@@ -31,7 +32,7 @@ test('Panjat v3.1.1 parsePanjatChatCommand menerima variasi alami & font Unicode
   assert.equal(parsePanjatChatCommand('pinjam dulu'), null)
 })
 
-test('Panjat v3.1.1 penonton nyata ketik PINANG langsung menggantikan bot demo (Warga17an) di tiang + emit lastChatCue', () => {
+test('Panjat v3.1.1 penonton nyata ketik PINANG menggantikan bot demo setelah HADIR dan countdown di tiang + emit lastChatCue', () => {
   const s = createSession({gameId: 'panjat-pinang', create: () => panjatPinang({...panjatDefaults, autoDemo: true})})
   s.start()
   const sid = s.snapshot().sessionId
@@ -46,9 +47,10 @@ test('Panjat v3.1.1 penonton nyata ketik PINANG langsung menggantikan bot demo (
     sid
   )
   assert.equal(res, 'accepted')
-  assert.equal(s.snapshot().state?.climber?.username, 'Budi', 'Budi wajib langsung menggantikan bot demo di tiang')
   assert.equal(s.snapshot().state?.lastChatCue?.kind, 'pinang')
   assert.equal(s.snapshot().state?.lastChatCue?.username, 'Budi')
+  confirmPanjatPresence(s, 'u-budi', 'Budi')
+  assert.equal(s.snapshot().state?.climber?.username, 'Budi')
 })
 
 test('Panjat v3.1.1 ketik NAIK memberikan dorongan nyata (+0.65m) menang melawan oli dan memicu lastChatCue naik', () => {
@@ -60,6 +62,7 @@ test('Panjat v3.1.1 ketik NAIK memberikan dorongan nyata (+0.65m) menang melawan
     {id: 'p1', source: 'tikfinity', timestamp: 2, user: {id: 'u-sari', username: 'Sari'}, type: 'COMMENT', data: {message: 'PINANG'}},
     sid
   )
+  confirmPanjatPresence(s, 'u-sari', 'Sari')
   const hBefore = s.snapshot().state!.heightM
   assert.equal(
     s.dispatch(
@@ -78,7 +81,7 @@ test('Panjat v3.1.1 ketik NAIK memberikan dorongan nyata (+0.65m) menang melawan
   assert.ok(s.snapshot().state!.heightM > hBefore + 0.25, 'Setelah 1 detik melorot oli, hasil 1x NAIK harus tetap terasa naik')
 })
 
-test('Panjat v3.1.1 ketik PINANG tetap bekerja pada mode v1-legacy dan NAIK saat tiang kosong (autoDemo=false) langsung menaikkan pemanjat', () => {
+test('Panjat v3.1.1 ketik PINANG tetap bekerja pada mode v1-legacy dan NAIK saat tiang kosong (autoDemo=false) memanggil pemanjat sebelum mulai', () => {
   const sV1 = createSession({
     gameId: 'panjat-pinang',
     create: () => panjatPinang({...panjatDefaults, giftMode: 'v1-legacy', autoDemo: false})
@@ -89,6 +92,7 @@ test('Panjat v3.1.1 ketik PINANG tetap bekerja pada mode v1-legacy dan NAIK saat
     sV1.dispatch({id: 'v1-p', source: 'simulator', timestamp: 1, user: {id: 'u1', username: 'Rina'}, type: 'COMMENT', data: {message: 'PINANG'}}, sid1),
     'accepted'
   )
+  confirmPanjatPresence(sV1, 'u1', 'Rina')
   assert.equal(sV1.snapshot().state?.climber?.username, 'Rina')
 
   const sEmpty = createSession({
@@ -101,5 +105,6 @@ test('Panjat v3.1.1 ketik PINANG tetap bekerja pada mode v1-legacy dan NAIK saat
     sEmpty.dispatch({id: 'v3-n', source: 'simulator', timestamp: 1, user: {id: 'u2', username: 'Deni'}, type: 'COMMENT', data: {message: 'NAIK'}}, sid2),
     'accepted'
   )
+  confirmPanjatPresence(sEmpty, 'u2', 'Deni')
   assert.equal(sEmpty.snapshot().state?.climber?.username, 'Deni')
 })

@@ -50,6 +50,40 @@ test('P18 API loop privat: arm menerima jadwal terbatas, menunggu slot, dan stop
   }finally{await app.close()}
 })
 
+test('S19.8 API mengantre saat LIVE aktif dan mengizinkan End LIVE manual tanpa mengakhiri antrean', async () => {
+  let stream: 'live' | 'offline' = 'live'
+  let starts = 0
+  let ends = 0
+  const app = buildServer({
+    token: 's198-queue-token', clock: false, autoStart: true, evalChat: false,
+    tunnel: {status: () => ({status: 'ready', url: 'https://same.example/game'}), control: () => true},
+    liveStudio: {
+      async status() { return {available: true, streamStatus: stream === 'live' ? 2 : 0, label: stream} },
+      async start() { starts++; stream = 'live'; return {ok: true, available: true, alreadyLive: false, streamStatus: 2, detail: 'live'} },
+      async endStream() { ends++; stream = 'offline'; return {ok: true, available: true, alreadyOffline: false, streamStatus: 0, detail: 'offline'} },
+      async stop() { return {ok: true, status: 'stopped', detail: 'legacy'} }
+    }
+  })
+  try {
+    const origin = await app.listen({host: '127.0.0.1', port: 0})
+    const headers = {authorization: 'Bearer s198-queue-token', 'content-type': 'application/json'}
+    const plan = [
+      {startAt: localMinute(Date.now() + 120_000), liveMinutes: 60, minimumRestMinutes: 30},
+      {startAt: localMinute(Date.now() + 92 * 60_000), liveMinutes: 60, minimumRestMinutes: 60}
+    ]
+    const queued = await fetch(`${origin}/api/live-cycle/arm`, {method: 'POST', headers, body: JSON.stringify({confirm: true, plan})})
+    assert.equal(queued.status, 200)
+    const body = await queued.json() as {liveCycle: {phase: string}}
+    assert.equal(body.liveCycle.phase, 'waiting_offline')
+    assert.equal(starts, 0)
+    const manualEnd = await fetch(`${origin}/api/live-studio/end`, {method: 'POST', headers, body: '{"confirm":true}'})
+    assert.equal(manualEnd.status, 200)
+    assert.equal(ends, 1)
+    const cancelled = await fetch(`${origin}/api/live-cycle/stop`, {method: 'POST', headers, body: '{"confirm":true}'})
+    assert.equal((await cancelled.json() as {liveCycle: {phase: string}}).liveCycle.phase, 'stopped')
+  } finally { await app.close() }
+})
+
 test('P18 API loop menolak jumlah dan jadwal yang tidak aman', async()=>{
   const app=buildServer({
     token:'live-cycle-invalid-token',clock:false,autoStart:true,evalChat:false,

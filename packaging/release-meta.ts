@@ -107,6 +107,20 @@ export function formatReleaseFolderName({
   return parts.join('__')
 }
 
+export function formatSetupFolderName({
+  engineVersion,
+  date = new Date(),
+  includeSeconds = false,
+  label,
+  dev = false
+}: Omit<ReleaseFolderNameInput, 'games'> & {dev?: boolean}): string {
+  const dashVer = sanitizeVersion(engineVersion)
+  const stamp = formatReleaseTimestamp(date, includeSeconds)
+  const parts = [`${dev ? 'SetupDev' : 'Setup'}-v${dashVer}`, stamp]
+  if (label && sanitizeSegment(label)) parts.push(sanitizeSegment(label))
+  return parts.join('_')
+}
+
 export function buildReleaseManifest(input: ReleaseManifestInput): ReleaseManifest {
   const engineVersion = sanitizeVersion(input.engineVersion)
   return {

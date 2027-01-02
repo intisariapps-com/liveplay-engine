@@ -38,6 +38,56 @@ test('V3-2 server TTS membuat dua klip untuk gift identik dengan ID berbeda',asy
   engine.dispose()
 })
 
+test('server TTS mengucapkan announcement VoiceRule sekali dan mengirim teks ke browser engine', async () => {
+  const calls: {text:string;role:TtsRole}[]=[]
+  const clips:TtsClip[]=[]
+  const engine=createServerTts({id:'voice-rule-mock',async synthesize(text,role){calls.push({text,role});return Buffer.from(text)}},{onClip:clip=>clips.push(clip)})
+  await engine.inspect(snap('running'),500)
+  assert.equal(engine.enqueue('Halo Budi, selamat datang lagi!'),true)
+  await engine.inspect(snap('running'),1000)
+  assert.deepEqual(calls,[{text:'Halo Budi, selamat datang lagi!',role:'chef'}])
+  assert.equal(clips.length,1)
+  assert.equal(clips[0].text,'Halo Budi, selamat datang lagi!')
+  await engine.inspect(snap('running'),1100)
+  assert.equal(calls.length,1)
+
+  assert.equal(engine.enqueue('Selamat datang kembali, Rina!'),true)
+  await engine.inspect(snap('running',{ttsEngine:'browser'}),1200)
+  assert.equal(clips.length,2)
+  assert.equal(clips[1].engine,'browser')
+  assert.equal(clips[1].text,'Selamat datang kembali, Rina!')
+  engine.dispose()
+})
+
+test('WB-SERVE-HERO TTS mengirim status persiapan satu kali selama fase 10 detik',async()=>{
+  const calls:string[]=[],clips:TtsClip[]=[]
+  const engine=createServerTts({id:'prepare-mock',async synthesize(text){calls.push(text);return Buffer.from(text)}},{onClip:clip=>clips.push(clip)})
+  const servingShot={id:7,source:'simulator',customerId:'budi',kind:'regular' as const,phase:'prepare' as const,remainingMs:12000}
+  const customers=[{source:'simulator',id:'budi',username:'Budi',phase:'RECEIVING',seat:0,variant:'spicy' as const}]
+  await engine.inspect(snap('running',{servingShot,customers}),1000)
+  await engine.inspect(snap('running',{servingShot,customers},'sess-1',2),1200)
+  assert.equal(calls.length,1)
+  assert.match(calls[0]??'',/Bakso pedas untuk Budi sedang disiapkan/i)
+  assert.equal(clips.length,1)
+  engine.dispose()
+})
+
+test('server TTS membuang announcement yang tiba saat TTS mati dan melaporkan error provider', async () => {
+  const clips:TtsClip[]=[]
+  const errors:string[]=[]
+  const engine=createServerTts({id:'voice-rule-fail',async synthesize(){throw new Error('network down')}},{onClip:clip=>clips.push(clip),onError:error=>errors.push(error.message)})
+  await engine.inspect(snap('running'),500)
+  assert.equal(engine.enqueue('Halo Budi!'),true)
+  await engine.inspect(snap('running',{tts:false}),1000)
+  await engine.inspect(snap('running'),1100)
+  assert.equal(clips.length,0)
+
+  assert.equal(engine.enqueue('Halo Siti!'),true)
+  await engine.inspect(snap('running'),1200)
+  assert.deepEqual(errors,['network down'])
+  engine.dispose()
+})
+
 test('server-tts mensintesis dialog P1/P2/P3 dengan role Ardi/Gadis, cache LRU, dan cooldown', async () => {
   const calls: {text: string; role: TtsRole}[] = []
   const clips: TtsClip[] = []
@@ -81,10 +131,13 @@ test('server-tts mensintesis dialog P1/P2/P3 dengan role Ardi/Gadis, cache LRU, 
   assert.equal(calls.length, 2)
   assert.equal(calls[1].text.includes('BERSIH'), false)
 
-  // 3. P2: Serve (pelanggan masuk RECEIVING) -> hormati cooldown 4.5s
+  // 3. P2: Serve hanya setelah event sajian sukses -> hormati cooldown.
+  await engine.inspect(snap('running',{customers:[{source:'simulator',id:'u1',username:'Rina',phase:'RECEIVING',seat:null,variant:'spicy'}]}),2500)
+  assert.equal(calls.length,2,'RECEIVING yang tertahan belum boleh memicu TTS sajian')
   await engine.inspect(
     snap('running', {
-      customers: [{source: 'simulator', id: 'u1', username: 'Rina', phase: 'RECEIVING', seat: 0, variant: 'spicy'}]
+      customers: [{source: 'simulator', id: 'u1', username: 'Rina', phase: 'WALK_TO_SEAT', seat: 0, variant: 'spicy'}],
+      servingShot:{id:1,source:'simulator',customerId:'u1',kind:'regular',remainingMs:3000}
     }),
     3000
   )
@@ -95,7 +148,8 @@ test('server-tts mensintesis dialog P1/P2/P3 dengan role Ardi/Gadis, cache LRU, 
   // Serve terlalu cepat (< 4.5s) ditolak
   await engine.inspect(
     snap('running', {
-      customers: [{source: 'simulator', id: 'u2', username: 'Doni', phase: 'RECEIVING', seat: 1}]
+      customers: [{source: 'simulator', id: 'u2', username: 'Doni', phase: 'WALK_TO_SEAT', seat: 1}],
+      servingShot:{id:2,source:'simulator',customerId:'u2',kind:'regular',remainingMs:3000}
     }),
     5000
   )

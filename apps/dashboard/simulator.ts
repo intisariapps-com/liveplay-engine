@@ -1,15 +1,9 @@
 export type Action = 'COMMENT' | 'LIKE' | 'FOLLOW' | 'GIFT' | 'JOIN' | 'SHARE'
 import {curatedGiftMenu, simulatorCatalogGift} from '../../packages/game-sdk/gift-catalog.ts'
+import {GLOBAL_FAKE_VIEWER_NAMES} from '../../packages/game-sdk/fake-viewers.ts'
 export type GiftPreset = string
 
-export const VIEWER_NAMES = [
-  'RakaPratama', 'SitiAulia', 'DimasKurnia', 'NabilaPutri', 'FajarSidik', 'CitraLestari',
-  'BagasSaputra', 'TiaraKusuma', 'DewiAnggraini', 'IlhamMaulana', 'YogaPermana', 'SalsaBila',
-  'ArifBudiman', 'MayaSari', 'RezaPahlevi', 'NadiaPutri', 'BayuSetiawan', 'AyuLestari',
-  'BimaArya', 'CacaMarica', 'DitoPradana', 'EkaWijaya', 'FaniRahma', 'GilangDirga',
-  'HanaPertiwi', 'IndraLesmana', 'JokoSusilo', 'KiranaLaras', 'LutfiHakim', 'MiraSantika',
-  'NandaPratama', 'OkiSetiana', 'PutraWijaya', 'RinaAmelia', 'TaufikHidayat', 'WahyuNugroho'
-] as const
+export const VIEWER_NAMES = GLOBAL_FAKE_VIEWER_NAMES
 
 export const ORDER_MESSAGES = [
   'beli bakso bang',

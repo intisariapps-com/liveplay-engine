@@ -1,5 +1,5 @@
 import type {Snapshot} from '../../packages/client/index.ts'
-import {CHEF_CALLS, callToAction, formatServeSpeech} from '../../games/warung-bakso/phrases.ts'
+import {CHEF_CALLS, callToAction, formatPreparationSpeech, formatServeSpeech} from '../../games/warung-bakso/phrases.ts'
 import type {SpeechCaption} from './tts.ts'
 import {createMenuBook} from './menu-book.ts'
 
@@ -33,11 +33,12 @@ export function formatQueueRows(snapshot: Snapshot, online: boolean): string[] {
   return top
 }
 
-export function formatRankRows(snapshot: Snapshot): {name: string; score: string}[] {
+export function formatRankRows(snapshot: Snapshot): {name: string; score: string; servedOrders: number}[] {
   const scores = snapshot.state?.scores ?? []
   return scores.slice(0, 3).map((s, idx) => ({
     name: `${idx + 1}. ${clipName(s.username, 11)}`,
-    score: `${s.points} porsi`
+    score: `${s.points}p · 🍜${s.servedOrders ?? 0}`,
+    servedOrders: s.servedOrders ?? 0
   }))
 }
 
@@ -69,7 +70,7 @@ const IDLE_TIPS: SpotlightCard[] = [
 ]
 
 export type CookPill = {stage: 'cooking' | 'ready'; badge: string; detail: string}
-export type ChefSpeech = {key: string; text: string; kind: 'serve' | 'idle'}
+export type ChefSpeech = {key: string; text: string; kind: 'prepare'|'serve'|'idle'}
 
 const SERVE_BUBBLE_HOLD_SEC = 3
 
@@ -99,15 +100,19 @@ export function resolveCookPill(snapshot: Snapshot, online: boolean): CookPill |
 
 export function resolveChefSpeech(snapshot: Snapshot, online: boolean, timeSec = -1): ChefSpeech | null {
   if (!online || snapshot.status !== 'running') return null
+  if (snapshot.state?.director) return null
   const list = snapshot.state?.customers ?? []
-  const rec = list.find(c => c.phase === 'RECEIVING' && !isNpcEntry(c as {npc?: boolean; source?: string}))
+  const shot = snapshot.state?.servingShot
+  const preparing=shot?.phase==='prepare'?list.find(c=>c.id===shot.customerId&&c.source===shot.source&&!isNpcEntry(c as {npc?:boolean;source?:string})):undefined
+  if(preparing) return {key:`${snapshot.sessionId}:prepare:${shot!.id}`,text:formatPreparationSpeech(preparing.username,(preparing as {variant?:string}).variant),kind:'prepare'}
+  const rec = shot?.kind === 'regular' && (shot.phase === 'handoff' || shot.phase === undefined) ? list.find(c => c.id === shot.customerId && c.source === shot.source && !isNpcEntry(c as {npc?: boolean; source?: string})) : undefined
   if (rec) {
-    const points = (snapshot.state?.scores ?? []).find(s => s.id === rec.id)?.points ?? 0
+    const servedOrders = (snapshot.state?.scores ?? []).find(s => s.id === rec.id)?.servedOrders ?? 0
     const served = snapshot.state?.servedTotal ?? 0
     const variant = (rec as {variant?: string}).variant
-    const text = formatServeSpeech(rec.username, variant, points)
+    const text = formatServeSpeech(rec.username, variant, servedOrders)
     return {
-      key: `${snapshot.sessionId}:serve:${rec.id}:${served}:${points}`,
+      key: `${snapshot.sessionId}:serve:${shot!.id}:${rec.id}:${served}:${servedOrders}`,
       text,
       kind: 'serve'
     }
@@ -146,6 +151,12 @@ export function formatQueueCardRows(
   })
 }
 
+export function queueCardView(customers: readonly {id:string;username:string;phase:string;npc?:boolean;lifetimeOrders?:number;viewerSegment?:string;reputationBadge?:string}[]|undefined){
+  const rows=formatQueueCardRows(customers)
+  const waitingTotal=(customers??[]).filter(c=>!c.npc&&QUEUE_PHASES.has(c.phase)).length
+  return {title:`📋 Antre (${waitingTotal})`,rows,emptyText:rows.length?null:'Belum ada antrean'}
+}
+
 export function formatQueuePill(customers: readonly {id: string; username: string; phase: string; npc?: boolean}[] | undefined): string | null {
   if (!customers?.length) return null
   const waiting = customers.filter(c => !c.npc && QUEUE_PHASES.has(c.phase))
@@ -177,7 +188,7 @@ export function pickIdleTip(timeSec: number): SpotlightCard | null {
 export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec = -1): SpotlightCard | null {
   const state = snapshot.state
   if(state?.likeParty && !state.reminder && state.dialogue?.category!=='SOFT_CTA' &&
-    (!state.thanks || state.thanks.eventId?.startsWith('hype-'))){
+    !state.thanks){
     return {tone:'thanks',icon:'🎉',title:'Pesta Like!',sub:'500 suka terkumpul'}
   }
   if (state?.thanks?.kind === 'GIFT') {
@@ -187,9 +198,6 @@ export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec
     const sub=(t.count??1)+'× '+clipName(t.giftName||'Hadiah',20)+(waiting?` · ${waiting} antre`:'')
     if (state.giftScene?.key === 'drone') return {tone:'thanks',icon:'🎥',title:`SUTRADARA 360°: ${who}`,sub}
     if (state.giftScene?.key === 'corgi') return {tone:'thanks',icon:'🐶',title:`MALING BAKSO! ${who}`,sub}
-    if (t.eventId?.startsWith('hype-')) {
-      return {tone:'thanks',icon:'⚡',title:`PENENTU LEDAKAN: ${who}!`,sub:clipName(t.giftName||'Ledakan Level',24)+(waiting?` · ${waiting} antre`:'')}
-    }
     return {tone:'thanks',icon:'🎁',title:'Makasih '+who+'!',sub}
   }
   if (state?.reminder) {
@@ -199,8 +207,8 @@ export function resolveSpotlight(snapshot: Snapshot, inspecting = false, timeSec
   if(state?.dialogue?.category==='SOFT_CTA'){
     return {tone:'tip',icon:'💬',title:'Ajakan Warung',sub:clipName(state.dialogue.text,78),dialogueId:state.dialogue.id}
   }
-  if (state?.hype?.crownCoup) {
-    const c = state.hype.crownCoup
+  if (state?.crownCoup) {
+    const c = state.crownCoup
     return {tone:'thanks',icon:'👑',title:`TAKHTA BARU: ${clipName(c.username,13)}!`,sub:c.prevLeader?`Menggeser ${clipName(c.prevLeader,14)} dari #1!`:'Pemegang #1 Sultan Bakso!'}
   }
   if (state?.likeParty) {
@@ -491,7 +499,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
 
     const rawSpeech = resolveChefSpeech(snapshot, online, online ? timeSec : -1)
     let activeSpeech: ChefSpeech | null = rawSpeech
-    if (rawSpeech?.kind === 'serve') {
+    if (rawSpeech?.kind === 'serve' || rawSpeech?.kind==='prepare') {
       if (!heldServe || heldServe.key !== rawSpeech.key) {
         heldServe = {
           sessionId: snapshot.sessionId,
@@ -511,7 +519,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
     }
 
     const serverNeural = snapshot.state?.ttsEngine === 'neural-edge' || snapshot.state?.ttsEngine === 'azure-tts'
-    const bubble = closing || spot || (snapshot.state?.tts && serverNeural) ? null : rawSpeech?.kind === 'serve'
+    const bubble = closing || spot || (snapshot.state?.tts && serverNeural) ? null : rawSpeech?.kind === 'serve'||rawSpeech?.kind==='prepare'
       ? rawSpeech.text
       : heldServe
         ? heldServe.text
@@ -535,7 +543,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
   }
 
   function update(snapshot: Snapshot, online: boolean, inspecting = false, timeSec = 0) {
-    const isV4 = snapshot.state?.giftMode === 'v4-hype' && Boolean(snapshot.state?.hype)
+    const isV4 = snapshot.state?.giftMode === 'v4-hype'
     giftBoard.hidden = isV4
     feverBar.hidden = isV4
     menuBook.update(snapshot, online)
@@ -568,7 +576,7 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
       if (rRows.length === 0) {
         const empty = document.createElement('div')
         empty.className = 'rank-empty'
-        empty.textContent = 'Belum ada porsi selesai'
+        empty.textContent = 'Belum ada poin Bakso'
         rankBody.replaceChildren(empty)
       } else {
         rankBody.replaceChildren(...rRows.map(r => {
@@ -578,21 +586,22 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
           name.className = 'rank-name'
           name.textContent = r.name
           const score = document.createElement('span')
-          score.textContent = r.score.replace(' porsi','')
+          score.textContent = r.score
+          score.title = `${r.score.split('p')[0]} poin Bakso · ${r.servedOrders} pesanan tersaji`
           row.append(name, score)
           return row
         }))
       }
     }
 
-    const qRows = formatQueueCardRows(snapshot.state?.customers)
-    const waitingTotal = (snapshot.state?.customers ?? []).filter(c => !(c as {npc?: boolean}).npc && QUEUE_PHASES.has(c.phase)).length
-    const qKey = `${waitingTotal}|${qRows.map(r => `${r.pos}:${r.name}:${r.badge}`).join(',')}`
+    const queueView=queueCardView(snapshot.state?.customers)
+    const {rows:qRows}=queueView
+    const qKey = `${queueView.title}|${qRows.map(r => `${r.pos}:${r.name}:${r.badge}`).join(',')}`
     if (qKey !== lastQueuePill) {
       lastQueuePill = qKey
-      queueCard.hidden = qRows.length === 0
+      queueCard.hidden = false
+      queueCardTitle.textContent=queueView.title
       if (qRows.length > 0) {
-        queueCardTitle.textContent = `📋 Antre (${waitingTotal})`
         queueCardBody.replaceChildren(...qRows.map(r => {
           const row = document.createElement('div')
           row.className = 'qc-row'
@@ -605,6 +614,11 @@ export function createHud(stage: HTMLElement, onChefSpeech?: (speech: ChefSpeech
           row.append(who, bdg)
           return row
         }))
+      } else {
+        const empty=document.createElement('div')
+        empty.className='qc-empty'
+        empty.textContent=queueView.emptyText
+        queueCardBody.replaceChildren(empty)
       }
     }
   }

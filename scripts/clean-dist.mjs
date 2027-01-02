@@ -9,6 +9,7 @@ const PROTECTED_BUNDLES = new Set([
   'dashboard.html',
   'dashboard.js',
   'dashboard.css',
+  'favicon.ico',
   'game.html',
   'game.js',
   'game.css',

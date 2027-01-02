@@ -2,7 +2,7 @@ export type LiveEvent = {
   id: string
   source: 'simulator'|'tikfinity'
   timestamp: number
-  user: {id:string, username:string}
+  user: {id:string, username:string, followStatus?:'following'|'not_following'|'unknown'}
  } & (
   | {type:'COMMENT',data:{message:string}}
   | {type:'LIKE',data:{count:number}}
@@ -10,6 +10,7 @@ export type LiveEvent = {
   | {type:'FOLLOW'|'JOIN'|'SHARE',data:Record<string,never>}
 )
 export interface GamePlugin<T> {
+  setSessionId?(id:string):void
   hostAction?(action:string):boolean
   configure?(settings:unknown):boolean
   tick?(ms:number):boolean
@@ -36,7 +37,7 @@ export interface SessionSnapshot<T> {
   state: T | null
 }
 
-export type PlaybackReport = {utteranceId:string;stage:'playback_started'|'playback_finished'}
+export type PlaybackReport = {utteranceId:string;stage:'playback_started'|'playback_finished'} | {utteranceId:string;stage:'playback_failed';reason:'play_rejected'|'media_error'|'start_timeout'|'speech_error'}
 
 export type DisplayReport = {
   sessionId:string
@@ -62,8 +63,9 @@ export function isDisplayReport(value:unknown):value is DisplayReport {
   const hasPlayback=Object.hasOwn(r,'playback')
   return Object.keys(r).length===6+Number(hasShown)+Number(hasPlayback) &&
     (!hasPlayback || (Array.isArray(r.playback) && r.playback.length<=4 && r.playback.every(p=>
-      p && Object.keys(p).length===2 && id(p.utteranceId) &&
-      (p.stage==='playback_started' || p.stage==='playback_finished')))) &&
+      p && id(p.utteranceId) && (p.stage==='playback_failed'
+        ? Object.keys(p).length===3 && ['play_rejected','media_error','start_timeout','speech_error'].includes(p.reason)
+        : Object.keys(p).length===2 && (p.stage==='playback_started' || p.stage==='playback_finished'))))) &&
     (!hasShown || (typeof r.shownDialogueId==='number' && Number.isSafeInteger(r.shownDialogueId) && r.shownDialogueId>0)) &&
     id(r.sessionId) && id(r.displayId) &&
     (r.kind==='game'||r.kind==='preview') && typeof r.frames==='number' &&
@@ -73,6 +75,7 @@ export function isDisplayReport(value:unknown):value is DisplayReport {
 /** Mode kamera standar permanen yang wajib didukung oleh seluruh renderer game (Dashboard -> Pratinjau 9:16). */
 export type CameraMode = 'default' | 'iso' | 'closeup' | 'orbit'
 export {TIKTOK_STUDIO_STANDARD, mountSafeZoneGuideIfRequested} from './tiktok-safe-zone.ts'
+export {classifyOtherChat, type OtherChatBucket, type OtherChatIntent, type OtherChatKeyword} from './other-chat-router.ts'
 
 /** Menormalkan teks komentar penonton (termasuk font Unicode TikTok seperti `𝙗𝙖𝙠𝙨𝙤`/`𝙣𝙖𝙞𝙠`) menjadi teks bersih standar global. */
 export function normalizeViewerText(raw: string): string {
@@ -112,4 +115,3 @@ export function shouldReloadOverlayForGame(
 }
 
 export * from './anti-static.ts'
-

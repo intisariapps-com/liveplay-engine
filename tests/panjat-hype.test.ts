@@ -1,3 +1,4 @@
+import {confirmPanjatPresence} from './helpers/panjat-presence.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
@@ -95,6 +96,7 @@ test('Panjat V3 Fase 3: Dual-Layer play.ts (PINANG/Follow/Share/Like Lap Kapur, 
 
   // 1. Follow Dimas (+40⚡, +2🏆, Ikat Kepala +15% stamina -> naik ke tiang)
   assert.equal(s.dispatch({id: 'f1', source: 'simulator', timestamp: 1, user: {id: 'u1', username: 'Dimas'}, type: 'FOLLOW', data: {}}, sid), 'accepted')
+  confirmPanjatPresence(s, 'u1', 'Dimas')
   assert.equal(s.snapshot().state?.climber?.username, 'Dimas')
   assert.equal(s.snapshot().state?.climber?.chalkBonusPct, 15)
 
@@ -151,6 +153,7 @@ test('Panjat V3 Fase 3: Dual-Layer play.ts (PINANG/Follow/Share/Like Lap Kapur, 
   sFat.start()
   const fid = sFat.snapshot().sessionId
   sFat.dispatch({id: 'fp1', source: 'simulator', timestamp: 1, user: {id: 'f1', username: 'Lama'}, type: 'COMMENT', data: {message: 'PINANG'}}, fid)
+  confirmPanjatPresence(sFat, 'f1', 'Lama')
   // Jaga pemanjat tetap di tengah tiang (< 6m) agar tidak jatuh maupun menang puncak, lalu buktikan hard cap di 120 dtk!
   for (let sec = 1; sec <= 120; sec++) {
     if ((sFat.snapshot().state?.heightM ?? 0) < 6) {
@@ -228,6 +231,8 @@ test('Panjat V2 Bagian 3: HUD 9:16 2-Baris V2 menggantikan papan 14-chip, toggle
     const sid = s.snapshot().sessionId
 
     s.dispatch({id: 'f1', source: 'simulator', timestamp: 1, user: {id: 'u1', username: 'Dimas'}, type: 'FOLLOW', data: {}}, sid)
+    confirmPanjatPresence(s, 'u1', 'Dimas')
+    s.tick(250) // Drain the follow energy deferred during the presence call.
     s.dispatch({id: 'l1', source: 'simulator', timestamp: 2, user: {id: 'u2', username: 'Sari'}, type: 'LIKE', data: {count: 50}}, sid)
     for (let i = 0; i < 4; i++) {
       s.dispatch({id: `p${i}`, source: 'simulator', timestamp: 3 + i, user: {id: `p${i}`, username: `Warga${i}`}, type: 'COMMENT', data: {message: 'PINANG'}}, sid)

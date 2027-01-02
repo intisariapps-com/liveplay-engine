@@ -1,3 +1,4 @@
+import {panjatVillageScene} from './village-cycle.ts'
 import * as T from 'three'
 import {createDisplayReporter} from '../renderer/display.ts'
 import {mountSafeZoneGuideIfRequested, reportIntervalMs} from '../../packages/game-sdk/index.ts'
@@ -5,7 +6,7 @@ import {subscribePanjat, type PanjatSnapshot} from '../../packages/client/panjat
 import {createPanjatArena} from './arena.ts'
 import {createPinangPole} from './pole.ts'
 import {createClimberActor} from './climber.ts'
-import {createPanjatCameraRig, PANJAT_CAM_FOV} from './camera.ts'
+import {createPanjatCameraRig, panjatBreakShot, PANJAT_CAM_FOV} from './camera.ts'
 import {createParticlePool, createCorgiActor, createNameplateSprite} from './effects.ts'
 import {createPanjatSfx} from './sfx.ts'
 import {createPanjatAmbience} from './ambience.ts'
@@ -53,7 +54,27 @@ soundBtn.hidden = true
 const ttsCaption = document.createElement('div')
 ttsCaption.className = 'pp-tts-caption'
 ttsCaption.hidden = true
-stage.append(ttsCaption, soundBtn)
+const qaCard = document.createElement('div')
+qaCard.className = 'pp-qa-card'
+qaCard.hidden = true
+const qaHead = document.createElement('div')
+qaHead.className = 'pp-qa-q-head'
+const qaQuestionEl = document.createElement('div')
+qaQuestionEl.className = 'pp-qa-q-text'
+const qaAnswerRow = document.createElement('div')
+qaAnswerRow.className = 'pp-qa-a-row'
+const qaEq = document.createElement('span')
+qaEq.className = 'pp-qa-eq'
+qaEq.setAttribute('aria-hidden', 'true')
+qaEq.innerHTML = '<i></i><i></i><i></i><i></i>'
+const qaMcBadge = document.createElement('span')
+qaMcBadge.className = 'pp-qa-mc-badge'
+qaMcBadge.append('🎙️ MC ', qaEq)
+const qaAnswerEl = document.createElement('div')
+qaAnswerEl.className = 'pp-qa-a-text'
+qaAnswerRow.append(qaMcBadge, qaAnswerEl)
+qaCard.append(qaHead, qaQuestionEl, qaAnswerRow)
+stage.append(ttsCaption, qaCard, soundBtn)
 
 const ambience = createPanjatAmbience({
   preview: isPreview,
@@ -70,6 +91,17 @@ const clientTts = createPanjatClientTts({
   onCaption(text) {
     ttsCaption.hidden = !text
     ttsCaption.textContent = text ? `🎙️ ${text}` : ''
+  },
+  onQaCard(card) {
+    qaCard.hidden = !card
+    qaCard.classList.toggle('is-speaking', Boolean(card?.speaking))
+    if (!card) return
+    qaHead.textContent = card.username
+      ? `💬 @${card.username} · Pertanyaan ${card.index}/${card.total}`
+      : card.question
+    qaQuestionEl.textContent = card.username ? card.question : ''
+    qaQuestionEl.hidden = !card.username
+    qaAnswerEl.textContent = card.answer
   }
 })
 soundBtn.addEventListener('click', () => {
@@ -151,6 +183,7 @@ function onSnapshot(s: PanjatSnapshot) {
   const running = s.status === 'running' && online
   if (sessionId !== s.sessionId) {
     sessionId = s.sessionId
+    villageSeconds = s.state?.liveSession?.elapsedSec ?? 0
     cameraRig.reset()
     clientTts.reset()
     prevRunState = ''
@@ -167,7 +200,11 @@ function onSnapshot(s: PanjatSnapshot) {
     resize()
   }
 
-  arena.setTimeOfDay(st.phase.timeOfDay)
+  const sessionSeconds = st.liveSession?.elapsedSec ?? st.phase.elapsedSec
+  if (Math.abs(villageSeconds - sessionSeconds) >= 1) villageSeconds = sessionSeconds
+  const closing = st.liveSession?.phase !== undefined && st.liveSession.phase !== 'open'
+  const villageScene = panjatVillageScene(sessionSeconds, st.weatherOverride?.kind, closing)
+  arena.setTimeOfDay(villageScene.sky)
   pole.setOilLevel(st.oilLevel)
   nameplate.update(st.climber?.username, Boolean(st.climber?.vip))
 
@@ -175,10 +212,11 @@ function onSnapshot(s: PanjatSnapshot) {
   const audioCfg = st.audio
   if (audioCfg) {
     sfx.setVolume(audioCfg.sfxVolume)
-    const stormy = st.activeGift?.key === 'topi' || st.weatherOverride?.kind === 'storm' || st.phase.timeOfDay === 'night' || st.phase.id === 'chaos'
-    const rainy = st.weatherOverride?.kind === 'storm' || st.phase.id === 'chaos' || st.activeGift?.key === 'eskrim'
+    const stormy = st.activeGift?.key === 'topi' || villageScene.rain || villageScene.sky === 'night'
+    const rainy = villageScene.rain || st.activeGift?.key === 'eskrim'
     ambience.update({active: running, mode: audioCfg.ambienceMode, volume: audioCfg.ambienceVolume, stormy, rainy})
-    if (s.ttsClip && audioCfg.ttsEngine !== 'browser') {
+    clientTts.syncScope(s, running)
+    if (s.ttsClip && (s.ttsClip.engine === 'browser' || audioCfg.ttsEngine !== 'browser')) {
       clientTts.playClip(s.ttsClip, display.displayId, audioCfg.tts, running)
     }
     clientTts.syncBrowser(s, running)
@@ -303,6 +341,7 @@ const reportTimer = window.setInterval(() => {
 
 let previous = 0
 let time = 0
+let villageSeconds = 0
 let lastHudSec = -1
 function frame(now: number) {
   const dt = Math.min(0.15, (now - previous) / 1000)
@@ -318,6 +357,8 @@ function frame(now: number) {
   }
 
   const st = latest?.state
+  const elapsed = st?.liveSession?.elapsedSec ?? st?.phase.elapsedSec ?? 0
+  villageSeconds = Math.min(elapsed + 1, villageSeconds + adv)
   const heightM = st?.heightM ?? 1.5
   const runState = st?.runState ?? 'CLIMBING'
   const giftKey = st?.activeGift?.key ?? null
@@ -330,13 +371,18 @@ function frame(now: number) {
       : manualCamMode === 'orbit'
         ? 'orbit360'
         : st?.activeGift?.cameraMode
-  cameraRig.step(adv || 0.016, heightM, runState, giftKey, lowQ, resolvedCamMode, st?.autoCam ?? true)
+  const autoCam = st?.autoCam ?? true
+  const restShot = runState === 'BREAK' && autoCam && manualCamMode === 'default' && !giftKey
+    ? panjatBreakShot(elapsed)
+    : undefined
+  cameraRig.step(adv || 0.016, heightM, runState, giftKey, lowQ, resolvedCamMode, autoCam, restShot)
   const emoteKind = st?.crowdEmote?.kind ?? null
-  const arenaStorm = giftKey === 'topi' || st?.weatherOverride?.kind === 'storm' || st?.phase.id === 'chaos'
+  const arenaStorm = giftKey === 'topi' || giftKey === 'eskrim' ||
+    panjatVillageScene(elapsed, st?.weatherOverride?.kind, st?.liveSession?.phase === 'closing' || st?.liveSession?.phase === 'closed').rain
   const vipQueue = st?.queue.filter(q => q.vip) ?? []
   const talkingVipIds = new Set((st?.vipBubbles ?? []).map(b => b.userId))
   arena.syncVipSlots(vipQueue, talkingVipIds)
-  arena.step(time, adv, runState === 'WIN_SUMMIT' || emoteKind === 'cheer' || emoteKind === 'dance' || emoteKind === 'jump', arenaStorm, runState === 'FAIL_SPLASH' || emoteKind === 'laugh', emoteKind)
+  arena.step(time, adv, runState === 'WIN_SUMMIT' || emoteKind === 'cheer' || emoteKind === 'dance' || emoteKind === 'jump', arenaStorm, runState === 'FAIL_SPLASH' || emoteKind === 'laugh', emoteKind, villageSeconds, st?.liveSession?.phase === 'open')
   pole.step(time, adv, runState === 'WIN_SUMMIT' ? st?.lastOutcome?.prize : undefined)
   comedy.step(time, adv || 0.016)
   climber.setComedyTint(comedy.currentTint())
@@ -369,6 +415,7 @@ window.addEventListener('pagehide', e => {
   clientTts.dispose()
   soundBtn.remove()
   ttsCaption.remove()
+  qaCard.remove()
   hud.dispose()
   vipCrowdHud.dispose()
   closingOverlay.dispose()

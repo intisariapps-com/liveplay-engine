@@ -48,7 +48,15 @@ const IDLE_LINES = [
   'Ayo ketik pinang buat ikut antre manjat puncak lima belas meter!',
   'Siapa berani taklukkan tiang tujuh belasan? Ketik pinang atau angka satu di komentar!',
   'Ketik naik buat bantu dorong, atau ketik licin buat bikin tiang makin seru!',
-  'Tiang mulai licin nih, ketik kapur buat bantu lap oli pemanjat aktif!'
+  'Tiang mulai licin nih, ketik kapur buat bantu lap oli pemanjat aktif!',
+  'Umbul-umbul sudah terpasang. Lapangan kampung siap untuk lomba!',
+  'Hadiah puncak masih menggantung di atas tiang pinang.',
+  'Warga menunggu giliran di pinggir lapangan. Suasananya ramai!',
+  'Dari gapura sampai pos ronda, kampung sudah dihias merah putih.',
+  'Tiangnya tinggi. Pemanjat perlu jaga ritme sampai puncak.',
+  'Kolam lumpur menanti di bawah, sementara hadiah ada di puncak.',
+  'Di lapangan kampung, setiap giliran membawa cerita baru.',
+  'Lomba tujuh belasan berlanjut. Hadiah masih menunggu di puncak.'
 ] as const
 
 const CROWD_FAIL = [
@@ -98,6 +106,11 @@ export function formatPanjatGiftCallout(username: string, giftName: string, gift
   return idx % 2 === 0
     ? normalizePanjatSpeech(`Penentu ledakan ${u}! ${g} bikin panggung heboh!`)
     : normalizePanjatSpeech(`Mantap ${u}! Kiriman ${g} langsung mengguncang arena!`)
+}
+
+export function panjatIdleDelayMs(configuredSeconds: number, hasRealClimber: boolean): number {
+  const seconds = Math.max(6, Math.min(60, configuredSeconds))
+  return (hasRealClimber ? seconds : Math.max(36, seconds)) * 1000
 }
 
 export function formatPanjatIdleCall(idx: number): string {

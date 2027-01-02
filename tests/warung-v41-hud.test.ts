@@ -51,7 +51,7 @@ function findByClass(el: MockEl, cls: string): MockEl | undefined {
   return undefined
 }
 
-test('V4.1 Bagian 3: HUD 2-Baris Ramping merender Tangki 5 Level, Zona Sniping, Overflow Bank & menyembunyikan papan 13 gift lama', () => {
+test('HUD Warung Bakso menampilkan menu gift tanpa Tangki Hype bersama', () => {
   const prevDoc = (globalThis as {document?: unknown}).document
   ;(globalThis as {document?: unknown}).document = {createElement: (tag: string) => new MockEl(tag)}
   try {
@@ -64,13 +64,6 @@ test('V4.1 Bagian 3: HUD 2-Baris Ramping merender Tangki 5 Level, Zona Sniping, 
         effects: {steam: 0, lamp: 0, rain: 0},
         giftMode: 'v4-hype',
         fever: {pct: 100, active: true, remainingSec: 12},
-        hype: {
-          wave: 2, energy: 300, maxEnergy: 3360,
-          nextLevel: 2, nextLevelLabel: 'Suasana & Komedi', nextLevelIcon: '❄️',
-          nextThreshold: 336, levelThresholds: [112, 336, 784, 1680, 3360],
-          unlockedLevels: [1], overflowBank: 450, finaleLockSec: 0, sniping: true,
-          likeCount: 18, likeTarget: 73
-        }
       }
     }
 
@@ -94,27 +87,21 @@ test('V4.1 Bagian 3: HUD 2-Baris Ramping merender Tangki 5 Level, Zona Sniping, 
     assert.equal(menuBook.hidden, true)
     assert.equal(giftBoard.hidden, false)
 
-    // Spotlight: Penentu Ledakan & Kudeta Takhta
-    const finisherSpot = resolveSpotlight({
-      ...snapV4,
-      state: {...snapV4.state!, thanks: {kind: 'GIFT', eventId: 'hype-2-2-1', username: 'Budi', giftName: 'Lv.2 · Suasana & Komedi', count: 1}}
-    })
-    assert.ok(finisherSpot && /PENENTU LEDAKAN: Budi/i.test(finisherSpot.title))
-
+    // Kudeta takhta tetap ditampilkan dari poin pribadi.
     const coupSpot = resolveSpotlight({
       ...snapV4,
-      state: {...snapV4.state!, hype: {...snapV4.state!.hype!, crownCoup: {username: 'Dina', prevLeader: 'SultanRaka', eventId: 'coup-1'}}}
+      state: {...snapV4.state!, crownCoup: {username: 'Dina', prevLeader: 'SultanRaka', eventId: 'coup-1'}}
     })
     assert.ok(coupSpot && /TAKHTA BARU: Dina/i.test(coupSpot.title))
 
-    // Plakat tutup SESSION_SUMMARY menyertakan Wave
+    // Plakat tutup hanya menyertakan sajian.
     const closeStage = new MockEl('div')
     const closing = createClosingOverlay(closeStage as unknown as HTMLElement)
     closing.update({
       ...snapV4,
       state: {...snapV4.state!, servedTotal: 42, liveSession: {durationSec: 60, elapsedSec: 60, remainingSec: 0, phase: 'closed'}}
     })
-    assert.match(walkText(closeStage), /42 mangkok · Wave 2/)
+    assert.match(walkText(closeStage), /Total tersaji sesi ini: 42 mangkok bakso/)
     closing.dispose()
     assert.equal(closeStage.children.length, 0)
 

@@ -1,5 +1,9 @@
 import {createInterface,clearLine,cursorTo} from 'node:readline'
-import {mkdirSync,readFileSync} from 'node:fs'
+import type {Server} from 'node:net'
+import {existsSync,mkdirSync} from 'node:fs'
+import {createOperatorShutdownPipe} from './operator-launcher-control.ts'
+import {prepareLocalHttps} from './local-https-setup.ts'
+import {resolveAppRoot,resolveEngineVersion} from './runtime-paths.ts'
 import {join} from 'node:path'
 import {homedir} from 'node:os'
 import {buildServer, type TunnelState} from './index.ts'
@@ -25,10 +29,11 @@ const tunnelConfig = createTunnelConfigStore(dir)
 // Token persisten 240-bit di %LOCALAPPDATA%\.liveplay\operator.token (rotasi lewat --rotate-token / rotasi-token).
 let token = loadOrCreateOperatorToken(dir, {rotate: cli.rotateToken})
 const autoLocalAuth = !cli.strictToken
-const {version}=JSON.parse(readFileSync(new URL('../../package.json',import.meta.url),'utf8'))
+const version=resolveEngineVersion(import.meta.url)
 const interactive=!!(process.stdin.isTTY && process.stdout.isTTY)
 const pending:string[]=[]
 let input:ReturnType<typeof createInterface>|undefined
+let operatorPipe:Server|undefined
 let closing=false
 function report(line:string){
   if(closing) return
@@ -91,11 +96,15 @@ function toggleTunnel(forceStart=false){
   controlTunnel('start')
 }
 const explicitTikPort = resolveTikFinityPort(cli.tikPort)
+const appDir=resolveAppRoot(import.meta.url)
+const mkcertPath=join(appDir,'tools','mkcert.exe')
 const app=buildServer({
   report,
   token,
   autoLocalAuth,
   database:join(dir,'settings.db'),
+  userDataDir:dir,
+  ...(existsSync(mkcertPath)?{localHttpsSetup:()=>prepareLocalHttps({mkcertPath,userDataDir:dir,report})}:{}),
   ...(explicitTikPort !== undefined ? {tikPort: explicitTikPort} : {}),
   gameId:cli.gameId,
   initialMode:cli.mode,
@@ -204,7 +213,24 @@ function stop(){
     try { handle.kill() } catch {}
   }
   input?.close()
+  if(operatorPipe?.listening) operatorPipe.close()
   void app.close()
 }
 input.once('SIGINT',stop)
 for (const signal of ['SIGTERM','SIGINT']) process.once(signal,stop)
+const launcherPipe = process.env.LIVEPLAY_SHUTDOWN_PIPE?.trim()
+if(launcherPipe){
+  try {
+    operatorPipe=createOperatorShutdownPipe(launcherPipe,()=>{
+      report('[Launcher] Permintaan shutdown diterima')
+      stop()
+    })
+    operatorPipe.once('error',err=>{
+      report('[Launcher] Kanal shutdown gagal: '+(err instanceof Error?err.message:'unknown'))
+      stop()
+    })
+  } catch(err) {
+    report('[Launcher] Kanal shutdown gagal disiapkan: '+(err instanceof Error?err.message:'unknown'))
+    stop()
+  }
+}

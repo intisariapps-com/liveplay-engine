@@ -1,20 +1,18 @@
+import {createPanjatSessionControl} from './session-control.ts'
 import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 import type {
   PanjatChatCueKind,
   PanjatClimber,
-  PanjatCrowdEmoteKind,
   PanjatRunState,
-  PanjatQueueVoiceCue,
-  PanjatQueueVoiceCueKind,
-  PanjatState,
-  PanjatWeatherKind
+  PanjatState
 } from '../../packages/client/panjat-pinang.ts'
+import {createPanjatSocialState} from './play-social.ts'
 import {PANJAT_PINANG_V3_CONFIG} from './config.ts'
 import {isPanjatSignatureBypass, panjatGiftMenu, resolvePanjatGift, type PanjatGiftEntry} from './gifts.ts'
 import {parsePanjatChatCommand, parsePanjatCrowdEmote, parsePanjatGimmick, parsePanjatMenuNumber, parsePanjatWeatherVote} from './phrases.ts'
 import {createPanjatLikeTracker} from './hype-speech.ts'
 import {createPanjatLikeFuel} from './like-fuel.ts'
-import {buildSessionConfig, isPanjatLiveRules, panjatDefaults, type PanjatPreset} from './preset.ts'
+import {buildSessionConfig, isPanjatLiveRules, mergePanjatLiveRules, panjatDefaults, type PanjatPreset} from './preset.ts'
 import {resolvePacingPhase} from './pacing.ts'
 import {createClimberQueue, createGiftBuffer} from './queue.ts'
 import {createPanjatHypeTank, type PanjatCameraCue, type PanjatHypeBurst} from './hype-tank.ts'
@@ -26,8 +24,8 @@ import {
   clampHeight,
   clampOil,
   computeGiftPhysics,
+  effectiveOilSlipPerSec,
   fatigueExtraSlipPerSec,
-  oilSlipRatePerSec,
   pickPrize17an
 } from './physics.ts'
 
@@ -40,25 +38,37 @@ type BufferedGift = {
   count: number
   cameraMode?: PanjatCameraCue
   forceCliffhangerSec?: number
+  heightNudge?: number
 }
 
 /**
  * Domain Panjat Pinang 3D V2 (v0.2.0-beta):
  * - Antrian 1 koin Rose, VIP Salip 20 koin Parfum + shield 3 dtk, fallback NAIK.
  * - Fisika tiang 15m, Kadar Oli 0–100%, Cliffhanger 1 tangan, 5 Hadiah 17-an.
- * - 4-State Closing Machine (CLIMBING / FAIL_SPLASH 4s / WIN_SUMMIT 5s / HANDOVER 2s) + Gift Buffer.
+ * - CALLING / COUNTDOWN sebelum memanjat, hasil dan HANDOVER, serta BREAK + Gift Buffer.
  */
 export function panjatPinang(
   preset: PanjatPreset = panjatDefaults,
   explain?: (reason: 'blocked' | 'other' | 'cooldown') => void,
   sourceMode: 'simulator' | 'tikfinity' = 'simulator',
   viewerStore?: {find: (gameId: string, source: 'simulator' | 'tikfinity', userId: string) => {orders: number; visits: number; gifts: number; totalCoins: number} | null | undefined; touchSessionQuota?: (gameId: string, source: 'simulator' | 'tikfinity', sessionKey: string, userId: string, deltaFree?: number) => unknown}
-): GamePlugin<PanjatState> & {hostAction(action: 'close-soon'): boolean} {
+): GamePlugin<PanjatState> & {hostAction(action: string): boolean} {
   let activePreset = {...preset}
   let sessionCfg = buildSessionConfig(activePreset.durationMinutes)
   const blocked = activePreset.blocked.toLowerCase().split(',').map(w => w.trim()).filter(Boolean)
 
   const queue = createClimberQueue()
+  const control = createPanjatSessionControl(activePreset.sessionBreak)
+  const seenEvents = new Set<string>()
+  let pendingClimber: PanjatClimber | null = null
+  let pendingInitial = false
+  let completedTurn = false
+  let lastMissed: string | undefined
+  let lastMissedFinal = false
+  let readingComments: {id: number; username: string; text: string}[] = []
+  let reading: {id: number; username: string; text: string} | undefined
+  let commentSeq = 0
+  const readCommentIds = new Set<number>()
   const giftBuffer = createGiftBuffer<BufferedGift>()
   const hofMap = new Map<string, {username: string; wins: number; bestPrize: string}>()
   const sultanMap = new Map<string, {username: string; score: number}>()
@@ -135,64 +145,10 @@ export function panjatPinang(
   let chatCueSeq = 0
   let lastOutcome: PanjatState['lastOutcome']
   let kapurCooldownMs = 0
-  const weatherVotes = new Map<string, PanjatWeatherKind>()
-  let weatherVoteBanner: PanjatState['weatherVote']
-  let weatherVoteBannerMs = 0
-  let weatherOverride: {kind: PanjatWeatherKind; remainingMs: number} | undefined
-  let weatherCooldownMs = 0
-  let crowdEmote: PanjatState['crowdEmote']
-  let crowdEmoteMs = 0
-  let crowdEmoteCooldownMs = 0
-  let vipBubbles: {id: string; userId: string; username: string; text: string; remainingMs: number}[] = []
-  let vipBubbleSeq = 0
-  const recordVipBubble = (userId: string, username: string, rawMsg: string) => {
-    if (activePreset.vipBubblesEnabled === false) return
-    const clean = rawMsg.replace(/\s+/g, ' ').trim()
-    if (!clean || !queue.list().some(q => q.id === userId && q.vip)) return
-    const text = clean.length > 42 ? `${clean.slice(0, 41)}…` : clean
-    vipBubbles = [
-      ...vipBubbles.filter(b => b.userId !== userId),
-      {id: `vb-${++vipBubbleSeq}`, userId, username, text, remainingMs: 4500}
-    ].slice(-4)
-  }
-  const SOFT_PROMPT_USER_COOLDOWN_MS = 45000
-  const viewerSession = new Map<string, {attempts: number; fails: number; paidCoins: number; lastSoftPromptMs: number}>()
-  let queueVoiceCue: PanjatQueueVoiceCue | undefined
-  let queueVoiceCueMs = 0
-  let queueCueSeq = 0
-
-  function getViewerStat(userId: string) {
-    let stat = viewerSession.get(userId)
-    if (!stat) {
-      let attempts = 0, paidCoins = 0
-      try {
-        const prof = viewerStore?.find('panjat-pinang', sourceMode, userId)
-        if (prof) {
-          attempts = Math.max(prof.orders, prof.visits > 0 ? prof.visits : 0)
-          paidCoins = prof.totalCoins + (prof.gifts > 0 ? 1 : 0)
-        }
-      } catch {}
-      stat = {attempts, fails: 0, paidCoins, lastSoftPromptMs: -Infinity}
-      viewerSession.set(userId, stat)
-    }
-    return stat
-  }
-
-  function emitQueueVoiceCue(kind: PanjatQueueVoiceCueKind, userId: string, username: string, attempt: number, coins?: number) {
-    const stat = getViewerStat(userId)
-    if (kind !== 'rose-thanks') {
-      if (elapsedMs - stat.lastSoftPromptMs < SOFT_PROMPT_USER_COOLDOWN_MS) return
-      stat.lastSoftPromptMs = elapsedMs
-    }
-    queueVoiceCue = {
-      eventId: `pp-qcue-${++queueCueSeq}`,
-      kind,
-      username,
-      attempt,
-      ...(coins !== undefined ? {coins} : {})
-    }
-    queueVoiceCueMs = 4000
-  }
+  const social = createPanjatSocialState(viewerStore, sourceMode)
+  const getViewerStat = (userId: string) => social.getViewerStat(userId)
+  const emitQueueVoiceCue = (kind: Parameters<typeof social.emitQueueVoiceCue>[0], userId: string, username: string, attempt: number, coins?: number) =>
+    social.emitQueueVoiceCue(kind, userId, username, attempt, elapsedMs, coins)
 
   function isDemoClimber(c: PanjatClimber | null): boolean {
     return Boolean(c && c.id.startsWith('demo-'))
@@ -216,7 +172,28 @@ export function panjatPinang(
   }
 
   function assignNextClimber(initial = false) {
-    const next = queue.popNext(activePreset.autoDemo)
+    if (control.snapshot().phase !== 'idle') return
+    const next = queue.reserveNext(activePreset.autoDemo)
+    if (next && !isDemoClimber(next)) {
+      lastMissed = undefined
+      pendingClimber = next
+      pendingInitial = initial
+      climber = null
+      shieldMs = 0
+      cliffhangerActive = false
+      cliffhangerMs = 0
+      turnElapsedMs = 0
+      control.call(next.id, next.username)
+      runState = 'CALLING'
+      return
+    }
+    startClimber(next, initial)
+  }
+
+  function startClimber(next: PanjatClimber | null, initial = false) {
+    queue.releaseReservation(false)
+    pendingClimber = null
+    runState = 'CLIMBING'
     climber = next
     if (next) {
       shieldMs = next.shieldSec * 1000
@@ -237,6 +214,7 @@ export function panjatPinang(
   }
 
   function enterFailSplash(by?: string) {
+    completedTurn = Boolean(climber && !isDemoClimber(climber))
     runState = 'FAIL_SPLASH'
     stateRemainingMs = Math.round(sessionCfg.closingDurationsSec.failSplash * 1000)
     heightM = 0
@@ -251,6 +229,7 @@ export function panjatPinang(
   }
 
   function enterWinSummit() {
+    completedTurn = Boolean(climber && !isDemoClimber(climber))
     runState = 'WIN_SUMMIT'
     stateRemainingMs = Math.round(sessionCfg.closingDurationsSec.winSummit * 1000)
     heightM = MAX_HEIGHT_M
@@ -293,6 +272,7 @@ export function panjatPinang(
   }
 
   function executeCombatGift(item: BufferedGift, forceSummit = false) {
+    if (runState !== 'CLIMBING' || !climber) { giftBuffer.push(item); return }
     activeGift = {
       eventId: item.eventId,
       key: item.mapped.key,
@@ -303,6 +283,12 @@ export function panjatPinang(
       ...(item.cameraMode ? {cameraMode: item.cameraMode} : {})
     }
     activeGiftMs = 3500
+
+    if (item.heightNudge !== undefined) {
+      heightM = clampHeight(heightM + item.heightNudge)
+      if (heightM >= MAX_HEIGHT_M) enterWinSummit()
+      return
+    }
 
     if (forceSummit) {
       cliffhangerActive = false
@@ -391,6 +377,39 @@ export function panjatPinang(
 
   return {
     hostAction(action) {
+      const command = /^pp-(resume|extend|read)-(\d+)(?:-(\d+))?$/.exec(action)
+      if (command) {
+        if (liveSessionState().phase === 'closed') return false
+        const id = Number(command[2])
+        if (command[1] === 'extend') return control.extend(id)
+        if (command[1] === 'resume') {
+          if (!control.resume(id)) return false
+          reading = undefined
+          readingComments = []
+          runState = 'CLIMBING'
+          assignNextClimber()
+          return true
+        }
+        if (control.snapshot().id !== id || control.snapshot().phase !== 'break-reading') return false
+        const selected = readingComments.find(c => c.id === Number(command[3]))
+        if (!selected || readCommentIds.has(selected.id)) return false
+        readCommentIds.add(selected.id)
+        reading = selected
+        return true
+      }
+      if (action === 'pp-trigger-ready-qa') {
+        if (liveSessionState().phase === 'closed') return false
+        if (runState === 'CALLING' || runState === 'COUNTDOWN' || runState === 'BREAK') return false
+        if (climber && !isDemoClimber(climber) && runState === 'CLIMBING') return false
+        if (!control.triggerReadyQaBreak()) return false
+        climber = null
+        completedTurn = false
+        reading = undefined
+        readingComments = []
+        readCommentIds.clear()
+        runState = 'BREAK'
+        return true
+      }
       if (action !== 'close-soon') return false
       const live = liveSessionState()
       if (live.phase === 'closed') return false
@@ -404,12 +423,27 @@ export function panjatPinang(
         explain?.('blocked')
         return 'ignored'
       }
+      const eventKey = e.source + ':' + e.id
+      if (seenEvents.has(eventKey)) return 'ignored'
+      seenEvents.add(eventKey)
+      if (seenEvents.size > 4096) seenEvents.delete(seenEvents.values().next().value!)
+      if (e.type === 'JOIN') {
+        const joinEnabled = activePreset.interaction?.joinEnabled ?? true
+        const joinCooldownSec = activePreset.interaction?.joinCooldownSec ?? 20
+        let isReturning = false
+        try {
+          isReturning = (viewerStore?.find('panjat-pinang', sourceMode, e.user.id)?.visits ?? 0) > 0
+        } catch {}
+        const cue = social.tryGreetJoin(e.user.id, e.user.username, elapsedMs, joinEnabled, joinCooldownSec, isReturning)
+        return cue ? 'accepted' : 'ignored'
+      }
       if (e.type === 'LIKE') {
+        const breakLike = control.likes(e.data.count)
         const liked = likeTracker.add(e.user.id, e.data.count)
         if (liked.awardedPoints > 0 && (activePreset.giftPoints ?? true)) {
           addSultanScore(e.user.id, e.user.username, liked.awardedPoints)
         }
-        if (activePreset.giftMode === 'v1-legacy') return 'accepted'
+        if (breakLike || activePreset.giftMode === 'v1-legacy') return 'accepted'
         if (runState === 'CLIMBING' && climber) {
           const microM = likeFuel.consume(e.data.count, e.timestamp)
           if (microM > 0) {
@@ -434,7 +468,7 @@ export function panjatPinang(
         if (activePreset.giftMode === 'v1-legacy') return 'ignored'
         const fCfg = C.freeInteractions.follow
         addSultanScore(e.user.id, e.user.username, fCfg.score)
-        if (climber && climber.id === e.user.id) {
+        if (runState === 'CLIMBING' && climber && climber.id === e.user.id) {
           climber.chalkBonusPct = Math.min(50, climber.chalkBonusPct + fCfg.staminaBonusPct)
         } else {
           queue.enqueue({id: e.user.id, username: e.user.username}, {source: 'fast-track', staminaBonusPct: fCfg.staminaBonusPct})
@@ -447,7 +481,7 @@ export function panjatPinang(
         if (activePreset.giftMode === 'v1-legacy') return 'ignored'
         const sCfg = C.freeInteractions.share
         addSultanScore(e.user.id, e.user.username, sCfg.score)
-        if (climber && climber.id === e.user.id) {
+        if (runState === 'CLIMBING' && climber && climber.id === e.user.id) {
           shieldMs = Math.max(shieldMs, sCfg.shieldSec * 1000)
         } else {
           queue.enqueue({id: e.user.id, username: e.user.username}, {source: 'fast-track', shieldSec: sCfg.shieldSec})
@@ -457,7 +491,16 @@ export function panjatPinang(
         return 'accepted'
       }
       if (e.type === 'COMMENT') {
-        recordVipBubble(e.user.id, e.user.username, e.data.message)
+        if (control.confirm(e.user.id, e.data.message)) { runState = 'COUNTDOWN'; return 'accepted' }
+        if (parsePanjatChatCommand(e.data.message) === 'keluar' && pendingClimber?.id === e.user.id) {
+          control.cancelCall()
+          queue.releaseReservation(false)
+          pendingClimber = null
+          lastMissed = undefined
+          enterHandover()
+          return 'accepted'
+        }
+        social.recordVipBubble(activePreset.vipBubblesEnabled !== false, queue.list(), e.user.id, e.user.username, e.data.message)
         const menuNum = parsePanjatMenuNumber(e.data.message)
         if (parsePanjatGimmick(e.data.message) === 'protes') {
           emitChatCue('emote', e.user.username, likeTracker.nextProtesDetail())
@@ -465,12 +508,20 @@ export function panjatPinang(
         }
         const normalizedMsg = menuNum ?? e.data.message
         const cmd = parsePanjatChatCommand(normalizedMsg)
+        let acceptedComment = false
+        if (!cmd && !menuNum && !parsePanjatGimmick(normalizedMsg) && !parsePanjatWeatherVote(normalizedMsg)) {
+          acceptedComment = control.comment(e.user.id, e.data.message)
+          if (control.snapshot().phase === 'break-reading' && e.data.message.trim().toUpperCase() !== 'HADIR') {
+            readingComments = [...readingComments, {id: ++commentSeq, username: e.user.username, text: e.data.message}].slice(-20)
+            acceptedComment = true
+          }
+        }
         const isV3 = activePreset.giftMode !== 'v1-legacy'
-        // v3.1.1: PINANG bekerja di V3 & V1, dan penonton nyata langsung menggantikan bot demo di tiang!
+        // PINANG pada V3/V1 memanggil peserta nyata melalui HADIR, termasuk pengganti demo.
         if (cmd === 'pinang') {
           if (isV3) addSultanScore(e.user.id, e.user.username, C.freeInteractions.chatRegisterKeyword.score)
           let tookPole = false
-          if (!climber || climber.id !== e.user.id) {
+          if (runState !== 'CLIMBING' || !climber || climber.id !== e.user.id) {
             const outcome = queue.enqueue({id: e.user.id, username: e.user.username}, {source: 'pinang'})
             if (canTakePoleNow()) {
               assignNextClimber(true)
@@ -542,7 +593,8 @@ export function panjatPinang(
         }
         if (cmd === 'keluar') {
           if (runState === 'CLIMBING' && climber && climber.id === e.user.id) {
-            assignNextClimber(false)
+            completedTurn = !isDemoClimber(climber)
+            enterHandover()
             emitChatCue('keluar', e.user.username, 'turun dari tiang, giliran berikutnya!')
             return 'accepted'
           }
@@ -554,40 +606,13 @@ export function panjatPinang(
         }
         const wVote = parsePanjatWeatherVote(normalizedMsg)
         if (wVote) {
-          if (weatherCooldownMs > 0) return 'ignored'
-          weatherVotes.set(e.user.id, wVote)
-          let tally = 0
-          for (const v of weatherVotes.values()) if (v === wVote) tally++
-          const wLabels: Record<PanjatWeatherKind, string> = {day: 'PAGI', sunset: 'SORE', night: 'MALAM', storm: 'HUJAN BADAI'}
-          if (tally >= 3) {
-            weatherOverride = {kind: wVote, remainingMs: 30000}
-            weatherCooldownMs = 45000
-            weatherVotes.clear()
-            weatherVoteBanner = undefined
-            weatherVoteBannerMs = 0
-            emitChatCue('weather', e.user.username, `ubah suasana jadi ${wLabels[wVote]}!`)
-          } else {
-            weatherVoteBanner = {kind: wVote, count: tally, target: 3}
-            weatherVoteBannerMs = 6000
-            emitChatCue('weather', e.user.username, `vote ${wLabels[wVote]} (${tally}/3)!`)
-          }
-          return 'accepted'
+          return social.voteWeather(e.user.id, e.user.username, wVote, emitChatCue) ? 'accepted' : 'ignored'
         }
         const cEmote = parsePanjatCrowdEmote(normalizedMsg)
         if (cEmote) {
-          if (crowdEmoteCooldownMs > 0) return 'ignored'
-          crowdEmoteCooldownMs = 2000
-          crowdEmote = {id: `pp-emote-${++chatCueSeq}`, kind: cEmote, username: e.user.username}
-          crowdEmoteMs = 2500
-          const eText: Record<PanjatCrowdEmoteKind, string> = {
-            dance: 'bikin warga desa JOGET!',
-            jump: 'bikin arena LOMPAT heboh!',
-            cheer: 'teriak SEMANGAT!',
-            laugh: 'ketawa bareng warga!'
-          }
-          emitChatCue('emote', e.user.username, eText[cEmote])
-          return 'accepted'
+          return social.triggerEmote(e.user.username, cEmote, emitChatCue) ? 'accepted' : (acceptedComment ? 'accepted' : 'ignored')
         }
+        if (acceptedComment) return 'accepted'
         explain?.('other')
         return 'ignored'
       }
@@ -609,7 +634,7 @@ export function panjatPinang(
         if (!isV3) {
           if (mapped.queueTicket) {
             const isVip = mapped.queueTicket === 'vip'
-            if (climber && climber.id === e.user.id) {
+            if (runState === 'CLIMBING' && climber && climber.id === e.user.id) {
               if (runState === 'CLIMBING') executeCombatGift(item)
               else giftBuffer.push(item)
             } else {
@@ -632,7 +657,7 @@ export function panjatPinang(
         giftStat.paidCoins += eventCoins
         if (activePreset.giftPoints ?? true) addSultanScore(e.user.id, e.user.username, eventCoins * C.universalCoinToScore)
         const isVipTier = eventCoins >= C.queue.vipMinCoins
-        if (climber && climber.id === e.user.id) {
+        if (runState === 'CLIMBING' && climber && climber.id === e.user.id) {
           if (isVipTier) shieldMs = Math.max(shieldMs, C.queue.vipShieldSec * 1000)
           else climber.chalkBonusPct = Math.min(50, climber.chalkBonusPct + 10)
         } else {
@@ -662,6 +687,10 @@ export function panjatPinang(
         if (!isVipTier && !isSig && bursts.length === 0 && eventCoins >= 1) {
           emitQueueVoiceCue('rose-thanks', e.user.id, e.user.username, Math.max(1, giftStat.attempts + 1), eventCoins)
         }
+        if (!isVipTier && !isSig && bursts.length === 0 && ['CALLING', 'COUNTDOWN', 'BREAK'].includes(runState)) {
+          giftBuffer.push({...item, heightNudge: Math.min(C.queue.tier1MaxPushM, eventCoins * C.queue.tier1PushPerCoinM)})
+          return 'accepted'
+        }
         if (!isVipTier && runState === 'CLIMBING' && climber && bursts.length === 0) {
           const nudge = Math.min(C.queue.tier1MaxPushM, eventCoins * C.queue.tier1PushPerCoinM)
           heightM = clampHeight(heightM + nudge)
@@ -685,33 +714,12 @@ export function panjatPinang(
     },
     configure(value) {
       if (!isPanjatLiveRules(value)) return false
-      activePreset = {
-        ...activePreset,
-        ...(value.durationMinutes !== undefined ? {durationMinutes: value.durationMinutes} : {}),
-        ...(value.autoDemo !== undefined ? {autoDemo: value.autoDemo} : {}),
-        ...(value.cooldown !== undefined ? {cooldown: value.cooldown} : {}),
-        ...(value.sessionDurationSec !== undefined ? {sessionDurationSec: value.sessionDurationSec} : {}),
-        ...(value.autoKillLiveStudio !== undefined ? {autoKillLiveStudio: value.autoKillLiveStudio} : {}),
-        ...(value.giftMode !== undefined ? {giftMode: value.giftMode} : {}),
-        ...(value.giftBoardStyle !== undefined ? {giftBoardStyle: value.giftBoardStyle} : {}),
-        ...(value.hypeOverflowCap !== undefined ? {hypeOverflowCap: value.hypeOverflowCap} : {}),
-        ...(value.giftPoints !== undefined ? {giftPoints: value.giftPoints} : {}),
-        ...(value.turnLimitSec !== undefined ? {turnLimitSec: value.turnLimitSec} : {}),
-        ...(value.oilScale !== undefined ? {oilScale: value.oilScale} : {}),
-        ...(value.vipShieldSec !== undefined ? {vipShieldSec: value.vipShieldSec} : {}),
-        ...(value.vipBubblesEnabled !== undefined ? {vipBubblesEnabled: value.vipBubblesEnabled} : {}),
-        ...(value.autoCam !== undefined ? {autoCam: value.autoCam} : {}),
-        ...(value.interaction !== undefined ? {interaction: {...activePreset.interaction, ...value.interaction}} : {}),
-        ...(value.tts !== undefined ? {tts: value.tts} : {}),
-        ...(value.ttsEngine !== undefined ? {ttsEngine: value.ttsEngine} : {}),
-        ...(value.sfxVolume !== undefined ? {sfxVolume: value.sfxVolume} : {}),
-        ...(value.ambienceMode !== undefined ? {ambienceMode: value.ambienceMode} : {}),
-        ...(value.ambienceVolume !== undefined ? {ambienceVolume: value.ambienceVolume} : {})
-      }
+      activePreset = mergePanjatLiveRules(activePreset, value)
       if (value.sessionDurationSec !== undefined) {
         sessionDurationMs = Math.max(0, value.sessionDurationSec * 1000)
       }
       if (value.hypeOverflowCap !== undefined) hype.setOverflowMode(value.hypeOverflowCap)
+      control.configure(activePreset.sessionBreak ?? {})
       sessionCfg = buildSessionConfig(activePreset.durationMinutes)
       return true
     },
@@ -723,7 +731,7 @@ export function panjatPinang(
       if (sessionDurationMs > 0 && elapsedMs > sessionDurationMs) elapsedMs = sessionDurationMs
       const nextLive = liveSessionState()
       let changed = Math.floor(elapsedMs / 1000) !== prevSec || prevLive.phase !== nextLive.phase || prevLive.remainingSec !== nextLive.remainingSec
-      if (nextLive.phase === 'closed') return changed
+      if (nextLive.phase === 'closed') { control.close(); pendingClimber = null; queue.releaseReservation(false); reading = undefined; readingComments = []; return changed }
 
       if (activeGiftMs > 0) {
         activeGiftMs = Math.max(0, activeGiftMs - ms)
@@ -740,26 +748,7 @@ export function panjatPinang(
         }
       }
       if (kapurCooldownMs > 0) kapurCooldownMs = Math.max(0, kapurCooldownMs - ms)
-      if (weatherCooldownMs > 0) weatherCooldownMs = Math.max(0, weatherCooldownMs - ms)
-      if (crowdEmoteCooldownMs > 0) crowdEmoteCooldownMs = Math.max(0, crowdEmoteCooldownMs - ms)
-      if (queueVoiceCueMs > 0) {
-        queueVoiceCueMs = Math.max(0, queueVoiceCueMs - ms)
-        if (queueVoiceCueMs === 0) { queueVoiceCue = undefined; changed = true }
-      }
-      if (weatherVoteBannerMs > 0) {
-        weatherVoteBannerMs = Math.max(0, weatherVoteBannerMs - ms)
-        if (weatherVoteBannerMs === 0) { weatherVoteBanner = undefined; changed = true }
-      }
-      if (weatherOverride) {
-        const prevSec = Math.ceil(weatherOverride.remainingMs / 1000)
-        weatherOverride.remainingMs = Math.max(0, weatherOverride.remainingMs - ms)
-        if (weatherOverride.remainingMs === 0) { weatherOverride = undefined; changed = true }
-        else if (Math.ceil(weatherOverride.remainingMs / 1000) !== prevSec) changed = true
-      }
-      if (crowdEmoteMs > 0) {
-        crowdEmoteMs = Math.max(0, crowdEmoteMs - ms)
-        if (crowdEmoteMs === 0) { crowdEmote = undefined; changed = true }
-      }
+      if (social.tick(ms, queue.list())) changed = true
       if (goldenRoundMs > 0) {
         goldenRoundMs = Math.max(0, goldenRoundMs - ms)
       }
@@ -767,14 +756,24 @@ export function panjatPinang(
         crownCoupMs = Math.max(0, crownCoupMs - ms)
         if (crownCoupMs === 0) { crownCoup = undefined; changed = true }
       }
-      if (vipBubbles.length) {
-        const prevLen = vipBubbles.length
-        const vipIds = new Set(queue.list().filter(q => q.vip).map(q => q.id))
-        vipBubbles = vipBubbles
-          .map(b => ({...b, remainingMs: Math.max(0, b.remainingMs - ms)}))
-          .filter(b => b.remainingMs > 0 && vipIds.has(b.userId))
-        if (vipBubbles.length !== prevLen) changed = true
+      if (runState === 'CALLING' || runState === 'COUNTDOWN' || runState === 'BREAK') {
+        const transition = control.tick(ms)
+        if (transition === 'start-turn') startClimber(queue.reservedClimber() ?? pendingClimber, pendingInitial)
+        if (transition === 'call-timeout') {
+          lastMissed = pendingClimber?.username
+          pendingClimber = null
+          lastMissedFinal = queue.releaseReservation(true) === 'missed'
+          enterHandover()
+        }
+        if (transition === 'resume-queue') {
+          reading = undefined
+          readingComments = []
+          runState = 'CLIMBING'
+          assignNextClimber()
+        }
+        return true
       }
+
       if (activePreset.giftMode !== 'v1-legacy') {
         const prevH = hype.snapshot()
         const hBursts = hype.tick(ms, runState === 'CLIMBING')
@@ -798,8 +797,18 @@ export function panjatPinang(
         stateRemainingMs = Math.max(0, stateRemainingMs - ms)
         changed = true
         if (stateRemainingMs === 0) {
-          runState = 'CLIMBING'
-          assignNextClimber(false)
+          climber = null
+          if (control.finishTurn(completedTurn)) {
+            completedTurn = false
+            reading = undefined
+            readingComments = []
+            readCommentIds.clear()
+            runState = 'BREAK'
+          } else {
+            completedTurn = false
+            runState = 'CLIMBING'
+            assignNextClimber(false)
+          }
         }
         return changed
       }
@@ -808,6 +817,7 @@ export function panjatPinang(
       if (!climber) {
         assignNextClimber(true)
         if (climber) changed = true
+        if (runState !== 'CLIMBING') return true
       }
 
       if (shieldMs > 0) shieldMs = Math.max(0, shieldMs - ms)
@@ -852,7 +862,7 @@ export function panjatPinang(
         const fatigueSlip = isV3
           ? fatigueExtraSlipPerSec(turnElapsedMs / 1000, fatigueStart, turnCapSec)
           : 0
-        const slip = (oilSlipRatePerSec(oilLevel) * oilScale * staminaFactor + fatigueSlip) * (ms / 1000)
+        const slip = (effectiveOilSlipPerSec(oilLevel, turnElapsedMs / 1000) * oilScale * staminaFactor + fatigueSlip) * (ms / 1000)
         const nextH = clampHeight(heightM - slip)
         if (nextH !== heightM) {
           heightM = nextH
@@ -866,13 +876,18 @@ export function panjatPinang(
       const pacing = currentPacing()
       const phase = pacing.spec
       const liveSession = liveSessionState()
-      const overrideTod = weatherOverride && weatherOverride.kind !== 'storm' ? weatherOverride.kind : undefined
+      const socialSnap = social.snapshot(activePreset.vipBubblesEnabled ?? true)
+      const overrideTod = socialSnap.weatherOverride && socialSnap.weatherOverride.kind !== 'storm' ? socialSnap.weatherOverride.kind : undefined
       const timeOfDay = liveSession.phase === 'closing' || liveSession.phase === 'closed' ? 'night' : (overrideTod ?? phase.timeOfDay)
       return {
         versionTag: 'v3.0.0',
         quality: activePreset.quality,
         runState,
-        stateRemainingSec: Number((stateRemainingMs / 1000).toFixed(1)),
+        sessionControl: (() => {
+          const {called, ...state} = control.snapshot()
+          return {...state, ...(called ? {username: called.username} : {}), comments: readingComments.map(c => ({...c})), reading: reading ? {...reading} : undefined, lastMissed, lastMissedFinal}
+        })(),
+        stateRemainingSec: Number(((['CALLING', 'COUNTDOWN', 'BREAK'].includes(runState) ? control.snapshot().remainingMs : stateRemainingMs) / 1000).toFixed(1)),
         heightM,
         maxHeightM: MAX_HEIGHT_M,
         oilLevel,
@@ -899,11 +914,11 @@ export function panjatPinang(
           turnWarningTts: activePreset.interaction?.turnWarningTts ?? true,
           mcStyle: activePreset.interaction?.mcStyle ?? 'heboh',
           idleCallSec: activePreset.interaction?.idleCallSec ?? 12,
-          queueCueCooldownSec: activePreset.interaction?.queueCueCooldownSec ?? 8
+          queueCueCooldownSec: activePreset.interaction?.queueCueCooldownSec ?? 8,
+          joinEnabled: activePreset.interaction?.joinEnabled ?? true,
+          joinCooldownSec: activePreset.interaction?.joinCooldownSec ?? 20
         },
-        vipBubbles: (activePreset.vipBubblesEnabled ?? true)
-          ? vipBubbles.map(b => ({id: b.id, userId: b.userId, username: b.username, text: b.text, remainingSec: Number((b.remainingMs / 1000).toFixed(1))}))
-          : [],
+        vipBubbles: socialSnap.vipBubbles,
         giftBufferCount: giftBuffer.size(),
         phase: {
           id: phase.id,
@@ -916,10 +931,11 @@ export function panjatPinang(
         },
         ...(activeGift ? {activeGift} : {}),
         ...(lastChatCue ? {lastChatCue} : {}),
-        ...(weatherVoteBanner ? {weatherVote: weatherVoteBanner} : {}),
-        ...(weatherOverride ? {weatherOverride: {kind: weatherOverride.kind, remainingSec: Math.ceil(weatherOverride.remainingMs / 1000)}} : {}),
-        ...(crowdEmote ? {crowdEmote} : {}),
-        ...(queueVoiceCue ? {queueVoiceCue} : {}),
+        ...(socialSnap.weatherVote ? {weatherVote: socialSnap.weatherVote} : {}),
+        ...(socialSnap.weatherOverride ? {weatherOverride: {kind: socialSnap.weatherOverride.kind, remainingSec: Math.ceil(socialSnap.weatherOverride.remainingMs / 1000)}} : {}),
+        ...(socialSnap.crowdEmote ? {crowdEmote: socialSnap.crowdEmote} : {}),
+        ...(socialSnap.queueVoiceCue ? {queueVoiceCue: socialSnap.queueVoiceCue} : {}),
+        ...(socialSnap.lastJoinCue ? {lastJoinCue: socialSnap.lastJoinCue} : {}),
         ...(lastOutcome ? {lastOutcome} : {}),
         hallOfFame: [...hofMap.values()].sort((a, b) => b.wins - a.wins).slice(0, 10),
         sultanBoard: [...sultanMap.values()].sort((a, b) => b.score - a.score).slice(0, 3),

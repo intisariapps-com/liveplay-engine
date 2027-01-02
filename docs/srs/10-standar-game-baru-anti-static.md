@@ -19,7 +19,7 @@ Untuk menjamin setiap game baru LivePlay aman dari pembatasan visibilitas TikTok
    - Seluruh HUD permanen, banner, dan template TTS dilarang memuat teks *engagement bait* berulang (`Follow / Share / Fast-Track`) maupun kalimat pemaksaan transaksional (`wajib gift`, `harus koin`, `harus sawer`).
 4. **Bank Kalimat TTS SQLite Anti-Loop (`>= 40` kalimat, `LRU >= 10`):**
    - Seluruh dialog rutin & reaksi game wajib disimpan di SQLite `dialogue_entries(game_id, id)` dengan minimal **40 kalimat unik**, jendela anti-jenuh **LRU minimal 10 ID terakhir**, dan fallback lintas-tone agar tidak memicu pengulangan *audio fingerprint*.
-   - Pemanjat/karakter demo wajib memakai pool nama natural Indonesia tanpa nomor urut mesin, serta cooldown TTS ekstra saat hanya bot demo yang aktif.
+   - Pemanjat/karakter demo & simulator wajib selalu mengimpor sumber tunggal **`GLOBAL_FAKE_VIEWER_NAMES` (36 nama unik natural)** dari `packages/game-sdk/fake-viewers.ts` (tanpa membuat daftar nama lokal baru di tiap game), serta cooldown TTS ekstra saat hanya bot demo yang aktif.
 5. **Modularitas Kode & Isolasi Multi-Game (`< 1.000` baris/berkas):**
    - Setiap berkas sumber wajib `< 1.000` baris; logika khusus game dilarang masuk ke `packages/core` atau `apps/server`; seluruh interaksi penonton wajib tercatat ke SQLite `viewer_profiles(game_id, source, user_id)` sesuai standar `S27`.
 

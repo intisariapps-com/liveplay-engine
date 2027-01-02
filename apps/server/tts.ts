@@ -3,6 +3,7 @@ import {
   CHEF_CALLS,
   formatCustomerPraise,
   formatInspect,
+  formatPreparationSpeech,
   formatReminder,
   formatSpilled,
   formatServeSpeech,
@@ -16,12 +17,13 @@ export type ServerTtsState = {
   chef?: {phase?: string}
   tables?: {bowls: number; spilled: boolean}[]
   customers: {source: string; id: string; username: string; phase: string; npc?: boolean; variant?: string}[]
-  scores: {id: string; username: string; points: number}[]
+  scores: {id: string; username: string; points: number; servedOrders?: number}[]
   thanks?: ThanksBanner
   reminder?: {id: string; username: string; text: string}
   tts?: boolean
   ttsEngine?: 'browser' | ServerTtsEngine
   servedTotal?: number
+  servingShot?: {id:number;source:string;customerId:string;kind:'regular'|'vip';phase?:'prepare'|'pickup'|'handoff'|'follow'|'return';remainingMs:number;dialogueId?:number}
   director?:unknown
   dialogue?: {id:number;text:string;reply?:string;eventId?:string}
   closingSpeech?: {stage:'last-call'|'farewell';text:string}
@@ -40,6 +42,8 @@ export type TtsSynthesizeContext = {
 }
 
 export type TtsClip = {
+  panjatScope?: string
+  category?: string
   id: string
   url: string
   role: TtsRole
@@ -47,6 +51,11 @@ export type TtsClip = {
   utteranceId?: string
   reminderKey?: string
   ownerDisplayId?: string
+  engine?: 'browser' | ServerTtsEngine
+  qaQuestion?: string
+  qaUsername?: string
+  qaIndex?: number
+  qaTotal?: number
 }
 
 export interface TtsProvider {
@@ -58,6 +67,7 @@ export interface TtsProvider {
 export type ServerTtsOptions = {
   onClip(clip: TtsClip): void
   timeoutMs?: number
+  onError?(error: Error, text: string, role: TtsRole): void
 }
 
 const MAX_CACHE_ENTRIES = 64
@@ -88,6 +98,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
   const textCache = new Map<string, Buffer>()
   const clipStore = new Map<string, Buffer>()
   const inFlightKeys = new Set<string>()
+  const announcements: Array<{text:string;role:TtsRole}> = []
   let activeRequests = 0
   let disposed = false
 
@@ -96,6 +107,7 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
   let lastReminderKey = ''
   let lastClosingKey = ''
   let lastServeKey = ''
+  let lastPrepareKey = ''
   let lastServedTotal = 0
   let wasSpilled = false
   let wasInspecting = false
@@ -132,11 +144,13 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
 
   function resetTracking(nowMs = -Infinity) {
     epoch++
+    announcements.length=0
     lastDialogueId = -1
     lastThanksKey = ''
     lastReminderKey = ''
     lastClosingKey = ''
     lastServeKey = ''
+    lastPrepareKey = ''
     lastServedTotal = 0
     wasSpilled = false
     wasInspecting = false
@@ -174,8 +188,9 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
         setCache(cacheKey, audio)
         options.onClip(storeClip(audio, role, text, utteranceId, reminderKey))
       }
-    } catch {
+    } catch (error) {
       // Fail-soft: kegagalan/timeout provider TTS tidak boleh mengganggu permainan
+      options.onError?.(error instanceof Error ? error : new Error(String(error)),text,role)
     } finally {
       clearTimeout(timer)
       inFlightKeys.delete(cacheKey)
@@ -191,12 +206,21 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     }
     const state = snapshot.state
     const engine = state?.ttsEngine ?? 'neural-edge'
-    if (snapshot.status !== 'running' || !state || !state.tts || engine === 'browser') {
+    if (snapshot.status !== 'running' || !state || !state.tts) {
+      announcements.length=0
       if(snapshot.status!=='running') epoch++
       return
     }
-    activeEngine = engine
     activeGameId = snapshot.gameId || 'warung-bakso'
+
+    const announcement=announcements.shift()
+    if(announcement){
+      if(engine==='browser') options.onClip({id:randomUUID(),url:'',role:announcement.role,text:announcement.text,engine:'browser'})
+      else await emit(announcement.text,announcement.role)
+      return
+    }
+    if(engine==='browser') return
+    activeEngine=engine
 
     const jobs: Promise<void>[] = []
 
@@ -267,18 +291,24 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     }
     wasInspecting = inspecting
 
-    // P2: Balon sajian koki saat pelanggan nyata masuk RECEIVING
+    // P2: Sajian sukses, bukan pelanggan yang masih tertahan di RECEIVING.
     const customers = state.customers ?? []
-    const rec = customers.find(c => c.phase === 'RECEIVING' && !isNpcEntry(c as {npc?: boolean; source?: string}))
-    if (rec && jobs.length === 0) {
+    const shot = state.servingShot
+    const target=shot?customers.find(c=>c.id===shot.customerId&&c.source===shot.source&&!isNpcEntry(c as {npc?:boolean;source?:string})):undefined
+    const rec = shot?.kind === 'regular' ? target : undefined
+    if(target&&shot?.phase==='prepare'&&jobs.length===0){
+      const key=`${snapshot.sessionId}:prepare:${shot.id}`
+      if(key!==lastPrepareKey){lastPrepareKey=key;jobs.push(emit(formatPreparationSpeech(target.username,target.variant),'chef',false,key))}
+    }
+    if (rec && (shot?.phase === 'handoff' || shot?.phase === undefined) && jobs.length === 0) {
       const served = state.servedTotal ?? 0
-      const points = (state.scores ?? []).find(s => s.id === rec.id)?.points ?? 0
-      const serveKey = `${snapshot.sessionId}:serve:${rec.id}:${served}:${points}`
+      const servedOrders = (state.scores ?? []).find(s => s.id === rec.id)?.servedOrders ?? 0
+      const serveKey = `${snapshot.sessionId}:serve:${shot!.id}:${rec.id}:${served}:${servedOrders}`
       if (serveKey !== lastServeKey && nowMs - lastServeAt >= SERVE_COOLDOWN_MS) {
         lastServeKey = serveKey
         lastServeAt = nowMs
-        const msg = formatServeSpeech(rec.username, rec.variant, points)
-        jobs.push(emit(msg, 'chef'))
+        const msg = formatServeSpeech(rec.username, rec.variant, servedOrders)
+        jobs.push(emit(msg, 'chef', false, serveKey))
       }
     }
 
@@ -322,7 +352,17 @@ export function createServerTts(provider: TtsProvider, options: ServerTtsOptions
     clipStore.clear()
     textCache.clear()
     inFlightKeys.clear()
+    announcements.length=0
   }
 
-  return {inspect, getClip, reset, dispose}
+  function enqueue(text:string,role:TtsRole='chef'):boolean {
+    if(disposed) return false
+    const clean=normalizeSpeechText(text).trim()
+    if(!clean) return false
+    announcements.push({text:clean,role})
+    if(announcements.length>8) announcements.shift()
+    return true
+  }
+
+  return {inspect, enqueue, getClip, reset, dispose}
 }

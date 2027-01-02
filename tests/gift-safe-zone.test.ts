@@ -58,27 +58,29 @@ test('S18 projectSafeLabel menahan label pelanggan dari Header Poin dan menyembu
   const rig = createCameraRig(cam)
   rig.reset()
 
-  // Pelanggan melayang ekstrem (anti-grav) di dekat area Header Poin
+  // Pelanggan melayang ekstrem (anti-grav) di dekat area Header Poin: label disembunyikan agar tetap menempel di atas kepala.
   const lifted = projectSafeLabel(new T.Vector3(0, 6.2, -1.5), cam, {
     hologramActive: true,
-    headerSafeBottomPct: SAFE_ZONES.labelMinIdlePct
+    headerSafeBottomPct: SAFE_ZONES.labelMinIdlePct,
+    preserveAnchor: true
   })
-  assert.equal(lifted.visible, true)
-  assert.ok(
-    lifted.topPct >= SAFE_ZONES.labelMinWithHologramPct,
-    `Label di tengah saat hologram aktif harus >= ${SAFE_ZONES.labelMinWithHologramPct}%, dapat ${lifted.topPct.toFixed(2)}%`
-  )
+  assert.equal(lifted.visible, false)
 
   // Tanpa hologram aktif, tetap tidak boleh menembus Header Poin + Banner (Zona 1-2)
   const idleHigh = projectSafeLabel(new T.Vector3(-2.5, 6.8, -1.5), cam, {
     hologramActive: false,
-    headerSafeBottomPct: SAFE_ZONES.labelMinIdlePct
+    headerSafeBottomPct: SAFE_ZONES.labelMinIdlePct,
+    preserveAnchor: true
   })
-  assert.equal(idleHigh.visible, true)
-  assert.ok(
-    idleHigh.topPct >= SAFE_ZONES.labelMinIdlePct,
-    `Label idle tidak boleh menembus zona aman ${SAFE_ZONES.labelMinIdlePct}%, dapat ${idleHigh.topPct.toFixed(2)}%`
-  )
+  assert.equal(idleHigh.visible, false)
+
+  const rightSide = projectSafeLabel(new T.Vector3(5, 1.8, -1.5), cam, {
+    hologramActive: false,
+    headerSafeBottomPct: SAFE_ZONES.labelMinIdlePct,
+    labelWidthPct: 12
+  })
+  assert.equal(rightSide.visible, true)
+  assert.ok(rightSide.leftPct > 72, `Label sisi kanan harus tetap dekat kepala, dapat ${rightSide.leftPct.toFixed(2)}%`)
 
   // Objek di belakang kamera (mis. saat drone orbit 360°) wajib disembunyikan
   const behindCam = projectSafeLabel(new T.Vector3(1.4, 12, 34), cam, {
@@ -88,17 +90,63 @@ test('S18 projectSafeLabel menahan label pelanggan dari Header Poin dan menyembu
   assert.equal(behindCam.visible, false)
 })
 
+test('S18 nameplate karakter disembunyikan sampai seluruh kotaknya masuk viewport', () => {
+  const cam = new T.PerspectiveCamera(DEFAULT_CAMERA_FOV, 9 / 16, 0.1, 120)
+  createCameraRig(cam).reset()
+  const atNdcX = (x: number) => new T.Vector3(x, 0, 0.5).unproject(cam)
+  const options = {hologramActive: false, labelWidthPct: 12, preserveAnchor: true}
+
+  assert.equal(projectSafeLabel(atNdcX(-0.95), cam, options).visible, false, 'label kiri yang melewati viewport harus menunggu karakter masuk')
+  assert.equal(projectSafeLabel(atNdcX(0.95), cam, options).visible, false, 'label kanan yang melewati viewport harus menunggu karakter masuk')
+  const inside = projectSafeLabel(atNdcX(-0.85), cam, options)
+  assert.equal(inside.visible, true, 'label boleh tampil setelah seluruh kotaknya masuk viewport')
+  assert.ok(Math.abs(inside.leftPct - 7.5) < 0.01, 'label tetap pada jangkar kepala, tidak dijepit ke margin')
+})
+
 test('S18 resolveLabelStack memisahkan dua label yang menumpuk di koordinat layar berdekatan', () => {
   const placed = resolveLabelStack([
-    {id: 'a', leftPct: 50, topPct: 48, visible: true},
-    {id: 'b', leftPct: 51, topPct: 48.2, visible: true},
-    {id: 'c', leftPct: 20, topPct: 48, visible: true}
+    {id: 'a', leftPct: 50, topPct: 52, visible: true},
+    {id: 'b', leftPct: 51, topPct: 52.2, visible: true},
+    {id: 'c', leftPct: 30, topPct: 52, visible: true}
   ])
   const a = placed.find(x => x.id === 'a')!
   const b = placed.find(x => x.id === 'b')!
   const c = placed.find(x => x.id === 'c')!
-  assert.ok(Math.abs(b.topPct - a.topPct) >= 3.2, `Label a dan b harus dipisahkan vertikal (selisih ${Math.abs(b.topPct - a.topPct)})`)
-  assert.equal(c.topPct, 48)
+  assert.equal(a.visible, true)
+  assert.equal(b.visible, true)
+  assert.equal(b.leftPct, 51, 'Label b harus mempertahankan posisi horizontal kepala pemiliknya')
+  assert.ok(Math.abs(b.leftPct-a.leftPct) >= 10 || Math.abs(b.topPct-a.topPct) >= 3.4, 'Kotak label a dan b tidak boleh bertumpuk')
+  assert.equal(c.topPct, 52)
+})
+
+test('label nama memakai kotak aktual, tetap dekat jangkar kepala, dan menyembunyikan label tanpa ruang', () => {
+  const placed = resolveLabelStack([
+    {id: 'a', leftPct: 50, topPct: 60, widthPct: 18, heightPct: 3, visible: true},
+    {id: 'b', leftPct: 50, topPct: 60, widthPct: 18, heightPct: 3, visible: true},
+    {id: 'c', leftPct: 50, topPct: 60, widthPct: 18, heightPct: 3, visible: true},
+    {id: 'd', leftPct: 50, topPct: 60, widthPct: 18, heightPct: 3, visible: true},
+    {id: 'e', leftPct: 50, topPct: 60, widthPct: 18, heightPct: 3, visible: true}
+  ])
+  const a = placed.find(x => x.id === 'a')!
+  const b = placed.find(x => x.id === 'b')!
+  const c = placed.find(x => x.id === 'c')!
+  const d = placed.find(x => x.id === 'd')!
+  const e = placed.find(x => x.id === 'e')!
+  assert.equal(a.visible, true)
+  assert.equal(b.visible, true)
+  assert.equal(c.visible, true)
+  assert.equal(d.visible, true)
+  assert.equal(e.visible, false, 'Label yang tidak muat dekat jangkar harus disembunyikan daripada menumpuk')
+  for (const item of placed) {
+    assert.equal(item.leftPct, 50, `${item.id} harus tetap tepat di atas kepala pemiliknya`)
+    assert.ok(item.topPct <= 60 && item.topPct >= 51, `${item.id} harus berada di sekitar atas kepala`)
+  }
+  for (let i = 0; i < placed.length; i++) for (let j = i + 1; j < placed.length; j++) {
+    if (!placed[i].visible || !placed[j].visible) continue
+    const dx = Math.abs(placed[i].leftPct - placed[j].leftPct)
+    const dy = Math.abs(placed[i].topPct - placed[j].topPct)
+    assert.ok(dx >= 18 || dy >= 3, `${placed[i].id} dan ${placed[j].id} tidak boleh bertumpuk`)
+  }
 })
 
 test('S18 hologram menyediakan aksen khusus untuk semua 13 gift dan bergerak sinkron mengikuti kamera', () => {

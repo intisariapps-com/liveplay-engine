@@ -1,7 +1,6 @@
 import {backup, type DatabaseSync} from 'node:sqlite'
 import type {LiveEvent} from '../../packages/game-sdk/index.ts'
 
-const RETENTION_MS=90*24*60*60*1000
 
 export type ViewerSegment='new'|'returning'|'regular'|'sultan'
 export type ReputationStatus='TELADAN'|'NETRAL'|'BURONAN'
@@ -84,6 +83,17 @@ export function createViewerStore(db:DatabaseSync){
       free_actions_used INTEGER NOT NULL DEFAULT 0, unlocked_until INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL,
       PRIMARY KEY(game_id,source,session_id,user_id)
     );
+    CREATE TABLE IF NOT EXISTS bakso_order_quota (
+      game_id TEXT NOT NULL, source TEXT NOT NULL, session_id TEXT NOT NULL, user_id TEXT NOT NULL,
+      accepted_orders INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL,
+      PRIMARY KEY(game_id,source,session_id,user_id)
+    );
+    CREATE TABLE IF NOT EXISTS user_session_energy (
+      game_id TEXT NOT NULL, source TEXT NOT NULL, session_id TEXT NOT NULL, user_id TEXT NOT NULL,
+      likes INTEGER NOT NULL DEFAULT 0, energy INTEGER NOT NULL DEFAULT 0,
+      vip_unlocks INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL,
+      PRIMARY KEY(game_id,source,session_id,user_id)
+    );
     CREATE TABLE IF NOT EXISTS voice_rules (
       game_id TEXT NOT NULL, rule_code TEXT NOT NULL, threshold INTEGER NOT NULL DEFAULT 1,
       cooldown_sec INTEGER NOT NULL DEFAULT 60, priority INTEGER NOT NULL DEFAULT 50,
@@ -98,6 +108,11 @@ export function createViewerStore(db:DatabaseSync){
       id INTEGER PRIMARY KEY AUTOINCREMENT, game_id TEXT NOT NULL, source TEXT NOT NULL,
       session_id TEXT NOT NULL, user_id TEXT NOT NULL, incident_type TEXT NOT NULL,
       anim_key TEXT, rescuer_user_id TEXT, occurred_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS bakso_scores (
+      game_id TEXT NOT NULL, source TEXT NOT NULL, user_id TEXT NOT NULL, username TEXT NOT NULL,
+      points INTEGER NOT NULL DEFAULT 0, served_orders INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL,
+      PRIMARY KEY(game_id,source,user_id)
     );
     CREATE INDEX IF NOT EXISTS automatic_cta_export ON automatic_cta(game_id,source,occurred_at);
     CREATE INDEX IF NOT EXISTS viewer_events_user ON viewer_events(game_id,source,user_id,occurred_at);
@@ -118,7 +133,9 @@ export function createViewerStore(db:DatabaseSync){
     ['custom_nickname', 'TEXT'],
     ['honest_pay_count', 'INTEGER NOT NULL DEFAULT 0'],
     ['dine_dash_count', 'INTEGER NOT NULL DEFAULT 0'],
-    ['unpaid_bowls', 'INTEGER NOT NULL DEFAULT 0']
+    ['unpaid_bowls', 'INTEGER NOT NULL DEFAULT 0'],
+    ['follow_status', "TEXT NOT NULL DEFAULT 'unknown'"],
+    ['follow_observed_at', 'INTEGER NOT NULL DEFAULT 0']
   ])
   const seedDash = db.prepare(`INSERT OR IGNORE INTO dash_animations(anim_key, weight, enabled, last_played_at) VALUES (?, 10, 1, 0)`)
   const defaultDashKeys = ['CHEF_LADLE_CHASE','SLIP_FALL','DISHWASH_PENALTY','SNEAK_SPOTLIGHT','LEFT_SHOE_DASH','PET_CHASE']
@@ -134,7 +151,8 @@ export function createViewerStore(db:DatabaseSync){
     const row=db.prepare(`SELECT username,first_seen AS firstSeen,last_seen AS lastSeen,visits,comments,orders,follows,gifts,
       last_visit_session AS lastVisitSession,total_likes AS totalLikes,total_coins AS totalCoins,total_wins AS totalWins,
       last_cta_at AS lastCtaAt,visit_days AS visitDays,last_visit_date AS lastVisitDate,rank_title AS rankTitle,
-      reputation_status AS reputationStatus,helper_count AS helperCount,troll_count AS trollCount,custom_nickname AS customNickname
+      reputation_status AS reputationStatus,helper_count AS helperCount,troll_count AS trollCount,custom_nickname AS customNickname,
+      follow_status AS followStatus,follow_observed_at AS followObservedAt
       FROM viewer_profiles WHERE game_id=? AND source=? AND user_id=?`).get(gameId,source,userId)
     return row ? {
       username:String(row.username),firstSeen:Number(row.firstSeen),lastSeen:Number(row.lastSeen),
@@ -147,7 +165,9 @@ export function createViewerStore(db:DatabaseSync){
       rankTitle:String(row.rankTitle??'Warga'),
       reputationStatus:(String(row.reputationStatus??'NETRAL') as ReputationStatus),
       helperCount:Number(row.helperCount??0),trollCount:Number(row.trollCount??0),
-      customNickname:row.customNickname==null?null:String(row.customNickname)
+      customNickname:row.customNickname==null?null:String(row.customNickname),
+      followStatus:(row.followStatus==='following'||row.followStatus==='not_following'?row.followStatus:'unknown') as 'following'|'not_following'|'unknown',
+      followObservedAt:Number(row.followObservedAt??0)
     } : null
   }
   const list=(gameId:string,source:LiveEvent['source'])=>db.prepare(`SELECT user_id AS userId,username,last_seen AS lastSeen,visits,comments,orders
@@ -156,17 +176,8 @@ export function createViewerStore(db:DatabaseSync){
     FROM viewer_events WHERE game_id=? AND source=? AND user_id=? ORDER BY occurred_at,event_id`).all(gameId,source,userId)
   const speech=(gameId:string,source:LiveEvent['source'],userId:string)=>db.prepare(`SELECT event_id AS eventId,occurred_at AS occurredAt,stage,text,category
     FROM viewer_speech WHERE game_id=? AND source=? AND user_id=? ORDER BY occurred_at,event_id`).all(gameId,source,userId)
-  let lastPrune=0
-  function prune(now=Date.now()){
-    if(now-lastPrune<24*60*60*1000) return
-    db.prepare('DELETE FROM viewer_events WHERE occurred_at<?').run(now-RETENTION_MS)
-    db.prepare('DELETE FROM automatic_cta_playback WHERE occurred_at<?').run(now-RETENTION_MS)
-    db.prepare('DELETE FROM automatic_cta WHERE occurred_at<?').run(now-RETENTION_MS)
-    db.prepare('DELETE FROM viewer_speech WHERE occurred_at<?').run(now-RETENTION_MS)
-    db.prepare('DELETE FROM viewer_session_quota WHERE updated_at<?').run(now-RETENTION_MS)
-    db.prepare('DELETE FROM viewer_profiles WHERE last_seen<?').run(now-RETENTION_MS)
-    lastPrune=now
-  }
+  // Preserve stored history indefinitely. This no-op keeps the existing store API compatible.
+  function prune(_now=Date.now()){}
   function record(gameId:string,event:LiveEvent,sessionId:string,outcome:string,orderAccepted=false,coins=0){
     if(!/^[a-z0-9-]{1,48}$/.test(gameId) || !event.user.id.trim() || !event.user.username.trim() || !event.id.trim()) return false
     const now=Date.now()
@@ -186,16 +197,24 @@ export function createViewerStore(db:DatabaseSync){
       const visit=previous?.lastVisitSession!==sessionId ? 1 : 0
       const dayInc=previous && previous.lastVisitDate && previous.lastVisitDate!==today ? 1 : 0
       const order=orderAccepted ? 1 : 0
-      db.prepare(`INSERT INTO viewer_profiles(game_id,source,user_id,username,first_seen,last_seen,last_visit_session,visits,comments,orders,follows,gifts,total_likes,total_coins,visit_days,last_visit_date)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?) ON CONFLICT(game_id,source,user_id) DO UPDATE SET
+      const observedFollow=event.user.followStatus==='following'||event.user.followStatus==='not_following'
+        ? event.user.followStatus
+        : event.type==='FOLLOW'&&outcome==='accepted'
+          ? 'following'
+          : 'unknown'
+      const followObservedAt=observedFollow!=='unknown' ? now : 0
+      db.prepare(`INSERT INTO viewer_profiles(game_id,source,user_id,username,first_seen,last_seen,last_visit_session,visits,comments,orders,follows,gifts,total_likes,total_coins,visit_days,last_visit_date,follow_status,follow_observed_at)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?) ON CONFLICT(game_id,source,user_id) DO UPDATE SET
         username=excluded.username,last_seen=excluded.last_seen,
         last_visit_session=CASE WHEN excluded.visits>0 THEN excluded.last_visit_session ELSE viewer_profiles.last_visit_session END,
         visits=viewer_profiles.visits+excluded.visits,comments=viewer_profiles.comments+excluded.comments,
         orders=viewer_profiles.orders+excluded.orders,follows=viewer_profiles.follows+excluded.follows,gifts=viewer_profiles.gifts+excluded.gifts,
         total_likes=viewer_profiles.total_likes+excluded.total_likes,total_coins=viewer_profiles.total_coins+excluded.total_coins,
-        visit_days=viewer_profiles.visit_days+?,last_visit_date=excluded.last_visit_date`)
+        visit_days=viewer_profiles.visit_days+?,last_visit_date=excluded.last_visit_date,
+        follow_status=CASE WHEN excluded.follow_status IN ('following','not_following') THEN excluded.follow_status ELSE viewer_profiles.follow_status END,
+        follow_observed_at=CASE WHEN excluded.follow_status IN ('following','not_following') THEN excluded.follow_observed_at ELSE viewer_profiles.follow_observed_at END`)
         .run(gameId,event.source,event.user.id,username,now,now,visit?sessionId:null,visit,event.type==='COMMENT'?1:0,order,
-          event.type==='FOLLOW'&&outcome==='accepted'?1:0,event.type==='GIFT'&&outcome==='accepted'?1:0,likeInc,coinInc,today,dayInc)
+          event.type==='FOLLOW'&&outcome==='accepted'?1:0,event.type==='GIFT'&&outcome==='accepted'?1:0,likeInc,coinInc,today,observedFollow,followObservedAt,dayInc)
       db.exec('COMMIT')
     } catch (error){db.exec('ROLLBACK');throw error}
     prune(now)
@@ -226,9 +245,64 @@ export function createViewerStore(db:DatabaseSync){
       unlocked_until=MAX(viewer_session_quota.unlocked_until,excluded.unlocked_until),updated_at=excluded.updated_at`)
       .run(gameId,source,sessionId,userId,Math.max(0,inc),Math.max(0,unlockedUntil),now)
   }
+  function acceptedBaksoOrders(gameId:string,source:LiveEvent['source'],sessionId:string,userId:string):number{
+    const row=db.prepare('SELECT accepted_orders AS count FROM bakso_order_quota WHERE game_id=? AND source=? AND session_id=? AND user_id=?').get(gameId,source,sessionId,userId) as {count:number}|undefined
+    return row?.count??0
+  }
+  function acceptBaksoOrder(gameId:string,source:LiveEvent['source'],sessionId:string,userId:string){
+    db.prepare(`INSERT INTO bakso_order_quota(game_id,source,session_id,user_id,accepted_orders,updated_at)
+      VALUES(?,?,?,?,1,?) ON CONFLICT(game_id,source,session_id,user_id) DO UPDATE SET
+      accepted_orders=bakso_order_quota.accepted_orders+1,updated_at=excluded.updated_at`)
+      .run(gameId,source,sessionId,userId,Date.now())
+  }
   function resetSessionQuota(gameId:string,source:LiveEvent['source'],sessionId?:string){
-    if(sessionId) db.prepare('DELETE FROM viewer_session_quota WHERE game_id=? AND source=? AND session_id=?').run(gameId,source,sessionId)
-    else db.prepare('DELETE FROM viewer_session_quota WHERE game_id=? AND source=?').run(gameId,source)
+    if(sessionId){
+      db.prepare('DELETE FROM viewer_session_quota WHERE game_id=? AND source=? AND session_id=?').run(gameId,source,sessionId)
+      db.prepare('DELETE FROM bakso_order_quota WHERE game_id=? AND source=? AND session_id=?').run(gameId,source,sessionId)
+      db.prepare('DELETE FROM user_session_energy WHERE game_id=? AND source=? AND session_id=?').run(gameId,source,sessionId)
+    } else {
+      db.prepare('DELETE FROM viewer_session_quota WHERE game_id=? AND source=?').run(gameId,source)
+      db.prepare('DELETE FROM bakso_order_quota WHERE game_id=? AND source=?').run(gameId,source)
+      db.prepare('DELETE FROM user_session_energy WHERE game_id=? AND source=?').run(gameId,source)
+    }
+  }
+  function getUserSessionEnergy(gameId:string,source:LiveEvent['source'],sessionId:string,userId:string){
+    const row=db.prepare('SELECT likes,energy,vip_unlocks AS vipUnlocks FROM user_session_energy WHERE game_id=? AND source=? AND session_id=? AND user_id=?')
+      .get(gameId,source,sessionId,userId) as {likes?:number;energy?:number;vipUnlocks?:number}|undefined
+    return {likes:Number(row?.likes??0),energy:Number(row?.energy??0),vipUnlocks:Number(row?.vipUnlocks??0)}
+  }
+  function addUserLikesForEnergy(gameId:string,source:LiveEvent['source'],sessionId:string,userId:string,likeCount:number,likesPerEnergy:number){
+    if(likeCount<=0||likesPerEnergy<=0) return getUserSessionEnergy(gameId,source,sessionId,userId)
+    const now=Date.now()
+    db.exec('BEGIN')
+    try{
+      const prev=getUserSessionEnergy(gameId,source,sessionId,userId)
+      const totalLikes=prev.likes+likeCount
+      const gained=Math.floor(totalLikes/likesPerEnergy)-Math.floor(prev.likes/likesPerEnergy)
+      const nextEnergy=prev.energy+Math.max(0,gained)
+      db.prepare(`INSERT INTO user_session_energy(game_id,source,session_id,user_id,likes,energy,vip_unlocks,updated_at)
+        VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(game_id,source,session_id,user_id) DO UPDATE SET
+        likes=excluded.likes,energy=excluded.energy,updated_at=excluded.updated_at`)
+        .run(gameId,source,sessionId,userId,totalLikes,nextEnergy,prev.vipUnlocks,now)
+      db.exec('COMMIT')
+      return {likes:totalLikes,energy:nextEnergy,vipUnlocks:prev.vipUnlocks}
+    }catch(err){db.exec('ROLLBACK');throw err}
+  }
+  function consumeUserEnergyForVip(gameId:string,source:LiveEvent['source'],sessionId:string,userId:string,cost:number,maxUnlockCount=Number.MAX_SAFE_INTEGER){
+    if(cost<=0) return {unlockedCount:0,energy:getUserSessionEnergy(gameId,source,sessionId,userId).energy,vipUnlocks:getUserSessionEnergy(gameId,source,sessionId,userId).vipUnlocks}
+    const now=Date.now()
+    db.exec('BEGIN')
+    try{
+      const prev=getUserSessionEnergy(gameId,source,sessionId,userId)
+      const unlockedCount=Math.min(Math.floor(prev.energy/cost),Number.isSafeInteger(maxUnlockCount)?Math.max(0,maxUnlockCount):Number.MAX_SAFE_INTEGER)
+      if(unlockedCount<=0){db.exec('COMMIT');return {unlockedCount:0,energy:prev.energy,vipUnlocks:prev.vipUnlocks}}
+      const nextEnergy=prev.energy-unlockedCount*cost
+      const nextUnlocks=prev.vipUnlocks+unlockedCount
+      db.prepare(`UPDATE user_session_energy SET energy=?,vip_unlocks=?,updated_at=? WHERE game_id=? AND source=? AND session_id=? AND user_id=?`)
+        .run(nextEnergy,nextUnlocks,now,gameId,source,sessionId,userId)
+      db.exec('COMMIT')
+      return {unlockedCount,energy:nextEnergy,vipUnlocks:nextUnlocks}
+    }catch(err){db.exec('ROLLBACK');throw err}
   }
   function remove(gameId:string,source:LiveEvent['source'],userId:string){
     db.exec('BEGIN')
@@ -236,6 +310,7 @@ export function createViewerStore(db:DatabaseSync){
       db.prepare('DELETE FROM viewer_events WHERE game_id=? AND source=? AND user_id=?').run(gameId,source,userId)
       db.prepare('DELETE FROM viewer_speech WHERE game_id=? AND source=? AND user_id=?').run(gameId,source,userId)
       db.prepare('DELETE FROM viewer_session_quota WHERE game_id=? AND source=? AND user_id=?').run(gameId,source,userId)
+      db.prepare('DELETE FROM bakso_order_quota WHERE game_id=? AND source=? AND user_id=?').run(gameId,source,userId)
       const deleted=db.prepare('DELETE FROM viewer_profiles WHERE game_id=? AND source=? AND user_id=?').run(gameId,source,userId)
       db.exec('COMMIT')
       return deleted.changes>0
@@ -273,6 +348,26 @@ export function createViewerStore(db:DatabaseSync){
     const safeName=username.replace(/[\r\n\t<>]/g,' ').trim().slice(0,64) || 'Penonton'
     db.prepare(`INSERT OR IGNORE INTO viewer_profiles(game_id,source,user_id,username,first_seen,last_seen,visits,last_visit_date)
       VALUES(?,?,?,?,?,?,1,?)`).run(gameId,source,userId,safeName,now,now,localDateIso(now))
+  }
+  function addBaksoScore(gameId:string,source:LiveEvent['source'],userId:string,username:string,points:number,servedOrders=0){
+    if(!/^[a-z0-9-]{1,48}$/.test(gameId)||!userId.trim()||!username.trim()||!Number.isSafeInteger(points)||points<0||!Number.isSafeInteger(servedOrders)||servedOrders<0) return null
+    const now=Date.now()
+    const safeName=username.replace(/[\r\n\t<>]/g,' ').trim().slice(0,64) || 'Penonton'
+    db.prepare(`INSERT INTO bakso_scores(game_id,source,user_id,username,points,served_orders,updated_at)
+      VALUES(?,?,?,?,?,?,?) ON CONFLICT(game_id,source,user_id) DO UPDATE SET
+      username=excluded.username,points=bakso_scores.points+excluded.points,
+      served_orders=bakso_scores.served_orders+excluded.served_orders,updated_at=excluded.updated_at`)
+      .run(gameId,source,userId,safeName,points,servedOrders,now)
+    const row=db.prepare(`SELECT user_id AS id,username,points,served_orders AS servedOrders FROM bakso_scores
+      WHERE game_id=? AND source=? AND user_id=?`).get(gameId,source,userId) as {id:string;username:string;points:number;servedOrders:number}
+    return {id:String(row.id),username:String(row.username),points:Number(row.points),servedOrders:Number(row.servedOrders)}
+  }
+  function baksoScores(gameId:string,source:LiveEvent['source']){
+    return (db.prepare(`SELECT user_id AS id,username,points,served_orders AS servedOrders FROM bakso_scores
+      WHERE game_id=? AND source=? AND points>0 ORDER BY points DESC,served_orders DESC,updated_at DESC,username COLLATE NOCASE LIMIT 30`)
+      .all(gameId,source) as Array<{id:unknown;username:unknown;points:unknown;servedOrders:unknown}>).map(row=>({
+        id:String(row.id),username:String(row.username),points:Number(row.points),servedOrders:Number(row.servedOrders)
+      }))
   }
   function listEnabledDashAnims():string[]{
     return (db.prepare(`SELECT anim_key FROM dash_animations WHERE enabled=1 ORDER BY anim_key`).all() as Array<{anim_key:string}>).map(r=>String(r.anim_key))
@@ -327,10 +422,9 @@ export function createViewerStore(db:DatabaseSync){
       .run(nowMs,gameId,source,userId)
   }
   return {
-    find,list,history,speech,record,audienceBreakdown,touchSessionQuota,resetSessionQuota,markViewerCtaAt,
+    find,list,history,speech,record,audienceBreakdown,touchSessionQuota,resetSessionQuota,getUserSessionEnergy,addUserLikesForEnergy,consumeUserEnergyForVip,acceptedBaksoOrders,acceptBaksoOrder,markViewerCtaAt,baksoScores,addBaksoScore,
     listEnabledDashAnims,markDashAnimPlayed,recordPaymentIncident,recordHonestPay,recordDineDash,recordCleanRecord,
     recordSpeechForEvent,recordAutomaticCta,markAutomaticCtaShown,recordAutomaticCtaPlayback,remove,prune,backup:saveBackup
   }
 }
 export type ViewerStore=ReturnType<typeof createViewerStore>
-

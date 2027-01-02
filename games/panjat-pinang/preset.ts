@@ -1,3 +1,4 @@
+import {validateSessionControlConfig, type SessionControlConfig} from './session-control.ts'
 import type {PanjatMacroPhaseId, PanjatTimeOfDay} from '../../packages/client/panjat-pinang.ts'
 
 export type PanjatPhaseSpec = {
@@ -32,6 +33,8 @@ export type PanjatInteractionPreset = {
   mcStyle?: PanjatMcStyle
   idleCallSec?: number
   queueCueCooldownSec?: number
+  joinEnabled?: boolean
+  joinCooldownSec?: number
 }
 
 export type PanjatPreset = {
@@ -52,6 +55,7 @@ export type PanjatPreset = {
   vipShieldSec?: number
   vipBubblesEnabled?: boolean
   autoCam?: boolean
+  sessionBreak?: SessionControlConfig
   interaction?: PanjatInteractionPreset
   tts?: boolean
   ttsEngine?: PanjatTtsEngine
@@ -75,6 +79,7 @@ export type PanjatLiveRules = {
   vipShieldSec?: number
   vipBubblesEnabled?: boolean
   autoCam?: boolean
+  sessionBreak?: SessionControlConfig
   interaction?: PanjatInteractionPreset
   tts?: boolean
   ttsEngine?: PanjatTtsEngine
@@ -108,7 +113,7 @@ export const panjatDefaults: PanjatPreset = {
   vipShieldSec: 4,
   vipBubblesEnabled: true,
   autoCam: true,
-  interaction: {mcEnabled: true, turnWarningTts: true, mcStyle: 'heboh', idleCallSec: 12, queueCueCooldownSec: 8},
+  interaction: {mcEnabled: true, turnWarningTts: true, mcStyle: 'heboh', idleCallSec: 12, queueCueCooldownSec: 8, joinEnabled: true, joinCooldownSec: 20},
   tts: true,
   ttsEngine: 'neural-edge',
   sfxVolume: 80,
@@ -136,12 +141,12 @@ export function buildSessionConfig(totalMinutes: number): LiveSessionConfig {
 const presetKeys = new Set([
   'quality', 'blocked', 'giftId', 'durationMinutes', 'autoDemo', 'cooldown',
   'sessionDurationSec', 'autoKillLiveStudio', 'giftMode', 'giftBoardStyle', 'hypeOverflowCap', 'giftPoints',
-  'turnLimitSec', 'oilScale', 'vipShieldSec', 'vipBubblesEnabled', 'autoCam', 'interaction',
+  'turnLimitSec', 'oilScale', 'vipShieldSec', 'vipBubblesEnabled', 'autoCam', 'interaction', 'sessionBreak',
   'tts', 'ttsEngine', 'sfxVolume', 'ambienceMode', 'ambienceVolume'
 ])
 const liveKeys = new Set([
   'durationMinutes', 'autoDemo', 'cooldown', 'sessionDurationSec', 'autoKillLiveStudio', 'giftMode', 'giftBoardStyle', 'hypeOverflowCap', 'giftPoints',
-  'turnLimitSec', 'oilScale', 'vipShieldSec', 'vipBubblesEnabled', 'autoCam', 'interaction',
+  'turnLimitSec', 'oilScale', 'vipShieldSec', 'vipBubblesEnabled', 'autoCam', 'interaction', 'sessionBreak',
   'tts', 'ttsEngine', 'sfxVolume', 'ambienceMode', 'ambienceVolume'
 ])
 
@@ -150,13 +155,21 @@ const validInteraction = (v: unknown): boolean => {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return false
   const i = v as PanjatInteractionPreset
   const ks = Object.keys(i)
-  const okKeys = new Set(['mcEnabled', 'turnWarningTts', 'mcStyle', 'idleCallSec', 'queueCueCooldownSec'])
+  const okKeys = new Set(['mcEnabled', 'turnWarningTts', 'mcStyle', 'idleCallSec', 'queueCueCooldownSec', 'joinEnabled', 'joinCooldownSec'])
   return ks.every(k => okKeys.has(k)) &&
     (i.mcEnabled === undefined || typeof i.mcEnabled === 'boolean') &&
     (i.turnWarningTts === undefined || typeof i.turnWarningTts === 'boolean') &&
     (i.mcStyle === undefined || VALID_MC_STYLES.has(i.mcStyle)) &&
     (i.idleCallSec === undefined || (Number.isInteger(i.idleCallSec) && i.idleCallSec >= 6 && i.idleCallSec <= 60)) &&
-    (i.queueCueCooldownSec === undefined || (Number.isInteger(i.queueCueCooldownSec) && i.queueCueCooldownSec >= 5 && i.queueCueCooldownSec <= 60))
+    (i.queueCueCooldownSec === undefined || (Number.isInteger(i.queueCueCooldownSec) && i.queueCueCooldownSec >= 5 && i.queueCueCooldownSec <= 60)) &&
+    (i.joinEnabled === undefined || typeof i.joinEnabled === 'boolean') &&
+    (i.joinCooldownSec === undefined || (Number.isInteger(i.joinCooldownSec) && i.joinCooldownSec >= 5 && i.joinCooldownSec <= 120))
+}
+
+const validSessionBreak = (value: unknown): boolean => {
+  if (value === undefined) return true
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  try { validateSessionControlConfig(value); return true } catch { return false }
 }
 
 const validExtendedRules = (o: PanjatLiveRules) =>
@@ -166,7 +179,7 @@ const validExtendedRules = (o: PanjatLiveRules) =>
   (o.vipBubblesEnabled === undefined || typeof o.vipBubblesEnabled === 'boolean') &&
   (o.autoCam === undefined || typeof o.autoCam === 'boolean') &&
   (o.hypeOverflowCap === undefined || VALID_OVERFLOW_CAPS.has(o.hypeOverflowCap)) &&
-  validInteraction(o.interaction)
+  validInteraction(o.interaction) && validSessionBreak(o.sessionBreak)
 
 const validAudioFields = (o: PanjatLiveRules) =>
   (o.tts === undefined || typeof o.tts === 'boolean') &&
@@ -210,4 +223,31 @@ export function isPanjatLiveRules(input: unknown): input is PanjatLiveRules {
     (r.giftPoints === undefined || typeof r.giftPoints === 'boolean') &&
     validExtendedRules(r) &&
     validAudioFields(r)
+}
+
+export function mergePanjatLiveRules(preset: PanjatPreset, value: PanjatLiveRules): PanjatPreset {
+  return {
+    ...preset,
+    ...(value.sessionBreak !== undefined ? {sessionBreak: value.sessionBreak} : {}),
+    ...(value.durationMinutes !== undefined ? {durationMinutes: value.durationMinutes} : {}),
+    ...(value.autoDemo !== undefined ? {autoDemo: value.autoDemo} : {}),
+    ...(value.cooldown !== undefined ? {cooldown: value.cooldown} : {}),
+    ...(value.sessionDurationSec !== undefined ? {sessionDurationSec: value.sessionDurationSec} : {}),
+    ...(value.autoKillLiveStudio !== undefined ? {autoKillLiveStudio: value.autoKillLiveStudio} : {}),
+    ...(value.giftMode !== undefined ? {giftMode: value.giftMode} : {}),
+    ...(value.giftBoardStyle !== undefined ? {giftBoardStyle: value.giftBoardStyle} : {}),
+    ...(value.hypeOverflowCap !== undefined ? {hypeOverflowCap: value.hypeOverflowCap} : {}),
+    ...(value.giftPoints !== undefined ? {giftPoints: value.giftPoints} : {}),
+    ...(value.turnLimitSec !== undefined ? {turnLimitSec: value.turnLimitSec} : {}),
+    ...(value.oilScale !== undefined ? {oilScale: value.oilScale} : {}),
+    ...(value.vipShieldSec !== undefined ? {vipShieldSec: value.vipShieldSec} : {}),
+    ...(value.vipBubblesEnabled !== undefined ? {vipBubblesEnabled: value.vipBubblesEnabled} : {}),
+    ...(value.autoCam !== undefined ? {autoCam: value.autoCam} : {}),
+    ...(value.interaction !== undefined ? {interaction: {...preset.interaction, ...value.interaction}} : {}),
+    ...(value.tts !== undefined ? {tts: value.tts} : {}),
+    ...(value.ttsEngine !== undefined ? {ttsEngine: value.ttsEngine} : {}),
+    ...(value.sfxVolume !== undefined ? {sfxVolume: value.sfxVolume} : {}),
+    ...(value.ambienceMode !== undefined ? {ambienceMode: value.ambienceMode} : {}),
+    ...(value.ambienceVolume !== undefined ? {ambienceVolume: value.ambienceVolume} : {})
+  }
 }

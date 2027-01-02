@@ -12,9 +12,14 @@ export type LocalHttpsConfig = {
 
 export function resolveLocalHttps(
   baseDir: string,
-  env: Record<string, string | undefined> = process.env
+  env: Record<string, string | undefined> = process.env,
+  userDataDir?: string
 ): LocalHttpsConfig {
-  const certsDir = join(baseDir, 'certs')
+  const userCertsDir = userDataDir ? join(userDataDir, 'certs') : ''
+  const legacyCertsDir = join(baseDir, 'certs')
+  const certsDir = userCertsDir && (existsSync(join(userCertsDir, 'localhost.pem')) || existsSync(join(userCertsDir, 'localhost-key.pem')))
+    ? userCertsDir
+    : legacyCertsDir
   const certPath = join(certsDir, 'localhost.pem')
   const keyPath = join(certsDir, 'localhost-key.pem')
   const flag = (env.LIVEPLAY_LOCAL_HTTPS ?? 'auto').trim().toLowerCase()

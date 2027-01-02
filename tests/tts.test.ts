@@ -498,6 +498,31 @@ test('TTS browser melaporkan mulai dan selesai dengan ID ucapan yang sama',()=>{
   tts.dispose()
 })
 
+test('TTS browser memutar announcement server VoiceRule tanpa meminta MP3',()=>{
+  const utterances:SpeechUtteranceLike[]=[]
+  const synth:SpeechSynthLike={getVoices:()=>[],speak:u=>utterances.push(u),cancel(){}}
+  const stages:string[]=[]
+  const tts=createTts(false,synth,undefined,undefined,undefined,event=>stages.push(event.utteranceId+':'+event.stage))
+  tts.playClip(true,true,{id:'voice-rule-1',url:'',role:'chef',text:'Halo Budi, selamat datang lagi!',engine:'browser',utteranceId:'voice-rule-1'})
+  assert.equal(utterances.length,1)
+  assert.equal(utterances[0].text,'Halo Budi, selamat datang lagi!')
+  utterances[0].onstart?.()
+  utterances[0].onend?.()
+  assert.deepEqual(stages,['voice-rule-1:playback_started','voice-rule-1:playback_finished'])
+  tts.dispose()
+})
+
+test('TTS melaporkan kegagalan autoplay klip dengan ID ucapan',async()=>{
+  const reports:{utteranceId:string;stage:string;reason?:string}[]=[]
+  const tts=createTts(false,undefined,undefined,src=>({src,volume:1,paused:true,
+    play:()=>Promise.reject(new Error('NotAllowedError')),pause(){},onplaying:null,onended:null,onerror:null
+  }),undefined,report=>reports.push(report))
+  tts.playClip(true,true,{id:'clip-1',url:'/tts/clip.mp3',role:'chef',utteranceId:'session-1'},'display-1')
+  await Promise.resolve()
+  assert.deepEqual(reports,[{utteranceId:'session-1',stage:'playback_failed',reason:'play_rejected'}])
+  tts.dispose()
+})
+
 test('S08 memotong dialog rutin dan membacakan teguran sekali ketika pacing V5 aktif',()=>{
   const spoken:SpeechUtteranceLike[]=[]
   let cancellations=0

@@ -14,12 +14,30 @@ Mulai dari WINDOWS.md. Lakukan pengujian lokal dahulu. Jangan gunakan gift berba
 | U08 | Opsional dengan TikFinity Desktop di PC yang sama dan lingkungan uji yang diizinkan. Pilih TikFinity saat Siap, simpan, mulai, coba komentar sintetis lalu putus dan sambungkan kembali Desktop | Status lokal berubah dan pulih. Tombol simulasi nonaktif. Cek pesanan dan duplikasi. Jika payload tidak cocok, kembali ke simulator dan catat versi. Jangan memulai siaran publik untuk uji ini |
 | U09 | Jalankan 60 menit bersama pratinjau LIVE Studio. Catat CPU, GPU, RAM, FPS tiap 10 menit dan saat pesanan ramai | Target 30 FPS, RAM stabil, kontrol responsif, tidak ada crash. Catat penolakan saat kapasitas penuh |
 | U10 | Hentikan dengan Ctrl+C, jalankan salinan baru dan buka tautan operator baru | Mode kembali ke simulator, preset tersimpan, antrean dan skor lama hilang sesuai desain |
+| U15 | Pada Setup Windows kandidat, buka Pengaturan Aplikasi → Siapkan HTTPS Lokal, tunggu status `Siap — perlu mulai ulang`, tutup/buka LivePlay, lalu periksa transport dan `https://127.0.0.1:3210/game.html` | Sertifikat loopback tersimpan di user-data, server baru melaporkan HTTPS, Dashboard dan `/game.html` terbuka tanpa error sertifikat pada akun operator. Uji juga Browser Source LIVE Studio/CEF dan WSS, catat hasil sebagai UAT terpisah; tidak ada bukti CEF dari tes simulator. |
+
+## U16 — Jendela Dashboard LivePlay (Windows x64)
+
+| ID | Langkah | Hasil yang diharapkan |
+|---|---|---|
+| U16.1 | Pasang Setup kandidat, jalankan **LivePlay**, dan amati proses membuka aplikasi | Satu jendela LivePlay memuat Dashboard; tidak muncul jendela Operator kecil dan tidak membuka browser eksternal. |
+| U16.2 | Gunakan Dashboard beberapa menit, termasuk pratinjau game bila diperlukan | Dashboard, API lokal, dan WebSocket tetap tersambung; pengaturan tema lokal tetap dapat dibuka dan dipakai. |
+| U16.3 | Tutup jendela LivePlay, tunggu paling lama 10 detik, lalu periksa port 3210/proses Node yang dimiliki aplikasi | Shutdown pipe menghentikan server tanpa child yatim. Tidak ada proses lain yang dihentikan. |
+| U16.4 | Jalankan CLI Dev pada port 3210 yang sama, lalu coba jalankan **LivePlay** | Launcher menjelaskan server LivePlay sudah aktif dan tidak mengambil alih atau menghentikan server Dev. |
+| U16.5 | Jalankan proses uji lokal yang diketahui memakai port 3210, lalu jalankan **LivePlay** | Launcher memberi tahu port dipakai aplikasi lain, tidak mengirim shutdown ke proses tersebut, dan tidak menunggu 45 detik tanpa penjelasan. |
 
 ## U11 · Monitor dan suara Beta 5
 
 Periksa versi, ketik status dan pastikan tidak ada ringkasan nol berulang saat sepi. Ketik bersih lalu link. Tautan pribadi harus muncul kembali di baris terpisah dari /game. Setelah restart, pastikan tab lama menampilkan Sumber & pengaturan terkunci. Buka tautan baru di tab itu dan pastikan kontrol aktif. Uji Like, Follow dan Hadiah dari simulator. Coba ketiga suara secara manual saat sesi berjalan. Periksa mode Mati, jeda dan simpan volume. Di mode Otomatis amati dua menit lebih dari awal sesi. Pastikan halaman game memutar audio, pratinjau senyap dan rekaman OBS terdengar sekali. Hindari merekam tautan pribadi.
 
 ## Laporan
+### UAT bukti audio siaran (S06)
+
+1. Jalankan branch kandidat dari repo, aktifkan `evalChat` dan TTS, lalu gunakan halaman **`/game` mandiri** sebagai sumber browser LIVE Studio. Jalankan simulator dengan komentar sintetis; periksa audio di mixer LIVE Studio dan pastikan sumber tidak dibisukan.
+2. Jalankan `npm run eval:report -- warung-bakso` di folder repo yang memiliki `logs/`. Harapkan `selected`, `clip_ready`, `shown`, `playback_started`, dan `playback_finished` untuk `utteranceId` yang sama. Bila `playback_failed`, catat alasan; bila hanya `clip_ready`, periksa URL sumber, autoplay, dan laporan `/api/display` pada status operator.
+3. Rekam keluaran LIVE Studio, kemudian dengarkan dari perangkat atau akun kedua. Cocokkan waktu dan isi satu ucapan dengan `utteranceId` di log. Simpan rekaman dan log di luar Git; samarkan identitas penonton. Tanda lulus audio penonton adalah ucapan yang sama jelas terdengar pada rekaman penerima, bukan sekadar klip siap atau callback browser.
+4. Picu enam ajakan gift sintetis dalam simulator; catat teks yang **terdengar** dan pastikan tidak ada dua kalimat sama berurutan. Frekuensi CTA sengaja tidak diubah pada kandidat ini.
+
 Catat versi paket dan Windows, CPU/GPU/RAM, browser, versi TikFinity dan LIVE Studio, ID langkah, lulus/gagal/belum diuji, harapan, hasil nyata dan cara mengulang. Samarkan identitas. Jangan kirim token, berkas database, rekaman chat atau cookie. Jika ada skor ganda, kebocoran identitas, crash atau kontrol tanpa token, hentikan pengujian LIVE.
 
 ## Batas beta

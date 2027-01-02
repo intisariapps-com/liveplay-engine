@@ -1,10 +1,13 @@
+import {confirmPanjatPresence} from './helpers/panjat-presence.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {PANJAT_GIFTS, panjatGiftMenu, resolvePanjatGift} from '../games/panjat-pinang/gifts.ts'
+import {PANJAT_GIFTS, panjatGiftMenu, panjatGiftSequenceCatalog, resolvePanjatGift} from '../games/panjat-pinang/gifts.ts'
+import {classifyGiftTier, simulatorCatalogGift} from '../packages/game-sdk/gift-catalog.ts'
 import {parsePanjatGimmick, parsePanjatMenuNumber} from '../games/panjat-pinang/phrases.ts'
 import {panjatPinang} from '../games/panjat-pinang/play.ts'
 import {panjatDefaults} from '../games/panjat-pinang/preset.ts'
+import {createPanjatHypeTank} from '../games/panjat-pinang/hype-tank.ts'
 
 test('PP-GIFT-17AN: menu unggulan 6-Tier Panjat Pinang 100% non-makanan khas 17-an & 46 gift terpetakan ke 14 visual 3D aktif', () => {
   const menu = panjatGiftMenu()
@@ -26,6 +29,24 @@ test('PP-GIFT-17AN: menu unggulan 6-Tier Panjat Pinang 100% non-makanan khas 17-
   ] as const) {
     const mapped = resolvePanjatGift(id, name, coins)
     assert.ok(valid3dKeys.has(mapped.key), `Gift ${name} (${coins}k) wajib terpetakan ke visual 3D aktif, aktual: ${mapped.key}`)
+  }
+})
+
+test('PP daftar gift berurutan menampilkan animasi dan mengirim ID, tier, serta koin yang cocok', () => {
+  const items = panjatGiftSequenceCatalog()
+  assert.deepEqual(items.map(item => item.simulatorKey), [
+    'nusantara-coin', 'botol-harapan', 'topi', 'confetti', 'fireworks', 'bundaran-hi'
+  ])
+  assert.deepEqual(items.map(item => item.coins), [1, 9, 99, 100, 1088, 16999])
+  assert.equal(new Set(items.map(item => item.animation)).size, 6, 'setiap kartu punya penjelasan visual tersendiri')
+  assert.match(items[5].animation, /sama/, 'animasi puncak harus menjelaskan aset yang dipakai bersama')
+
+  for (const item of items) {
+    const simulated = simulatorCatalogGift(item.simulatorKey)
+    const resolved = resolvePanjatGift(simulated.giftId, item.gift, simulated.coins)
+    assert.equal(simulated.coins, item.coins, `${item.gift}: jumlah koin simulator harus sama dengan katalog`)
+    assert.equal(simulated.tier, classifyGiftTier(item.coins), `${item.gift}: tier simulator harus sama dengan katalog`)
+    assert.equal(resolved.key, item.key, `${item.gift}: event harus memakai visual key Panjat Pinang yang ditampilkan`)
   }
 })
 
@@ -64,7 +85,7 @@ test('PP-SAFE-ZONE: CSS Panjat Pinang mematuhi standar HP 9:19.5 (margin 6%, ata
   const phaseTop = Number(css.match(/\.pp-phase\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
   assert.ok(phaseTop >= 13.5, `.pp-phase harus di bawah bar HP TikTok >= 13.5% (aktual: ${phaseTop}%)`)
   assert.match(css, /\.pp-hype-hud\{[^}]*left:6%;right:6%/, '.pp-hype-hud wajib margin samping 6% anti-crop HP')
-  assert.match(css, /\.pp-queue\{[^}]*bottom:13%;right:6%/, '.pp-queue wajib dipatok di kanan-bawah bottom 13% right 6% bebas bar bawah & chat kiri-bawah')
+  assert.match(css, /\.pp-queue\{[^}]*bottom:10\.5%;right:6%;width:46%[^}]*z-index:20/, '.pp-queue wajib sedikit lebih rendah agar tidak menutupi CTA/TTS, tetap di zona aman bawah-kanan, lebar 46% dan di atas HUD lain')
   assert.match(css, /\.pp-meter\{[^}]*right:6%/, '.pp-meter wajib margin kanan 6% anti-crop HP')
 })
 
@@ -98,6 +119,7 @@ test('PP-VIP-BUBBLE: komentar VIP di antrean memunculkan vipBubbles (<=42 char &
 test('PP-TURN-LIMIT: batas waktu giliran 60d (warning <=15d, sudden-death <=10d, 0d -> FAIL_SPLASH Waktu Habis)', () => {
   const game = panjatPinang({...panjatDefaults, giftMode: 'v2-hype'})
   game.onEvent({id: 'p1', source: 'simulator', timestamp: 1000, type: 'COMMENT', user: {id: 'u1', username: 'Raka17'}, data: {message: 'PINANG'}})
+  confirmPanjatPresence(game, 'u1')
   game.onEvent({id: 'p2', source: 'simulator', timestamp: 1050, type: 'COMMENT', user: {id: 'u2', username: 'Budi17'}, data: {message: 'PINANG'}})
   game.tick?.(100)
 
@@ -154,6 +176,7 @@ test('PP-LIKE-MICRO-FUEL: tap Like memberi dorongan mikro (+0.06m per 5 tap, cap
   // Integrasi di play.ts: LIKE 10x saat CLIMBING langsung menaikkan heightM & emit likeFuelPulse
   const game = panjatPinang({...panjatDefaults, giftMode: 'v2-hype'})
   game.onEvent({id: 'p-lf', source: 'simulator', timestamp: 1000, type: 'COMMENT', user: {id: 'u1', username: 'Raka17'}, data: {message: 'PINANG'}})
+  confirmPanjatPresence(game, 'u1')
   game.tick?.(100)
   const beforeH = game.snapshot().heightM
   game.onEvent({id: 'lf-1', source: 'simulator', timestamp: 1500, type: 'LIKE', user: {id: 'v1', username: 'PenontonTap'}, data: {count: 10}})
@@ -186,6 +209,7 @@ test('PP-LIVE-RULES-EXTENDED: turnLimitSec, oilScale, vipShieldSec, vipBubblesEn
 
   const game = panjatPinang({...panjatDefaults, giftMode: 'v2-hype'})
   game.onEvent({id: 'p1', source: 'simulator', timestamp: 1000, type: 'COMMENT', user: {id: 'u1', username: 'Raka17'}, data: {message: 'PINANG'}})
+  confirmPanjatPresence(game, 'u1')
   game.tick?.(100)
   game.onEvent({id: 'g1', source: 'simulator', timestamp: 1100, type: 'GIFT', user: {id: 'vip1', username: 'SultanVIP1'}, data: {giftId: 'botol-harapan', giftName: 'Botol Harapan', count: 1, coins: 10, streakId: 's1', final: true}})
 
@@ -240,6 +264,7 @@ test('PP-MONITOR-15S: monitor.ts menampilkan metrik Panjat Pinang (tinggi/oli/an
 test('PP-OVERFLOW-CAP: hypeOverflowCap opsional (cap-1-wave default aman LIVE, no-overflow, unlimited) tanpa kurangi totalCoins', () => {
   const game = panjatPinang({...panjatDefaults, giftMode: 'v2-hype'})
   game.onEvent({id: 'p1', source: 'simulator', timestamp: 1000, type: 'COMMENT', user: {id: 'u1', username: 'Budi17'}, data: {message: 'PINANG'}})
+  confirmPanjatPresence(game, 'u1')
   game.tick?.(100)
 
   // Default cap-1-wave: Bundaran HI 16.999k -> totalCoins utuh 16.999, tapi overflowBank ter-clamp <= 1 wave (~3360)
@@ -256,6 +281,22 @@ test('PP-OVERFLOW-CAP: hypeOverflowCap opsional (cap-1-wave default aman LIVE, n
   assert.equal(game.configure?.({hypeOverflowCap: 'unlimited'}), true)
   game.onEvent({id: 'g-sultan2', source: 'simulator', timestamp: 1200, type: 'GIFT', user: {id: 's2', username: 'Sultan2'}, data: {giftId: 'bundaran-hi', giftName: 'Bundaran HI', count: 1, coins: 16999, streakId: 'st2', final: true}})
   assert.ok((game.snapshot().hype?.overflowBank ?? 0) > 100000, 'Mode unlimited wajib izinkan overflow penuh untuk demo/pesta')
+})
+
+test('PP no-overflow mengeluarkan satu ledakan level tertinggi per gift tanpa ledakan susulan', () => {
+  const tank = createPanjatHypeTank()
+  tank.setOverflowMode('no-overflow')
+
+  const bursts = tank.addGift('Sultan17', 500)
+  assert.equal(bursts.length, 1, 'satu gift yang menembus banyak level hanya boleh mengeluarkan satu ledakan')
+  assert.equal(bursts[0].level, 5, 'ledakan tunggal mewakili level tertinggi yang dicapai')
+  assert.equal(bursts[0].isFinale, true)
+  assert.deepEqual(tank.snapshot().unlockedLevels, [1, 2, 3, 4, 5], 'level yang dilompati tetap tercatat terbuka')
+  assert.equal(tank.snapshot().overflowBank, 0, 'energi sisa tidak dibawa ke wave berikutnya')
+
+  assert.deepEqual(tank.tick(6000), [], 'pergantian wave tidak boleh memicu ledakan susulan dari gift yang sama')
+  assert.equal(tank.snapshot().wave, 2)
+  assert.equal(tank.snapshot().overflowBank, 0)
 })
 
 test('PP-MODERATOR-FOCUS: context-aware MC memilih MC_CLIMB_NEAR (>=10m), MC_CLIMB_OIL (>=30%), dan MC_CLIMB menyebut nama pemanjat', async () => {
@@ -350,4 +391,3 @@ test('PP-AUTOCAM-DIRECTOR: createPanjatCameraRig merotasi sudut kamera halus >14
   const zWide = cam.position.z
   assert.ok(zWide - zFollow >= 2.0, `Auto-Director wajib pindah sudut dari climberFollow (z=${zFollow.toFixed(2)}) ke widePole (z=${zWide.toFixed(2)}) setelah 14 dtk`)
 })
-

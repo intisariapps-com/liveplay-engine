@@ -39,19 +39,34 @@ export function leaveTarget(seat: number | null): Point {
   const idx = seat ?? 0
   const [sx, sz] = projectSeat(idx)
   const row = Math.floor(idx / 4)
-  if (sx < -3.0) return [-6.7, sz + 0.35 + row * 0.15]
-  if (sx > 3.0) return [6.7, sz + 0.35 + row * 0.15]
-  return [Math.sign(sx) * (0.55 + row * 0.24), 8.7 + row * 0.35]
+  const inner = Math.abs(sx) < 3.0
+  return [Math.sign(sx) * (inner ? 6.9 : 6.7), sz + 0.35 + row * 0.15 + (inner ? 0.24 : 0)]
+}
+
+/** Kursi sisi dalam memutar di ujung meja sebelum berjalan ke tepi layar. */
+export function leavePath(seat: number | null): Point[] {
+  const [sx, sz] = projectSeat(seat)
+  const target = leaveTarget(seat)
+  if (Math.abs(sx) >= 3.0) return [target]
+  return [[sx, sz < 4 ? 1.45 : 7.85], target]
+}
+
+/** Pelanggan melewati sisi meja lalu masuk ke depan konter sebelum membayar. */
+export function paymentPath(seat: number | null): Point[] {
+  const [sx, sz] = projectSeat(seat)
+  const outerX = Math.sign(sx || 1) * 4.2
+  return [[outerX, sz], [outerX, 1.1], [0, -0.64]]
 }
 
 export function position(phase: string, seat: number | null, index: number): Point {
   switch (phase) {
-    case 'SPAWN': return [-6.4, 0.90]
+    case 'SPAWN': return [-6.4 - index * 0.9, 0.90 + Math.min(index, 6) * 0.04]
     case 'EATING':
-    case 'PAYING':
     case 'WALK_TO_SEAT': return projectSeat(seat)
     case 'ORDERING':
     case 'RECEIVING': return [0, -0.64]
+    case 'WALK_TO_CHEF':
+    case 'PAYING': return [0, -0.64]
     case 'LEAVING':
     case 'DINE_AND_DASH': return leaveTarget(seat)
     default: {
@@ -60,3 +75,11 @@ export function position(phase: string, seat: number | null, index: number): Poi
     }
   }
 }
+
+/** Barisan sementara di luar frame Hero layanan; kembali ke jalur normal setelah shot selesai. */
+export function serviceQueuePosition(index:number):Point {
+  return [-10-index*1.15,.9+Math.min(index,6)*.04]
+}
+
+/** Guest/antrean yang menjadi sasaran gift maju ke area tengah selama adegan aktif. */
+export function giftPresentationPosition(phase:string,seat:number|null,index:number,center:boolean):Point {return center?[0,1.35]:position(phase,seat,index)}

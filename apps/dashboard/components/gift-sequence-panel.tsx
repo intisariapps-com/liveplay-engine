@@ -151,7 +151,7 @@ export function GiftSequencePanel({
       </div>
 
       <p className="gift-note-line">
-        Katalog 6-Tier Psikologi Saweran resmi (<code>1–44.999</code> koin). Klik ⏭ untuk kirim urut #01→#{catalog.length} atau ketik <code>#1</code>–<code>#{catalog.length}</code>.
+        Klik baris untuk kirim langsung; ⏭/Auto untuk kirim berurutan #01–#{String(catalog.length).padStart(2, '0')}.
       </p>
 
       {progress.running && (
@@ -164,7 +164,7 @@ export function GiftSequencePanel({
         </div>
       )}
 
-      <div className="gift-grid">
+      <ol className="gift-sequence-list">
         {catalog.map((g, idx) => {
           const isSeqActive = progress.running && progress.currentIndex === idx + 1
           const isNext = !progress.running && nextIndex === idx
@@ -177,24 +177,26 @@ export function GiftSequencePanel({
                 ? 'gift-item is-tested'
                 : 'gift-item'
           return (
-            <button
-              key={g.key}
-              type="button"
-              className={cls}
-              disabled={disabled}
-              title={`#${String(idx + 1).padStart(2, '0')} ${g.label} (${g.triggerName} → ${g.fxShort}, ~${g.estimateCoins} koin)`}
-              onClick={() => void onSendGiftAt(idx)}
-            >
-              <span className="gi-top">
-                <small className="gi-num">#{String(idx + 1).padStart(2, '0')}</small>
-                <span className="gi-name">{g.icon} {g.label}</span>
-                {isTested && <span className="gi-done" aria-label="Sudah dicoba">✓</span>}
-              </span>
-              <span className="gi-sub">{g.fxShort} · {g.estimateCoins.toLocaleString('id-ID')} koin</span>
-            </button>
+            <li key={g.key}>
+              <button
+                type="button"
+                className={cls}
+                disabled={disabled}
+                title={`#${String(idx + 1).padStart(2, '0')} ${g.label} (${g.triggerName} → Animasi yang dipakai: ${g.fxShort}, ${g.estimateCoins} koin)`}
+                onClick={() => void onSendGiftAt(idx)}
+              >
+                <span className="gift-row-main">
+                  <small className="gi-num">#{String(idx + 1).padStart(2, '0')}</small>
+                  <span className="gi-name">{g.icon} {g.label}</span>
+                </span>
+                <span className="gift-row-coins">{g.estimateCoins.toLocaleString('id-ID')} koin</span>
+                <span className="gi-sub">Animasi: {g.fxShort}</span>
+                {isTested && <span className="gift-row-done" aria-label="Sudah dicoba">✓ Dicoba</span>}
+              </button>
+            </li>
           )
         })}
-      </div>
+      </ol>
     </div>
   )
 }

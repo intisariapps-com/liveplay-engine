@@ -1,4 +1,5 @@
 import type {DisplayState} from './health.ts'
+import {isDashAnimationMode, type DashAnimationMode} from '../../games/warung-bakso/dash-animation-config.ts'
 export type TtsEngineChoice = 'browser' | 'neural-edge' | 'azure-tts'
 
 export type GameTtsRoleSpec = {
@@ -68,9 +69,10 @@ export type Configuration = {
   mode:'simulator'|'tikfinity'
   preset:{
     limit:number,cooldown:number,quality:'low'|'medium'|'high',blocked:string,giftId:string,
-    npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,tts?:boolean,ttsEngine?:TtsEngineChoice,queueS08?:boolean,
+    npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,serveIntervalSec?:number,tts?:boolean,ttsEngine?:TtsEngineChoice,queueS08?:boolean,
     sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:'v4-hype'|'v3-legacy',
-    v5Dialogue?:boolean,dialogueStyle?:'heboh-sultan'|'hangat-ramah'|'lucu-tongkrongan'|'tenang',dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number
+    v5Dialogue?:boolean,otherChatReplyEnabled?:boolean,dialogueStyle?:string,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number,
+    microChallengesEnabled?:boolean,microChallengeIntervalSec?:number
   }
 }
 export type TunnelState = {
@@ -97,6 +99,12 @@ export type Operator = Configuration & DisplayState & {
   games?:{gameId:string; title:string; version?:string; ttsRoles?:GameTtsRoleSpec[]; capabilities?:{closedLabel?:string; cameraModes?:boolean; coreLimitField?:boolean}}[]
   tunnel?:TunnelState
   localHttpsEnabled?:boolean
+  localHttps?:{
+    state:'active'|'needs-restart'|'setup-running'|'unavailable'|'failed'|'not-installed'|'disabled'
+    transport:'http'|'https'
+    helperAvailable:boolean
+    message?:string
+  }
   linkMode?:'local-https'|'quick'|'named'
   dailyCoins?:{
     date:string
@@ -188,32 +196,50 @@ export function readCoreConfig(
   }
 }
 
-export function readLive(data:FormData): {cooldown:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:TtsEngineChoice,queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy',hypeOverflowCap:'cap-1-wave'|'no-overflow'|'unlimited'}|null {
+export function readLive(data:FormData): {cooldown:number,serveIntervalSec:number,npc:boolean,npcCount:number,maxBowls:number,autoCleanSec:number,tts:boolean,ttsEngine:TtsEngineChoice,queueS08:boolean,autoCam:boolean,giftPoints:boolean,giftMode:'v4-hype'|'v3-legacy',autoTimeoutMode:'NEUTRAL_LEAVE'|'GRACE_DASH'|'STRICT_PAY',menuStyle:'book'|'ticker-compact'|'minimal-fyp',dashAnimsEnabled:boolean,dashAnimationMode:DashAnimationMode,eatDurationSec:number,nonFollowerOrderLimit:0|2|'unlimited',microChallengesEnabled:boolean,microChallengeIntervalSec:number}|null {
   const num=(key:string)=>{
     const raw=String(data.get(key)??'').trim()
     const val=Number(raw)
     return raw && Number.isInteger(val) ? val : null
   }
   const cooldown = num('cooldown')
+  const serveIntervalSec = num('serveIntervalSec') ?? (data.has('serveIntervalSec') ? null : 0)
   const npcCount = num('npcCount')
   const maxBowls = num('maxBowls')
   const autoCleanSec = num('autoCleanSec')
+  const eatDurationRaw = data.get('eatDurationSec')
+  const microChallengeIntervalSec = num('microChallengeIntervalSec') ?? (data.has('microChallengeIntervalSec') ? null : 120)
   const tts = String(data.get('tts')??'').trim()==='on'
   const ttsEngineRaw = String(data.get('ttsEngine')??'').trim()
   const ttsEngine: TtsEngineChoice =
     ttsEngineRaw==='browser' ? 'browser' : ttsEngineRaw==='azure-tts' ? 'azure-tts' : 'neural-edge'
   const queueS08 = String(data.get('queueS08')??'').trim()==='on'
+  const eatDurationSec = eatDurationRaw === null ? (queueS08 ? 15 : 5) : num('eatDurationSec')
+  const orderLimitRaw=String(data.get('nonFollowerOrderLimit')??'2').trim()
+  const nonFollowerOrderLimit=orderLimitRaw==='unlimited'?'unlimited':orderLimitRaw==='0'?0:orderLimitRaw==='2'?2:null
   const autoCamRaw = String(data.get('autoCam')??'on').trim()
   const autoCam = autoCamRaw!=='off'
   const giftPointsRaw = String(data.get('giftPoints')??'on').trim()
   const giftPoints = giftPointsRaw!=='off'
   const giftModeRaw = String(data.get('giftMode')??'v4-hype').trim()
   const giftMode = giftModeRaw==='v3-legacy' ? 'v3-legacy' : 'v4-hype'
-  const ovRaw = String(data.get('hypeOverflowCap')??'cap-1-wave').trim()
-  const hypeOverflowCap = ovRaw==='no-overflow' ? 'no-overflow' : ovRaw==='unlimited' ? 'unlimited' : 'cap-1-wave'
+  const timeoutRaw = String(data.get('autoTimeoutMode')??'NEUTRAL_LEAVE').trim()
+  const autoTimeoutMode = timeoutRaw==='GRACE_DASH' ? 'GRACE_DASH' : timeoutRaw==='STRICT_PAY' ? 'STRICT_PAY' : 'NEUTRAL_LEAVE'
+  const menuRaw = String(data.get('menuStyle')??'book').trim()
+  const menuStyle = menuRaw==='ticker-compact' ? 'ticker-compact' : menuRaw==='minimal-fyp' ? 'minimal-fyp' : 'book'
+  const dashRaw = String(data.get('dashAnimationMode')??'').trim()
+  const legacyDash = String(data.get('dashAnimsEnabled')??'').trim()
+  const dashAnimationMode:DashAnimationMode = isDashAnimationMode(dashRaw) ? dashRaw : (legacyDash === 'on' ? 'random' : 'off')
+  const dashAnimsEnabled = dashAnimationMode !== 'off'
+  const microChallengesEnabled = String(data.get('microChallengesEnabled')??'on').trim()==='on'
   if (cooldown===null || cooldown<0 || cooldown>120) return null
+  if (serveIntervalSec===null || serveIntervalSec<0 || serveIntervalSec>120) return null
   if (npcCount===null || npcCount<0 || npcCount>15) return null
   if (maxBowls===null || maxBowls<0 || maxBowls>15) return null
   if (autoCleanSec===null || autoCleanSec<0 || autoCleanSec>60) return null
-  return {cooldown,npc:npcCount>0,npcCount,maxBowls,autoCleanSec,tts,ttsEngine,queueS08,autoCam,giftPoints,giftMode,hypeOverflowCap}
+  if (eatDurationSec===null || eatDurationSec<5 || eatDurationSec>60) return null
+  if (nonFollowerOrderLimit===null) return null
+  if (dashRaw && !isDashAnimationMode(dashRaw)) return null
+  if (microChallengeIntervalSec===null || microChallengeIntervalSec<60 || microChallengeIntervalSec>600) return null
+  return {cooldown,serveIntervalSec,npc:npcCount>0,npcCount,maxBowls,autoCleanSec,tts,ttsEngine,queueS08,autoCam,giftPoints,giftMode,autoTimeoutMode,menuStyle,dashAnimsEnabled,dashAnimationMode,eatDurationSec,nonFollowerOrderLimit,microChallengesEnabled,microChallengeIntervalSec}
 }

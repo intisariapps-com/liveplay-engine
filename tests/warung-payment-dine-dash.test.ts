@@ -3,15 +3,17 @@ import {readFileSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
 import test from 'node:test'
 import {createViewerStore} from '../games/warung-bakso/viewer-store.ts'
+import {createDialogueStore} from '../games/warung-bakso/dialogue-store.ts'
 import {
   DASH_ANIMATION_KEYS,
   MOD8_TTS_TEMPLATES,
   createPaymentPolicy,
+  eatReminderThresholdMs,
   isFypSafePaymentText,
   parsePayCommand
 } from '../games/warung-bakso/payment-policy.ts'
 import {warungBakso} from '../games/warung-bakso/play.ts'
-import {defaults} from '../games/warung-bakso/preset.ts'
+import {defaults, isLiveRules, isPreset} from '../games/warung-bakso/preset.ts'
 
 function makeEvent(id: string, userId: string, username: string, message: string) {
   return {id, source: 'simulator' as const, timestamp: Date.now(), type: 'COMMENT' as const, user: {id: userId, username}, data: {message}}
@@ -29,12 +31,15 @@ function advanceToEating(game: ReturnType<typeof warungBakso>, userId: string, u
 
 test('WB-MOD8-PAY: BAYAR/LUNAS memicu PAYING (2.0 dtk) -> LEAVING, honest_pay_count +1 & TELADAN >=5', () => {
   assert.equal(parsePayCommand('BAYAR'), true)
+  assert.equal(parsePayCommand('pay'), true)
+  assert.equal(parsePayCommand('bayal'), true)
   assert.equal(parsePayCommand('lunas bang'), true)
   assert.equal(parsePayCommand('halo kak'), false)
 
   const db = new DatabaseSync(':memory:')
   try {
     const store = createViewerStore(db)
+    const dialogueStore = createDialogueStore(db)
     const policy = createPaymentPolicy(store)
     for (let i = 1; i <= 5; i++) {
       const res = policy.recordHonestPay('simulator', 'sess-1', 'u-jujur', 'BudiJujur')
@@ -42,12 +47,16 @@ test('WB-MOD8-PAY: BAYAR/LUNAS memicu PAYING (2.0 dtk) -> LEAVING, honest_pay_co
       assert.equal(res.reputationStatus, i >= 5 ? 'TELADAN' : 'NETRAL')
     }
 
-    const game = warungBakso({...defaults, queueS08: true, autoTimeoutMode: 'STRICT_PAY'}, undefined, undefined, 'simulator', undefined, store)
+    const game = warungBakso({...defaults, queueS08: true, v5Dialogue:false, autoTimeoutMode: 'STRICT_PAY'}, undefined, undefined, 'simulator', dialogueStore, store)
     const eater = advanceToEating(game, 'u-jujur', 'BudiJujur')
     assert.equal(eater?.phase, 'EATING')
     assert.equal(game.onEvent(makeEvent('pay-1', 'u-jujur', 'BudiJujur', 'BAYAR')), 'accepted')
     const paying = game.snapshot().customers.find(x => x.id === 'u-jujur')
-    assert.equal(paying?.phase, 'PAYING')
+    assert.equal(paying?.phase, 'WALK_TO_CHEF')
+    game.tick?.(2000)
+    const atChef = game.snapshot().customers.find(x => x.id === 'u-jujur')
+    assert.equal(atChef?.phase, 'PAYING')
+    assert.equal(game.snapshot().dialogue?.category, 'PAY_HONEST', 'ucapan bayar harus independen dari sakelar dialog V5')
     assert.equal(paying?.paid, true)
     // Setelah 2.0 dtk -> LEAVING
     game.tick?.(2100)
@@ -56,6 +65,40 @@ test('WB-MOD8-PAY: BAYAR/LUNAS memicu PAYING (2.0 dtk) -> LEAVING, honest_pay_co
   } finally {
     db.close()
   }
+})
+
+test('WB-GIFT-ENTER: gift scene waits until sender enters frame and preserves one-coin VIP time', () => {
+  const db = new DatabaseSync(':memory:')
+  try {
+    const game = warungBakso({...defaults, queueS08: true}, undefined, undefined, 'simulator', undefined, createViewerStore(db))
+    game.onEvent({id:'gift-entry-1',source:'simulator',timestamp:Date.now(),type:'GIFT',user:{id:'gift-user',username:'MawarUser'},data:{giftId:'rose',giftName:'Mawar',count:1,coins:1,final:true,streakId:'gift-streak'}})
+    assert.equal(game.snapshot().giftScene, undefined, 'efek belum berjalan saat karakter masih di luar frame')
+    assert.equal(game.snapshot().giftReceipt?.status, 'queued')
+    assert.equal(game.snapshot().customers.find(c=>c.id==='gift-user')?.phase, 'WALK_TO_SEAT')
+    game.tick?.(1000)
+    assert.equal(game.snapshot().giftScene, undefined, 'karakter masih berjalan masuk')
+    game.tick?.(1000)
+    assert.equal(['SPAWN','WALK_TO_QUEUE'].includes(game.snapshot().customers.find(c=>c.id==='gift-user')?.phase??''), false)
+    assert.equal(game.snapshot().giftScene?.targetCustomerId, 'gift-user')
+    assert.equal(game.snapshot().giftReceipt?.status, 'playing')
+    assert.equal(game.snapshot().customers.find(c=>c.id==='gift-user')?.vipRemainingMs, 30_000)
+  } finally { db.close() }
+})
+
+test('WB-GIFT-ENTER: gift non-VIP maupun legacy tetap menunggu karakter dan menautkan sumber pengirim', () => {
+  const game = warungBakso({...defaults, giftMode:'v3-legacy'}, undefined, undefined, 'simulator')
+  assert.equal(game.onEvent({id:'gift-entry-2',source:'simulator',timestamp:Date.now(),type:'GIFT',user:{id:'guest-gift',username:'GuestGift'},data:{giftId:'rose',giftName:'Rose',count:1,coins:2,final:true,streakId:'gift-streak-2'}}), 'accepted')
+  assert.equal(game.snapshot().giftScene, undefined)
+  assert.equal(game.snapshot().giftReceipt?.status, 'queued')
+  game.tick?.(1000);game.tick?.(2000)
+  assert.equal(game.snapshot().giftScene?.targetCustomerId, 'guest-gift')
+  assert.equal(game.snapshot().giftScene?.targetSource, 'simulator')
+  assert.equal(game.snapshot().customers.find(c=>c.id==='guest-gift')?.vip, undefined, 'gift non-VIP tidak menambah akses VIP')
+  assert.equal(game.snapshot().customers.find(c=>c.id==='guest-gift')?.giftGuest, true)
+  assert.equal(game.snapshot().servedTotal, 0, 'karakter gift tanpa VIP tidak masuk antrean pesanan gratis')
+  assert.equal(game.snapshot().activity?.kind, 'idle', 'karakter presentasi tidak dihitung sebagai pelanggan layanan')
+  game.tick?.(3000);game.tick?.(500)
+  assert.equal(game.snapshot().customers.find(c=>c.id==='guest-gift')?.phase, 'LEAVING', 'karakter sementara pulang setelah adegan gift')
 })
 
 test('WB-MOD8-DASH: KELUAR/KABUR saat paid=false memicu DINE_AND_DASH (3.5 dtk), 6 animasi anti-repeat & BURONAN >=3', () => {
@@ -88,6 +131,52 @@ test('WB-MOD8-DASH: KELUAR/KABUR saat paid=false memicu DINE_AND_DASH (3.5 dtk),
   } finally {
     db.close()
   }
+})
+
+test('WB-MOD8-POSE: mode pose memilih acak, pose spesifik, dan off keluar normal tanpa mencatat kabur', () => {
+  assert.equal(defaults.dashAnimationMode, 'random')
+  for (const key of DASH_ANIMATION_KEYS) assert.equal(isPreset({...defaults, dashAnimationMode:key}), true)
+  assert.equal(isLiveRules({dashAnimationMode:'random',eatDurationSec:60}), true)
+  assert.equal(isLiveRules({dashAnimationMode:'not-a-pose'}), false)
+  assert.equal(isPreset({...defaults,eatDurationSec:4}), false)
+  assert.equal(isPreset({...defaults,eatDurationSec:61}), false)
+  const db = new DatabaseSync(':memory:')
+  try {
+    const store = createViewerStore(db)
+    const fixed = warungBakso({...defaults, queueS08:true, dashAnimationMode:'SLIP_FALL'}, undefined, undefined, 'simulator', undefined, store)
+    advanceToEating(fixed, 'u-fixed', 'SariPose')
+    fixed.onEvent(makeEvent('dash-fixed', 'u-fixed', 'SariPose', 'KELUAR'))
+    assert.equal(fixed.snapshot().customers.find(c=>c.id==='u-fixed')?.dashAnim, 'SLIP_FALL')
+
+    const off = warungBakso({...defaults, queueS08:true, dashAnimationMode:'off'}, undefined, undefined, 'simulator', undefined, store)
+    advanceToEating(off, 'u-off', 'BudiNormal')
+    off.onEvent(makeEvent('dash-off', 'u-off', 'BudiNormal', 'KELUAR'))
+    const leaving = off.snapshot().customers.find(c=>c.id==='u-off')
+    assert.equal(leaving?.phase, 'LEAVING')
+    assert.equal(leaving?.dashAnim, undefined)
+    assert.equal(store.history('warung-bakso', 'simulator', 'u-off').length, 0)
+  } finally { db.close() }
+})
+
+test('WB-MOD8-EAT-DURATION: durasi dapat diatur dan ambang reminder proporsional minimal 3 detik', () => {
+  assert.equal(eatReminderThresholdMs(5), 3000)
+  assert.equal(eatReminderThresholdMs(15), 8000)
+  assert.equal(eatReminderThresholdMs(60), 32000)
+
+  const game = warungBakso({...defaults, queueS08:true, eatDurationSec:8, autoTimeoutMode:'NEUTRAL_LEAVE'}, undefined, undefined, 'simulator')
+  advanceToEating(game, 'u-duration', 'RakaDurasi')
+  game.tick?.(7900)
+  assert.equal(game.snapshot().customers.find(c=>c.id==='u-duration')?.phase, 'EATING')
+  game.tick?.(200)
+  assert.equal(game.snapshot().customers.find(c=>c.id==='u-duration')?.phase, 'LEAVING')
+
+  const off = warungBakso({...defaults, queueS08:true, eatDurationSec:5, dashAnimationMode:'random', autoTimeoutMode:'STRICT_PAY'}, undefined, undefined, 'simulator')
+  advanceToEating(off, 'u-off-timeout', 'NinaNormal')
+  assert.equal(off.configure?.({dashAnimationMode:'off'}), true, 'pose dapat dimatikan saat sesi berjalan')
+  off.tick?.(5100)
+  const normalExit=off.snapshot().customers.find(c=>c.id==='u-off-timeout')
+  assert.equal(normalExit?.phase, 'LEAVING', 'mode off juga menonaktifkan DINE_AND_DASH otomatis')
+  assert.equal(normalExit?.dashAnim, undefined)
 })
 
 test('WB-MOD8-TIMEOUT: 3 mode autoTimeoutMode (NEUTRAL_LEAVE, GRACE_DASH, STRICT_PAY) tidak memacetkan meja', () => {
@@ -148,10 +237,10 @@ test('WB-MOD8-RESCUE: Gift Rescue menghentikan DINE_AND_DASH & Clean Record menc
   }
 })
 
-test('WB-MOD8-FYP-SAFE & MODULAR: template TTS Modul 8 100% FYP-Safe & play.ts < 920 baris', () => {
+test('WB-MOD8-FYP-SAFE & MODULAR: template TTS Modul 8 100% FYP-Safe & play.ts < 1.000 baris', () => {
   for (const tpl of Object.values(MOD8_TTS_TEMPLATES).flat()) {
     assert.equal(isFypSafePaymentText(tpl), true, `Template wajib FYP-Safe: ${tpl}`)
   }
   const playLines = readFileSync(new URL('../games/warung-bakso/play.ts', import.meta.url), 'utf8').split(/\r?\n/).length
-  assert.ok(playLines < 920, `games/warung-bakso/play.ts wajib < 920 baris setelah modularisasi, aktual: ${playLines}`)
+  assert.ok(playLines < 1000, `games/warung-bakso/play.ts wajib < 1.000 baris sesuai Anti-Static Gate, aktual: ${playLines}`)
 })

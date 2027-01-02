@@ -87,11 +87,11 @@ body{margin:0;background:#0d2922;height:100dvh;display:grid;place-items:center;f
 .pp-call.danger{background:#991b1b;border-color:#fef08a}
 .pp-call.warn{background:#92400e;border-color:#fde68a}
 /* === Kartu Antrian Diperpanjang (Kanan-Bawah, hingga 8 slot vertikal) === */
-.pp-queue{box-sizing:border-box;position:absolute;bottom:13%;right:6%;width:40%;padding:.85cqw 1.25cqw;border-radius:1.55cqw;background:rgba(12,36,32,.92);border:.26cqw solid #facc15;color:#fffbe8;z-index:4;pointer-events:none;display:flex;flex-direction:column;gap:.3cqw;box-shadow:0 .48cqw rgba(0,0,0,.32)}
-.pp-q-head{font-size:2.25cqw;font-weight:900;color:#fde047;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pp-q-body{font-size:1.88cqw;font-weight:800;color:#a7f3d0;line-height:1.18;border-bottom:.15cqw solid rgba(250,204,21,.3);padding-bottom:.25cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-queue{box-sizing:border-box;position:absolute;bottom:10.5%;right:6%;width:46%;padding:1cqw 1.5cqw;border-radius:1.55cqw;background:rgba(8,29,26,.97);border:.34cqw solid #facc15;color:#fffbe8;z-index:20;pointer-events:none;display:flex;flex-direction:column;gap:.35cqw;box-shadow:0 .48cqw rgba(0,0,0,.42)}
+.pp-q-head{font-size:2.55cqw;font-weight:950;color:#fde047;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-q-body{font-size:2.15cqw;font-weight:850;color:#a7f3d0;line-height:1.18;border-bottom:.15cqw solid rgba(250,204,21,.3);padding-bottom:.3cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pp-q-rows{display:flex;flex-direction:column;gap:.2cqw}
-.pp-q-item{font-size:1.9cqw;font-weight:750;color:#e2e8f0;line-height:1.16;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-q-item{font-size:2.15cqw;font-weight:850;color:#e2e8f0;line-height:1.18;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pp-q-item.is-vip{color:#fef08a;font-weight:900}
 .pp-q-more{font-size:1.72cqw;font-weight:750;color:#94a3b8;font-style:italic;padding-top:.1cqw}
 /* === Buka Tirai (Opening Curtain 1,2 dtk) === */
@@ -126,7 +126,7 @@ body{margin:0;background:#0d2922;height:100dvh;display:grid;place-items:center;f
 .pp-closed-rank{padding:.85cqw 1.6cqw;border-radius:1.2cqw;background:rgba(255,255,255,.08);font-size:2.7cqw;font-weight:800;color:#fffbe8}
 .pp-curtain-rail{position:relative;z-index:2;padding:1.5cqw 2cqw;background:linear-gradient(90deg,#78350f,#f59e0b,#78350f);border-top:.4cqw solid #fef08a;text-align:center;font-size:2.55cqw;font-weight:950;color:#fffbe8;letter-spacing:.05em}
 /* === Subtitle TTS Komentator 17-an & Tombol Unlock Audio === */
-.pp-tts-caption{box-sizing:border-box;position:absolute;left:5%;right:5%;margin:0 auto;width:fit-content;max-width:90%;bottom:37.2%;padding:.52cqw 1.7cqw;border-radius:1.3cqw;background:rgba(15,23,42,.92);border:.22cqw solid #fde047;color:#fffbe8;font-size:2.35cqw;font-weight:800;text-align:center;line-height:1.22;z-index:7;pointer-events:none;box-shadow:0 .4cqw 1.4cqw rgba(0,0,0,.4)}
+.pp-tts-caption{box-sizing:border-box;position:absolute;left:5%;right:5%;margin:0 auto;width:fit-content;max-width:90%;bottom:37.2%;padding:.52cqw 1.7cqw;border-radius:1.3cqw;color:#fffbe8;font-size:2.35cqw;font-weight:800;text-align:center;line-height:1.22;z-index:7;pointer-events:none;-webkit-text-stroke:.65cqw #111827;paint-order:stroke fill;text-shadow:0 .25cqw .55cqw #0f172a}
 #enable-sound{position:absolute;bottom:2.2%;left:50%;transform:translateX(-50%);cursor:pointer;font:800 3cqw system-ui;color:#fffbe8;background:#134a43;border:.28cqw solid #fde047;border-radius:999px;padding:1cqw 2.8cqw;z-index:22}
 
 /* === Overlay VIP Bundaran Bersorak & Gelembung Komentar Live (3D -> 2D Projection) === */
@@ -167,3 +167,21 @@ body{margin:0;background:#0d2922;height:100dvh;display:grid;place-items:center;f
 .pp-safe-fyp .pp-banner{top:28.6%}
 /* Zona aman facecam host di pojok kiri-bawah (?facecam=1) */
 .pp-facecam-safe .pp-hof-card{top:38.5%}
+
+.pp-break-follow{position:absolute;left:8%;right:8%;top:42%;z-index:5;padding:1cqw 2cqw;border-radius:1.4cqw;background:rgba(15,23,42,.9);color:#fffbe8;text-align:center;font-size:2.5cqw;pointer-events:none}
+
+/* === Kartu Tanya Jawab MC 2-Baris & Equalizer Bicara (9:16 FYP-Safe) === */
+@keyframes ppQaPop{0%{opacity:0;transform:translateY(1.4cqw) scale(.96)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes ppQaEq{0%,100%{transform:scaleY(.28)}50%{transform:scaleY(1)}}
+.pp-qa-card{box-sizing:border-box;position:absolute;left:5.5%;right:5.5%;bottom:33.5%;z-index:8;pointer-events:none;border-radius:2cqw;padding:1.4cqw 2cqw;background:linear-gradient(180deg,rgba(15,23,42,.92),rgba(17,24,39,.94));border:.28cqw solid rgba(250,204,21,.85);box-shadow:0 .8cqw 2.4cqw rgba(0,0,0,.5);color:#fffbe8;display:flex;flex-direction:column;gap:.8cqw;animation:ppQaPop .25s cubic-bezier(.22,1,.36,1) both}
+.pp-qa-q-head{font-size:1.85cqw;font-weight:900;color:#fde047;letter-spacing:.02em}
+.pp-qa-q-text{font-size:2.2cqw;font-weight:800;line-height:1.25;color:#f8fafc;padding-bottom:.75cqw;border-bottom:.16cqw solid rgba(255,255,255,.16)}
+.pp-qa-a-row{display:flex;flex-direction:column;gap:.45cqw}
+.pp-qa-mc-badge{display:inline-flex;align-items:center;gap:.8cqw;align-self:flex-start;padding:.25cqw 1.1cqw;border-radius:999px;background:rgba(5,224,252,.16);border:.18cqw solid rgba(5,224,252,.6);font-size:1.75cqw;font-weight:900;color:#67e8f9}
+.pp-qa-a-text{font-size:2.25cqw;font-weight:800;line-height:1.26;color:#fffbe8}
+.pp-qa-eq{display:inline-flex;align-items:flex-end;gap:.26cqw;height:1.6cqw}
+.pp-qa-eq i{display:block;width:.34cqw;height:100%;border-radius:99px;background:#05e0fc;transform:scaleY(.28);transform-origin:bottom}
+.pp-qa-card.is-speaking .pp-qa-eq i{animation:ppQaEq .58s ease-in-out infinite}
+.pp-qa-card.is-speaking .pp-qa-eq i:nth-child(2){animation-delay:.12s}
+.pp-qa-card.is-speaking .pp-qa-eq i:nth-child(3){animation-delay:.24s}
+.pp-qa-card.is-speaking .pp-qa-eq i:nth-child(4){animation-delay:.36s}

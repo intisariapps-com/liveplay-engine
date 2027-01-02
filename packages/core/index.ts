@@ -11,7 +11,8 @@ function valid(input:unknown): input is LiveEvent {
   const e = input as LiveEvent
   if (!((e?.source === 'simulator'|| e?.source === 'tikfinity') && validText(e.id,128) && validText(e.user?.id,128)
     && validText(e.user?.username,64) && e.data && typeof e.data==='object' && !Array.isArray(e.data)
-    && Number.isSafeInteger(e.timestamp) && e.timestamp >= 0)) return false
+    && Number.isSafeInteger(e.timestamp) && e.timestamp >= 0
+    && (e.user.followStatus===undefined || ['following','not_following','unknown'].includes(e.user.followStatus)))) return false
   switch(e.type){
     case 'COMMENT': return validText(e.data.message,280)
     case 'GIFT':
@@ -62,7 +63,9 @@ export function session<T>(game:GamePlugin<T>) {
 export function createSession<T>({gameId, create}: GameDefinition<T>) {
   function initialize() {
     const plugin = create()
-    return {plugin, input: session(plugin), sessionId: randomUUID(), commands:new Set<string>()}
+    const sessionId = randomUUID()
+    plugin.setSessionId?.(sessionId)
+    return {plugin, input: session(plugin), sessionId, commands:new Set<string>()}
   }
 
   let current: ReturnType<typeof initialize> | undefined = initialize()

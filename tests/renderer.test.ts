@@ -1,14 +1,23 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {position, tables, projectSeat} from '../apps/renderer/layout.ts'
+import {position, tables, projectSeat, leavePath, leaveTarget, paymentPath, giftPresentationPosition} from '../apps/renderer/layout.ts'
 import {sampleChefClean} from '../apps/renderer/chef.ts'
 import {actor, actorRig} from '../apps/renderer/art.ts'
 import {createTableStacks} from '../apps/renderer/tables.ts'
+import {formatVipTimerLabel} from '../apps/renderer/vip-label.ts'
 
 function dist([ax, az]: [number, number], [bx, bz]: [number, number]) {
   return Math.hypot(ax - bx, az - bz)
 }
+
+test('WB-VIP-SEAT-ALL-6-GIFTS: timer nameplate VIP memakai format menit:detik stabil', () => {
+  assert.equal(formatVipTimerLabel(30_000), 'VIP · 00:30')
+  assert.equal(formatVipTimerLabel(60_000), 'VIP · 01:00')
+  assert.equal(formatVipTimerLabel(90_500), 'VIP · 01:31', 'sisa parsial dibulatkan ke atas agar tidak tampil 00 sebelum habis')
+  assert.equal(formatVipTimerLabel(1_800_000), 'VIP · 30:00', 'cap VIP 30 menit muat tanpa jam')
+  assert.equal(formatVipTimerLabel(-1), 'VIP · 00:00')
+})
 
 test('dua belas kursi unik di kanan-kiri 2 meja panjang dan di luar lajur antrean', () => {
   assert.equal(new Set(tables.map((_,i)=>String(projectSeat(i)))).size, 12)
@@ -18,6 +27,41 @@ test('dua belas kursi unik di kanan-kiri 2 meja panjang dan di luar lajur antrea
     assert.ok(Math.abs(cz - z) < 1e-6, `kursi ${i} harus sejajar baris meja (cz=${cz}, z=${z})`)
     assert.deepEqual(position('WALK_TO_SEAT',i,0),[cx,cz])
   })
+})
+
+test('pelanggan dari setiap kursi berjalan keluar lewat tepi kiri atau kanan', () => {
+  for (let seat = 0; seat < tables.length; seat++) {
+    const [seatX] = projectSeat(seat)
+    const [exitX] = leaveTarget(seat)
+    assert.ok(Math.abs(exitX) >= 6.4, `kursi ${seat} berhenti di tengah pada x=${exitX}`)
+    assert.equal(Math.sign(exitX), Math.sign(seatX), `kursi ${seat} keluar dari sisi meja yang salah`)
+    assert.deepEqual(position('LEAVING', seat, 0), leaveTarget(seat))
+    assert.deepEqual(position('DINE_AND_DASH', seat, 0), leaveTarget(seat))
+    const path = leavePath(seat)
+    assert.deepEqual(path.at(-1), leaveTarget(seat))
+    if (Math.abs(seatX) < 3) {
+      assert.equal(path.length, 2, `kursi sisi dalam ${seat} perlu memutar ujung meja`)
+      assert.equal(path[0][0], seatX)
+      assert.ok(path[0][1] < 1.8 || path[0][1] > 7.5)
+    }
+  }
+})
+
+test('pelanggan yang bayar mendatangi koki lewat sisi meja dan berkumpul di depan konter', () => {
+  for (let seat=0;seat<tables.length;seat++) {
+    const [sx]=projectSeat(seat),path=paymentPath(seat)
+    assert.equal(Math.sign(path[0][0]),Math.sign(sx))
+    assert.ok(Math.abs(path[0][0])>=4,'lintasan awal keluar dari sisi meja')
+    assert.deepEqual(path.at(-1),[0,-0.64])
+    assert.deepEqual(position('WALK_TO_CHEF',seat,0),[0,-0.64])
+    assert.deepEqual(position('PAYING',seat,0),[0,-0.64])
+  }
+})
+
+test('penerima gift yang belum duduk bergerak ke pusat panggung selama adegan gift', () => {
+  assert.deepEqual(giftPresentationPosition('ORDERING',null,0,true),[0,1.35])
+  assert.deepEqual(giftPresentationPosition('EATING',2,0,true),[0,1.35])
+  assert.deepEqual(giftPresentationPosition('EATING',2,0,false),position('EATING',2,0))
 })
 
 test('tumpukan mangkuk kotor berada di atas tepi daun meja panjang per slot', () => {
@@ -100,6 +144,10 @@ test('antrean tidak menumpuk, bebas tabrakan meja/kursi, dan bergerak ke loket s
   assert.ok(visible.every(([,z])=>z<=5.5))
   assert.ok(visible[0][0]>visible[4][0])
   assert.ok(position('SPAWN',null,0)[0]<-5)
+  const spawnSpots=Array.from({length:10},(_,i)=>position('SPAWN',null,i))
+  assert.equal(new Set(spawnSpots.map(String)).size,10,'pelanggan yang masuk bersamaan harus memakai titik spawn terpisah')
+  assert.ok(spawnSpots.every(([x])=>x < -5),'setiap titik spawn harus mulai di luar sisi kiri panggung')
+  assert.ok(spawnSpots.every(([x],i)=>x < position('WAITING',null,i)[0]),'karakter harus berjalan masuk dari kiri menuju slot antreannya')
   // Jarak aman Euclidean terhadap 4 meja (>= 1.35), 4 kursi (>= 1.25), dan antar titik antrean (>= 0.9)
   const seats = tables.map((_, i) => projectSeat(i))
   for (let i = 0; i < visible.length; i++) {

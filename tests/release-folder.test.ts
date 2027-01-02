@@ -4,6 +4,7 @@ import {listGames} from '../games/registry.ts'
 import {
   buildReleaseManifest,
   formatReleaseFolderName,
+  formatSetupFolderName,
   formatReleaseTimestamp,
   formatVersionReadme,
   planOldReleasesCleanup,
@@ -50,6 +51,27 @@ test('formatReleaseFolderName embeds dashboard version, per-game versions, and t
     label: 'UAT Live!'
   })
   assert.equal(labeled, 'LivePlay-v0.9.0-beta.7.5__wb-v4.1.0__20261227-134508__uat-live')
+})
+
+test('formatSetupFolderName produces a compact folder name for public Setup builds', () => {
+  const name = formatSetupFolderName({
+    engineVersion: '0.9.0-beta.7.43',
+    date: new Date(2027, 0, 2, 11, 45, 9)
+  })
+  assert.equal(name, 'Setup-v0.9.0-beta.7.43_20270102-1145')
+  const labeled = formatSetupFolderName({
+    engineVersion: '0.9.0-beta.7.43',
+    date: new Date(2027, 0, 2, 11, 45, 9),
+    includeSeconds: true,
+    label: 'RC 1'
+  })
+  assert.equal(labeled, 'Setup-v0.9.0-beta.7.43_20270102-114509_rc-1')
+  const devName = formatSetupFolderName({
+    engineVersion: '0.9.0-beta.7.43',
+    date: new Date(2027, 0, 2, 11, 45, 9),
+    dev: true
+  })
+  assert.equal(devName, 'SetupDev-v0.9.0-beta.7.43_20270102-1145')
 })
 
 test('buildReleaseManifest and formatVersionReadme include dashboard and game versions', () => {

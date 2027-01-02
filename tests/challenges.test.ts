@@ -11,17 +11,22 @@ test('WB-CHALLENGE: challenge-joget dimulai saat quiet dan selesai dengan payoff
   assert.equal(start.changed, true)
   assert.equal(ch.snapshot()?.kind, 'challenge-joget')
   assert.equal(ch.snapshot()?.status, 'active')
+  assert.equal(start.speechIntent, 'joget_open')
 
   const p1 = ch.react({kind: 'EMOTE', emote: 'joget', username: 'Rani'})
   assert.equal(p1.changed, true)
   assert.equal(ch.snapshot()?.progress, 1)
   assert.match(p1.speech ?? '', /Rani/)
+  assert.equal(p1.speechIntent, 'joget_progress')
+  assert.deepEqual(p1.speechVars, {name:'Rani',left:1})
 
   const p2 = ch.react({kind: 'EMOTE', emote: 'lompat', username: 'Budi'})
   assert.equal(p2.changed, true)
   assert.equal(p2.wonKind, 'challenge-joget')
   assert.equal(ch.snapshot()?.status, 'won')
   assert.match(p2.speech ?? '', /Rani dan Budi/)
+  assert.equal(p2.speechIntent, 'joget_won')
+  assert.deepEqual(p2.speechVars, {lastGuest:'Rani dan Budi'})
 })
 
 test('WB-CHALLENGE: challenge-clean diprioritaskan saat mangkuk kotor >= 2 dan expire lucu bila timeout', () => {
@@ -32,17 +37,21 @@ test('WB-CHALLENGE: challenge-clean diprioritaskan saat mangkuk kotor >= 2 dan e
   const exp = ch.tick(30_000, ctx, false)
   assert.equal(exp.changed, true)
   assert.equal(ch.snapshot()?.status, 'expired')
+  assert.equal(exp.speechIntent,'clean_expired')
 })
 
-test('WB-CHALLENGE: preset default dramaIntervalSec 70 dan hungry-corgi merespons COMMENT/LIKE', () => {
+test('WB-CHALLENGE: preset drama acak tidak lagi memuat Corgi Lapar', () => {
   assert.equal(defaults.dramaIntervalSec, 70)
   assert.equal(defaults.dramaEnabled, true)
-  // random=0.2 => index 1 => 'hungry-corgi'
-  const ev = createRandomEvents(70_000, () => 0.2)
-  ev.tick(70_000, false, 0)
-  assert.equal(ev.snapshot()?.kind, 'hungry-corgi')
-  ev.react('COMMENT')
-  assert.equal(ev.snapshot()?.responded, true)
+  const selectable: string[] = []
+  for (let i = 0; i < 10; i++) {
+    const ev = createRandomEvents(70_000, () => i / 10)
+    ev.tick(70_000, false, 0)
+    const kind = ev.snapshot()?.kind
+    assert.ok(kind)
+    selectable.push(kind)
+  }
+  assert.equal(selectable.includes('hungry-corgi'), false)
 })
 
 test('WB-V6-FIX: challenge-joget menerima output parseEmote (dance/jump) secara langsung', () => {
@@ -68,6 +77,34 @@ test('WB-CHALLENGE-SPILLED: challenge-clean tidak muncul jika spilledCount=0 wal
   assert.equal(ch2.snapshot()?.kind, 'challenge-clean', 'Ada meja penuh maxBowls (spilledCount>=1) -> wajib ajukan challenge-clean')
 })
 
+test('WB-CHALLENGE-INTERVAL: jeda minimum dihitung dari awal tantangan sebelumnya dan dapat diubah langsung', () => {
+  const ch = createMicroChallenges(180_000)
+  const ctx = {roomBand: 'quiet' as const, dirtyBowls: 0, freeSeats: 2, realCount: 1, weatherAgeMs: 0, quietDurationMs: 10_000}
+  ch.tick(20_000, ctx, false)
+  assert.equal(ch.snapshot()?.kind, 'challenge-joget')
+  ch.setMinIntervalMs(120_000)
+  ch.react({kind: 'EMOTE', emote: 'joget', username: 'A'})
+  ch.react({kind: 'EMOTE', emote: 'joget', username: 'B'})
+  ch.tick(35_000, ctx, false) // tantangan + banner hasil selesai setelah 35 detik
+  ch.tick(84_999, ctx, false)
+  assert.equal(ch.snapshot(), undefined, 'belum boleh ada pembukaan baru sebelum 120 detik sejak pembukaan pertama')
+  ch.tick(1, ctx, false)
+  assert.equal(ch.snapshot()?.kind, 'challenge-pedas', 'tantangan berikutnya boleh mulai tepat pada batas minimum')
+})
+
+test('WB-CHALLENGE-INTERVAL: cancel menghapus tantangan tanpa hasil palsu dan jadwal mulai ulang penuh', () => {
+  const ch = createMicroChallenges(120_000)
+  const ctx = {roomBand: 'quiet' as const, dirtyBowls: 0, freeSeats: 2, realCount: 1, weatherAgeMs: 0, quietDurationMs: 10_000}
+  const opened = ch.tick(20_000, ctx, false)
+  assert.equal(opened.changed, true)
+  ch.cancel()
+  assert.equal(ch.snapshot(), undefined)
+  ch.tick(119_999, ctx, false)
+  assert.equal(ch.snapshot(), undefined, 'setelah diaktifkan kembali harus menunggu interval penuh')
+  ch.tick(1, ctx, false)
+  assert.ok(ch.snapshot(), 'challenge baru boleh dibuka sesudah jeda penuh')
+})
+
 test('WB-CLEAN-TTS: challenge-clean mengembalikan expiredKind saat timeout agar koki turun membersihkan meja', () => {
   const ch = createMicroChallenges(65_000)
   const ctx = {roomBand: 'normal' as const, dirtyBowls: 2, freeSeats: 2, realCount: 1, weatherAgeMs: 0, quietDurationMs: 0}
@@ -76,4 +113,47 @@ test('WB-CLEAN-TTS: challenge-clean mengembalikan expiredKind saat timeout agar 
   const exp = ch.tick(30_000, ctx, false)
   assert.equal(exp.expiredKind, 'challenge-clean')
   assert.match(exp.speech ?? '', /turun tangan|lap meja|beresin mangkuknya|bereskan kilat/i)
+})
+
+test('WB-CHALLENGE-PEDAS: membuka hanya saat ada kursi dan menang oleh dua order pedas/jumbo diterima', () => {
+  const ch = createMicroChallenges(65_000)
+  const ctx = {roomBand: 'normal' as const, dirtyBowls: 0, freeSeats: 1, realCount: 0, weatherAgeMs: 0, quietDurationMs: 0}
+  ch.tick(20_000, ctx, false)
+  assert.equal(ch.snapshot()?.kind, 'challenge-pedas')
+  assert.equal(ch.react({kind: 'ORDER', variant: 'normal', username: 'Ayu'}).changed, false)
+  assert.equal(ch.react({kind: 'ORDER', variant: 'spicy', username: 'Ayu'}).speechIntent, 'pedas_progress')
+  assert.equal(ch.react({kind: 'ORDER', variant: 'jumbo', username: 'Budi'}).wonKind, 'challenge-pedas')
+})
+
+test('WB-CHALLENGE-WEATHER: cuaca lama membuka tantangan dan satu vote valid menyelesaikannya', () => {
+  const ch = createMicroChallenges(65_000)
+  const ctx = {roomBand: 'normal' as const, dirtyBowls: 0, freeSeats: 0, realCount: 0, weatherAgeMs: 120_000, quietDurationMs: 0}
+  ch.tick(20_000, ctx, false)
+  assert.equal(ch.snapshot()?.kind, 'challenge-weather')
+  const result = ch.react({kind: 'WEATHER', username: 'Citra'})
+  assert.equal(result.wonKind, 'challenge-weather')
+  assert.equal(result.speechIntent, 'weather_won')
+})
+
+test('WB-CHALLENGE-TAP-WAKE: sepuluh poin tap/komentar/order menyelesaikan tantangan saat sepi', () => {
+  const ch = createMicroChallenges(65_000)
+  const ctx = {roomBand: 'quiet' as const, dirtyBowls: 0, freeSeats: 0, realCount: 0, weatherAgeMs: 0, quietDurationMs: 90_000}
+  ch.tick(20_000, ctx, false)
+  assert.equal(ch.snapshot()?.kind, 'challenge-tap-wake')
+  assert.equal(ch.react({kind: 'LIKE', count: 4, username: 'Dewi'}).speechIntent, 'tap-wake_progress')
+  assert.equal(ch.react({kind: 'COMMENT', username: 'Eka'}).changed, true)
+  assert.equal(ch.react({kind: 'ORDER', username: 'Fajar'}).wonKind, 'challenge-tap-wake')
+})
+
+test('WB-CHALLENGE-SULTAN: pergantian pemimpin membuka tantangan dan dua pergantian berikutnya menang', () => {
+  const ch = createMicroChallenges(65_000)
+  const quiet = {roomBand: 'quiet' as const, dirtyBowls: 0, freeSeats: 0, realCount: 0, weatherAgeMs: 0, quietDurationMs: 0}
+  ch.tick(20_000, {...quiet, sultanRivalryReady: false}, false)
+  assert.notEqual(ch.snapshot()?.kind, 'challenge-sultan')
+  ch.reset()
+  ch.tick(20_000, {...quiet, sultanRivalryReady: true}, false)
+  assert.equal(ch.snapshot()?.kind, 'challenge-sultan')
+  assert.equal(ch.react({kind: 'ORDER', username: 'Ayu'}).changed, false)
+  assert.equal(ch.react({kind: 'LEADER_CHANGE', username: 'Budi'}).speechIntent, 'sultan_progress')
+  assert.equal(ch.react({kind: 'LEADER_CHANGE', username: 'Ayu'}).wonKind, 'challenge-sultan')
 })

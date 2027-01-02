@@ -51,6 +51,26 @@ test('local-https: LIVEPLAY_LOCAL_HTTPS=0 memaksa HTTP meski sertifikat tersedia
   }
 })
 
+test('local-https: sertifikat user-data didahulukan dari cert repo, tanpa mengubah fallback dev', () => {
+  const repoDir = mkdtempSync(join(tmpdir(), 'liveplay-https-repo-'))
+  const userDir = mkdtempSync(join(tmpdir(), 'liveplay-https-user-'))
+  try {
+    mkdirSync(join(repoDir, 'certs'), {recursive: true})
+    mkdirSync(join(userDir, 'certs'), {recursive: true})
+    writeFileSync(join(repoDir, 'certs', 'localhost.pem'), 'repo-cert')
+    writeFileSync(join(repoDir, 'certs', 'localhost-key.pem'), 'repo-key')
+    writeFileSync(join(userDir, 'certs', 'localhost.pem'), 'user-cert')
+    writeFileSync(join(userDir, 'certs', 'localhost-key.pem'), 'user-key')
+    const installed = resolveLocalHttps(repoDir, {}, userDir)
+    assert.equal(installed.cert?.toString(), 'user-cert')
+    const dev = resolveLocalHttps(repoDir, {})
+    assert.equal(dev.cert?.toString(), 'repo-cert')
+  } finally {
+    rmSync(repoDir, {recursive: true, force: true})
+    rmSync(userDir, {recursive: true, force: true})
+  }
+})
+
 test('local-https: isAllowedLocalOrigin memvalidasi skema http/https dan menolak origin asing', () => {
   assert.equal(isAllowedLocalOrigin('http://127.0.0.1:3210', '127.0.0.1:3210', false), true)
   assert.equal(isAllowedLocalOrigin('https://127.0.0.1:3210', '127.0.0.1:3210', false), false)

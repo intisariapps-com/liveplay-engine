@@ -94,7 +94,7 @@ if(!['backup','list','show','delete','prune','export'].includes(command)){
         console.log(store.remove('warung-bakso',source,userId)?'Profil dan riwayat dihapus':'Profil tidak ditemukan')
       } else {
         store.prune()
-        console.log('Retensi 90 hari diperiksa')
+        console.log('Penghapusan otomatis dinonaktifkan; profil dan log dipertahankan')
       }
     } finally {db.close()}
   }
