@@ -1,5 +1,20 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-02 — Standar Sub-Tab Horizontal (*Zero-Scroll*) & Penyelarasan Penuh Mode Gelap (`S30-06`)
+
+- **Selesai:**
+  - **Standar Sub-Tab Horizontal `.panel-subtabs` (`S30-06`):** menstandarkan pola *Header + Sub-Tab Horizontal In-Place* (seperti `Database Penonton`) pada 6 panel multi-bagian Dashboard agar bebas scroll vertikal panjang:
+    1. `Sesi Istirahat` Panjat Pinang ([session-break-panel.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/games/panjat-pinang/session-break-panel.tsx)): `Aturan Istirahat` | `Tanya Jawab MC (AI)`
+    2. `Pengaturan Aplikasi` ([app-settings.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/app-settings.tsx)): `Tema & Tampilan` | `HTTPS Lokal` | `AI & Profil Chrome`
+    3. `Dialog & Reaksi` Warung Bakso ([sanjung-panel.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/games/warung-bakso/sanjung-panel.tsx)): `Kontrol & Gaya` | `Bank SQLite` | `Keyword Chat Luar`
+    4. `Audio & Cuaca` kedua game ([panjat-pinang/workspace.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/games/panjat-pinang/workspace.tsx) & [warung-bakso/workspace.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/games/warung-bakso/workspace.tsx)): `Suara Ucapan (TTS)` | `Suasana Latar & SFX`
+    5. `Koneksi / Sumber` ([settings.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/settings.tsx)): `Sumber & Pengaturan` | `Diagnostik TikFinity` (menampilkan jumlah frame WebSocket & event terpetakan)
+  - **Penyelarasan Penuh Mode Gelap (`Siaran LIVE`, `Koneksi`, `Pengaturan Aplikasi`):** melengkapi [theme.css](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/theme.css) (`568` baris) dan menghapus inline style warna Light hardcoded di [live-studio-panel.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/components/live-studio-panel.tsx) (`.kill-note.studio-standard-note` + `.sim-toggle`) sehingga seluruh label, checkbox, banner standar pasang LIVE Studio, baris profil Gemini, heading/summary jadwal siklus, dan teks tunnel/TikFinity memiliki kontras tajam di Mode Gelap tanpa memengaruhi `/game` maupun pratinjau `9:16`.
+  - **Dokumentasi & Standar Permanen:** menambahkan spesifikasi `S30-06` di [SRS 12](file:///d:/liveplay-engine/liveplay-engine/docs/srs/12-aplikasi-windows-pengaturan-tema-dan-https.md) serta memperbarui checklist audit di `.agents/skills/dashboard-theme-audit/SKILL.md`.
+- **ID terkait:** `S30-04`, `S30-06`.
+- **Pemeriksaan:** `npm run check` (0 error), `npm run build`, `node --test tests/dashboard-theme.test.ts tests/dashboard-multigame.test.ts` (**23/23**), `NODE_OPTIONS=--use-system-ca npm test` (**769/769**, 0 gagal, 0 skip), serta verifikasi screenshot Playwright Mode Terang & Mode Gelap pada 4 tab utama (`Pengaturan Aplikasi`, `Sesi Istirahat`, `Koneksi`, `Siaran LIVE`).
+- **Langkah berikutnya dan syarat lulus:** Muat ulang Dashboard (`Ctrl+F5`) pada Mode Gelap & Terang untuk peninjauan visual akhir oleh pemilik; atau panggil `/session-end` untuk menutup sesi kerja hari ini.
+
 ## Serah Terima 2027-01-02 — Upgrade UI Panel Tanya Jawab MC & Penyelarasan Kontras Mode Gelap (`S30-04-UI`)
 
 - **Selesai:**

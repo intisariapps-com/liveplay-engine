@@ -533,3 +533,36 @@ aside h2{font-size:14px}
 :root[data-liveplay-theme="dark"] .gift-grid button.gift-item.is-tested{background:#192e24;border-color:#2e6b4e}
 :root[data-liveplay-theme="dark"] .gift-seq-play{background:var(--dashboard-primary-bg);border-color:var(--dashboard-primary-border);color:var(--dashboard-primary-text)}
 :root[data-liveplay-theme="dark"] .gift-seq-play:enabled:hover{background:var(--dashboard-primary-hover)}
+
+/* S30-06: Reusable Zero-Scroll Horizontal Sub-Tabs (Database Penonton Pattern) */
+.panel-subtabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid #dce6dd;padding-bottom:8px;margin-bottom:10px}
+.panel-subtabs button{min-height:34px;padding:0 13px;border-radius:9px;border:1px solid transparent;background:transparent;color:#456357;font-size:13px;font-weight:700}
+.panel-subtabs button:enabled:hover{background:#eef4ef;color:#123f32}
+.panel-subtabs button[aria-selected="true"]{border-color:#a9c9b7;background:#e9f4ec;color:#123f32;font-weight:800}
+:root[data-liveplay-theme="dark"] .panel-subtabs{border-bottom-color:var(--dashboard-border)}
+:root[data-liveplay-theme="dark"] .panel-subtabs button{background:transparent;border-color:transparent;color:var(--dashboard-muted)}
+:root[data-liveplay-theme="dark"] .panel-subtabs button:enabled:hover{background:#21322b;color:var(--dashboard-text)}
+:root[data-liveplay-theme="dark"] .panel-subtabs button[aria-selected="true"]{border-color:#3d6b57;background:#20372d;color:#e4f4ec}
+
+/* S30-06: Full Dark Mode Alignment for Siaran LIVE, Koneksi/Tunnel & Pengaturan Aplikasi */
+:root[data-liveplay-theme="dark"] .live-cycle-heading>div{color:#e6f3ec}
+:root[data-liveplay-theme="dark"] .live-cycle-heading small,
+:root[data-liveplay-theme="dark"] .live-loop-note span,
+:root[data-liveplay-theme="dark"] .live-cycle-card>p,
+:root[data-liveplay-theme="dark"] .cycle-summary span,
+:root[data-liveplay-theme="dark"] .cycle-control>p{color:var(--dashboard-muted)}
+:root[data-liveplay-theme="dark"] .live-loop-note,
+:root[data-liveplay-theme="dark"] .cycle-control,
+:root[data-liveplay-theme="dark"] .coin-daily-card{border-top-color:var(--dashboard-border)}
+:root[data-liveplay-theme="dark"] .live-loop-note strong,
+:root[data-liveplay-theme="dark"] .cycle-summary strong{color:#e0ebe5}
+:root[data-liveplay-theme="dark"] .coin-daily-head{color:#c9ddd3}
+:root[data-liveplay-theme="dark"] .tunnel-meta,
+:root[data-liveplay-theme="dark"] .tunnel-row span{color:var(--dashboard-muted)}
+:root[data-liveplay-theme="dark"] .tunnel-err{color:#ffc0b2}
+:root[data-liveplay-theme="dark"] .tikfinity-health small{color:#f2d29b}
+:root[data-liveplay-theme="dark"] .gemini-profile-row{border-color:var(--dashboard-border);background:var(--dashboard-control-bg);color:var(--dashboard-text)}
+.kill-note.studio-standard-note{background:#f4f8f6;color:#134a43;border:1px solid #cce0d9}
+:root[data-liveplay-theme="dark"] .sim-toggle,:root[data-liveplay-theme="dark"] .sim-toggle span{color:var(--dashboard-text)}
+:root[data-liveplay-theme="dark"] .kill-note.studio-standard-note{background:var(--dashboard-card-bg);color:var(--dashboard-text);border-color:var(--dashboard-border)}
+:root[data-liveplay-theme="dark"] .kill-note.studio-standard-note strong,:root[data-liveplay-theme="dark"] .kill-note.studio-standard-note code{color:var(--dashboard-text)}

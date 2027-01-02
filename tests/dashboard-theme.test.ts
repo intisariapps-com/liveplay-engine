@@ -78,3 +78,32 @@ test('dark theme aligns primary buttons, MC-QA textareas/KPIs, and Daftar 6 Gift
   assert.match(css, /:root\[data-liveplay-theme="dark"\] \.gift-sequence-list button\.gift-item\.is-tested/, 'tested gift row must use dark surface instead of bright light-green')
   assert.match(css, /:root\[data-liveplay-theme="dark"\] \.gift-sequence-list button\.gift-item:enabled:hover/, 'gift row hover must use dark hover instead of bright yellow')
 })
+
+test('S30-06: reusable .panel-subtabs standard and full dark mode alignment for Live, Connection, and App Settings', () => {
+  const css = readFileSync('apps/dashboard/theme.css', 'utf8')
+  const breakPanel = readFileSync('apps/dashboard/games/panjat-pinang/session-break-panel.tsx', 'utf8')
+  const appSettings = readFileSync('apps/dashboard/app-settings.tsx', 'utf8')
+  const sanjungPanel = readFileSync('apps/dashboard/games/warung-bakso/sanjung-panel.tsx', 'utf8')
+  const settingsPanel = readFileSync('apps/dashboard/settings.tsx', 'utf8')
+
+  // Reusable sub-tab bar (gaya Database Penonton)
+  assert.match(css, /\.panel-subtabs\{/, 'theme.css must define reusable .panel-subtabs')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.panel-subtabs button\[aria-selected="true"\]/, 'dark mode active sub-tab style required')
+  // Panel multi-bagian menggunakan .panel-subtabs + role="tablist"
+  for (const [name, src] of [
+    ['session-break-panel', breakPanel],
+    ['app-settings', appSettings],
+    ['sanjung-panel', sanjungPanel],
+    ['settings', settingsPanel]
+  ] as const) {
+    assert.match(src, /className="panel-subtabs"/, `${name} must use .panel-subtabs`)
+    assert.match(src, /role="tablist"/, `${name} must expose accessible tablist role`)
+  }
+  // Penyelarasan penuh Mode Gelap untuk Siaran LIVE, Koneksi/Tunnel, dan Pengaturan Aplikasi
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.live-cycle-heading>div/, 'Siaran LIVE heading needs dark text')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.cycle-summary strong/, 'Siaran LIVE cycle summary needs dark text')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.coin-daily-head/, 'Siaran LIVE daily coin header needs dark text')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.tunnel-meta/, 'Koneksi tunnel metadata needs dark muted text')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.tikfinity-health small/, 'Koneksi TikFinity hint needs readable dark text')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.gemini-profile-row/, 'Pengaturan Aplikasi Gemini profile row needs dark border & surface')
+})

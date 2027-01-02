@@ -16,6 +16,7 @@ export function SessionBreakPanel({session, settings, showSettings, disabled, ap
   const isBreak = Boolean(state?.phase.startsWith('break-'))
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
+  const [subTab, setSubTab] = useState<'rules' | 'mc-qa'>('rules')
   const actionDisabled = disabled || busy || session?.status !== 'running' || session?.state?.liveSession?.phase === 'closed'
   async function act(action: string) {
     if (!session || busy) return
@@ -26,7 +27,12 @@ export function SessionBreakPanel({session, settings, showSettings, disabled, ap
     } catch { setNote('Kontrol belum terkirim. Periksa koneksi.') }
     finally { setBusy(false) }
   }
-  return <><section className="settings panel">
+  return <>
+  {showSettings && <div className="panel-subtabs" role="tablist" aria-label="Sub-bagian Sesi Istirahat">
+    <button type="button" role="tab" aria-selected={subTab === 'rules'} onClick={() => setSubTab('rules')}>Aturan Istirahat</button>
+    <button type="button" role="tab" aria-selected={subTab === 'mc-qa'} onClick={() => setSubTab('mc-qa')}>Tanya Jawab MC (AI)</button>
+  </div>}
+  {(!showSettings || subTab === 'rules') && <section className="settings panel">
     <h2>Sesi Istirahat</h2>
     {state?.phase === 'calling' && <p role="status">@{state.username}, ketik HADIR · {Math.ceil(state.remainingMs / 1000)} detik</p>}
     {state?.phase === 'countdown' && <p role="status">@{state.username} mulai dalam {Math.ceil(state.remainingMs / 1000)}</p>}
@@ -70,13 +76,13 @@ export function SessionBreakPanel({session, settings, showSettings, disabled, ap
         ] as const).map(([key, label, min]) => <label key={key}>{label}
           <input name={key} type="number" min={min} max={1000000000} defaultValue={config[key]} required/>
         </label>)}
-        <button type="submit">Simpan sesi istirahat</button>
+        <button type="submit" className="send">Simpan sesi istirahat</button>
       </fieldset>
       <p>Pengaturan berlaku pada pergantian berikutnya. Istirahat aktif mengikuti pengaturan saat dimulai.</p>
     </form>}
     {note && <output role="status">{note}</output>}
-  </section>
-  {showSettings && <McQaPanel
+  </section>}
+  {showSettings && subTab === 'mc-qa' && <McQaPanel
     disabled={disabled}
     request={request}
     ttsEnabled={session?.state?.audio?.tts}

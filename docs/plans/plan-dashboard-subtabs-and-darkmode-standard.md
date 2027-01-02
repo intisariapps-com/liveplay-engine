@@ -1,6 +1,6 @@
 # Plan Artefak — Standar Layout Sub-Tab Horizontal (*Zero-Scroll*) & Penyelarasan Penuh Mode Gelap (`S30-06`)
 
-> **Status:** Menunggu Review & Persetujuan Pemilik (Belum menyentuh kode runtime)  
+> **Status:** Selesai & Terverifikasi (`769/769` unit test + screenshot Playwright Mode Terang & Mode Gelap pada 4 tab utama)
 > **Branch Kerja:** `dev` (sinkron `origin/dev`)  
 > **Acuan SRS & Skill:** [SRS 12 — S30-04 & S30-06](../srs/12-aplikasi-windows-pengaturan-tema-dan-https.md), [Plan Audit UI/UX Tema](plan-audit-ui-ux-tema-dashboard.md)
 

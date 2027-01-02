@@ -20,6 +20,7 @@ export function SanjungPanel({operator,disabled,applyLive,request,session}:{
   const [newStyle,setNewStyle]=useState('')
   const [notice,setNotice]=useState('')
   const [busy,setBusy]=useState(false)
+  const [subTab,setSubTab]=useState<'controls'|'bank'|'keywords'>('controls')
   const preset=operator.preset
   const activeStyle=preset.dialogueStyle??'heboh-sultan'
   const builtInIds=new Set(builtInStyles.map(([id])=>id))
@@ -40,6 +41,12 @@ export function SanjungPanel({operator,disabled,applyLive,request,session}:{
       <h2>Interaksi S.A.N.J.U.N.G. V5</h2>
       <em>Bank {bankCount} kalimat · {session?.state?.director?.roomBand??'belum aktif'} · kejenuhan {Math.round((session?.state?.director?.overload??0)*100)}%</em>
     </div>
+    <div className="panel-subtabs" role="tablist" aria-label="Sub-bagian Dialog SANJUNG">
+      <button type="button" role="tab" aria-selected={subTab==='controls'} onClick={()=>setSubTab('controls')}>Kontrol &amp; Gaya</button>
+      <button type="button" role="tab" aria-selected={subTab==='bank'} onClick={()=>setSubTab('bank')}>Bank SQLite ({bankCount})</button>
+      <button type="button" role="tab" aria-selected={subTab==='keywords'} onClick={()=>setSubTab('keywords')}>Keyword Chat Luar</button>
+    </div>
+    <div hidden={subTab!=='controls'}>
     <fieldset className="sanjung-group" disabled={disabled||busy}>
       <div className="sanjung-toggles">
         <label className="sim-toggle"><input type="checkbox" checked={Boolean(preset.v5Dialogue)} onChange={e=>void live({v5Dialogue:e.target.checked})}/><span>Aktifkan dialog V5</span></label>
@@ -66,8 +73,13 @@ export function SanjungPanel({operator,disabled,applyLive,request,session}:{
         </label>
       </div>
     </fieldset>
-    <SanjungBankIo gameId="warung-bakso" disabled={disabled||busy} request={request} onCountChange={setBankCount} onTonesChange={setDbTones} dialogueStyle={activeStyle} hideImporter/>
-    <OtherChatKeywordsPanel disabled={disabled||busy} request={request}/>
+    </div>
+    <div hidden={subTab!=='bank'}>
+      <SanjungBankIo gameId="warung-bakso" disabled={disabled||busy} request={request} onCountChange={setBankCount} onTonesChange={setDbTones} dialogueStyle={activeStyle} hideImporter/>
+    </div>
+    <div hidden={subTab!=='keywords'}>
+      <OtherChatKeywordsPanel disabled={disabled||busy} request={request}/>
+    </div>
     {notice && <output role="status">{notice}</output>}
   </section>
 }

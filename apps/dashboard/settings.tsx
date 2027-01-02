@@ -301,6 +301,7 @@ export function CoreSettingsPanel({operator,disabled,apply}:{
   apply:(data:CoreConfiguration)=>Promise<string>
 }) {
   const [info,notify] = useState('')
+  const [subTab, setSubTab] = useState<'source' | 'diag'>('source')
   const [draft,select] = useState(operator.mode)
   const activePort = operator.tikPort ?? 21213
   const [portDraft, setPortDraft] = useState(String(activePort))
@@ -326,6 +327,17 @@ export function CoreSettingsPanel({operator,disabled,apply}:{
         {connLabel}
       </span>
     </div>
+    <div className="panel-subtabs" role="tablist" aria-label="Sub-bagian Koneksi dan Sumber">
+      <button type="button" role="tab" aria-selected={subTab === 'source'} onClick={() => setSubTab('source')}>Sumber &amp; Pengaturan</button>
+      <button type="button" role="tab" aria-selected={subTab === 'diag'} onClick={() => setSubTab('diag')}>Diagnostik TikFinity</button>
+    </div>
+    {subTab === 'diag' ? <div className="tikfinity-health" role="status">
+      <p><strong>Status koneksi:</strong> {connLabel}</p>
+      <p><strong>Mode aktif:</strong> {operator.mode === 'tikfinity' ? `TikFinity WebSocket (port ${activePort})` : 'Simulator Lokal'}</p>
+      <p><strong>Frame WebSocket:</strong> {diagnostics?.framesReceived ?? 0} masuk · {diagnostics?.eventsMapped ?? 0} event terpetakan</p>
+      {diagnostics?.lastInvalidFrame && <p><strong>Frame tidak valid terakhir:</strong> {diagnostics.lastInvalidFrame.detail}</p>}
+      <small>Jika status belum terhubung saat mode TikFinity aktif, pastikan aplikasi TikFinity Desktop berjalan dan WebSocket server aktif pada port {activePort}.</small>
+    </div> : <>
     {disabled && <p>Pengaturan utama dapat diubah saat sesi siap (tekan Reset dahulu).</p>}
     <form onChange={()=>notify('')} onSubmit={async e=>{
       e.preventDefault()
@@ -389,6 +401,7 @@ export function CoreSettingsPanel({operator,disabled,apply}:{
       </fieldset>
       <span role="status">{info}</span>
     </form>
+    </>}
   </section>
 }
 

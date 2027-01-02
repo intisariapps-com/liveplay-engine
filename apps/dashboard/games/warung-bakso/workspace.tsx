@@ -93,6 +93,7 @@ export function WarungBaksoWorkspace({
   const [nextGiftIdx, setNextGiftIdx] = useState(0)
   const [testedGifts, setTestedGifts] = useState<Set<string>>(() => new Set())
   const [followStatus, setFollowStatus] = useState<'following'|'not_following'|'unknown'>('unknown')
+  const [soundTab, setSoundTab] = useState<'tts' | 'sfx'>('tts')
   const warungSfxRef = useRef<ReturnType<typeof createGiftSfx> | null>(null)
 
   const sendViewerEvents=(events:ReturnType<typeof simulate>[],rotateViewer=true)=>
@@ -320,6 +321,11 @@ export function WarungBaksoWorkspace({
       </div>
 
       <div className="tab-scroll-pane" hidden={tab !== 'sound'}>
+        <div className="panel-subtabs" role="tablist" aria-label="Sub-bagian Audio dan Cuaca">
+          <button type="button" role="tab" aria-selected={soundTab === 'tts'} onClick={() => setSoundTab('tts')}>Suara Ucapan (TTS)</button>
+          <button type="button" role="tab" aria-selected={soundTab === 'sfx'} onClick={() => setSoundTab('sfx')}>Suasana Latar &amp; SFX</button>
+        </div>
+        {soundTab === 'tts' && <>
         {operator && !issue && (
           <section className="settings panel">
             <div className="row"><h2>Suara Ucapan (TTS)</h2></div>
@@ -344,6 +350,8 @@ export function WarungBaksoWorkspace({
           onOpenAzureModal={onOpenAzureModal}
           onApi={onAudioApi}
         />
+        </>}
+        {soundTab === 'sfx' && <>
         <Ambience key={session?.sessionId} sound={session?.state?.ambience} disabled={unavailable} post={post}/>
         <section className="settings panel">
           <div className="row"><h2>🔊 Tes Cepat SFX Warung Bakso</h2></div>
@@ -356,6 +364,7 @@ export function WarungBaksoWorkspace({
             <button type="button" className="mini-chip" onClick={() => playWarungSfxTest('galaxy')}>🌌 Galaxy Sultan</button>
           </div>
         </section>
+        </>}
       </div>
     </>
   )

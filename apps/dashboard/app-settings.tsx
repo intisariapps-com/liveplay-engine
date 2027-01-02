@@ -25,6 +25,7 @@ export function AppSettingsPanel({active, localHttps, onSetupLocalHttps, request
   request: (path: string, body: unknown) => Promise<Response>
 }) {
   const [theme, setTheme] = useState<DashboardTheme>(loadTheme)
+  const [subTab, setSubTab] = useState<'theme' | 'https' | 'ai'>('theme')
   const [httpsBusy, setHttpsBusy] = useState(false)
   const [httpsMessage, setHttpsMessage] = useState('')
 
@@ -66,10 +67,16 @@ export function AppSettingsPanel({active, localHttps, onSetupLocalHttps, request
   return <section className="app-settings-page" hidden={!active} aria-labelledby="app-settings-title">
     <div className="app-settings-heading">
       <div><span className="app-settings-eyebrow">PREFERENSI DASHBOARD</span><h1 id="app-settings-title">Pengaturan Aplikasi</h1></div>
-      <p>Pengaturan tampilan untuk operator. Pilihan ini tidak mengubah game atau tampilan siaran.</p>
+      <p>Pengaturan tampilan, keamanan lokal, dan AI Sidecar untuk operator.</p>
     </div>
 
-    <section className="app-settings-card" aria-labelledby="dashboard-theme-title">
+    <div className="panel-subtabs" role="tablist" aria-label="Sub-bagian Pengaturan Aplikasi">
+      <button type="button" role="tab" aria-selected={subTab === 'theme'} onClick={() => setSubTab('theme')}>Tema &amp; Tampilan</button>
+      <button type="button" role="tab" aria-selected={subTab === 'https'} onClick={() => setSubTab('https')}>HTTPS Lokal</button>
+      <button type="button" role="tab" aria-selected={subTab === 'ai'} onClick={() => setSubTab('ai')}>AI &amp; Profil Chrome</button>
+    </div>
+
+    {subTab === 'theme' && <section className="app-settings-card" aria-labelledby="dashboard-theme-title">
       <div className="app-settings-card-heading">
         <div><h2 id="dashboard-theme-title">Tema Dashboard</h2><p>Pilih tampilan yang nyaman. Perubahan langsung diterapkan dan disimpan di browser ini.</p></div>
         <span className="app-settings-current" aria-live="polite">Aktif: {theme === 'dark' ? 'Gelap' : 'Terang'}</span>
@@ -87,9 +94,9 @@ export function AppSettingsPanel({active, localHttps, onSetupLocalHttps, request
         </label>
       </div>
       <p className="app-settings-note">Hanya Dashboard operator yang berubah. Pratinjau 9:16 dan halaman game tetap memakai tampilan game.</p>
-    </section>
+    </section>}
 
-    <section className="app-settings-card app-settings-https" aria-labelledby="local-https-title">
+    {subTab === 'https' && <section className="app-settings-card app-settings-https" aria-labelledby="local-https-title">
       <div className="app-settings-card-heading">
         <div><h2 id="local-https-title">HTTPS Lokal</h2><p>Siapkan sertifikat tepercaya untuk Dashboard dan LIVE Studio pada akun Windows ini.</p></div>
         <span className={'https-status-pending https-status-' + httpsState} aria-live="polite">{httpsBusy?'Sedang disiapkan':httpsLabels[httpsState] ?? 'Memeriksa status'}</span>
@@ -104,8 +111,8 @@ export function AppSettingsPanel({active, localHttps, onSetupLocalHttps, request
         </button>
         {!localHttps?.helperAvailable && <small>Helper tidak ada pada paket ini. Mode Dev di repo tetap dapat memakai <code>npm run setup:https</code>.</small>}
       </div>
-    </section>
+    </section>}
 
-    <GeminiSetupCard active={active} request={request}/>
+    {subTab === 'ai' && <GeminiSetupCard active={active && subTab === 'ai'} request={request}/>}
   </section>
 }

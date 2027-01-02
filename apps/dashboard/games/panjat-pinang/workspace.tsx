@@ -80,6 +80,7 @@ export function PanjatPinangWorkspace({
   const [testedGifts, setTestedGifts] = useState<Set<string>>(() => new Set())
   const [liveNote, setLiveNote] = useState('')
   const [audioNote, setAudioNote] = useState('')
+  const [soundTab, setSoundTab] = useState<'tts' | 'sfx'>('tts')
   const testSfxRef = useRef<ReturnType<typeof createPanjatSfx> | null>(null)
 
   useEffect(() => () => { testSfxRef.current?.dispose(); testSfxRef.current = null }, [])
@@ -375,6 +376,11 @@ export function PanjatPinangWorkspace({
     </div>
 
     <div className="tab-scroll-pane" hidden={tab !== 'sound'}>
+      <div className="panel-subtabs" role="tablist" aria-label="Sub-bagian Audio dan Cuaca">
+        <button type="button" role="tab" aria-selected={soundTab === 'tts'} onClick={() => setSoundTab('tts')}>Suara Ucapan (TTS)</button>
+        <button type="button" role="tab" aria-selected={soundTab === 'sfx'} onClick={() => setSoundTab('sfx')}>Suasana Latar &amp; SFX</button>
+      </div>
+      {soundTab === 'tts' && <>
       <section className="settings panel">
         <div className="row"><h2>Suara Ucapan (TTS)</h2></div>
         <label className="sim-toggle">
@@ -397,7 +403,8 @@ export function PanjatPinangWorkspace({
         onOpenAzureModal={onOpenAzureModal}
         onApi={onAudioApi}
       />
-      <section className="settings panel">
+      </>}
+      {soundTab === 'sfx' && <section className="settings panel">
         <div className="row"><h2>Suasana Latar, Cuaca &amp; SFX 17-an (tanpa reset)</h2></div>
         <form onSubmit={async e => {
           e.preventDefault()
@@ -434,7 +441,7 @@ export function PanjatPinangWorkspace({
           <button type="button" className="mini-chip" onClick={() => playTestCue(['spicy_sizzle'])}>🌶️ Cabai</button>
           <button type="button" className="mini-chip" onClick={() => playTestCue(['corgi_bonk'])}>🐶 Corgi</button>
         </div>
-      </section>
+      </section>}
     </div>
   </>
 }
