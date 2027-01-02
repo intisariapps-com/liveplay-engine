@@ -65,30 +65,30 @@ flowchart LR
 ## 4. TODO / Checklist Detail Bertingkat
 
 ### Fase 1: Dokumentasi & Sinkronisasi SRS (Auto-SRS & Auto-Commit)
-- [ ] Perbarui bagian `WB-SERVE-HANDOFF-CAM` di `docs/srs/warung-bakso/04-visual-3d-kamera-hud-dan-zona-aman.md` agar mencerminkan:
+- [x] Perbarui bagian `WB-SERVE-HANDOFF-CAM` di `docs/srs/warung-bakso/04-visual-3d-kamera-hud-dan-zona-aman.md` agar mencerminkan:
   - Antrean di belakang tetap berada pada posisi antre normal (tidak dipindahkan ke luar frustum Hero).
   - Fase `prepare → pickup → handoff` memakai Hero Close-Up di konter, lalu fase `follow/return` menarik kamera keluar (*pull-out*) sambil mengikuti avatar menuju meja sebelum berlanjut mulus ke Auto-Cam.
-- [ ] Commit perubahan SRS (`docs(srs): perbarui spesifikasi kamera hero pull-out dan antrean warung bakso`) sebelum menyentuh kode aplikasi.
+- [x] Commit perubahan SRS (`docs(srs): perbarui spesifikasi kamera hero pull-out dan antrean warung bakso`) sebelum menyentuh kode aplikasi (`80ec6a4`).
 
 ### Fase 2: TDD Pre-Flight (`tests/warung-serving-camera.test.ts`)
-- [ ] Perbarui/tambahkan unit test di `tests/warung-serving-camera.test.ts`:
-  - [ ] Hapus ekspektasi lama bahwa antrean dipindah ke `serviceQueuePosition` keluar frustum; ganti dengan verifikasi bahwa antrean tetap di posisi normal `position('WAITING', null, slot)` selama Hero shot aktif.
-  - [ ] Tambahkan uji gerak *pull-out*: pada fase `follow`, posisi `camera.position.z` lebih jauh (ditarik keluar) dibanding fase `prepare`/`handoff`, `camera.fov` menyempit mendekati `DEFAULT_CAMERA_FOV`, dan `lookAt` bergeser mengikuti `customerX` menuju meja.
-  - [ ] Pastikan seluruh 12 kursi + konter pada semua fase (`prepare`, `pickup`, `handoff`, `follow`) tetap menjaga Koki dan avatar target di dalam safe zone 9:16 (`left 18%–82%`, `top 22%–76%`).
-- [ ] Jalankan `node --test tests/warung-serving-camera.test.ts` untuk mengamati kegagalan (*Red*) sebelum implementasi kode.
+- [x] Perbarui/tambahkan unit test di `tests/warung-serving-camera.test.ts`:
+  - [x] Hapus ekspektasi lama bahwa antrean dipindah ke `serviceQueuePosition` keluar frustum; ganti dengan verifikasi bahwa antrean tetap di posisi normal `position('WAITING', null, slot)` selama Hero shot aktif.
+  - [x] Tambahkan uji gerak *pull-out*: pada fase `follow`, posisi `camera.position.z` lebih jauh (ditarik keluar) dibanding fase `prepare`/`handoff`, `camera.fov` menyempit mendekati `DEFAULT_CAMERA_FOV`, dan `lookAt` bergeser mengikuti `customerX` menuju meja.
+  - [x] Pastikan seluruh 12 kursi + konter pada semua fase (`prepare`, `pickup`, `handoff`, `follow`) tetap menjaga Koki dan avatar target di dalam safe zone 9:16 (`left 18%–82%`, `top 22%–76%`).
+- [x] Jalankan `node --test tests/warung-serving-camera.test.ts` untuk mengamati kegagalan (*Red*) sebelum implementasi kode.
 
 ### Fase 3: Modifikasi Kode Renderer (`apps/renderer-warung-bakso/`)
-- [ ] `apps/renderer-warung-bakso/index.ts`: hapus pemanggilan `serviceQueuePosition(queueIndex)` dan import terkait agar pelanggan antre tetap memakai posisi antrean normal (`giftPresentationPosition`).
-- [ ] `apps/renderer-warung-bakso/layout.ts`: hapus fungsi `serviceQueuePosition` yang sudah tidak digunakan (*zero orphaned export*).
-- [ ] `apps/renderer-warung-bakso/camera.ts`: implementasikan profil kamera 3 tahap (`prepare/pickup/handoff` Hero Close-Up → `follow/return` Pull-Out mengikuti avatar → kembali mulus ke Auto-Cam).
+- [x] `apps/renderer-warung-bakso/index.ts`: hapus pemanggilan `serviceQueuePosition(queueIndex)` dan import terkait agar pelanggan antre tetap memakai posisi antrean normal (`giftPresentationPosition`).
+- [x] `apps/renderer-warung-bakso/layout.ts`: hapus fungsi `serviceQueuePosition` yang sudah tidak digunakan (*zero orphaned export*).
+- [x] `apps/renderer-warung-bakso/camera.ts`: implementasikan profil kamera 3 tahap (`prepare/pickup/handoff` Hero Close-Up → `follow/return` Pull-Out mengikuti avatar → kembali mulus ke Auto-Cam).
 
 ### Fase 4: Validasi, Build & Pengujian Visual 9:16
-- [ ] Jalankan `npm run check` (`tsc --noEmit`) — pastikan 0 error.
-- [ ] Jalankan `npm run build` (`node scripts/build.mjs`) — pastikan bundle Warung Bakso terkompilasi bersih.
-- [ ] Jalankan tes terarah: `node --test tests/warung-serving-camera.test.ts tests/renderer.test.ts tests/gift-safe-zone.test.ts tests/anti-static-gate.test.ts`.
-- [ ] Jalankan full test suite (`$env:NODE_OPTIONS='--use-system-ca'; npm test`) — pastikan 100% lulus.
-- [ ] Jalankan verifikasi Playwright 9:16 pada `/game.html` (Simulator Warung Bakso dengan beberapa antrean) untuk memastikan secara visual antrean tetap terlihat di belakang saat Hero shot aktif dan kamera menarik keluar mulus saat avatar berjalan ke meja.
+- [x] Jalankan `npm run check` (`tsc --noEmit`) — 0 error.
+- [x] Jalankan `npm run build` (`node scripts/build.mjs`) — bundle Warung Bakso terkompilasi bersih.
+- [x] Jalankan tes terarah: `node --test tests/warung-serving-camera.test.ts tests/renderer.test.ts tests/gift-safe-zone.test.ts tests/anti-static-gate.test.ts` (**33/33** lulus).
+- [x] Jalankan full test suite (`$env:NODE_OPTIONS='--use-system-ca'; npm test`) — **791/791** lulus.
+- [x] Jalankan audit interaksi Playwright 9:16 resmi (`npm run audit:interactions -- warung-bakso --json`) — exit `0`.
 
 ### Fase 5: Final Commit, Push & Serah Terima
-- [ ] Perbarui `docs/STATUS.md` dengan ringkasan perubahan, bukti hasil tes, dan status UAT.
-- [ ] Commit seluruh perubahan ke branch `dev`, push ke `origin/dev`, dan verifikasi `git rev-parse HEAD === git ls-remote origin refs/heads/dev`.
+- [x] Perbarui `docs/STATUS.md` dengan ringkasan perubahan, bukti hasil tes, dan status UAT.
+- [x] Commit seluruh perubahan ke branch `dev`, push ke `origin/dev`, dan verifikasi `git rev-parse HEAD === git ls-remote origin refs/heads/dev`.

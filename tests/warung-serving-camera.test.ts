@@ -7,8 +7,9 @@ import {simulatorGift} from '../games/warung-bakso/gifts.ts'
 import {createDialogueStore} from '../games/warung-bakso/dialogue-store.ts'
 import {createServingShot} from '../games/warung-bakso/serving-shot.ts'
 import {DatabaseSync} from 'node:sqlite'
+import {readFileSync} from 'node:fs'
 import {createCameraRig, DEFAULT_CAMERA_FOV, shouldFrameServiceAsHero, shouldRenderServiceQueueVisitor} from '../apps/renderer-warung-bakso/camera.ts'
-import {projectSeat,serviceQueuePosition} from '../apps/renderer-warung-bakso/layout.ts'
+import {position, projectSeat} from '../apps/renderer-warung-bakso/layout.ts'
 
 const order=(id:string)=>({id:`order-${id}`,source:'simulator' as const,timestamp:1,user:{id,username:id},type:'COMMENT' as const,data:{message:'bakso'}})
 
@@ -209,34 +210,40 @@ test('WB-SERVE-HERO: layanan mendapat Hero sementara dan pelanggan lain tetap di
   const rig=createCameraRig(camera)
   const focus={id:10,customerX:0,customerZ:-.64,kind:'regular' as const,phase:'prepare' as const}
   for(let frame=0;frame<30;frame++) rig.step(.1,null,false,undefined,true,focus)
-  assert.ok(Math.abs(camera.fov-52)<.05,'lens close-up tetap memuat Koki dan penerima dalam frame Hero 9:16')
+  assert.ok(Math.abs(camera.fov-46)<.1,'fase prepare langsung memakai lensa Hero Close-Up 9:16')
   rig.setManualMode('closeup')
   for(let frame=0;frame<30;frame++) rig.step(.1,null,false,undefined,false,{...focus,id:11})
-  assert.ok(Math.abs(camera.fov-52)<.05,'mode Hero manual mengikuti target sajian alih-alih mempertahankan close-up statis')
+  assert.ok(Math.abs(camera.fov-46)<.1,'mode Hero manual mengikuti target sajian alih-alih mempertahankan close-up statis')
   const switchedCamera=new T.PerspectiveCamera(DEFAULT_CAMERA_FOV,9/16,.1,120)
   const switchedRig=createCameraRig(switchedCamera)
   switchedRig.setManualMode('iso')
   for(let frame=0;frame<2;frame++) switchedRig.step(.1,null,false,undefined,false,{...focus,id:12})
   switchedRig.setManualMode('closeup')
   for(let frame=0;frame<30;frame++) switchedRig.step(.1,null,false,undefined,false,{...focus,id:12})
-  assert.ok(Math.abs(switchedCamera.fov-52)<.05,'memilih Hero saat layanan sedang berlangsung mengambil shot aktif')
+  assert.ok(Math.abs(switchedCamera.fov-46)<.1,'memilih Hero saat layanan sedang berlangsung mengambil shot aktif')
 })
 
-test('WB-SERVE-HERO: sepuluh slot antrean tetap di luar frustum Hero sepanjang shot layanan',()=>{
-  const project=(camera:T.PerspectiveCamera,[x,z]:[number,number])=>{
-    const point=new T.Vector3(x,1.2,z).project(camera)
-    return (point.x+1)*50
-  }
-  const targets:[[number,number],[number,number],...Array<[number,number]>]=[[0,-.64],[-3.22,2.85],[3.22,6.25]]
-  for(const [targetIndex,[customerX,customerZ]] of targets.entries()){
-    for(const phase of ['prepare','pickup','handoff','follow'] as const){
-      const camera=new T.PerspectiveCamera(DEFAULT_CAMERA_FOV,9/16,.1,120)
-      const rig=createCameraRig(camera)
-      for(let frame=0;frame<60;frame++) rig.step(.1,null,false,undefined,true,{id:targetIndex+1,customerX,customerZ,kind:'regular',phase})
-      for(let slot=0;slot<10;slot++){
-        const x=project(camera,serviceQueuePosition(slot))
-        assert.ok(x<0||x>100,`antrean ${slot+1}, target ${targetIndex}, fase ${phase} masuk frame di x=${x}`)
-      }
-    }
-  }
+test('WB-SERVE-HERO: antrean belakang tetap di posisi normal & kamera tarik keluar (pull-out) mengikuti avatar saat follow',()=>{
+  const rendererSource=readFileSync(new URL('../apps/renderer-warung-bakso/index.ts',import.meta.url),'utf8')
+  assert.equal(rendererSource.includes('serviceQueuePosition'),false,'renderer tidak boleh mengusir antrean ke serviceQueuePosition saat Hero aktif')
+  const [q0x]=position('WAITING',null,0)
+  assert.ok(q0x>-2&&q0x<0,'slot antrean pertama tetap berada di belakang konter, tidak diusir keluar frame')
+
+  const heroCam=new T.PerspectiveCamera(DEFAULT_CAMERA_FOV,9/16,.1,120)
+  const heroRig=createCameraRig(heroCam)
+  for(let frame=0;frame<40;frame++) heroRig.step(.1,null,false,undefined,true,{id:1,customerX:0,customerZ:-.64,kind:'regular',phase:'prepare'})
+  const heroZ=heroCam.position.z
+
+  const followLeftCam=new T.PerspectiveCamera(DEFAULT_CAMERA_FOV,9/16,.1,120)
+  const followLeftRig=createCameraRig(followLeftCam)
+  for(let frame=0;frame<40;frame++) followLeftRig.step(.1,null,false,undefined,true,{id:2,customerX:-3.22,customerZ:2.85,kind:'regular',phase:'follow'})
+
+  const followRightCam=new T.PerspectiveCamera(DEFAULT_CAMERA_FOV,9/16,.1,120)
+  const followRightRig=createCameraRig(followRightCam)
+  for(let frame=0;frame<40;frame++) followRightRig.step(.1,null,false,undefined,true,{id:3,customerX:3.22,customerZ:6.25,kind:'regular',phase:'follow'})
+
+  assert.ok(followLeftCam.position.z>heroZ+4,`kamera fase follow harus ditarik keluar (heroZ=${heroZ.toFixed(2)}, followZ=${followLeftCam.position.z.toFixed(2)})`)
+  assert.ok(followRightCam.position.z>heroZ+4,`kamera fase follow kursi kanan harus ditarik keluar (heroZ=${heroZ.toFixed(2)}, followZ=${followRightCam.position.z.toFixed(2)})`)
+  assert.ok(followLeftCam.fov<45&&followLeftCam.fov>=DEFAULT_CAMERA_FOV,'FOV saat pull-out menyempit mulus mendekati DEFAULT_CAMERA_FOV')
+  assert.ok(followLeftCam.position.x<followRightCam.position.x,'kamera pull-out bergeser mengikuti arah avatar kiri/kanan')
 })

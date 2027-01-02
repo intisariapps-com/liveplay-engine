@@ -10,7 +10,7 @@ import {createGiftWeather, weatherOverrideForGift} from './gift-weather.ts'
 import {createGiftComedy} from './gift-comedy.ts'
 import {createGiftPremium} from './gift-premium.ts'
 import {createHologramSky, createStageSpotlights, createCrownMesh} from './hologram.ts'
-import {createCameraRig, DEFAULT_CAMERA_FOV, shouldFrameServiceAsHero, shouldRenderServiceQueueVisitor} from './camera.ts'
+import {createCameraRig, DEFAULT_CAMERA_FOV, shouldRenderServiceQueueVisitor} from './camera.ts'
 import {shopTextBounds} from './shop-text-bounds.ts'
 import {projectSafeLabel, resolveLabelStack, type LabelPlacement} from './safe-zone.ts'
 import {disposeAssets} from './resources.ts'
@@ -30,7 +30,7 @@ import {formatVipTimerLabel} from './vip-label.ts'
 import {createSignBoard} from './board.ts'
 import {createStageLife} from './stage-life.ts'
 import {actorRig,market,meal,flowers,kitchenTools} from './art.ts'
-import {giftPresentationPosition,leavePath,paymentPath,position,seatFacing,serviceQueuePosition,tables} from './layout.ts'
+import {giftPresentationPosition,leavePath,paymentPath,position,seatFacing,tables} from './layout.ts'
 import './style.css'
 
 const stage=document.getElementById('root')!
@@ -258,7 +258,6 @@ function refresh(s:Snapshot){
   const scale=state?.quality==="low"?0.8:state?.quality==="high"?2:1.5
   if(scale!==quality){quality=scale;resize()}
   const active=new Set(people.map(p=>`${p.source}\0${p.id}`))
-  const serviceHero=shouldFrameServiceAsHero(state?.servingShot?.id,state?.autoCam??true,s.cameraMode??'default',Boolean(state?.giftScene))
   for(const [key,v] of visitors){
     if(session!==s.sessionId||!active.has(key)){
       scene.remove(v.group)
@@ -277,9 +276,7 @@ function refresh(s:Snapshot){
     if(p.seat!==null && v) v.lastSeat=p.seat
     const seatForPos=(p.phase==='LEAVING'||p.phase==='PAYING'||p.phase==='WALK_TO_CHEF'||p.phase==='DINE_AND_DASH') ? (v?.lastSeat ?? p.seat) : p.seat
     const giftFocus=state?.giftScene?.targetCustomerId===p.id&&(!state.giftScene.targetSource||state.giftScene.targetSource===p.source)&&!['LEAVING','DINE_AND_DASH','PAYING','WALK_TO_CHEF'].includes(p.phase)
-    const [x,z]=serviceHero&&queued&&!serviceTarget
-      ? serviceQueuePosition(queueIndex)
-      : giftPresentationPosition(p.phase,seatForPos,queueIndex,giftFocus)
+    const [x,z]=giftPresentationPosition(p.phase,seatForPos,queueIndex,giftFocus)
     if(queued) queue++
     const isNpc=Boolean((p as {npc?:boolean}).npc)
     if(!v){

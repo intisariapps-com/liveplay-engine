@@ -1,5 +1,18 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-03 — Perbaikan Kamera Hero Penyajian Makanan Warung Bakso (`WB-SERVE-HERO-PULLOUT`)
+
+- **Selesai:**
+  - **Antrean di Belakang Tetap Ada Selama Hero Kamera ([apps/renderer-warung-bakso/index.ts](file:///d:/liveplay-engine/liveplay-engine/apps/renderer-warung-bakso/index.ts), `592` baris; [layout.ts](file:///d:/liveplay-engine/liveplay-engine/apps/renderer-warung-bakso/layout.ts), `80` baris):** menghapus pemindahan paksa `serviceQueuePosition()` (`x = -10..`) yang sebelumnya membuat barisan pengantre kabur keluar frame kiri setiap kali `servingShot` aktif. Seluruh antrean kini tetap berdiri alami di jalur normal (`position()`) dengan batas render 10 avatar dan anti-tumpuk nameplate `resolveLabelStack`.
+  - **Kurva Kamera 3 Tahap Hero Close-Up → Pull-Out Mengikuti Avatar → Berlanjut ([apps/renderer-warung-bakso/camera.ts](file:///d:/liveplay-engine/liveplay-engine/apps/renderer-warung-bakso/camera.ts), `323` baris):**
+    1. Fase `prepare → pickup → handoff`: langsung memakai framing **Hero Close-Up** di konter (`z = z + 15.2`, `FOV = 46°`) dengan Koki & avatar target tetap di zona aman 9:16 dan antrean terlihat alami di belakang.
+    2. Fase `follow` / `return`: kamera **ditarik keluar (*pull-out*) secara halus** (`z = max(basePos.z - 3.4, z + 18.5)`, `FOV = 42°`) sambil menggeser `lookAt` mengikuti pergerakan avatar menuju meja.
+    3. Selesai (`servingShot = undefined`): kamera berlanjut mulus ke Auto-Cam normal (`z = 26.2`, `FOV = 40°`) tanpa lompatan dan antrean berikutnya langsung maju.
+- **ID terkait:** `WB-SERVE-HANDOFF-CAM`, `WB-SERVE-HERO` ([SRS 04 WB](file:///d:/liveplay-engine/liveplay-engine/docs/srs/warung-bakso/04-visual-3d-kamera-hud-dan-zona-aman.md) `80ec6a4`, [Plan](file:///d:/liveplay-engine/liveplay-engine/docs/plans/plan-warung-bakso-hero-camera-pullout.md)).
+- **Pemeriksaan:** `npm run check` (`0` error), `npm run build`, `node --test tests/warung-serving-camera.test.ts tests/renderer.test.ts tests/gift-safe-zone.test.ts tests/anti-static-gate.test.ts` (**33/33** lulus), `NODE_OPTIONS=--use-system-ca npm test` (**791/791**, `0` gagal, `0` skip), serta `npm run audit:interactions -- warung-bakso --json` (exit `0`).
+- **Keterbatasan:** Verifikasi di atas adalah pengujian otomatis/simulator lokal; UAT visual di layar LIVE Studio / `/game.html` dilakukan oleh pemilik.
+- **Langkah berikutnya dan syarat lulus:** Muat ulang `/game.html` (`Ctrl+F5`) lalu kirim 3–4 pesanan bakso di Simulator untuk mengonfirmasi antrean di belakang tetap terlihat saat Hero Close-Up dan kamera menarik keluar mulus mengikuti avatar menuju meja; atau panggil `/session-end` untuk menutup sesi kerja.
+
 ## Serah Terima 2027-01-03 — Integrasi Tirai Bawaan Game (`Rolling Shutter` & `Tirai Merah-Putih`) untuk Portal Switcher (`S33-05`)
 
 - **Selesai:**

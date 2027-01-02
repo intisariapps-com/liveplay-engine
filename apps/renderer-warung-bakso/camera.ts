@@ -243,17 +243,18 @@ export function createCameraRig(camera: T.PerspectiveCamera) {
       )
       targetLook.set(0, baseLook.y - 0.1, baseLook.z - 0.25)
     } else if (activeServiceId && serviceFocus) {
-      // Auto and explicit Hero modes temporarily follow the active service target.
+      // Hero Close-Up saat prepare/pickup/handoff, lalu tarik keluar (pull-out) mengikuti avatar saat follow/return.
       const vip=serviceFocus.kind==='vip'
-      if(serviceFocus.phase==='prepare'){
-        targetPos.set(.45+serviceFocus.customerX*.45,basePos.y-4.4*scale,serviceFocus.customerZ+19)
-        targetLook.set(serviceFocus.customerX*.25,baseLook.y+.55*scale,serviceFocus.customerZ*.2-.5)
-        targetFov=52
+      const pullingOut=serviceFocus.phase==='follow'||serviceFocus.phase==='return'
+      const chefRoute=vip&&serviceFocus.phase!=='handoff'&&serviceFocus.chefX!==undefined
+      const x=chefRoute?serviceFocus.chefX!:serviceFocus.customerX
+      const z=chefRoute?(serviceFocus.chefZ??serviceFocus.customerZ):serviceFocus.customerZ
+      if(pullingOut){
+        targetPos.set(basePos.x*.65+x*.35,basePos.y-1.2*scale,Math.max(basePos.z-3.4,z+18.5))
+        targetLook.set(x*.42,baseLook.y+.1*scale,z*.3+baseLook.z*.45)
+        targetFov=DEFAULT_CAMERA_FOV+2
       }else{
-        const chefRoute=vip&&serviceFocus.phase!=='handoff'&&serviceFocus.chefX!==undefined
-        const x=chefRoute?serviceFocus.chefX!:serviceFocus.customerX
-        const z=chefRoute?(serviceFocus.chefZ??serviceFocus.customerZ):serviceFocus.customerZ
-        targetPos.set(.45+x*.15,basePos.y-4.4*scale,z+14)
+        targetPos.set(.45+x*.18,basePos.y-4.4*scale,z+15.2)
         targetLook.set(x*.5,baseLook.y+.35*scale,z-.35)
         targetFov=46
       }
