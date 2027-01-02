@@ -1,6 +1,6 @@
 # Plan Artefak — Penambahan Tombol `Gabung` (`JOIN`) di Tab Simulator Panjat Pinang
 
-> **Status:** Menunggu Review & Persetujuan Pemilik (Belum menyentuh kode runtime)
+> **Status:** Selesai & Terverifikasi (`771/771` unit test + standar 6 komponen wajib tab Simulator di SRS 10)
 > **Branch Kerja:** `dev` (sinkron `origin/dev` pada commit `893005e`)
 > **Acuan SRS:** [SRS 13 — Perbandingan & Paritas Multi-Game (`S31-02`)](../srs/13-perbandingan-dan-paritas-multi-game.md), [SRS 08 Panjat Pinang](../srs/panjat-pinang/08-giliran-kehadiran-dan-istirahat.md)
 

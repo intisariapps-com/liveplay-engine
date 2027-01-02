@@ -287,3 +287,13 @@ test('S30-06B: Sidebar Dashboard paritas penuh lintas game tanpa tombol 4. Sesi 
   assert.doesNotMatch(indexSrc, /4\. Sesi Istirahat/, 'Sesi Istirahat harus menyatu di dalam 3. Gameplay Panjat Pinang, bukan tombol sidebar terpisah')
   assert.doesNotMatch(indexSrc, /setTab\('break'\)/, 'state tab break terpisah tidak boleh ada di index.tsx')
 })
+
+test('S28/S31-02: Tab 6. Simulator & Pantau kedua game menyediakan tombol sosial universal termasuk Gabung (JOIN)', () => {
+  const wb = readFileSync('apps/dashboard/games/warung-bakso/workspace.tsx', 'utf8')
+  const pp = readFileSync('apps/dashboard/games/panjat-pinang/workspace.tsx', 'utf8')
+  assert.match(wb, /\['JOIN',\s*'Gabung'\]/, 'Warung Bakso Simulator wajib menyediakan tombol Gabung (JOIN)')
+  assert.match(pp, /simulate\('JOIN',[^)]*\).*Gabung/s, 'Panjat Pinang Simulator wajib menyediakan tombol Gabung (JOIN)')
+  assert.match(pp, /simulate\('LIKE',/, 'Panjat Pinang Simulator wajib menyediakan tombol Like')
+  assert.match(pp, /simulate\('FOLLOW',/, 'Panjat Pinang Simulator wajib menyediakan tombol Follow')
+  assert.match(pp, /simulate\('SHARE',/, 'Panjat Pinang Simulator wajib menyediakan tombol Share')
+})

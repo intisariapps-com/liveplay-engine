@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-02 — Tombol `👋 Gabung` (`JOIN`) Simulator Panjat Pinang & Standar 6 Komponen Wajib Tab Simulator (`S28` / `S31-02`)
+
+- **Selesai:**
+  - **Standar Permanen Tab `6. Simulator & Pantau` Lintas Game ([SRS 10](file:///d:/liveplay-engine/liveplay-engine/docs/srs/10-standar-game-baru-anti-static.md#L48-L57)):** menetapkan 6 komponen wajib di luar trigger gameplay unik per game (`.interact-head` + rotasi 36 nama, `.unified-cmd` + `resolveUnifiedCommand`, 4 tombol sosial universal `❤️ Like` / `➕ Follow` / `↗️ Share` / `👋 Gabung`, `<GiftSequencePanel />`, `.live-footer-bar`, serta guard status & tema `S30-06`).
+  - **Paritas Tombol `👋 Gabung` (`JOIN`) di Panjat Pinang:** menambahkan tombol cepat `👋 Gabung` (`simulate('JOIN', name.trim())`) di [panjat-pinang/workspace.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/games/panjat-pinang/workspace.tsx) (`458` baris) dan unit test paritas di [dashboard-multigame.test.ts](file:///d:/liveplay-engine/liveplay-engine/tests/dashboard-multigame.test.ts), serta menyinkronkan `S31-02` di [SRS 13](file:///d:/liveplay-engine/liveplay-engine/docs/srs/13-perbandingan-dan-paritas-multi-game.md).
+- **ID terkait:** `S28`, `S31-02`.
+- **Pemeriksaan:** `npm run check` (`0` error), `npm run build`, `node --test tests/dashboard-multigame.test.ts tests/panjat-join-greeting.test.ts` (**21/21**), dan `NODE_OPTIONS=--use-system-ca npm test` (**771/771**, `0` gagal, `0` skip).
+- **Langkah berikutnya dan syarat lulus:** Muat ulang Dashboard (`Ctrl+F5`) dan klik `👋 Gabung` di tab `6. Simulator & Pantau` Panjat Pinang untuk memverifikasi sapaan `JOIN_NEW`/`JOIN_RETURNING`; atau lanjutkan paket auto-start Sidecar & `maxRepliesPerCycle = 2`, atau tutup sesi dengan `/session-end`.
+
 ## Serah Terima 2027-01-02 — Penggabungan Tab `Sesi Istirahat` ke `3. Gameplay` & Penyelarasan Penuh Warna Teks Mode Gelap (`S30-06B`)
 
 - **Selesai:**

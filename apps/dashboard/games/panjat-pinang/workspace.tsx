@@ -215,6 +215,7 @@ export function PanjatPinangWorkspace({
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('LIKE', name.trim())], autoRandom)}>❤️ Like +100</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('FOLLOW', name.trim())], autoRandom)}>➕ Follow</button>
               <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('SHARE', name.trim())], autoRandom)}>↗️ Share</button>
+              <button type="button" className="mini-chip" disabled={empty} onClick={() => void send([simulate('JOIN', name.trim())], autoRandom)}>👋 Gabung</button>
             </div>
           </fieldset>
         </form>
