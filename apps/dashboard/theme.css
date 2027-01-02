@@ -620,3 +620,40 @@ aside h2{font-size:14px}
 :root[data-liveplay-theme="dark"] .fg-badge.is-coin{background:#453618;color:#f3cf86}
 :root[data-liveplay-theme="dark"] .feature-guide-jump{background:var(--dashboard-control-bg);border-color:var(--dashboard-border);color:var(--dashboard-text)}
 :root[data-liveplay-theme="dark"] .feature-guide-jump:hover{background:#25382f}
+/* S33-UI: Kartu Portal Switcher (Terang & Gelap) */
+.portal-panel{display:flex;flex-direction:column;gap:12px}
+.portal-card{padding:14px;border:1px solid #d7e3dd;border-radius:12px;background:#ffffff;display:flex;flex-direction:column;gap:12px}
+.portal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.portal-head h3,.portal-card h4{margin:0;font-size:16px}
+.portal-sub{margin:4px 0 0;font-size:13px;color:#4a635a}
+.portal-phase-badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#e6f2ed;color:#0e5742}
+.portal-phase-badge.is-countdown{background:#fef3c7;color:#92400e}
+.portal-phase-badge.is-transitioning{background:#dbeafe;color:#1e40af}
+.portal-phase-badge.is-locked{background:#f3e8ff;color:#6b21a8}
+.portal-bar-box{display:flex;flex-direction:column;gap:6px}
+.portal-bar-meta{display:flex;justify-content:space-between;font-size:13px;gap:8px;flex-wrap:wrap}
+.portal-bar-track{height:10px;border-radius:999px;background:#e3ece8;overflow:hidden}
+.portal-bar-fill{height:100%;background:linear-gradient(90deg,#14866d,#38bdf8);transition:width .25s ease}
+.portal-test-row,.portal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.portal-test-row label,.portal-grid label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600}
+.portal-test-row input:not([type=checkbox]):not([type=radio]),.portal-test-row select,.portal-grid input:not([type=checkbox]):not([type=radio]),.portal-grid select{width:100%;padding:8px 10px;border:1px solid #c6d8d1;border-radius:8px;font-size:14px}
+.portal-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.portal-link-btn{display:inline-flex;align-items:center;padding:8px 12px;border-radius:8px;border:1px solid #b8d1c7;background:#f4f9f7;color:#134a43;font-size:13px;font-weight:600;text-decoration:none}
+.portal-link-btn:hover{background:#e4f1ec}
+.portal-subsection{display:flex;flex-direction:column;gap:8px}
+.portal-game-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid #dce7e2;border-radius:8px;background:#f8fbf9}
+.portal-game-row select{padding:6px 10px;border:1px solid #c6d8d1;border-radius:8px;font-size:13px;min-width:220px}
+.portal-warn{margin:0;padding:8px 10px;border-radius:8px;background:#fef3c7;color:#78350f;font-size:13px}
+.portal-feedback{font-size:13px;font-weight:600;color:#0e5742}
+:root[data-liveplay-theme="dark"] .portal-card{background:var(--dashboard-card-bg);border-color:var(--dashboard-border);color:var(--dashboard-text)}
+:root[data-liveplay-theme="dark"] .portal-sub,:root[data-liveplay-theme="dark"] .portal-bar-meta,:root[data-liveplay-theme="dark"] .portal-test-row label,:root[data-liveplay-theme="dark"] .portal-grid label{color:var(--dashboard-text)}
+:root[data-liveplay-theme="dark"] .portal-bar-track{background:#23352e}
+:root[data-liveplay-theme="dark"] .portal-game-row{background:#182822;border-color:var(--dashboard-border)}
+:root[data-liveplay-theme="dark"] .portal-link-btn{background:var(--dashboard-control-bg);border-color:var(--dashboard-border);color:var(--dashboard-text)}
+:root[data-liveplay-theme="dark"] .portal-link-btn:hover{background:#25382f}
+:root[data-liveplay-theme="dark"] .portal-phase-badge{background:#154736;color:#a9f3d8}
+:root[data-liveplay-theme="dark"] .portal-phase-badge.is-countdown{background:#453618;color:#f3cf86}
+:root[data-liveplay-theme="dark"] .portal-phase-badge.is-transitioning{background:#1b3556;color:#bae6fd}
+:root[data-liveplay-theme="dark"] .portal-phase-badge.is-locked{background:#3b2350;color:#e9d5ff}
+:root[data-liveplay-theme="dark"] .portal-warn{background:#453618;color:#f3cf86}
+:root[data-liveplay-theme="dark"] .portal-feedback{color:#a9f3d8}

@@ -7,16 +7,10 @@ import {operatorToken, syncOperatorToken} from './access.ts'
 import {AccessPanel, CoreSettingsPanel, TunnelPanel, useOperator} from './settings.tsx'
 import {DatabasePanel, DatabaseTab} from './database-panel.tsx'
 import {FeatureGuidePanel, FeatureGuideTab} from './components/feature-guide-panel.tsx'
+import {PortalSwitcherPanel} from './components/portal-switcher-panel.tsx'
 import {AppSettingsPanel, AppSettingsTab} from './app-settings.tsx'
 import {setupLocalHttps} from './local-https-client.ts'
-import {
-  buildGameMenuEntries,
-  EmptyGameWorkspace,
-  GenericGameWorkspace,
-  PanjatPinangWorkspace,
-  resolveGameWorkspaceKind,
-  WarungBaksoWorkspace
-} from './games/registry.tsx'
+import {buildGameMenuEntries, EmptyGameWorkspace, GenericGameWorkspace, PanjatPinangWorkspace, resolveGameWorkspaceKind, WarungBaksoWorkspace} from './games/registry.tsx'
 import {LiveStudioPanel, type CycleSource, type CycleStatus, type StudioStatus} from './components/live-studio-panel.tsx'
 import {
   buildLiveCyclePayload,
@@ -127,6 +121,7 @@ function Dashboard() {
   const [selectedGameId, setSelectedGameId] = useState<string>('')
   const [pendingSwitchGame, setPendingSwitchGame] = useState<{gameId: string; title: string} | null>(null)
   const [tab, setTab] = useState<'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core' | 'database' | 'guide' | 'settings'>('main')
+  const [broadcastSubTab, setBroadcastSubTab] = useState<'studio' | 'portal'>('studio')
   const [autoRandom, setAutoRandom] = useState(true)
   const [previewSound, setPreviewSound] = useState(false)
   const [camMode, setCamMode] = useState<'default' | 'iso' | 'closeup' | 'orbit'>('default')
@@ -640,12 +635,7 @@ function Dashboard() {
           <EmptyGameWorkspace title={currentMenuEntry.title} gameId={currentMenuEntry.gameId}/>
         ) : (
           <>
-            <CoinBanner
-              operator={operator}
-              coinStats={coinStats}
-              dailyCoins={dailyCoins}
-              displayTodayCoins={displayTodayCoins}
-            />
+            <CoinBanner operator={operator} coinStats={coinStats} dailyCoins={dailyCoins} displayTodayCoins={displayTodayCoins}/>
 
             <section className="session">
               <span>
@@ -671,17 +661,24 @@ function Dashboard() {
             </section>
 
             {pendingSwitchGame && (
-              <div role="alert" className="compact-alert" style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px'}}>
-                <span>Sesi sedang berjalan. Ganti game aktif ke <strong>{pendingSwitchGame.title}</strong> sekarang?</span>
-                <span style={{display: 'flex', gap: '6px'}}>
-                  <button type="button" className="primary" disabled={busy} onClick={() => void confirmSwitchGame()}>Ya, Ganti Game</button>
+              <div role="alert" className="compact-alert" style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}}>
+                <span>Sesi sedang berjalan. Pindah ke <strong>{pendingSwitchGame.title}</strong>?</span>
+                <span style={{display: 'flex', gap: '6px', flexWrap: 'wrap'}}>
+                  <button type="button" className="primary" disabled={busy} onClick={() => { const t = pendingSwitchGame; setPendingSwitchGame(null); void request('portal/trigger', {targetGameId: t.gameId, reason: 'operator', summonedBy: 'Operator'}) }}>🌀 Pindah Mulus (Portal)</button>
+                  <button type="button" disabled={busy} onClick={() => void confirmSwitchGame()}>Ganti &amp; Reset (Siap)</button>
                   <button type="button" onClick={() => setPendingSwitchGame(null)}>Batal</button>
                 </span>
               </div>
             )}
 
             <div className="tab-scroll-pane" hidden={tab !== 'broadcast'}>
-              <div className="session-meta-card">
+              <div className="panel-subtabs" role="tablist" aria-label="Sub-bagian Siaran LIVE">
+                <button type="button" role="tab" aria-selected={broadcastSubTab === 'studio'} onClick={() => setBroadcastSubTab('studio')}>📡 Siaran &amp; Jadwal LIVE</button>
+                <button type="button" role="tab" aria-selected={broadcastSubTab === 'portal'} onClick={() => setBroadcastSubTab('portal')}>🌀 Portal Switcher</button>
+              </div>
+              {broadcastSubTab === 'portal' ? (
+                <PortalSwitcherPanel activeGameId={activeServerGameId} games={gameMenu.filter(g => !g.placeholder).map(g => ({gameId: g.gameId, title: g.title}))} gameUrl={url + '.html'} disabled={unavailable || !operator} getToken={() => token ?? ''} request={request}/>
+              ) : <div className="session-meta-card">
                 <div className="preflight-bar" aria-label="Checklist kesiapan 3 langkah">
                   <button type="button" className={'preflight-pill ' + (sourceReady ? '' : 'warn')} onClick={() => setTab('core')}>
                     <span>① Sumber: {operator?.mode === 'tikfinity' ? (operator.connection === 'connected' ? 'TikFinity ✓' : 'Menghubungkan…') : 'Simulator ✓'}</span>
@@ -728,7 +725,7 @@ function Dashboard() {
                   onSimulateViewers={simulateViewerCount}
                   killNote={killStatus || operator?.liveStudio?.detail}
                 />
-              </div>
+              </div>}
             </div>
 
             <LiveCycleModals

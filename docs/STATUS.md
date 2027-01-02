@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-03 — Kartu UI Portal Switcher Dashboard & Tombol `🌀 Pindah Mulus (Portal)` Sidebar (`S33-UI`)
+
+- **Selesai:**
+  - **Sub-Tab `🌀 Portal Switcher` di Tab `2. Siaran LIVE` ([portal-switcher-panel.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/components/portal-switcher-panel.tsx), `266` baris; [index.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/index.tsx), `898` baris `< 910`; [theme.css](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/theme.css), `659` baris):** memakai standar sub-tab horizontal `S30-06` (`📡 Siaran & Jadwal LIVE` | `🌀 Portal Switcher`) tanpa menambah tombol sidebar baru, menampilkan status live (`IDLE`/`COUNTDOWN`/`TRANSITIONING`/`LOCKED`), progres Bar Koin, tombol **🌀 Tes Pindah Portal Sekarang**, **Batalkan Countdown**, pintasan **Buka `/game.html` ↗**, serta form 7 pengaturan SQLite dengan peringatan otomatis bila memilih gift *Signature Bypass* (`cabai`, `donat`, `kacamata`, `corgi`).
+  - **Tombol `🌀 Pindah Mulus (Portal)` di Banner Konfirmasi Sidebar ([index.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/index.tsx)):** saat operator memilih game lain di sidebar kiri ketika sesi sedang `Berjalan`, banner kini menyediakan tombol utama **`🌀 Pindah Mulus (Portal)`** (`POST /api/portal/trigger`) di samping **`Ganti & Reset (Siap)`** (`POST /api/game/switch`) dan **`Batal`**.
+- **ID terkait:** `S33-06`, `S30-06` ([SRS 15](file:///d:/liveplay-engine/liveplay-engine/docs/srs/15-portal-switcher-hot-swap.md) & [SRS 12](file:///d:/liveplay-engine/liveplay-engine/docs/srs/12-aplikasi-windows-pengaturan-tema-dan-https.md) `630507d`).
+- **Pemeriksaan:** `npm run check` (`0` error), `npm run build`, `NODE_OPTIONS=--use-system-ca npm test` (**790/790**, `0` gagal, `0` skip, termasuk tes baru `S33-UI` di `tests/dashboard-multigame.test.ts`), serta verifikasi visual Playwright Mode Gelap (`s33-ui-dark-portal-switcher.png`).
+- **Langkah berikutnya dan syarat lulus:** Restart server `node apps/server/cli.ts open` & muat ulang Dashboard (`Ctrl+F5`), buka `https://127.0.0.1:3210/game.html` di tab baru, lalu uji tombol **`🌀 Pindah Mulus (Portal)`** dari sidebar atau **`🌀 Tes Pindah Portal Sekarang`** di tab `2. Siaran LIVE → Portal Switcher`; atau lanjutkan ke `S34` / tutup sesi dengan `/session-end`.
+
 ## Serah Terima 2027-01-03 — Implementasi `S33` Live Game Hot-Swap (`Portal Switcher` Tahap 1 Mode A + Kesiapan Hub Host Tahap 2)
 
 - **Selesai:**

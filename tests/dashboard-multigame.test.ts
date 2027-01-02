@@ -314,3 +314,17 @@ test('S30-06/GUIDE: Tab global Panduan Fitur hadir lintas game dengan 4 sub-tab 
   assert.match(data, /'panjat-pinang'/, 'Data panduan wajib mencakup panjat-pinang')
   assert.match(data, /NIGHT_CONTEXT/, 'Kamus log wajib menjelaskan NIGHT_CONTEXT')
 })
+
+test('S33-UI: Tab 2. Siaran LIVE menyediakan sub-tab Portal Switcher & banner sidebar menyediakan tombol Pindah Mulus (Portal)', () => {
+  const index = readFileSync('apps/dashboard/index.tsx', 'utf8')
+  const panel = readFileSync('apps/dashboard/components/portal-switcher-panel.tsx', 'utf8')
+  assert.match(index, /<PortalSwitcherPanel\b/, 'Dashboard wajib merender PortalSwitcherPanel di tab Siaran LIVE')
+  assert.match(index, /Pindah Mulus \(Portal\)/, 'Banner konfirmasi sidebar wajib menyediakan tombol Pindah Mulus (Portal)')
+  assert.match(index, /portal\/trigger/, 'Tombol Pindah Mulus wajib memanggil endpoint portal/trigger')
+  assert.match(panel, /\/api\/portal\/status|portal\/status/, 'PortalSwitcherPanel wajib memuat status portal')
+  assert.match(panel, /portal\/config/, 'PortalSwitcherPanel wajib menyimpan config portal')
+  assert.match(panel, /portal\/trigger/, 'PortalSwitcherPanel wajib menyediakan tombol uji pindah portal')
+  assert.match(panel, /portal\/cancel/, 'PortalSwitcherPanel wajib menyediakan tombol batalkan countdown')
+  assert.match(panel, /cabai|donat|kacamata|corgi/, 'PortalSwitcherPanel wajib memperingatkan gift Signature Bypass')
+  assert.doesNotMatch(panel, /style=\{\{[^}]*background\s*:\s*['"]#f/i, 'Dilarang inline style background warna terang')
+})
