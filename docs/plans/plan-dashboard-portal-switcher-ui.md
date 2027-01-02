@@ -8,7 +8,9 @@ Mesin server **Portal Switcher (`S33`)** beserta overlay `/game`, API `/api/port
 
 ## 2. Desain UI (`<PortalSwitcherPanel />`)
 
-1. **Penempatan di Tab `2. Siaran LIVE`:** menggunakan `.panel-subtabs` dengan 2 sub-tab: `📡 Siaran & Jadwal LIVE` dan `🌀 Portal Switcher`.
+1. **Penempatan di Tab `2. Siaran LIVE` & Banner Sidebar:**
+   - Menggunakan `.panel-subtabs` di tab `2. Siaran LIVE` dengan 2 sub-tab: `📡 Siaran & Jadwal LIVE` dan `🌀 Portal Switcher`.
+   - Menambahkan tombol **`🌀 Pindah Mulus (Portal)`** (`POST /api/portal/trigger`) pada banner konfirmasi ganti game sidebar saat sesi `Berjalan` di samping `Ganti & Reset (Siap)` (`POST /api/game/switch`) dan `Batal`.
 2. **Kontrol & Uji Simulator:**
    - Status live (`IDLE`/`COUNTDOWN`/`TRANSITIONING`/`LOCKED`), sisa timer, progres Bar Koin, tombol **Batalkan Countdown**, tombol cepat **"🌀 Tes Pindah Portal Sekarang"**, dan pintasan **"Buka /game.html ↗"**.
    - Form 7 field konfigurasi SQLite (`portalEnabled`, `portalMode`, `portalCountdownSec`, `portalLockSec`, `portalBarTargetCoins`, `portalGiftMap` + peringatan otomatis bila memilih Signature Bypass `cabai`/`donat`/`kacamata`/`corgi`, dan `portalPlaylist`).

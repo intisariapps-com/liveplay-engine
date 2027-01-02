@@ -47,6 +47,12 @@ Evaluasi `portalSwitch.onGift(resolved, count, activeGameId, user)` berjalan di 
 - `createPortalOverlay()` menampilkan banner hitung mundur FYP-Safe di area atas saat `countdown` dan tirai transisi penuh saat `transitioning`.
 - Saat `gameId` berganti pada layar `/game`, klien memanggil callback `onBeforeReload()` yang menjalankan `dispose()` penuh pada seluruh scene/geometri/tekstur WebGL dan audio Game A sebelum melakukan reload ke bundle Game B.
 
+## S33-06 — Antarmuka Operator Dashboard (`<PortalSwitcherPanel />` & Pintasan Sidebar)
+
+- Tab **2. Siaran LIVE** menampilkan sub-tab horizontal standar `S30-06` (`Siaran & Jadwal LIVE` | `Portal Switcher`) tanpa menambah tombol sidebar baru.
+- `<PortalSwitcherPanel />` menyediakan status live (`IDLE`/`COUNTDOWN`/`TRANSITIONING`/`LOCKED`), progres Bar Koin, tombol **Tes Pindah Portal Sekarang** & **Batalkan Countdown**, pintasan **Buka `/game.html`**, serta form 7 field konfigurasi SQLite (`global/portal-v1`) dengan peringatan otomatis apabila operator memilih gift *Signature Bypass* (`cabai`, `donat`, `kacamata`, `corgi`).
+- Banner konfirmasi ganti game saat sesi `Berjalan` di sidebar kiri menyediakan tombol **Pindah Mulus (Portal)** (`POST /api/portal/trigger`) di samping **Ganti & Reset (Siap)** (`POST /api/game/switch`).
+
 ## Verifikasi Wajib
 
 - `tests/portal-switch.test.ts` (siklus state machine, hot-swap zero-drop, Transition Event Buffer + `daily_coin_ledger`, `LOCKED` anti-switch, `onGift` `direct`/`bar`/`hybrid`, `liveCycle.notifyHotSwap` + `viewerWatchdog.rebindSession`, guardrails/rollback, serta `onBeforeReload` WebGL `dispose()`).
