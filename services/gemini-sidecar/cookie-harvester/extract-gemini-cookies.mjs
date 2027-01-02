@@ -1,4 +1,6 @@
+import {spawn} from 'node:child_process'
 import fs from 'node:fs'
+import net from 'node:net'
 import path from 'node:path'
 
 const KEEP_COOKIE_NAMES = new Set([
@@ -107,6 +109,43 @@ export async function inspectGeminiDomAuth(activePage) {
   })
 }
 
+function resolveInstalledChromePath() {
+  const localAppData = process.env.LOCALAPPDATA || ''
+  const candidates = [
+    process.env.LIVEPLAY_CHROME_PATH,
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+    localAppData ? path.join(localAppData, 'Google', 'Chrome', 'Application', 'chrome.exe') : '',
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'
+  ].filter(Boolean)
+  return candidates.find(p => fs.existsSync(p)) || ''
+}
+
+function getFreePort() {
+  return new Promise((resolvePort, rejectPort) => {
+    const srv = net.createServer()
+    srv.once('error', rejectPort)
+    srv.listen(0, '127.0.0.1', () => {
+      const addr = srv.address()
+      const port = typeof addr === 'object' && addr ? addr.port : 0
+      srv.close(() => resolvePort(port))
+    })
+  })
+}
+
+async function waitForCdpEndpoint(cdpPort, timeoutMs = 20_000) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${cdpPort}/json/version`)
+      if (res.ok) return `http://127.0.0.1:${cdpPort}`
+    } catch {}
+    await new Promise(r => setTimeout(r, 300))
+  }
+  throw new Error('CDP Chrome tidak merespons dalam batas waktu.')
+}
+
 export async function extractGeminiCookiesForProfile({
   profileId,
   profileDir,
@@ -115,33 +154,50 @@ export async function extractGeminiCookiesForProfile({
   loginWaitMs = 600_000
 }) {
   fs.mkdirSync(profileDir, {recursive: true})
-  const {chromium} = await import('playwright')
-  const context = await chromium.launchPersistentContext(profileDir, {
-    headless,
-    args: headless ? ['--headless=new'] : []
+  const chromePath = resolveInstalledChromePath()
+  if (!chromePath) {
+    return {profileId, status: 'failed', code: 'CHROME_NOT_FOUND'}
+  }
+  const cdpPort = await getFreePort()
+  const chromeArgs = [
+    `--user-data-dir=${profileDir}`,
+    `--remote-debugging-port=${cdpPort}`,
+    '--no-first-run',
+    '--no-default-browser-check',
+    ...(headless ? ['--headless=new'] : []),
+    'https://gemini.google.com/app'
+  ]
+  const chromeProc = spawn(chromePath, chromeArgs, {
+    stdio: 'ignore',
+    windowsHide: headless
   })
+  const exitedPromise = new Promise(resolve => {
+    chromeProc.once('exit', () => resolve('closed'))
+  })
+
+  const {chromium} = await import('playwright')
+  let browser = null
   try {
-    const page = context.pages()[0] || await context.newPage()
-    await page.goto('https://gemini.google.com/', {waitUntil: 'domcontentloaded', timeout: 45_000})
+    const endpoint = await waitForCdpEndpoint(cdpPort)
+    browser = await chromium.connectOverCDP(endpoint)
+    const context = browser.contexts()[0]
+    if (!context) return {profileId, status: 'failed', code: 'NO_BROWSER_CONTEXT'}
 
     if (!headless) {
-      // Headed login mode: biarkan user menutup jendela Chrome secara mandiri.
-      // Sambil terbuka, simpan cookie otomatis tiap kali sesi Gemini terdeteksi valid.
+      // Headed login mode pada Google Chrome asli (tanpa --enable-automation):
+      // Biarkan user login & menutup jendela Chrome secara mandiri.
       let lastSaved = null
       let lastDom = {hasSignInBtn: true, hasAccountChip: false, botChallenge: false}
-      const closedPromise = new Promise(resolve => {
-        context.once('close', () => resolve('closed'))
-      })
       const deadline = Date.now() + loginWaitMs
-      while (Date.now() < deadline) {
+      while (Date.now() < deadline && chromeProc.exitCode === null) {
         const winner = await Promise.race([
-          closedPromise,
+          exitedPromise,
           new Promise(r => setTimeout(() => r('tick'), 2000))
         ])
         if (winner === 'closed') break
         try {
           const activePages = context.pages().filter(p => !p.isClosed())
-          if (activePages.length === 0) break
+          if (activePages.length === 0) continue
           const targetPage = activePages.find(p => p.url().includes('gemini.google.com')) || activePages[0]
           lastDom = await inspectGeminiDomAuth(targetPage)
           if (isGeminiPageAuthenticated(lastDom)) {
@@ -161,7 +217,9 @@ export async function extractGeminiCookiesForProfile({
       return {profileId, status: 'failed', code: 'LOGIN_REQUIRED'}
     }
 
-    await page.waitForTimeout(2500)
+    await new Promise(r => setTimeout(r, 3500))
+    const page = context.pages().find(p => p.url().includes('gemini.google.com')) || context.pages()[0]
+    if (!page) return {profileId, status: 'failed', code: 'NO_ACTIVE_PAGE'}
     const dom = await inspectGeminiDomAuth(page)
     if (dom.botChallenge && !isGeminiPageAuthenticated(dom)) {
       return {profileId, status: 'failed', code: 'BOT_CHALLENGE'}
@@ -170,8 +228,14 @@ export async function extractGeminiCookiesForProfile({
       return {profileId, status: 'failed', code: 'LOGIN_REQUIRED'}
     }
 
-    const rawCookies = await context.cookies(['https://gemini.google.com', 'https://google.com'])
-    const filtered = filterGeminiCookies(rawCookies)
+    let rawCookies = await context.cookies(['https://gemini.google.com', 'https://google.com'])
+    let filtered = filterGeminiCookies(rawCookies)
+    if (!hasRequiredGeminiCookies(filtered)) {
+      await page.reload({waitUntil: 'domcontentloaded', timeout: 25_000}).catch(() => {})
+      await new Promise(r => setTimeout(r, 3000))
+      rawCookies = await context.cookies(['https://gemini.google.com', 'https://google.com'])
+      filtered = filterGeminiCookies(rawCookies)
+    }
     if (!hasRequiredGeminiCookies(filtered)) {
       return {profileId, status: 'failed', code: 'MISSING_REQUIRED_COOKIES'}
     }
@@ -183,8 +247,9 @@ export async function extractGeminiCookiesForProfile({
       fileName: written.fileName
     }
   } finally {
-    if (headless) {
-      await context.close().catch(() => {})
+    if (browser) await browser.close().catch(() => {})
+    if (headless && chromeProc.exitCode === null) {
+      chromeProc.kill()
     }
   }
 }
