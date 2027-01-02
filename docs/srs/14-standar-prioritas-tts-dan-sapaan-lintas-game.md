@@ -50,8 +50,9 @@ Seluruh game aktif dan game baru wajib mengikuti **4 lapisan prioritas TTS** ber
 
 ## 4. Standar Zero Hardcode & Anti-Pengulangan Sapaan (`S32-03`)
 
-1. **Zero Hardcode `WELCOME_BACK`:**
+1. **Zero Hardcode `WELCOME_BACK` & Multi-Variasi `NIGHT_CONTEXT`:**
    - `apps/server/voice-rule-engine.ts` **dilarang** menyiarkan 1 kalimat statis `WELCOME_BACK` yang mengulang teks identik di semua game. Sapaan penonton kembali wajib melalui bank kalimat SQLite per-game (`JOIN_RETURN` / `JOIN_RETURNING`) sesuai **SOP 5 Langkah S.A.N.J.U.N.G.**.
+   - Aturan **`NIGHT_CONTEXT`** (WIB 23:00–04:00) wajib memakai **minimal 8 variasi kalimat FYP-Safe** dengan rotasi anti-repeat **serta cooldown per-user minimal `15` menit** (`900.000 ms`, reset saat sesi baru) agar tidak pernah mengulang kalimat identik ke akun yang sama tiap 3 menit.
 2. **Variasi Minimum & Rotasi Anti-Repeat (LRU / Tanpa Pengembalian):**
    - Setiap game wajib memiliki minimal **`>= 12` variasi unik** untuk `JOIN_NEW` dan **`>= 12` variasi unik** untuk `JOIN_RETURNING` (lintas gaya MC/Koki) di SQLite dengan riwayat anti-ulang minimal `10` panggilan terakhir (atau rotasi tanpa pengembalian per sesi di Warung Bakso).
    - Semua kalimat wajib lolos filter **FYP-Safe** (`isFypSafeText`, bebas hard-sell & engagement-bait).

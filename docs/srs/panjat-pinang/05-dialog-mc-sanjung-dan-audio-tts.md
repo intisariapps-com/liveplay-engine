@@ -46,7 +46,7 @@ Bank SQLite menambah 102 variasi kalimat bertema kampung untuk ajakan umum, kome
 
 ## Ucapan sesi SRS 08
 
-Kategori SQLite MC_CALL, MC_BREAK, MC_BREAK_COMMENTS dan MC_READ_COMMENT masing-masing memiliki tiga seed awal. Placeholder username, target dan comment mengikuti ekspor/impor bank yang sama. Pilihan ucapan mewarisi tone dan riwayat LRU. Kategori yang seluruh entrinya dinonaktifkan tidak diucapkan. MC_BREAK mengajak follow satu kali saat istirahat dimulai.
+Kategori SQLite `MC_CALL`, `MC_BREAK`, `MC_BREAK_COMMENTS`, `MC_READ_COMMENT`, **`MC_INTRO_RULES`** (6+ seed penjelasan alur permainan 15 detik pertama & berkala, FYP-Safe), dan **`MC_ENTERTAIN_IDLE`** (8+ seed pantun/trivia 17-an FYP-Safe sebagai fallback lokal saat AI Sidecar offline) mengikuti ekspor/impor bank & Prompt AI dinamis yang sama (SOP 5 Langkah S.A.N.J.U.N.G.). Seed `MC_CALL` menyebut opsi konfirmasi *"ketik hadir atau tap layar"*. Pilihan ucapan mewarisi tone dan riwayat LRU. Kategori yang seluruh entrinya dinonaktifkan tidak diucapkan. `MC_BREAK` mengajak follow satu kali saat istirahat dimulai.
 
 Server memberi setiap klip ruang lingkup sesi, ID fase, tahap dan pilihan komentar. Sintesis yang selesai setelah konteks berubah dibuang. Renderer menghentikan audio dan mengosongkan antreannya saat fase berubah, sesi dijeda/ditutup, atau TTS dimatikan. Browser menerima teks hasil pemilihan SQLite, sedangkan provider neural menerima permintaan sintesis. Pembacaan hanya dimulai saat operator memilih komentar yang lolos filter dan berada dalam daftar istirahat aktif.
 

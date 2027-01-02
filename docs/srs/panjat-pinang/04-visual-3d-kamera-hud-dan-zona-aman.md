@@ -26,7 +26,7 @@
 
 ## 2. Kamera 4-Mode & Auto-Director 14 Detik (`POST /api/camera`, `PP-AUTOCAM-DIRECTOR`)
 - Mendukung 4 mode permanen (`Auto | Wide 3D | Hero | Orbit`) via `POST /api/camera` → WebSocket `cameraMode` ke **Pratinjau Dashboard maupun Browser Source TikTok LIVE Studio**.
-- **Auto-Director 14 Detik Anti-Pusing (`camera.ts`):** Saat `autoCam` aktif dan tidak ada override manual/gift, kamera otomatis berotasi halus setiap `14` detik pada **3 sudut depan sinematik** (`climberFollow → widePole → closeupHero → climberFollow`, selalu mempertahankan posisi depan `z > 0`) agar frame siaran selalu dinamis (lulus Anti-Static Gate `S28`) tanpa berputar 360° melewati belakang tiang. Mode `orbit360` hanya aktif saat dipilih manual (`Orbit`) atau saat Gift khusus `kacamata` dengan kecepatan putar halus (`0.55 rad/s`, ~11 detik/putaran).
+- **Auto-Director 12 Detik 4-Sudut Anti-Static (`camera.ts`, `PP-ANTISTATIC-V2`):** Saat `autoCam` aktif dan tidak ada override manual/gift, kamera otomatis berotasi halus setiap `12` detik pada **4 sudut depan sinematik** (`climberFollow → widePole → closeupHero → summitHero → climberFollow`, selalu mempertahankan posisi depan `z > 0`) agar frame siaran selalu dinamis (termasuk sapuan mendongak ke puncak 15m saat pemanjat masih di bawah, lulus Anti-Static Gate `S28`) tanpa berputar 360° melewati belakang tiang. Mode `orbit360` hanya aktif saat dipilih manual (`Orbit`) atau saat Gift khusus `kacamata` dengan kecepatan putar halus (`0.55 rad/s`, ~11 detik/putaran).
 - **Shot warga saat BREAK:** Dalam sesi istirahat, Auto-Cam beralih halus antara kelompok warga sisi kiri dan kanan arena pada interval 12 detik, memakai waktu sesi server agar pergantian berhenti saat sesi dijeda. Fokus diarahkan ke warga yang sudah bergerak di sekitar lapak; tiang dan area lomba tidak menjadi pusat shot. Kamera manual dan kamera gift tetap diutamakan. Shot ini hanya komposisi visual dan tidak mengubah timer, antrean, penghitung tap/komentar, TTS, atau state permainan.
 - **Aturan Zero Engagement-Bait (`PP-NO-ENGAGEMENT-BAIT`):** Footer Papan Buku Menu (`.pp-book-foot`) dan pita ajakan bawah (`.pp-call` / `pickPanjatCallHint`) dilarang menampilkan teks eksplisit `Follow / Share / Tap Like / Fast-Track` berulang; seluruh teks wajib berupa narasi lomba 17-an yang natural & FYP-Safe.
 
@@ -58,7 +58,8 @@
 
 ## Tampilan giliran dan istirahat
 
-Banner menampilkan nama peserta dan waktu HADIR, kemudian countdown 3–2–1. Model pemanjat disembunyikan selama CALLING, COUNTDOWN dan BREAK. Sesudah timeout, HANDOVER menampilkan status belum merespons atau tiket terlewat setelah panggilan ulang berbayar habis.
+Banner menampilkan nama peserta dan waktu HADIR (**`@nama, ketik HADIR atau TAP LAYAR · N detik`**), kemudian countdown 3–2–1. Model pemanjat disembunyikan selama CALLING, COUNTDOWN dan BREAK. Sesudah timeout, HANDOVER menampilkan status belum merespons atau tiket terlewat setelah panggilan ulang berbayar habis.
+- **Feed Multi-Pendorong Simultan (`.pp-boost-feed`, `PP-ANTISTATIC-V2`):** Di bawah banner utama, HUD menampilkan hingga **4 pil pendorong aktif sekaligus** (`Self-Tap Boost`, `Supporter Tap`, `NAIK`, `KAPUR`, `LICIN`) dengan *coalescing* tap per-akun dan TTL `3,5` detik agar penonton yang membantu dorong (terutama pemilik avatar yang tap layar) melihat namanya tampil bersamaan tanpa saling menimpa.
 
 BREAK menampilkan target tap atau komentar baru dan sisa waktu dari snapshot server, dengan ajakan follow terpisah selama istirahat. Hasil target atau timeout ditampilkan selama 2 detik sebelum melanjutkan antrean. Pada mode bacakan komentar, banner menampilkan teks yang dipilih operator. Overlay yang tersambung kembali memakai fase dan progres aktif dari server.
 
