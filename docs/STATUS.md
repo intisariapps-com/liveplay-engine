@@ -1,5 +1,16 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-03 — Penyelarasan Animasi Tirai 2-Belah Portal & Hitung Mundur `3–2–1` Lintas Game (`S33-05`)
+
+- **Selesai:**
+  - **Overlay Portal Lintas Game ([packages/game-sdk/portal-overlay.ts](file:///d:/liveplay-engine/liveplay-engine/packages/game-sdk/portal-overlay.ts), `209` baris):** menyelaraskan animasi **Pindah Mulus (Portal)** untuk Warung Bakso, Panjat Pinang, dan semua game baru:
+    1. **Countdown awal (`> 3` dtk):** banner FYP-Safe atas dengan ticker lokal `100ms` (detik berdetak real-time tanpa membebani server) & progress bar menyusut halus.
+    2. **Final Countdown (`3 → 2 → 1`):** tirai 2-belah kiri–kanan menutup progresif `0% → 100%` (GPU-accelerated `translateX`) disertai cincin angka besar `3–2–1` dan pil teks judul/pembuka berkontras tinggi.
+    3. **Transitioning (`2.5` dtk) & Opening Game B:** tirai tertutup rapat 100% saat `dispose()` WebGL + reload, lalu saat Game B selesai dimuat tirai membuka halus ke kiri–kanan (`sessionStorage` handoff) menyingkap panggung baru tanpa kedipan putih.
+- **ID terkait:** `S33-05` ([SRS 15](file:///d:/liveplay-engine/liveplay-engine/docs/srs/15-portal-switcher-hot-swap.md) `7aed1aa`).
+- **Pemeriksaan:** `npm run check` (`0` error), `npm run build`, `NODE_OPTIONS=--use-system-ca npm test` (**791/791**, `0` gagal, `0` skip, termasuk tes `S33-05/CURTAIN` di `tests/portal-switch.test.ts`), dan verifikasi visual Playwright `9:16` (`s33-05-curtain-countdown-9x16.png`).
+- **Langkah berikutnya dan syarat lulus:** Muat ulang `/game.html` (`Ctrl+F5`) lalu klik **`🌀 Pindah Mulus (Portal)`** untuk melihat tirai 2-belah menutup selaras hitung mundur `3–2–1` dan membuka di game tujuan; atau panggil `/session-end` untuk menutup sesi kerja.
+
 ## Serah Terima 2027-01-03 — Kartu UI Portal Switcher Dashboard & Tombol `🌀 Pindah Mulus (Portal)` Sidebar (`S33-UI`)
 
 - **Selesai:**

@@ -7,6 +7,7 @@ import {createViewerWatchdog, defaultLowViewerPolicy} from '../apps/server/viewe
 import {buildServer} from '../apps/server/index.ts'
 import {defaultRegistry} from '../games/registry.ts'
 import {resolveTikTokGift} from '../packages/game-sdk/gift-catalog.ts'
+import {computePortalCurtainState} from '../packages/game-sdk/portal-overlay.ts'
 
 function makeHarness() {
   const db = new DatabaseSync(':memory:')
@@ -264,4 +265,28 @@ test('S33-02/E2E-API: Server API /api/portal/status, /config, /trigger, /cancel 
   } finally {
     await app.close()
   }
+})
+
+test('S33-05/CURTAIN: Tirai 2-belah menutup progresif pada 3 detik terakhir countdown dan rapat 100% saat transitioning', () => {
+  // Detik 8..4 -> tirai belum menutup (0), arena tetap terlihat
+  const early = computePortalCurtainState('countdown', 6500)
+  assert.equal(early.curtainRatio, 0)
+  assert.equal(early.showFinalRing, false)
+  assert.equal(early.countdownSec, 7)
+
+  // Detik 3..1 -> tirai menutup halus (0 -> 1) + cincin angka besar 3-2-1
+  const mid = computePortalCurtainState('countdown', 1500)
+  assert.equal(mid.curtainRatio, 0.5)
+  assert.equal(mid.showFinalRing, true)
+  assert.equal(mid.countdownSec, 2)
+
+  // Transitioning -> tirai tertutup rapat 100%
+  const trans = computePortalCurtainState('transitioning', 2000)
+  assert.equal(trans.curtainRatio, 1)
+  assert.equal(trans.showFinalRing, false)
+
+  // Locked / idle -> tirai terbuka penuh
+  const locked = computePortalCurtainState('locked', 290_000)
+  assert.equal(locked.curtainRatio, 0)
+  assert.equal(computePortalCurtainState(undefined, 0).curtainRatio, 0)
 })
