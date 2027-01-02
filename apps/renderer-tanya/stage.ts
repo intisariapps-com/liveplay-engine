@@ -10,8 +10,8 @@ export type PanggungCameraPose = {
 
 const CAMERA_SHOTS: Record<PanggungShot, Omit<PanggungCameraPose, 'mode'>> = {
   wide: {position: [0, 2.7, 9.5], lookAt: [0, 1.65, 0]},
-  host: {position: [-0.45, 2.35, 7.4], lookAt: [-0.85, 1.45, 0]},
-  question: {position: [0.45, 2.55, 7.5], lookAt: [0.65, 1.95, 0]}
+  host: {position: [0.1, 2.65, 9.7], lookAt: [-0.1, 1.55, 0]},
+  question: {position: [0.15, 2.5, 9.5], lookAt: [0.2, 1.85, 0]}
 }
 
 export function getPanggungCameraPose(elapsedSec: number): PanggungCameraPose {

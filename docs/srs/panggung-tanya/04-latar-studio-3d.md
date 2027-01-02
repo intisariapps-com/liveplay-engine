@@ -14,7 +14,7 @@ Studio tanya jawab berbentuk arena bundar navy dengan dua cincin cahaya teal/ung
 | :--- | :--- |
 | `PT-VIS-01` | `createPanggungStage(scene)` menambah mesh panggung, layar, area host, dinding, lampu, dan ornamen 3D. Objek diberi nama untuk pengujian serta pemasangan host berikutnya. Bukti: `tests/panggung-stage.test.ts`. |
 | `PT-VIS-02` | `update(elapsedSec)` menggerakkan ornamen, layar, cincin, dan warna lampu pada tiga fase berulang 40 detik. Jeda waktu tidak valid ditangani aman; `dispose()` melepas geometri/material dari scene. Bukti: tes unit dan dua frame browser berbeda. |
-| `PT-VIS-03` | `getPanggungCameraPose(elapsedSec)` memakai `pickAutoCamAngle(..., 14)` dari S28 untuk rotasi `wide → host → question`. Pratinjau menghaluskan perpindahan posisi kamera; target tidak lebih dari 14 detik per shot. Bukti: tes unit. |
+| `PT-VIS-03` | `getPanggungCameraPose(elapsedSec)` memakai `pickAutoCamAngle(..., 14)` dari S28 untuk rotasi `wide → host → question`. Pratinjau menghaluskan perpindahan kamera; layar pertanyaan tetap di dalam frame 9:16 pada ketiga shot dan teks contoh mengikuti proyeksi posisi layar 3D. Bukti: tes unit dan tangkapan browser. |
 | `PT-VIS-04` | `npm run preview:tanya` membangun berkas lokal di `recordings/panggung-tanya/stage-preview/` dan melayani pratinjau di loopback `127.0.0.1` dengan port acak. Berkas rekaman/pratinjau tidak di-commit. Bukti: HTTP 200, satu canvas, tanpa page error pada Chromium 540×960. |
 | `PT-VIS-05` | HUD pratinjau hanya menampilkan judul, status ruang, teks contoh layar, dan caption bawah; tidak meminta follow/gift atau menampilkan komentar mentah. Bukti: inspeksi teks dan frame browser. |
 

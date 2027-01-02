@@ -17,7 +17,9 @@ mount.prepend(renderer.domElement)
 
 scene.add(new T.HemisphereLight(0xe2e9ff, 0x282443, 2.0))
 const stage = createPanggungStage(scene)
+const question = mount.querySelector<HTMLElement>('.question')
 const look = new T.Vector3(0, 1.65, 0)
+const screenAt = new T.Vector3()
 camera.position.set(0, 2.7, 9.5)
 camera.lookAt(look)
 
@@ -41,6 +43,11 @@ function animate() {
   camera.position.lerp(new T.Vector3(...shot.position), 0.025)
   look.lerp(new T.Vector3(...shot.lookAt), 0.025)
   camera.lookAt(look)
+  if (question) {
+    stage.screen.getWorldPosition(screenAt).project(camera)
+    question.style.left = `${(screenAt.x * 0.5 + 0.5) * 100}%`
+    question.style.top = `${(-screenAt.y * 0.5 + 0.5) * 100}%`
+  }
   renderer.render(scene, camera)
   frame = requestAnimationFrame(animate)
 }

@@ -34,3 +34,17 @@ test('kamera latar berpindah shot paling lambat setiap 14 detik', () => {
     assert.ok(shot.lookAt.every(Number.isFinite))
   }
 })
+
+test('layar pertanyaan tetap berada di dalam frame vertikal pada semua shot', () => {
+  const camera = new T.PerspectiveCamera(42, 9 / 16, 0.1, 100)
+  for (const t of [0, 14, 28]) {
+    const shot = getPanggungCameraPose(t)
+    camera.position.set(...shot.position)
+    camera.lookAt(...shot.lookAt)
+    camera.updateMatrixWorld()
+    for (const x of [0.9 - 0.9, 0.9 + 0.9]) {
+      const point = new T.Vector3(x, 2.15, -0.42).project(camera)
+      assert.ok(point.x > -0.95 && point.x < 0.95, `${shot.mode}: tepi layar x=${point.x}`)
+    }
+  }
+})
