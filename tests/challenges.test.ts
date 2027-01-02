@@ -179,3 +179,16 @@ test('WB-CHALLENGE-FLASH-MISSION: misi kilat mandiri FYP-Safe terbuka saat norma
   assert.equal(win.speechIntent, 'flash-mission_won')
   assert.equal(ch.snapshot()?.status, 'won')
 })
+
+test('WB-DRAMA-ANTIREPEAT: Drama V5 tidak mengulang jenis yang sama dua kali berturut-turut', () => {
+  const events = createRandomEvents(60_000, () => 0.99)
+  events.tick(60_000, false, 0)
+  const first = events.snapshot()?.kind
+  assert.ok(first)
+  events.tick(30_000, false, 0)
+  events.tick(4_000, false, 0)
+  events.tick(60_000, false, 0)
+  const second = events.snapshot()?.kind
+  assert.ok(second)
+  assert.notEqual(second, first, `drama kedua (${second}) tidak boleh sama dengan drama pertama (${first})`)
+})

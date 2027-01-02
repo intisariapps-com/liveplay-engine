@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-03 — Tab Global Dashboard "📖 Panduan Fitur" (`S30-06`) + Anti-Repeat Drama V5 & Skip `VoiceRule` pada `JOIN`
+
+- **Selesai:**
+  - **Tab Global Dashboard `📖 Panduan Fitur` ([feature-guide-data.ts](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/components/feature-guide-data.ts), `224` baris; [feature-guide-panel.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/components/feature-guide-panel.tsx), `138` baris; [index.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/index.tsx), `901` baris `< 910`; [theme.css](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/theme.css), `622` baris):** menambahkan tab global lintas game (`warung-bakso`, `panjat-pinang`, dan fallback generik) dengan 4 sub-tab horizontal standar `S30-06` (`Perintah Chat`, `Fitur Otomatis` dengan lencana status live `AKTIF`/`MATI`/`OTOMATIS` + tombol pintasan `Atur di ... →`, `Daftar Gift`, dan `Kamus Log`), selaras penuh Mode Terang & Mode Gelap tanpa menyentuh `/game` atau pratinjau 9:16.
+  - **Anti-Repeat Drama V5 ([random-events.ts](file:///d:/liveplay-engine/liveplay-engine/games/warung-bakso/random-events.ts), `59` baris):** menambahkan memori `lastKind` agar 3 Drama V5 (`chef-sleepy`, `treat-warung`, `broth-fortune`) tidak pernah berulang dua kali berturut-turut.
+  - **Skip `VoiceRule` pada `JOIN` ([apps/server/index.ts](file:///d:/liveplay-engine/liveplay-engine/apps/server/index.ts), `993` baris `< 1.000`):** mengecualikan `evType !== 'JOIN'` saat mengevaluasi `voiceRuleEngine.evaluate()` agar sapaan penonton masuk pada jam 23:00–04:00 WIB selalu memakai variasi bank SQLite `JOIN`/`JOIN_RETURN` (tidak disela *"Halo tim begadang"*).
+- **ID terkait:** `S30-06`, `S32`, `WB-DRAMA-ANTIREPEAT` ([SRS 12](file:///d:/liveplay-engine/liveplay-engine/docs/srs/12-aplikasi-windows-pengaturan-tema-dan-https.md) & [SRS 05 WB](file:///d:/liveplay-engine/liveplay-engine/docs/srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md) `b1b41f1`).
+- **Pemeriksaan:** `npm run check` (`0` error), `npm run build`, `NODE_OPTIONS=--use-system-ca npm test` (**784/784**, `0` gagal, `0` skip, termasuk 3 tes baru di `tests/dashboard-multigame.test.ts`, `tests/challenges.test.ts`, dan `tests/global-tts-join-s32.test.ts`), serta verifikasi visual Playwright Mode Gelap (`s30-06-dark-feature-guide.png`).
+- **Langkah berikutnya dan syarat lulus:** Muat ulang Dashboard (`Ctrl+F5`) dan buka tab `📖 Panduan Fitur` untuk mencoba pintasan `Atur →` serta cek status live fitur; atau panggil `/session-end` untuk menutup sesi kerja hari ini.
+
 ## Serah Terima 2027-01-03 — Panduan Peta Fitur & Kamus Log Terminal (`docs/PANDUAN-FITUR-DAN-LOG.md`)
 
 - **Selesai:**

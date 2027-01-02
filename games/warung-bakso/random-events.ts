@@ -14,7 +14,7 @@ const success:Record<DramaKind,string>={
 /** Dipanggil hanya saat running; tidak memulai drama di tengah gift. */
 export function createRandomEvents(intervalMs=70000,random:()=>number=Math.random) {
   let elapsed=0, sequence=0, active:Drama|undefined, ending:Drama|undefined
-  let ended=0, responded=0
+  let ended=0, responded=0, lastKind:DramaKind|undefined
   function tick(ms:number,giftBusy:boolean,overload:number):boolean {
     let changed=false
     if(active && giftBusy) return false
@@ -34,7 +34,9 @@ export function createRandomEvents(intervalMs=70000,random:()=>number=Math.rando
       elapsed+=ms
       if(elapsed>=intervalMs && !giftBusy && overload<0.5){
         elapsed=0
-        const kind=dramaKinds[Math.min(dramaKinds.length-1,Math.floor(random()*dramaKinds.length))]
+        const pool=lastKind && dramaKinds.length>1 ? dramaKinds.filter(k=>k!==lastKind) : dramaKinds
+        const kind=pool[Math.min(pool.length-1,Math.floor(random()*pool.length))]
+        lastKind=kind
         active={id:++sequence,kind,title:stories[kind].title,text:stories[kind].text,remainingMs:30000,responded:false,stage:'active'}
         changed=true
       }
@@ -51,7 +53,7 @@ export function createRandomEvents(intervalMs=70000,random:()=>number=Math.rando
   }
   function snapshot(){return active ?? ending}
   function stats(){return {ended,responded}}
-  function reset(){elapsed=0;sequence=0;active=undefined;ending=undefined;ended=0;responded=0}
+  function reset(){elapsed=0;sequence=0;active=undefined;ending=undefined;ended=0;responded=0;lastKind=undefined}
   function setIntervalMs(value:number){intervalMs=Math.max(60000,Math.min(600000,value))}
   return {tick,react,snapshot,stats,reset,setIntervalMs}
 }

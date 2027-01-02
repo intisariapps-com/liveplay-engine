@@ -6,6 +6,7 @@ import {startPreviewRecording, type RecordingHandle} from './recorder.ts'
 import {operatorToken, syncOperatorToken} from './access.ts'
 import {AccessPanel, CoreSettingsPanel, TunnelPanel, useOperator} from './settings.tsx'
 import {DatabasePanel, DatabaseTab} from './database-panel.tsx'
+import {FeatureGuidePanel, FeatureGuideTab} from './components/feature-guide-panel.tsx'
 import {AppSettingsPanel, AppSettingsTab} from './app-settings.tsx'
 import {setupLocalHttps} from './local-https-client.ts'
 import {
@@ -51,14 +52,7 @@ const messages: Record<string, string> = {
   ready: 'Mulai sesi dahulu', rate: 'Terlalu cepat', denied: 'Periksa tautan operator', failed: 'Gagal dikirim'
 }
 
-const LIVE_DURATIONS = [
-  [0, 'Tanpa batas'],
-  [45, 'Uji 45 detik'],
-  [1800, '30 menit'],
-  [3600, '1 jam'],
-  [7200, '2 jam'],
-  [10800, '3 jam']
-] as const
+const LIVE_DURATIONS = [[0, 'Tanpa batas'], [45, 'Uji 45 detik'], [1800, '30 menit'], [3600, '1 jam'], [7200, '2 jam'], [10800, '3 jam']] as const
 
 function formatDuration(sec: number) {
   const s = Math.max(0, Math.floor(sec))
@@ -132,7 +126,7 @@ function Dashboard() {
   const [copiedFlash, setCopiedFlash] = useState(false)
   const [selectedGameId, setSelectedGameId] = useState<string>('')
   const [pendingSwitchGame, setPendingSwitchGame] = useState<{gameId: string; title: string} | null>(null)
-  const [tab, setTab] = useState<'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core' | 'database' | 'settings'>('main')
+  const [tab, setTab] = useState<'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core' | 'database' | 'guide' | 'settings'>('main')
   const [autoRandom, setAutoRandom] = useState(true)
   const [previewSound, setPreviewSound] = useState(false)
   const [camMode, setCamMode] = useState<'default' | 'iso' | 'closeup' | 'orbit'>('default')
@@ -635,6 +629,7 @@ function Dashboard() {
             </div>
 
             <DatabaseTab active={tab==='database'} onSelect={()=>setTab('database')}/>
+            <FeatureGuideTab active={tab==='guide'} onSelect={()=>setTab('guide')}/>
           </>
         )}
         <AppSettingsTab active={tab === 'settings'} onSelect={() => setTab('settings')}/>
@@ -854,6 +849,9 @@ function Dashboard() {
             </div>
             <div className="tab-scroll-pane" hidden={tab !== 'database'}>
               {operator && !issue && <DatabasePanel request={request} gameId={currentMenuEntry.gameId} gameTitle={currentMenuEntry.title} source={operator.mode}/>}
+            </div>
+            <div className="tab-scroll-pane" hidden={tab !== 'guide'}>
+              <FeatureGuidePanel gameId={currentMenuEntry.gameId} gameTitle={currentMenuEntry.title} preset={operator?.preset as Record<string, unknown> | undefined} onNavigateTab={setTab}/>
             </div>
           </>
         )}

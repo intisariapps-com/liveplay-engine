@@ -195,3 +195,8 @@ test('AUDIT-D7BFB5A #6: Panjat Pinang configure({sessionDurationSec}) menyelaras
   assert.equal(game.configure?.({sessionDurationSec: 1800}), true)
   assert.equal(s.snapshot().state?.phase.totalSec, 1800, 'Total durasi kurva fase Panjat Pinang harus sinkron dengan sessionDurationSec=1800')
 })
+
+test('S32-JOIN-NO-VOICERULE: Event JOIN tidak disela VoiceRule (mis. NIGHT_CONTEXT) agar memakai bank SQLite variatif', () => {
+  const srvSrc = readFileSync('apps/server/index.ts', 'utf8')
+  assert.match(srvSrc, /if\s*\(\s*uid\s*&&\s*result\s*===\s*'accepted'\s*&&\s*evType\s*!==\s*'JOIN'\s*\)/, 'voiceRuleEngine.evaluate wajib melewati evType === JOIN')
+})

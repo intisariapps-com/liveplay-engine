@@ -234,7 +234,7 @@ export function buildServer({
       const gCoinsRaw = evType==='GIFT' ? Number((event as {data?:{coins?:unknown}})?.data?.coins ?? 0) : 0
       const prevLastSeen = uid ? viewerStore.find(entry.gameId, mode, uid)?.lastSeen : undefined
       viewerBridge.recordEvent(entry.gameId, event, id, outcome, newOrder, Number.isFinite(gCoinsRaw) ? gCoinsRaw : 0)
-      if(uid && result==='accepted'){
+      if(uid && result==='accepted' && evType!=='JOIN'){
         const prof=viewerStore.find(entry.gameId,mode,uid)
         const ruleHit=prof ? voiceRuleEngine.evaluate({
           gameId:entry.gameId,userId:uid,username:prof.username,visits:prof.visits,

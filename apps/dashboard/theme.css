@@ -592,3 +592,31 @@ aside h2{font-size:14px}
 :root[data-liveplay-theme="dark"] .database-table th,:root[data-liveplay-theme="dark"] .database-table td{border-bottom-color:var(--dashboard-border)}
 :root[data-liveplay-theme="dark"] .follow-unknown{background:#263730;color:var(--dashboard-text)}
 :root[data-liveplay-theme="dark"] output,:root[data-liveplay-theme="dark"] .live-cycle-actions>span{color:#f5d598}
+/* S30-06/GUIDE: Tab Global Panduan Fitur (Terang & Gelap) */
+.feature-guide-card{display:flex;flex-direction:column;gap:12px}
+.feature-guide-head h2{margin:0 0 4px;font-size:18px}
+.feature-guide-summary{margin:0;font-size:14px;color:#345147;line-height:1.45}
+.feature-guide-list{display:flex;flex-direction:column;gap:8px}
+.feature-guide-row{padding:10px 12px;border:1px solid #d7e3dd;border-radius:10px;background:#f8fbf9;display:flex;flex-direction:column;gap:5px}
+.feature-guide-row-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.feature-guide-code{font-family:ui-monospace,Consolas,monospace;font-size:13px;font-weight:700;padding:2px 7px;border-radius:6px;background:#e6f2ed;color:#114a3e}
+.feature-guide-note,.feature-guide-when{margin:0;font-size:12px;color:#4a635a}
+.feature-guide-desc{margin:0;font-size:14px;color:#182a24;line-height:1.45}
+.feature-guide-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.fg-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;letter-spacing:.02em}
+.fg-badge.is-on{background:#d7f3e6;color:#0e5742}
+.fg-badge.is-off{background:#f5e2df;color:#8a2c21}
+.fg-badge.is-coin{background:#fef3d6;color:#7a4e05}
+.feature-guide-jump{font-size:12px;font-weight:600;padding:4px 9px;border-radius:8px;border:1px solid #b8d1c7;background:#ffffff;color:#134a43;cursor:pointer}
+.feature-guide-jump:hover{background:#eaf4f0}
+:root[data-liveplay-theme="dark"] .feature-guide-summary,
+:root[data-liveplay-theme="dark"] .feature-guide-desc,
+:root[data-liveplay-theme="dark"] .feature-guide-note,
+:root[data-liveplay-theme="dark"] .feature-guide-when{color:var(--dashboard-text)}
+:root[data-liveplay-theme="dark"] .feature-guide-row{background:#182822;border-color:var(--dashboard-border)}
+:root[data-liveplay-theme="dark"] .feature-guide-code{background:#213a31;color:#9cf0d5}
+:root[data-liveplay-theme="dark"] .fg-badge.is-on{background:#154736;color:#a9f3d8}
+:root[data-liveplay-theme="dark"] .fg-badge.is-off{background:#4a2320;color:#ffc4bc}
+:root[data-liveplay-theme="dark"] .fg-badge.is-coin{background:#453618;color:#f3cf86}
+:root[data-liveplay-theme="dark"] .feature-guide-jump{background:var(--dashboard-control-bg);border-color:var(--dashboard-border);color:var(--dashboard-text)}
+:root[data-liveplay-theme="dark"] .feature-guide-jump:hover{background:#25382f}
