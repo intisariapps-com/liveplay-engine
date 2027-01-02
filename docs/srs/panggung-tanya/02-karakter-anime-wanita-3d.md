@@ -1,10 +1,18 @@
 # SRS Panggung Tanya 02 · Kak Nara sebagai karakter anime wanita 3D
 
-**Game ID:** `panggung-tanya` · **Kebutuhan:** `P19`, `PT-CHAR-01` sampai `PT-CHAR-08` · **Status:** rancangan karakter. Belum ada aset anime/VRM yang diimpor, dirender, atau diuji dalam game.
+**Game ID:** `panggung-tanya` · **Kebutuhan:** `P19`, `PT-CHAR-01` sampai `PT-CHAR-10` · **Status:** rancangan karakter. Belum ada aset anime/VRM yang diimpor, dirender, atau diuji dalam game.
 
 ## 1. Keputusan visual
 
 Kak Nara dirancang sebagai **host wanita dewasa bergaya anime 3D**, ramah, ekspresif, dan mudah dikenali pada layar LIVE 9:16. Ciri yang dituju: rambut gelap dengan satu aksen teal, jaket navy sederhana, mikrofon headset, palet teal dan amber, serta siluet yang tetap jelas pada ukuran ponsel. Wajah, pakaian, dan proporsi akhir dibuat khas LivePlay; jangan meniru tokoh anime atau karakter berlisensi yang sudah ada.
+
+### Arah visual dari gambar yang diberikan pemilik
+
+Yang diambil sebagai **prinsip umum** ialah karakter 3D bergaya mainan dengan bentuk membulat, kepala lebih besar, gerak tubuh yang mudah dibaca, material lembut, dan ekspresi wajah yang tetap terlihat pada layar ponsel. Ini arahan gaya visual, bukan rancangan untuk menyalin tokoh, pakaian, lokasi, atau tata layar pada gambar.
+
+**Rancangan orisinal Kak Nara:** perempuan dewasa dengan proporsi stylized kira-kira 1 kepala : 3,5 tinggi tubuh; rambut bob asimetris warna ungu gelap dengan lapisan teal di satu sisi; mata cokelat besar dengan alis yang dapat bergerak; rompi pendek teal berkerah amber di atas atasan krem, celana navy, sepatu koral gelap, dan mikrofon kecil. Ia berdiri di panggung tanya jawab berbentuk lingkaran dengan layar pertanyaan tersendiri. Seluruh warna, siluet, aksesori, dan latar ini ditetapkan untuk identitas game sendiri.
+
+**Batas pembeda:** jangan memakai rambut pirang pendek di dalam tudung abu-abu, kostum dan ekspresi wajah identik, posisi tokoh di balik meja warung, papan menu/kios, susunan HUD, atau properti yang dapat membuat hasil akhir tampak sebagai salinan gambar referensi. Gambar pemilik digunakan hanya untuk analisis internal; tidak ditambahkan sebagai aset game atau dokumentasi repo.
 
 [`apps/renderer-tanya/host.ts`](../../../apps/renderer-tanya/host.ts) adalah **prototipe mesh prosedural** yang sudah mendukung lima pose melalui kode. [Gambar konsep sebelumnya](kak-nara-konsep-3d.png) hanya eksplorasi bentuk awal dan **bukan keputusan tampilan anime wanita final**. Modul prosedural boleh menjadi fallback simulator selama model final disiapkan.
 
@@ -31,6 +39,8 @@ Lisensi **kode alat** berbeda dari lisensi **model, tekstur, dan aksesori**. Ase
 | `PT-CHAR-06` | Host tetap terbaca di frame 9:16 tanpa menutup kartu pertanyaan, subtitle, atau overlay LIVE. Kamera dekat saat bicara; kamera lebar saat transisi, mengikuti batas rotasi S28. |
 | `PT-CHAR-07` | Loader memiliki fallback ke host prosedural jika file gagal, terlambat, atau tidak kompatibel. Jeda/resume/reset tidak menggandakan scene, animation mixer, atau audio; resource dilepas saat ganti game. |
 | `PT-CHAR-08` | Uji visual dan kinerja dijalankan pada simulator browser: beberapa menit animasi, kedip, ekspresi TTS, transisi pose, dan penempatan 9:16. Target ukuran/poligon ditentukan dari pengukuran aktual, bukan diasumsikan dari berkas contoh. |
+| `PT-CHAR-09` | Review desain dalam tiga tampak dan satu frame 9:16 memastikan proporsi, rambut, pakaian, panggung, dan HUD berbeda jelas dari gambar referensi; hasil review dicatat sebelum model final diimpor. |
+| `PT-CHAR-10` | Proporsi chibi yang dipilih tetap kompatibel dengan rig humanoid dan pose bicara; uji gerak bahu/siku, leher, mata, dan mulut pada model sesungguhnya. Jika penyesuaian proporsi merusak rig, rapikan rig di Blender sebelum ekspor. |
 
 ## 4. Rencana integrasi
 
@@ -39,4 +49,4 @@ Lisensi **kode alat** berbeda dari lisensi **model, tekstur, dan aksesori**. Ase
 3. Buat adapter di `apps/renderer-tanya/` yang menerjemahkan state Q&A menjadi pose humanoid dan ekspresi. Game hanya mengirim state/level audio; renderer menangani model dan animation mixer.
 4. Sambungkan ke scene simulator `panggung-tanya`, kamera 9:16, kartu pertanyaan, TTS stub, lalu TTS aktual. Jalankan tes unit, browser, anti-static, dan evaluasi visual sebelum UAT LIVE.
 
-**Belum diputuskan:** aset final, bentuk rambut/wajah/pakaian rinci, suara host, dan apakah jalur awal memakai model buatan sendiri atau mengadaptasi sampel CC0. Kandidat utama adalah membuat Kak Nara sendiri di VRoid Studio agar identitas game konsisten dan sumber edit lengkap.
+**Belum diputuskan:** aset final, suara host, dan apakah jalur awal memakai model buatan sendiri atau mengadaptasi sampel CC0. Kandidat utama adalah membuat Kak Nara sendiri di VRoid Studio lalu menyempurnakan proporsi/rig di Blender agar identitas game konsisten dan sumber edit lengkap.
