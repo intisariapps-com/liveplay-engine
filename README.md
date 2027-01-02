@@ -1,4 +1,4 @@
-# LivePlay Engine v0.9.0-beta.7.41
+# LivePlay Engine v0.9.0-beta.7.42
 
 Beta 7.41 menampilkan Dashboard langsung di jendela LivePlay melalui WebView2. Menutup jendela menghentikan server dengan tertib; Setup memeriksa WebView2 Runtime dan membawakan bootstrapper Microsoft untuk mesin yang belum memilikinya. Build Setup lulus; instalasi dan UAT perangkat masih perlu diuji.
 

@@ -34,6 +34,7 @@ test('Dashboard provides a global settings tab and theme is scoped away from gam
   assert.match(css, /:root\[data-liveplay-theme="dark"\] body/)
   assert.doesNotMatch(css, /:root\[data-liveplay-theme="dark"\][^{]*\.preview-stage iframe/)
   assert.match(css, /:root\[data-liveplay-theme="dark"\] \.sidebar-nav/)
+  assert.match(css, /\.sb-badge\.warn\{background:#fef3c7;color:#92400e\}/, 'unknown Studio status needs a visible warning badge instead of OFF')
   assert.match(bankIo, /className="sanjung-category-picker"/)
   assert.match(bankIo, /className="sanjung-import-controls"/)
   assert.match(css, /:root\[data-liveplay-theme="dark"\] \.sanjung-import-controls/)

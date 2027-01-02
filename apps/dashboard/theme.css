@@ -262,6 +262,7 @@ aside h2{font-size:14px}
 .sb-badge{padding:1px 6px;border-radius:999px;font-size:9.5px;font-weight:850;background:#e2e8f0;color:#475569}
 .sb-badge.live{background:#dc2626;color:#fff}
 .sb-badge.loop{background:#0284c7;color:#fff}
+.sb-badge.warn{background:#fef3c7;color:#92400e}
 .preflight-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:4px}
 .preflight-pill{height:auto;min-height:32px;padding:5px 9px;border-radius:9px;border:1px solid #c9ded8;background:#f4fbf7;color:#14532d;font-size:11.5px;font-weight:750;display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:left}
 .preflight-pill.warn{border-color:#f5c57a;background:#fff8eb;color:#92400e}

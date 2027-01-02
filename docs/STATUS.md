@@ -1,4 +1,4 @@
-# LivePlay v0.9.0-beta.7.41 · Status Fitur Teruji (*Verified-Only*)
+# LivePlay v0.9.0-beta.7.42 · Status Fitur Teruji (*Verified-Only*)
 
 ## Serah Terima — Integrasi branch Warung/Panjat ke dev
 
@@ -8,15 +8,16 @@
 - **Batasan:** Ini bukti simulator/browser Linux; tes pipe Windows dan UAT installer, LIVE Studio, audio, serta tampilan 9:16 pada perangkat pemilik tetap belum dibuktikan. Dengan prep serial 10 detik per sajian, 12 kursi tidak terisi serentak pada durasi makan bawaan singkat.
 - **Langkah berikutnya dan syarat lulus:** Jalankan UAT pemilik pada kandidat Windows terintegrasi: installer/HTTPS, Hero prep dan handoff Warung, kamera BREAK Panjat, serta alur gift/pause. Lulus bila tampilan, audio, dan lifecycle di LIVE Studio cocok dengan simulator tanpa antrean macet.
 
-## Serah Terima 2027-01-02 — SRS alur jadwal LIVE fleksibel saat siaran aktif
+## Serah Terima 2027-01-02 — Implementasi antrean Siklus LIVE S19.8
 
-- **Selesai:** Menetapkan SRS `S19.8` untuk mengizinkan edit/simpan jadwal saat LIVE tanpa menyentuh siaran, antre setelah LIVE berakhir, validasi offline fail-closed, snapshot konfigurasi, pembatalan aman, serta preflight sebelum perubahan game. PRD P18 dan TODO disinkronkan.
-- **Peta dampak:** (1) usulan state lifecycle `waiting_offline`, belum ada perubahan kontrak SDK/API/database; (2) server perlu mengelola antrean dan pemeriksaan status; (3) transport tetap memakai loopback/Stream Deck; (4) UI memisahkan edit, simpan, arm, dan antre; (5) berlaku lintas game dan simulator tidak boleh memanggil Stream Deck; (6) SRS 03, indeks SRS, PRD, TODO, STATUS disinkronkan.
-- **Keputusan/dampak:** Jadwal tersimpan dipisahkan dari antrean runtime dan antrean kembali disarmed setelah restart. Offline harus terbaca dua kali berurutan; mengantre tidak mengakhiri siaran aktif. Preflight dilakukan sebelum reset/switch game dan kembali sebelum Start LIVE.
-- **File utama:** `docs/srs/03-dashboard-live-cycle-coins.md`, `docs/SRS.md`, `docs/PRD.md`, `docs/TODO.md`, `docs/STATUS.md`.
-- **Pemeriksaan:** Perubahan dokumentasi; review klaim terhadap implementasi aktual UI, routes, dan live-cycle. Pemeriksaan diff dan tautan menyusul sebelum commit.
-- **Batasan:** SRS adalah rancangan, bukan fitur yang telah diterapkan. Tes kode maupun UAT LIVE Studio belum dijalankan untuk antrean baru.
-- **Langkah berikutnya dan syarat lulus:** Implementasikan S19.8 dengan tes perilaku dahulu, lalu jalankan `pnpm check`, `pnpm test`, `pnpm build`, dan `pnpm e2e`; lulus bila arm saat LIVE menunggu offline, unknown/paused fail-closed, tidak ada reset game sebelum preflight, dan konfigurasi tersimpan tetapi antre runtime tidak pulih otomatis setelah restart.
+- **Selesai:** Dashboard mengizinkan edit/simpan jadwal terpisah dari arm; arm saat Studio LIVE membuat antrean `waiting_offline`; status offline perlu dua pembacaan berurutan; status `unknown`/`paused` gagal aman; preflight berjalan sebelum perubahan game dan diperiksa lagi sebelum Start LIVE. Jadwal tersimpan tetap ada sesudah restart, antrean runtime tidak pulih otomatis.
+- **ID kebutuhan:** `P18`, `S19.8`.
+- **Peta dampak 6 lapisan:** (1) state siklus server/API bertambah `waiting_offline`; tidak ada perubahan SDK atau skema DB; (2) routes menyimpan jadwal dan mengatur tindakan LIVE; (3) WebSocket/status operator tetap jadi sumber Dashboard; (4) tab LIVE Studio, modal konfirmasi, badge sidebar, dan tema membedakan antre/unknown; (5) perilaku umum diterapkan lewat registry untuk kedua game; (6) tes server/state/UI-source, SRS 03, indeks SRS, TODO, README dan versi diselaraskan.
+- **Keputusan/dampak:** Antrean tidak mengirim Start/End dan operator dapat End LIVE manual saat menunggu. Pemantauan antrean per 3 detik, 2 pembacaan offline, batas 7 hari. Jika Studio berubah setelah preflight pertama saat game sedang disiapkan, pemeriksaan kedua tetap memblokir Start LIVE, tetapi game mungkin sudah di-reset/switch; operator harus memeriksa game sebelum arm ulang.
+- **File utama:** `apps/server/live-cycle.ts`, `apps/server/live-routes.ts`, `apps/dashboard/index.tsx`, `apps/dashboard/components/live-studio-panel.tsx`, `apps/dashboard/components/live-cycle-modal.tsx`, `apps/dashboard/theme.css`, tes `tests/live-cycle*.test.ts`, `tests/live-cycle-simulator-save.test.ts`, `tests/dashboard-multigame.test.ts`, `tests/dashboard-theme.test.ts`, serta SRS/TODO/README/manifest.
+- **Pemeriksaan:** `pnpm check` lulus; `$env:LIVEPLAY_LOCAL_HTTPS='0'; pnpm test` lulus **727/727**; `pnpm build` lulus; `pnpm e2e` lulus termasuk Dashboard LIVE status, arm/stop jadwal dan smoke alur game; tes terarah Siklus LIVE 23/23 dan tes persistensi/restart 3/3 lulus. Env HTTPS lokal dinonaktifkan hanya untuk tes lokal karena sertifikat dev tidak dipercaya Node test runner pada mesin ini.
+- **Batasan:** Belum UAT dengan TikTok LIVE Studio dan Stream Deck nyata; tes memakai controller simulasi. Pengujian UAT wajib sebelum mengandalkan antrean saat siaran produksi.
+- **Langkah berikutnya dan syarat lulus:** Pemilik menjalankan UAT manual sesuai TODO S19.8: saat LIVE, edit/simpan tidak memutus siaran; antre lalu End LIVE manual; antrean baru jalan setelah offline terverifikasi; restart saat antrean aktif kembali disarmed tanpa mengubah jadwal tersimpan.
 
 ## Serah Terima 2027-01-02 — Tampilan startup Operator beridentitas LivePlay
 

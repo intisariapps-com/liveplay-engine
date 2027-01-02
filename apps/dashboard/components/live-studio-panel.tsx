@@ -123,7 +123,7 @@ export function LiveStudioPanel({
           <button
             type="button"
             className="live-end-btn"
-            disabled={unavailable || studioBusy || cycleActive}
+            disabled={unavailable || studioBusy || (cycleActive && cycleStatus?.phase !== 'waiting_offline')}
             onClick={() => setStudioConfirm('end')}
           >
             Akhiri LIVE saja
@@ -168,6 +168,8 @@ export function LiveStudioPanel({
               ? 'OFF'
               : cycleStatus.phase === 'scheduled'
                 ? 'TERJADWAL'
+                : cycleStatus.phase === 'waiting_offline'
+                  ? 'MENUNGGU OFFLINE'
                 : cycleStatus.phase === 'live' || cycleStatus.phase === 'closing' || cycleStatus.phase === 'ending'
                   ? 'AKTIF'
                   : cycleStatus.phase === 'preparing_game'
@@ -206,14 +208,14 @@ export function LiveStudioPanel({
         )}
         {cycleActive ? (
           <button type="button" className="cycle-stop-btn" disabled={cycleBusy} onClick={onOpenCycleStopConfirm}>
-            Hentikan loop
+            {cycleStatus?.phase === 'waiting_offline' ? 'Batalkan antrean' : 'Hentikan loop'}
           </button>
         ) : (
           <div className="live-cycle-actions">
             <button
               type="button"
               className="cycle-plan-btn"
-              disabled={cycleBusy || (!simulator && (studioStatus?.label === 'live' || studioStatus?.label === 'paused' || studioStatus?.label === 'unknown'))}
+              disabled={cycleBusy}
               onClick={onOpenCyclePlanner}
             >
               Atur jadwal loop…
@@ -222,10 +224,10 @@ export function LiveStudioPanel({
               <button
                 type="button"
                 className="live-start-btn"
-                disabled={cycleBusy || (savedCycleConfig.executionMode !== 'simulator' && studioStatus?.label !== 'offline')}
+              disabled={cycleBusy || (savedCycleConfig.executionMode !== 'simulator' && studioStatus?.label !== 'offline' && studioStatus?.label !== 'live')}
                 onClick={() => void onArmSavedCycle()}
               >
-                ▶ Jalankan jadwal tersimpan
+                {savedCycleConfig.executionMode === 'live-studio' && studioStatus?.label === 'live' ? '▶ Antrekan setelah LIVE berakhir' : '▶ Jalankan jadwal tersimpan'}
               </button>
             )}
           </div>

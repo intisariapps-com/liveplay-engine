@@ -36,14 +36,15 @@ Daftar ini berisi pekerjaan yang direncanakan dan belum diterapkan. Progres dan 
 
 ## Jadwal LIVE fleksibel saat siaran aktif — S19.8 / P18
 
-**Status:** SRS dirancang; source saat ini membatasi editor dan arm jadwal LIVE ketika status Studio bukan `offline`. SRS baru memisahkan konfigurasi tersimpan dari state siklus aktif dan merancang antrean setelah LIVE berakhir. Belum diimplementasikan.
+**Status:** Implementasi source dan tes otomatis selesai pada `dev`; UAT dengan TikTok LIVE Studio/Stream Deck nyata masih terbuka. Konfigurasi tersimpan terpisah dari antrean runtime; lihat [SRS S19.8](srs/03-dashboard-live-cycle-coins.md#s198--penyusunan-jadwal-fleksibel-saat-live--start-aman) dan bukti di [STATUS](STATUS.md).
 
-- [ ] Pisahkan akses edit/simpan jadwal dari kontrol arm; tetap izinkan konfigurasi disunting saat LIVE, `paused`, atau status `unknown`, tetapi jangan mengirim aksi Stream Deck saat menyimpan.
-- [ ] Tambah mode antrekan saat Studio terbaca `live`: state `waiting_offline`, konfirmasi offline dua pembacaan berurutan, pembatalan aman, batas horizon 7 hari, dan disarmed setelah restart.
-- [ ] Pertahankan arm langsung hanya pada status `offline`; tolak `paused`/`unknown` di UI maupun API. Perbaiki badge sidebar agar `unknown` tidak tampil sebagai `OFF`.
-- [ ] Pindahkan preflight offline dan sumber URL ke sebelum perubahan game pada setiap ronde, lalu verifikasi ulang sebelum Start LIVE.
-- [ ] Pertahankan snapshot jadwal yang sudah di-arm, aturan stop aman, serta isolasi Simulator dari Stream Deck.
-- [ ] Tambahkan tes UI/API/state machine untuk simpan saat LIVE, antre live→offline, unknown/paused, cancel/restart, slot lewat, race status, manual End LIVE, dan verifikasi tanpa efek samping pada game/siaran.
+- [x] Pisahkan akses edit/simpan jadwal dari kontrol arm; konfigurasi tetap dapat disunting/disimpan saat LIVE, `paused`, atau status `unknown`, tanpa aksi Stream Deck ketika menyimpan.
+- [x] Tambah antrean saat Studio terbaca `live`: state `waiting_offline`, dua pembacaan offline berurutan sekitar 3 detik, pembatalan aman, horizon 7 hari, dan disarmed setelah restart.
+- [x] Pertahankan arm langsung hanya pada status `offline`; tolak `paused`/`unknown` di UI/API. Badge sidebar memberi status `CEK` alih-alih menampilkan `unknown` sebagai `OFF`.
+- [x] Jalankan preflight offline dan sumber URL sebelum perubahan game tiap ronde, lalu verifikasi ulang sebelum Start LIVE.
+- [x] Pertahankan snapshot jadwal saat arm, aturan stop aman, dan isolasi Simulator dari Stream Deck.
+- [x] Tambahkan tes API/state machine/UI-source untuk antre, live→offline, unknown/paused, cancel, restart, slot lewat, preflight/race, manual End LIVE, dan batas efek samping.
+- [ ] UAT dengan LIVE Studio/Stream Deck nyata: edit dan simpan saat LIVE, antre lalu End LIVE manual, validasi transisi offline, dan restart saat antrean aktif. **Lulus:** LIVE manual tidak disentuh oleh save/queue, satu antrean memulai jadwal hanya setelah offline terverifikasi, dan restart tidak memulihkan antrean otomatis.
 
 ### Syarat lulus
 

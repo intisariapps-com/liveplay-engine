@@ -61,7 +61,8 @@ export function registerLiveRoutes(app: FastifyInstance, deps: LiveRoutesDeps) {
 
   app.post<{Body: {confirm?: unknown}}>('/api/live-studio/end', async (req, reply) => {
     if (req.body?.confirm !== true) return reply.code(400).send({result: 'invalid'})
-    if (getLiveCycle()?.isActive()) {
+    const cycle = getLiveCycle()
+    if (cycle?.isActive() && cycle.status().phase !== 'waiting_offline') {
       return reply.code(409).send({result: 'cycle_active', message: 'Hentikan siklus dan tunggu sesi aktif berakhir sebelum End LIVE manual.'})
     }
     cancelAutoKill()

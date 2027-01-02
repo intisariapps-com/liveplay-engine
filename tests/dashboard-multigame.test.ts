@@ -194,6 +194,15 @@ test('Dashboard S26: urutan tab menempatkan Siaran LIVE di nomor 2 dan index.tsx
   assert.ok(lineCount < 910, `apps/dashboard/index.tsx wajib < 910 baris setelah modularisasi, aktual: ${lineCount}`)
 })
 
+test('S19.8 UI membolehkan edit jadwal saat status belum siap, tapi membedakan Unknown dan antre LIVE', () => {
+  const idx = readFileSync('apps/dashboard/index.tsx', 'utf8')
+  const panel = readFileSync('apps/dashboard/components/live-studio-panel.tsx', 'utf8')
+  assert.match(idx, /studioStatus\?\.label === 'live' \? 'LIVE' : cycleActive \? 'LOOP' : studioStatus\?\.label === 'offline' \? 'OFF' : 'CEK'/)
+  assert.match(panel, /cycleStatus\?\.phase === 'waiting_offline'/)
+  assert.match(panel, /Antrekan setelah LIVE berakhir/)
+  assert.doesNotMatch(panel, /studioStatus\?\.label === 'live' \|\| studioStatus\?\.label === 'paused' \|\| studioStatus\?\.label === 'unknown'\)\)/)
+})
+
 test('Tab 3 Gameplay Warung Bakso menyatukan kontrol tanpa kartu Modul 8 terpisah', async () => {
   const {readLive} = await import('../apps/dashboard/config.ts')
   const ws = readFileSync('apps/dashboard/games/warung-bakso/workspace.tsx', 'utf8')

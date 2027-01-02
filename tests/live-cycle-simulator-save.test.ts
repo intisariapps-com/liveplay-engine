@@ -119,3 +119,62 @@ test('Persistensi SQLite: POST /api/live-cycle/save menyimpan konfigurasi & bert
     fs.rmSync(dir, {recursive: true, force: true})
   }
 })
+
+test('S19.8 antrean runtime disarmed setelah restart sementara konfigurasinya tetap tersimpan', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'liveplay-lc-queue-restart-'))
+  const dbPath = path.join(dir, 'settings.db')
+  const token = 'tok-queue-restart-test'
+  let starts = 0
+  let ends = 0
+  const liveStudio = {
+    async status() { return {available: true, streamStatus: 2 as const, label: 'live' as const} },
+    async start() { starts++; return {ok: true, available: true, alreadyLive: false, streamStatus: 2 as const, detail: 'live'} },
+    async endStream() { ends++; return {ok: true, available: true, alreadyOffline: false, streamStatus: 0 as const, detail: 'offline'} },
+    async stop() { return {ok: true, status: 'stopped' as const, detail: 'legacy'} }
+  }
+  const payload = {
+    confirm: true,
+    source: 'tunnel',
+    scheduleMode: 'rest-interval',
+    startImmediately: true,
+    executionMode: 'live-studio',
+    plan: [{liveMinutes: 10, minimumRestMinutes: 5, gameId: 'warung-bakso'}]
+  }
+
+  const serverOptions = {
+    database: dbPath, token, clock: false, evalChat: false, liveStudio,
+    tunnel: {status: () => ({status: 'ready' as const, url: 'https://same.example/game'}), control: () => true}
+  }
+  let app = buildServer(serverOptions)
+  try {
+    const origin = await app.listen({host: '127.0.0.1', port: 0})
+    const headers = {authorization: `Bearer ${token}`, 'content-type': 'application/json'}
+    const arm = await fetch(`${origin}/api/live-cycle/arm`, {method: 'POST', headers, body: JSON.stringify(payload)})
+    assert.equal(arm.status, 200)
+    assert.equal((await arm.json() as {liveCycle: {phase: string}}).liveCycle.phase, 'waiting_offline')
+    assert.equal(starts, 0)
+    assert.equal(ends, 0)
+  } finally {
+    await app.close()
+  }
+
+  app = buildServer(serverOptions)
+  try {
+    const origin = await app.listen({host: '127.0.0.1', port: 0})
+    const res = await fetch(`${origin}/api/live-cycle/status`, {
+      method: 'POST',
+      headers: {authorization: `Bearer ${token}`, 'content-type': 'application/json'},
+      body: '{}'
+    })
+    assert.equal(res.status, 200)
+    const body = await res.json() as {liveCycle: {phase: string}; savedConfig?: {executionMode?: string; plan?: unknown[]}}
+    assert.equal(body.liveCycle.phase, 'idle')
+    assert.equal(body.savedConfig?.executionMode, 'live-studio')
+    assert.equal(body.savedConfig?.plan?.length, 1)
+    assert.equal(starts, 0)
+    assert.equal(ends, 0)
+  } finally {
+    await app.close()
+    fs.rmSync(dir, {recursive: true, force: true})
+  }
+})

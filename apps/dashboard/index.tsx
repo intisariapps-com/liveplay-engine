@@ -212,7 +212,7 @@ function Dashboard() {
   const currentMenuEntry = gameMenu.find(g => g.gameId === currentMenuGameId) ?? gameMenu[0]
   const workspaceKind = resolveGameWorkspaceKind(currentMenuEntry.gameId)
   const isEmptySlot = workspaceKind === 'empty'
-  const cycleActive=['scheduled','preparing_game','live','closing','ending'].includes(cycleStatus?.phase ?? '')
+  const cycleActive=['waiting_offline','scheduled','preparing_game','live','closing','ending'].includes(cycleStatus?.phase ?? '')
   useEffect(() => {
     if (!operator || isEmptySlot) return
     void refreshStudioStatus()
@@ -605,8 +605,8 @@ function Dashboard() {
                 <button type="button" role="tab" aria-selected={tab === 'broadcast'} className={tab === 'broadcast' ? 'sb-item active' : 'sb-item'} onClick={() => setTab('broadcast')}>
                   <span className="sb-ico">📡</span>
                   <span className="sb-text">2. Siaran LIVE</span>
-                  <span className={'sb-badge ' + (studioStatus?.label === 'live' ? 'live' : cycleActive ? 'loop' : '')}>
-                    {studioStatus?.label === 'live' ? 'LIVE' : cycleActive ? 'LOOP' : 'OFF'}
+                  <span className={'sb-badge ' + (studioStatus?.label === 'live' ? 'live' : cycleActive ? 'loop' : studioStatus?.label === 'offline' ? '' : 'warn')}>
+                    {studioStatus?.label === 'live' ? 'LIVE' : cycleActive ? 'LOOP' : studioStatus?.label === 'offline' ? 'OFF' : 'CEK'}
                   </span>
                 </button>
                 <button type="button" role="tab" aria-selected={tab === 'live'} className={tab === 'live' ? 'sb-item active' : 'sb-item'} title="Aturan Gameplay (tanpa reset)" onClick={() => setTab('live')}>
@@ -740,12 +740,14 @@ function Dashboard() {
             <LiveCycleModals
               cycleModalOpen={cycleModalOpen}
               cycleStopConfirm={cycleStopConfirm}
+              cycleWaitingOffline={cycleStatus?.phase === 'waiting_offline'}
               cycleBusy={cycleBusy}
               cycleSource={cycleSource}
               setCycleSource={setCycleSource}
               cycleMode={cycleMode}
               setCycleMode={setCycleMode}
               cycleExecutionMode={cycleExecutionMode}
+              studioStatusLabel={studioStatus?.label ?? 'unknown'}
               setCycleExecutionMode={setCycleExecutionMode}
               cycleStartImmediately={cycleStartImmediately}
               setCycleStartImmediately={setCycleStartImmediately}

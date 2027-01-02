@@ -14,7 +14,8 @@ function rig() {
   let phase: Phase = 'open'
   let gameStatus: 'ready' | 'running' | 'paused' = 'ready'
   let sessionId = 'game-1'
-  let stream: 'offline' | 'live' | 'unknown' = 'offline'
+  let stream: 'offline' | 'live' | 'paused' | 'unknown' = 'offline'
+  let streamSequence: Array<'offline' | 'live' | 'paused' | 'unknown'> = []
   let tunnelUrl = 'https://same.example/game'
   let starts = 0
   let ends = 0
@@ -29,7 +30,7 @@ function rig() {
     configureGame: minutes => { durations.push(minutes); return true },
     startGame: () => { gameStatus = 'running'; return true },
     getTunnel: () => ({status: 'ready', url: tunnelUrl}),
-    getStreamStatus: async () => ({label: stream}),
+    getStreamStatus: async () => ({label: streamSequence.shift() ?? stream}),
     startLive: async () => { starts++; stream = 'live'; return {ok: true, streamStatus: 2, detail: 'live'} },
     endLive: async () => { ends++; stream = 'offline'; return {ok: true, streamStatus: 0, detail: 'offline'} },
     now: () => now,
@@ -52,7 +53,8 @@ function rig() {
       await new Promise(resolve => setImmediate(resolve))
     },
     counts: () => ({starts, ends, resets, durations, pending: timers.size}),
-    setStream: (value: 'offline' | 'live' | 'unknown') => { stream = value }
+    setStream: (value: 'offline' | 'live' | 'paused' | 'unknown') => { stream = value },
+    setStreamSequence: (values: Array<'offline' | 'live' | 'paused' | 'unknown'>) => { streamSequence = [...values] }
   }
 }
 
@@ -67,6 +69,67 @@ test('P18 Fase 2 plan membatasi jumlah sesi dan nilai menit', () => {
   assert.equal(isValidLiveCyclePlan(Array.from({length:13},(_,i)=>({startAt:localMinute((i+1)*60_000),liveMinutes:60,minimumRestMinutes:30}))), false)
   assert.equal(isValidLiveCyclePlan([{...twoRounds[0],minimumRestMinutes:30.5},{...twoRounds[1]}]), false)
   assert.equal(isValidLiveCyclePlan([{...twoRounds[0]},{...twoRounds[1],startAt:localMinute(90*60_000)}]), false)
+})
+
+test('S19.8 antrean LIVE menunggu dua pembacaan offline dan tidak menyentuh sesi aktif', async () => {
+  const r = rig()
+  r.setStream('live')
+  const queued = await r.controller.arm(twoRounds)
+  assert.equal(queued.phase, 'waiting_offline')
+  assert.deepEqual(r.counts(), {starts: 0, ends: 0, resets: 0, durations: [], pending: 1})
+
+  r.setStream('offline')
+  await r.advance(3_000)
+  assert.equal(r.controller.status().phase, 'waiting_offline', 'satu hasil offline belum cukup')
+  assert.equal(r.counts().resets, 0)
+  await r.advance(3_000)
+  assert.equal(r.controller.status().phase, 'scheduled')
+  assert.equal(r.counts().resets, 0)
+  r.controller.stop()
+})
+
+test('S19.8 menolak antrean saat status Studio unknown atau paused', async () => {
+  for (const label of ['unknown', 'paused'] as const) {
+    const r = rig()
+    r.setStream(label)
+    const rejected = await r.controller.arm(twoRounds)
+    assert.equal(rejected.phase, 'fault', label)
+    assert.match(rejected.detail, /status LIVE harus offline/i)
+    assert.equal(r.counts().pending, 0)
+  }
+})
+
+test('S19.8 preflight status LIVE berjalan sebelum game di-reset pada slot', async () => {
+  const r = rig()
+  await r.controller.arm(twoRounds)
+  r.setStream('live')
+  await r.advance(60_000)
+  assert.equal(r.controller.status().phase, 'fault')
+  assert.equal(r.counts().resets, 0)
+  assert.equal(r.counts().starts, 0)
+})
+
+test('S19.8 pemeriksaan kedua mencegah Start LIVE jika Studio berubah saat game disiapkan', async () => {
+  const r = rig()
+  await r.controller.arm(twoRounds)
+  r.setStreamSequence(['offline', 'live'])
+  await r.advance(60_000)
+  assert.equal(r.controller.status().phase, 'fault')
+  assert.equal(r.counts().resets, 1, 'game sudah disiapkan setelah preflight offline pertama')
+  assert.equal(r.counts().starts, 0, 'perintah Start LIVE tidak dikirim setelah perubahan status')
+})
+
+test('S19.8 antrean tidak melanjutkan jika pembacaan offline kedua datang setelah horizon 7 hari', async () => {
+  const r = rig()
+  r.setStream('live')
+  await r.controller.arm([{liveMinutes: 60, minimumRestMinutes: 30}], {scheduleMode: 'rest-interval', startImmediately: true})
+  r.setStream('offline')
+  await r.advance(3_000)
+  await r.advance(7 * 24 * 60 * 60_000 - 3_000)
+  assert.equal(r.controller.status().phase, 'fault')
+  assert.match(r.controller.status().detail, /7 hari/i)
+  assert.equal(r.counts().resets, 0)
+  assert.equal(r.counts().starts, 0)
 })
 
 test('P18 Fase 3 menunggu jam slot, mengikuti closing, jeda minimum dan mulai sesi berikutnya di slotnya', async () => {

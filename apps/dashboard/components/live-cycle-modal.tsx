@@ -158,12 +158,14 @@ function joinHM(h: number, m: number): number {
 export function LiveCycleModals({
   cycleModalOpen,
   cycleStopConfirm,
+  cycleWaitingOffline,
   cycleBusy,
   cycleSource,
   setCycleSource,
   cycleMode,
   setCycleMode,
   cycleExecutionMode,
+  studioStatusLabel,
   setCycleExecutionMode,
   cycleStartImmediately,
   setCycleStartImmediately,
@@ -184,12 +186,14 @@ export function LiveCycleModals({
 }: {
   cycleModalOpen: boolean
   cycleStopConfirm: boolean
+  cycleWaitingOffline: boolean
   cycleBusy: boolean
   cycleSource: CycleSource
   setCycleSource: (v: CycleSource) => void
   cycleMode: CycleScheduleMode
   setCycleMode: (v: CycleScheduleMode) => void
   cycleExecutionMode: CycleExecutionMode
+  studioStatusLabel: 'offline' | 'paused' | 'live' | 'unknown'
   setCycleExecutionMode: (v: CycleExecutionMode) => void
   cycleStartImmediately: boolean
   setCycleStartImmediately: (v: boolean) => void
@@ -226,10 +230,12 @@ export function LiveCycleModals({
     <>
       {cycleStopConfirm && (
         <div className="cycle-modal-backdrop">
-          <section className="cycle-modal cycle-stop-modal" role="alertdialog" aria-modal="true" aria-label="Konfirmasi hentikan loop">
-            <h3>Hentikan siklus LIVE?</h3>
+          <section className="cycle-modal cycle-stop-modal" role="alertdialog" aria-modal="true" aria-label={cycleWaitingOffline ? 'Konfirmasi batalkan antrean' : 'Konfirmasi hentikan loop'}>
+            <h3>{cycleWaitingOffline ? 'Batalkan antrean LIVE?' : 'Hentikan siklus LIVE?'}</h3>
             <p>
-              Jika sedang menunggu slot, jadwal dibatalkan dan LIVE tetap offline. Jika LIVE sedang berjalan, game menyelesaikan closing lalu LIVE diakhiri; sesi berikutnya tidak dimulai.
+              {cycleWaitingOffline
+                ? 'Antrean dibatalkan. Siaran LIVE yang sedang berjalan dan game saat ini tetap dibiarkan.'
+                : 'Jika sedang menunggu slot, jadwal dibatalkan dan LIVE tetap offline. Jika LIVE sedang berjalan, game menyelesaikan closing lalu LIVE diakhiri; sesi berikutnya tidak dimulai.'}
             </p>
             <div className="cycle-modal-actions">
               <button type="button" disabled={cycleBusy} onClick={onCloseStopConfirm}>Kembali</button>
@@ -651,8 +657,8 @@ export function LiveCycleModals({
               <button type="button" disabled={cycleBusy} onClick={() => void onSave()}>
                 💾 Simpan jadwal
               </button>
-              <button type="button" className="cycle-plan-btn" disabled={cycleBusy} onClick={() => void onArm()}>
-                {cycleBusy ? 'Memeriksa…' : cycleExecutionMode === 'simulator' ? '▶ Simpan & Uji Simulator' : '▶ Simpan & Arm LIVE'}
+              <button type="button" className="cycle-plan-btn" disabled={cycleBusy || (cycleExecutionMode === 'live-studio' && studioStatusLabel !== 'offline' && studioStatusLabel !== 'live')} onClick={() => void onArm()}>
+                {cycleBusy ? 'Memeriksa…' : cycleExecutionMode === 'simulator' ? '▶ Simpan & Uji Simulator' : studioStatusLabel === 'live' ? '▶ Simpan & Antrekan setelah LIVE' : '▶ Simpan & Jalankan jadwal'}
               </button>
             </div>
           </section>
