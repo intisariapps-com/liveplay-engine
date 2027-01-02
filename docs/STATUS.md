@@ -1,5 +1,12 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-03 — Panduan Peta Fitur & Kamus Log Terminal (`docs/PANDUAN-FITUR-DAN-LOG.md`)
+
+- **Selesai:**
+  - Menyusun panduan bahasa sederhana bagi pemilik/operator di [docs/PANDUAN-FITUR-DAN-LOG.md](file:///d:/liveplay-engine/liveplay-engine/docs/PANDUAN-FITUR-DAN-LOG.md) yang memetakan seluruh perintah chat, kejadian otomatis (Drama, Micro-Challenge, Sapaan `JOIN`, Cuaca, Auto-Clean, AI MC-QA), daftar 6 gift, lokasi tombol Dashboard untuk Warung Bakso & Panjat Pinang, serta Kamus Lengkap Log Terminal (`[VoiceRule]`, `[Animasi]`, `[TTS]`).
+- **Pemeriksaan:** Verifikasi langsung terhadap sumber kode aktual (`games/warung-bakso/{phrases,gifts,random-events,challenges}.ts`, `games/panjat-pinang/{phrases,gifts}.ts`, `apps/server/voice-rule-engine.ts`) dan `git diff --check`.
+- **Langkah berikutnya dan syarat lulus:** Gunakan panduan ini sebagai rujukan cepat saat mengoperasikan LIVE/Simulator; bila diinginkan, lanjutkan ke Opsi B (panel/tab "📖 Panduan Fitur" langsung di Dashboard + audit penyederhanaan), atau panggil `/session-end` untuk menutup sesi kerja.
+
 ## Serah Terima 2027-01-03 — Pencatatan Backlog `S33` Live Game Hot-Swap (`Portal Switcher`)
 
 - **Selesai:**
