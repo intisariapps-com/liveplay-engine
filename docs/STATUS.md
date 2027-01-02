@@ -1,5 +1,17 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-02 — Menu Setup AI & Profil Chrome Gemini di Dashboard (`S30-03` / `PP08-08`)
+
+- **Selesai:** Mengimplementasikan kartu global **AI & Profil Chrome Gemini (Local Sidecar)** di tab Pengaturan Aplikasi sesuai [plan-dashboard-gemini-sidecar-ui.md](plans/plan-dashboard-gemini-sidecar-ui.md):
+  - `apps/dashboard/gemini-cookie-status.ts`: logika 4-mode anti-false-alarm (`active`, `syncing`, `cookie_expired_sync_only`, `login_required`) dan cooldown polling cerdas (`300 dtk` aktif / `25 dtk` non-aktif).
+  - `apps/dashboard/gemini-setup-card.tsx` & `apps/dashboard/app-settings.tsx`: status sidecar, daftar profil Chrome, form tambah profil, tombol **Buka Chrome Login (`--headed`)**, **Sync Semua (Headless)**, **Cek Ulang**, dan konfirmasi hapus via `<DashboardConfirmDialog />`; gaya badge WCAG Terang/Gelap di `apps/dashboard/theme.css`.
+  - `apps/server/gemini-setup-routes.ts`: rute POST bertoken operator & anti-tunnel (`/api/gemini-setup/status`, `/profile/add`, `/profile/delete`, `/profile/login`, `/sync`), validasi ketat `profileId` `^[a-z0-9_-]{2,24}$`, single-flight lock, `execFile` tanpa shell, dan tanpa membocorkan isi cookie. `apps/server/index.ts` tetap 996 baris (`< 1.000`).
+- **ID terkait:** `PP08-08`, `P27`, `S30-03`.
+- **File utama:** `apps/dashboard/gemini-cookie-status.ts`, `apps/dashboard/gemini-setup-card.tsx`, `apps/dashboard/app-settings.tsx`, `apps/dashboard/index.tsx`, `apps/dashboard/theme.css`, `apps/server/gemini-setup-routes.ts`, `apps/server/index.ts`, `packaging/stage.ts`, `tests/gemini-dashboard-ui.test.ts`, `docs/srs/12-aplikasi-windows-pengaturan-tema-dan-https.md`, `docs/TODO.md`, `docs/STATUS.md`.
+- **Pemeriksaan:** Tes TDD gagal sebelum implementasi lalu lulus **29/29** (`gemini-dashboard-ui`, `dashboard-theme`, `dashboard-multigame`, `packaging`); `npm run check`, `npm run build`, dan `NODE_OPTIONS=--use-system-ca npm test` lulus **755/755** (0 gagal, 0 skip).
+- **Batasan:** Pengujian otomatis memakai direktori temp tanpa membuka Chrome nyata; UAT login `--headed` dan kurasi live ke Gemini Web dijalankan terpisah pada perangkat pemilik.
+- **Langkah berikutnya dan syarat lulus:** Uji live end-to-end dengan cookie Gemini lokal di `%LOCALAPPDATA%\.liveplay\gemini-sidecar\cookies\` untuk memverifikasi health sidecar, kurasi komentar acak, dan latensi respons aktual.
+
 ## Serah Terima 2027-01-02 — Implementasi Local Gemini WebAPI Sidecar (`127.0.0.1:4981`) & Cookie Harvester
 
 - **Selesai:** Mengimplementasikan layanan lokal 100% terisolasi di `services/gemini-sidecar/` sesuai [plan-local-gemini-sidecar.md](plans/plan-local-gemini-sidecar.md) (ATM dari `D:\INTISARI_SHORTMOVIE`):

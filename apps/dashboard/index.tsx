@@ -858,7 +858,7 @@ function Dashboard() {
             </div>
           </>
         )}
-        <AppSettingsPanel active={tab === 'settings'} localHttps={operator?.localHttps} onSetupLocalHttps={() => setupLocalHttps(request, refreshToken, refreshOperator)}/>
+        <AppSettingsPanel active={tab === 'settings'} localHttps={operator?.localHttps} onSetupLocalHttps={() => setupLocalHttps(request, refreshToken, refreshOperator)} request={request}/>
       </article>
 
       <PreviewAside

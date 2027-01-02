@@ -1,6 +1,7 @@
 import {useEffect, useState} from 'react'
 import {readDashboardTheme, saveDashboardTheme, type DashboardTheme} from './dashboard-theme.ts'
 import type {Operator} from './config.ts'
+import {GeminiSetupCard} from './gemini-setup-card.tsx'
 
 export function AppSettingsTab({active, onSelect}: {active: boolean; onSelect: () => void}) {
   return <div className="sb-section" role="tablist" aria-label="Pengaturan aplikasi">
@@ -17,10 +18,11 @@ function loadTheme(): DashboardTheme {
   try { return readDashboardTheme(window.localStorage) } catch { return 'light' }
 }
 
-export function AppSettingsPanel({active, localHttps, onSetupLocalHttps}: {
+export function AppSettingsPanel({active, localHttps, onSetupLocalHttps, request}: {
   active: boolean
   localHttps?: Operator['localHttps']
   onSetupLocalHttps: () => Promise<{ok: boolean; state?: string; message?: string}>
+  request: (path: string, body: unknown) => Promise<Response>
 }) {
   const [theme, setTheme] = useState<DashboardTheme>(loadTheme)
   const [httpsBusy, setHttpsBusy] = useState(false)
@@ -103,5 +105,7 @@ export function AppSettingsPanel({active, localHttps, onSetupLocalHttps}: {
         {!localHttps?.helperAvailable && <small>Helper tidak ada pada paket ini. Mode Dev di repo tetap dapat memakai <code>npm run setup:https</code>.</small>}
       </div>
     </section>
+
+    <GeminiSetupCard active={active} request={request}/>
   </section>
 }

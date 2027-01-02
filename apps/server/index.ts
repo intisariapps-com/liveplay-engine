@@ -21,6 +21,7 @@ import {createServerTts, type ServerTtsEngine, type TtsClip, type TtsProvider} f
 import {createEdgeTtsProvider} from './tts-edge.ts'
 import {createPanjatServerTts} from './tts-panjat.ts'
 import {createPanjatMcQaBridge} from './mc-qa-routes.ts'
+import {registerGeminiSetupRoutes} from './gemini-setup-routes.ts'
 import {createPanjatDialogueStore} from '../../games/panjat-pinang/dialogue-store.ts'
 import {createAzureSecretStore} from './tts-secrets.ts'
 import {createVoiceProfileStore} from './tts-profiles.ts'
@@ -344,7 +345,7 @@ export function buildServer({
     const {origin, host, authorization} = req.headers
     const port = req.raw.socket.localPort
     const path = req.url.split('?')[0]
-    if((path==='/api/recording' || path==='/api/local-https/setup' || path.startsWith('/api/live-studio/') || path.startsWith('/api/live-cycle/') || path==='/api/game/switch' || path.startsWith('/api/audio/') || path==='/api/tunnel/config' || path==='/api/viewer/quota/reset' || path.startsWith('/api/database/') || path.startsWith('/api/panjat/mc-qa')) && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
+    if((path==='/api/recording' || path==='/api/local-https/setup' || path.startsWith('/api/live-studio/') || path.startsWith('/api/live-cycle/') || path==='/api/game/switch' || path.startsWith('/api/audio/') || path==='/api/tunnel/config' || path==='/api/viewer/quota/reset' || path.startsWith('/api/database/') || path.startsWith('/api/panjat/mc-qa') || path.startsWith('/api/gemini-setup/')) && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
       return reply.code(403).send({result:'forbidden'})
     }
     const localHost = host === '127.0.0.1:'+port || host === 'localhost:'+port
@@ -571,6 +572,7 @@ export function buildServer({
   const panjatDialogueStore=createPanjatDialogueStore(db)
   const panjatTts=createPanjatServerTts(ttsRouter,{onClip:emitTtsClip,dialogueStore:panjatDialogueStore})
   const panjatMcQa=createPanjatMcQaBridge({app,db,synthesizeQaClip:panjatTts.synthesizeQaClip,emitTtsClip,report})
+  registerGeminiSetupRoutes({app,userDataDir:appDataDir,repoRoot,report})
   function activeServerTtsEngine(): ServerTtsEngine {
     const raw = (preset as {ttsEngine?: unknown})?.ttsEngine
     return raw === 'azure-tts' ? 'azure-tts' : 'neural-edge'

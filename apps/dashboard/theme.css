@@ -464,3 +464,12 @@ aside h2{font-size:14px}
 :root[data-liveplay-theme="dark"] .access em{background:#492f24;color:#ffd4b8}
 :root[data-liveplay-theme="dark"] :where(.app-shell main article,.app-shell main .sidebar-nav) button:disabled{border-color:var(--dashboard-disabled-border);background:var(--dashboard-disabled-bg);color:var(--dashboard-disabled-text)}
 :root[data-liveplay-theme="dark"] .cycle-count-label select,:root[data-liveplay-theme="dark"] .cycle-round select,:root[data-liveplay-theme="dark"] .cycle-section select{color-scheme:dark}
+
+/* Gemini Sidecar & Chrome Profile Setup Card (Light & Dark WCAG-safe) */
+.gemini-profile-list{list-style:none;margin:12px 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.gemini-profile-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;border:1px solid rgba(128,128,128,.25)}
+.gemini-cookie-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;vertical-align:middle}
+.gemini-mode-active{background:#0f5132;color:#ffffff}
+.gemini-mode-syncing{background:#0b5ed7;color:#ffffff}
+.gemini-mode-cookie_expired_sync_only{background:#7c4a03;color:#ffffff}
+.gemini-mode-login_required{background:#842029;color:#ffffff}
