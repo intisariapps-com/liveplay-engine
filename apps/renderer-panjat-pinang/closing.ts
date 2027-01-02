@@ -108,6 +108,37 @@ export function createPanjatClosingOverlay(stage: HTMLElement) {
   let prevSession = ''
   let openTimer: ReturnType<typeof setTimeout> | undefined
   let lastKey = ''
+  let portalOverride = false
+
+  function setPortalCurtain(ratio: number, meta: {phase: 'idle' | 'countdown' | 'transitioning' | 'opening'; targetTitle: string}) {
+    if (meta.phase === 'idle' || (meta.phase === 'countdown' && ratio <= 0)) {
+      if (portalOverride) {
+        portalOverride = false
+        curtain.hidden = true
+        curtain.className = 'pp-curtain'
+        setCssVar(curtain, '--shutter', '0')
+        rail.textContent = '★ PANJAT PINANG 3D NUSANTARA · SAMPAI JUMPA ★'
+        lastKey = ''
+      }
+      return
+    }
+    if (meta.phase === 'opening') {
+      portalOverride = false
+      curtain.hidden = true
+      setCssVar(curtain, '--shutter', '0')
+      rail.textContent = '★ PANJAT PINANG 3D NUSANTARA · SAMPAI JUMPA ★'
+      openBadge.textContent = '🎋 ARENA PANJAT PINANG 3D DIBUKA!'
+      triggerOpening()
+      lastKey = ''
+      return
+    }
+    portalOverride = true
+    plaque.hidden = true
+    curtain.hidden = false
+    rail.textContent = meta.targetTitle ? `🌀 PINDAH KE ${meta.targetTitle.toUpperCase()}` : '🌀 MEMBUKA PORTAL…'
+    curtain.className = ratio >= 1 ? 'pp-curtain is-closed' : 'pp-curtain'
+    setCssVar(curtain, '--shutter', String(Math.max(0, Math.min(1, ratio))))
+  }
 
   function triggerOpening() {
     if (openTimer) clearTimeout(openTimer)
@@ -132,6 +163,7 @@ export function createPanjatClosingOverlay(stage: HTMLElement) {
     }
     prevStatus = snapshot.status
 
+    if (portalOverride) return
     const live = snapshot.state?.liveSession
     const totalWins = snapshot.state?.totalWins ?? 0
     const wave = snapshot.state?.hype?.wave ?? 0
@@ -212,5 +244,5 @@ export function createPanjatClosingOverlay(stage: HTMLElement) {
     curtain.remove()
   }
 
-  return {update, dispose}
+  return {update, setPortalCurtain, dispose}
 }

@@ -332,7 +332,7 @@ function onSnapshot(s: PanjatSnapshot) {
   portalOverlay.update(s.portal)
 }
 
-const portalOverlay = createPortalOverlay()
+const portalOverlay = createPortalOverlay(document.body, {setCurtain: (ratio, meta) => closingOverlay.setPortalCurtain(ratio, meta)})
 const disposePanjatScene = () => {
   clearInterval(reportTimer); ambience.dispose(); clientTts.dispose(); sfx.dispose();
   arena.dispose(); pole.dispose(); comedy.dispose(); climber.dispose(); pool.dispose(); corgi.dispose(); nameplate.dispose();

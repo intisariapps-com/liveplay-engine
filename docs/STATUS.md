@@ -1,5 +1,16 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-03 — Integrasi Tirai Bawaan Game (`Rolling Shutter` & `Tirai Merah-Putih`) untuk Portal Switcher (`S33-05`)
+
+- **Selesai:**
+  - **Integrasi Tirai Asli Game ([portal-overlay.ts](file:///d:/liveplay-engine/liveplay-engine/packages/game-sdk/portal-overlay.ts), [renderer-warung-bakso/closing.ts](file:///d:/liveplay-engine/liveplay-engine/apps/renderer-warung-bakso/closing.ts), [renderer-panjat-pinang/closing.ts](file:///d:/liveplay-engine/liveplay-engine/apps/renderer-panjat-pinang/closing.ts)):** `createPortalOverlay(root, {setCurtain})` kini langsung menggerakkan **tirai ikonik bawaan masing-masing game** (bukan tirai terpisah):
+    - **Warung Bakso:** **Rolling Shutter** asli turun progresif (`--shutter: 0 → 1`) pada 3 detik terakhir `3–2–1`, tertutup rapat saat `transitioning`, dan naik membuka (`1 → 0`) saat Warung Bakso dimasuki lewat portal.
+    - **Panjat Pinang:** **Tirai Merah-Putih 17-an** asli turun progresif saat keluar dan memicu **Tirai Pembuka Merah-Putih (`triggerOpening()`)** saat Panjat Pinang dimasuki lewat portal.
+    - **Game baru tanpa tirai khusus:** tetap mendapat tirai 2-belah fallback otomatis.
+- **ID terkait:** `S33-05` ([SRS 15](file:///d:/liveplay-engine/liveplay-engine/docs/srs/15-portal-switcher-hot-swap.md)).
+- **Pemeriksaan:** `npm run check` (`0` error), `npm run build`, `NODE_OPTIONS=--use-system-ca npm test` (**791/791**, `0` gagal, `0` skip), dan verifikasi visual Playwright `9:16` (`s33-05-native-shutter-portal-9x16.png`).
+- **Langkah berikutnya dan syarat lulus:** Muat ulang `/game.html` (`Ctrl+F5`) lalu coba **`🌀 Pindah Mulus (Portal)`** Warung Bakso ↔ Panjat Pinang untuk melihat Rolling Shutter & Tirai Merah-Putih bawaan bekerja selaras hitung mundur `3–2–1`; atau panggil `/session-end` untuk menutup sesi kerja.
+
 ## Serah Terima 2027-01-03 — Penyelarasan Animasi Tirai 2-Belah Portal & Hitung Mundur `3–2–1` Lintas Game (`S33-05`)
 
 - **Selesai:**

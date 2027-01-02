@@ -89,8 +89,45 @@ export function createClosingOverlay(stage: HTMLElement) {
   stage.append(timerPill, closingBanner, shutter)
 
   let lastKey = ''
+  let portalOverride = false
+  let portalOpenTimer: ReturnType<typeof setTimeout> | undefined
+
+  function setPortalCurtain(ratio: number, meta: {phase: 'idle' | 'countdown' | 'transitioning' | 'opening'; targetTitle: string}) {
+    if (portalOpenTimer) { clearTimeout(portalOpenTimer); portalOpenTimer = undefined }
+    if (meta.phase === 'idle' || (meta.phase === 'countdown' && ratio <= 0)) {
+      if (portalOverride) {
+        portalOverride = false
+        shutter.hidden = true
+        shutter.className = 'closing-shutter'
+        setCssVar(shutter, '--shutter', '0')
+        shutterHandle.textContent = 'WARUNG BAKSO · SAMPAI JUMPA'
+        lastKey = ''
+      }
+      return
+    }
+    portalOverride = true
+    plaque.hidden = true
+    shutter.hidden = false
+    if (meta.phase === 'opening') {
+      shutterHandle.textContent = '🍜 WARUNG BAKSO NUSANTARA · BUKA!'
+      shutter.className = 'closing-shutter'
+      setCssVar(shutter, '--shutter', '0')
+      portalOpenTimer = setTimeout(() => {
+        portalOpenTimer = undefined
+        portalOverride = false
+        shutter.hidden = true
+        shutterHandle.textContent = 'WARUNG BAKSO · SAMPAI JUMPA'
+        lastKey = ''
+      }, 750)
+      return
+    }
+    shutterHandle.textContent = meta.targetTitle ? `🌀 PINDAH KE ${meta.targetTitle.toUpperCase()}` : '🌀 MEMBUKA PORTAL…'
+    shutter.className = ratio >= 1 ? 'closing-shutter is-closed' : 'closing-shutter'
+    setCssVar(shutter, '--shutter', String(Math.max(0, Math.min(1, ratio))))
+  }
 
   function update(snapshot: Snapshot) {
+    if (portalOverride) return
     const live = snapshot.state?.liveSession
     const served = snapshot.state?.servedTotal ?? 0
     const top3 = (snapshot.state?.scores ?? []).slice(0, 3)
@@ -163,10 +200,11 @@ export function createClosingOverlay(stage: HTMLElement) {
   }
 
   function dispose() {
+    if (portalOpenTimer) { clearTimeout(portalOpenTimer); portalOpenTimer = undefined }
     timerPill.remove()
     closingBanner.remove()
     shutter.remove()
   }
 
-  return {update, dispose}
+  return {update, setPortalCurtain, dispose}
 }

@@ -392,7 +392,7 @@ function refresh(s:Snapshot){
   bulb.material.color.multiplyScalar(lampOn?3:1)
   stageLife.update({servedTotal:nextServed,lampOn,helper:state?.helper,lowQuality:scale<1})
 }
-const portalOverlay=createPortalOverlay()
+const portalOverlay=createPortalOverlay(document.body,{setCurtain:(ratio,meta)=>closingOverlay.setPortalCurtain(ratio,meta)})
 const display=createDisplayReporter(window.top!==window.self,fetch,window.name)
 const disposeScene=()=>{
   clearInterval(reportTimer);sound();

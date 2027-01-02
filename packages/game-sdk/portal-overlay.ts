@@ -36,12 +36,24 @@ export function computePortalCurtainState(
   return {curtainRatio: 0, showFinalRing: false, countdownSec: 0}
 }
 
+export type PortalCurtainHookMeta = {
+  phase: 'idle' | 'countdown' | 'transitioning' | 'opening'
+  targetTitle: string
+  by: string
+  sec: number
+}
+
+export type PortalOverlayHooks = {
+  setCurtain?: (ratio: number, meta: PortalCurtainHookMeta) => void
+}
+
 /**
  * Overlay Portal 9:16 FYP-Safe bersama untuk seluruh renderer `/game` (Warung Bakso, Panjat Pinang, dan game baru).
- * - Ticker lokal 100ms membuat angka hitung mundur & tirai 2-belah bergerak halus tanpa membebani server.
- * - Handoff `sessionStorage` memastikan Game B membuka tirai secara halus (tanpa kedipan putih).
+ * - Jika game menyediakan `hooks.setCurtain`, portal langsung menggerakkan tirai ikonik bawaan game
+ *   (Rolling Shutter di Warung Bakso, Tirai Merah-Putih + Opening Curtain di Panjat Pinang).
+ * - Jika tidak, memakai tirai 2-belah fallback otomatis.
  */
-export function createPortalOverlay(root: HTMLElement = document.body) {
+export function createPortalOverlay(root: HTMLElement = document.body, hooks?: PortalOverlayHooks) {
   const style = document.createElement('style')
   style.textContent = [
     '.lp-portal-banner{position:fixed;left:50%;top:10.5%;transform:translateX(-50%);z-index:9990;pointer-events:none;width:min(88%,420px);padding:10px 16px 12px;border-radius:16px;background:rgba(12,18,34,.92);border:2px solid rgba(56,189,248,.85);color:#f8fafc;font:700 14px/1.35 system-ui,-apple-system,sans-serif;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.48);display:none}',
@@ -104,7 +116,13 @@ export function createPortalOverlay(root: HTMLElement = document.body) {
   let openingTimer: number | undefined
   let isOpeningReveal = false
 
-  function setLeaves(ratio: number, opening = false) {
+  function setLeaves(ratio: number, opening = false, meta?: PortalCurtainHookMeta) {
+    if (hooks?.setCurtain) {
+      curtain.style.display = 'none'
+      hooks.setCurtain(ratio, meta ?? {phase: opening ? 'opening' : ratio > 0 ? 'countdown' : 'idle', targetTitle: '', by: '', sec: 0})
+      return
+    }
+    curtain.style.display = ''
     curtain.classList.toggle('opening', opening)
     const offset = Math.max(0, Math.min(102, (1 - ratio) * 102))
     leafL.style.transform = `translateX(-${offset.toFixed(2)}%)`
@@ -120,7 +138,7 @@ export function createPortalOverlay(root: HTMLElement = document.body) {
       if (!isOpeningReveal) {
         banner.classList.remove('show')
         center.classList.remove('show')
-        setLeaves(0, false)
+        setLeaves(0, false, {phase: 'idle', targetTitle: '', by: '', sec: 0})
       }
       stopTicker()
       return
@@ -131,7 +149,12 @@ export function createPortalOverlay(root: HTMLElement = document.body) {
       ? Math.max(0, countdownEndAt - performance.now())
       : activePortal.remainingMs
     const vis = computePortalCurtainState(activePortal.phase, remMs)
-    setLeaves(vis.curtainRatio, false)
+    setLeaves(vis.curtainRatio, false, {
+      phase: activePortal.phase === 'transitioning' ? 'transitioning' : 'countdown',
+      targetTitle: target,
+      by,
+      sec: vis.countdownSec
+    })
 
     if (activePortal.phase === 'countdown') {
       const pct = countdownTotalMs > 0 ? Math.max(0, Math.min(100, (remMs / countdownTotalMs) * 100)) : 0
@@ -171,19 +194,31 @@ export function createPortalOverlay(root: HTMLElement = document.body) {
       const parsed = JSON.parse(raw) as {title?: string; by?: string; at?: number}
       if (parsed.at && Date.now() - parsed.at <= HANDOFF_MAX_AGE_MS) {
         isOpeningReveal = true
-        setLeaves(1, false)
-        ring.style.display = 'none'
-        title.textContent = `Selamat Datang di ${parsed.title || 'Arena Baru'}!`
-        sub.textContent = parsed.by || 'Panggung siap dimulai'
-        center.classList.add('show')
-        openingTimer = window.setTimeout(() => {
-          center.classList.remove('show')
-          setLeaves(0, true)
+        const openMeta: PortalCurtainHookMeta = {phase: 'opening', targetTitle: parsed.title || 'Arena Baru', by: parsed.by || 'Panggung siap dimulai', sec: 0}
+        if (hooks?.setCurtain) {
+          setLeaves(1, false, {...openMeta, phase: 'transitioning'})
           openingTimer = window.setTimeout(() => {
-            isOpeningReveal = false
-            openingTimer = undefined
-          }, 720)
-        }, 320)
+            setLeaves(0, true, openMeta)
+            openingTimer = window.setTimeout(() => {
+              isOpeningReveal = false
+              openingTimer = undefined
+            }, 900)
+          }, 260)
+        } else {
+          setLeaves(1, false, {...openMeta, phase: 'transitioning'})
+          ring.style.display = 'none'
+          title.textContent = `Selamat Datang di ${openMeta.targetTitle}!`
+          sub.textContent = openMeta.by
+          center.classList.add('show')
+          openingTimer = window.setTimeout(() => {
+            center.classList.remove('show')
+            setLeaves(0, true, openMeta)
+            openingTimer = window.setTimeout(() => {
+              isOpeningReveal = false
+              openingTimer = undefined
+            }, 720)
+          }, 320)
+        }
       }
     }
   } catch { /* abaikan */ }

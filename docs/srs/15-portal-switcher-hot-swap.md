@@ -41,15 +41,15 @@ Evaluasi `portalSwitch.onGift(resolved, count, activeGameId, user)` berjalan di 
 - `viewerWatchdog.rebindSession(newSessionId)` mengganti `sessionId` aktif tanpa mereset timer pemantauan penonton sepi.
 - Kesiapan Tahap 2 (*Hub Host*): `LiveCycleRound` menyediakan field opsional `returnToHubGameId?: string` dan `games/registry.ts` menyediakan properti opsional `role?: 'game' | 'hub'`.
 
-## S33-05 — Overlay `/game` 9:16, Tirai 2-Belah Selaras Hitung Mundur & Kebersihan WebGL (`packages/game-sdk/portal-overlay.ts`)
+## S33-05 — Overlay `/game` 9:16, Tirai Bawaan Game Selaras Hitung Mundur & Kebersihan WebGL (`packages/game-sdk/portal-overlay.ts`)
 
 - Payload WebSocket menyertakan field opsional `portal?: PortalSnapshot`.
-- `createPortalOverlay()` dipakai bersama oleh seluruh renderer game (`warung-bakso`, `panjat-pinang`, dan game baru) dengan 4 tahap visual sinematik 9:16 FYP-Safe:
-  1. **Countdown awal (`remainingMs > 3000`):** banner FYP-Safe di area atas dengan ticker lokal 100 ms (angka detik berdetak mulus tanpa membebani server) dan progress bar menyusut halus; panggung tetap 100% terlihat.
-  2. **Final Countdown (`3 → 2 → 1`, `remainingMs <= 3000`):** tirai 2-belah kiri–kanan menutup secara progresif menuju 100% tepat di detik 0, disertai cincin portal & angka besar `3–2–1` di pusat layar.
-  3. **Transitioning (`2–3` dtk):** tirai 2-belah tertutup rapat 100% menutupi proses `dispose()` WebGL Game A dan reload menuju Game B (tanpa kedipan putih).
-  4. **Opening di Game B (`sessionStorage` handoff):** saat bundle Game B selesai dimuat setelah transisi portal, tirai 2-belah mulai dari posisi tertutup lalu membuka halus ke kiri–kanan (`~0.65` dtk) menyingkap panggung baru.
-- Saat `gameId` berganti pada layar `/game`, klien memanggil callback `onBeforeReload()` yang menandai handoff tirai pembuka dan menjalankan `dispose()` penuh pada seluruh scene/geometri/tekstur WebGL dan audio Game A sebelum melakukan reload ke bundle Game B.
+- `createPortalOverlay(root, hooks)` dipakai bersama oleh seluruh renderer game dan **menggerakkan tirai ikonik bawaan masing-masing game** (bukan tirai terpisah yang bertabrakan tema):
+  - **Warung Bakso:** menggunakan **Rolling Shutter** bawaan ([closing.ts](file:///d:/liveplay-engine/liveplay-engine/apps/renderer-warung-bakso/closing.ts)) — turun progresif (`--shutter: 0 → 1`) pada 3 detik terakhir, rapat 100% saat `transitioning`, dan naik membuka (`1 → 0`) saat Warung Bakso baru dimasuki lewat portal.
+  - **Panjat Pinang:** menggunakan **Tirai Merah-Putih 17-an** bawaan ([closing.ts](file:///d:/liveplay-engine/liveplay-engine/apps/renderer-panjat-pinang/closing.ts)) — turun progresif (`--shutter: 0 → 1`) pada 3 detik terakhir, rapat 100% saat `transitioning`, dan memicu **Tirai Pembuka Merah-Putih (`triggerOpening()`)** saat Panjat Pinang baru dimasuki lewat portal.
+  - **Game baru tanpa tirai khusus:** memakai tirai 2-belah fallback otomatis dari `portal-overlay.ts`.
+- Tahap visual: (1) Countdown awal (`> 3` dtk) menampilkan banner FYP-Safe atas dengan ticker lokal 100 ms & progress bar; (2) Final countdown (`3 → 2 → 1`) menggerakkan tirai bawaan game `0 → 1` disertai cincin angka besar `3–2–1` dan pil teks berkontras tinggi; (3) Transitioning menahan tirai 100% menutupi `dispose()` WebGL + reload; (4) Opening di Game B membuka tirai bawaan secara halus via `sessionStorage` handoff.
+- Saat `gameId` berganti pada layar `/game`, klien memanggil callback `onBeforeReload()` yang menjalankan `dispose()` penuh pada seluruh scene/geometri/tekstur WebGL dan audio Game A sebelum melakukan reload ke bundle Game B.
 
 ## S33-06 — Antarmuka Operator Dashboard (`<PortalSwitcherPanel />` & Pintasan Sidebar)
 
