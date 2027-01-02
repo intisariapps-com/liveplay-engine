@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import {createWoodMaterial} from './materials.ts'
 import {pickAutoCamAngle} from '../../packages/game-sdk/anti-static.ts'
 
 export type PanggungShot = 'wide' | 'host' | 'question'
@@ -19,11 +21,14 @@ export function createPanggungStage(scene: T.Scene) {
   root.name = 'panggung-tanya-stage'
   scene.add(root)
   function box(name: string, color: number, x: number, y: number, z: number, w: number, h: number, d: number) {
-    const mesh = new T.Mesh(new T.BoxGeometry(w,h,d), new T.MeshStandardMaterial({color, roughness: .85}))
+    const wood = /deck|desk-top|wood-frame|window-frame|terrace-post|canopy-beam/.test(name)
+    const material = wood ? createWoodMaterial(color) : new T.MeshStandardMaterial({color, roughness: .62})
+    const radius = Math.min(w, h, d) * .22
+    const mesh = new T.Mesh(new RoundedBoxGeometry(w,h,d,3,radius), material)
     mesh.name=name; mesh.position.set(x,y,z); mesh.castShadow=true; mesh.receiveShadow=true; root.add(mesh); return mesh
   }
   function ball(color:number,x:number,y:number,z:number,sx:number,sy:number,sz:number) {
-    const mesh=new T.Mesh(new T.SphereGeometry(1,12,8),new T.MeshStandardMaterial({color,roughness:.9}))
+    const mesh=new T.Mesh(new T.SphereGeometry(1,28,20),new T.MeshStandardMaterial({color,roughness:.9}))
     mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);mesh.castShadow=true;root.add(mesh);return mesh
   }
   box('panggung-platform',0xc79661,0,-.15,0,10,.3,9)
@@ -44,15 +49,17 @@ export function createPanggungStage(scene: T.Scene) {
   box('canopy-beam',0xad794b,0,4.05,-.45,6,.22,.4)
   for(let i=0;i<13;i++)box('canopy-stripe',i%2?0xf5e5b9:0x5f9a8b,-2.8+i*.46,4.15,-.6,.45,.1,2.9)
   // Meja dan properti besar memberi acuan skala pada kamera hero.
-  box('talk-desk-front',0x39867e,0,.66,.67,3.15,1.28,.65)
+  box('talk-desk-front',0x467e75,0,.66,.67,3.15,1.28,.65)
   for(let i=0;i<12;i++)box('desk-slats',0x68a69a,-1.4+i*.255,.65,1.01,.035,1.03,.025)
   box('desk-top',0xe4b477,0,1.34,.68,3.42,.16,.87)
   box('desk-plinth',0x245b59,0,.1,.67,3.25,.15,.76)
-  box('desk-inlay',0xecc579,0,.72,1.04,1.0,.42,.035)
+  box('desk-inlay',0xb59b67,0,.72,1.04,.68,.24,.045)
   box('book-cream',0xf3dfaf,.76,1.47,.62,.56,.09,.36)
   box('book-coral',0xcf735a,.79,1.55,.6,.47,.07,.3)
-  const cup=new T.Mesh(new T.CylinderGeometry(.13,.1,.23,16),new T.MeshStandardMaterial({color:0xf8ecd2}))
-  cup.position.set(-.85,1.54,.68);root.add(cup)
+  const cup=new T.Mesh(new T.CylinderGeometry(.13,.1,.23,32,1,true),new T.MeshPhysicalMaterial({color:0xf8ecd2,roughness:.22,clearcoat:.5,side:T.DoubleSide}))
+  cup.position.set(-.85,1.54,.68);cup.castShadow=true;root.add(cup)
+  const coffee = new T.Mesh(new T.CircleGeometry(.105,32),new T.MeshStandardMaterial({color:0x4d2f20,roughness:.25}))
+  coffee.rotation.x=-Math.PI/2;coffee.position.set(-.85,1.64,.68);root.add(coffee)
   const handle=new T.Mesh(new T.TorusGeometry(.09,.025,6,16),cup.material)
   handle.position.set(-1,1.55,.68);root.add(handle)
   const hostAnchor=new T.Group();hostAnchor.name='panggung-host-anchor';hostAnchor.position.set(-.4,0,-.1);root.add(hostAnchor)
@@ -71,7 +78,7 @@ export function createPanggungStage(scene: T.Scene) {
   const bulbs:T.Mesh[]=[]
   for(let i=0;i<9;i++){const x=-2.4+i*.6; const y=3.7-.28*Math.cos(x*.5);ball(0x6a5341,x,y+.08,.5,.015,.12,.015);bulbs.push(ball(0xffdc91,x,y,.5,.055,.075,.055))}
   const ambientOrb=ball(0xffedc5,-2,2,.3,.035,.035,.035);ambientOrb.name='panggung-ambient-orb'
-  const keyLight=new T.PointLight(0xffd6a3,22,12);keyLight.position.set(-2,4,3);root.add(keyLight)
+  const keyLight=new T.PointLight(0xffd6a3,8,12);keyLight.position.set(-2,4,3);root.add(keyLight)
   function update(elapsedSec:number){
     const t=Number.isFinite(elapsedSec)?Math.max(0,elapsedSec):0
     keyLight.color.setHex([0xffd6a3,0xffc68d,0xc5daff][Math.floor(t/40)%3])
@@ -79,7 +86,15 @@ export function createPanggungStage(scene: T.Scene) {
     bulbs.forEach((bulb,i)=>bulb.scale.y=.075*(1+Math.sin(t*1.7+i)*.08))
     ambientOrb.position.y=2+Math.sin(t*1.6)*.16
   }
-  function dispose(){root.traverse(node=>{if(node instanceof T.Mesh){node.geometry.dispose();for(const m of Array.isArray(node.material)?node.material:[node.material])m.dispose()}});root.removeFromParent()}
+  function dispose(){
+    const textures=new Set<T.Texture>()
+    root.traverse(node=>{if(node instanceof T.Mesh){node.geometry.dispose();for(const m of Array.isArray(node.material)?node.material:[node.material]){
+      if(m instanceof T.MeshStandardMaterial){if(m.map)textures.add(m.map);if(m.bumpMap)textures.add(m.bumpMap)}
+      m.dispose()
+    }}})
+    for(const texture of textures)texture.dispose()
+    root.removeFromParent()
+  }
   update(0)
   return {root,hostAnchor,screen,ambientOrb,keyLight,update,dispose}
 }

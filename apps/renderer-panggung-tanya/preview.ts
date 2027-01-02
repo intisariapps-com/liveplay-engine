@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js'
 import {createPanggungStage, getPanggungCameraPose} from './stage.ts'
 import {createNaraHost, setNaraPose, disposeNaraHost} from './host.ts'
 import './preview.css'
@@ -12,20 +13,32 @@ const camera = new T.PerspectiveCamera(42, 9 / 16, 0.1, 100)
 const renderer = new T.WebGLRenderer({antialias: true})
 renderer.outputColorSpace = T.SRGBColorSpace
 renderer.toneMapping = T.ACESFilmicToneMapping
-renderer.toneMappingExposure = 1.05
+renderer.toneMappingExposure = .95
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFSoftShadowMap
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
 mount.prepend(renderer.domElement)
 
-scene.add(new T.HemisphereLight(0xe2e9ff, 0x282443, 2.0))
+const environmentScene = new RoomEnvironment()
+const pmrem = new T.PMREMGenerator(renderer)
+const environment = pmrem.fromScene(environmentScene, .04)
+scene.environment = environment.texture
+scene.environmentIntensity = .5
+pmrem.dispose()
+environmentScene.dispose()
+scene.add(new T.HemisphereLight(0xfff5e4, 0x708378, 1.25))
 const stage = createPanggungStage(scene)
 const host = createNaraHost()
 stage.hostAnchor.add(host.root)
 const sun = new T.DirectionalLight(0xffefd1, 2.4)
 sun.position.set(-3, 7, 6)
 sun.castShadow = true
-sun.shadow.mapSize.set(1024,1024)
+sun.shadow.mapSize.set(2048,2048)
+sun.shadow.camera.left=-5;sun.shadow.camera.right=5
+sun.shadow.camera.top=5;sun.shadow.camera.bottom=-5
+sun.shadow.normalBias=.04
+sun.shadow.bias=-.0002
+sun.shadow.radius=4
 scene.add(sun)
 const question = mount.querySelector<HTMLElement>('.question')
 const look = new T.Vector3(0, 1.65, 0)
@@ -69,5 +82,7 @@ window.addEventListener('pagehide', () => {
   observer.disconnect()
   disposeNaraHost(host)
   stage.dispose()
+  environment.dispose()
+  sun.shadow.dispose()
   renderer.dispose()
 }, {once: true})

@@ -1,5 +1,12 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Penghalusan material dan geometri Panggung Tanya
+
+- **Selesai:** Bevel furnitur dan torso lewat RoundedBoxGeometry, geometri kepala/rambut lebih mulus, bob samping/mata/hidung prototipe diperjelas; material kayu prosedural dan keramik, environment PMREM, shadow bias kanopi. Modul baru `apps/renderer-panggung-tanya/materials.ts`; kontrak visual diperbarui di SRS 04 (`P19`, `PT-VIS`).
+- **Verifikasi:** `pnpm check`, build utama dan preview lulus; tes stage/host/packaging 11/11. Chromium 540×960 tanpa page error; tangkapan aktual `recordings/panggung-tanya/hero-refined.png`. Resource kayu/environment ikut dilepas saat cleanup.
+- **Batasan/langkah berikutnya:** Masih stylized procedural; belum model wanita final atau fotorealisme. Ukur kinerja pada perangkat operator, lalu lengkapi model/rig dan integrasi game; lulus bila visual 9:16 dan animasi tetap lancar serta S28 terpenuhi.
+
+
 ## Latar teras bincang dan kamera hero Panggung Tanya
 
 - **Selesai:** Mengganti arena neon dengan teras low-poly hangat, meja besar, jendela, kanopi, tanaman bergerak dan aksesori. Kamera hero dekat menampilkan host prosedural sementara dengan skala besar; proporsi mulut prototipe diperbaiki agar tidak memanjang saat idle. State demo berganti idle/listen tiap enam detik, tanpa audio atau jawaban AI palsu.

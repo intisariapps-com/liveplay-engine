@@ -25,3 +25,11 @@ Latar aktif kini berupa teras bincang low-poly dengan meja kayu besar berpanel t
 - Integrasikan Q&A sidecar dari basis `dev` melalui adapter per game sesuai [SRS 03](03-integrasi-kurasi-ai-dari-dev.md), lalu ganti teks contoh dengan kartu pertanyaan tervalidasi.
 
 **Batas verifikasi:** tes browser simulator lokal membuktikan scene tampil dan bergerak. Belum ada UAT perangkat LIVE, audio, karakter final, atau siklus komentar nyata.
+
+## Kualitas permukaan dan pencahayaan — revisi visual
+
+Latar memakai `RoundedBoxGeometry` untuk bevel pada furnitur dan rangka; mesh lengkung memakai segmen lebih rapat. `materials.ts` menghasilkan tekstur kayu deterministik dengan color map sRGB, bump halus, dan roughness. Cangkir memakai material fisik keramik dengan clearcoat. Pratinjau memakai environment lighting PMREM/RoomEnvironment, output sRGB, ACES tone mapping, serta shadow bias dan resolusi yang disetel untuk mengurangi artefak bayangan kanopi. Resource tekstur dan environment dilepas ketika pratinjau ditutup.
+
+Acuan teknis: [Three.js MeshStandardMaterial](https://threejs.org/docs/#api/en/materials/MeshStandardMaterial), [RoundedBoxGeometry](https://threejs.org/docs/#examples/en/geometries/RoundedBoxGeometry), dan [Filament PBR](https://google.github.io/filament/Filament.html). Ini pedoman teknis, bukan sertifikasi kualitas profesional.
+
+Kriteria review: bevel menangkap highlight, kayu/keramik/kain dapat dibedakan, tidak ada faceting mencolok di kepala, tidak ada shadow acne besar, kartu tetap terbaca pada kamera hero, dan tidak ada page error. TARGET: benchmark FPS pada perangkat operator dan model wanita final dengan rig/wajah lebih terperinci. Gaya aktif masih stylized, belum fotorealistis.

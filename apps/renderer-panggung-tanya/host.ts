@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 export type NaraPose = 'idle' | 'listen' | 'think' | 'speak' | 'celebrate'
 
@@ -22,7 +23,7 @@ const white = material(0xf4efe5)
 const black = material(0x101322)
 
 function sphere(parent: T.Object3D, name: string, mat: T.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number) {
-  const mesh = new T.Mesh(new T.SphereGeometry(1, 12, 8), mat)
+  const mesh = new T.Mesh(new T.SphereGeometry(1, 32, 24), mat)
   mesh.name = name
   mesh.position.set(x, y, z)
   mesh.scale.set(sx, sy, sz)
@@ -31,7 +32,7 @@ function sphere(parent: T.Object3D, name: string, mat: T.Material, x: number, y:
 }
 
 function box(parent: T.Object3D, name: string, mat: T.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number) {
-  const mesh = new T.Mesh(new T.BoxGeometry(sx, sy, sz), mat)
+  const mesh = new T.Mesh(new RoundedBoxGeometry(sx, sy, sz, 3, Math.min(sx, sy, sz) * .25), mat)
   mesh.name = name
   mesh.position.set(x, y, z)
   parent.add(mesh)
@@ -54,9 +55,18 @@ export function createNaraHost(): NaraHost {
   head.name = 'nara-head'
   head.position.set(0, 2.47, 0)
   root.add(head)
+  sphere(head, 'nara-hair-back', hair, 0, -.02, -.13, .46, .53, .32)
   sphere(head, 'nara-face', skin, 0, 0, 0, 0.42, 0.48, 0.36)
-  sphere(head, 'nara-left-eye', black, -0.15, 0.06, 0.327, 0.055, 0.082, 0.028)
-  sphere(head, 'nara-right-eye', black, 0.15, 0.06, 0.327, 0.055, 0.082, 0.028)
+  sphere(head, 'nara-left-eye-white', white, -.15, .06, .329, .077, .089, .025)
+  sphere(head, 'nara-left-eye', black, -.15, .058, .354, .043, .064, .015)
+  sphere(head, 'nara-left-catchlight', white, -.164, .08, .367, .014, .018, .008)
+  sphere(head, 'nara-right-eye-white', white, .15, .06, .329, .077, .089, .025)
+  sphere(head, 'nara-right-eye', black, .15, .058, .354, .043, .064, .015)
+  sphere(head, 'nara-right-catchlight', white, .136, .08, .367, .014, .018, .008)
+  sphere(head, 'nara-nose', skin, 0, -.055, .355, .047, .065, .055)
+  for(const side of [-1,1]) {
+    sphere(head, 'nara-bob-side', hair, side*.37, -.12, -.02, .13, .36, .28)
+  }
   box(head, 'nara-left-brow', hair, -0.15, 0.22, 0.329, 0.15, 0.045, 0.025)
   box(head, 'nara-right-brow', hair, 0.15, 0.22, 0.329, 0.15, 0.045, 0.025)
   const mouth = sphere(head, 'nara-mouth', black, 0, -0.22, 0.338, 0.105, 0.035, 0.018)
