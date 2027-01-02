@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {createHud, resolveSpotlight} from '../apps/renderer/hud.ts'
-import {createClosingOverlay} from '../apps/renderer/closing.ts'
+import {createHud, resolveSpotlight} from '../apps/renderer-warung-bakso/hud.ts'
+import {createClosingOverlay} from '../apps/renderer-warung-bakso/closing.ts'
 import type {Snapshot} from '../packages/client/index.ts'
 
 class MockEl {

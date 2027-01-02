@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFileSync} from 'node:fs'
-import {createMenuBook} from '../apps/renderer/menu-book.ts'
+import {createMenuBook} from '../apps/renderer-warung-bakso/menu-book.ts'
 import type {Snapshot} from '../packages/client/index.ts'
 
 class MockEl {
@@ -83,7 +83,7 @@ test('minimal FYP merotasi satu perintah warung dan tidak menampilkan daftar gif
 }))
 
 test('dua mode alternatif memiliki animasi HUD sendiri dan menghormati reduced motion',()=>{
-  const css=readFileSync(new URL('../apps/renderer/style.css',import.meta.url),'utf8')
+  const css=readFileSync(new URL('../apps/renderer-warung-bakso/style.css',import.meta.url),'utf8')
   assert.match(css,/@keyframes menuTickerReveal/)
   assert.match(css,/@keyframes menuMinimalReveal/)
   assert.match(css,/@media\s*\(prefers-reduced-motion:\s*reduce\)/)

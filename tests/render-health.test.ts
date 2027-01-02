@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {createDisplayReporter} from '../apps/renderer/display.ts'
+import {createDisplayReporter} from '../apps/renderer-warung-bakso/display.ts'
 import {isDisplayReport} from '../packages/game-sdk/index.ts'
 
 test('A3 laporan hanya memuat kemajuan frame, koneksi dan visibilitas per dokumen',async()=>{

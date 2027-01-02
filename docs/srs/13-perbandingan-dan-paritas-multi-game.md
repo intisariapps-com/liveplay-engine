@@ -7,7 +7,7 @@
   - Registry & kontrak preset: `games/registry.ts`, `games/warung-bakso/preset.ts`, `games/panjat-pinang/preset.ts`
   - Engine gameplay: `games/warung-bakso/play.ts`, `games/panjat-pinang/play.ts`
   - Dialog & AI: `games/warung-bakso/dialogue-seed.ts`, `games/warung-bakso/dialogue-engine.ts`, `games/panjat-pinang/dialogue-store.ts`, `apps/server/mc-qa-orchestrator.ts`, `apps/server/mc-qa-routes.ts`
-  - Dashboard & Renderer: `apps/dashboard/games/warung-bakso/`, `apps/dashboard/games/panjat-pinang/`, `apps/renderer/`, `apps/renderer-panjat/`
+  - Dashboard & Renderer: `apps/dashboard/games/warung-bakso/`, `apps/dashboard/games/panjat-pinang/`, `apps/renderer-warung-bakso/`, `apps/renderer-panjat-pinang/`
 
 ---
 
@@ -17,12 +17,12 @@
 | :-: | :--- | :--- | :--- |
 | **1** | **Core Loop & Gaya LIVE** | Simulasi manajemen warung santai-interaktif: penonton pesan menu (`bakso`/nomor), koki memasak & mengantar, penonton makan/bayar/kabur (*dine-dash*), bersih-bersih meja. | Lomba vertikal kompetitif & sabotase: penonton antre panjat (`NAIK`/Rose), naik lewat dorongan *Like Fuel* & *Gift*, dijatuhkan oli/sabotase, berebut puncak & juara. |
 | **2** | **Event `JOIN` (Sapaan Masuk)** | **Aktif penuh:** `JOIN` (penonton baru) & `JOIN_RETURN` (penonton lama via SQLite `viewer-store.ts`), punya sakelar Dashboard **`Sambut penonton masuk`** (`joinEnabled`, default `false`) & jeda `joinCooldownSec: 20` dtk (`games/warung-bakso/play.ts`, `apps/dashboard/games/warung-bakso/sanjung-panel.tsx`). | **Aktif penuh (`S31-02`):** `JOIN_NEW` (`12` seed SQLite) & `JOIN_RETURNING` (`12` seed SQLite via `viewerStore`) lintas 3 gaya MC (`heboh`/`santai`/`kompor`), sakelar Dashboard **`Sambut penonton masuk (JOIN)`** (`joinEnabled`, default **ON**) & `joinCooldownSec: 20` dtk (`games/panjat-pinang/play-social.ts`, `apps/server/tts-panjat.ts`, `panjat-sanjung-panel.tsx`). |
-| **3** | **Event `COMMENT` (Chat)** | Pesan menu/nomor, `bayar`, `kabur`/`pergi`, `bersih`, emote, vote cuaca, chat gimmick, **plus `Other Chat Reply`** (membalas chat di luar trigger lewat `packages/game-sdk/other-chat-router.ts` & `other-chat-keywords-panel.tsx`, default OFF). | `NAIK`/`HADIR`/nomor menu, emote penonton, vote cuaca, chat gimmick, **VIP Chat Bubbles** (`apps/renderer-panjat/vip-crowd-hud.ts`), dan masuk buffer **AI MC Q&A**. Belum ada `Other Chat Reply` reguler saat lomba berlangsung. |
+| **3** | **Event `COMMENT` (Chat)** | Pesan menu/nomor, `bayar`, `kabur`/`pergi`, `bersih`, emote, vote cuaca, chat gimmick, **plus `Other Chat Reply`** (membalas chat di luar trigger lewat `packages/game-sdk/other-chat-router.ts` & `other-chat-keywords-panel.tsx`, default OFF). | `NAIK`/`HADIR`/nomor menu, emote penonton, vote cuaca, chat gimmick, **VIP Chat Bubbles** (`apps/renderer-panjat-pinang/vip-crowd-hud.ts`), dan masuk buffer **AI MC Q&A**. Belum ada `Other Chat Reply` reguler saat lomba berlangsung. |
 | **4** | **Event `LIKE`, `FOLLOW`, `SHARE`** | • `LIKE`: progres *Like Party* (target 500) + poin VIP.<br>• `FOLLOW`: ucapan + **Follow-Gated Order** (`nonFollowerOrderLimit`: `0` / `2` / `unlimited` di `order-gate.ts`).<br>• `SHARE`: ucapan apresiasi & efek panggung. | • `LIKE`: **Like Fuel** (`like-fuel.ts`) mendorong pemanjat naik + *Like Milestone*.<br>• `FOLLOW` & `SHARE`: bonus dorongan & sorakan. Belum ada kebijakan *Follow-Gated* untuk antrean gratis. |
 | **5** | **Sistem Dialog & TTS (S.A.N.J.U.N.G.)** | **S.A.N.J.U.N.G. V5 penuh** (`dialogue-engine.ts`, `director.ts`): `102+` seed, adaptif keramaian ruangan (*roomBand*), 4 gaya bawaan + gaya custom dinamis, **Duet 2 suara** (Koki ↔ Pelanggan), **Drama berkala**, & **Pantun**. | Bank SQLite `89` seed (`dialogue-store.ts`) dengan 3 gaya MC (`heboh`, `santai`, `kompor`), **tanpa Director adaptif**, tanpa Drama berkala, dan Duet 2 suara masih terbatas pada sorakan warga (`WARGA_SORAK`). |
 | **6** | **AI & Interaksi Jeda (*Break*)** | **Belum punya AI MC Q&A** dan **belum punya mekanisme `Session Break` + `Gift Buffer`**. Mengandalkan **Micro-Challenges** (`challenges.ts`) & **Random Events** (`random-events.ts`) untuk menjaga ritme. | **Unggul di AI & Break:** punya **AI MC Q&A (Local Gemini Sidecar)** (`mc-qa-panel.tsx`, kartu 2-baris `.pp-qa-card`, equalizer bicara 4-bar), **Session Break** (`tap` / `comments` / `mc-qa` di `session-control.ts`), serta **Gift Buffer** agar gift saat jeda tidak hilang. |
 | **7** | **Ekonomi Gift, VIP & Retensi** | Gift V4 Hype + 3 gaya papan menu (`book`, `ticker-compact`, `minimal-fyp`), VIP kursi khusus + badge `VIP · MM:SS`, *Auto-Timeout Payment* (`NEUTRAL_LEAVE`/`GRACE_DASH`/`STRICT_PAY`), animasi *Dine-Dash*, antrean S08, & NPC (`npcCount 0–15`). | Gift V2 Hype (`hype-tank.ts`) + 3 gaya papan (`book-17an`, `ticker-compact`, `minimal-fyp`), **Antrean 1 koin Rose + VIP Salip 20 koin + VIP Shield**, fisika oli (`oilScale`), fase makro 4 tahap (siang → sore → malam → puncak), & `autoDemo` saat sepi. |
-| **8** | **Visual 3D, Audio & Dashboard** | `29` modul renderer (`apps/renderer/`): hologram, cuaca, *stage-life*, *sky-props*, *dash-animations*. Dashboard punya panel S.A.N.J.U.N.G. V5, Keyword Chat Luar, dan Tes Cepat SFX. Belum ada slider volume SFX & mode Ambience langsung di Gameplay. | `22` modul renderer (`apps/renderer-panjat/`): fisika pegas (`spring.ts`), properti komedi 17-an, siklus desa (`village-cycle.ts`), kartu Q&A 2-baris + equalizer, serta **SFX Synth + kontrol `sfxVolume`, `ambienceMode`, `ambienceVolume`** langsung di Dashboard tanpa reset. |
+| **8** | **Visual 3D, Audio & Dashboard** | `29` modul renderer (`apps/renderer-warung-bakso/`): hologram, cuaca, *stage-life*, *sky-props*, *dash-animations*. Dashboard punya panel S.A.N.J.U.N.G. V5, Keyword Chat Luar, dan Tes Cepat SFX. Belum ada slider volume SFX & mode Ambience langsung di Gameplay. | `22` modul renderer (`apps/renderer-panjat-pinang/`): fisika pegas (`spring.ts`), properti komedi 17-an, siklus desa (`village-cycle.ts`), kartu Q&A 2-baris + equalizer, serta **SFX Synth + kontrol `sfxVolume`, `ambienceMode`, `ambienceVolume`** langsung di Dashboard tanpa reset. |
 
 ---
 
@@ -53,8 +53,8 @@ Snapshot metrik berkas inti pada `2027-01-02`:
 | `apps/server/index.ts` | `996` | `4` | **Kritis** — semua rute/logika baru wajib di modul terpisah |
 | `games/warung-bakso/play.ts` | `993` | `7` | **Waspada (`S31-08`)** — wajib pecah modul sebelum fitur baru |
 | `apps/dashboard/index.tsx` | `904` | `96` | **Waspada** — jaga komponen baru di berkas terpisah |
-| `apps/renderer/hud.ts` | `646` | `354` | Aman |
-| `apps/renderer-panjat/arena.ts` | `577` | `423` | Aman |
+| `apps/renderer-warung-bakso/hud.ts` | `646` | `354` | Aman |
+| `apps/renderer-panjat-pinang/arena.ts` | `577` | `423` | Aman |
 
 ---
 

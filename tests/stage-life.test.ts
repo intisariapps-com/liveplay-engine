@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { buildCatMesh, createStageLife, lampMilestone } from '../apps/renderer/stage-life.ts';
+import { buildCatMesh, createStageLife, lampMilestone } from '../apps/renderer-warung-bakso/stage-life.ts';
 
 test('lampMilestone calculates 5-serving canopy bulb progression and celebration', () => {
   assert.deepEqual(lampMilestone(), {

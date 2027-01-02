@@ -5,7 +5,7 @@ import {createSession} from '../packages/core/index.ts'
 import {restaurant} from '../games/warung-bakso/play.ts'
 import {defaults} from '../games/warung-bakso/preset.ts'
 import {parseCrowdCheer, parseLeaveCommand, parseWeatherVote} from '../games/warung-bakso/phrases.ts'
-import {resolveSpotlight} from '../apps/renderer/hud.ts'
+import {resolveSpotlight} from '../apps/renderer-warung-bakso/hud.ts'
 import {panjatPinang} from '../games/panjat-pinang/play.ts'
 import {panjatDefaults} from '../games/panjat-pinang/preset.ts'
 import {

@@ -68,7 +68,7 @@ Hak VIP **tidak memerlukan mode gift baru** dan berjalan terpisah dari `giftMode
 
 ## 7. Catatan Implementasi
 
-Implementasi menyimpan hak akses, prioritas antrean, timer, pesanan, animasi VIP, dan delivery di state sesi/snapshot; tidak ada tabel database baru. Helper VIP berada di `games/warung-bakso/vip.ts`, HUD antrean di `apps/renderer/hud.ts`, dan lintasan/rig koki di `apps/renderer/chef.ts`. Gift mempertahankan visual katalog aslinya; tier akumulasi berjalan sebagai animasi personal terpisah. Runtime VIP ikut dikemas melalui `packaging/stage.ts`.
+Implementasi menyimpan hak akses, prioritas antrean, timer, pesanan, animasi VIP, dan delivery di state sesi/snapshot; tidak ada tabel database baru. Helper VIP berada di `games/warung-bakso/vip.ts`, HUD antrean di `apps/renderer-warung-bakso/hud.ts`, dan lintasan/rig koki di `apps/renderer-warung-bakso/chef.ts`. Gift mempertahankan visual katalog aslinya; tier akumulasi berjalan sebagai animasi personal terpisah. Runtime VIP ikut dikemas melalui `packaging/stage.ts`.
 
 ## 8. Dialog VIP dari Bank S.A.N.J.U.N.G. (`WB-VIP-DIALOGUE`)
 

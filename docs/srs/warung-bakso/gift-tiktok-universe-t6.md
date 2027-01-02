@@ -1,7 +1,7 @@
 # Warung Bakso — SRS Gift TikTok Universe T6
 
 > **ID kebutuhan:** `S12`, `S16`, `S18`, `S25`, `WB-GIFT-ENTRY`
-> **Sumber perilaku:** `packages/game-sdk/gift-catalog.ts`, `games/warung-bakso/gifts.ts`, `games/warung-bakso/play.ts`, `apps/renderer/gift-premium.ts`, `apps/renderer/hologram.ts`, `apps/renderer/gift-sfx.ts`
+> **Sumber perilaku:** `packages/game-sdk/gift-catalog.ts`, `games/warung-bakso/gifts.ts`, `games/warung-bakso/play.ts`, `apps/renderer-warung-bakso/gift-premium.ts`, `apps/renderer-warung-bakso/hologram.ts`, `apps/renderer-warung-bakso/gift-sfx.ts`
 
 ## Identitas dan pemetaan
 

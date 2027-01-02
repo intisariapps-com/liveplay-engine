@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {position, tables, projectSeat, leavePath, leaveTarget, paymentPath, giftPresentationPosition} from '../apps/renderer/layout.ts'
-import {sampleChefClean} from '../apps/renderer/chef.ts'
-import {actor, actorRig} from '../apps/renderer/art.ts'
-import {createTableStacks} from '../apps/renderer/tables.ts'
-import {formatVipTimerLabel} from '../apps/renderer/vip-label.ts'
+import {position, tables, projectSeat, leavePath, leaveTarget, paymentPath, giftPresentationPosition} from '../apps/renderer-warung-bakso/layout.ts'
+import {sampleChefClean} from '../apps/renderer-warung-bakso/chef.ts'
+import {actor, actorRig} from '../apps/renderer-warung-bakso/art.ts'
+import {createTableStacks} from '../apps/renderer-warung-bakso/tables.ts'
+import {formatVipTimerLabel} from '../apps/renderer-warung-bakso/vip-label.ts'
 
 function dist([ax, az]: [number, number], [bx, bz]: [number, number]) {
   return Math.hypot(ax - bx, az - bz)
@@ -171,7 +171,7 @@ test('jalur keluar koki memutar lewat lorong samping gerobak tanpa menembus meja
 })
 
 test('geometri dan material yang dipakai bersama dilepas satu kali saat keluar',async()=>{
-  const {disposeAssets}=await import('../apps/renderer/resources.ts')
+  const {disposeAssets}=await import('../apps/renderer-warung-bakso/resources.ts')
   let count=0
   const shared={dispose(){count++}}
   disposeAssets([shared,shared,{dispose(){count++}}])

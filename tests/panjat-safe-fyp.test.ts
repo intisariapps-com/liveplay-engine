@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {createPanjatHud, pickPanjatCallHint} from '../apps/renderer-panjat/hud.ts'
-import {createPanjatHypeHud} from '../apps/renderer-panjat/hype-hud.ts'
+import {createPanjatHud, pickPanjatCallHint} from '../apps/renderer-panjat-pinang/hud.ts'
+import {createPanjatHypeHud} from '../apps/renderer-panjat-pinang/hype-hud.ts'
 import {panjatGiftMenu} from '../games/panjat-pinang/gifts.ts'
 
 const HARD_SELL_PATTERN = /(kirim\s+[^<]*rose|kirim\s+[^<]*parfum|\b1\s*koin|\b20\s*koin|1k=\+15|\b20k\b)/i

@@ -173,8 +173,8 @@ test('Panjat V2 Bagian 3: HUD 9:16 2-Baris V2 menggantikan papan 14-chip, toggle
   const {createSession} = await import('../packages/core/index.ts')
   const {panjatPinang} = await import('../games/panjat-pinang/play.ts')
   const {panjatDefaults} = await import('../games/panjat-pinang/preset.ts')
-  const {createPanjatHud} = await import('../apps/renderer-panjat/hud.ts')
-  const {createPanjatClosingOverlay} = await import('../apps/renderer-panjat/closing.ts')
+  const {createPanjatHud} = await import('../apps/renderer-panjat-pinang/hud.ts')
+  const {createPanjatClosingOverlay} = await import('../apps/renderer-panjat-pinang/closing.ts')
   const {simulatorPanjatGift} = await import('../games/panjat-pinang/gifts.ts')
 
   class FakeEl {

@@ -1,5 +1,12 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-02 — Penyeragaman Folder Renderer `apps/renderer-<gameId>/` & Standar Game Baru (`S28`)
+
+- **Selesai:** Menyeragamkan nama folder renderer 3D agar cocok 1:1 dengan `gameId` (`apps/renderer` → `apps/renderer-warung-bakso`, `apps/renderer-panjat` → `apps/renderer-panjat-pinang` via `git mv`), memperbarui `scripts/build.mjs`, 2 workspace Dashboard, 46 berkas unit test, 28 dokumen SRS/blueprint aktif, serta menetapkan konvensi permanen `apps/renderer-<gameId>/` di [SRS 10](srs/10-standar-game-baru-anti-static.md#4-standar-penamaan-folder--berkas-berbasis-gameid) dan [AGENTS.md](../AGENTS.md). Output `dist/game.html` & `dist/game-panjat-pinang.html`, server, dan installer tetap 100% kompatibel tanpa breaking change.
+- **ID terkait:** `S28` (`SRS 10`).
+- **Pemeriksaan:** `npm run check`, `npm run build`, `NODE_OPTIONS=--use-system-ca npm test` (**763/763**, 0 gagal, 0 skip), dan `npm run audit:interactions -- --json` (kedua game lulus penuh, `wbPageErrors=0`, `ppPageErrors=0`, Anti-Static Gate `diff=99.38% fypSafe=true`).
+- **Langkah berikutnya dan syarat lulus:** Lanjutkan UAT LIVE Panjat Pinang atau build kandidat installer (`npm run build:setup` / `npm run build:setupdev`); lulus bila build & smoke test berjalan bersih dengan struktur folder baru.
+
 ## Serah Terima 2027-01-02 — 5 Perbaikan Audit LIVE Nyata Panjat Pinang (`PP-PHYSICS-OIL35`, `PP08-02`, `PP08-08`, `S31-01`, `S31-02`)
 
 - **Selesai:**

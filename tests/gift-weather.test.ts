@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import {createGiftWeather, weatherOverrideForGift} from '../apps/renderer/gift-weather.ts'
-import {chefStation} from '../apps/renderer/chef.ts'
+import {createGiftWeather, weatherOverrideForGift} from '../apps/renderer-warung-bakso/gift-weather.ts'
+import {chefStation} from '../apps/renderer-warung-bakso/chef.ts'
 
 test('V3-6 weatherOverrideForGift memetakan Petir, Jari Hati, Donat Topan ke cuaca sementara dan pulih saat selesai', () => {
   assert.equal(weatherOverrideForGift('lightning', 'warung'), 'petir')

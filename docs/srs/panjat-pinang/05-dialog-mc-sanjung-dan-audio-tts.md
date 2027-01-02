@@ -1,6 +1,6 @@
 # Panjat Pinang 05 — Komentator MC + Warga 17-an, Ambience & SFX
 
-> **Sumber Kode:** `apps/server/tts-panjat.ts`, `apps/renderer-panjat/tts.ts`, `apps/renderer-panjat/ambience.ts`, `apps/renderer-panjat/sfx.ts`, `apps/renderer-panjat/sfx-synth.ts`  
+> **Sumber Kode:** `apps/server/tts-panjat.ts`, `apps/renderer-panjat-pinang/tts.ts`, `apps/renderer-panjat-pinang/ambience.ts`, `apps/renderer-panjat-pinang/sfx.ts`, `apps/renderer-panjat-pinang/sfx-synth.ts`  
 > **ID Spesifikasi:** `S06`, `S21`, `PP-AUDIO-TTS`
 
 ---

@@ -12,7 +12,7 @@ import {createServerTts} from '../apps/server/tts.ts'
 import {buildServer} from '../apps/server/index.ts'
 import {createChatEvaluator} from '../apps/server/chat-eval.ts'
 import * as T from 'three'
-import {createRandomEventsVisual} from '../apps/renderer/random-events-visual.ts'
+import {createRandomEventsVisual} from '../apps/renderer-warung-bakso/random-events-visual.ts'
 
 test('S22 director 10 menit: rasio ajakan 3:1, rem 90 detik, dan tiga band',()=>{
   const d=createInteractionDirector()

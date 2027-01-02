@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import {createGiftComedy} from '../apps/renderer/gift-comedy.ts'
-import {chefStation} from '../apps/renderer/chef.ts'
+import {createGiftComedy} from '../apps/renderer-warung-bakso/gift-comedy.ts'
+import {chefStation} from '../apps/renderer-warung-bakso/chef.ts'
 
 test('V3-7 empat aksi komedi menampilkan objek distinct, pulih ke posisi awal, dan bersih saat dispose', () => {
   const scene = new T.Scene()

@@ -1,6 +1,6 @@
 # Warung Bakso 05 — Dialog S.A.N.J.U.N.G. V5/V6, Drama, Tantangan & Audio TTS
 
-> **Sumber Kode:** `games/warung-bakso/director.ts`, `dialogue-seed.ts`, `dialogue-store.ts`, `dialogue-engine.ts`, `random-events.ts`, `challenges.ts`, `viewer-store.ts`, `ambience.ts`, `apps/renderer/random-events-visual.ts`, `apps/renderer/ambience.ts`, `apps/renderer/tts.ts`, `apps/server/tts.ts`  
+> **Sumber Kode:** `games/warung-bakso/director.ts`, `dialogue-seed.ts`, `dialogue-store.ts`, `dialogue-engine.ts`, `random-events.ts`, `challenges.ts`, `viewer-store.ts`, `ambience.ts`, `apps/renderer-warung-bakso/random-events-visual.ts`, `apps/renderer-warung-bakso/ambience.ts`, `apps/renderer-warung-bakso/tts.ts`, `apps/server/tts.ts`  
 > **ID Spesifikasi:** `S06`, `S21`, `S22`, `S23`, `S24`, `WB-SANJUNG-SESSION-ROTATION`
 
 ---
@@ -167,5 +167,5 @@ Challenge Sultan memakai intent `sultan_open`, `sultan_progress`, `sultan_won`, 
 - **TTS 2-Peran (`ttsRoles` pada `games/warung-bakso/index.ts`):**
   - **Suara 1 (Koki Warung):** Narasi utama, sambutan, pengumuman gift, drama, dan pamitan 30d.
   - **Suara 2 (Pelanggan / Gadis):** Sahutan duet (`reply`) & reaksi pelanggan.
-  - **Mesin Multi-Provider:** Mendukung `Azure AI Speech` (multi-suara & kuota terpantau) maupun fallback Web Speech / lokal melalui `apps/server/tts.ts` & `apps/renderer/tts.ts`, disinkronkan lewat kunci SQLite `warung-bakso/audio-v1`.
+  - **Mesin Multi-Provider:** Mendukung `Azure AI Speech` (multi-suara & kuota terpantau) maupun fallback Web Speech / lokal melalui `apps/server/tts.ts` & `apps/renderer-warung-bakso/tts.ts`, disinkronkan lewat kunci SQLite `warung-bakso/audio-v1`.
   - **Ucapan sajian fallback:** Pada V5 OFF, HUD/browser dan server TTS memakai event `servingShot` sesudah mangkuk benar-benar tersaji; fase `RECEIVING` yang masih menunggu kursi tidak memicu ucapan selesai. V5 ON tetap memakai pemilihan bank/Director. Rincian ada pada [SRS 29](29-jeda-penyajian-dan-ucapan-pesanan.md#24-kamera-dan-gerak-koki-yang-berlaku-wb-serve-camera).

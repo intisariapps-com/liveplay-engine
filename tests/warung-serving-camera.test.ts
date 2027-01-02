@@ -7,8 +7,8 @@ import {simulatorGift} from '../games/warung-bakso/gifts.ts'
 import {createDialogueStore} from '../games/warung-bakso/dialogue-store.ts'
 import {createServingShot} from '../games/warung-bakso/serving-shot.ts'
 import {DatabaseSync} from 'node:sqlite'
-import {createCameraRig, DEFAULT_CAMERA_FOV, shouldFrameServiceAsHero, shouldRenderServiceQueueVisitor} from '../apps/renderer/camera.ts'
-import {projectSeat,serviceQueuePosition} from '../apps/renderer/layout.ts'
+import {createCameraRig, DEFAULT_CAMERA_FOV, shouldFrameServiceAsHero, shouldRenderServiceQueueVisitor} from '../apps/renderer-warung-bakso/camera.ts'
+import {projectSeat,serviceQueuePosition} from '../apps/renderer-warung-bakso/layout.ts'
 
 const order=(id:string)=>({id:`order-${id}`,source:'simulator' as const,timestamp:1,user:{id,username:id},type:'COMMENT' as const,data:{message:'bakso'}})
 

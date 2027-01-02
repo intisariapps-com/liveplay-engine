@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {createWeather, weatherMotion} from '../apps/renderer/weather.ts'
+import {createWeather, weatherMotion} from '../apps/renderer-warung-bakso/weather.ts'
 
 function fakeStage() {
   return {style: {background: ''}} as unknown as HTMLElement

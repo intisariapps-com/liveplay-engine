@@ -1,6 +1,6 @@
 # Warung Bakso 03 — Gift 6-Tier & Sinkronisasi Animasi 3D
 
-> **Sumber Kode:** `packages/game-sdk/gift-catalog.ts`, `games/warung-bakso/gifts.ts`, `games/warung-bakso/play.ts`, `apps/renderer/gifts3d.ts`, `gift-weather.ts`, `gift-comedy.ts`, `gift-premium.ts`, `hologram.ts`, `gift-sfx.ts`
+> **Sumber Kode:** `packages/game-sdk/gift-catalog.ts`, `games/warung-bakso/gifts.ts`, `games/warung-bakso/play.ts`, `apps/renderer-warung-bakso/gifts3d.ts`, `gift-weather.ts`, `gift-comedy.ts`, `gift-premium.ts`, `hologram.ts`, `gift-sfx.ts`
 > **ID Spesifikasi:** `S12`, `S16`, `S18`, `S25`, `WB-GIFT-3D-SYNC`
 
 ---
@@ -46,5 +46,5 @@ Setiap gift yang diterima membuat **satu receipt dan satu adegan 3D langsung** m
 
 - **Poin Gift Tunggal (`giftPointsEnabled`):** Dikontrol satu toggle permanen (sama di semua game). Saat aktif, kontributor gift masuk papan skor **👑 Sultan Bakso** (`+2` s/d `+500` poin sesuai tier).
 - **FEVER 2×:** Pengisian bar fever (`giftFeverGain`) mengaktifkan mode **FEVER 2×** dengan kecepatan masak ganda & efek lampu meriah.
-- **Hologram Langit (`apps/renderer/hologram.ts`):** Menampilkan nama & ikon pengirim gift tier atas di langit 3D tanpa menutupi koki atau HUD atas.
+- **Hologram Langit (`apps/renderer-warung-bakso/hologram.ts`):** Menampilkan nama & ikon pengirim gift tier atas di langit 3D tanpa menutupi koki atau HUD atas.
 - **Aturan FYP-Safe Overlay Publik (`/game`):** Overlay publik **tidak menampilkan** harga koin TikTok mentah secara agresif; daftar 6 gift kurasi (`giftMenu()`) hanya menampilkan ikon, nama gift, dan aksi efek.

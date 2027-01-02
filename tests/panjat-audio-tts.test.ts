@@ -14,10 +14,10 @@ import {
   normalizePanjatSpeech,
   sanitizePanjatSpeakerName
 } from '../games/panjat-pinang/phrases.ts'
-import {createPanjatSfx, PANJAT_SFX_KINDS} from '../apps/renderer-panjat/sfx.ts'
-import {createPanjatAmbience, panjatAmbienceGain} from '../apps/renderer-panjat/ambience.ts'
+import {createPanjatSfx, PANJAT_SFX_KINDS} from '../apps/renderer-panjat-pinang/sfx.ts'
+import {createPanjatAmbience, panjatAmbienceGain} from '../apps/renderer-panjat-pinang/ambience.ts'
 import {createPanjatServerTts} from '../apps/server/tts-panjat.ts'
-import {createPanjatClientTts} from '../apps/renderer-panjat/tts.ts'
+import {createPanjatClientTts} from '../apps/renderer-panjat-pinang/tts.ts'
 import {buildServer} from '../apps/server/index.ts'
 import type {PanjatSnapshot} from '../packages/client/panjat-pinang.ts'
 import type {TtsClip, TtsProvider, TtsRole} from '../apps/server/tts.ts'

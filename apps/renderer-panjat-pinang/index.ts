@@ -1,6 +1,6 @@
 import {panjatVillageScene} from './village-cycle.ts'
 import * as T from 'three'
-import {createDisplayReporter} from '../renderer/display.ts'
+import {createDisplayReporter} from '../renderer-warung-bakso/display.ts'
 import {mountSafeZoneGuideIfRequested, reportIntervalMs} from '../../packages/game-sdk/index.ts'
 import {subscribePanjat, type PanjatSnapshot} from '../../packages/client/panjat-pinang.ts'
 import {createPanjatArena} from './arena.ts'

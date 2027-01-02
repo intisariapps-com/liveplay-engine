@@ -3,8 +3,8 @@ import {copyFile,writeFile} from 'node:fs/promises'
 await build({
   entryPoints:{
     dashboard:'apps/dashboard/index.tsx',
-    game:'apps/renderer/index.ts',
-    'game-panjat-pinang':'apps/renderer-panjat/index.ts'
+    game:'apps/renderer-warung-bakso/index.ts',
+    'game-panjat-pinang':'apps/renderer-panjat-pinang/index.ts'
   },
   bundle:true, minify:true, outdir:'dist', target:'es2022', jsx:'automatic',
   define:{'process.env.NODE_ENV':'"production"'}

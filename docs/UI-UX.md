@@ -1,16 +1,16 @@
-# Panduan & Peta Koordinat UI/UX 9:16 (`apps/renderer`)
+# Panduan & Peta Koordinat UI/UX 9:16 (`apps/renderer-warung-bakso`)
 
 **Arahan terbaru 26 Desember 2026:** [analisis komposisi simetris](UI-SYMMETRY-AUDIT.md) memprioritaskan menu teks, satu bidang ucapan dan dua papan sejajar sebelum fitur gift baru. Opsi A sudah aktif di Beta 7.1. Bagian historis di bawah masih memuat koordinat lama; gunakan paragraf implementasi berikut serta kode/screenshot sebagai bukti aktual. Tampilan LIVE belum lulus.
 
 **Implementasi Daftar 13 Gift Berbaris Statis 3 Baris, Bar FEVER 2× & Penutupan Warung 30 Detik:** Menu gift kini berupa **Daftar 13 Gift Berbaris Statis 3 Baris Rapi** (`.gift-board.menu`, **tanpa marquee berjalan**) di langit atas toko (`top: 13.6%`, tepat di bawah zona aman UI atas TikTok `0%–13.5%`) yang mengelompokkan seluruh 13 trigger aktif agar terbaca 100% sekaligus dalam sekali pandang: Baris 1 (4 Gift Cuaca), Baris 2 (4 Gift Lucu), Baris 3 (5 Gift Sultan), dengan sorotan emas `.is-active` pada chip gift yang sedang berjalan. Tepat di bawahnya terdapat bar tipis **`.fever-bar`** (`🔥 FEVER 2×`, `top: 22.3%`, `width: 56%`). `.spotlight`, `.chef-bubble`, dan `.cook-pill` berbagi satu bidang di atas papan nama (`top: 24.8%`, dilengkapi badge khusus `🎥 SUTRADARA 360°` & `🐶 MALING BAKSO!`, tidak menutupi kanopi maupun wajah koki). `#call` ditempatkan di **`bottom: 24.5%`** dengan rotasi teks ajakan interaktif tiap 6 detik (`BAKSO`, `PEDAS/JUMBO`, `JOGET/LOMPAT/MANTAP`, `HUJAN/MALAM/PAGI`, `BERSIH`/`KELUAR`), sedangkan kartu peringkat `.boards` (**`👑 Sultan Bakso`**) diturunkan di bawah `#call` pada **`bottom: 11.2%`, `right: 3.5%`, `width: 45%`, `height: 22.4cqw`** sehingga seluruh 4 meja 3D terbuka 100% bebas. Label `.label` pelanggan dilengkapi animasi kedip neon 2-fase ringan, avatar peringkat #1 memakai **Mahkota Emas 3D**, dan gift aktif menampilkan **Hologram Username `THREE.Sprite`** di langit 3D. Bila timer durasi sesi Live aktif (`sessionDurationSec > 0`), lencana sisa waktu (`.live-timer`) tampil rapi di `top: 9.8%` kanan, dan saat memasuki 30 detik terakhir (`closing`) muncul banner hitung mundur penutupan + animasi **Rolling Shutter** (`.closing-shutter`) turun pada 10 detik terakhir hingga layar tertutup penuh dengan rekap sesi saat `closed`. Layout diuji di simulator 270 × 480 dan 1080 × 1920; validasi lapisan TikTok LIVE di ponsel masih diperlukan.
 
-Dokumen ini menjadi acuan wajib sebelum mengubah tata letak HUD 2D (`#score`, `#call`, `.table-alert`) atau kamera 3D di `apps/renderer/` agar tidak menutupi elemen warung 3D maupun tertutup antarmuka TikTok LIVE.
+Dokumen ini menjadi acuan wajib sebelum mengubah tata letak HUD 2D (`#score`, `#call`, `.table-alert`) atau kamera 3D di `apps/renderer-warung-bakso/` agar tidak menutupi elemen warung 3D maupun tertutup antarmuka TikTok LIVE.
 
 ---
 
 ## 1. Peta Zona Vertikal Layar 9:16 (`0%` Atas → `100%` Bawah)
 
-Berdasarkan `PerspectiveCamera(40, 9/16, 0.1, 120)` pada posisi default `(1.4, 10.8, 26.2)` melihat ke `(0, 1.65, 1.45)` (mendukung sudut hibrida `default`, `iso`, `closeup`, `orbit`, serta override acara `nebula`/`corgiTrack`/`drone`) di [camera.ts](file:///d:/liveplay-engine/apps/renderer/camera.ts) dan [index.ts](file:///d:/liveplay-engine/apps/renderer/index.ts):
+Berdasarkan `PerspectiveCamera(40, 9/16, 0.1, 120)` pada posisi default `(1.4, 10.8, 26.2)` melihat ke `(0, 1.65, 1.45)` (mendukung sudut hibrida `default`, `iso`, `closeup`, `orbit`, serta override acara `nebula`/`corgiTrack`/`drone`) di [camera.ts](file:///d:/liveplay-engine/apps/renderer-warung-bakso/camera.ts) dan [index.ts](file:///d:/liveplay-engine/apps/renderer-warung-bakso/index.ts):
 
 | Rentang Vertikal | Isi Layar 3D Aktual | Risiko UI TikTok LIVE (HP 9:16) | Aturan Penempatan HUD 2D |
 |---|---|---|---|
@@ -47,7 +47,7 @@ Koordinat lama `#score top: 6%`, `#call top: 12.2%`, dan `.table-alert top: 19%`
 ---
 
 ## 4. Aturan Perubahan UI/UX ke Depan
-Setiap perubahan posisi HUD di `apps/renderer/style.css` atau kamera di `apps/renderer/index.ts` **wajib**:
+Setiap perubahan posisi HUD di `apps/renderer-warung-bakso/style.css` atau kamera di `apps/renderer-warung-bakso/index.ts` **wajib**:
 1. Memastikan papan 3D `WARUNG BAKSO NUSANTARA` (`10%–19%`) tidak tertutup elemen HUD permanen.
 2. Memastikan `#call` tidak berada di zona `bottom: 0%–15%` (area tombol TikTok LIVE).
 3. Memperbarui dokumen ini (`docs/UI-UX.md`) dan `docs/SRS.md` bila koordinat zona berubah.

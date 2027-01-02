@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {createSession} from '../packages/core/index.ts'
 import {restaurant} from '../games/warung-bakso/play.ts'
 import {defaults} from '../games/warung-bakso/preset.ts'
-import {createTts, type AudioClipLike} from '../apps/renderer/tts.ts'
-import {resolveSpotlight, formatRankRows, menuPageRows} from '../apps/renderer/hud.ts'
+import {createTts, type AudioClipLike} from '../apps/renderer-warung-bakso/tts.ts'
+import {resolveSpotlight, formatRankRows, menuPageRows} from '../apps/renderer-warung-bakso/hud.ts'
 import type {Snapshot} from '../packages/client/index.ts'
 
 test('menu menjelaskan efek aktif dan mengikuti filter gift operator', () => {

@@ -1,5 +1,5 @@
 import {useEffect, useMemo, useRef, useState} from 'react'
-import {createGiftSfx} from '../../../renderer/gift-sfx.ts'
+import {createGiftSfx} from '../../../renderer-warung-bakso/gift-sfx.ts'
 import type {Snapshot} from '../../../../packages/client/index.ts'
 import {giftMenu} from '../../../../games/warung-bakso/gifts.ts'
 import {simulatorCatalogGift} from '../../../../packages/game-sdk/gift-catalog.ts'

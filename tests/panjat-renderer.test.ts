@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import {createPanjatArena} from '../apps/renderer-panjat/arena.ts'
-import {createPinangPole} from '../apps/renderer-panjat/pole.ts'
-import {createClimberActor} from '../apps/renderer-panjat/climber.ts'
-import {createPanjatCameraRig, panjatBreakShot, PANJAT_CAM_FOV} from '../apps/renderer-panjat/camera.ts'
-import {createParticlePool, createCorgiActor, createNameplateSprite} from '../apps/renderer-panjat/effects.ts'
-import {createPanjatSfx, PANJAT_SFX_KINDS} from '../apps/renderer-panjat/sfx.ts'
-import {createPanjatHud, pickPanjatCallHint} from '../apps/renderer-panjat/hud.ts'
+import {createPanjatArena} from '../apps/renderer-panjat-pinang/arena.ts'
+import {createPinangPole} from '../apps/renderer-panjat-pinang/pole.ts'
+import {createClimberActor} from '../apps/renderer-panjat-pinang/climber.ts'
+import {createPanjatCameraRig, panjatBreakShot, PANJAT_CAM_FOV} from '../apps/renderer-panjat-pinang/camera.ts'
+import {createParticlePool, createCorgiActor, createNameplateSprite} from '../apps/renderer-panjat-pinang/effects.ts'
+import {createPanjatSfx, PANJAT_SFX_KINDS} from '../apps/renderer-panjat-pinang/sfx.ts'
+import {createPanjatHud, pickPanjatCallHint} from '../apps/renderer-panjat-pinang/hud.ts'
 import {panjatGiftMenu} from '../games/panjat-pinang/gifts.ts'
 
 test('v0.5.0-beta arena: membangun kolam lumpur, gapura, 6 penonton, 3 waktu hari (day/sunset/night) dan dispose bersih', () => {
@@ -142,7 +142,7 @@ test('v0.5.0-beta climber: mendukung 4 runState (CLIMBING, FAIL_SPLASH, WIN_SUMM
 })
 
 test('v1.1.0 Fase A spring.ts menjaga volume Squash & Stretch dan meredam overshoot pegas', async () => {
-  const {applySquashStretch, createSpring, secondaryWave} = await import('../apps/renderer-panjat/spring.ts')
+  const {applySquashStretch, createSpring, secondaryWave} = await import('../apps/renderer-panjat-pinang/spring.ts')
   const sp = createSpring(1, 170, 10)
   sp.impulse(5)
   let peak = 1
@@ -158,7 +158,7 @@ test('v1.1.0 Fase A spring.ts menjaga volume Squash & Stretch dan meredam oversh
 })
 
 test('v1.1.0 Fase B comedy-props.ts mengaktifkan Balok Es, Cabai, Donat, Petir, Topi & Bebek Karet terpental lalu dispose bersih', async () => {
-  const {createPanjatComedyProps} = await import('../apps/renderer-panjat/comedy-props.ts')
+  const {createPanjatComedyProps} = await import('../apps/renderer-panjat-pinang/comedy-props.ts')
   const scene = new T.Scene()
   const climber = createClimberActor(scene)
   const comedy = createPanjatComedyProps(scene, climber.root)

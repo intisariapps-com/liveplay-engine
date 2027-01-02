@@ -1,6 +1,6 @@
 # Panjat Pinang 04 — Visual 3D Arena 17-an, Kamera 4-Mode & Safe Zone HP `9:19.5`
 
-> **Sumber Kode:** `apps/renderer-panjat/index.ts`, `arena.ts`, `pole.ts`, `climber.ts`, `comedy-props.ts`, `effects.ts`, `camera.ts`, `hud.ts`, `hype-hud.ts`, `style.css`, `packages/game-sdk/tiktok-safe-zone.ts`  
+> **Sumber Kode:** `apps/renderer-panjat-pinang/index.ts`, `arena.ts`, `pole.ts`, `climber.ts`, `comedy-props.ts`, `effects.ts`, `camera.ts`, `hud.ts`, `hype-hud.ts`, `style.css`, `packages/game-sdk/tiktok-safe-zone.ts`  
 > **ID Spesifikasi:** `S25-CAM-4MODE`, `TIKTOK-1080x1920`, `PP-SAFE-ZONE`
 
 ---

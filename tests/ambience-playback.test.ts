@@ -8,7 +8,7 @@ import {
   playback,
   THUNDER_MAX_GAIN,
   thunderGain
-} from '../apps/renderer/ambience.ts'
+} from '../apps/renderer-warung-bakso/ambience.ts'
 import type {Scene} from '../games/warung-bakso/ambience.ts'
 
 class FakeAudio {

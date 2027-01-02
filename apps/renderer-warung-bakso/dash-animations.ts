@@ -10,7 +10,7 @@ export type DashRigRefs = {
 }
 
 /**
- * 6 Animasi 3D Komedi Modul 8 Warung Bakso (`apps/renderer/dash-animations.ts`):
+ * 6 Animasi 3D Komedi Modul 8 Warung Bakso (`apps/renderer-warung-bakso/dash-animations.ts`):
  * 1. `CHEF_LADLE_CHASE` — Lari zig-zag panik dikejar centong koki.
  * 2. `SLIP_FALL` — Terpeleset kuah + miring kocak.
  * 3. `DISHWASH_PENALTY` — Menggosok mangkuk cepat di samping gerobak.

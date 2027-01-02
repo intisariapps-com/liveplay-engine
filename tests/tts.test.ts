@@ -3,7 +3,7 @@ import test from 'node:test'
 import {createSession} from '../packages/core/index.ts'
 import {restaurant} from '../games/warung-bakso/play.ts'
 import {defaults, isLiveRules, isPreset} from '../games/warung-bakso/preset.ts'
-import {createTts, normalizeSpeechText, type SpeechSynthLike, type SpeechUtteranceLike} from '../apps/renderer/tts.ts'
+import {createTts, normalizeSpeechText, type SpeechSynthLike, type SpeechUtteranceLike} from '../apps/renderer-warung-bakso/tts.ts'
 import {CHEF_CALLS, CUSTOMER_PRAISES, formatCustomerPraise, formatInspect} from '../games/warung-bakso/phrases.ts'
 
 test('S06 TTS preset dan live configure mempertahankan sesi', () => {

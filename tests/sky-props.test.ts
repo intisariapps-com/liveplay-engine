@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import {createSkyProps} from '../apps/renderer/sky-props.ts'
+import {createSkyProps} from '../apps/renderer-warung-bakso/sky-props.ts'
 
 test('Phase 2 createSkyProps menampilkan awan 3D putih low-poly saat siang dan menyembunyikan bintang', () => {
   const scene = new T.Scene()

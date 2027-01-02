@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {createSession} from '../packages/core/index.ts'
 import {restaurant} from '../games/warung-bakso/play.ts'
 import {validMix} from '../games/warung-bakso/ambience.ts'
-import {weatherTarget} from '../apps/renderer/weather.ts'
+import {weatherTarget} from '../apps/renderer-warung-bakso/weather.ts'
 
 test('suasana mengikuti jam sesi tanpa memerlukan pelanggan',()=>{
   const s=createSession({gameId:'bakso',create:restaurant})

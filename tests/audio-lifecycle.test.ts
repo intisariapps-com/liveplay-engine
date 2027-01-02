@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {calmVolume} from '../apps/renderer/ambience.ts'
-import {playback} from '../apps/renderer/ambience.ts'
+import {calmVolume} from '../apps/renderer-warung-bakso/ambience.ts'
+import {playback} from '../apps/renderer-warung-bakso/ambience.ts'
 import type {Scene} from '../games/warung-bakso/ambience.ts'
 
 // This test file runs in its own Node process. Resolve play() in arbitrary order.

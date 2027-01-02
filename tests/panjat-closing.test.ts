@@ -6,7 +6,7 @@ import test from 'node:test'
 import {panjatPinang} from '../games/panjat-pinang/play.ts'
 import {isPanjatLiveRules, isPanjatPreset, panjatDefaults} from '../games/panjat-pinang/preset.ts'
 import {buildServer} from '../apps/server/index.ts'
-import {createPanjatClosingOverlay, panjatShutterProgress} from '../apps/renderer-panjat/closing.ts'
+import {createPanjatClosingOverlay, panjatShutterProgress} from '../apps/renderer-panjat-pinang/closing.ts'
 import type {PanjatSnapshot} from '../packages/client/panjat-pinang.ts'
 
 class FakeEl {
@@ -134,7 +134,7 @@ test('Server panjat-pinang mendukung POST /api/session/close dan memicu End LIVE
   }
 })
 
-test('apps/renderer-panjat/closing.ts mengelola Opening Curtain (ready->running), Closing Shutter (10d->0d), Plakat Hall of Fame & dispose', () => {
+test('apps/renderer-panjat-pinang/closing.ts mengelola Opening Curtain (ready->running), Closing Shutter (10d->0d), Plakat Hall of Fame & dispose', () => {
   assert.equal(panjatShutterProgress(undefined), 0)
   assert.equal(panjatShutterProgress({durationSec: 60, elapsedSec: 10, remainingSec: 50, phase: 'open'}), 0)
   assert.equal(panjatShutterProgress({durationSec: 60, elapsedSec: 45, remainingSec: 15, phase: 'closing'}), 0)

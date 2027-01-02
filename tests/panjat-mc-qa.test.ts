@@ -10,7 +10,7 @@ import {
   validateMcQaConfig
 } from '../apps/server/mc-qa-core.ts'
 import {createMcQaOrchestrator} from '../apps/server/mc-qa-orchestrator.ts'
-import {createPanjatClientTts, type PanjatQaCard} from '../apps/renderer-panjat/tts.ts'
+import {createPanjatClientTts, type PanjatQaCard} from '../apps/renderer-panjat-pinang/tts.ts'
 import {buildServer} from '../apps/server/index.ts'
 
 test('session-control mendukung mode mc-qa dan transisi break-qa -> resume/extend', () => {

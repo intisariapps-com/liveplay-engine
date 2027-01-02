@@ -4,7 +4,7 @@ import {createSession} from '../packages/core/index.ts'
 import {restaurant} from '../games/warung-bakso/play.ts'
 import {defaults} from '../games/warung-bakso/preset.ts'
 import {parseEmote, parseVariant, parseWeatherVote} from '../games/warung-bakso/phrases.ts'
-import {playerBadge, resolveSpotlight} from '../apps/renderer/hud.ts'
+import {playerBadge, resolveSpotlight} from '../apps/renderer-warung-bakso/hud.ts'
 
 function msg(id: string, userId: string, username: string, message: string, ts = 1) {
   return {id, source: 'simulator' as const, timestamp: ts, user: {id: userId, username}, type: 'COMMENT' as const, data: {message}}

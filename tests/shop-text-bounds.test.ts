@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {shopTextBounds} from '../apps/renderer/shop-text-bounds.ts'
-import {resolveSpotlight, pickCallHint} from '../apps/renderer/hud.ts'
+import {shopTextBounds} from '../apps/renderer-warung-bakso/shop-text-bounds.ts'
+import {resolveSpotlight, pickCallHint} from '../apps/renderer-warung-bakso/hud.ts'
 import type {Snapshot} from '../packages/client/index.ts'
 import {formatServeSpeech} from '../games/warung-bakso/phrases.ts'
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFileSync} from 'node:fs'
-import {resolveBoardMessage} from '../apps/renderer/board.ts'
+import {resolveBoardMessage} from '../apps/renderer-warung-bakso/board.ts'
 import {
   createHud,
   formatMenuStatus,
@@ -15,7 +15,7 @@ import {
   queueCardView,
   resolveSpotlight,
   type ChefSpeech
-} from '../apps/renderer/hud.ts'
+} from '../apps/renderer-warung-bakso/hud.ts'
 import type {Snapshot} from '../packages/client/index.ts'
 
 function snap(
@@ -54,7 +54,7 @@ test('WB-VIP-SEAT-1COIN kartu antrean tetap punya judul dan keadaan kosong saat 
 })
 
 test('S13 kartu antrean dan Sultan bertahan di safe zone bawah frame 9:16',()=>{
-  const css=readFileSync(new URL('../apps/renderer/style.css',import.meta.url),'utf8')
+  const css=readFileSync(new URL('../apps/renderer-warung-bakso/style.css',import.meta.url),'utf8')
   assert.match(css,/#root\{[^}]*aspect-ratio:9\/16[^}]*overflow:hidden/)
   assert.match(css,/\.queue-card\{[^}]*left:var\(--menu-left,6%\)[^}]*bottom:13%[^}]*width:40%/)
   assert.match(css,/\.boards\{[^}]*bottom:13%[^}]*right:var\(--menu-left,6%\)[^}]*width:40%/)
@@ -495,9 +495,9 @@ test('S15 HUD Warung Bakso hanya menampilkan banner penutupan saat sesi closing'
 
 test('UI/UX 9:16: daftar gift, fever, banner dan peringkat mengikuti batas toko', async () => {
   const {readFileSync} = await import('node:fs')
-  const {position} = await import('../apps/renderer/layout.ts')
+  const {position} = await import('../apps/renderer-warung-bakso/layout.ts')
 
-  const css = readFileSync('apps/renderer/style.css', 'utf8')
+  const css = readFileSync('apps/renderer-warung-bakso/style.css', 'utf8')
   const boardTop = Number(css.match(/\.gift-board\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
   assert.ok(boardTop >= 13.2 && boardTop <= 15, `.gift-board harus di zona aman atas (aktual: ${boardTop}%)`)
   assert.doesNotMatch(css, /@keyframes marqueeLeft/, 'Daftar gift statis tidak boleh memakai animasi marquee berjalan')
@@ -513,7 +513,7 @@ test('UI/UX 9:16: daftar gift, fever, banner dan peringkat mengikuti batas toko'
   assert.match(css, /\.boards\{[^}]*bottom:13%/, '.boards (Sultan Bakso) harus berada pada bottom 13% aman di atas bar bawah HP')
   assert.match(css, /\.boards\{[^}]*right:var\(--menu-left,6%\)/, '.boards (Sultan Bakso) wajib dipatok di KANAN-BAWAH (right: 6%) bebas kolom komentar TikTok kiri-bawah')
   assert.match(css, /\.drone-rec-frame\{[^}]*inset:34\.2% 6% 27\.8% 6%/, 'Viewfinder Drone 360° harus sejajar batas kanan-kiri Buku Menu (6%)')
-  const {SAFE_ZONES} = await import('../apps/renderer/safe-zone.ts')
+  const {SAFE_ZONES} = await import('../apps/renderer-warung-bakso/safe-zone.ts')
   assert.ok(SAFE_ZONES.bannerBottomPct + 2 <= SAFE_ZONES.hologramMinPct, 'Jarak aman antara Banner/Spotlight dan Hologram 3D minimal 2%')
   assert.equal(SAFE_ZONES.labelMaxLeftPct, 94, 'Batas sisi kanan nameplate mengikuti tepi viewport dengan margin lebar label')
   const {TIKTOK_STUDIO_STANDARD} = await import('../packages/game-sdk/index.ts')
@@ -540,7 +540,7 @@ test('UI/UX 9:16: daftar gift, fever, banner dan peringkat mengikuti batas toko'
   )
   assert.ok(corgiSpot && /MALING BAKSO/i.test(corgiSpot.title), 'gift corgi wajib menampilkan badge MALING BAKSO!')
 
-  const {DEFAULT_CAMERA_LOOK} = await import('../apps/renderer/camera.ts')
+  const {DEFAULT_CAMERA_LOOK} = await import('../apps/renderer-warung-bakso/camera.ts')
   assert.ok(DEFAULT_CAMERA_LOOK[1] >= 1.5, `kamera lookAt.y harus dinaikkan agar toko turun (aktual: ${DEFAULT_CAMERA_LOOK[1]})`)
 
   const p0 = position('WAITING', null, 0)
