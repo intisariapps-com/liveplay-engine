@@ -27,7 +27,7 @@ Game ini masih tahap pengembangan. Host Bu Guru Nara dan kelas Nusantara tersedi
 | 07 | Kurasi dan response guard, `PT-CUR-*` | TARGET | [Kurasi AI dan validasi](07-kurasi-ai-dan-validasi.md) |
 | 08 | Antrean audio dan animasi, `PT-AUD-*` | TARGET | [Antrean TTS dan sinkronisasi](08-antrean-tts-dan-sinkronisasi.md) |
 | 09 | Panel operator dan simulator, `PT-OPS-*` | TARGET | [Dashboard dan simulator](09-dashboard-dan-simulator.md) |
-| 10 | Registry, API, SQLite, reconnect, `PT-DATA-*` | TARGET | [Data, API dan isolasi](10-data-api-dan-isolasi.md) |
+| 10 | Registry, API, SQLite, username, reconnect, `PT-DATA-*` | TARGET | [Data, API dan isolasi](10-data-api-dan-isolasi.md) |
 | 11 | Simulator, LIVE, distribusi, `PT-REL-*` | TARGET | [Penerimaan dan peluncuran](11-penerimaan-dan-peluncuran.md) |
 
 ## Spesifikasi mandiri dan lintas game

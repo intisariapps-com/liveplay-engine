@@ -16,7 +16,7 @@
 - Dashboard menampilkan kandidat bersih, alasan penolakan agregat, dan pilihan **tolak**, **pilih manual**, atau **kurasi sekarang** yang terikat `roundId`. Operasi berulang idempoten; akun tanpa kewenangan operator ditolak.
 - Renderer hanya boleh menerima teks `questionClean` hasil validasi atau pilihan manual yang melewati filter yang sama. Komentar mentah, instruksi dalam komentar, URL, ID internal, dan data pribadi tidak dikirim ke overlay.
 - Bila tidak ada kandidat, tampilkan status jujur seperti “Belum ada pertanyaan terpilih”. Host dan kamera tetap aktif; jangan menyatakan pertanyaan berasal dari penonton bila itu naskah pengisi.
-- Log evaluasi mentah hanya jika mode evaluasi opt-in yang sudah ada diaktifkan; dokumen data/retensi ada di [10](10-data-api-dan-isolasi.md). Tidak menyimpan komentar mentah permanen hanya untuk menjalankan game.
+- Log evaluasi di `logs/` hanya jika mode evaluasi opt-in yang sudah ada diaktifkan. Fasilitas `viewer_events` bersama dapat menyimpan teks komentar **tersanitasi** saat event dicatat; status dan retensinya dijelaskan di [10](10-data-api-dan-isolasi.md) serta SRS database bersama. Buffer kurasi game tidak membuat salinan komentar mentah permanen tambahan.
 
 ## Kontrak penerimaan
 

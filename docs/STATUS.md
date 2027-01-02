@@ -1,5 +1,12 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Klarifikasi database username Panggung Tanya (`PT-DATA-11`)
+
+- **Selesai:** Memperinci [SRS data Panggung Tanya](srs/panggung-tanya/10-data-api-dan-isolasi.md) dan SRS moderasi: profil bersama memakai kunci `(game_id, source, user_id)`, username sebagai label terbaru, nama untuk Q&A terpilih dapat diatribusi secara opsional. SRS juga mencatat fakta bahwa `viewer_events.comment_text` tersanitasi dapat persisten dan `dispatch()` kini menggantungkan sebagian besar pencatatan pada `evalChatEnabled`. TODO menambah kontrak agar profil Panggung Tanya otomatis tercatat walau evaluasi OFF. Tidak ada perubahan runtime.
+- **ID dan file:** `P28`, `PT-DATA-11`; `docs/srs/panggung-tanya/{10-data-api-dan-isolasi.md,09-dashboard-dan-simulator.md,06-komentar-dan-moderasi.md,README.md}`, `docs/TODO.md`, `docs/STATUS.md`.
+- **Pemeriksaan:** Cocokkan `apps/server/{index.ts,viewer-bridge.ts,cli-args.ts}` dan `games/warung-bakso/viewer-store.ts` dengan SRS database bersama. Review diff, tautan Markdown terkait, dan `git diff --check` untuk perubahan dokumentasi.
+- **Batasan/langkah berikutnya:** Game belum terdaftar, sehingga belum ada profil game ini yang tercatat. Implementasikan plugin dan pencatatan profil tanpa bergantung pada `evalChat`, lalu uji rename, duplikat, sumber berbeda, serta ON/OFF sebelum menyatakan otomatis.
+
 ## SRS peluncuran Panggung Tanya (`P28`) — rancangan, belum implementasi game
 
 - **Selesai:** Mengatasi benturan ID kebutuhan: `P19` tetap fitur VIP Warung Bakso; Panggung Tanya kini `P28` di PRD, indeks dan SRS aktif. Menambahkan SRS Panggung Tanya 05–11 untuk state sesi/ronde, moderasi, kurasi AI, antrean TTS, Dashboard/simulator, data/API/isolasi, serta gerbang simulator → kandidat LIVE → UAT → distribusi. README, SRS 01–04, indeks master dan TODO diselaraskan. Model prosedural Bu Guru Nara dapat menjadi karakter awal; VRM adalah opsi dengan syarat terpisah.

@@ -9,7 +9,7 @@
 | Panel | Informasi dan kontrol minimum |
 | :--- | :--- |
 | Sesi | `ready/running/paused/ended`, fase ronde, sisa waktu kumpul, `roundId`, indeks pasangan, **Mulai**, **Jeda/Lanjut**, **Lewati pasangan**, **Akhiri/Reset**. Aksi destruktif memakai dialog konfirmasi bersama. |
-| Komentar | Jumlah kandidat, kandidat bersih, alasan penolakan agregat, pilih/tolak manual, waktu jendela. Teks mentah hanya pada panel operator yang berizin dan tidak pada preview publik. |
+| Komentar | Jumlah kandidat, kandidat bersih, alasan penolakan agregat, pilih/tolak manual, waktu jendela, serta opsi atribusi `@username` untuk pertanyaan terpilih. Teks mentah hanya pada panel operator yang berizin dan tidak pada preview publik. |
 | AI | Sakelar aktif, *dry-run*, status sidecar/kuota, mode kurasi, persona/pengetahuan yang disetujui, **Kurasi sekarang**, hasil preview 0–3 dan alasan ditolak. Cookie dan rahasia tidak pernah ditampilkan. |
 | Audio | Status synth/playback per pasangan, pilihan suara host, level, hasil gagal/timeout, tombol tes suara sintetis yang jelas diberi label tes. |
 | Pratinjau | Iframe 9:16 menuju game aktif, status koneksi, kamera, teks/kartu aktual, serta URL **Salin/Buka game** yang memakai `gameId` ini. |
