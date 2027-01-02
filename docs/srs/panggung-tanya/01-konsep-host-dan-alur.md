@@ -4,20 +4,20 @@ Status: **rancangan + modul host 3D awal**. Game `panggung-tanya` belum masuk re
 
 ## Konsep yang direkomendasikan
 
-**Panggung Tanya** adalah acara tanya jawab dengan satu host tetap, **Kak Nara**. Penonton mengirim pertanyaan lewat komentar. Setiap jendela tiga menit, sistem memilih maksimal tiga pertanyaan yang layak, menulis ulang dengan menjaga maksud, lalu menyiapkan jawaban. Host menyajikan pasangan pertanyaan dan jawaban satu per satu. Di sela antrean, panggung tetap hidup melalui gerak host, kamera, pergantian cahaya, dan topik singkat. Tidak ada teks komentar mentah yang langsung muncul di layar.
+**Panggung Tanya** adalah acara tanya jawab dengan satu host tetap, **Bu Guru Nara**. Penonton mengirim pertanyaan lewat komentar. Setiap jendela tiga menit, sistem memilih maksimal tiga pertanyaan yang layak, menulis ulang dengan menjaga maksud, lalu menyiapkan jawaban. Host menyajikan pasangan pertanyaan dan jawaban satu per satu. Di sela antrean, panggung tetap hidup melalui gerak host, kamera, pergantian cahaya, dan topik singkat. Tidak ada teks komentar mentah yang langsung muncul di layar.
 
 Referensi format, bukan aset atau aturan platform yang disalin:
 
 - [Twitch Polls](https://help.twitch.tv/s/article/how-to-use-polls?language=en_US): gagasan bahwa penonton dapat memilih topik berikutnya secara ringkas.
 - [Mentimeter Word Cloud](https://www.mentimeter.com/features/word-cloud): gagasan merangkum tema masukan penonton sebagai latar diskusi. MVP cukup memakai pilihan topik, tanpa word cloud.
 
-## Host Kak Nara
+## Host Bu Guru Nara
 
-Pilihan visual terbaru dirinci dalam [SRS 02 · Karakter anime wanita 3D](02-karakter-anime-wanita-3d.md). Desain dan aset final belum dipilih; deskripsi mesh di bawah adalah fondasi teknis sementara.
+Pilihan visual terbaru dirinci dalam [SRS 02 · Karakter 3D Bu Guru Nara](02-karakter-anime-wanita-3d.md). Desain prosedural kelas Nusantara sudah dirender; aset VRM final belum dipilih.
 
-Karakter dibuat dari mesh Three.js sederhana oleh [`apps/renderer-panggung-tanya/host.ts`](../../../apps/renderer-panggung-tanya/host.ts): kepala elipsoid, gumpalan rambut, mata dan mulut terpisah, jaket kotak, lengan dengan pivot bahu/siku, kaki, sepatu, dan mikrofon headset. **Bukan sprite 2D atau video loop.** [Lembar konsep visual](kak-nara-konsep-3d.png) adalah referensi proporsi dan warna, bukan model 3D final atau tangkapan layar renderer aktual.
+Karakter dibuat dari mesh Three.js prosedural oleh [`apps/renderer-panggung-tanya/host.ts`](../../../apps/renderer-panggung-tanya/host.ts): kepala dan rambut membulat, kacamata emas, blazer dengan material motif batik, rok, buku, penunjuk papan, mata dan mulut terpisah, serta pivot tubuh/lengan. **Bukan sprite 2D atau video loop.** [Lembar konsep lama](kak-nara-konsep-3d.png) bukan render aktif.
 
-Pose yang sudah tersedia dalam modul: `idle`, `listen`, `think`, `speak`, dan `celebrate`. `setNaraPose(host, pose, elapsedSec, speechLevel)` menggerakkan napas, kepala, lengan dan mulut; `speechLevel` adalah amplitudo TTS 0–1. Pemanggil wajib memberi jam animasi dan amplitudo aktual. `disposeNaraHost()` membebaskan geometri saat scene dibongkar.
+Pose yang sudah tersedia dalam modul: `idle`, `listen`, `think`, `speak`, dan `celebrate`. `setNaraPose(host, pose, elapsedSec, speechLevel)` menggerakkan napas, kedip, kepala, torso, alis, lengan, penunjuk, dan mulut; `speechLevel` adalah amplitudo TTS 0–1. Rongga mulut terbuka hanya saat `speak` dengan amplitudo positif. Dalam pratinjau mandiri, amplitudo buatan hanya mendemonstrasikan pose dan belum berasal dari TTS. Pemanggil game aktif nanti wajib memberi amplitudo audio aktual. `disposeNaraHost()` membebaskan geometri saat scene dibongkar.
 
 Posisi layar 9:16: host di sisi kiri, kartu pertanyaan di sisi kanan atas/tengah, subtitle di zona aman bawah. Saat jawaban panjang, teks dipotong menjadi bagian yang sinkron dengan audio; kartu pertanyaan tidak menutupi wajah atau mulut. Kamera dekat saat bicara dan lebar saat jeda; rotasi otomatis paling lambat setiap 15 detik sesuai S28.
 

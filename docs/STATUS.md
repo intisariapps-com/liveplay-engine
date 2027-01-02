@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Bu Guru Nara dan Kelas Nusantara (`PT-GURU-NUSANTARA`)
+
+- **Selesai:** Menerapkan patch pemilik pada branch `feat/tanya-jawab-live-host`: host prosedural Bu Guru Nara dengan kacamata, blazer batik, buku, pointer, kedip, ekspresi dan lima pose; studio kelas dengan peta ilustratif, jam bergerak, papan pertanyaan, podium, serta cahaya hangat. Judul pratinjau dirapikan untuk layar 9:16 sempit. SRS 01/02/04 dan indeks diperbarui agar sesuai kode aktual.
+- **ID dan radius dampak:** `P19`, `PT-CHAR-03`–`PT-CHAR-06` (prototipe), `PT-VIS-01`–`PT-VIS-05`, `PT-GURU-NUSANTARA`. Perubahan hanya pada renderer/pratinjau Panggung Tanya, tesnya, dan dokumen. Kontrak SDK, registry, server/persistensi, transport, Dashboard, serta Warung/Panjat tidak berubah; game ini masih belum terdaftar sebagai game aktif.
+- **File utama:** `apps/renderer-panggung-tanya/{host.ts,materials.ts,stage.ts,preview.ts,preview.css}`, `tests/{tanya-host.test.ts,panggung-stage.test.ts}`, `docs/srs/panggung-tanya/{README.md,01-konsep-host-dan-alur.md,02-karakter-anime-wanita-3d.md,04-latar-studio-3d.md}`, `docs/SRS.md`, `docs/STATUS.md`.
+- **Verifikasi:** Tiga tes host gagal lebih dahulu terhadap implementasi lama, lalu lulus setelah patch; `pnpm check`, `pnpm build`, `npm run build:preview:tanya` lulus. Suite penuh `NODE_OPTIONS=--use-system-ca npm test`: **766 lulus, 0 gagal, 3 skip**. Chromium pada 270×480 dan 540×960: satu canvas, tanpa page error, judul tidak meluap. Tangkapan lokal `recordings/panggung-tanya/guru-nara-final-540.png` tidak di-commit.
+- **Batasan:** Pratinjau lima pose memakai amplitudo suara sintetis untuk demonstrasi visual; belum tersambung ke TTS atau komentar nyata. Belum ada model VRM, plugin game, `/game/panggung-tanya`, audit anti-static game aktif, benchmark perangkat, atau UAT LIVE.
+- **Langkah berikutnya dan syarat lulus:** Daftarkan plugin simulator Panggung Tanya dan hubungkan state Q&A serta amplitudo TTS aktual ke host. Lulus bila ronde pertanyaan sintetis terserialisasi, pose/mulut mengikuti audio sebenarnya, audit S28/anti-static dan tes multi-game hijau, lalu evaluasi perangkat pemilik.
+
 ## Penghalusan material dan geometri Panggung Tanya
 
 - **Selesai:** Bevel furnitur dan torso lewat RoundedBoxGeometry, geometri kepala/rambut lebih mulus, bob samping/mata/hidung prototipe diperjelas; material kayu prosedural dan keramik, environment PMREM, shadow bias kanopi. Modul baru `apps/renderer-panggung-tanya/materials.ts`; kontrak visual diperbarui di SRS 04 (`P19`, `PT-VIS`).

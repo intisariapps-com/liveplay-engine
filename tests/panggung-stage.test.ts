@@ -11,6 +11,9 @@ test('latar Panggung Tanya memiliki panggung, layar pertanyaan, dan gerak suasan
   assert.ok(stage.root.getObjectByName('panggung-question-screen'))
   assert.ok(stage.root.getObjectByName('panggung-ambient-orb'))
   assert.ok(stage.root.getObjectByName('panggung-host-anchor'))
+  assert.ok(stage.root.getObjectByName('classroom-wall-clock'))
+  assert.ok(stage.root.getObjectByName('indonesia-map-frame'))
+  assert.ok(stage.root.getObjectByName('question-chalkboard'))
 
   stage.update(0)
   const y = stage.ambientOrb.position.y

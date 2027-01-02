@@ -1,9 +1,9 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
-body { display: grid; place-items: center; background: #080d1d; color: #f6f3ed; font-family: system-ui, sans-serif; }
-#root { position: relative; width: min(100vw, 56.25vh); height: min(100vh, 177.7778vw); overflow: hidden; background: #10162c; }
+body { display: grid; place-items: center; background: #0d161d; color: #f9f4e8; font-family: system-ui, sans-serif; }
+#root { position: relative; container-type: inline-size; width: min(100vw, 56.25vh); height: min(100vh, 177.7778vw); overflow: hidden; background: #14212b; }
 #root canvas { display: block; width: 100%; height: 100%; }
-.title { position: absolute; top: 6%; left: 8%; right: 8%; z-index: 2; text-align: center; letter-spacing: .16em; font-size: clamp(16px, 3.3vh, 29px); font-weight: 800; color: #fff9e7; text-shadow: 0 2px 8px #10162c; }
-.subtitle { position: absolute; top: 11%; left: 8%; right: 8%; z-index: 2; text-align: center; font-size: clamp(11px, 1.55vh, 15px); color: #fff3d3; }
-.question { position: absolute; top: 39%; left: 55%; transform: translate(-50%, -50%); width: 31%; z-index: 2; text-align: center; font-size: clamp(10px, 1.38vh, 14px); line-height: 1.4; color: #d7e7e9; }
-.footer { position: absolute; bottom: 7%; left: 8%; right: 8%; z-index: 2; text-align: center; font-size: clamp(10px, 1.45vh, 14px); color: #334e49; }
+.title { position: absolute; top: 5.2%; left: 8%; right: 8%; z-index: 2; text-align: center; letter-spacing: .08em; font-size: clamp(13px, 4.1cqw, 24px); font-weight: 800; color: #fff7e2; text-shadow: 0 2px 14px rgba(245, 158, 11, 0.42), 0 2px 8px #0d161d; }
+.subtitle { position: absolute; top: 10.4%; left: 8%; right: 8%; z-index: 2; text-align: center; font-size: clamp(11px, 1.55vh, 15px); color: #ebd7b2; text-shadow: 0 1px 6px #0d161d; }
+.question { position: absolute; top: 39%; left: 55%; transform: translate(-50%, -50%); width: 31%; z-index: 2; text-align: center; font-size: clamp(10px, 1.36vh, 14px); line-height: 1.45; font-weight: 600; color: #f7f4eb; text-shadow: 0 1px 3px rgba(10, 25, 20, 0.85); }
+.footer { position: absolute; bottom: 6.5%; left: 8%; right: 8%; z-index: 2; text-align: center; font-size: clamp(10px, 1.45vh, 14px); color: #d8c8ae; text-shadow: 0 1px 6px #0d161d; }
