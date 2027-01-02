@@ -14,6 +14,7 @@ import {createPanjatClientTts} from './tts.ts'
 import {createPanjatHud} from './hud.ts'
 import {createPanjatVipCrowdHud} from './vip-crowd-hud.ts'
 import {createPanjatClosingOverlay} from './closing.ts'
+import {createPortalOverlay} from '../../packages/game-sdk/portal-overlay.ts'
 import {createPanjatComedyProps} from './comedy-props.ts'
 import './style.css'
 
@@ -328,12 +329,20 @@ function onSnapshot(s: PanjatSnapshot) {
   if (s.cameraMode) manualCamMode = s.cameraMode
   hud.update(s, online, Math.floor(time))
   closingOverlay.update(s)
+  portalOverlay.update(s.portal)
+}
+
+const portalOverlay = createPortalOverlay()
+const disposePanjatScene = () => {
+  clearInterval(reportTimer); ambience.dispose(); clientTts.dispose(); sfx.dispose();
+  arena.dispose(); pole.dispose(); comedy.dispose(); climber.dispose(); pool.dispose(); corgi.dispose(); nameplate.dispose();
+  hud.dispose(); vipCrowdHud.dispose(); closingOverlay.dispose(); portalOverlay.dispose(); renderer.dispose()
 }
 
 const stop = subscribePanjat(onSnapshot, active => {
   online = active
   if (latest) hud.update(latest, online, Math.floor(time))
-})
+}, disposePanjatScene)
 
 const reportTimer = window.setInterval(() => {
   void display.report(sessionId, online, document.hidden)

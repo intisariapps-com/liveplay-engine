@@ -2,7 +2,7 @@ import type {ChefSnapshot} from '../../games/warung-bakso/activity.ts'
 import type {Mix,Scene} from '../../games/warung-bakso/ambience.ts'
 import type {OrderVariant} from '../../games/warung-bakso/phrases.ts'
 import type {VipAnimationKey} from '../../games/warung-bakso/vip.ts'
-import {shouldReloadOverlayForGame, type SessionSnapshot} from '../game-sdk/index.ts'
+import {shouldReloadOverlayForGame, type PortalSnapshot, type SessionSnapshot} from '../game-sdk/index.ts'
 
 export type State = {
   chef?:ChefSnapshot
@@ -54,16 +54,17 @@ export type State = {
 }
 export type Snapshot = SessionSnapshot<State> & {
   cameraMode?: 'default'|'iso'|'closeup'|'orbit'
+  portal?: PortalSnapshot
   ttsClip?: {id:string,url:string,role:'chef'|'customer',text?:string,utteranceId?:string,reminderKey?:string,ownerDisplayId?:string,engine?:'browser'|'neural-edge'|'azure-tts'}
 }
-type Cursor = Pick<Snapshot,'sessionId'|'seq'|'ttsClip'|'cameraMode'>
+type Cursor = Pick<Snapshot,'sessionId'|'seq'|'ttsClip'|'cameraMode'|'portal'>
 export function acceptSnapshot(last:Cursor|undefined, next:Cursor) {
   return !last || last.sessionId !== next.sessionId || next.seq > last.seq ||
-    (next.seq === last.seq && ((Boolean(next.ttsClip) && next.ttsClip?.id !== last.ttsClip?.id) || next.cameraMode !== last.cameraMode))
+    (next.seq === last.seq && ((Boolean(next.ttsClip) && next.ttsClip?.id !== last.ttsClip?.id) || next.cameraMode !== last.cameraMode || next.portal?.phase !== last.portal?.phase || next.portal?.remainingMs !== last.portal?.remainingMs))
 }
 
 // Only one connection is active. WebSocket preserves order across a session reset.
-export function subscribe(onSnapshot:(s:Snapshot)=>void, onConnected:(online:boolean)=>void) {
+export function subscribe(onSnapshot:(s:Snapshot)=>void, onConnected:(online:boolean)=>void, onBeforeReload?:()=>void) {
   let socket:WebSocket
   let retry:number|undefined
   let stopped = false
@@ -78,6 +79,7 @@ export function subscribe(onSnapshot:(s:Snapshot)=>void, onConnected:(online:boo
       if (typeof location !== 'undefined' && shouldReloadOverlayForGame(location.pathname, next.gameId, 'warung-bakso', location.search)) {
         stopped = true
         socket.close()
+        try { onBeforeReload?.() } catch { /* abaikan error dispose */ }
         location.reload()
         return
       }

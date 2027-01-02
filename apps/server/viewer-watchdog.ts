@@ -175,6 +175,11 @@ export function createViewerWatchdog(opts?: {now?: () => number}) {
     }
   }
 
+  function rebindSession(sessionId: string) {
+    if (!activeSessionId) return
+    activeSessionId = sessionId
+  }
+
   function stopSession() {
     activeSessionId = ''
     startedAt = 0
@@ -291,6 +296,7 @@ export function createViewerWatchdog(opts?: {now?: () => number}) {
   return {
     configure,
     startSession,
+    rebindSession,
     stopSession,
     recordViewerCount,
     evaluate,

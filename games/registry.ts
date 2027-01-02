@@ -29,6 +29,7 @@ export type RegisteredGame<TPreset = unknown, TState = unknown> = {
   gameId: string
   title: string
   version?: string
+  role?: 'game' | 'hub'
   ttsRoles?: readonly GameTtsRoleSpec[]
   capabilities?: GameDashboardCapabilities
   defaultPreset: TPreset
@@ -42,6 +43,7 @@ export type GameSummary = {
   gameId: string
   title: string
   version?: string
+  role?: 'game' | 'hub'
   ttsRoles?: readonly GameTtsRoleSpec[]
   capabilities?: GameDashboardCapabilities
 }

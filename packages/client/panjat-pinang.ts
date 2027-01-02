@@ -1,4 +1,4 @@
-import {shouldReloadOverlayForGame, type SessionSnapshot} from '../game-sdk/index.ts'
+import {shouldReloadOverlayForGame, type PortalSnapshot, type SessionSnapshot} from '../game-sdk/index.ts'
 import type {PanjatHypeSnapshot} from '../../games/panjat-pinang/hype-tank.ts'
 
 export type PanjatRunState = 'CLIMBING' | 'FAIL_SPLASH' | 'WIN_SUMMIT' | 'HANDOVER' | 'CALLING' | 'COUNTDOWN' | 'BREAK'
@@ -173,12 +173,14 @@ export type PanjatState = {
 
 export type PanjatSnapshot = SessionSnapshot<PanjatState> & {
   cameraMode?: 'default' | 'iso' | 'closeup' | 'orbit'
+  portal?: PortalSnapshot
   ttsClip?: {panjatScope?: string; engine?: 'browser' | 'neural-edge' | 'azure-tts'; id: string; url: string; role: 'chef' | 'customer'; text?: string; ownerDisplayId?: string}
 }
 
 export function subscribePanjat(
   onSnapshot: (s: PanjatSnapshot) => void,
-  onConnected: (online: boolean) => void
+  onConnected: (online: boolean) => void,
+  onBeforeReload?: () => void
 ) {
   let socket: WebSocket
   let retry: number | undefined
@@ -187,6 +189,7 @@ export function subscribePanjat(
   let lastSession = ''
   let lastSeq = -1
   let lastCameraMode: PanjatSnapshot['cameraMode']
+  let lastPortalKey = ''
   function connect() {
     socket = new WebSocket(new URL('/ws', location.href.replace(/^http/, 'ws')))
     socket.onmessage = ({data}) => {
@@ -196,14 +199,17 @@ export function subscribePanjat(
       if (typeof location !== 'undefined' && shouldReloadOverlayForGame(location.pathname, next.gameId, 'panjat-pinang', location.search)) {
         stopped = true
         socket.close()
+        try { onBeforeReload?.() } catch { /* abaikan error dispose */ }
         location.reload()
         return
       }
-      if (lastSession === next.sessionId && (next.seq < lastSeq || (next.seq === lastSeq && !next.ttsClip && next.cameraMode === lastCameraMode))) return
+      const portalKey = next.portal ? `${next.portal.phase}:${next.portal.remainingMs}` : ''
+      if (lastSession === next.sessionId && (next.seq < lastSeq || (next.seq === lastSeq && !next.ttsClip && next.cameraMode === lastCameraMode && portalKey === lastPortalKey))) return
       if (!lastSession) onConnected(true)
       lastSession = next.sessionId
       lastSeq = next.seq
       lastCameraMode = next.cameraMode
+      lastPortalKey = portalKey
       delay = 300
       onSnapshot(next)
     }

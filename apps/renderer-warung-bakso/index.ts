@@ -25,6 +25,7 @@ import {createTts} from './tts.ts'
 import {createHud, playerBadge} from './hud.ts'
 import {createRandomEventsVisual} from './random-events-visual.ts'
 import {createClosingOverlay} from './closing.ts'
+import {createPortalOverlay} from '../../packages/game-sdk/portal-overlay.ts'
 import {formatVipTimerLabel} from './vip-label.ts'
 import {createSignBoard} from './board.ts'
 import {createStageLife} from './stage-life.ts'
@@ -384,13 +385,20 @@ function refresh(s:Snapshot){
   }
   hud!.update(s, online, inspecting, Math.floor(time))
   closingOverlay.update(s)
+  portalOverlay.update(s.portal)
   sceneName=state?.ambience?.scene??'warung'
   const lampOn=!!state?.effects.lamp || weatherTarget(sceneName).nightLamp
   light.color.set(lampOn?0xffffcf:0xe78033)
   bulb.material.color.multiplyScalar(lampOn?3:1)
   stageLife.update({servedTotal:nextServed,lampOn,helper:state?.helper,lowQuality:scale<1})
 }
+const portalOverlay=createPortalOverlay()
 const display=createDisplayReporter(window.top!==window.self,fetch,window.name)
+const disposeScene=()=>{
+  clearInterval(reportTimer);sound();
+  for(const a of [rain,giftFx,giftWeather,giftComedy,dramaVisual,giftPremium,hologramSky,stageSpotlights,tts,weather,skyProps,hud,closingOverlay,portalOverlay,sign,stageLife]) a.dispose()
+  screen.dispose()
+}
 const stop=subscribe(refresh,active=>{
   online=active
   if(!active) {
@@ -398,7 +406,7 @@ const stop=subscribe(refresh,active=>{
     sound()
     tts.update(false,false)
   }
-})
+},disposeScene)
 // Sampling outside the render loop lets a live page report a stalled canvas.
 const reportTimer=window.setInterval(()=>{
   void display.report(session,online,document.hidden)
@@ -576,7 +584,7 @@ window.addEventListener('pagehide',e=>{
   stop()
   screen.setAnimationLoop(null)
   observer.disconnect()
-  const assets:{dispose():void}[]=[rain,giftFx,giftWeather,giftComedy,dramaVisual,giftPremium,hologramSky,stageSpotlights,tts,weather,skyProps,hud,closingOverlay,sign,stageLife]
+  const assets:{dispose():void}[]=[rain,giftFx,giftWeather,giftComedy,dramaVisual,giftPremium,hologramSky,stageSpotlights,tts,weather,skyProps,hud,closingOverlay,portalOverlay,sign,stageLife]
   for(const object of [scene,shoe,shade,sparkleSrc,tableStacks.baseBowl,tableFurniture.baseTable,...npcCostumes.map(c=>c.group),...costumes.map(c=>c.group)]){
     object.traverse(node=>{
       if(node instanceof T.Mesh) assets.push(node.geometry,node.material)

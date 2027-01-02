@@ -12,6 +12,7 @@ export type LiveCycleRound = {
   liveMinutes: number
   minimumRestMinutes: number
   gameId?: string
+  returnToHubGameId?: string
 }
 export type LiveCyclePlan = readonly LiveCycleRound[]
 export type LiveCyclePhase = 'idle'|'waiting_offline'|'scheduled'|'preparing_game'|'live'|'closing'|'ending'|'stopped'|'completed'|'fault'
@@ -193,6 +194,7 @@ export function createLiveCycle(deps:{
   let managedSessionIds=new Set<string>()
   let activeSessionId=''
   let lowViewerEndedSessionId=''
+  let liveEndAt=0
 
   function status():LiveCycleState {
     const watchdog=deps.getWatchdogStatus?.()
@@ -335,6 +337,7 @@ export function createLiveCycle(deps:{
     if(cycleExecutionMode==='simulator'){
       activeSessionId=game.sessionId
       lowViewerEndedSessionId=''
+      liveEndAt=now()+round.liveMinutes*60_000
       deps.onLiveStarted?.(game.sessionId,round,cycleLowViewerPolicy)
       set({phase:'live',gameId:game.gameId??targetGameId,executionMode:'simulator',detail:`🧪 [Simulator] Sesi ${index+1}/${plan.length}${targetGameId?` (${targetGameId})`:''} aktif; durasi ${round.liveMinutes} menit${cycleLowViewerPolicy?.enabled?' · Auto End sepi ON':''}.`})
       return
@@ -360,6 +363,7 @@ export function createLiveCycle(deps:{
     if(verified.label!=='live'){fault(`LIVE setelah start tidak terverifikasi (terbaca: ${verified.label}); tidak akan mencoba toggle lagi.`);return}
     activeSessionId=game.sessionId
     lowViewerEndedSessionId=''
+    liveEndAt=now()+round.liveMinutes*60_000
     deps.onLiveStarted?.(game.sessionId,round,cycleLowViewerPolicy)
     set({phase:'live',gameId:game.gameId??targetGameId,detail:`LIVE sesi ${index+1}/${plan.length}${targetGameId?` (${targetGameId})`:''} terverifikasi aktif; durasi ${round.liveMinutes} menit${cycleLowViewerPolicy?.enabled?' · Auto End sepi ON':''}.`})
   }
@@ -481,6 +485,15 @@ export function createLiveCycle(deps:{
     return true
   }
 
+  function notifyHotSwap(newGameId:string,newSessionId:string):{ok:boolean;remainingMs?:number} {
+    if(state.phase!=='live') return {ok:false}
+    managedSessionIds.add(newSessionId)
+    activeSessionId=newSessionId
+    const remainingMs=liveEndAt>0?Math.max(10_000,liveEndAt-now()):undefined
+    set({gameId:newGameId,detail:`Portal hot-swap ke ${newGameId} aktif pada sesi ${state.round}/${state.total}.`})
+    return {ok:true,remainingMs}
+  }
+
   function observe(game:LiveCycleGame):void {
     if(state.phase==='live'){
       if(!managedSessionIds.has(game.sessionId)){fault('Sesi game berubah saat LIVE; loop fail-closed dan tidak melanjutkan.');return}
@@ -510,6 +523,7 @@ export function createLiveCycle(deps:{
     stop,
     status,
     markLowViewerEnd,
+    notifyHotSwap,
     isActive:()=>!isTerminal(),
     ownsSession:(id:string)=>managedSessionIds.has(id)
   }

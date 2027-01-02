@@ -9,12 +9,60 @@ export type LiveEvent = {
   | {type:'GIFT',data:{giftId:string,giftName?:string,count:number,streakId:string,final:boolean,coins?:number}}
   | {type:'FOLLOW'|'JOIN'|'SHARE',data:Record<string,never>}
 )
+export type PortalSwitchReason = 'gift-direct' | 'gift-bar' | 'hub-poll' | 'operator'
+export type PortalPhase = 'idle' | 'countdown' | 'transitioning' | 'locked'
+export type PortalMode = 'direct' | 'bar' | 'hybrid'
+export type PortalSwitchRequest = {
+  targetGameId: string
+  reason: PortalSwitchReason
+  summonedBy?: string
+  summonerUserId?: string
+  giftKey?: string
+  giftName?: string
+  coins?: number
+  overflowCoins?: number
+}
+export type SummonContext = {
+  fromGameId: string
+  reason: PortalSwitchReason
+  summonedBy?: string
+  giftName?: string
+  coins?: number
+  overflowCoins?: number
+  switchedAt: number
+}
+export type PortalSnapshot = {
+  phase: Exclude<PortalPhase, 'idle'>
+  targetGameId?: string
+  targetTitle?: string
+  remainingMs: number
+  summonedBy?: string
+  giftName?: string
+  bar?: {
+    enabled: boolean
+    currentCoins: number
+    targetCoins: number
+    targetGameId?: string
+  }
+}
+export type PortalConfig = {
+  portalEnabled: boolean
+  portalMode: PortalMode
+  portalCountdownSec: number
+  portalLockSec: number
+  portalBarTargetCoins: number
+  portalGiftMap: Record<string, string>
+  portalPlaylist: string[]
+  transitionMs: number
+}
+
 export interface GamePlugin<T> {
   setSessionId?(id:string):void
   hostAction?(action:string):boolean
   configure?(settings:unknown):boolean
   tick?(ms:number):boolean
   acknowledgeDialogue?(id:number):boolean
+  onSummon?(ctx:SummonContext):void
   start?(): void
   pause?(): void
   resume?(): void

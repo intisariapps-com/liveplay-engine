@@ -10,6 +10,8 @@ import {createEvalStore} from './eval-store.ts'
 import {resolveTikTokGift} from '../../packages/game-sdk/gift-catalog.ts'
 import {createLiveStudioController, type LiveStudioController, type LiveStudioStopResult} from './live-studio.ts'
 import {createLiveCycle, type LiveCycleState} from './live-cycle.ts'
+import type {PortalSwitcher} from './portal-switch.ts'
+import {attachServerPortal} from './portal-routes.ts'
 import {createViewerWatchdog, startWatchdogLoop} from './viewer-watchdog.ts'
 import {registerDashboardDevReload} from './dashboard-dev-reload.ts'
 import {registerLiveRoutes, registerSessionApiRoutes} from './live-routes.ts'
@@ -218,6 +220,7 @@ export function buildServer({
   })
   if (autoStart) game.start()
   function dispatch(event:unknown,id:string){
+    if(portal?.bufferIfTransitioning(event,id)) return 'accepted'
     reason=undefined
     const trackV5=entry.gameId===dialogueStore.gameId && Boolean((preset as {v5Dialogue?:boolean}).v5Dialogue)
     const before=entry.gameId===dialogueStore.gameId ? game.snapshot().state as {customers?:{id:string}[];director?:unknown}|null : null
@@ -281,6 +284,7 @@ export function buildServer({
             giftName: gName?.trim() || resolved.name
           })
           evalStore.recordInteraction(activeSid,entry.gameId,mode,uid,'GIFT',gCount)
+          portal?.onGift(resolved,gCount,entry.gameId,{id:uid??'',username:String((event as {user?:{username?:unknown}})?.user?.username??'Penonton')})
         }
         chatEval.recordGift({sessionId:activeSid,mode,outcome,giftId:gId||undefined,giftName:gName,count:typeof d?.count==='number'?d.count:undefined,coins:gCoins})
       } else if(evType==='LIKE' || evType==='FOLLOW' || evType==='SHARE' || evType==='JOIN'){
@@ -346,7 +350,7 @@ export function buildServer({
     const {origin, host, authorization} = req.headers
     const port = req.raw.socket.localPort
     const path = req.url.split('?')[0]
-    if((path==='/api/recording' || path==='/api/local-https/setup' || path.startsWith('/api/live-studio/') || path.startsWith('/api/live-cycle/') || path==='/api/game/switch' || path.startsWith('/api/audio/') || path==='/api/tunnel/config' || path==='/api/viewer/quota/reset' || path.startsWith('/api/database/') || path.startsWith('/api/panjat/mc-qa') || path.startsWith('/api/gemini-setup/')) && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
+    if((path==='/api/recording' || path==='/api/local-https/setup' || path.startsWith('/api/live-studio/') || path.startsWith('/api/live-cycle/') || path.startsWith('/api/portal/') || path==='/api/game/switch' || path.startsWith('/api/audio/') || path==='/api/tunnel/config' || path==='/api/viewer/quota/reset' || path.startsWith('/api/database/') || path.startsWith('/api/panjat/mc-qa') || path.startsWith('/api/gemini-setup/')) && (req.headers['x-forwarded-proto'] || req.headers['cf-connecting-ip'])){
       return reply.code(403).send({result:'forbidden'})
     }
     const localHost = host === '127.0.0.1:'+port || host === 'localhost:'+port
@@ -480,7 +484,7 @@ export function buildServer({
     return reply.sendFile(gameBundle+'.html')
   })
   let cameraMode: 'default'|'iso'|'closeup'|'orbit' = 'default'
-  const withServerMeta = <T extends object>(snap:T)=>({...snap,cameraMode})
+  const withServerMeta = <T extends object>(snap:T)=>({...snap,cameraMode,...(portal?.snapshot()?{portal:portal.snapshot()}:{})})
   app.register(websocket,{options:{maxPayload:1024}})
   app.register(async routes=>{
     routes.get('/ws',{websocket:true},socket=>{
@@ -517,6 +521,7 @@ export function buildServer({
   let autoKillSessionId = ''
   let lastLiveStudioResult: LiveStudioStopResult | undefined
   let liveCycle: ReturnType<typeof createLiveCycle> | undefined
+  let portal: PortalSwitcher | undefined
   let cycleInternalControl = false
   function cancelAutoKill() {
     if (autoKillTimer) {
@@ -815,13 +820,8 @@ export function buildServer({
     getActiveGameId: () => entry.gameId
   })
   registerLiveRoutes(app, {
-    getLiveCycle: () => liveCycle,
-    liveStudio,
-    getSessionSnapshot: () => game.snapshot(),
-    cancelAutoKill,
-    setLastResult: result => { lastLiveStudioResult = result },
-    db,
-    report
+    getLiveCycle: () => liveCycle, liveStudio, getSessionSnapshot: () => game.snapshot(), cancelAutoKill,
+    setLastResult: result => { lastLiveStudioResult = result }, db, report
   })
   registerDatabaseRoutes(app,db,registry,()=>game.snapshot().status!=='ready')
   app.post<{Body:{action?:unknown;mode?:unknown;url?:unknown;token?:unknown}}>('/api/tunnel/config',async(req,reply)=>{
@@ -847,25 +847,32 @@ export function buildServer({
     return {result:'accepted',...chatEval.insights()}
   })
   function performGameSwitch(targetId: string): boolean {
-    const nextEntry = registry.getGame(targetId)
-    if (!nextEntry) return false
+    const nextEntry = registry.getGame(targetId); if (!nextEntry) return false
     if (nextEntry.gameId === entry.gameId) return true
-    cancelAutoKill()
-    autoKillSessionId = ''
-    bridge.stop()
-    serverTts.reset()
-    panjatTts.reset()
-    displays.clear()
-    game.destroy()
-    loadActiveGame(nextEntry)
-    voiceRuleEngine.ensureGameSeeded(entry.gameId)
-    log?.game?.(entry.gameId)
-    log?.session('ready')
+    cancelAutoKill(); autoKillSessionId = ''; bridge.stop(); serverTts.reset(); panjatTts.reset(); displays.clear(); game.destroy()
+    loadActiveGame(nextEntry); voiceRuleEngine.ensureGameSeeded(entry.gameId); log?.game?.(entry.gameId); log?.session('ready')
     report?.(`[Game] Beralih ke ${entry.title} (${entry.gameId}) | Sumber: ${mode}`)
-    if (mode === 'tikfinity') bridge.start()
-    broadcast()
-    return true
+    if (mode === 'tikfinity') bridge.start(); broadcast(); return true
   }
+  portal = attachServerPortal(app, {
+    db, getActiveGameId: () => entry.gameId, getGameTitle: id => registry.getGame(id)?.title, hasGame: id => registry.has(id),
+    getLiveCyclePhase: () => liveCycle?.status().phase ?? 'idle', broadcast, report, replayEvent: dispatch,
+    isAuthorized: req => req.headers.authorization === 'Bearer ' + currentToken,
+    announce: text => { if ((preset as {tts?:boolean}).tts) serverTts.enqueue(text, 'chef'); report?.(`[Portal] TTS: ${text}`) },
+    executeHotSwap: (req, summon) => {
+      const next = registry.getGame(req.targetGameId); if (!next) return {ok: false}
+      const prevE = entry, prevG = game
+      try {
+        cancelAutoKill(); autoKillSessionId = ''; serverTts.reset(); panjatTts.reset(); displays.clear()
+        loadActiveGame(next); voiceRuleEngine.ensureGameSeeded(entry.gameId)
+        const sw = liveCycle?.notifyHotSwap(entry.gameId, game.snapshot().sessionId)
+        if (sw?.ok && sw.remainingMs) game.configure({sessionDurationSec: Math.ceil(sw.remainingMs / 1000)})
+        game.start(); (game as {onSummon?:(c:typeof summon)=>void}).onSummon?.(summon)
+        viewerWatchdog.rebindSession(game.snapshot().sessionId); prevG.destroy()
+        log?.game?.(entry.gameId); log?.session('running'); return {ok: true, sessionId: game.snapshot().sessionId}
+      } catch (e) { entry = prevE; game = prevG; throw e }
+    }
+  })
   app.post<{Body:{gameId?:unknown,force?:unknown}}>('/api/game/switch',async(req,reply)=>{
     if (liveCycle?.isActive()) return reply.code(409).send({result:'cycle_active',message:'Hentikan siklus LIVE terlebih dahulu sebelum mengganti game.'})
     const targetId = req.body?.gameId
@@ -958,20 +965,9 @@ export function buildServer({
   })
 
   registerSessionApiRoutes(app, {
-    controlSession,
-    getGame: () => game,
-    getMode: () => mode,
-    getGameId: () => entry.gameId,
-    dispatch,
-    mapTikFinity,
-    mapTikFinityViewerCount,
-    onViewerCount: recordViewerSample,
-    isWebmBuffer,
-    saveEvaluationRecording,
-    recordingsDir,
-    broadcast,
-    report,
-    resetViewerQuota: () => viewerStore.resetSessionQuota(entry.gameId, mode)
+    controlSession, getGame: () => game, getMode: () => mode, getGameId: () => entry.gameId, dispatch,
+    mapTikFinity, mapTikFinityViewerCount, onViewerCount: recordViewerSample, isWebmBuffer,
+    saveEvaluationRecording, recordingsDir, broadcast, report, resetViewerQuota: () => viewerStore.resetSessionQuota(entry.gameId, mode)
   })
   const timer = clock ? setInterval(()=>{ if(game.tick(100)) broadcast() },100).unref() : undefined
   const watchdogTimer = clock ? startWatchdogLoop(viewerWatchdog, {
@@ -988,6 +984,6 @@ export function buildServer({
     log.session(game.snapshot().status)
     summary=setInterval(log.summary,15000).unref()
   })
-  app.addHook('onClose',async ()=>{ geminiSetup.stop(); panjatMcQa.stop(); liveCycle?.stop(); viewerWatchdog.stopSession(); cancelAutoKill(); clearInterval(summary); clearInterval(timer); clearInterval(watchdogTimer); bridge.stop(); displays.clear(); previewClips.clear(); serverTts.dispose(); panjatTts.dispose(); game.destroy(); db.close() })
+  app.addHook('onClose',async ()=>{ portal?.dispose(); geminiSetup.stop(); panjatMcQa.stop(); liveCycle?.stop(); viewerWatchdog.stopSession(); cancelAutoKill(); clearInterval(summary); clearInterval(timer); clearInterval(watchdogTimer); bridge.stop(); displays.clear(); previewClips.clear(); serverTts.dispose(); panjatTts.dispose(); game.destroy(); db.close() })
   return app
 }

@@ -1,5 +1,16 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-03 — Implementasi `S33` Live Game Hot-Swap (`Portal Switcher` Tahap 1 Mode A + Kesiapan Hub Host Tahap 2)
+
+- **Selesai:**
+  - **State Machine, Trigger Gift Server & Buffer Zero-Drop ([portal-switch.ts](file:///d:/liveplay-engine/liveplay-engine/apps/server/portal-switch.ts), `339` baris; [portal-routes.ts](file:///d:/liveplay-engine/liveplay-engine/apps/server/portal-routes.ts), `63` baris; [apps/server/index.ts](file:///d:/liveplay-engine/liveplay-engine/apps/server/index.ts), `989` baris `< 1.000`):** mengimplementasikan siklus `IDLE → COUNTDOWN → TRANSITIONING → LOCKED`, *TikFinity Zero-Drop* (tanpa `bridge.stop()`), *Transition Event Buffer* (maks 50 event / 5 dtk untuk `GIFT`/`FOLLOW` + replay otomatis ke Game B), `onGift()` mode `direct`/`bar`/`hybrid` + 7 field config SQLite (`global/portal-v1`), rollback aman, dan endpoint terproteksi `/api/portal/{status,trigger,cancel,config}` (anti-tunnel).
+  - **Sinkronisasi `liveCycle`, `viewerWatchdog` & Kesiapan Hub Host ([live-cycle.ts](file:///d:/liveplay-engine/liveplay-engine/apps/server/live-cycle.ts), [viewer-watchdog.ts](file:///d:/liveplay-engine/liveplay-engine/apps/server/viewer-watchdog.ts), [games/registry.ts](file:///d:/liveplay-engine/liveplay-engine/games/registry.ts)):** menambahkan `liveCycle.notifyHotSwap(newGameId, newSessionId)` dengan pewarisan sisa `remainingMs`, `returnToHubGameId?` pada `LiveCycleRound`, `viewerWatchdog.rebindSession()`, dan `role?: 'game' | 'hub'` di registry.
+  - **Kontrak SDK, WS, Overlay `/game` & Packaging ([packages/game-sdk/index.ts](file:///d:/liveplay-engine/liveplay-engine/packages/game-sdk/index.ts), [portal-overlay.ts](file:///d:/liveplay-engine/liveplay-engine/packages/game-sdk/portal-overlay.ts), [packages/client/{index,panjat-pinang}.ts](file:///d:/liveplay-engine/liveplay-engine/packages/client/index.ts), kedua renderer, [packaging/stage.ts](file:///d:/liveplay-engine/liveplay-engine/packaging/stage.ts)):** menambahkan `portal?: PortalSnapshot`, `GamePlugin.onSummon?()`, overlay portal 9:16 FYP-Safe (banner countdown + tirai transisi), dan pemanggilan eksplisit WebGL `dispose()` via `onBeforeReload` sebelum reload ke bundle Game B.
+- **ID terkait:** `S33` (`S33-01` s.d. `S33-05`), [SRS 15](file:///d:/liveplay-engine/liveplay-engine/docs/srs/15-portal-switcher-hot-swap.md) (`739c65b`).
+- **Pemeriksaan:** `npm run check` (`0` error), `npm run build`, `NODE_OPTIONS=--use-system-ca npm test` (**789/789**, `0` gagal, `0` skip, termasuk `tests/portal-switch.test.ts` & `tests/packaging.test.ts`), dan `npm run audit:interactions -- --json` lulus kedua game (`warung-bakso` `diff=99.38%`, `panjat-pinang` `diff=99.38%`, `0` page errors).
+- **Keterbatasan:** Hasil di atas adalah verifikasi simulator/otomatis lokal; UAT LIVE Studio / TikFinity nyata dengan perangkat operator masih dicatat terbuka di `docs/TODO.md`.
+- **Langkah berikutnya dan syarat lulus:** Lanjutkan ke `S34` (Penyelarasan 1 Master Katalog Gift & perapian sisa) atau tambahkan UI kontrol Portal Switcher di Dashboard, atau panggil `/session-end` untuk menutup sesi kerja hari ini.
+
 ## Serah Terima 2027-01-03 — Penyelarasan Backlog Plan `S33` (Blueprint 01) & Pencatatan Backlog Plan `S34` (Blueprint 02)
 
 - **Selesai:**
