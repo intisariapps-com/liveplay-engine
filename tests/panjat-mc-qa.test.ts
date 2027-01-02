@@ -337,3 +337,24 @@ test('MC-QA V2: default balanced, rentang 2-10 menit & 1-5 jawaban, prompt adapt
   orch.stop()
   db.close()
 })
+
+test('server bridge onTriggerReadyQaBreak & onAutoResumeBreak memicu break-qa dan resume lewat urutan hostAction yang benar', async () => {
+  const {createSession} = await import('../packages/core/index.ts')
+  const {panjatPinang} = await import('../games/panjat-pinang/play.ts')
+  const {panjatDefaults} = await import('../games/panjat-pinang/preset.ts')
+  const s = createSession({
+    gameId: 'panjat-pinang',
+    create: () => panjatPinang({
+      ...panjatDefaults,
+      autoDemo: true,
+      sessionBreak: {enabled: true, every: 2, mode: 'mc-qa', baseTarget: 1000, increment: 250, tapSec: 45, commentTarget: 5, commentSec: 30}
+    })
+  })
+  s.start()
+  const sid = s.snapshot().sessionId
+  assert.equal(s.hostAction('pp-trigger-ready-qa', 'req-1', sid), 'accepted')
+  assert.equal(s.snapshot().state?.sessionControl?.phase, 'break-qa')
+  const breakId = s.snapshot().state?.sessionControl?.id
+  assert.equal(s.hostAction(`pp-resume-${breakId}`, 'req-2', sid), 'accepted')
+  assert.equal(s.snapshot().state?.sessionControl?.phase, 'idle')
+})
