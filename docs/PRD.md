@@ -31,6 +31,10 @@ Arahan pemilik 26 Desember 2026: tujuan utama game LIVE adalah dukungan sukarela
 ## Batas rilis
 Demo mencakup P01–P05. Uji LIVE tertutup membutuhkan P06–P07 serta uji pada Windows dengan LIVE Studio. Distribusi publik menunggu pemeriksaan kebijakan TikTok dan lisensi aset. P08 divalidasi dengan game kedua yang mekaniknya berbeda, misalnya balapan. Inventori, pencapaian, katalog daring dan multiuser cloud ditunda. Dukungan gift kini prioritas P09–P11; tidak mencakup pembayaran mandiri, inventori berbayar atau janji hadiah uang. Skor porsi game tidak bernilai tunai dan berbeda dari Coins/Gifts/Diamonds platform. Target versi bukan bukti implementasi atau kelulusan monetisasi.
 
+## P19 · Usulan game Panggung Tanya
+
+Game mandiri `panggung-tanya` menjadi tempat uji interaksi tanya jawab penonton sebelum mesin komentar dipakai oleh Warung Bakso atau Panjat Pinang. Host 3D yang dapat dianimasikan lewat kode membacakan pertanyaan terpilih dan jawaban TTS secara berurutan. Operator tetap memiliki kendali moderasi dan mode simulator. Rancangan awal serta batas implementasi ada di [SRS Panggung Tanya](srs/panggung-tanya/01-konsep-host-dan-alur.md); keberadaan rancangan dan modul karakter belum berarti game sudah dapat dimainkan.
+
 ## Arah visual dan evaluasi
 
 Prioritas pemilik terbaru: selesaikan komposisi simetris, menu teks dan penempatan ucapan sebelum animasi gift tambahan. [Analisis UI](UI-SYMMETRY-AUDIT.md) merekomendasikan nama toko tetap, satu bidang ucapan terpusat, serta menu dan porsi dalam dua papan sejajar. Evaluasi simulator harus diikuti pembandingan dengan lapisan UI/video LIVE; belum dianggap lulus dari tes unit atau catatan perbaikan sebelumnya.

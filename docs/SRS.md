@@ -25,6 +25,8 @@
 
 ## Lampiran SRS Khusus & Referensi Teknis Lainnya
 
+- **Usulan game Panggung Tanya (`P19`, host 3D prosedural dan alur Q&A):** [01-konsep-host-dan-alur.md](srs/panggung-tanya/01-konsep-host-dan-alur.md). Saat ini baru modul karakter; belum terdaftar sebagai game aktif.
+
 - **Blueprint Sistem 6 Lapisan (`CHANGE-IMPACT-GATE`):** [SRS-SYSTEM-BLUEPRINT.md](SRS-SYSTEM-BLUEPRINT.md)
 - **Batas Permanen Engine Core vs Game Plugin:** [ARCHITECTURE-PERMANENT-BOUNDARIES.md](ARCHITECTURE-PERMANENT-BOUNDARIES.md)
 - **Game Kedua (Panjat Pinang 3D — SRS 5 Bagian):** [panjat-pinang/README.md](srs/panjat-pinang/README.md) · [Arsip Lama](SRS-PANJAT-PINANG.md)

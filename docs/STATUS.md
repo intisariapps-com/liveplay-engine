@@ -1,5 +1,9 @@
 # LivePlay v0.9.0-beta.7.17 · Status Fitur Teruji (*Verified-Only*)
 
+> **Catatan branch `feat/tanya-jawab-live-host`:** branch fitur terpisah dari `origin/main` `8d02c72`. Proposal `P19` dan modul karakter 3D prosedural Kak Nara ada di [SRS Panggung Tanya](srs/panggung-tanya/01-konsep-host-dan-alur.md). Game Q&A belum diimplementasikan atau terdaftar sebagai game aktif; header status historis `dev` di bawah tidak berlaku sebagai status branch ini.
+
+> **Serah terima P19:** Selesai: rancangan format Q&A, referensi format publik, gambar konsep 3D, modul mesh/pivot/pose host. Berkas utama: `apps/renderer-tanya/host.ts`, `tests/tanya-host.test.ts`, `docs/srs/panggung-tanya/01-konsep-host-dan-alur.md`. Pemeriksaan: `node --test tests/tanya-host.test.ts` (3/3 lulus) dan `pnpm check` (lulus). Keterbatasan: belum dirender sebagai game, belum ada sinkronisasi TTS aktual, AI, dan UAT. Langkah berikutnya: daftarkan prototype `panggung-tanya` berbasis simulator, tampilkan host dalam scene 9:16 dan uji gerak serta kartu pertanyaan pada browser; syarat lulus: audit anti-static dan rekaman ronde sintetis tanpa error.
+
 > **Branch Aktif:** `dev` (bercabang dari `origin/main` @ `e2aefb3`)  
 > **Kebijakan Dokumen:** Berkas ini **hanya** memuat fitur yang terbukti lulus pemeriksaan otomatis terbaru (`tsc --noEmit`, `node scripts/build.mjs`, `node --test tests/*.test.ts`). Fitur yang belum di-UAT pada perangkat nyata dipisahkan secara tegas di bagian bawah.
 
