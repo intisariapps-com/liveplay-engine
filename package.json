@@ -16,6 +16,7 @@
     "clean:dist": "node scripts/clean-dist.mjs",
     "build:release": "node packaging/release-folder.mjs",
     "build:setup": "node packaging/release-folder.mjs --setup",
+    "build:setupdev": "node packaging/release-folder.mjs --setup --dev",
     "live-studio:status": "node scripts/live-studio-ctl.mjs status",
     "live-studio:start": "node scripts/live-studio-ctl.mjs start",
     "live-studio:end": "node scripts/live-studio-ctl.mjs end",

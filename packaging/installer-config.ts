@@ -28,8 +28,8 @@ export function toWindowsFileVersion(version: string): string {
   return binaryParts.join('.')
 }
 
-export function installerOutputName(version: string): string {
-  return `LivePlay-Setup-v${version}.exe`
+export function installerOutputName(version: string, options: {dev?: boolean} = {}): string {
+  return options.dev ? `LivePlay-Setup-Dev-v${version}.exe` : `LivePlay-Setup-v${version}.exe`
 }
 
 export function findInnoSetupCompiler({

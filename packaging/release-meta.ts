@@ -111,11 +111,12 @@ export function formatSetupFolderName({
   engineVersion,
   date = new Date(),
   includeSeconds = false,
-  label
-}: Omit<ReleaseFolderNameInput, 'games'>): string {
+  label,
+  dev = false
+}: Omit<ReleaseFolderNameInput, 'games'> & {dev?: boolean}): string {
   const dashVer = sanitizeVersion(engineVersion)
   const stamp = formatReleaseTimestamp(date, includeSeconds)
-  const parts = [`Setup-v${dashVer}`, stamp]
+  const parts = [`${dev ? 'SetupDev' : 'Setup'}-v${dashVer}`, stamp]
   if (label && sanitizeSegment(label)) parts.push(sanitizeSegment(label))
   return parts.join('_')
 }

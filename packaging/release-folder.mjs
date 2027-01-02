@@ -25,6 +25,7 @@ const skipTests = argv.includes('--skip-tests')
 const cleanDist = argv.includes('--clean-dist')
 const smokeOnly = argv.includes('--smoke')
 const setupRequested = argv.includes('--setup')
+const devMode = argv.includes('--dev')
 
 function readArgValue(prefix) {
   const hit = argv.find(a => a.startsWith(prefix + '='))
@@ -47,6 +48,10 @@ if ((!windows && !smokeOnly) || process.arch !== 'x64' || process.versions.node.
 
 if (setupRequested && smokeOnly) {
   console.error('[Setup] Mode --setup tidak dapat digunakan bersama --smoke karena payload rilis tidak disimpan.')
+  process.exit(1)
+}
+if (devMode && !setupRequested) {
+  console.error('[Setup] Mode --dev hanya digunakan bersama --setup (npm run build:setupdev).')
   process.exit(1)
 }
 
@@ -163,12 +168,12 @@ const releasesRoot = outDirArg ? resolve(root, outDirArg) : join(root, 'releases
 mkdirSync(releasesRoot, {recursive: true})
 
 let folderName = setupRequested
-  ? formatSetupFolderName({engineVersion, date: now, label: label || undefined})
+  ? formatSetupFolderName({engineVersion, date: now, label: label || undefined, dev: devMode})
   : formatReleaseFolderName({engineVersion, games, date: now, label: label || undefined})
 let targetDir = join(releasesRoot, folderName)
 if (existsSync(targetDir)) {
   folderName = setupRequested
-    ? formatSetupFolderName({engineVersion, date: now, includeSeconds: true, label: label || undefined})
+    ? formatSetupFolderName({engineVersion, date: now, includeSeconds: true, label: label || undefined, dev: devMode})
     : formatReleaseFolderName({
         engineVersion,
         games,
@@ -366,6 +371,12 @@ try {
     if (!existsSync(loader)) throw Error('[Setup] WebView2Loader.dll untuk Windows x64 tidak ditemukan.')
     cpSync(loader, join(cwd, 'WebView2Loader.dll'))
     rmSync(launcherBuild, {recursive: true, force: true})
+    if (devMode) {
+      const devDir = join(cwd, 'dev')
+      mkdirSync(devDir, {recursive: true})
+      cpSync(join(root, 'packaging', 'Start LivePlay.cmd'), join(devDir, 'Start LivePlay.cmd'))
+      cpSync(join(root, 'packaging', 'Start LivePlay (Admin).cmd'), join(devDir, 'Start LivePlay (Admin).cmd'))
+    }
     console.log('[Setup] Smoke test launcher: WebView2 (bin/ probing), server.mjs, Dashboard lokal, dan shutdown tertib...')
     runCommand(join(cwd, 'LivePlay.Operator.exe'), ['--smoke'], {cwd, timeout: 30000})
   } else {
@@ -478,7 +489,7 @@ try {
   if (setupRequested) {
     console.log('\n[Setup] Mengompilasi installer Inno Setup dari payload hasil staging...')
     setupOutputDir = mkdtempSync(join(tmpdir(), 'LivePlay-installer-'))
-    const setupName = installerOutputName(manifest.engineVersion)
+    const setupName = installerOutputName(manifest.engineVersion, {dev: devMode})
     const fileVersion = toWindowsFileVersion(manifest.engineVersion)
     execFileSync(innoCompiler, [join(root, 'packaging', 'windows', 'LivePlay.iss')], {
       cwd: root,
@@ -490,6 +501,7 @@ try {
         LIVEPLAY_OUTPUT_DIR: setupOutputDir,
         LIVEPLAY_ASSETS_DIR: join(root, 'packaging', 'windows', 'assets'),
         LIVEPLAY_WEBVIEW2_BOOTSTRAPPER: bootstrapperPath,
+        LIVEPLAY_DEV_MODE: devMode ? '1' : '0',
       },
       stdio: 'inherit'
     })

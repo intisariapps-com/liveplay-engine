@@ -66,6 +66,12 @@ test('formatSetupFolderName produces a compact folder name for public Setup buil
     label: 'RC 1'
   })
   assert.equal(labeled, 'Setup-v0.9.0-beta.7.43_20270102-114509_rc-1')
+  const devName = formatSetupFolderName({
+    engineVersion: '0.9.0-beta.7.43',
+    date: new Date(2027, 0, 2, 11, 45, 9),
+    dev: true
+  })
+  assert.equal(devName, 'SetupDev-v0.9.0-beta.7.43_20270102-1145')
 })
 
 test('buildReleaseManifest and formatVersionReadme include dashboard and game versions', () => {

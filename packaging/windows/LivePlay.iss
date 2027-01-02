@@ -7,6 +7,7 @@
 #define OutputDir GetEnv("LIVEPLAY_OUTPUT_DIR")
 #define AssetsDir GetEnv("LIVEPLAY_ASSETS_DIR")
 #define WebView2Bootstrapper GetEnv("LIVEPLAY_WEBVIEW2_BOOTSTRAPPER")
+#define DevMode GetEnv("LIVEPLAY_DEV_MODE")
 
 #if AppVersion == ""
   #error "LIVEPLAY_APP_VERSION must be provided by packaging/release-folder.mjs"
@@ -39,7 +40,11 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutputDir}
+#if DevMode == "1"
+OutputBaseFilename=LivePlay-Setup-Dev-v{#AppVersion}
+#else
 OutputBaseFilename=LivePlay-Setup-v{#AppVersion}
+#endif
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -81,6 +86,9 @@ Source: "{#WebView2Bootstrapper}"; DestDir: "{tmp}"; Flags: deleteafterinstall
 
 [Icons]
 Name: "{group}\LivePlay"; Filename: "{app}\LivePlay.Operator.exe"; IconFilename: "{app}\LivePlay.Operator.exe"; WorkingDir: "{app}"
+#if DevMode == "1"
+Name: "{group}\LivePlay Dev (Terminal)"; Filename: "{app}\dev\Start LivePlay.cmd"; IconFilename: "{app}\LivePlay.Operator.exe"; WorkingDir: "{app}"
+#endif
 Name: "{autodesktop}\LivePlay"; Filename: "{app}\LivePlay.Operator.exe"; IconFilename: "{app}\LivePlay.Operator.exe"; WorkingDir: "{app}"
 
 [Run]
