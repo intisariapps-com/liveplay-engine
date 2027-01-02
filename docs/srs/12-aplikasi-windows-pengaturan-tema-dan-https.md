@@ -187,6 +187,17 @@ Token CSS rujukan:
 - Matriks seluruh tab/panel/modal lintas game dan viewport yang didukung punya bukti visual; pemeriksaan kontras dan tes aksi keyboard/pointer terkait lulus.
 - Browser storage kosong, rusak, atau tidak tersedia jatuh ke tema Terang tanpa menghalangi Dashboard.
 
+## S30-06 — Standar Layout Sub-Tab Horizontal (*Zero-Scroll*) & Penyelarasan Penuh Mode Gelap
+
+Standar permanen komposisi panel Dashboard LivePlay untuk seluruh game aktif maupun game baru:
+
+1. **Pola Navigasi 2-Lapis Tanpa Scroll Vertikal Panjang:**
+   - Sidebar kiri memilih **Domain Utama** (`Interaksi`, `Siaran LIVE`, `Gameplay`, `Sesi Istirahat`, `Dialog & Reaksi`, `Audio & Cuaca`, `Koneksi`, `Database`, `Pengaturan Aplikasi`).
+   - Setiap domain yang memiliki `>= 2` sub-bagian wajib menampilkan **Sub-Tab Horizontal *In-Place*** (`.panel-subtabs` dengan `role="tablist"`, `role="tab"`, `aria-selected`, mengikuti pola `Database Penonton`) di bagian atas panel agar operator dapat berpindah sub-fitur langsung tanpa menggulir panjang ke bawah.
+   - Pemetaan standar: `Sesi Istirahat` (`Aturan Istirahat` | `Tanya Jawab MC (AI)`), `Pengaturan Aplikasi` (`Tema & Tampilan` | `HTTPS Lokal` | `AI & Profil Chrome`), `Audio & Cuaca` (`Suara Ucapan (TTS)` | `Suasana & SFX`), `Dialog & Reaksi` (`Kontrol & Gaya` | `Bank SQLite` | `Keyword Chat Luar`), dan `Koneksi` (`Sumber & TikFinity` | `Tunnel & Akses`).
+2. **Penyelarasan Penuh Token Mode Gelap & Terang Lintas Seluruh Tab:**
+   - Seluruh elemen teks, label, sub-judul, border, tombol aksi primer (`.send` memakai `--dashboard-primary-bg`), hover, dan status pada seluruh tab — termasuk **Pengaturan Aplikasi**, **Koneksi/Tunnel/TikFinity**, **Siaran LIVE**, **Daftar 6 Gift Berurutan**, dan **Tanya Jawab MC** — wajib menggunakan token CSS semantik (`--dashboard-*`) dengan kontras WCAG 2.2 AA (`>= 4.5:1` teks normal, `>= 3:1` komponen/fokus), tanpa pernah menyentuh permukaan `/game` atau pratinjau `9:16`.
+
 ## Matriks verifikasi TARGET
 
 | Domain | Bukti yang dibutuhkan |
