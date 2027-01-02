@@ -45,6 +45,15 @@ test('resolveProfileCookieUiStatus membedakan 4 mode dan mencegah false-alarm lo
   assert.equal(active.mode, 'active')
   assert.equal(active.needsChromeLogin, false)
   assert.equal(active.warningText, '')
+
+  const savedOffline = resolveProfileCookieUiStatus({
+    cookieState: 'unavailable',
+    healthCode: 'READY_ALL',
+    isSyncInFlight: false
+  })
+  assert.equal(savedOffline.badgeLabel, 'Cookies: Tersimpan')
+  assert.equal(savedOffline.needsChromeLogin, false)
+  assert.match(savedOffline.warningText, /sidecar:start/i)
 })
 
 test('getCookieHealthCooldownMs memakai 300s saat active dan 25s saat non-aktif', () => {

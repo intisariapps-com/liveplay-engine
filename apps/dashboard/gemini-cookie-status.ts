@@ -41,6 +41,14 @@ export function resolveProfileCookieUiStatus(input: {
       warningText: ''
     }
   }
+  if (input.cookieState === 'unavailable') {
+    return {
+      mode: 'syncing',
+      badgeLabel: 'Cookies: Tersimpan',
+      needsChromeLogin: false,
+      warningText: 'File cookie sudah tersimpan. Nyalakan Local Sidecar (npm run sidecar:start) untuk mengaktifkan.'
+    }
+  }
   return {
     mode: 'cookie_expired_sync_only',
     badgeLabel: input.cookieState === 'missing' ? 'Cookies: Belum Ada' : 'Cookies: Expired',
