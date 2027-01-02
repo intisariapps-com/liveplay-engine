@@ -1,16 +1,14 @@
-export const dramaKinds = ['chef-sleepy','treat-warung','broth-fortune','flash-mission'] as const
+export const dramaKinds = ['chef-sleepy','treat-warung','broth-fortune'] as const
 export type DramaKind = typeof dramaKinds[number]
 export type Drama = {id:number;kind:DramaKind;title:string;text:string;remainingMs:number;responded:boolean;stage?:'active'|'ending'}
 const stories:Record<DramaKind,{title:string;text:string;ending:string}> = {
   'chef-sleepy':{title:'Koki Ngantuk',text:'Tap-tap biar koki semangat lagi!',ending:'Koki bangun dan tersenyum!'},
   'treat-warung':{title:'Traktir Warung',text:'Warung meriah, semua ikut bersorak!',ending:'Koki berterima kasih pada semua!'},
-  'broth-fortune':{title:'Ramalan Kuah',text:'Kuah hangat meramal hari cerah!',ending:'Semoga harimu menyenangkan!'},
-  'flash-mission':{title:'Misi Kilat',text:'Tap dan follow untuk pesta lampu!',ending:'Misi usai, warung tetap ceria!'}
+  'broth-fortune':{title:'Ramalan Kuah',text:'Kuah hangat meramal hari cerah!',ending:'Semoga harimu menyenangkan!'}
 }
 const success:Record<DramaKind,string>={
   'chef-sleepy':'Tap-tap membangunkan koki!',
-  'treat-warung':'Semua meja bersorak bersama!','broth-fortune':'Ramalan kuah disambut hangat!',
-  'flash-mission':'Misi kilat berhasil, lampu berpesta!'
+  'treat-warung':'Semua meja bersorak bersama!','broth-fortune':'Ramalan kuah disambut hangat!'
 }
 
 /** Dipanggil hanya saat running; tidak memulai drama di tengah gift. */
@@ -47,7 +45,7 @@ export function createRandomEvents(intervalMs=70000,random:()=>number=Math.rando
     if(!active) return
     const needed:Record<DramaKind,readonly string[]>={
       'chef-sleepy':['LIKE'],'treat-warung':['COMMENT','LIKE','GIFT'],
-      'broth-fortune':['COMMENT'],'flash-mission':['LIKE','FOLLOW','GIFT','COMMENT']
+      'broth-fortune':['COMMENT']
     }
     if(needed[active.kind].includes(kind)){active.responded=true;active.remainingMs=Math.min(active.remainingMs,1000)}
   }

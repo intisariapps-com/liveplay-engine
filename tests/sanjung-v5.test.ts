@@ -78,8 +78,8 @@ test('R1: hanya bukti pertama yang membuka kuota gift, selama 10 menit simulasi'
   assert.equal(d.canGiftCta(50000),false)
 })
 
-test('S22 empat drama terjadwal tanpa Corgi Lapar atau Rebutan Sultan: gift menunda, respons/timeout, reset bersih',()=>{
-  const kinds=['chef-sleepy','treat-warung','broth-fortune','flash-mission']
+test('S22 tiga drama terjadwal tanpa Corgi Lapar, Rebutan Sultan, atau Misi Kilat: gift menunda, respons/timeout, reset bersih',()=>{
+  const kinds=['chef-sleepy','treat-warung','broth-fortune']
   for(let i=0;i<kinds.length;i++){
     const events=createRandomEvents(60000,()=>i/kinds.length)
     assert.equal(events.tick(60000,true,0),false)
@@ -88,7 +88,7 @@ test('S22 empat drama terjadwal tanpa Corgi Lapar atau Rebutan Sultan: gift menu
     assert.equal(events.snapshot()?.kind,kinds[i])
     const remaining=events.snapshot()!.remainingMs
     assert.equal(events.snapshot()!.remainingMs,remaining) // tanpa tick saat paused
-    events.react(i===0?'LIKE':'GIFT')
+    events.react(i===0?'LIKE':i===1?'GIFT':'COMMENT')
     events.tick(30000,false,0)
     assert.equal(events.stats().ended,1)
     events.reset()
@@ -215,20 +215,47 @@ test('S23 metrik V5 agregat anonim dibersihkan saat sesi baru',()=>{
   assert.equal(evaler.insights().v5?.dialogueTotal,0)
 })
 
-test('S23 aksen drama 3D hanya muncul untuk empat drama dan tidak lagi memiliki aksen Rebutan Sultan',()=>{
+test('S23 aksen drama 3D hanya muncul untuk tiga drama aktif tanpa Rebutan Sultan dan Misi Kilat',()=>{
   const scene=new T.Scene()
   const visual=createRandomEventsVisual(scene)
   const props=scene.children.filter(child=>child.name.startsWith('sanjung-drama-'))
-  assert.equal(props.length,4) // Corgi memakai prop gift-comedy lama
+  assert.equal(props.length,3) // Corgi memakai prop gift-comedy lama; flash-mission pindah ke Micro-Challenge
   assert.equal(props.filter(prop=>prop.visible).length,0)
-  for(const kind of ['chef-sleepy','treat-warung','broth-fortune','flash-mission']){
+  for(const kind of ['chef-sleepy','treat-warung','broth-fortune']){
     visual.update(kind);visual.step(3)
     assert.equal(props.filter(prop=>prop.visible).length,1,kind)
   }
   visual.update('sultan-rivalry')
   assert.equal(props.filter(prop=>prop.visible).length,0)
+  visual.update('flash-mission')
+  assert.equal(props.filter(prop=>prop.visible).length,0)
   visual.update();assert.equal(props.filter(prop=>prop.visible).length,0)
   visual.dispose();assert.equal(scene.children.some(child=>child.name.startsWith('sanjung-drama-')),false)
+})
+
+test('WB-CHALLENGE-FLASH-MISSION: seed DRAMA_EVENT/flash_mission_* dipensiunkan dan menang challenge menyalakan pesta lampu',()=>{
+  const db=new DatabaseSync(':memory:')
+  try {
+    const store=createDialogueStore(db)
+    const dramaFlash=store.list('DRAMA_EVENT').filter(e=>e.subIntent?.startsWith('flash_mission_'))
+    assert.equal(dramaFlash.filter(e=>e.enabled).length,0)
+    const challengeFlash=store.list('MICRO_CHALLENGE').filter(e=>e.subIntent?.startsWith('flash-mission_'))
+    assert.ok(challengeFlash.length>=8,JSON.stringify(challengeFlash.map(e=>e.subIntent)))
+    const game=restaurant({...defaults,v5Dialogue:true,dramaEnabled:false,microChallengesEnabled:true,microChallengeIntervalSec:60},undefined,undefined,'simulator',store)
+    let flashActive=false
+    for(let i=0;i<260;i++){
+      game.tick!(1000)
+      if(game.snapshot().challenge?.kind==='challenge-flash-mission'){flashActive=true;break}
+    }
+    assert.equal(flashActive,true,'challenge-flash-mission wajib muncul lewat rotasi Micro-Challenge')
+    game.onEvent({id:'fm-1',source:'simulator',timestamp:1,user:{id:'u1',username:'Ayu'},type:'LIKE',data:{count:2}})
+    game.onEvent({id:'fm-2',source:'simulator',timestamp:2,user:{id:'u2',username:'Budi'},type:'FOLLOW',data:{}})
+    game.onEvent({id:'fm-3',source:'simulator',timestamp:3,user:{id:'u3',username:'Citra'},type:'COMMENT',data:{message:'halo koki'}})
+    const snap=game.snapshot()
+    assert.equal(snap.challenge?.status,'won')
+    assert.ok((snap.effects.lamp ?? 0)>=5000,'pesta lampu wajib menyala saat misi kilat menang')
+    assert.ok((snap.effects.party ?? 0)>=5000,'efek party wajib menyala saat misi kilat menang')
+  } finally { db.close() }
 })
 
 test('WB-CHALLENGE-SULTAN: pemimpin baru membuka challenge melalui skor sajian aktual',()=>{

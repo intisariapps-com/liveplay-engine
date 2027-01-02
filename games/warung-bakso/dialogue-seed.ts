@@ -244,7 +244,7 @@ const interactionDialogueSpecs: readonly {category:DialogueCategory;subIntent:st
     'Kinclong lagi berkat {name}! Koki lanjut melayani.'
   ]},
   ...([
-    ['joget','KETIK JOGET'],['pedas','BAKSO PEDAS'],['clean','KETIK BERSIH'],['weather','PILIH CUACA'],['tap-wake','TAP / KOMENTAR'],['sultan','SALIP TAKHTA SULTAN']
+    ['joget','KETIK JOGET'],['pedas','BAKSO PEDAS'],['clean','KETIK BERSIH'],['weather','PILIH CUACA'],['tap-wake','TAP / KOMENTAR'],['sultan','SALIP TAKHTA SULTAN'],['flash-mission','MISI KILAT']
   ] as const).flatMap(([kind,label]) => [
     {category:'MICRO_CHALLENGE' as const,subIntent:`${kind}_open`,tone:'hype' as const,templates:[
       ...(kind === 'sultan' ? ['Mantap, rebutan takhta Sultan dimulai di warung.'] : []),
@@ -268,8 +268,7 @@ const interactionDialogueSpecs: readonly {category:DialogueCategory;subIntent:st
   ,...([
     ['chef-sleepy','Koki hampir tidur, tap layar bareng yuk!','Koki kembali semangat berkat suasana warung!','Koki belum sempat bangun, kita coba lagi nanti.'],
     ['treat-warung','Warung mengadakan pesta kecil untuk semua!','Semua meja ikut bersorak bersama!','Pesta warung selesai, terima kasih sudah menemani.'],
-    ['broth-fortune','Koki membaca ramalan dari kuah hangat!','Ramalan kuah disambut hangat oleh penonton!','Ramalan selesai, kuah kembali mengepul.'],
-    ['flash-mission','Misi kilat dimulai, warung siap beraksi!','Misi kilat berhasil, lampu warung berpesta!','Waktu misi habis, koki siap coba lagi.']
+    ['broth-fortune','Koki membaca ramalan dari kuah hangat!','Ramalan kuah disambut hangat oleh penonton!','Ramalan selesai, kuah kembali mengepul.']
   ] as const).flatMap(([kind,open,success,ending]) => [
     {category:'DRAMA_EVENT' as const,subIntent:`${kind.replaceAll('-','_')}_open`,tone:'comedy' as const,templates:[open,`Kejadian baru di warung: ${open}`]},
     {category:'DRAMA_EVENT' as const,subIntent:`${kind.replaceAll('-','_')}_success`,tone:'hype' as const,templates:[success,`Berhasil! ${success}`]},

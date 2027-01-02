@@ -5,6 +5,7 @@ export type ChallengeKind =
   | 'challenge-weather'
   | 'challenge-tap-wake'
   | 'challenge-sultan'
+  | 'challenge-flash-mission'
 
 export type ChallengeSnapshot = {
   id: number
@@ -34,6 +35,8 @@ export type ChallengeEvent =
   | {kind: 'CLEAN'; username: string}
   | {kind: 'WEATHER'; username: string}
   | {kind: 'LIKE'; count: number; username: string}
+  | {kind: 'FOLLOW'; username: string}
+  | {kind: 'GIFT'; username: string}
   | {kind: 'COMMENT'; username: string}
   | {kind: 'LEADER_CHANGE'; username: string}
 
@@ -115,10 +118,18 @@ const specs: Record<ChallengeKind, {
     progress: (name, left) => `Papan kembali berganti! ${name} ikut bikin persaingan seru, kurang ${left} kali salip!`,
     win: winners => `Wuih, dua kali saling salip! Takhta Sultan makin seru berkat ${winners}!`,
     expire: () => 'Cerita rebutan takhta Sultan selesai dulu. Koki pantau papan lagi ya!'
+  },
+  'challenge-flash-mission': {
+    label: 'MISI KILAT',
+    goal: 3,
+    open: () => 'Misi kilat 30 detik! Ramaikan warung lewat obrolan atau dukungan untuk nyalakan pesta lampu!',
+    progress: (name, left) => `Seru ${name}! Kurang ${left} interaksi lagi menuju pesta lampu!`,
+    win: winners => `Misi kilat berhasil! Lampu warung berpesta bersama ${winners}!`,
+    expire: () => 'Waktu misi kilat usai, warung tetap ceria!'
   }
 }
 
-function pickKind(ctx: ChallengeContext, lastKind?: ChallengeKind): ChallengeKind | null {
+function pickKind(ctx: ChallengeContext, recentKinds: readonly ChallengeKind[], lastKind?: ChallengeKind): ChallengeKind | null {
   const candidates: ChallengeKind[] = []
   const needsClean = ctx.spilledCount !== undefined ? ctx.spilledCount > 0 : ctx.dirtyBowls >= 2
   if (needsClean) candidates.push('challenge-clean')
@@ -127,8 +138,9 @@ function pickKind(ctx: ChallengeContext, lastKind?: ChallengeKind): ChallengeKin
   if (ctx.roomBand === 'quiet' && ctx.realCount >= 1) candidates.push('challenge-joget')
   if ((ctx.roomBand === 'quiet' || ctx.roomBand === 'normal') && ctx.freeSeats > 0) candidates.push('challenge-pedas')
   if (ctx.weatherAgeMs >= 120_000) candidates.push('challenge-weather')
+  if (ctx.roomBand === 'quiet' || ctx.roomBand === 'normal') candidates.push('challenge-flash-mission')
   if (!candidates.length) return null
-  return candidates.find(k => k !== lastKind) ?? candidates[0]
+  return candidates.find(k => !recentKinds.includes(k)) ?? candidates.find(k => k !== lastKind) ?? candidates[0]
 }
 
 export function createMicroChallenges(intervalMs = DEFAULT_MICRO_CHALLENGE_INTERVAL_MS) {
@@ -139,6 +151,7 @@ export function createMicroChallenges(intervalMs = DEFAULT_MICRO_CHALLENGE_INTER
   let active: ChallengeSnapshot | undefined
   let winners: string[] = []
   let lastKind: ChallengeKind | undefined
+  let recentKinds: ChallengeKind[] = []
 
   function tick(ms: number, ctx: ChallengeContext, giftBusy: boolean): ChallengeChange {
     if (giftBusy) return {changed: false}
@@ -160,10 +173,12 @@ export function createMicroChallenges(intervalMs = DEFAULT_MICRO_CHALLENGE_INTER
     if (ctx.roomBand === 'hype') return {changed: false}
     const waitMs = hasStarted ? minIntervalMs : 20_000
     if (sinceLastStartMs < waitMs) return {changed: false}
-    const kind = pickKind(ctx, lastKind)
+    const kind = pickKind(ctx, recentKinds, lastKind)
     if (!kind) return {changed: false}
     sinceLastStartMs = 0
     hasStarted = true
+    if (recentKinds.includes(kind)) recentKinds = []
+    recentKinds.push(kind)
     lastKind = kind
     winners = []
     const spec = specs[kind]
@@ -183,6 +198,8 @@ export function createMicroChallenges(intervalMs = DEFAULT_MICRO_CHALLENGE_INTER
     else if (active.kind === 'challenge-tap-wake') {
       if (ev.kind === 'LIKE') gain = Math.max(1, ev.count)
       else if (ev.kind === 'COMMENT' || ev.kind === 'ORDER') gain = 5
+    } else if (active.kind === 'challenge-flash-mission') {
+      if (ev.kind === 'LIKE' || ev.kind === 'FOLLOW' || ev.kind === 'GIFT' || ev.kind === 'COMMENT' || ev.kind === 'ORDER') gain = 1
     }
     if (gain <= 0) return {changed: false}
     const who = ev.username.replace(/[\r\n\t<>]/g, ' ').trim().slice(0, 14) || 'Kak'
@@ -211,6 +228,7 @@ export function createMicroChallenges(intervalMs = DEFAULT_MICRO_CHALLENGE_INTER
     active = undefined
     winners = []
     lastKind = undefined
+    recentKinds = []
   }
 
   function cancel() {

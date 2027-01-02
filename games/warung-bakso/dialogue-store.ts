@@ -106,6 +106,8 @@ export function createDialogueStore(db: DatabaseSync) {
     db.prepare("UPDATE dialogue_entries SET enabled=0 WHERE game_id=? AND source='seed' AND sub_intent LIKE 'hungry_corgi_%' AND enabled=1").run(GAME_ID)
     // Move all built-in Sultan rivalry dialogue out of random drama; curated challenge seeds are added above.
     db.prepare("UPDATE dialogue_entries SET enabled=0 WHERE game_id=? AND source='seed' AND category='DRAMA_EVENT' AND sub_intent LIKE 'sultan_rivalry_%' AND enabled=1").run(GAME_ID)
+    // Move all built-in Flash Mission dialogue out of random drama into MICRO_CHALLENGE.
+    db.prepare("UPDATE dialogue_entries SET enabled=0 WHERE game_id=? AND source='seed' AND category='DRAMA_EVENT' AND sub_intent LIKE 'flash_mission_%' AND enabled=1").run(GAME_ID)
     // Refresh outdated built-in VIP CTA wording only; operator-authored rows are untouched.
     db.prepare("UPDATE dialogue_entries SET template=replace(template,'gift satu koin','gift unggulan') WHERE game_id=? AND source='seed' AND category='VIP_ACCESS_EXPLAIN' AND template LIKE '%gift satu koin%'").run(GAME_ID)
     db.prepare("UPDATE dialogue_fragments SET text=replace(text,'gift satu koin','gift unggulan') WHERE game_id=? AND id='vip_access_explain_c_seed' AND text LIKE '%gift satu koin%'").run(GAME_ID)

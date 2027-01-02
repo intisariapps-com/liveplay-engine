@@ -47,6 +47,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
     else if(wonKind==='challenge-sultan'){effects.lamp=Math.max(effects.lamp,5000);effects.cheer=Math.max(effects.cheer,5000)}
     else if(wonKind==='challenge-pedas' || wonKind==='challenge-tap-wake') effects.cheer=Math.max(effects.cheer,4000)
     else if(wonKind==='challenge-clean') effects.lamp=Math.max(effects.lamp,4000)
+    else if(wonKind==='challenge-flash-mission'){effects.lamp=Math.max(effects.lamp,6000);effects.party=Math.max(effects.party,6000);effects.cheer=Math.max(effects.cheer,4000)}
   }
   const onChallenge=(ev:ChallengeEvent)=>{
     if(!activePreset.v5Dialogue) return
@@ -322,8 +323,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         const drama=dramas.snapshot()
         if(drama && drama.id!==lastDramaId){
           lastDramaId=drama.id
-          if(drama.kind==='flash-mission') effects.lamp=Math.max(effects.lamp,3000)
-          else effects.cheer=Math.max(effects.cheer,1800)
+          effects.cheer=Math.max(effects.cheer,1800)
         }
         if(drama){
           const stage=drama.stage==='ending'?(drama.responded?'success':'ending'):'open'
@@ -745,7 +745,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
             return 'accepted'
           }
           if(menuNum?.kind!=='order' && !isBaksoOrder(e.data.message)) {
-            if(challenges.snapshot()?.kind==='challenge-tap-wake' && challenges.snapshot()?.status==='active'){
+            if((challenges.snapshot()?.kind==='challenge-tap-wake' || challenges.snapshot()?.kind==='challenge-flash-mission') && challenges.snapshot()?.status==='active'){
               onChallenge({kind:'COMMENT',username:e.user.username})
             }
             if(parseCrowdCheer(e.data.message)){
@@ -845,6 +845,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
         case 'FOLLOW':
           if(e.source==='simulator'){const customer=customerFor(e.source,e.user.id);if(customer) customer.followStatus='following'}
           if(activePreset.v5Dialogue) dramas.react('FOLLOW')
+          onChallenge({kind:'FOLLOW',username:e.user.username})
           if(activePreset.v5Dialogue){egoFor(e.user.id).follow=true;updateEgo(e.user.id);say('FOLLOW',{name:e.user.username},e.id)}
           effects.lamp=10000
           showSocial({kind:'FOLLOW',username:e.user.username,...(activePreset.v5Dialogue?{eventId:e.id}:{})})
@@ -863,6 +864,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
           if(viewerStore?.find('warung-bakso',sourceMode,e.user.id)?.reputationStatus==='BURONAN'){ paymentPolicy.recordCleanRecord(sourceMode,'live',e.user.id,e.user.username); say('BURONAN_REDEEM',{name:e.user.username},e.id) }
           const mapped=resolveGift(e.data.giftId,e.data.giftName,e.data.coins)
           if(activePreset.v5Dialogue) dramas.react('GIFT')
+          onChallenge({kind:'GIFT',username:e.user.username})
           const eventCoins = (typeof e.data.coins === 'number' ? e.data.coins : estimateGiftCoins(mapped.key)) * e.data.count
           if(activePreset.giftPoints ?? true) addScore(e.user.id,e.user.username,eventCoins*2,e.source)
           const gSt=egoFor(e.user.id); gSt.coins+=eventCoins; gSt.gifts+=e.data.count

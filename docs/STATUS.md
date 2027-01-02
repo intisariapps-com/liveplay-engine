@@ -1,5 +1,16 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-02 — Migrasi `flash-mission` (Misi Kilat) Warung Bakso dari Drama V5 ke Micro-Challenge (`WB-CHALLENGE-FLASH-MISSION`)
+
+- **Selesai:**
+  - **Pensiun dari Drama V5 & Prop 3D ([random-events.ts](file:///d:/liveplay-engine/liveplay-engine/games/warung-bakso/random-events.ts), `57` baris; [random-events-visual.ts](file:///d:/liveplay-engine/liveplay-engine/apps/renderer-warung-bakso/random-events-visual.ts), `49` baris):** menghapus `'flash-mission'` dari katalog Drama V5 (menyisakan 3 drama naratif murni: `chef-sleepy`, `treat-warung`, `broth-fortune`) dan menghapus prop torus statis `mission` (`sanjung-drama-3`).
+  - **Micro-Challenge Mandiri & Anti-Starvation Rotasi ([challenges.ts](file:///d:/liveplay-engine/liveplay-engine/games/warung-bakso/challenges.ts), `246` baris):** menambahkan `'challenge-flash-mission'` (`label: 'MISI KILAT'`, `goal: 3`, durasi 30 dtk, kandidat urutan #7 saat `quiet`/`normal`) dengan teks FYP-Safe (`S28`) bebas frasa engagement-bait *"Tap dan follow"*, menerima `LIKE`/`FOLLOW`/`GIFT`/`COMMENT`/`ORDER` (`+1` progres/interaksi), serta menambahkan rotasi `recentKinds` agar seluruh kandidat Micro-Challenge bergilir adil tanpa starvation.
+  - **Hook Engine & Payoff Pesta Lampu ([play.ts](file:///d:/liveplay-engine/liveplay-engine/games/warung-bakso/play.ts), `996` baris `< 1.000`):** meneruskan `FOLLOW`, `GIFT`, dan `COMMENT` non-order ke `onChallenge()` serta memicu payoff `effects.lamp` (6 dtk) + `effects.party` (6 dtk) + `effects.cheer` (4 dtk) saat `challenge-flash-mission` menang.
+  - **Bank Dialog SQLite & Pensiun Seed Lama ([dialogue-seed.ts](file:///d:/liveplay-engine/liveplay-engine/games/warung-bakso/dialogue-seed.ts), `439` baris; [dialogue-store.ts](file:///d:/liveplay-engine/liveplay-engine/games/warung-bakso/dialogue-store.ts), `217` baris):** memindahkan seed ke `MICRO_CHALLENGE/flash-mission_{open,progress,won,expired}` dan menonaktifkan otomatis baris seed lama `DRAMA_EVENT/flash_mission_*` (`source='seed'`) saat DB dibuka tanpa menyentuh entri custom operator.
+- **ID terkait:** `WB-CHALLENGE-FLASH-MISSION`, `S28`, [SRS 05 Warung Bakso](file:///d:/liveplay-engine/liveplay-engine/docs/srs/warung-bakso/05-dialog-sanjung-drama-dan-audio-tts.md) (`de5e606`).
+- **Pemeriksaan:** `npm run check` (`0` error), `npm run build`, `NODE_OPTIONS=--use-system-ca npm test` (**781/781**, `0` gagal, `0` skip, termasuk tes baru di `tests/challenges.test.ts` & `tests/sanjung-v5.test.ts`), dan `npm run audit:interactions -- warung-bakso` lulus (exit code `0`).
+- **Langkah berikutnya dan syarat lulus:** Muat ulang server & Dashboard (`Ctrl+F5`) untuk menguji rotasi `challenge-flash-mission` di Simulator Warung Bakso; sebelum fitur baru berikutnya menyentuh `games/warung-bakso/play.ts` (`996/1.000` baris), dahulukan modularisasi `S31-08`; atau panggil `/session-end` untuk menutup sesi kerja hari ini.
+
 ## Serah Terima 2027-01-02 — Perbaikan 6 Kontradiksi Logika Audit `d7bfb5a` (`S32-FIX`)
 
 - **Selesai:**
