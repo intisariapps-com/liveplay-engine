@@ -1,4 +1,5 @@
 import type {TtsClip} from './tts.ts'
+import type {McQaCacheStats, McQaCacheStore} from './mc-qa-cache.ts'
 import {
   IDLE_BANTER_TOPICS,
   buildMcIdleBanterPrompt,
@@ -42,12 +43,15 @@ export type McQaOrchestratorStatus = {
   lastError?: string
   lastDryRun?: McQaDryRunPreview
   sidecarHealth?: McQaSidecarHealth
+  cacheStats?: McQaCacheStats
 }
 
 type StoredQaClip = {sessionId: string; clip: TtsClip}
 
 export function createMcQaOrchestrator(options: {
   initialConfig?: Partial<McQaConfig>
+  gameId?: string
+  cacheStore?: McQaCacheStore
   fetchFn?: typeof fetch
   synthesizeClip: (item: ValidatedMcQaReply, sessionId: string, index: number, total: number) => Promise<TtsClip | null>
   getArenaContext?: () => McIdleBanterContext
@@ -55,6 +59,8 @@ export function createMcQaOrchestrator(options: {
   report?: (line: string) => void
   nowFn?: () => number
 }) {
+  const gameId = options.gameId ?? 'panjat-pinang'
+  const cacheStore = options.cacheStore
   const fetchFn = options.fetchFn ?? fetch
   const nowFn = options.nowFn ?? (() => Date.now())
   const REACTIVE_HEAL_COOLDOWN_MS = 20 * 60_000
@@ -110,8 +116,35 @@ export function createMcQaOrchestrator(options: {
     }
 
     const batch = buffer.drainBatch(config, 20)
+    // 1. Cek Database Cadangan SQLite (mc_qa_cache) lebih dulu agar hemat kuota Gemini & tahan offline
+    const cacheReplies: ValidatedMcQaReply[] = []
+    const unmatchedBatch: IncomingMcQaComment[] = []
+    const cacheMatchedUsers = new Set<string>()
+    if (batch.length > 0 && config.cacheEnabled && cacheStore) {
+      for (const c of batch) {
+        if (cacheReplies.length < config.maxRepliesPerCycle && !cacheMatchedUsers.has(c.userId)) {
+          const hit = cacheStore.findMatch(gameId, c.text, nowFn())
+          if (hit) {
+            cacheMatchedUsers.add(c.userId)
+            cacheReplies.push({
+              selectedComment: c,
+              questionClean: c.text.slice(0, 100),
+              replyText: hit.replyText,
+              confidence: Number(hit.score.toFixed(2)),
+              emotion: 'friendly'
+            })
+            continue
+          }
+        }
+        unmatchedBatch.push(c)
+      }
+    } else {
+      unmatchedBatch.push(...batch)
+    }
+
+    const needFromGemini = Math.max(0, config.maxRepliesPerCycle - cacheReplies.length)
     const isIdleBanter = batch.length === 0 && config.idleBanterEnabled
-    if (batch.length === 0 && !isIdleBanter) {
+    if (cacheReplies.length === 0 && unmatchedBatch.length === 0 && !isIdleBanter) {
       lastSkipReason = 'EMPTY_BUFFER'
       scheduleNext(config.cycleIntervalSec * 1000)
       return false
@@ -125,54 +158,81 @@ export function createMcQaOrchestrator(options: {
     const timeout = setTimeout(() => activeAbort?.abort(), 35_000)
     if (typeof timeout === 'object' && 'unref' in timeout) timeout.unref()
 
+    let replies: ValidatedMcQaReply[] = [...cacheReplies]
+    let metaData: {account_id?: string; latency_ms?: number} = {}
+
     try {
-      breaker.recordCall()
-      const topic = isIdleBanter ? IDLE_BANTER_TOPICS[banterTopicIdx++ % IDLE_BANTER_TOPICS.length] : null
-      const prompt = isIdleBanter && topic
-        ? buildMcIdleBanterPrompt(topic, config, recentBanter, options.getArenaContext?.())
-        : buildMcQaPrompt(batch, config, recentReplies)
-      const res = await fetchFn(`${config.sidecarUrl}/v1/chat/completions`, {
-        method: 'POST',
-        headers: {'content-type': 'application/json'},
-        body: JSON.stringify({prompt}),
-        signal: activeAbort.signal
-      })
-      if (!res.ok) {
-        const errText = (await res.text().catch(() => '')).slice(0, 160)
-        const err = new Error(`Sidecar HTTP ${res.status}${errText ? ': ' + errText : ''}`) as Error & {httpStatus?: number}
-        err.httpStatus = res.status
-        throw err
-      }
-      const data = (await res.json()) as {
-        text?: string
-        raw_text?: string
-        choices?: {message?: {content?: string}}[]
-        account_id?: string
-        latency_ms?: number
-      }
-      const rawText = typeof data.text === 'string'
-        ? data.text
-        : typeof data.raw_text === 'string'
-          ? data.raw_text
-          : typeof data.choices?.[0]?.message?.content === 'string'
-            ? data.choices[0].message.content
-            : ''
-      let replies: ValidatedMcQaReply[]
-      if (isIdleBanter && topic) {
-        const banterText = parseAndValidateMcIdleBanter(rawText, config)
-        replies = banterText
-          ? [{
+      const shouldCallSidecar = (isIdleBanter || (needFromGemini > 0 && unmatchedBatch.length > 0)) &&
+        breaker.canAttempt() && breaker.hasHourlyQuota(config.maxCallsPerHour)
+
+      if (shouldCallSidecar) {
+        breaker.recordCall()
+        const topic = isIdleBanter ? IDLE_BANTER_TOPICS[banterTopicIdx++ % IDLE_BANTER_TOPICS.length] : null
+        const effectiveCfg = needFromGemini < config.maxRepliesPerCycle
+          ? {...config, maxRepliesPerCycle: needFromGemini}
+          : config
+        const prompt = isIdleBanter && topic
+          ? buildMcIdleBanterPrompt(topic, effectiveCfg, recentBanter, options.getArenaContext?.())
+          : buildMcQaPrompt(unmatchedBatch, effectiveCfg, recentReplies)
+        const res = await fetchFn(`${config.sidecarUrl}/v1/chat/completions`, {
+          method: 'POST',
+          headers: {'content-type': 'application/json'},
+          body: JSON.stringify({prompt}),
+          signal: activeAbort.signal
+        })
+        if (!res.ok) {
+          const errText = (await res.text().catch(() => '')).slice(0, 160)
+          const err = new Error(`Sidecar HTTP ${res.status}${errText ? ': ' + errText : ''}`) as Error & {httpStatus?: number}
+          err.httpStatus = res.status
+          throw err
+        }
+        const data = (await res.json()) as {
+          text?: string
+          raw_text?: string
+          choices?: {message?: {content?: string}}[]
+          account_id?: string
+          latency_ms?: number
+        }
+        metaData = data
+        const rawText = typeof data.text === 'string'
+          ? data.text
+          : typeof data.raw_text === 'string'
+            ? data.raw_text
+            : typeof data.choices?.[0]?.message?.content === 'string'
+              ? data.choices[0].message.content
+              : ''
+        if (isIdleBanter && topic) {
+          const banterText = parseAndValidateMcIdleBanter(rawText, effectiveCfg)
+          if (banterText) {
+            replies = [{
               selectedComment: {id: cycleId, userId: '', username: '', text: topic.label, receivedAt: nowFn()},
               questionClean: `🎭 MC 17-an · ${topic.label}`,
               replyText: banterText,
               confidence: 1,
               emotion: 'playful'
             }]
-          : []
-      } else {
-        replies = parseAndValidateMcQaReplies(rawText, batch, config)
+          }
+        } else {
+          const geminiReplies = parseAndValidateMcQaReplies(rawText, unmatchedBatch, effectiveCfg)
+          if (config.cacheEnabled && cacheStore && !config.dryRunMode) {
+            for (const gr of geminiReplies) {
+              cacheStore.saveEntry({
+                gameId,
+                questionClean: gr.questionClean,
+                replyText: gr.replyText,
+                mode: config.selectionMode,
+                nowMs: nowFn()
+              })
+            }
+          }
+          replies = [...cacheReplies, ...geminiReplies].slice(0, config.maxRepliesPerCycle)
+        }
+        breaker.recordSuccess()
+      } else if (cacheReplies.length === 0) {
+        lastSkipReason = 'BREAKER_OR_QUOTA'
+        scheduleNext(breaker.state() === 'OPEN' ? breaker.remainingOpenMs() : config.cycleIntervalSec * 1000)
+        return false
       }
-      breaker.recordSuccess()
 
       if (replies.length === 0) {
         lastSkipReason = 'AI_NO_REPLY'
@@ -184,8 +244,8 @@ export function createMcQaOrchestrator(options: {
         lastDryRun = {
           cycleId,
           at: new Date(nowFn()).toISOString(),
-          accountId: data.account_id,
-          latencyMs: data.latency_ms,
+          accountId: metaData.account_id,
+          latencyMs: metaData.latency_ms,
           replies: replies.map(r => ({
             id: r.selectedComment.id,
             username: r.selectedComment.username,
@@ -194,7 +254,7 @@ export function createMcQaOrchestrator(options: {
             confidence: r.confidence
           }))
         }
-        options.report?.(`[MC-QA] Dry-run memilih ${replies.length} pertanyaan (${data.latency_ms ?? 0}ms)`)
+        options.report?.(`[MC-QA] Dry-run memilih ${replies.length} pertanyaan (${metaData.latency_ms ?? 0}ms)`)
         scheduleNext(config.cycleIntervalSec * 1000)
         return true
       }
@@ -220,7 +280,8 @@ export function createMcQaOrchestrator(options: {
       }
       if (produced.length > 0 && (!targetSession || sessionId === targetSession)) {
         readyClips = [...readyClips, ...produced].slice(-config.maxRepliesPerCycle)
-        options.report?.(`[MC-QA] ${produced.length} klip Tanya Jawab siap diputar saat sesi istirahat`)
+        const srcTag = cacheReplies.length > 0 ? ` (cache lokal: ${cacheReplies.length})` : ''
+        options.report?.(`[MC-QA] ${produced.length} klip Tanya Jawab siap diputar saat sesi istirahat${srcTag}`)
       }
       scheduleNext(config.cycleIntervalSec * 1000)
       return true
@@ -228,6 +289,19 @@ export function createMcQaOrchestrator(options: {
       const msg = err instanceof Error ? err.message : 'Sidecar gagal dihubungi'
       const status = (err as {httpStatus?: number} | null)?.httpStatus
       lastError = msg
+      // Jika Sidecar gagal tapi ada cache hit lokal, tetap sintesis dari cache!
+      if (cacheReplies.length > 0 && !config.dryRunMode) {
+        const produced: StoredQaClip[] = []
+        for (let i = 0; i < cacheReplies.length; i++) {
+          const item = cacheReplies[i]
+          const clip = await options.synthesizeClip(item, targetSession, i + 1, cacheReplies.length).catch(() => null)
+          if (clip && (!targetSession || sessionId === targetSession)) produced.push({sessionId: targetSession, clip})
+        }
+        if (produced.length > 0) {
+          readyClips = [...readyClips, ...produced].slice(-config.maxRepliesPerCycle)
+          options.report?.(`[MC-QA] Sidecar gagal — memakai ${produced.length} jawaban dari Database Cadangan SQLite`)
+        }
+      }
       if (
         status === 502 &&
         /UNAUTHENTICATED|NO_ACTIVE_SESSIONS/i.test(msg) &&
@@ -296,6 +370,9 @@ export function createMcQaOrchestrator(options: {
     clearReadyClips() {
       readyClips = []
     },
+    clearCache() {
+      cacheStore?.clear(gameId)
+    },
     async checkSidecarHealth(): Promise<McQaSidecarHealth> {
       const checkedAt = new Date(nowFn()).toISOString()
       const ctrl = new AbortController()
@@ -325,7 +402,8 @@ export function createMcQaOrchestrator(options: {
         lastSkipReason,
         lastError,
         lastDryRun,
-        sidecarHealth
+        sidecarHealth,
+        ...(cacheStore ? {cacheStats: cacheStore.stats(gameId)} : {})
       }
     }
   }

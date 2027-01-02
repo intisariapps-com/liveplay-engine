@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto'
 import type {FastifyInstance} from 'fastify'
 import type {DatabaseSync} from 'node:sqlite'
+import {createMcQaCacheStore} from './mc-qa-cache.ts'
 import {defaultMcQaConfig, validateMcQaConfig, type McQaConfig} from './mc-qa-core.ts'
 import {createMcQaOrchestrator} from './mc-qa-orchestrator.ts'
 import type {TtsClip} from './tts.ts'
@@ -51,6 +52,12 @@ export function registerMcQaRoutes(options: {
     const health = await orchestrator.checkSidecarHealth()
     return {health, ...orchestrator.status()}
   })
+
+  app.post('/api/panjat/mc-qa/cache/clear', async () => {
+    orchestrator.clearCache()
+    report?.('[MC-QA] Database cadangan jawaban (mc_qa_cache) dikosongkan.')
+    return orchestrator.status()
+  })
 }
 
 export function createPanjatMcQaBridge(options: {
@@ -65,8 +72,11 @@ export function createPanjatMcQaBridge(options: {
   report?: (line: string) => void
 }) {
   let latestArenaContext: {phaseLabel?: string; oilLevel?: number; timeOfDay?: string; totalWins?: number} = {}
+  const cacheStore = createMcQaCacheStore(options.db)
   const orchestrator = createMcQaOrchestrator({
     initialConfig: loadMcQaConfig(options.db),
+    gameId: 'panjat-pinang',
+    cacheStore,
     getArenaContext: () => latestArenaContext,
     onReactiveAutoHeal: options.onReactiveAutoHeal,
     synthesizeClip: async (item, _sid, index, total) => {
@@ -158,23 +168,41 @@ export function createPanjatMcQaBridge(options: {
         if (lastBreakKey !== key) {
           lastBreakKey = key
           clearAutoResume()
-          const clips = orchestrator.drainReadyClipsForSession(snapshot.sessionId)
-          let estMs = 0
-          for (const clip of clips) {
-            estMs += Math.max(4000, Math.min(18000, (clip.text?.length ?? 60) * 75))
-            options.emitTtsClip({
-              ...clip,
-              panjatScope: `${snapshot.sessionId}:${sc.id}:break-qa:0`
-            })
+          const breakId = sc.id
+          const emitBreakClips = (clips: TtsClip[]) => {
+            let estMs = 0
+            for (const clip of clips) {
+              estMs += Math.max(4000, Math.min(18000, (clip.text?.length ?? 60) * 75))
+              options.emitTtsClip({
+                ...clip,
+                panjatScope: `${snapshot.sessionId}:${breakId}:break-qa:0`
+              })
+            }
+            if (options.onAutoResumeBreak) {
+              const delayMs = clips.length > 0 ? Math.min(58_000, estMs + 2500) : 4000
+              autoResumeTimer = setTimeout(() => {
+                autoResumeTimer = null
+                if (lastBreakKey === key) options.onAutoResumeBreak?.(breakId)
+              }, delayMs)
+              if (typeof autoResumeTimer === 'object' && 'unref' in autoResumeTimer) autoResumeTimer.unref()
+            }
           }
-          if (options.onAutoResumeBreak) {
-            const breakId = sc.id
-            const delayMs = clips.length > 0 ? Math.min(58_000, estMs + 2500) : 4000
-            autoResumeTimer = setTimeout(() => {
-              autoResumeTimer = null
-              if (lastBreakKey === key) options.onAutoResumeBreak?.(breakId)
-            }, delayMs)
-            if (typeof autoResumeTimer === 'object' && 'unref' in autoResumeTimer) autoResumeTimer.unref()
+          const ready = orchestrator.drainReadyClipsForSession(snapshot.sessionId)
+          if (ready.length > 0) {
+            emitBreakClips(ready)
+          } else if (
+            orchStatus.config.enabled &&
+            !orchStatus.config.dryRunMode &&
+            (orchStatus.bufferCount > 0 || orchStatus.config.idleBanterEnabled)
+          ) {
+            // Kurasi On-Demand saat break-qa mulai lebih cepat dari timer siklus (PP08-08-V2)
+            options.report?.('[MC-QA] Sesi istirahat mulai dengan 0 klip siap — menjalankan kurasi on-demand…')
+            void orchestrator.runCycleNow().then(() => {
+              if (lastBreakKey !== key) return
+              emitBreakClips(orchestrator.drainReadyClipsForSession(snapshot.sessionId))
+            })
+          } else {
+            emitBreakClips([])
           }
         }
       } else {

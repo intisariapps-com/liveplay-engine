@@ -1,6 +1,6 @@
 # Plan Artefak — Peningkatan AI Tanya Jawab MC V2 (`PP08-08-V2`)
 
-> **Status:** Menunggu Review & Persetujuan Pemilik (Belum menyentuh kode runtime)  
+> **Status:** Selesai & Terverifikasi (`766/766` unit test + `16/16` audit interaksi Panjat Pinang)
 > **Branch Kerja:** `dev` (sinkron `origin/dev`)  
 > **Acuan SRS:** [SRS 08 Panjat Pinang — PP08-08](../srs/panjat-pinang/08-giliran-kehadiran-dan-istirahat.md), [SRS 09 Database SQLite](../srs/09-database-sqlite.md)
 

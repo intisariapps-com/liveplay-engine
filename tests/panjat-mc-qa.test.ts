@@ -287,3 +287,53 @@ test('Mode Hiburan AI Saat Sepi (idleBanterEnabled) menghasilkan 1 klip jujur ta
   assert.equal(calls, 1)
   orch.stop()
 })
+
+test('MC-QA V2: default balanced, rentang 2-10 menit & 1-5 jawaban, prompt adaptif, serta cache SQLite hemat Gemini', async () => {
+  assert.equal(defaultMcQaConfig.selectionMode, 'balanced')
+  assert.equal(defaultMcQaConfig.cacheEnabled, true)
+  const clamped = validateMcQaConfig({cycleIntervalSec: 30, maxRepliesPerCycle: 5})
+  assert.equal(clamped.cycleIntervalSec, 120)
+  assert.equal(clamped.maxRepliesPerCycle, 5)
+
+  const batch = [{id: 'c1', userId: 'u1', username: 'Rina', text: 'kapan ya aku nikah?', receivedAt: Date.now()}]
+  const pBal = buildMcQaPrompt(batch, {...defaultMcQaConfig, selectionMode: 'balanced'}, [])
+  const pStrict = buildMcQaPrompt(batch, {...defaultMcQaConfig, selectionMode: 'questions_only'}, [])
+  assert.ok(/santai|hiburan|curhat/i.test(pBal))
+  assert.ok(/HANYA.*APPROVED_KNOWLEDGE_SOURCE|cocok dengan sumber jawaban/i.test(pStrict))
+
+  const {DatabaseSync} = await import('node:sqlite')
+  const {createMcQaCacheStore} = await import('../apps/server/mc-qa-cache.ts')
+  const db = new DatabaseSync(':memory:')
+  const cache = createMcQaCacheStore(db)
+  let now = 20_000_000
+  let sidecarCalls = 0
+  const orch = createMcQaOrchestrator({
+    initialConfig: {...defaultMcQaConfig, enabled: true, dryRunMode: false, cacheEnabled: true},
+    cacheStore: cache,
+    nowFn: () => now,
+    fetchFn: (async () => {
+      sidecarCalls++
+      return new Response(JSON.stringify({
+        text: JSON.stringify({replies: [{selected_id: 'c1', question_clean: 'Cara ikut main gimana?', reply_text: 'Ketik PINANG lalu ketik HADIR saat dipanggil!', confidence: 0.92}]})
+      }), {status: 200, headers: {'content-type': 'application/json'}})
+    }) as typeof fetch,
+    synthesizeClip: async (item, _sid, i, t) => ({
+      id: `clip-${now}-${i}`, url: `/tts/c-${i}.mp3`, role: 'chef', engine: 'neural-edge', category: 'MC_QA',
+      text: item.replyText, qaQuestion: item.questionClean, qaUsername: item.selectedComment.username, qaIndex: i, qaTotal: t
+    })
+  })
+  orch.setSession('s-cache')
+  orch.ingestComment({id: 'c1', userId: 'u1', username: 'Rina', text: 'Cara ikut main gimana bang?', receivedAt: now})
+  await orch.runCycleNow()
+  assert.equal(sidecarCalls, 1)
+  assert.equal(cache.stats('panjat-pinang').entries, 1)
+
+  // 20 menit kemudian pertanyaan serupa dari penonton lain -> dijawab dari cache SQLite (0 panggilan Gemini!)
+  now += 20 * 60_000
+  orch.ingestComment({id: 'c2', userId: 'u2', username: 'Dodi', text: 'gimana cara ikut main kak?', receivedAt: now})
+  await orch.runCycleNow()
+  assert.equal(sidecarCalls, 1, 'Cache hit tidak boleh memanggil Gemini Sidecar')
+  assert.equal(orch.status().cacheStats?.totalHits, 1)
+  orch.stop()
+  db.close()
+})
