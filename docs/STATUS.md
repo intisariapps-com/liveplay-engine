@@ -4,6 +4,8 @@
 
 > **Serah terima P19:** Selesai: rancangan format Q&A, referensi format publik, gambar konsep 3D, modul mesh/pivot/pose host. Berkas utama: `apps/renderer-tanya/host.ts`, `tests/tanya-host.test.ts`, `docs/srs/panggung-tanya/01-konsep-host-dan-alur.md`. Pemeriksaan: `node --test tests/tanya-host.test.ts` (3/3 lulus) dan `pnpm check` (lulus). Keterbatasan: belum dirender sebagai game, belum ada sinkronisasi TTS aktual, AI, dan UAT. Langkah berikutnya: daftarkan prototype `panggung-tanya` berbasis simulator, tampilkan host dalam scene 9:16 dan uji gerak serta kartu pertanyaan pada browser; syarat lulus: audit anti-static dan rekaman ronde sintetis tanpa error.
 
+> **Keputusan desain karakter P19:** [SRS khusus `panggung-tanya`](srs/panggung-tanya/README.md) kini memuat kandidat host wanita anime 3D, matriks sumber/lisensi, kontrak rig/ekspresi, dan rencana integrasi. Sumber resmi VRoid menyatakan `HairSample_Female` CC0; `three-vrm` dan VRM Add-on for Blender berlisensi MIT. Belum ada model/VRM pihak ketiga diunduh ke repo atau diintegrasikan. Pemeriksaan perubahan ini: validasi tautan lokal SRS dan `git diff --check`; tidak ada perubahan kode atau tes runtime. Langkah berikutnya: tetapkan aset Kak Nara yang akan diubah, catat asal dan lisensinya, lalu uji rig/ekspresi di simulator 9:16; lulus bila gerak bicara, jeda, dan fallback model terlihat benar pada browser.
+
 > **Branch Aktif:** `dev` (bercabang dari `origin/main` @ `e2aefb3`)  
 > **Kebijakan Dokumen:** Berkas ini **hanya** memuat fitur yang terbukti lulus pemeriksaan otomatis terbaru (`tsc --noEmit`, `node scripts/build.mjs`, `node --test tests/*.test.ts`). Fitur yang belum di-UAT pada perangkat nyata dipisahkan secara tegas di bagian bawah.
 

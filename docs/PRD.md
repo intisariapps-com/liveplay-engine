@@ -33,7 +33,7 @@ Demo mencakup P01–P05. Uji LIVE tertutup membutuhkan P06–P07 serta uji pada 
 
 ## P19 · Usulan game Panggung Tanya
 
-Game mandiri `panggung-tanya` menjadi tempat uji interaksi tanya jawab penonton sebelum mesin komentar dipakai oleh Warung Bakso atau Panjat Pinang. Host 3D yang dapat dianimasikan lewat kode membacakan pertanyaan terpilih dan jawaban TTS secara berurutan. Operator tetap memiliki kendali moderasi dan mode simulator. Rancangan awal serta batas implementasi ada di [SRS Panggung Tanya](srs/panggung-tanya/01-konsep-host-dan-alur.md); keberadaan rancangan dan modul karakter belum berarti game sudah dapat dimainkan.
+Game mandiri `panggung-tanya` menjadi tempat uji interaksi tanya jawab penonton sebelum mesin komentar dipakai oleh Warung Bakso atau Panjat Pinang. Host wanita bergaya anime 3D yang dapat dianimasikan lewat kode membacakan pertanyaan terpilih dan jawaban TTS secara berurutan. Operator tetap memiliki kendali moderasi dan mode simulator. Rancangan awal serta batas implementasi ada di [indeks SRS Panggung Tanya](srs/panggung-tanya/README.md); keberadaan rancangan dan modul karakter prosedural belum berarti game sudah dapat dimainkan.
 
 ## Arah visual dan evaluasi
 

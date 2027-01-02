@@ -25,7 +25,7 @@
 
 ## Lampiran SRS Khusus & Referensi Teknis Lainnya
 
-- **Usulan game Panggung Tanya (`P19`, host 3D prosedural dan alur Q&A):** [01-konsep-host-dan-alur.md](srs/panggung-tanya/01-konsep-host-dan-alur.md). Saat ini baru modul karakter; belum terdaftar sebagai game aktif.
+- **Game `panggung-tanya` (`P19`, alur Q&A dan karakter anime wanita 3D):** [Indeks SRS khusus Panggung Tanya](srs/panggung-tanya/README.md) · [01 · Konsep dan alur](srs/panggung-tanya/01-konsep-host-dan-alur.md) · [02 · Karakter anime wanita](srs/panggung-tanya/02-karakter-anime-wanita-3d.md). Saat ini baru modul karakter prosedural; belum terdaftar sebagai game aktif.
 
 - **Blueprint Sistem 6 Lapisan (`CHANGE-IMPACT-GATE`):** [SRS-SYSTEM-BLUEPRINT.md](SRS-SYSTEM-BLUEPRINT.md)
 - **Batas Permanen Engine Core vs Game Plugin:** [ARCHITECTURE-PERMANENT-BOUNDARIES.md](ARCHITECTURE-PERMANENT-BOUNDARIES.md)

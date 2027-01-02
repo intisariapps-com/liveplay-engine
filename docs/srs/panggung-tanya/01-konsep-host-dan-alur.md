@@ -13,6 +13,8 @@ Referensi format, bukan aset atau aturan platform yang disalin:
 
 ## Host Kak Nara
 
+Pilihan visual terbaru dirinci dalam [SRS 02 · Karakter anime wanita 3D](02-karakter-anime-wanita-3d.md). Desain dan aset final belum dipilih; deskripsi mesh di bawah adalah fondasi teknis sementara.
+
 Karakter dibuat dari mesh Three.js sederhana oleh [`apps/renderer-tanya/host.ts`](../../../apps/renderer-tanya/host.ts): kepala elipsoid, gumpalan rambut, mata dan mulut terpisah, jaket kotak, lengan dengan pivot bahu/siku, kaki, sepatu, dan mikrofon headset. **Bukan sprite 2D atau video loop.** [Lembar konsep visual](kak-nara-konsep-3d.png) adalah referensi proporsi dan warna, bukan model 3D final atau tangkapan layar renderer aktual.
 
 Pose yang sudah tersedia dalam modul: `idle`, `listen`, `think`, `speak`, dan `celebrate`. `setNaraPose(host, pose, elapsedSec, speechLevel)` menggerakkan napas, kepala, lengan dan mulut; `speechLevel` adalah amplitudo TTS 0–1. Pemanggil wajib memberi jam animasi dan amplitudo aktual. `disposeNaraHost()` membebaskan geometri saat scene dibongkar.
