@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-03 — Penyelarasan Backlog Plan `S33` (Blueprint 01) & Pencatatan Backlog Plan `S34` (Blueprint 02)
+
+- **Selesai:**
+  - Melengkapi arsip plan & backlog **`S33`** ([plan-portal-switcher-hot-swap.md](file:///d:/liveplay-engine/liveplay-engine/docs/plans/plan-portal-switcher-hot-swap.md), [docs/TODO.md](file:///d:/liveplay-engine/liveplay-engine/docs/TODO.md)) dengan 2 gap baru Blueprint 01: `portalSwitch.onGift()` (mode `direct`/`bar`/`hybrid` + 7 field config SQLite + `PortalSnapshot.bar`) dan `role?: 'hub'` di `games/registry.ts`.
+  - Memvalidasi Blueprint 02 terhadap `dev @ 8b0bd03` (5 dari 7 kontradiksi §6 sudah selesai di `9dbf5de` & `AUDIT-F02`/`F03`), lalu menyusun dan mengarsipkan plan baru **`S34`** ([plan-master-gift-catalog-and-cleanup.md](file:///d:/liveplay-engine/liveplay-engine/docs/plans/plan-master-gift-catalog-and-cleanup.md)) beserta entri backlog & syarat lulusnya di [docs/TODO.md](file:///d:/liveplay-engine/liveplay-engine/docs/TODO.md) (belum diimplementasikan).
+- **ID terkait:** `S33`, `S34` (backlog TODO; belum ada perubahan kode runtime).
+- **Pemeriksaan:** Validasi langsung kode sumber (`games/warung-bakso/preset.ts`, `packages/game-sdk/gift-catalog.ts`) dan `git diff --check`.
+- **Langkah berikutnya dan syarat lulus:** Saat pemilik siap mengeksekusi, pilih urutan `S34` (penyatuan Master Katalog Gift + perapian sisa) atau `S33` (Portal Switcher Live Game Hot-Swap) dimulai dari Fase 1 Auto-SRS; atau panggil `/session-end` untuk menutup sesi kerja.
+
 ## Serah Terima 2027-01-03 — Tab Global Dashboard "📖 Panduan Fitur" (`S30-06`) + Anti-Repeat Drama V5 & Skip `VoiceRule` pada `JOIN`
 
 - **Selesai:**

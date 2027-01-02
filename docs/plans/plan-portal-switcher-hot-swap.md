@@ -62,8 +62,8 @@ stateDiagram-v2
 ```
 
 ### Peta Radius Dampak 6 Lapisan (`CHANGE-IMPACT-GATE`)
-1. **Kontrak/Tipe**: `packages/game-sdk/index.ts`, `packages/client/index.ts`, `packages/client/panjat-pinang.ts`.
-2. **Server & Persistensi**: `apps/server/portal-switch.ts`, `apps/server/portal-routes.ts`, `apps/server/index.ts`, `apps/server/live-cycle.ts`, `apps/server/viewer-watchdog.ts`, `packaging/stage.ts`.
+1. **Kontrak/Tipe**: `packages/game-sdk/index.ts` (`PortalSnapshot` termasuk `bar?`), `games/registry.ts` (`role?: 'hub'` untuk Hub Host Tahap 2), `packages/client/index.ts`, `packages/client/panjat-pinang.ts`.
+2. **Server & Persistensi**: `apps/server/portal-switch.ts` (termasuk `onGift()` mode `direct`/`bar`/`hybrid` + 7 field config SQLite `portalEnabled`, `portalMode`, `portalCountdownSec`, `portalLockSec`, `portalBarTargetCoins`, `portalGiftMap`, `portalPlaylist`), `apps/server/portal-routes.ts`, `apps/server/index.ts`, `apps/server/live-cycle.ts`, `apps/server/viewer-watchdog.ts`, `packaging/stage.ts`.
 3. **Klien/Transport**: `acceptSnapshot()` + callback `onBeforeReload` sebelum reload.
 4. **Renderer `/game`**: `packages/game-sdk/portal-overlay.ts`, `apps/renderer-warung-bakso/index.ts`, `apps/renderer-panjat-pinang/index.ts`.
 5. **Paritas Multi-Game**: Hot-swap dua arah `warung-bakso ↔ panjat-pinang`.
