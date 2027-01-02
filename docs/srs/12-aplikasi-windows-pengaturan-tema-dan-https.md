@@ -141,6 +141,7 @@ Token CSS rujukan:
 - Tab global **Pengaturan Aplikasi** tersedia di sidebar untuk seluruh pilihan game.
 - Panel **Tema Dashboard** menyediakan pilihan Terang/Gelap yang langsung diterapkan dan dipulihkan dari localStorage setelah reload.
 - Panel **HTTPS Lokal** menampilkan transport aktual, state, pesan hasil dan restart, serta tombol setup yang nonaktif bila helper tidak ada, listener sudah HTTPS, sertifikat telah siap, atau setup sedang berjalan.
+- Panel **AI & Profil Chrome Gemini** menampilkan status Local Sidecar (`127.0.0.1:4981`), daftar profil Chrome yang tersimpan di `%LOCALAPPDATA%\.liveplay\gemini-sidecar\profiles.json`, badge status 4-mode anti-false-alarm (`active`, `syncing`, `cookie_expired_sync_only`, `login_required`) dengan cooldown polling cerdas (`300 dtk` aktif / `25 dtk` non-aktif), tombol **Tambah Profil**, **Buka Chrome Login (`--headed`)**, **Sync Semua (Headless)**, **Cek Ulang**, dan **Hapus** melalui rute POST bertoken & anti-tunnel (`/api/gemini-setup/*`, validasi `profileId` `^[a-z0-9_-]{2,24}$`, `execFile` tanpa shell, tanpa membocorkan isi cookie).
 - API setup memakai timeout frontend 60 detik dan token operator; status operator ikut diperbarui sesudah aksi.
 
 ### TARGET
