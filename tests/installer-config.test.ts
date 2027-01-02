@@ -151,6 +151,8 @@ test('public setup layout bundles server.mjs, places WebView2 managed DLLs in bi
   assert.match(releasePipeline, /join\(runtimeDir, 'licenses'\)/)
   assert.match(releasePipeline, /join\(cwd, 'bin'\)/)
   assert.match(releasePipeline, /LIVEPLAY_WEBVIEW2_BOOTSTRAPPER/)
+  assert.match(releasePipeline, /formatSetupFolderName/)
+  assert.match(releasePipeline, /if \(setupRequested\) \{\s*mkdirSync\(targetDir, \{recursive: true\}\)/)
   assert.match(appConfig, /<probing privatePath="bin"\s*\/>/)
   assert.match(script, /DestDir: "\{tmp\}"; Flags: deleteafterinstall/)
   assert.match(script, /Filename: "\{tmp\}\\WebView2Bootstrapper\.exe"/)

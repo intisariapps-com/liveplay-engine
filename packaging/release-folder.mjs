@@ -11,6 +11,7 @@ import {bundleServerRuntime} from './bundle-server.mjs'
 import {
   buildReleaseManifest,
   formatReleaseFolderName,
+  formatSetupFolderName,
   formatVersionReadme,
   planOldReleasesCleanup
 } from './release-meta.ts'
@@ -161,16 +162,20 @@ const now = new Date()
 const releasesRoot = outDirArg ? resolve(root, outDirArg) : join(root, 'releases')
 mkdirSync(releasesRoot, {recursive: true})
 
-let folderName = formatReleaseFolderName({engineVersion, games, date: now, label: label || undefined})
+let folderName = setupRequested
+  ? formatSetupFolderName({engineVersion, date: now, label: label || undefined})
+  : formatReleaseFolderName({engineVersion, games, date: now, label: label || undefined})
 let targetDir = join(releasesRoot, folderName)
 if (existsSync(targetDir)) {
-  folderName = formatReleaseFolderName({
-    engineVersion,
-    games,
-    date: now,
-    includeSeconds: true,
-    label: label || undefined
-  })
+  folderName = setupRequested
+    ? formatSetupFolderName({engineVersion, date: now, includeSeconds: true, label: label || undefined})
+    : formatReleaseFolderName({
+        engineVersion,
+        games,
+        date: now,
+        includeSeconds: true,
+        label: label || undefined
+      })
   targetDir = join(releasesRoot, folderName)
 }
 
@@ -451,8 +456,12 @@ try {
   }
 
   if (!smokeOnly) {
-    console.log(`\n[Release 5/6] Menyalin folder rilis siap pakai (tanpa ZIP) ke:\n  ${targetDir}`)
-    cpSync(cwd, targetDir, {recursive: true, force: false, errorOnExist: true})
+    if (setupRequested) {
+      mkdirSync(targetDir, {recursive: true})
+    } else {
+      console.log(`\n[Release 5/6] Menyalin folder rilis siap pakai (tanpa ZIP) ke:\n  ${targetDir}`)
+      cpSync(cwd, targetDir, {recursive: true, force: false, errorOnExist: true})
+    }
 
     if (keepCount > 0) {
       const existing = readdirSync(releasesRoot, {withFileTypes: true})
