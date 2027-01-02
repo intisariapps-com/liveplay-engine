@@ -52,6 +52,12 @@ export type PanjatPreset = {
   giftPoints?: boolean
   turnLimitSec?: number
   oilScale?: number
+  chatUpHeightM?: number
+  chatDownHeightM?: number
+  chatDownOilPct?: number
+  likeBatchSize?: number
+  likeSupporterBoostM?: number
+  likeSelfBoostM?: number
   vipShieldSec?: number
   vipBubblesEnabled?: boolean
   autoCam?: boolean
@@ -76,6 +82,12 @@ export type PanjatLiveRules = {
   giftPoints?: boolean
   turnLimitSec?: number
   oilScale?: number
+  chatUpHeightM?: number
+  chatDownHeightM?: number
+  chatDownOilPct?: number
+  likeBatchSize?: number
+  likeSupporterBoostM?: number
+  likeSelfBoostM?: number
   vipShieldSec?: number
   vipBubblesEnabled?: boolean
   autoCam?: boolean
@@ -110,6 +122,12 @@ export const panjatDefaults: PanjatPreset = {
   giftPoints: true,
   turnLimitSec: 60,
   oilScale: 1,
+  chatUpHeightM: 0.65,
+  chatDownHeightM: 0.45,
+  chatDownOilPct: 5,
+  likeBatchSize: 5,
+  likeSupporterBoostM: 0.08,
+  likeSelfBoostM: 0.15,
   vipShieldSec: 4,
   vipBubblesEnabled: true,
   autoCam: true,
@@ -141,12 +159,12 @@ export function buildSessionConfig(totalMinutes: number): LiveSessionConfig {
 const presetKeys = new Set([
   'quality', 'blocked', 'giftId', 'durationMinutes', 'autoDemo', 'cooldown',
   'sessionDurationSec', 'autoKillLiveStudio', 'giftMode', 'giftBoardStyle', 'hypeOverflowCap', 'giftPoints',
-  'turnLimitSec', 'oilScale', 'vipShieldSec', 'vipBubblesEnabled', 'autoCam', 'interaction', 'sessionBreak',
+  'turnLimitSec', 'oilScale', 'chatUpHeightM', 'chatDownHeightM', 'chatDownOilPct', 'likeBatchSize', 'likeSupporterBoostM', 'likeSelfBoostM', 'vipShieldSec', 'vipBubblesEnabled', 'autoCam', 'interaction', 'sessionBreak',
   'tts', 'ttsEngine', 'sfxVolume', 'ambienceMode', 'ambienceVolume'
 ])
 const liveKeys = new Set([
   'durationMinutes', 'autoDemo', 'cooldown', 'sessionDurationSec', 'autoKillLiveStudio', 'giftMode', 'giftBoardStyle', 'hypeOverflowCap', 'giftPoints',
-  'turnLimitSec', 'oilScale', 'vipShieldSec', 'vipBubblesEnabled', 'autoCam', 'interaction', 'sessionBreak',
+  'turnLimitSec', 'oilScale', 'chatUpHeightM', 'chatDownHeightM', 'chatDownOilPct', 'likeBatchSize', 'likeSupporterBoostM', 'likeSelfBoostM', 'vipShieldSec', 'vipBubblesEnabled', 'autoCam', 'interaction', 'sessionBreak',
   'tts', 'ttsEngine', 'sfxVolume', 'ambienceMode', 'ambienceVolume'
 ])
 
@@ -172,9 +190,18 @@ const validSessionBreak = (value: unknown): boolean => {
   try { validateSessionControlConfig(value); return true } catch { return false }
 }
 
+const validRange = (v: unknown, min: number, max: number) =>
+  v === undefined || (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max)
+
 const validExtendedRules = (o: PanjatLiveRules) =>
   (o.turnLimitSec === undefined || (Number.isInteger(o.turnLimitSec) && o.turnLimitSec >= 30 && o.turnLimitSec <= 120)) &&
   (o.oilScale === undefined || (typeof o.oilScale === 'number' && VALID_OIL_SCALES.has(o.oilScale))) &&
+  validRange(o.chatUpHeightM, 0.1, 3) &&
+  validRange(o.chatDownHeightM, 0.05, 2.5) &&
+  (o.chatDownOilPct === undefined || (Number.isInteger(o.chatDownOilPct) && o.chatDownOilPct >= 0 && o.chatDownOilPct <= 20)) &&
+  (o.likeBatchSize === undefined || (Number.isInteger(o.likeBatchSize) && o.likeBatchSize >= 1 && o.likeBatchSize <= 25)) &&
+  validRange(o.likeSupporterBoostM, 0.02, 1.5) &&
+  validRange(o.likeSelfBoostM, 0.02, 2) &&
   (o.vipShieldSec === undefined || (Number.isInteger(o.vipShieldSec) && o.vipShieldSec >= 0 && o.vipShieldSec <= 10)) &&
   (o.vipBubblesEnabled === undefined || typeof o.vipBubblesEnabled === 'boolean') &&
   (o.autoCam === undefined || typeof o.autoCam === 'boolean') &&
@@ -240,6 +267,12 @@ export function mergePanjatLiveRules(preset: PanjatPreset, value: PanjatLiveRule
     ...(value.giftPoints !== undefined ? {giftPoints: value.giftPoints} : {}),
     ...(value.turnLimitSec !== undefined ? {turnLimitSec: value.turnLimitSec} : {}),
     ...(value.oilScale !== undefined ? {oilScale: value.oilScale} : {}),
+    ...(value.chatUpHeightM !== undefined ? {chatUpHeightM: value.chatUpHeightM} : {}),
+    ...(value.chatDownHeightM !== undefined ? {chatDownHeightM: value.chatDownHeightM} : {}),
+    ...(value.chatDownOilPct !== undefined ? {chatDownOilPct: value.chatDownOilPct} : {}),
+    ...(value.likeBatchSize !== undefined ? {likeBatchSize: value.likeBatchSize} : {}),
+    ...(value.likeSupporterBoostM !== undefined ? {likeSupporterBoostM: value.likeSupporterBoostM} : {}),
+    ...(value.likeSelfBoostM !== undefined ? {likeSelfBoostM: value.likeSelfBoostM} : {}),
     ...(value.vipShieldSec !== undefined ? {vipShieldSec: value.vipShieldSec} : {}),
     ...(value.vipBubblesEnabled !== undefined ? {vipBubblesEnabled: value.vipBubblesEnabled} : {}),
     ...(value.autoCam !== undefined ? {autoCam: value.autoCam} : {}),

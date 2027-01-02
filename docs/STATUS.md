@@ -1,5 +1,14 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-03 — Preset & Tuning Live Tinggi Naik/Turun Trigger Like & Komentar Panjat Pinang (`PP-LIVE-TUNING`)
+
+- **Selesai:**
+  - **Skema & Validasi Preset Live ([preset.ts](file:///d:/liveplay-engine/liveplay-engine/games/panjat-pinang/preset.ts), `286` baris; [like-fuel.ts](file:///d:/liveplay-engine/liveplay-engine/games/panjat-pinang/like-fuel.ts), `80` baris; [play.ts](file:///d:/liveplay-engine/liveplay-engine/games/panjat-pinang/play.ts), `982` baris `< 1.000`):** menambahkan 6 parameter tuning live tanpa reset pada `PanjatPreset` & `PanjatLiveRules`: `chatUpHeightM` (`0.10–3.00`m, default `0.65`), `chatDownHeightM` (`0.05–2.50`m, default `0.45`), `chatDownOilPct` (`0–20`%, default `5`), `likeBatchSize` (`1–25` tap, default `5`), `likeSupporterBoostM` (`0.02–1.50`m, default `0.08`), dan `likeSelfBoostM` (`0.02–2.00`m, default `0.15`). Perubahan langsung berlaku pada giliran aktif tanpa mereset antrean, skor, koin, atau timer.
+  - **UI Dashboard Tab `3. Gameplay` ([apps/dashboard/games/panjat-pinang/workspace.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/games/panjat-pinang/workspace.tsx), `492` baris):** menambahkan ke-6 kontrol input angka serta **3 tombol Preset Cepat** (`⚖️ Standar`, `🚀 Cepat Naik`, `🔥 Ekstrem Oli`) di kartu **Aturan Gameplay (tanpa reset)**.
+- **ID terkait:** `PP-LIVE-TUNING` ([SRS 06 PP](file:///d:/liveplay-engine/liveplay-engine/docs/srs/panjat-pinang/06-dashboard-preset-dan-simulator.md) `2953e1c`, [Plan](file:///d:/liveplay-engine/liveplay-engine/docs/plans/plan-panjat-gameplay-trigger-tuning.md)).
+- **Pemeriksaan:** `npm run check` (`0` error), `npm run build`, dan `NODE_OPTIONS=--use-system-ca npm test` (**799/799**, `0` gagal, `0` skip, termasuk tes baru `PP-LIVE-TUNING` & `PP-LIVE-TUNING UI`).
+- **Langkah berikutnya dan syarat lulus:** Muat ulang Dashboard (`Ctrl+F5`), buka **Panjat Pinang → 3. Gameplay → Aturan Gameplay**, coba klik **`🚀 Cepat Naik`** atau atur **`Jumlah Tap per Dorongan Like = 1`** lalu uji dengan tombol **`❤️ Like +1`** di Simulator; atau panggil `/session-end` untuk menutup sesi kerja.
+
 ## Serah Terima 2027-01-03 — Tombol Global Simulator `Like +1` (`Suka ×1`) Lintas Semua Game (`SIM-LIKE-1`)
 
 - **Selesai:**

@@ -276,7 +276,14 @@ export function PanjatPinangWorkspace({
         <button type="button" role="tab" aria-selected={gameplayTab === 'mc-qa'} onClick={() => setGameplayTab('mc-qa')}>Tanya Jawab MC (AI)</button>
       </div>
       {gameplayTab === 'rules' && <section className="settings panel">
-        <div className="row"><h2>Aturan Gameplay (tanpa reset)</h2></div>
+        <div className="row">
+          <h2>Aturan Gameplay (tanpa reset)</h2>
+          <div className="chip-strip">
+            <button type="button" className="mini-chip" disabled={unavailable || isMismatch} onClick={async () => setLiveNote(await applyLive({chatUpHeightM: 0.65, chatDownHeightM: 0.45, chatDownOilPct: 5, likeBatchSize: 5, likeSupporterBoostM: 0.08, likeSelfBoostM: 0.15}))}>⚖️ Standar</button>
+            <button type="button" className="mini-chip" disabled={unavailable || isMismatch} onClick={async () => setLiveNote(await applyLive({chatUpHeightM: 1.2, chatDownHeightM: 0.3, chatDownOilPct: 3, likeBatchSize: 3, likeSupporterBoostM: 0.15, likeSelfBoostM: 0.3}))}>🚀 Cepat Naik</button>
+            <button type="button" className="mini-chip" disabled={unavailable || isMismatch} onClick={async () => setLiveNote(await applyLive({chatUpHeightM: 0.45, chatDownHeightM: 0.75, chatDownOilPct: 8, likeBatchSize: 8, likeSupporterBoostM: 0.06, likeSelfBoostM: 0.12}))}>🔥 Ekstrem Oli</button>
+          </div>
+        </div>
         <form onSubmit={async e => {
           e.preventDefault()
           const fd = new FormData(e.currentTarget)
@@ -285,12 +292,20 @@ export function PanjatPinangWorkspace({
           const autoCam = fd.get('autoCam') === 'on'
           const turnLimitSec = Math.max(30, Math.min(120, Number(fd.get('turnLimitSec') ?? 60)))
           const oilScale = Number(fd.get('oilScale') ?? 1)
+          const chatUpHeightM = Math.max(0.1, Math.min(3, Number(fd.get('chatUpHeightM') ?? 0.65)))
+          const chatDownHeightM = Math.max(0.05, Math.min(2.5, Number(fd.get('chatDownHeightM') ?? 0.45)))
+          const chatDownOilPct = Math.max(0, Math.min(20, Math.round(Number(fd.get('chatDownOilPct') ?? 5))))
+          const likeBatchSize = Math.max(1, Math.min(25, Math.round(Number(fd.get('likeBatchSize') ?? 5))))
+          const likeSupporterBoostM = Math.max(0.02, Math.min(1.5, Number(fd.get('likeSupporterBoostM') ?? 0.08)))
+          const likeSelfBoostM = Math.max(0.02, Math.min(2, Number(fd.get('likeSelfBoostM') ?? 0.15)))
           const vipShieldSec = Math.max(0, Math.min(10, Number(fd.get('vipShieldSec') ?? 4)))
           const vipBubblesEnabled = fd.get('vipBubblesEnabled') === 'on'
           const giftBoardStyle = String(fd.get('giftBoardStyle') ?? 'book-17an') as PanjatGiftBoardStyle
           const hypeOverflowCap = String(fd.get('hypeOverflowCap') ?? 'cap-1-wave')
           setLiveNote(await applyLive({
-            durationMinutes, autoDemo, autoCam, turnLimitSec, oilScale, vipShieldSec, vipBubblesEnabled, giftBoardStyle, hypeOverflowCap,
+            durationMinutes, autoDemo, autoCam, turnLimitSec, oilScale,
+            chatUpHeightM, chatDownHeightM, chatDownOilPct, likeBatchSize, likeSupporterBoostM, likeSelfBoostM,
+            vipShieldSec, vipBubblesEnabled, giftBoardStyle, hypeOverflowCap,
             giftMode: 'v2-hype', giftPoints: true
           }))
         }}>
@@ -315,6 +330,24 @@ export function PanjatPinangWorkspace({
                 <option value="1">Normal (1.0×)</option>
                 <option value="1.4">Chaos Ekstrem (1.4×)</option>
               </select>
+            </label>
+            <label>⬆️ Naik per Komentar NAIK (meter, 0.10–3.00)
+              <input key={'pp-up-' + String((operator?.preset as {chatUpHeightM?: number} | undefined)?.chatUpHeightM ?? 0.65)} type="number" name="chatUpHeightM" min={0.1} max={3} step={0.05} defaultValue={(operator?.preset as {chatUpHeightM?: number} | undefined)?.chatUpHeightM ?? 0.65}/>
+            </label>
+            <label>🛢️ Turun per Komentar LICIN (meter, 0.05–2.50)
+              <input key={'pp-dn-' + String((operator?.preset as {chatDownHeightM?: number} | undefined)?.chatDownHeightM ?? 0.45)} type="number" name="chatDownHeightM" min={0.05} max={2.5} step={0.05} defaultValue={(operator?.preset as {chatDownHeightM?: number} | undefined)?.chatDownHeightM ?? 0.45}/>
+            </label>
+            <label>💧 Tambah Oli per LICIN (%, 0–20)
+              <input key={'pp-doil-' + String((operator?.preset as {chatDownOilPct?: number} | undefined)?.chatDownOilPct ?? 5)} type="number" name="chatDownOilPct" min={0} max={20} step={1} defaultValue={(operator?.preset as {chatDownOilPct?: number} | undefined)?.chatDownOilPct ?? 5}/>
+            </label>
+            <label>❤️ Jumlah Tap per Dorongan Like (1–25)
+              <input key={'pp-lb-' + String((operator?.preset as {likeBatchSize?: number} | undefined)?.likeBatchSize ?? 5)} type="number" name="likeBatchSize" min={1} max={25} step={1} defaultValue={(operator?.preset as {likeBatchSize?: number} | undefined)?.likeBatchSize ?? 5}/>
+            </label>
+            <label>🤝 Naik per Batch Tap Penonton (meter, 0.02–1.50)
+              <input key={'pp-lsup-' + String((operator?.preset as {likeSupporterBoostM?: number} | undefined)?.likeSupporterBoostM ?? 0.08)} type="number" name="likeSupporterBoostM" min={0.02} max={1.5} step={0.02} defaultValue={(operator?.preset as {likeSupporterBoostM?: number} | undefined)?.likeSupporterBoostM ?? 0.08}/>
+            </label>
+            <label>💪 Naik per Batch Tap Pemilik Avatar (meter, 0.02–2.00)
+              <input key={'pp-lself-' + String((operator?.preset as {likeSelfBoostM?: number} | undefined)?.likeSelfBoostM ?? 0.15)} type="number" name="likeSelfBoostM" min={0.02} max={2} step={0.02} defaultValue={(operator?.preset as {likeSelfBoostM?: number} | undefined)?.likeSelfBoostM ?? 0.15}/>
             </label>
             <label>🛡️ Perisai VIP Awal (detik, 0–10)
               <input key={'pp-vs-' + ((operator?.preset as {vipShieldSec?: number} | undefined)?.vipShieldSec ?? 4)} type="number" name="vipShieldSec" min={0} max={10} defaultValue={(operator?.preset as {vipShieldSec?: number} | undefined)?.vipShieldSec ?? 4}/>

@@ -77,7 +77,7 @@ export function panjatPinang(
   const hype = createPanjatHypeTank()
   hype.setOverflowMode(activePreset.hypeOverflowCap ?? 'cap-1-wave')
   const likeTracker = createPanjatLikeTracker(50)
-  const likeFuel = createPanjatLikeFuel()
+  const likeFuel = createPanjatLikeFuel({batchSize: activePreset.likeBatchSize, supporterBoostM: activePreset.likeSupporterBoostM, selfBoostM: activePreset.likeSelfBoostM})
   const npcPacing = createNpcDemoPacing()
   const boostFeed = createBoostFeed()
   let likeFuelPulse: PanjatState['likeFuelPulse']
@@ -564,7 +564,7 @@ export function panjatPinang(
             assignNextClimber(true)
           }
           const boost = boostMs > 0 ? 1.5 : 1
-          const stepM = isV3 ? C.freeInteractions.chatDuelKeywords.upHeightM : 0.55
+          const stepM = activePreset.chatUpHeightM ?? (isV3 ? C.freeInteractions.chatDuelKeywords.upHeightM : 0.55)
           if (runState === 'CLIMBING' && climber) {
             if (cliffhangerActive) {
               cliffhangerNaikCount += 1
@@ -582,11 +582,11 @@ export function panjatPinang(
           return 'accepted'
         }
         if (cmd === 'licin') {
-          const oilAdd = isV3 ? C.freeInteractions.chatDuelKeywords.downOilPct : 5
+          const oilAdd = activePreset.chatDownOilPct ?? (isV3 ? C.freeInteractions.chatDuelKeywords.downOilPct : 5)
           if (runState === 'CLIMBING' && climber && shieldMs <= 0) {
             lastTrollBy = e.user.username
             oilLevel = clampOil(oilLevel + oilAdd)
-            heightM = clampHeight(heightM - (isV3 ? C.freeInteractions.chatDuelKeywords.downHeightM : 0.4))
+            heightM = clampHeight(heightM - (activePreset.chatDownHeightM ?? (isV3 ? C.freeInteractions.chatDuelKeywords.downHeightM : 0.4)))
             if (heightM <= 0) enterFailSplash(e.user.username)
           }
           emitChatCue('licin', e.user.username, `siram oli LICIN (+${oilAdd}%)!`)
@@ -728,6 +728,7 @@ export function panjatPinang(
     configure(value) {
       if (!isPanjatLiveRules(value)) return false
       activePreset = mergePanjatLiveRules(activePreset, value)
+      likeFuel.configure({batchSize: activePreset.likeBatchSize, supporterBoostM: activePreset.likeSupporterBoostM, selfBoostM: activePreset.likeSelfBoostM})
       if (value.sessionDurationSec !== undefined) {
         sessionDurationMs = Math.max(0, value.sessionDurationSec * 1000)
       }

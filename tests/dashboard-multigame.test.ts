@@ -313,6 +313,13 @@ test('SIM-LIKE-1: simulateLike(name, 1) menghasilkan tepat 1 like, sedangkan sim
   assert.equal((hundred.data as {count?: number}).count, 100)
 })
 
+test('PP-LIVE-TUNING UI: Tab 3 Gameplay Panjat Pinang menyediakan 6 input tuning Like & Komentar + Preset Cepat', () => {
+  const pp = readFileSync('apps/dashboard/games/panjat-pinang/workspace.tsx', 'utf8')
+  for (const field of ['chatUpHeightM', 'chatDownHeightM', 'chatDownOilPct', 'likeBatchSize', 'likeSupporterBoostM', 'likeSelfBoostM']) {
+    assert.match(pp, new RegExp(`name="${field}"`), `form Aturan Gameplay Panjat Pinang wajib memuat input ${field}`)
+  }
+})
+
 test('S30-06/GUIDE: Tab global Panduan Fitur hadir lintas game dengan 4 sub-tab horizontal & bebas inline style Light Mode', () => {
   const index = readFileSync('apps/dashboard/index.tsx', 'utf8')
   const panel = readFileSync('apps/dashboard/components/feature-guide-panel.tsx', 'utf8')

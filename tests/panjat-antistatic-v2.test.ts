@@ -155,3 +155,51 @@ test('PP-ANTISTATIC-V2 P5: validasi CALLING menerima tap layar (LIKE) dari peser
     db.close()
   }
 })
+
+test('PP-LIVE-TUNING: 6 parameter naik/turun Like & Komentar divalidasi & langsung berlaku live tanpa reset', async () => {
+  const {isPanjatLiveRules, mergePanjatLiveRules} = await import('../games/panjat-pinang/preset.ts')
+  assert.equal(
+    isPanjatLiveRules({
+      chatUpHeightM: 1.5,
+      chatDownHeightM: 0.9,
+      chatDownOilPct: 10,
+      likeBatchSize: 1,
+      likeSupporterBoostM: 0.25,
+      likeSelfBoostM: 0.4
+    }),
+    true,
+    'semua 6 parameter tuning dalam rentang valid harus diterima'
+  )
+  assert.equal(isPanjatLiveRules({chatUpHeightM: 5.0}), false, 'chatUpHeightM di atas 3.00 harus ditolak')
+  assert.equal(isPanjatLiveRules({likeBatchSize: 0}), false, 'likeBatchSize < 1 harus ditolak')
+  assert.equal(isPanjatLiveRules({chatDownOilPct: 25}), false, 'chatDownOilPct > 20 harus ditolak')
+
+  const merged = mergePanjatLiveRules(panjatDefaults, {chatUpHeightM: 1.5, likeBatchSize: 1, likeSelfBoostM: 0.4})
+  assert.equal(merged.chatUpHeightM, 1.5)
+  assert.equal(merged.likeBatchSize, 1)
+  assert.equal(merged.likeSelfBoostM, 0.4)
+
+  // Efek live di engine play.ts tanpa reset sesi
+  const game = panjatPinang({...panjatDefaults, autoDemo: false})
+  game.onEvent({id: 'p1', source: 'simulator', timestamp: 1000, user: {id: 'u1', username: 'Budi'}, type: 'COMMENT', data: {message: 'PINANG'}})
+  game.onEvent({id: 'p2', source: 'simulator', timestamp: 1100, user: {id: 'u1', username: 'Budi'}, type: 'LIKE', data: {count: 1}})
+  game.tick?.(3100)
+  assert.equal(game.snapshot().runState, 'CLIMBING')
+
+  // Ubah live tanpa reset: 1 tap self = +0.40m, NAIK = +1.50m, LICIN = -0.90m (+10% oli)
+  assert.equal(game.configure?.({chatUpHeightM: 1.5, chatDownHeightM: 0.9, chatDownOilPct: 10, likeBatchSize: 1, likeSelfBoostM: 0.4}), true)
+  const h0 = game.snapshot().heightM
+  game.onEvent({id: 't1', source: 'simulator', timestamp: 4500, user: {id: 'u1', username: 'Budi'}, type: 'LIKE', data: {count: 1}})
+  const h1 = game.snapshot().heightM
+  assert.ok(Math.abs((h1 - h0) - 0.4) < 0.02, `1 tap self harus menaikkan +0.40m (${h0} -> ${h1})`)
+
+  game.onEvent({id: 'n1', source: 'simulator', timestamp: 4600, user: {id: 'u2', username: 'Siti'}, type: 'COMMENT', data: {message: 'NAIK'}})
+  const h2 = game.snapshot().heightM
+  assert.ok(Math.abs((h2 - h1) - 1.5) < 0.02, `komentar NAIK harus menaikkan +1.50m (${h1} -> ${h2})`)
+
+  const oilBefore = game.snapshot().oilLevel
+  game.onEvent({id: 'l1', source: 'simulator', timestamp: 4700, user: {id: 'u3', username: 'Raka'}, type: 'COMMENT', data: {message: 'LICIN'}})
+  const h3 = game.snapshot().heightM
+  assert.ok(Math.abs((h2 - h3) - 0.9) < 0.02, `komentar LICIN harus menurunkan -0.90m (${h2} -> ${h3})`)
+  assert.equal(game.snapshot().oilLevel, oilBefore + 10, 'komentar LICIN harus menambah oli +10%')
+})

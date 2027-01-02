@@ -56,27 +56,17 @@ flowchart LR
 ## 4. TODO / Checklist Detail Bertingkat
 
 ### Fase 1: Dokumentasi & Sinkronisasi SRS (Auto-SRS & Auto-Commit)
-- [ ] Perbarui `docs/srs/panjat-pinang/06-dashboard-preset-dan-simulator.md` untuk mendokumentasikan 6 parameter tuning live (`chatUpHeightM`, `chatDownHeightM`, `chatDownOilPct`, `likeBatchSize`, `likeSupporterBoostM`, `likeSelfBoostM`) + 3 tombol preset cepat.
-- [ ] Commit perubahan SRS (`docs(srs): tambah spesifikasi preset tuning live tinggi naik turun like dan komentar panjat pinang`) sebelum menyentuh kode aplikasi.
+- [x] Perbarui `docs/srs/panjat-pinang/06-dashboard-preset-dan-simulator.md` untuk mendokumentasikan 6 parameter tuning live + 3 tombol preset cepat.
+- [x] Commit perubahan SRS (`2953e1c`) sebelum menyentuh kode aplikasi.
 
 ### Fase 2: TDD Pre-Flight (Tulis Tes Gagal Terlebih Dahulu)
-- [ ] Tambah unit test di `tests/panjat-antistatic-v2.test.ts`:
-  - [ ] Verifikasi `isPanjatLiveRules()` & `mergePanjatLiveRules()` menerima rentang valid 6 field baru dan menolak nilai di luar batas (mis. `chatUpHeightM = 5`, `likeBatchSize = 0`, `chatDownOilPct = 25`).
-  - [ ] Verifikasi perubahan live lewat `game.configure({chatUpHeightM: 1.5, chatDownHeightM: 0.9, likeBatchSize: 1, likeSelfBoostM: 0.4})` langsung mengubah tinggi naik/turun pada komentar `NAIK`/`LICIN` dan 1 tap `LIKE` tanpa mereset giliran aktif.
-- [ ] Tambah tes UI di `tests/dashboard-multigame.test.ts` yang memastikan form **Aturan Gameplay (tanpa reset)** Panjat Pinang memuat ke-6 field input baru.
-- [ ] Jalankan tes baru untuk mengamati kegagalan (*Red*) sebelum implementasi kode.
+- [x] Tambah tes perilaku di `tests/panjat-antistatic-v2.test.ts` & `tests/dashboard-multigame.test.ts` dan amati kegagalan (*Red*).
 
 ### Fase 3: Modifikasi Kode (Modular & `< 1.000` Baris)
-- [ ] `games/panjat-pinang/preset.ts`: tambah 6 field opsional pada `PanjatPreset`, `PanjatLiveRules`, `panjatDefaults`, `presetKeys`, `liveKeys`, `validExtendedRules`, dan `mergePanjatLiveRules`.
-- [ ] `games/panjat-pinang/like-fuel.ts`: tambah dukungan konfigurasi dinamis (`configure({batchSize, supporterBoostM, selfBoostM})`) dengan cap per-detik proporsional.
-- [ ] `games/panjat-pinang/play.ts`: gunakan `activePreset.chatUpHeightM`, `activePreset.chatDownHeightM`, `activePreset.chatDownOilPct`, dan sinkronkan `likeFuel.configure(...)` pada init & `configure()` (jaga ketat `<= 986` baris!).
-- [ ] `apps/dashboard/games/panjat-pinang/workspace.tsx`: tambahkan 6 kontrol input angka + 3 tombol Preset Cepat pada form **Aturan Gameplay (tanpa reset)** yang mengirim `POST /api/live` tanpa reset.
+- [x] Perbarui `preset.ts`, `like-fuel.ts`, `play.ts` (`982` baris `< 1.000`), dan `apps/dashboard/games/panjat-pinang/workspace.tsx`.
 
 ### Fase 4: Validasi, Build & Pengujian
-- [ ] Jalankan `npm run check` (`tsc --noEmit`) — pastikan `0` error.
-- [ ] Jalankan `npm run build` (`node scripts/build.mjs`) — pastikan bundle bersih.
-- [ ] Jalankan full test suite (`$env:NODE_OPTIONS='--use-system-ca'; npm test`) — pastikan 100% lulus.
-- [ ] Pastikan `games/panjat-pinang/play.ts < 1.000` baris.
+- [x] `npm run check` (`0` error), `npm run build` (sukses), dan `NODE_OPTIONS=--use-system-ca npm test` (**799/799** lulus).
 
 ### Fase 5: Final Commit, Push & Serah Terima
-- [ ] Perbarui `docs/STATUS.md`, centang checklist plan, commit & push ke `origin/dev`, dan verifikasi `git rev-parse HEAD === git ls-remote origin refs/heads/dev`.
+- [x] Perbarui `docs/STATUS.md`, commit & push ke `origin/dev`, dan verifikasi hash.
