@@ -94,12 +94,13 @@ Urutan ini **tidak** berarti penutupan selalu mengalahkan semua ucapan: VoiceRul
 
 ---
 
-## 3. 5 Drama Warung Acak (`random-events.ts` & `random-events-visual.ts`)
+## 3. Drama Warung Acak (`random-events.ts` & `random-events-visual.ts`)
 
 - Diaktifkan lewat `dramaEnabled` dengan interval `dramaIntervalSec` (default `70` detik, minimum `60` detik).
-- Menampilkan kejadian spontan khas warung bakso lengkap dengan dialog koki, aksen properti/animasi 3D di `random-events-visual.ts`, dan respons penonton.
+- Menampilkan kejadian spontan khas warung bakso lengkap dengan dialog koki, aksen properti/animasi 3D di `random-events-visual.ts`, dan respons penonton. Katalog aktif menyisakan 3 drama naratif murni: `chef-sleepy`, `treat-warung`, dan `broth-fortune`.
 - Drama **Corgi Lapar** telah dihapus dari katalog acak, seed dialog, dan pemicu visual. Saat store dibuka, seed lama `hungry_corgi_*` dinonaktifkan; entri kustom operator tidak disentuh. Gift Corgi tetap tersedia sebagai mekanik gift tersendiri.
 - Event acak `sultan-rivalry` dihapus dari katalog, pemilih drama, dan prop 3D `random-events-visual.ts`. Baris `DRAMA_EVENT/sultan_rivalry_*` bawaan yang sudah tersimpan dinonaktifkan saat store dibuka; data custom operator tetap disimpan tetapi tidak terpanggil dari jalur random drama. Tema rebutan takhta dan dua ucapan yang sebelumnya dipensiunkan kini menjadi seed `MICRO_CHALLENGE/sultan_*`.
+- Event acak `flash-mission` (*Misi Kilat*) dipensiunkan dari Drama V5 dan dimigrasikan ke Micro-Challenge (`challenge-flash-mission`). Prop 3D torus statis `mission` (`sanjung-drama-3`) dihapus dari `random-events-visual.ts`, dan baris `DRAMA_EVENT/flash_mission_*` bawaan (`source='seed'`) dinonaktifkan otomatis saat store dibuka tanpa menghapus entri kustom operator. Seed ucapan baru FYP-Safe menggunakan `MICRO_CHALLENGE/flash-mission_*`.
 
 ---
 
@@ -119,6 +120,7 @@ Tantangan hanya dapat dibuka jika sesi berada pada fase open/running, dialog V5 
 | 4 | `challenge-joget` | `roomBand=quiet` dan ada setidaknya satu pelanggan nyata aktif (`realCount >= 1`). | Target 2 event EMOTE valid: `dance`, `jump`, `joget`, atau `lompat`. | Menang memberi lampu dan sorak 5 dtk. Penghitung saat ini menambah progres per event; nama peserta hanya dideduplikasi untuk teks hasil, jadi satu penonton dapat menyumbang dua event. Banner menyebut “2 orang”; penyelarasan aturan jumlah peserta memerlukan keputusan terpisah. |
 | 5 | `challenge-pedas` | `roomBand` quiet/normal dan `freeSeats > 0`. | Target 2 ORDER yang lolos penerimaan order dengan varian `spicy` atau `jumbo`; order normal tidak menambah progres. | Menang memberi sorak 4 dtk. |
 | 6 | `challenge-weather` | `weatherAgeMs >= 120.000`. Kandidat saat ini tidak memeriksa `mix.mode`; permintaan cuaca hanya diterima saat mode cuaca `auto`. | Target 1 vote cuaca valid (`hujan`/`malam`). Saat challenge aktif, vote pertama langsung menerapkan perubahan cuaca. | Menang mengikuti perubahan cuaca yang diterima. Jika challenge terbuka ketika mode bukan `auto`, input cuaca tidak diproses; kondisi ini perlu diperbaiki atau dikunci oleh kontrak sebelum klaim semua mode dapat menyelesaikan tantangan. |
+| 7 | `challenge-flash-mission` | `roomBand` `quiet` atau `normal` (berotasi adil dengan kandidat lain via `lastKind`). | Target 3 interaksi (`LIKE`, `FOLLOW`, `GIFT`, `COMMENT` non-order, atau `ORDER` diterima; masing-masing menambah `+1` progres). Teks banner & seed SQLite bebas frasa engagement-bait (*FYP-Safe `S28`*). | Menang menyalakan pesta lampu panggung (`effects.lamp` 6 dtk, `effects.party` 6 dtk, `effects.cheer` 4 dtk). Jika waktu habis, status kedaluwarsa 5 dtk tanpa pesta lampu. |
 
 Semua challenge aktif selama 30 detik. Jika target tercapai, status `won` dan banner hasil bertahan 5 detik; bila waktu aktif habis, status `expired` dan banner kedaluwarsa bertahan 5 detik. Kegagalan tidak menambah progres. Nama pemenang untuk teks hasil dibatasi ke dua nama pertama; sanitasi dialog tetap berlaku.
 
@@ -134,7 +136,7 @@ Kontrol live tersedia di **Aturan Gameplay (tanpa reset)** dan tidak mengubah `v
 - Ketika ON kembali setelah OFF, challenge yang dibatalkan tidak dipulihkan. Challenge baru menunggu interval penuh dan kondisi pembuka yang layak. Pengaturan berlaku langsung tanpa reset sesi.
 - Pada sesi baru, pembuka pertama tetap memiliki jeda awal 20 detik. Kontrol ini hanya berlaku ketika V5 aktif karena engine challenge berada di alur V5.
 
-Event yang dapat menyelesaikan challenge masuk dari handler server: `LEADER_CHANGE` dari perubahan pemimpin papan skor; EMOTE joget/lompat; ORDER pedas/jumbo setelah lolos order gate; CLEAN setelah perintah bersih diterima; WEATHER setelah vote hujan/malam diterima; LIKE dengan jumlah event; COMMENT non-order; dan ORDER biasa untuk `tap-wake`. Peristiwa sosial/chat tidak menyelesaikan jenis lain. Gift atau sajian hanya memengaruhi challenge Sultan jika hasil poinnya benar-benar mengganti pemimpin. Komentar yang ditolak, order yang ditolak follow-gate, varian order normal pada tantangan pedas, serta cuaca di luar mode auto tidak dihitung.
+Event yang dapat menyelesaikan challenge masuk dari handler server: `LEADER_CHANGE` dari perubahan pemimpin papan skor; EMOTE joget/lompat; ORDER pedas/jumbo setelah lolos order gate; CLEAN setelah perintah bersih diterima; WEATHER setelah vote hujan/malam diterima; LIKE dengan jumlah event; FOLLOW & GIFT; COMMENT non-order; dan ORDER biasa untuk `tap-wake` serta `flash-mission`. Peristiwa sosial/chat tidak menyelesaikan jenis lain. Gift atau sajian hanya memengaruhi challenge Sultan jika hasil poinnya benar-benar mengganti pemimpin. Komentar yang ditolak, order yang ditolak follow-gate, varian order normal pada tantangan pedas, serta cuaca di luar mode auto tidak dihitung.
 
 Challenge Sultan memakai intent `sultan_open`, `sultan_progress`, `sultan_won`, dan `sultan_expired` dari kategori SQLite `MICRO_CHALLENGE`. Ucapan “Mantap, rebutan takhta Sultan dimulai di warung.” dibacakan saat buka; “Wuih, cerita rebutan takhta Sultan selesai dulu.” hanya saat kedaluwarsa. Kemenangan memiliki seed tersendiri agar tidak mengklaim berhasil jika belum ada dua pergantian pemimpin. Efek prop mahkota `sanjung-drama-*` tidak lagi ditampilkan; payoff challenge memakai lampu dan sorak bersama.
 
