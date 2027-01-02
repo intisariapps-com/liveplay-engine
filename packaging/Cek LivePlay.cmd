@@ -1,6 +1,8 @@
 @echo off
 setlocal
-cd /d "%~dp0"
+set "LP_RUNTIME=%~dp0runtime"
+if not exist "%~dp0runtime\node.exe" set "LP_RUNTIME=%~dp0"
+cd /d "%LP_RUNTIME%"
 if not exist "node.exe" goto missing
 if not exist "scripts\diagnostic.ts" goto missing
 if not exist "packages\connectors\tikfinity\index.ts" goto missing

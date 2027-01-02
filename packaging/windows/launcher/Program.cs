@@ -172,12 +172,13 @@ namespace LivePlayOperator
                 if (await IsPortOpenAsync(serverPort))
                     throw new InvalidOperationException("Port " + serverPort + " sedang digunakan aplikasi lain. Tutup aplikasi yang memakai port itu, lalu coba lagi. LivePlay tidak menghentikan proses lain.");
 
-                string node = Path.Combine(root, "node.exe");
-                string cli = Path.Combine(root, "apps", "server", "cli.ts");
+                string runtimeDir = Directory.Exists(Path.Combine(root, "runtime")) ? Path.Combine(root, "runtime") : root;
+                string node = Path.Combine(runtimeDir, "node.exe");
+                string cli = Path.Combine(runtimeDir, "apps", "server", "cli.ts");
                 if (!File.Exists(node) || !File.Exists(cli)) throw new FileNotFoundException("Payload Node LivePlay tidak lengkap.");
 
                 var start = new ProcessStartInfo(node);
-                start.WorkingDirectory = root;
+                start.WorkingDirectory = runtimeDir;
                 start.UseShellExecute = false;
                 start.CreateNoWindow = true;
                 start.RedirectStandardOutput = true;

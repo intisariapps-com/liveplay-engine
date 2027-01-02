@@ -188,6 +188,8 @@ const manifest = buildReleaseManifest({
 console.log(`\n[Release 3/6] Menyiapkan staging portabel untuk: ${folderName}`)
 const cwd = mkdtempSync(join(tmpdir(), 'LivePlay-release-'))
 let setupOutputDir = ''
+let bootstrapperDir = ''
+let bootstrapperPath = ''
 
 function hasCommand(cmd) {
   try {
@@ -226,39 +228,48 @@ function installProdDependencies(targetCwd) {
 }
 
 try {
-  stage(root, cwd)
+  const runtimeDir = join(cwd, 'runtime')
+  const docsDir = join(cwd, 'docs')
+  mkdirSync(runtimeDir, {recursive: true})
+  mkdirSync(docsDir, {recursive: true})
+
+  stage(root, runtimeDir)
   if (mkcertSource) {
-    const toolsDir = join(cwd, 'tools')
+    const toolsDir = join(runtimeDir, 'tools')
     mkdirSync(toolsDir, {recursive: true})
     cpSync(mkcertSource, join(toolsDir, 'mkcert.exe'))
     cpSync(join(root, 'packaging', 'windows', 'tools', 'MKCERT-LICENSE.txt'), join(toolsDir, 'MKCERT-LICENSE.txt'))
   }
-  if (setupRequested) await stageWebView2Bootstrapper(cwd)
-  installProdDependencies(cwd)
-  rmSync(join(cwd, 'node_modules', '.bin'), {recursive: true, force: true})
-  rmSync(join(cwd, 'pnpm-lock.yaml'), {force: true})
-  rmSync(join(cwd, 'package-lock.json'), {force: true})
+  if (setupRequested) {
+    bootstrapperDir = mkdtempSync(join(tmpdir(), 'LivePlay-wv2-'))
+    await stageWebView2Bootstrapper(bootstrapperDir)
+    bootstrapperPath = join(bootstrapperDir, 'WebView2Bootstrapper.exe')
+  }
+  installProdDependencies(runtimeDir)
+  rmSync(join(runtimeDir, 'node_modules', '.bin'), {recursive: true, force: true})
+  rmSync(join(runtimeDir, 'pnpm-lock.yaml'), {force: true})
+  rmSync(join(runtimeDir, 'package-lock.json'), {force: true})
 
   cpSync(join(root, 'docs', 'WINDOWS.md'), join(cwd, 'README.txt'))
-  cpSync(join(root, 'docs', 'MANUAL_TESTING.md'), join(cwd, 'MANUAL_TESTING.md'))
+  cpSync(join(root, 'docs', 'MANUAL_TESTING.md'), join(docsDir, 'MANUAL_TESTING.md'))
   cpSync(join(root, 'packaging', 'Start LivePlay.cmd'), join(cwd, 'Start LivePlay.cmd'))
   cpSync(join(root, 'packaging', 'Start LivePlay (Admin).cmd'), join(cwd, 'Start LivePlay (Admin).cmd'))
   cpSync(join(root, 'packaging', 'Cek LivePlay.cmd'), join(cwd, 'Cek LivePlay.cmd'))
-  cpSync(join(root, 'scripts', 'diagnostic.ts'), join(cwd, 'scripts', 'diagnostic.ts'))
+  cpSync(join(root, 'scripts', 'diagnostic.ts'), join(runtimeDir, 'scripts', 'diagnostic.ts'))
 
   writeFileSync(join(cwd, 'RELEASE-MANIFEST.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8')
   writeFileSync(join(cwd, 'VERSI.txt'), formatVersionReadme(manifest), 'utf8')
 
-  const nodeBin = join(cwd, windows ? 'node.exe' : 'node')
+  const nodeBin = join(runtimeDir, windows ? 'node.exe' : 'node')
   cpSync(process.execPath, nodeBin)
   if (windows) {
     const license = join(dirname(process.execPath), 'LICENSE')
     if (existsSync(license)) {
-      cpSync(license, join(cwd, 'NODE-LICENSE.txt'))
+      cpSync(license, join(docsDir, 'NODE-LICENSE.txt'))
     } else {
       const response = await fetch('https://raw.githubusercontent.com/nodejs/node/' + process.version + '/LICENSE')
       if (!response.ok) throw Error('Node license unavailable')
-      writeFileSync(join(cwd, 'NODE-LICENSE.txt'), await response.text())
+      writeFileSync(join(docsDir, 'NODE-LICENSE.txt'), await response.text())
     }
   }
 
@@ -332,7 +343,7 @@ try {
       }
       `
     ],
-    {cwd, stdio: 'inherit', timeout: 30000}
+    {cwd: runtimeDir, stdio: 'inherit', timeout: 30000}
   )
 
   if (!smokeOnly) {
@@ -365,6 +376,7 @@ try {
         LIVEPLAY_PAYLOAD_DIR: targetDir,
         LIVEPLAY_OUTPUT_DIR: setupOutputDir,
         LIVEPLAY_ASSETS_DIR: join(root, 'packaging', 'windows', 'assets'),
+        LIVEPLAY_WEBVIEW2_BOOTSTRAPPER: bootstrapperPath,
       },
       stdio: 'inherit'
     })
@@ -391,4 +403,5 @@ try {
 } finally {
   rmSync(cwd, {recursive: true, force: true, maxRetries: 5})
   if (setupOutputDir) rmSync(setupOutputDir, {recursive: true, force: true, maxRetries: 5})
+  if (bootstrapperDir) rmSync(bootstrapperDir, {recursive: true, force: true, maxRetries: 5})
 }

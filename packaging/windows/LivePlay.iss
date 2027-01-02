@@ -6,6 +6,7 @@
 #define PayloadDir GetEnv("LIVEPLAY_PAYLOAD_DIR")
 #define OutputDir GetEnv("LIVEPLAY_OUTPUT_DIR")
 #define AssetsDir GetEnv("LIVEPLAY_ASSETS_DIR")
+#define WebView2Bootstrapper GetEnv("LIVEPLAY_WEBVIEW2_BOOTSTRAPPER")
 
 #if AppVersion == ""
   #error "LIVEPLAY_APP_VERSION must be provided by packaging/release-folder.mjs"
@@ -21,6 +22,9 @@
 #endif
 #if AssetsDir == ""
   #error "LIVEPLAY_ASSETS_DIR must be provided by packaging/release-folder.mjs"
+#endif
+#if WebView2Bootstrapper == ""
+  #error "LIVEPLAY_WEBVIEW2_BOOTSTRAPPER must be provided by packaging/release-folder.mjs"
 #endif
 
 [Setup]
@@ -73,6 +77,7 @@ end;
 
 [Files]
 Source: "{#PayloadDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#WebView2Bootstrapper}"; DestDir: "{tmp}"; Flags: deleteafterinstall
 
 [Icons]
 Name: "{group}\LivePlay"; Filename: "{app}\LivePlay.Operator.exe"; IconFilename: "{app}\LivePlay.Operator.exe"; WorkingDir: "{app}"
@@ -80,5 +85,5 @@ Name: "{group}\LivePlay Dev (Terminal)"; Filename: "{app}\Start LivePlay.cmd"; I
 Name: "{autodesktop}\LivePlay"; Filename: "{app}\LivePlay.Operator.exe"; IconFilename: "{app}\LivePlay.Operator.exe"; WorkingDir: "{app}"
 
 [Run]
-Filename: "{app}\WebView2Bootstrapper.exe"; Parameters: "/silent /install"; StatusMsg: "Memastikan Microsoft WebView2 Runtime tersedia..."; Flags: waituntilterminated runasoriginaluser; Check: not WebView2RuntimeInstalled
+Filename: "{tmp}\WebView2Bootstrapper.exe"; Parameters: "/silent /install"; StatusMsg: "Memastikan Microsoft WebView2 Runtime tersedia..."; Flags: waituntilterminated runasoriginaluser; Check: not WebView2RuntimeInstalled
 Filename: "{app}\LivePlay.Operator.exe"; Description: "Jalankan LivePlay"; WorkingDir: "{app}"; Flags: postinstall nowait skipifsilent runasoriginaluser

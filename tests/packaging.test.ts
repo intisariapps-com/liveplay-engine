@@ -30,6 +30,19 @@ test('runtime Setup mencakup handler HTTPS lokal tanpa menyertakan sertifikat ho
   assert.equal(files.some(path => /certs[\\/]+localhost(?:-key)?\.pem/.test(path)), false)
 })
 
+test('dependensi produksi runtime tidak membawa paket frontend yang sudah dibundel di dist', () => {
+  const root = fileURLToPath(new URL('../', import.meta.url))
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
+    dependencies?: Record<string, string>
+    devDependencies?: Record<string, string>
+  }
+  const prodDeps = Object.keys(pkg.dependencies ?? {})
+  for (const buildOnly of ['three', 'react', 'react-dom']) {
+    assert.equal(prodDeps.includes(buildOnly), false, `${buildOnly} adalah paket build-only dan tidak boleh masuk dependencies runtime`)
+    assert.ok(pkg.devDependencies?.[buildOnly], `${buildOnly} harus tetap tersedia di devDependencies untuk build`)
+  }
+})
+
 test('staging hanya memuat berkas runtime, tanpa sumber dashboard atau .env', t => {
   const root = mkdtempSync(join(tmpdir(), 'liveplay-stage-'))
   t.after(()=>rmSync(root,{recursive:true,force:true}))
