@@ -18,6 +18,7 @@
      - Default `joinCooldownSec = 20` dtk (rentang `5–120` dtk) terlalu lambat untuk retensi 3–5 detik pertama TikTok LIVE maupun uji coba Simulator.
      - Di `apps/server/tts-panjat.ts:296`, `JOIN` hanya disintesis bila `jobs.length === 0 && !gift`; jika masuk bersamaan dengan ucapan P2/P3 (`MC_CLIMB` / `SOFT_CTA`), TTS `JOIN` batal dibuat padahal cooldown sudah hangus.
   4. **Scope Audio Memotong `JOIN`:** di `apps/renderer-panjat-pinang/tts.ts:255`, perubahan `sessionControl.phase` (mis. `idle → calling`) memanggil `stopAll()` yang memotong klip `JOIN` yang sedang dibacakan.
+  5. **`GIFT_CALLOUT` Panjat Pinang Belum Lewat SQLite (`apps/server/tts-panjat.ts:267`):** satu-satunya ucapan utama Panjat Pinang yang masih langsung memakai `formatPanjatGiftCallout(...)` hardcode, belum terdaftar di bank SQLite S.A.N.J.U.N.G. (`games/panjat-pinang/dialogue-store.ts`).
 
 ---
 
@@ -32,7 +33,8 @@
 | `games/panjat-pinang/preset.ts` | `253` | `747` | `+0` baris (ubah default `joinCooldownSec: 10`, validasi rentang `3..60`) | Aman (`253`) |
 | `games/panjat-pinang/play-social.ts` | `232` | `768` | `+4` baris (anti-hangus cooldown bila `giftActive`/P0 sedang aktif) | Aman (`~236`) |
 | `games/panjat-pinang/play.ts` | `961` | `39` | `+2` baris (fallback `joinCooldownSec ?? 10` & kirim flag `isP0Busy` ke `tryGreetJoin`) | Aman (`~963`) |
-| `apps/server/tts-panjat.ts` | `388` | `612` | `+6` baris (naikkan `JOIN_NEW`/`JOIN_RETURNING` ke prioritas `P1` mengalahkan `P2`/`P3` `SOFT_CTA`/`MC_CLIMB`, hanya mengalah ke `P0` Gift/Win/Break) | Aman (`~394`) |
+| `games/panjat-pinang/dialogue-store.ts` | `358` | `642` | `+15` baris (tambah kategori `GIFT_CALLOUT` + `12` seed awal FYP-Safe `{username}` `{gift}` lintas 3 gaya MC) | Aman (`~373`) |
+| `apps/server/tts-panjat.ts` | `388` | `612` | `+8` baris (naikkan `JOIN_NEW`/`JOIN_RETURNING` ke prioritas `P1` mengalahkan `P2`/`P3` `SOFT_CTA`/`MC_CLIMB`, serta pindahkan `GIFT_CALLOUT` lewat `pickDbOr('GIFT_CALLOUT', ...)`) | Aman (`~396`) |
 | `apps/dashboard/games/warung-bakso/sanjung-panel.tsx` | `85` | `915` | `+0` baris (rentang input `min="3" max="60"`, default `10`) | Aman (`85`) |
 | `apps/dashboard/components/panjat-sanjung-panel.tsx` | `89` | `911` | `+0` baris (rentang input `min={3} max={60}`, default `10`) | Aman (`89`) |
 
@@ -64,6 +66,7 @@ flowchart TD
   - [ ] **S32-03 Zero Hardcode `WELCOME_BACK`:** `voice-rule-engine.ts` tidak lagi mengeluarkan kalimat hardcode tunggal `"Halo {username}, asyik banget ketemu lagi di sesi kali ini!"`.
   - [ ] **S32-02 Warung Bakso `joinCooldownSec`:** preset default `joinEnabled === true`, `joinCooldownSec === 10`, menerima rentang `3..60`, dan `play.ts` benar-benar menghormati `joinCooldownSec: 3` (tidak terkunci di `20` dtk!).
   - [ ] **S32-01 & S32-02 Panjat Pinang `P1` & Anti-Hangus:** default `joinCooldownSec === 10` (rentang `3..60`), `JOIN` saat `giftActive` tidak menghanguskan cooldown, dan di `tts-panjat.ts` sapaan `JOIN` menang atas `P2`/`P3` (`SOFT_CTA` / `MC_CLIMB`).
+  - [ ] **S32-03 `GIFT_CALLOUT` Panjat Pinang SQLite:** `dialogue-store.ts` memiliki kategori `GIFT_CALLOUT` dengan `>= 12` variasi unik FYP-Safe lintas 3 gaya MC (`{username}`, `{gift}`) dan `tts-panjat.ts` memanggilnya via `pickDbOr('GIFT_CALLOUT', ...)` (serta otomatis muncul di `dialogue-multigame-io.test.ts`).
 - [ ] Jalankan tes target dan amati kegagalan (*Red*) sebelum mengubah kode.
 
 ### Fase 3: Modifikasi Kode Lintas Game
@@ -76,6 +79,7 @@ flowchart TD
   - [ ] Default `joinCooldownSec: 10`, validasi `3..60` dtk, input Dashboard `min={3} max={60}`.
   - [ ] Anti-hangus cooldown di `play-social.ts` bila `P0` (Gift aktif / Win / Break) sedang berjalan.
   - [ ] Naikkan `JOIN_NEW`/`JOIN_RETURNING` ke prioritas **`P1`** di `tts-panjat.ts` (mengalahkan `P2`/`P3` seperti `SOFT_CTA` / `MC_CLIMB`, hanya mengalah ke `P0`: Gift, Win, Fail, Call).
+  - [ ] **SOP 5 Langkah `GIFT_CALLOUT` Panjat Pinang (`dialogue-store.ts` + `tts-panjat.ts`):** daftarkan kategori `GIFT_CALLOUT` dengan `12` kalimat seed FYP-Safe (`{username}`, `{gift}`) lintas 3 gaya MC di `dialogue-store.ts`, lalu arahkan `tts-panjat.ts:267` ke `pickDbOr('GIFT_CALLOUT', {username: gift.username, gift: gift.giftName}, mcStyle, ...)` agar otomatis muncul di Dashboard & Salin Prompt AI.
 
 ### Fase 4: Validasi & Pengujian Menyeluruh
 - [ ] Jalankan `npm run check` (`tsc --noEmit`) — wajib 0 error.
