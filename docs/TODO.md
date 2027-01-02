@@ -96,15 +96,15 @@ Tahap pertama dibatasi pada Warung Bakso. Classifier, bank, serta jalur runtime 
 
 ## Kebijakan follow dan jatah order non-follower — Warung Bakso
 
-- [ ] Tambahkan pilihan kebijakan order di **Aturan Gameplay (tanpa reset)**:
+- [x] Tambahkan pilihan kebijakan order di **Aturan Gameplay (tanpa reset)**:
   - **0 order bebas:** wajib follow sejak order pertama.
   - **2 order bebas:** aturan saat ini; mulai order ketiga wajib follow.
   - **Tanpa batas:** semua penonton boleh order tanpa syarat follow.
-- [ ] Simpan dan terapkan perubahan kebijakan saat sesi berjalan tanpa reset; pertahankan **2 order bebas** sebagai default kompatibel.
-- [ ] Pisahkan kebijakan syarat follow dari **prioritas antrean follower**; pengaturan prioritas tetap dapat diatur terpisah dan tidak otomatis berubah saat mode jatah order diganti.
-- [ ] Tentukan dan uji dampak pergantian mode terhadap kuota yang sudah terpakai pada sesi berjalan; jangan menghapus riwayat order atau mengubah data pengguna secara diam-diam.
-- [ ] Sinkronkan kontrak SRS Warung Bakso, konfigurasi tersimpan, UI, serta versi bila kontrak perilaku berubah.
-- [ ] Tambahkan tes perilaku ketiga mode, default kompatibel, perubahan tanpa reset, dan prioritas antrean yang tetap independen.
+- [x] Simpan dan terapkan perubahan kebijakan saat sesi berjalan tanpa reset; pertahankan **2 order bebas** sebagai default kompatibel.
+- [x] Pisahkan kebijakan syarat follow dari **prioritas antrean follower**; pengaturan prioritas tetap dapat diatur terpisah dan tidak otomatis berubah saat mode jatah order diganti.
+- [x] Tentukan dan uji dampak pergantian mode terhadap kuota yang sudah terpakai pada sesi berjalan; jangan menghapus riwayat order atau mengubah data pengguna secara diam-diam.
+- [x] Sinkronkan kontrak SRS Warung Bakso ([SRS 28](srs/warung-bakso/28-follow-gated-order-dan-prioritas.md)), konfigurasi tersimpan (`nonFollowerOrderLimit`), UI (`workspace.tsx`), serta versi (`Beta 7.33`).
+- [x] Tambahkan tes perilaku ketiga mode, default kompatibel, perubahan tanpa reset, dan prioritas antrean yang tetap independen (`tests/follow-gated-order.test.ts`, 12/12 lulus).
 
 ### Syarat lulus
 
@@ -119,10 +119,11 @@ Tahap pertama dibatasi pada Warung Bakso. Classifier, bank, serta jalur runtime 
 - [x] Gunakan satu karakter layanan VIP untuk adegan gift/meja; langsung menuju kursi kosong, menunggu FIFO saat penuh, tidak menggusur pelanggan, dan tidak memberi order/mangkuk gratis.
 - [x] Kunci konversi koin → durasi: T1 30 dtk, T2 60 dtk, T3 90 dtk, T4 180 dtk, T5 300 dtk, T6 600 dtk per unit; batas kumulatif 1.800 dtk. Corgi katalog adalah 299 koin.
 - [x] Pertahankan timer yang berhenti ketika antre atau sesi dijeda, adegan/receipt/statistik satu kali, batas order follow, serta kebijakan VIP FIFO saat kursi penuh.
-- [ ] Petakan ulang hitung mundur di atas kepala karakter menjadi badge VIP `MM:SS` yang rapi, tersinkron dengan saldo authoritative, aman untuk nama panjang/multi-VIP, dan lolos uji overlap safe-zone 9:16.
+- [x] Petakan ulang hitung mundur di atas kepala karakter menjadi badge `VIP · MM:SS` angka tabular (`apps/renderer/vip-label.ts`, `apps/renderer/index.ts`) yang membaca saldo authoritative `vipRemainingMs`, serta lulus unit test (`tests/renderer.test.ts` & `tests/tahap10-ui-polish.test.ts`).
+- [ ] Verifikasi visual/UAT 9:16 untuk badge `VIP · MM:SS` pada nama panjang, multi-VIP, jeda/antre, dan uji overlap safe-zone di pratinjau/Browser Source 1080×1920.
 - [x] Sinkronkan PRD P19, SRS 07 dan enam SRS gift; tes tier, count, cap, deduplikasi, reuse karakter, antrean, timer, dan output event.
 
-**Rencana:** [`plan-vip-enam-gift-warung-bakso.md`](plans/plan-vip-enam-gift-warung-bakso.md). **Fase A/B selesai; Fase C tersisa:** badge timer `MM:SS` di atas karakter dan verifikasi visual 9:16. **Lulus bila:** badge cocok dengan saldo authoritative, mengikuti pause/seat state, dan tidak overlap.
+**Rencana:** [`plan-vip-enam-gift-warung-bakso.md`](plans/plan-vip-enam-gift-warung-bakso.md). **Kode Fase A/B/C (badge `VIP · MM:SS`) selesai & lulus unit test; tersisa UAT/verifikasi visual 9:16.** **Lulus bila:** badge cocok dengan saldo authoritative, mengikuti pause/seat state, dan tidak overlap pada layar 9:16.
 
 ## Tantangan Micro-Challenge Warung Bakso — kontrol live tanpa reset
 
