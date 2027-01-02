@@ -28,7 +28,7 @@ export function PanjatSanjungPanel({
   const idleCallSec = interaction?.idleCallSec ?? 12
   const queueCueCooldownSec = interaction?.queueCueCooldownSec ?? 8
   const joinEnabled = interaction?.joinEnabled ?? true
-  const joinCooldownSec = interaction?.joinCooldownSec ?? 20
+  const joinCooldownSec = interaction?.joinCooldownSec ?? 10
 
   return (
     <section className="settings panel">
@@ -46,7 +46,7 @@ export function PanjatSanjungPanel({
           idleCallSec: Math.max(6, Math.min(60, Number(fd.get('idleCallSec') ?? 12))),
           queueCueCooldownSec: Math.max(5, Math.min(60, Number(fd.get('queueCueCooldownSec') ?? 8))),
           joinEnabled: fd.get('joinEnabled') === 'on',
-          joinCooldownSec: Math.max(5, Math.min(120, Number(fd.get('joinCooldownSec') ?? 20)))
+          joinCooldownSec: Math.max(3, Math.min(60, Number(fd.get('joinCooldownSec') ?? 10)))
         }
         setNote(await applyLive({interaction: next}))
       }}>
@@ -64,7 +64,7 @@ export function PanjatSanjungPanel({
             <span>Sambut penonton masuk (JOIN)</span>
           </label>
           <label>Jeda sapaan penonton masuk (detik, 5–120)
-            <input key={'mc-jcd-' + joinCooldownSec} type="number" name="joinCooldownSec" min={5} max={120} defaultValue={joinCooldownSec}/>
+            <input key={'mc-jcd-' + joinCooldownSec} type="number" name="joinCooldownSec" min={3} max={60} defaultValue={joinCooldownSec}/>
           </label>
           <label>Gaya Komentator MC
             <select key={'mc-style-' + mcStyle} name="mcStyle" defaultValue={mcStyle}>

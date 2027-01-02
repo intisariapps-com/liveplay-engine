@@ -8,7 +8,7 @@ import {createPanjatDialogueStore} from '../games/panjat-pinang/dialogue-store.t
 
 test('Panjat Pinang default joinEnabled ON dan bank SQLite memiliki >= 12 kalimat JOIN_NEW serta >= 12 JOIN_RETURNING', () => {
   assert.equal(panjatDefaults.interaction?.joinEnabled, true)
-  assert.equal(panjatDefaults.interaction?.joinCooldownSec, 20)
+  assert.equal(panjatDefaults.interaction?.joinCooldownSec, 10)
 
   const db = new DatabaseSync(':memory:')
   const store = createPanjatDialogueStore(db)

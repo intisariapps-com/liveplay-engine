@@ -39,7 +39,6 @@ const DEFAULT_RULES: readonly {code: VoiceRuleCode; threshold: number; cooldownS
   {code: 'HAPPY_HOUR', threshold: 1, cooldownSec: 120, priority: 75, template: 'Suasana makin meriah! Mode jam ramai aktif, yuk ikut interaksi bareng di komentar!'},
   {code: 'TROLL_TAG', threshold: 3, cooldownSec: 90, priority: 70, template: 'Hahaha {username} jahil lagi nih, warga langsung waspada sama aksi kocaknya!'},
   {code: 'ANTI_SPAM', threshold: 1, cooldownSec: 45, priority: 65, template: 'Santai dulu {username}, tarik napas sebentar biar antrean komentar tetap seru!'},
-  {code: 'WELCOME_BACK', threshold: 2, cooldownSec: 120, priority: 60, template: 'Halo {username}, asyik banget ketemu lagi di sesi kali ini!'},
   {code: 'NIGHT_CONTEXT', threshold: 1, cooldownSec: 180, priority: 50, template: 'Halo tim begadang {username}! Mantap masih melek menemani siaran malam ini!'}
 ]
 
@@ -75,6 +74,7 @@ export function createVoiceRuleEngine(db: DatabaseSync) {
       enabled INTEGER NOT NULL DEFAULT 1, template TEXT NOT NULL,
       PRIMARY KEY(game_id,rule_code)
     );
+    UPDATE voice_rules SET enabled=0 WHERE rule_code='WELCOME_BACK';
   `)
   const seedStmt = db.prepare(`
     INSERT OR IGNORE INTO voice_rules(game_id, rule_code, threshold, cooldown_sec, priority, enabled, template)
@@ -118,7 +118,6 @@ export function createVoiceRuleEngine(db: DatabaseSync) {
       else if (r.code === 'HAPPY_HOUR') matched = Boolean(ctx.happyHourActive)
       else if (r.code === 'TROLL_TAG') matched = (ctx.trollCount ?? 0) >= r.threshold
       else if (r.code === 'ANTI_SPAM') matched = Boolean(ctx.spamTriggered)
-      else if (r.code === 'WELCOME_BACK') matched = (ctx.visits ?? 0) >= r.threshold
       else if (r.code === 'NIGHT_CONTEXT') matched = isWibNight(now)
 
       if (matched) {

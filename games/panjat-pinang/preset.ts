@@ -113,7 +113,7 @@ export const panjatDefaults: PanjatPreset = {
   vipShieldSec: 4,
   vipBubblesEnabled: true,
   autoCam: true,
-  interaction: {mcEnabled: true, turnWarningTts: true, mcStyle: 'heboh', idleCallSec: 12, queueCueCooldownSec: 8, joinEnabled: true, joinCooldownSec: 20},
+  interaction: {mcEnabled: true, turnWarningTts: true, mcStyle: 'heboh', idleCallSec: 12, queueCueCooldownSec: 8, joinEnabled: true, joinCooldownSec: 10},
   tts: true,
   ttsEngine: 'neural-edge',
   sfxVolume: 80,
@@ -163,7 +163,7 @@ const validInteraction = (v: unknown): boolean => {
     (i.idleCallSec === undefined || (Number.isInteger(i.idleCallSec) && i.idleCallSec >= 6 && i.idleCallSec <= 60)) &&
     (i.queueCueCooldownSec === undefined || (Number.isInteger(i.queueCueCooldownSec) && i.queueCueCooldownSec >= 5 && i.queueCueCooldownSec <= 60)) &&
     (i.joinEnabled === undefined || typeof i.joinEnabled === 'boolean') &&
-    (i.joinCooldownSec === undefined || (Number.isInteger(i.joinCooldownSec) && i.joinCooldownSec >= 5 && i.joinCooldownSec <= 120))
+    (i.joinCooldownSec === undefined || (Number.isInteger(i.joinCooldownSec) && i.joinCooldownSec >= 3 && i.joinCooldownSec <= 60))
 }
 
 const validSessionBreak = (value: unknown): boolean => {

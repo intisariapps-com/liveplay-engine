@@ -257,18 +257,42 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
     }
     wasCliff = cliff
 
-    // P2: Gift besar / Signature Bypass / Ledakan Level Tangki
+    // P0: Gift besar / Signature Bypass / Ledakan Level Tangki (SQLite GIFT_CALLOUT S32-03)
     const gift = st.activeGift
     if (gift && gift.eventId !== prevGiftId) {
       prevGiftId = gift.eventId
       const notable = gift.eventId.startsWith('pp-hype-') || ['corgi', 'donat', 'cabai', 'topi', 'petir', 'galaxy', 'moneygun'].includes(gift.key)
       if (notable && jobs.length === 0 && nowMs - lastGiftAt >= GIFT_COOLDOWN_MS) {
         lastGiftAt = nowMs
-        jobs.push(emit(formatPanjatGiftCallout(gift.username, gift.giftName, gift.key, variant++), 'chef', false, {category: 'GIFT_CALLOUT'}))
+        const line = pickDbOr(
+          'GIFT_CALLOUT',
+          {username: gift.username, gift: gift.giftName},
+          mcStyle,
+          formatPanjatGiftCallout(gift.username, gift.giftName, gift.key, variant++)
+        )
+        jobs.push(emit(line.text, 'chef', false, line))
       }
     }
 
-    // P2.5: Soft-gift antre ke-2+, spam antre, & apresiasi (berbasis SQLite S27 LRU)
+    // P1: Sapaan penonton masuk (JOIN_NEW / JOIN_RETURNING dari SQLite S32-01, mengalahkan P2 & P3)
+    const joinCue = st.lastJoinCue
+    if (joinCue && joinCue.seq > prevJoinSeq) {
+      prevJoinSeq = joinCue.seq
+      if (jobs.length === 0 && !gift && st.interaction?.joinEnabled !== false) {
+        const joinCat: PanjatDialogueCategory = joinCue.kind === 'returning' ? 'JOIN_RETURNING' : 'JOIN_NEW'
+        const line = pickDbOr(
+          joinCat,
+          {username: joinCue.username},
+          mcStyle,
+          joinCue.kind === 'returning'
+            ? `Wah ${joinCue.username} balik lagi meramaikan lomba panjat pinang!`
+            : `Selamat datang ${joinCue.username} di arena tujuh belasan! Boleh ketik PINANG buat ikut antre!`
+        )
+        jobs.push(emit(line.text, 'chef', false, line))
+      }
+    }
+
+    // P2: Soft-gift antre ke-2+, spam antre, & apresiasi (berbasis SQLite S27 LRU)
     const qCue = st.queueVoiceCue
     if (qCue && qCue.eventId !== prevQueueCueId) {
       prevQueueCueId = qCue.eventId
@@ -284,24 +308,6 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
           {username: qCue.username, attempt: Math.max(2, qCue.attempt)},
           mcStyle,
           formatPanjatQueueVoiceCue(qCue.kind, qCue.username, qCue.attempt, variant++)
-        )
-        jobs.push(emit(line.text, 'chef', false, line))
-      }
-    }
-
-    // P2.8: Sapaan penonton masuk (JOIN_NEW / JOIN_RETURNING dari SQLite S31-02)
-    const joinCue = st.lastJoinCue
-    if (joinCue && joinCue.seq > prevJoinSeq) {
-      prevJoinSeq = joinCue.seq
-      if (jobs.length === 0 && !gift && st.interaction?.joinEnabled !== false) {
-        const joinCat: PanjatDialogueCategory = joinCue.kind === 'returning' ? 'JOIN_RETURNING' : 'JOIN_NEW'
-        const line = pickDbOr(
-          joinCat,
-          {username: joinCue.username},
-          mcStyle,
-          joinCue.kind === 'returning'
-            ? `Wah ${joinCue.username} balik lagi meramaikan lomba panjat pinang!`
-            : `Selamat datang ${joinCue.username} di arena tujuh belasan! Boleh ketik PINANG buat ikut antre!`
         )
         jobs.push(emit(line.text, 'chef', false, line))
       }

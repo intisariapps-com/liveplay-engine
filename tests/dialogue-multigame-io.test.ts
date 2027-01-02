@@ -40,7 +40,9 @@ test('Tahap 8: POST /api/dialogue mendukung multi-game, isolasi gameId, dan impo
   assert.ok(ppExp.placeholders.includes('{prize}'))
   assert.ok(ppExp.placeholders.includes('{attempt}'))
   assert.ok(ppExp.placeholders.includes('{vipName}'))
-  assert.equal(ppExp.placeholders.includes('{gift}'), false, 'placeholder tak terpakai tidak boleh ikut diekspor')
+  assert.ok(ppExp.categories.includes('GIFT_CALLOUT'))
+  assert.ok(ppExp.placeholders.includes('{gift}'))
+  assert.equal(ppExp.placeholders.includes('{menu}'), false, 'placeholder tak terpakai tidak boleh ikut diekspor')
   assert.ok(ppExp.count >= 40)
 
   // 3. Impor paket dengan packGameId salah (warung-bakso ke panjat-pinang) wajib ditolak 400

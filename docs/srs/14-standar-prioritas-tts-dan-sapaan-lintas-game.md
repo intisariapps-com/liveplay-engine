@@ -1,6 +1,6 @@
 # SRS 14 — Standar Global Prioritas TTS, Sapaan Penonton Masuk (`JOIN`) & Anti-Pengulangan Lintas Game (`S32`)
 
-> **Status:** `TARGET` (Spesifikasi global untuk diterapkan seragam pada `warung-bakso`, `panjat-pinang`, dan seluruh game baru ke depan)
+> **Status:** `TERIMPLEMENTASI & TERVERIFIKASI` (`775/775` unit test + dual-game `audit:interactions`)
 > **Acuan Terkait:** [SRS 05 — Audio & TTS](05-audio-tts-ambience.md), [SRS 10 — Standar Game Baru Anti-Static](10-standar-game-baru-anti-static.md), [SRS 13 — Paritas Multi-Game (`S31-02`)](13-perbandingan-dan-paritas-multi-game.md)
 
 ---
@@ -59,9 +59,9 @@ Seluruh game aktif dan game baru wajib mengikuti **4 lapisan prioritas TTS** ber
 
 ---
 
-## 5. Kriteria Penerimaan & Verifikasi (`TARGET`)
+## 5. Kriteria Penerimaan & Verifikasi (`TERVERIFIKASI`)
 
-- [ ] Tidak ada lagi template statis tunggal `WELCOME_BACK` yang mengulang teks identik saat penonton kembali di Warung Bakso maupun Panjat Pinang.
-- [ ] `joinCooldownSec` dari Dashboard (`3–60` dtk, default `10` dtk) terbukti berlaku aktual pada **Warung Bakso** maupun **Panjat Pinang** lewat unit test terarah.
-- [ ] `JOIN` pada prioritas `P1` mengalahkan `P2`/`P3` (`SOFT_CTA`/narasi rutin) dan tidak menghanguskan cooldown saat `P0` (Gift/Juara) aktif.
-- [ ] `npm run check`, `npm run build`, seluruh unit test (`npm test`), serta `npm run audit:interactions` lulus 100% di kedua game.
+- [x] Tidak ada lagi template statis tunggal `WELCOME_BACK` yang mengulang teks identik saat penonton kembali di Warung Bakso maupun Panjat Pinang (`apps/server/voice-rule-engine.ts`).
+- [x] `joinCooldownSec` dari Dashboard (`3–60` dtk, default `10` dtk) terbukti berlaku aktual pada **Warung Bakso** maupun **Panjat Pinang** lewat unit test terarah (`tests/global-tts-join-s32.test.ts`).
+- [x] `JOIN` pada prioritas `P1` mengalahkan `P2`/`P3` (`SOFT_CTA`/narasi rutin) dan tidak menghanguskan cooldown saat `P0` (Gift/Juara/Break) aktif, serta `GIFT_CALLOUT` Panjat Pinang telah bermigrasi ke Bank SQLite S.A.N.J.U.N.G. (`12` variasi FYP-Safe).
+- [x] `npm run check`, `npm run build`, seluruh unit test (`775/775`), serta `npm run audit:interactions` lulus 100% di kedua game.

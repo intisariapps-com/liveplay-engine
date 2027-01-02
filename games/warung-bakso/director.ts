@@ -57,7 +57,7 @@ export function createInteractionDirector(requireEvidence=false) {
     metrics(now)
     return true
   }
-  function canJoin(now:number,giftBusy:boolean,cooldownMs=20000):boolean {
+  function canJoin(now:number,giftBusy:boolean,cooldownMs=10000):boolean {
     if(giftBusy || metrics(now).roomBand==='hype' || now-lastJoinMs<cooldownMs) return false
     lastJoinMs=now
     return true

@@ -642,7 +642,7 @@ export function restaurant(preset=defaults, explain?:(reason:'blocked'|'other'|'
       if(activePreset.v5Dialogue && e.type!=='JOIN') director.event(e.type,clock)
       switch(e.type){
         case 'JOIN':
-          if(!activePreset.v5Dialogue || !activePreset.joinEnabled || !director.canJoin(clock,Boolean(giftActive))) return 'ignored'
+          if(!activePreset.v5Dialogue || !activePreset.joinEnabled || !director.canJoin(clock,Boolean(giftActive),(activePreset.joinCooldownSec??10)*1000)) return 'ignored'
           director.event('JOIN',clock)
           egoFor(e.user.id)
           {

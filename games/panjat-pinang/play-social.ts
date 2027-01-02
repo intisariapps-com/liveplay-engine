@@ -145,10 +145,11 @@ export function createPanjatSocialState(viewerStore?: PanjatViewerStoreLike, sou
       elapsedMs: number,
       enabled: boolean,
       cooldownSec: number,
-      isReturningViewer: boolean
+      isReturningViewer: boolean,
+      p0Busy = false
     ): PanjatJoinCue | null {
-      if (!enabled) return null
-      const cooldownMs = Math.max(5, Math.min(120, cooldownSec)) * 1000
+      if (!enabled || p0Busy) return null
+      const cooldownMs = Math.max(3, Math.min(60, cooldownSec)) * 1000
       if (elapsedMs - lastJoinAtMs < cooldownMs) return null
       const kind: 'new' | 'returning' = !greetedUsers.has(userId) && isReturningViewer ? 'returning' : 'new'
       greetedUsers.add(userId)

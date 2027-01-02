@@ -429,12 +429,13 @@ export function panjatPinang(
       if (seenEvents.size > 4096) seenEvents.delete(seenEvents.values().next().value!)
       if (e.type === 'JOIN') {
         const joinEnabled = activePreset.interaction?.joinEnabled ?? true
-        const joinCooldownSec = activePreset.interaction?.joinCooldownSec ?? 20
+        const joinCooldownSec = activePreset.interaction?.joinCooldownSec ?? 10
+        const p0Busy = Boolean(activeGift || runState === 'WIN_SUMMIT' || control.snapshot().phase.startsWith('break-'))
         let isReturning = false
         try {
           isReturning = (viewerStore?.find('panjat-pinang', sourceMode, e.user.id)?.visits ?? 0) > 0
         } catch {}
-        const cue = social.tryGreetJoin(e.user.id, e.user.username, elapsedMs, joinEnabled, joinCooldownSec, isReturning)
+        const cue = social.tryGreetJoin(e.user.id, e.user.username, elapsedMs, joinEnabled, joinCooldownSec, isReturning, p0Busy)
         return cue ? 'accepted' : 'ignored'
       }
       if (e.type === 'LIKE') {
@@ -916,7 +917,7 @@ export function panjatPinang(
           idleCallSec: activePreset.interaction?.idleCallSec ?? 12,
           queueCueCooldownSec: activePreset.interaction?.queueCueCooldownSec ?? 8,
           joinEnabled: activePreset.interaction?.joinEnabled ?? true,
-          joinCooldownSec: activePreset.interaction?.joinCooldownSec ?? 20
+          joinCooldownSec: activePreset.interaction?.joinCooldownSec ?? 10
         },
         vipBubbles: socialSnap.vipBubbles,
         giftBufferCount: giftBuffer.size(),

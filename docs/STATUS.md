@@ -1,5 +1,16 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-02 — Implementasi Standar Global Prioritas TTS, Sapaan Masuk (`JOIN`) & Migrasi `GIFT_CALLOUT` SQLite (`S32`)
+
+- **Selesai:**
+  - **Zero Hardcode `WELCOME_BACK` ([voice-rule-engine.ts](file:///d:/liveplay-engine/liveplay-engine/apps/server/voice-rule-engine.ts)):** menghapus aturan hardcode tunggal `WELCOME_BACK` dan menonaktifkan baris lama di SQLite (`UPDATE voice_rules SET enabled=0 WHERE rule_code='WELCOME_BACK'`) agar sapaan penonton kembali 100% bersumber dari bank dialog SQLite S.A.N.J.U.N.G. masing-masing game tanpa duplikasi/tumpang tindih.
+  - **Warung Bakso `JOIN` Default ON & Fix Cooldown (`games/warung-bakso/{preset.ts,director.ts,play.ts}`, `sanjung-panel.tsx`):** default `joinEnabled: true`, `joinCooldownSec: 10` dtk (rentang `3–60` dtk), dan meneruskan `(activePreset.joinCooldownSec ?? 10) * 1000` ke `director.canJoin(...)` di `play.ts:645` (tetap `993` baris `< 1.000`).
+  - **Panjat Pinang `JOIN` Prioritas `P1` & Anti-Hangus Cooldown (`games/panjat-pinang/{preset.ts,play-social.ts,play.ts}`, `tts-panjat.ts`, `panjat-sanjung-panel.tsx`):** default `joinCooldownSec: 10` dtk (`3–60` dtk), `JOIN` dinaikkan ke prioritas `P1` (mengalahkan `P2` queue cue & `P3` `SOFT_CTA`/narasi rutin), serta tidak menghanguskan cooldown ketika `P0` (`activeGift` / `WIN_SUMMIT` / `break-*`) sedang aktif.
+  - **Migrasi `GIFT_CALLOUT` Panjat Pinang → SQLite S.A.N.J.U.N.G. ([dialogue-store.ts](file:///d:/liveplay-engine/liveplay-engine/games/panjat-pinang/dialogue-store.ts), [tts-panjat.ts](file:///d:/liveplay-engine/liveplay-engine/apps/server/tts-panjat.ts)):** mendaftarkan kategori `GIFT_CALLOUT` dengan `12` seed awal FYP-Safe (`{username}`, `{gift}`) lintas 3 gaya MC dan memanggilnya lewat `pickDbOr(...)` sehingga otomatis muncul di Dashboard & Salin Prompt AI.
+- **ID terkait:** `S32`, `S32-01`, `S32-02`, `S32-03` ([SRS 14](file:///d:/liveplay-engine/liveplay-engine/docs/srs/14-standar-prioritas-tts-dan-sapaan-lintas-game.md)).
+- **Pemeriksaan:** `npm run check` (`0` error), `npm run build`, `NODE_OPTIONS=--use-system-ca npm test` (**775/775**, `0` gagal, `0` skip, termasuk `tests/global-tts-join-s32.test.ts` & `tests/dialogue-multigame-io.test.ts`), dan `npm run audit:interactions -- --json` lulus kedua game.
+- **Langkah berikutnya dan syarat lulus:** Muat ulang server & Dashboard (`Ctrl+F5`), uji tombol `👋 Gabung` dan gift di Warung Bakso maupun Panjat Pinang (pastikan `Suara: Aktif` di Pratinjau 9:16); atau panggil `/session-end` untuk menutup sesi kerja hari ini.
+
 ## Serah Terima 2027-01-02 — Perbaikan Kamera Auto-Director Panjat Pinang Anti-Pusing (`PP-AUTOCAM-DIRECTOR`)
 
 - **Selesai:**

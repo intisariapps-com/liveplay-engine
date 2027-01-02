@@ -68,8 +68,8 @@ export function SanjungPanel({operator,disabled,applyLive,request,session}:{
         <label>Jeda drama (detik)
           <input type="number" min="60" max="600" defaultValue={preset.dramaIntervalSec??120} onBlur={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>=60&&n<=600) void live({dramaIntervalSec:n})}}/>
         </label>
-        <label>Cooldown JOIN (detik)
-          <input type="number" min="5" max="120" defaultValue={preset.joinCooldownSec??20} onBlur={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>=5&&n<=120) void live({joinCooldownSec:n})}}/>
+        <label>Cooldown JOIN (detik, 3–60)
+          <input type="number" min="3" max="60" defaultValue={preset.joinCooldownSec??10} onBlur={e=>{const n=Number(e.target.value);if(Number.isInteger(n)&&n>=3&&n<=60) void live({joinCooldownSec:n})}}/>
         </label>
       </div>
     </fieldset>

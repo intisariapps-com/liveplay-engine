@@ -18,7 +18,7 @@ export type Preset={
   microChallengesEnabled?:boolean,microChallengeIntervalSec?:number
 }
 export type LiveRules={cooldown?:number,npc?:boolean,npcCount?:number,maxBowls?:number,autoCleanSec?:number,serveIntervalSec?:number,tts?:boolean,ttsEngine?:TtsEngine,queueS08?:boolean,sessionDurationSec?:number,autoKillLiveStudio?:boolean,autoCam?:boolean,giftPoints?:boolean,giftMode?:GiftMode,hypeOverflowCap?:HypeOverflowCap,autoTimeoutMode?:AutoTimeoutMode,dashAnimsEnabled?:boolean,dashAnimationMode?:DashAnimationMode,eatDurationSec?:number,nonFollowerOrderLimit?:NonFollowerOrderLimit,menuStyle?:WarungMenuStyle,v5Dialogue?:boolean,otherChatReplyEnabled?:boolean,dialogueStyle?:DialogueStyle,dramaEnabled?:boolean,joinEnabled?:boolean,duetEnabled?:boolean,dramaIntervalSec?:number,joinCooldownSec?:number,microChallengesEnabled?:boolean,microChallengeIntervalSec?:number}
-export const defaults:Preset={limit:30,cooldown:0,blocked:'',giftId:'',quality:'medium',npc:false,npcCount:0,maxBowls:3,autoCleanSec:5,serveIntervalSec:0,tts:false,ttsEngine:'neural-edge',queueS08:false,sessionDurationSec:0,autoKillLiveStudio:false,autoCam:true,giftPoints:true,giftMode:'v4-hype',autoTimeoutMode:'NEUTRAL_LEAVE',dashAnimsEnabled:true,dashAnimationMode:'random',nonFollowerOrderLimit:2,menuStyle:'book',v5Dialogue:false,otherChatReplyEnabled:false,dialogueStyle:'heboh-sultan',dramaEnabled:true,joinEnabled:false,duetEnabled:true,dramaIntervalSec:70,joinCooldownSec:20,microChallengesEnabled:true,microChallengeIntervalSec:120}
+export const defaults:Preset={limit:30,cooldown:0,blocked:'',giftId:'',quality:'medium',npc:false,npcCount:0,maxBowls:3,autoCleanSec:5,serveIntervalSec:0,tts:false,ttsEngine:'neural-edge',queueS08:false,sessionDurationSec:0,autoKillLiveStudio:false,autoCam:true,giftPoints:true,giftMode:'v4-hype',autoTimeoutMode:'NEUTRAL_LEAVE',dashAnimsEnabled:true,dashAnimationMode:'random',nonFollowerOrderLimit:2,menuStyle:'book',v5Dialogue:false,otherChatReplyEnabled:false,dialogueStyle:'heboh-sultan',dramaEnabled:true,joinEnabled:true,duetEnabled:true,dramaIntervalSec:70,joinCooldownSec:10,microChallengesEnabled:true,microChallengeIntervalSec:120}
 const v5Keys=['v5Dialogue','otherChatReplyEnabled','dialogueStyle','dramaEnabled','joinEnabled','duetEnabled','dramaIntervalSec','joinCooldownSec']
 const mod8Keys=['autoTimeoutMode','dashAnimsEnabled','dashAnimationMode','eatDurationSec','nonFollowerOrderLimit','menuStyle']
 const challengeKeys=['microChallengesEnabled','microChallengeIntervalSec']
@@ -39,7 +39,7 @@ const validV5 = (p:Preset):boolean =>
   (p.joinEnabled===undefined || typeof p.joinEnabled==='boolean') &&
   (p.duetEnabled===undefined || typeof p.duetEnabled==='boolean') &&
   (p.dramaIntervalSec===undefined || (Number.isInteger(p.dramaIntervalSec) && p.dramaIntervalSec>=60 && p.dramaIntervalSec<=600)) &&
-  (p.joinCooldownSec===undefined || (Number.isInteger(p.joinCooldownSec) && p.joinCooldownSec>=5 && p.joinCooldownSec<=120))
+  (p.joinCooldownSec===undefined || (Number.isInteger(p.joinCooldownSec) && p.joinCooldownSec>=3 && p.joinCooldownSec<=60))
   && (p.microChallengesEnabled===undefined || typeof p.microChallengesEnabled==='boolean')
   && (p.microChallengeIntervalSec===undefined || (Number.isInteger(p.microChallengeIntervalSec) && p.microChallengeIntervalSec>=60 && p.microChallengeIntervalSec<=600))
 

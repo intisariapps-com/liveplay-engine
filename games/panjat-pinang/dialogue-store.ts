@@ -20,6 +20,7 @@ export const PANJAT_DIALOGUE_CATEGORIES = [
   'SOFT_CTA',
   'JOIN_NEW',
   'JOIN_RETURNING',
+  'GIFT_CALLOUT',
   'QUEUE_CUE_2ND',
   'QUEUE_CUE_3RD',
   'QUEUE_CUE_DUP'
@@ -172,7 +173,20 @@ const SEED_ENTRIES: readonly PanjatDialogueRow[] = [
   {id: 'pp-qcue-3rd-01', category: 'QUEUE_CUE_3RD', speaker: 'chef', tone: 'heboh', template: 'Luar biasa semangatnya {username}, sudah antre ke {attempt}! Warga desa ikut sorak!', weight: 10},
   {id: 'pp-qcue-3rd-02', category: 'QUEUE_CUE_3RD', speaker: 'chef', tone: 'kompor', template: 'Wih {username} pantang menyerah di ronde ke {attempt}! Jalur VIP bundaran juga selalu terbuka kalau mau salip!', weight: 10},
   {id: 'pp-qcue-dup-01', category: 'QUEUE_CUE_DUP', speaker: 'chef', tone: 'santai', template: 'Sabar ya {username}, namamu sudah aman di daftar antrean pemanjat!', weight: 10},
-  {id: 'pp-qcue-dup-02', category: 'QUEUE_CUE_DUP', speaker: 'chef', tone: 'heboh', template: 'Tenang {username}, posisimu sudah tercatat di antrean! Sambil nunggu boleh bantu ketik NAIK!', weight: 10}
+  {id: 'pp-qcue-dup-02', category: 'QUEUE_CUE_DUP', speaker: 'chef', tone: 'heboh', template: 'Tenang {username}, posisimu sudah tercatat di antrean! Sambil nunggu boleh bantu ketik NAIK!', weight: 10},
+  // S32-03: GIFT_CALLOUT (12 variasi FYP-Safe lintas 3 gaya MC, SQLite LRU)
+  {id: 'pp-gift-01', category: 'GIFT_CALLOUT', speaker: 'chef', tone: 'heboh', template: 'Wah mantap banget {username} kirim {gift}! Warga lapangan langsung heboh bersorak!', weight: 10},
+  {id: 'pp-gift-02', category: 'GIFT_CALLOUT', speaker: 'chef', tone: 'santai', template: 'Terima kasih banyak {username} atas {gift}-nya! Suasana tujuh belasan makin meriah!', weight: 10},
+  {id: 'pp-gift-03', category: 'GIFT_CALLOUT', speaker: 'chef', tone: 'kompor', template: 'Eits {username} turun tangan kirim {gift}! Tiang pinang langsung bergetar kencang!', weight: 10},
+  {id: 'pp-gift-04', category: 'GIFT_CALLOUT', speaker: 'chef', tone: 'heboh', template: 'Luar biasa {username} hadirkan {gift} di arena! Penonton langsung tepuk tangan meriah!', weight: 10},
+  {id: 'pp-gift-05', category: 'GIFT_CALLOUT', speaker: 'chef', tone: 'santai', template: 'Apresiasi hangat buat {username} dengan {gift}-nya! Semoga harimu penuh keberuntungan!', weight: 10},
+  {id: 'pp-gift-06', category: 'GIFT_CALLOUT', speaker: 'chef', tone: 'kompor', template: 'Waduh {username} bikin geger panggung pakai {gift}! Pemanjat di atas siap-siap kaget!', weight: 10},
+  {id: 'pp-gift-07', category: 'GIFT_CALLOUT', speaker: 'chef', tone: 'heboh', template: 'Keren pol {username} lempar {gift} ke lapangan kampung! Makin seru lombanya!', weight: 10},
+  {id: 'pp-gift-08', category: 'GIFT_CALLOUT', speaker: 'chef', tone: 'santai', template: 'Hatur nuhun {username} sudah berbagi {gift}! Lapangan desa jadi makin hangat dan ceria!', weight: 10},
+  {id: 'pp-gift-09', category: 'GIFT_CALLOUT', speaker: 'chef', tone: 'kompor', template: 'Nah ini dia {username} pamer aksi lewat {gift}! Siapa lagi yang siap bikin kejutan di tiang?', weight: 10},
+  {id: 'pp-gift-10', category: 'GIFT_CALLOUT', speaker: 'chef', tone: 'heboh', template: 'Hore! {username} nyalakan semangat tujuh belasan dengan {gift}! Merdeka!', weight: 10},
+  {id: 'pp-gift-11', category: 'GIFT_CALLOUT', speaker: 'chef', tone: 'santai', template: 'Terima kasih {username} untuk {gift} spesialnya! Warga kampung ikut tersenyum lebar!', weight: 10},
+  {id: 'pp-gift-12', category: 'GIFT_CALLOUT', speaker: 'chef', tone: 'kompor', template: 'Gokil {username} kasih kejutan {gift}! Peta persaingan di tiang langsung berubah drastis!', weight: 10}
 ]
 
 const villageOpeners = [
