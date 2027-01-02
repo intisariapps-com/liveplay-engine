@@ -191,12 +191,13 @@ Token CSS rujukan:
 
 Standar permanen komposisi panel Dashboard LivePlay untuk seluruh game aktif maupun game baru:
 
-1. **Pola Navigasi 2-Lapis Tanpa Scroll Vertikal Panjang:**
-   - Sidebar kiri memilih **Domain Utama** (`Interaksi`, `Siaran LIVE`, `Gameplay`, `Sesi Istirahat`, `Dialog & Reaksi`, `Audio & Cuaca`, `Koneksi`, `Database`, `Pengaturan Aplikasi`).
+1. **Pola Navigasi 2-Lapis Tanpa Scroll Vertikal Panjang & Paritas Sidebar Lintas Game:**
+   - Sidebar kiri menampilkan **Domain Utama yang seragam 1:1 untuk seluruh game** (`1. Koneksi & Link`, `2. Siaran LIVE`, `3. Gameplay`, `4. Dialog & Reaksi`, `5. Audio & Cuaca`, `6. Simulator & Pantau`, `Database Penonton`, `Pengaturan Aplikasi`) tanpa tombol sidebar duplikat/khusus per game.
    - Setiap domain yang memiliki `>= 2` sub-bagian wajib menampilkan **Sub-Tab Horizontal *In-Place*** (`.panel-subtabs` dengan `role="tablist"`, `role="tab"`, `aria-selected`, mengikuti pola `Database Penonton`) di bagian atas panel agar operator dapat berpindah sub-fitur langsung tanpa menggulir panjang ke bawah.
-   - Pemetaan standar: `Sesi Istirahat` (`Aturan Istirahat` | `Tanya Jawab MC (AI)`), `Pengaturan Aplikasi` (`Tema & Tampilan` | `HTTPS Lokal` | `AI & Profil Chrome`), `Audio & Cuaca` (`Suara Ucapan (TTS)` | `Suasana & SFX`), `Dialog & Reaksi` (`Kontrol & Gaya` | `Bank SQLite` | `Keyword Chat Luar`), dan `Koneksi` (`Sumber & TikFinity` | `Tunnel & Akses`).
+   - Pemetaan standar: `3. Gameplay` Panjat Pinang (`Aturan Gameplay` | `Sesi Istirahat` | `Tanya Jawab MC (AI)`), `Pengaturan Aplikasi` (`Tema & Tampilan` | `HTTPS Lokal` | `AI & Profil Chrome`), `Audio & Cuaca` (`Suara Ucapan (TTS)` | `Suasana Latar & SFX`), `Dialog & Reaksi` Warung Bakso (`Kontrol & Gaya` | `Bank SQLite` | `Keyword Chat Luar`), dan `Koneksi / Sumber` (`Sumber & Pengaturan` | `Diagnostik TikFinity`).
 2. **Penyelarasan Penuh Token Mode Gelap & Terang Lintas Seluruh Tab:**
-   - Seluruh elemen teks, label, sub-judul, border, tombol aksi primer (`.send` memakai `--dashboard-primary-bg`), hover, dan status pada seluruh tab — termasuk **Pengaturan Aplikasi**, **Koneksi/Tunnel/TikFinity**, **Siaran LIVE**, **Daftar 6 Gift Berurutan**, dan **Tanya Jawab MC** — wajib menggunakan token CSS semantik (`--dashboard-*`) dengan kontras WCAG 2.2 AA (`>= 4.5:1` teks normal, `>= 3:1` komponen/fokus), tanpa pernah menyentuh permukaan `/game` atau pratinjau `9:16`.
+   - Seluruh **label input/form, deskripsi kartu, dan status operasional** pada seluruh tab di Mode Gelap — termasuk **Koneksi & Link** (`.tunnel-meta`, `.tunnel-row span`), **Siaran LIVE** (`.live-cycle-heading`, `.live-cycle-card > p`, `.cycle-summary`, `.sim-toggle`, `.kill-note.studio-standard-note`), **Audio & Cuaca** (`.tts-* label`, `.tts-role-desc`, `.tts-check-row`), **Simulator & Pantau** (`.unified-cmd label`, `.sim-follow-choice`, `.gift-note-line`, `.gi-sub`), **Tanya Jawab MC**, dan **Pengaturan Aplikasi** (`.app-settings-*`, `.gemini-profile-row`) — wajib memakai **`var(--dashboard-text)` (`#e0ebe5`)** agar tajam & seragam, sedangkan `var(--dashboard-muted)` (`#a9bcb2`) hanya dipakai untuk placeholder, kontrol disabled, atau sub-tab nonaktif.
+   - Tombol aksi primer (`.send`) memakai `--dashboard-primary-bg`, dan tema tidak pernah menyentuh permukaan `/game` atau pratinjau `9:16`.
 
 ## Matriks verifikasi TARGET
 
