@@ -9,16 +9,12 @@ Pada tahap sebelumnya (**Opsi A**, commit `cf99c87`), kita sudah membuat panduan
 
 ---
 
-## 2. Audit Penyederhanaan Fitur (User Review Required)
+## 2. Audit Penyederhanaan Fitur (Disetujui untuk Eksekusi)
 
-### A. Tetap Wajib Aktif (Inti Keseruan LIVE)
-- **Warung Bakso:** Antrean & sajian `BAKSO`/`PEDAS`/`JUMBO`, 6 Gift Berurutan + VIP, Sapaan Penonton Masuk (`JOIN`, jeda 10 dtk), Auto-Clean meja kotor, Cuaca/Suasana `auto`, Kamera Auto-Cam + Hero Sajian, dan Bayar Jujur (`BAYAR`) vs Kabur (`KELUAR`).
-- **Panjat Pinang:** Antrean `PINANG` → `HADIR` → `3–2–1`, `NAIK`/`LICIN`/`KAPUR`, 6 Gift 17-an, Sapaan Penonton Masuk (`JOIN`, Prioritas P1, jeda 10 dtk), Pacing 4 Fase & Oli, Kamera Auto-Director Anti-Pusing.
-
-### B. Kandidat Penyederhanaan / Perbaikan Anti-Bingung
-1. **Anti-Repeat Drama V5 (`games/warung-bakso/random-events.ts`):** tambah filter `lastKind` sederhana agar 3 Drama V5 (`chef-sleepy`, `treat-warung`, `broth-fortune`) tidak mengulang jenis yang sama berturut-turut.
-2. **Kamus Log di Dashboard:** pertahankan format log terminal agar tes/parser tetap aman, sambil menampilkan terjemahan setiap tag & kode ucapan langsung di tab *Kamus Log Terminal* Dashboard.
-3. **`VoiceRule NIGHT_CONTEXT` pada `JOIN`:** lewati `voiceRuleEngine` saat `evType === 'JOIN'` agar sapaan masuk selalu memakai variasi bank SQLite `JOIN`/`JOIN_RETURN` (tidak disela *"Halo tim begadang"* berulang-ulang setelah jam 23:00 WIB).
+Seluruh komponen berikut disetujui pemilik untuk dieksekusi sekaligus:
+1. **Tab Global Dashboard "📖 Panduan Fitur"** (4 sub-tab horizontal `S30-06` + status `AKTIF`/`MATI` live + tombol pintasan `Atur →` + Mode Gelap penuh).
+2. **Anti-Repeat Drama V5 (`games/warung-bakso/random-events.ts`):** tambah `lastKind` agar 3 Drama V5 (`chef-sleepy`, `treat-warung`, `broth-fortune`) tidak pernah berulang 2x berturut-turut.
+3. **Lewati `VoiceRule` pada `JOIN` (`apps/server/index.ts`):** tambah syarat `evType !== 'JOIN'` saat evaluasi `voiceRuleEngine` agar sapaan masuk di atas jam 23:00 WIB selalu memakai variasi bank SQLite `JOIN`/`JOIN_RETURN`.
 
 ---
 
