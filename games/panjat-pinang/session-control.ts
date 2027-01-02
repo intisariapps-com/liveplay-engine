@@ -31,6 +31,20 @@ export function validateSessionControlConfig(input: Partial<SessionControlConfig
   return config
 }
 
+const PRESENCE_CANCEL_RE = /\b(keluar|batal|skip|cancel|nggak|tidak|gak)\b/i
+const PRESENCE_CONFIRM_RE = /^(?:hadir+[a-z]*|siap+|gas+|gaskeun|gass+|oke+|ok+|yuk+|ayo+|ikut+|masuk+|mulai+|aku|saya|me|1)$/i
+
+/** Memvalidasi balasan natural peserta yang sedang dipanggil pada fase CALLING (PP08-02). */
+export function isPanjatPresenceConfirmation(rawText: string): boolean {
+  const cleaned = rawText.replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim()
+  if (!cleaned || cleaned.length > 32) return false
+  if (PRESENCE_CANCEL_RE.test(cleaned)) return false
+  const words = cleaned.split(' ')
+  if (words.some(w => /^hadir+[a-z]*$/i.test(w))) return true
+  if (words.length <= 2 && PRESENCE_CONFIRM_RE.test(words[0])) return true
+  return false
+}
+
 export function createPanjatSessionControl(input: Partial<SessionControlConfig> = {}) {
   let config = validateSessionControlConfig(input)
   let pendingConfig = config
@@ -69,9 +83,23 @@ export function createPanjatSessionControl(input: Partial<SessionControlConfig> 
       return true
     },
     confirm(userId: string, text: string): boolean {
-      if (phase !== 'calling' || called?.userId !== userId || text.trim().toUpperCase() !== 'HADIR') return false
+      if (phase !== 'calling' || called?.userId !== userId || !isPanjatPresenceConfirmation(text)) return false
       phase = 'countdown'
       remainingMs = 3000
+      return true
+    },
+    triggerReadyQaBreak(): boolean {
+      if (phase !== 'idle') return false
+      config = pendingConfig
+      if (!config.enabled || config.mode !== 'mc-qa') return false
+      id++
+      progress = 0
+      outcome = undefined
+      breakNumber++
+      commenters.clear()
+      phase = 'break-qa'
+      target = 0
+      remainingMs = 60000
       return true
     },
     finishTurn(realParticipant: boolean): boolean {

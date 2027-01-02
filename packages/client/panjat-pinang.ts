@@ -28,12 +28,20 @@ export type PanjatVipBubble = {
 
 export type PanjatTurnUrgency = 'normal' | 'warning' | 'sudden-death'
 export type PanjatGiftBoardStyle = 'book-17an' | 'ticker-compact' | 'minimal-fyp'
+export type PanjatJoinCue = {
+  seq: number
+  kind: 'new' | 'returning'
+  username: string
+}
+
 export type PanjatInteractionConfig = {
   mcEnabled: boolean
   turnWarningTts: boolean
   mcStyle: 'heboh' | 'santai' | 'kompor'
   idleCallSec: number
   queueCueCooldownSec: number
+  joinEnabled?: boolean
+  joinCooldownSec?: number
 }
 
 export type PanjatCrowdEmoteKind = 'dance' | 'jump' | 'cheer' | 'laugh'
@@ -141,6 +149,7 @@ export type PanjatState = {
     username: string
   }
   queueVoiceCue?: PanjatQueueVoiceCue
+  lastJoinCue?: PanjatJoinCue
   lastOutcome?: {kind: 'fail' | 'win'; climber: string; by?: string; prize?: string}
   hallOfFame: {username: string; wins: number; bestPrize: string}[]
   sultanBoard?: {username: string; score: number}[]

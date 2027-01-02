@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {createPanjatSessionControl} from '../games/panjat-pinang/session-control.ts'
+import {createPanjatSessionControl, isPanjatPresenceConfirmation} from '../games/panjat-pinang/session-control.ts'
 
 test('presence accepts only the called account before deadline and starts a three-second countdown', () => {
   const c = createPanjatSessionControl()
@@ -96,4 +96,30 @@ test('updated break settings apply after the active break and keep increasing ta
   c.tick(1)
   assert.equal(c.snapshot().outcome,'target-met')
   assert.equal(c.tick(2000),'resume-queue')
+})
+
+test('presence confirmation accepts natural Indonesian replies for called user and rejects cancel words', () => {
+  for (const ok of ['HADIR', 'hadir kak', 'hadirrr!', 'siap', 'gas', 'gaskeun', 'oke', 'ok', '1', 'aku']) {
+    assert.equal(isPanjatPresenceConfirmation(ok), true, `seharusnya menerima "${ok}"`)
+  }
+  for (const bad of ['', 'keluar', 'batal', 'skip', 'halo semua apa kabar hari ini panjang banget']) {
+    assert.equal(isPanjatPresenceConfirmation(bad), false, `seharusnya menolak "${bad}"`)
+  }
+  const c = createPanjatSessionControl()
+  c.call('u1', 'Budi')
+  assert.equal(c.confirm('u2', 'hadir kak'), false)
+  assert.equal(c.confirm('u1', 'batal'), false)
+  assert.equal(c.confirm('u1', 'hadir kak!'), true)
+  assert.equal(c.snapshot().phase, 'countdown')
+})
+
+test('triggerReadyQaBreak opens break-qa when mode is mc-qa and phase is idle', () => {
+  const c = createPanjatSessionControl({enabled: true, every: 3, mode: 'mc-qa'})
+  assert.equal(c.triggerReadyQaBreak(), true)
+  assert.equal(c.snapshot().phase, 'break-qa')
+  assert.equal(c.triggerReadyQaBreak(), false)
+  const tapCtrl = createPanjatSessionControl({enabled: true, every: 3, mode: 'tap'})
+  assert.equal(tapCtrl.triggerReadyQaBreak(), false)
+  const offCtrl = createPanjatSessionControl({enabled: false, every: 3, mode: 'mc-qa'})
+  assert.equal(offCtrl.triggerReadyQaBreak(), false)
 })

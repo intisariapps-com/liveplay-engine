@@ -1,5 +1,7 @@
 export const MAX_HEIGHT_M = 15
 export const START_HEIGHT_M = 1.5
+export const TURN_START_GRACE_SEC = 4
+export const TURN_START_GRACE_SLIP_PER_SEC = 0.04
 export const CLIFFHANGER_MIN_HEIGHT_M = 3.0
 export const CLIFFHANGER_RESCUE_JUMP_M = 1.2
 export const CLIFFHANGER_NAIK_NEEDED = 3
@@ -24,11 +26,23 @@ export function pickPrize17an(seed: number): Prize17an {
   return PRIZES_17AN[idx]
 }
 
-/** Laju melorot alami (meter/detik) sesuai 3 zona Kadar Oli (GDD §3). */
+/** Laju melorot alami (meter/detik) sesuai 4 zona Kadar Oli bertahap (PP-PHYSICS-OIL35). */
 export function oilSlipRatePerSec(oilLevel: number): number {
   if (oilLevel <= 30) return 0.12
-  if (oilLevel <= 70) return 0.25
-  return 0.45
+  if (oilLevel <= 55) return 0.16
+  if (oilLevel <= 75) return 0.24
+  return 0.38
+}
+
+/**
+ * Laju melorot efektif memperhitungkan Grace Period awal giliran (0..4 dtk)
+ * agar pemanjat pada fase oli 35% tidak langsung jatuh dalam 6–7 detik.
+ */
+export function effectiveOilSlipPerSec(oilLevel: number, turnElapsedSec: number): number {
+  if (turnElapsedSec >= 0 && turnElapsedSec < TURN_START_GRACE_SEC) {
+    return Math.min(oilSlipRatePerSec(oilLevel), TURN_START_GRACE_SLIP_PER_SEC)
+  }
+  return oilSlipRatePerSec(oilLevel)
 }
 
 /**

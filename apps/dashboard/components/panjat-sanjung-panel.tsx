@@ -14,6 +14,8 @@ export function PanjatSanjungPanel({
     mcStyle?: PanjatMcStyle
     idleCallSec?: number
     queueCueCooldownSec?: number
+    joinEnabled?: boolean
+    joinCooldownSec?: number
   }
   disabled: boolean
   applyLive: (rules: Record<string, unknown>) => Promise<string>
@@ -25,6 +27,8 @@ export function PanjatSanjungPanel({
   const mcStyle: PanjatMcStyle = interaction?.mcStyle ?? 'heboh'
   const idleCallSec = interaction?.idleCallSec ?? 12
   const queueCueCooldownSec = interaction?.queueCueCooldownSec ?? 8
+  const joinEnabled = interaction?.joinEnabled ?? true
+  const joinCooldownSec = interaction?.joinCooldownSec ?? 20
 
   return (
     <section className="settings panel">
@@ -40,7 +44,9 @@ export function PanjatSanjungPanel({
           turnWarningTts: fd.get('turnWarningTts') === 'on',
           mcStyle: String(fd.get('mcStyle') ?? 'heboh') as PanjatMcStyle,
           idleCallSec: Math.max(6, Math.min(60, Number(fd.get('idleCallSec') ?? 12))),
-          queueCueCooldownSec: Math.max(5, Math.min(60, Number(fd.get('queueCueCooldownSec') ?? 8)))
+          queueCueCooldownSec: Math.max(5, Math.min(60, Number(fd.get('queueCueCooldownSec') ?? 8))),
+          joinEnabled: fd.get('joinEnabled') === 'on',
+          joinCooldownSec: Math.max(5, Math.min(120, Number(fd.get('joinCooldownSec') ?? 20)))
         }
         setNote(await applyLive({interaction: next}))
       }}>
@@ -52,6 +58,13 @@ export function PanjatSanjungPanel({
           <label className="sim-toggle">
             <input key={'mc-warn-' + String(turnWarningTts)} type="checkbox" name="turnWarningTts" defaultChecked={turnWarningTts}/>
             <span>Peringatan FOMO 15 detik terakhir giliran</span>
+          </label>
+          <label className="sim-toggle">
+            <input key={'mc-join-' + String(joinEnabled)} type="checkbox" name="joinEnabled" defaultChecked={joinEnabled}/>
+            <span>Sambut penonton masuk (JOIN)</span>
+          </label>
+          <label>Jeda sapaan penonton masuk (detik, 5–120)
+            <input key={'mc-jcd-' + joinCooldownSec} type="number" name="joinCooldownSec" min={5} max={120} defaultValue={joinCooldownSec}/>
           </label>
           <label>Gaya Komentator MC
             <select key={'mc-style-' + mcStyle} name="mcStyle" defaultValue={mcStyle}>

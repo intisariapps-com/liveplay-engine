@@ -59,12 +59,15 @@ export function createPanjatMcQaBridge(options: {
   synthesizeQaClip: (text: string, meta: {qaQuestion: string; qaUsername: string; qaIndex: number; qaTotal: number}) => Promise<TtsClip | null>
   getTtsEngine?: () => string
   onAutoResumeBreak?: (breakId: number) => void
+  onTriggerReadyQaBreak?: () => void
   onReactiveAutoHeal?: () => Promise<boolean>
   emitTtsClip: (clip: TtsClip) => void
   report?: (line: string) => void
 }) {
+  let latestArenaContext: {phaseLabel?: string; oilLevel?: number; timeOfDay?: string; totalWins?: number} = {}
   const orchestrator = createMcQaOrchestrator({
     initialConfig: loadMcQaConfig(options.db),
+    getArenaContext: () => latestArenaContext,
     onReactiveAutoHeal: options.onReactiveAutoHeal,
     synthesizeClip: async (item, _sid, index, total) => {
       const meta = {
@@ -113,19 +116,43 @@ export function createPanjatMcQaBridge(options: {
     onSnapshot(snapshot: {sessionId: string; status: string; state?: unknown}) {
       orchestrator.setSession(snapshot.sessionId)
       const st = snapshot.state as {
+        runState?: string
+        oilLevel?: number
+        totalWins?: number
+        phase?: {label?: string; timeOfDay?: string}
+        climber?: {id?: string} | null
         liveSession?: {phase?: string}
         sessionControl?: {id?: number; phase?: string}
       } | undefined
+      if (st) {
+        latestArenaContext = {
+          phaseLabel: st.phase?.label,
+          oilLevel: st.oilLevel,
+          timeOfDay: st.phase?.timeOfDay,
+          totalWins: st.totalWins
+        }
+      }
       if (snapshot.status !== 'running' || st?.liveSession?.phase === 'closed') {
         lastBreakKey = ''
         clearAutoResume()
         orchestrator.clearReadyClips()
         return
       }
-      if (orchestrator.status().config.enabled && orchestrator.status().state === 'IDLE') {
+      const orchStatus = orchestrator.status()
+      if (orchStatus.config.enabled && orchStatus.state === 'IDLE') {
         orchestrator.start()
       }
       const sc = st?.sessionControl
+      // Pemicu otomatis break-qa saat klip AI siap & transisi handover/idle demo (PP08-08)
+      if (
+        orchStatus.config.enabled &&
+        orchStatus.readyClipCount > 0 &&
+        sc?.phase === 'idle' &&
+        (st?.runState === 'HANDOVER' || (st?.runState === 'CLIMBING' && (!st.climber || st.climber.id?.startsWith('demo-'))))
+      ) {
+        options.onTriggerReadyQaBreak?.()
+        return
+      }
       if (sc?.phase === 'break-qa' && typeof sc.id === 'number') {
         const key = `${snapshot.sessionId}:${sc.id}`
         if (lastBreakKey !== key) {

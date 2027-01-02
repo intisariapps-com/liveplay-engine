@@ -1,12 +1,16 @@
 import type {TtsClip} from './tts.ts'
 import {
+  IDLE_BANTER_TOPICS,
+  buildMcIdleBanterPrompt,
   buildMcQaPrompt,
   createCircuitBreaker,
   createCommentBuffer,
   defaultMcQaConfig,
+  parseAndValidateMcIdleBanter,
   parseAndValidateMcQaReplies,
   validateMcQaConfig,
   type IncomingMcQaComment,
+  type McIdleBanterContext,
   type McQaConfig,
   type ValidatedMcQaReply
 } from './mc-qa-core.ts'
@@ -46,6 +50,7 @@ export function createMcQaOrchestrator(options: {
   initialConfig?: Partial<McQaConfig>
   fetchFn?: typeof fetch
   synthesizeClip: (item: ValidatedMcQaReply, sessionId: string, index: number, total: number) => Promise<TtsClip | null>
+  getArenaContext?: () => McIdleBanterContext
   onReactiveAutoHeal?: () => Promise<boolean>
   report?: (line: string) => void
   nowFn?: () => number
@@ -62,6 +67,8 @@ export function createMcQaOrchestrator(options: {
   let cycleTimer: ReturnType<typeof setTimeout> | null = null
   let activeAbort: AbortController | null = null
   let recentReplies: string[] = []
+  let recentBanter: string[] = []
+  let banterTopicIdx = 0
   let readyClips: StoredQaClip[] = []
   let lastHealAt = -Infinity
   let lastCycleAt: string | undefined
@@ -103,7 +110,8 @@ export function createMcQaOrchestrator(options: {
     }
 
     const batch = buffer.drainBatch(config, 20)
-    if (batch.length === 0) {
+    const isIdleBanter = batch.length === 0 && config.idleBanterEnabled
+    if (batch.length === 0 && !isIdleBanter) {
       lastSkipReason = 'EMPTY_BUFFER'
       scheduleNext(config.cycleIntervalSec * 1000)
       return false
@@ -119,7 +127,10 @@ export function createMcQaOrchestrator(options: {
 
     try {
       breaker.recordCall()
-      const prompt = buildMcQaPrompt(batch, config, recentReplies)
+      const topic = isIdleBanter ? IDLE_BANTER_TOPICS[banterTopicIdx++ % IDLE_BANTER_TOPICS.length] : null
+      const prompt = isIdleBanter && topic
+        ? buildMcIdleBanterPrompt(topic, config, recentBanter, options.getArenaContext?.())
+        : buildMcQaPrompt(batch, config, recentReplies)
       const res = await fetchFn(`${config.sidecarUrl}/v1/chat/completions`, {
         method: 'POST',
         headers: {'content-type': 'application/json'},
@@ -132,9 +143,35 @@ export function createMcQaOrchestrator(options: {
         err.httpStatus = res.status
         throw err
       }
-      const data = (await res.json()) as {text?: string; raw_text?: string; account_id?: string; latency_ms?: number}
-      const rawText = typeof data.text === 'string' ? data.text : typeof data.raw_text === 'string' ? data.raw_text : ''
-      const replies = parseAndValidateMcQaReplies(rawText, batch, config)
+      const data = (await res.json()) as {
+        text?: string
+        raw_text?: string
+        choices?: {message?: {content?: string}}[]
+        account_id?: string
+        latency_ms?: number
+      }
+      const rawText = typeof data.text === 'string'
+        ? data.text
+        : typeof data.raw_text === 'string'
+          ? data.raw_text
+          : typeof data.choices?.[0]?.message?.content === 'string'
+            ? data.choices[0].message.content
+            : ''
+      let replies: ValidatedMcQaReply[]
+      if (isIdleBanter && topic) {
+        const banterText = parseAndValidateMcIdleBanter(rawText, config)
+        replies = banterText
+          ? [{
+              selectedComment: {id: cycleId, userId: '', username: '', text: topic.label, receivedAt: nowFn()},
+              questionClean: `🎭 MC 17-an · ${topic.label}`,
+              replyText: banterText,
+              confidence: 1,
+              emotion: 'playful'
+            }]
+          : []
+      } else {
+        replies = parseAndValidateMcQaReplies(rawText, batch, config)
+      }
       breaker.recordSuccess()
 
       if (replies.length === 0) {
@@ -170,8 +207,12 @@ export function createMcQaOrchestrator(options: {
           const clip = await options.synthesizeClip(item, targetSession, i + 1, replies.length)
           if (clip && (!targetSession || sessionId === targetSession)) {
             produced.push({sessionId: targetSession, clip})
-            buffer.markUserAnswered(item.selectedComment.userId)
-            recentReplies = [...recentReplies.slice(-4), `${item.selectedComment.username}: ${item.replyText}`]
+            if (isIdleBanter) {
+              recentBanter = [...recentBanter.slice(-4), item.replyText]
+            } else {
+              buffer.markUserAnswered(item.selectedComment.userId)
+              recentReplies = [...recentReplies.slice(-4), `${item.selectedComment.username}: ${item.replyText}`]
+            }
           }
         } catch (err) {
           options.report?.(`[MC-QA] Sintesis TTS gagal: ${err instanceof Error ? err.message : 'error'}`)

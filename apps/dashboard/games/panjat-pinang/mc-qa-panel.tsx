@@ -16,6 +16,7 @@ type McQaStatus = {
   config: {
     enabled: boolean
     dryRunMode: boolean
+    idleBanterEnabled?: boolean
     sidecarUrl: string
     cycleIntervalSec: number
     maxRepliesPerCycle: number
@@ -98,6 +99,7 @@ export function McQaPanel({disabled, request, ttsEnabled, ttsEngine, breakEnable
         const res = await request('panjat/mc-qa/config', {
           enabled: fd.get('enabled') === 'on',
           dryRunMode: fd.get('dryRunMode') === 'on',
+          idleBanterEnabled: fd.get('idleBanterEnabled') === 'on',
           sidecarUrl: String(fd.get('sidecarUrl') ?? 'http://127.0.0.1:4981').trim(),
           cycleIntervalSec: Number(fd.get('cycleIntervalSec') ?? 180),
           maxRepliesPerCycle: Number(fd.get('maxRepliesPerCycle') ?? 3),
@@ -117,6 +119,7 @@ export function McQaPanel({disabled, request, ttsEnabled, ttsEngine, breakEnable
       <fieldset disabled={disabled || busy}>
         <label><input name="enabled" type="checkbox" defaultChecked={cfg.enabled}/> Aktifkan pengumpulan &amp; kurasi 3 menit</label>
         <label><input name="dryRunMode" type="checkbox" defaultChecked={cfg.dryRunMode}/> Mode Dry-Run (preview di Dashboard tanpa TTS)</label>
+        <label><input name="idleBanterEnabled" type="checkbox" defaultChecked={cfg.idleBanterEnabled !== false}/> AI Hiburan Saat Sepi (pantun / obrolan saat 0 komentar)</label>
         <label>URL Local Sidecar (loopback)
           <input name="sidecarUrl" type="text" defaultValue={cfg.sidecarUrl} required/>
         </label>
@@ -138,7 +141,7 @@ export function McQaPanel({disabled, request, ttsEnabled, ttsEngine, breakEnable
     {status?.lastDryRun && status.lastDryRun.replies.length > 0 && <div>
       <h4>Preview Dry-Run Terakhir</h4>
       <ul>{status.lastDryRun.replies.map(r => <li key={r.id}>
-        <strong>@{r.username}:</strong> {r.questionClean} → <em>{r.replyText}</em> ({Math.round(r.confidence * 100)}%)
+        <strong>{r.username ? `@${r.username}:` : `${r.questionClean}:`}</strong> {r.username ? `${r.questionClean} → ` : ''}<em>{r.replyText}</em> ({Math.round(r.confidence * 100)}%)
       </li>)}</ul>
     </div>}
     {note && <output role="status">{note}</output>}

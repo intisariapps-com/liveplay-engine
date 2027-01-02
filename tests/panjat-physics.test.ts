@@ -2,15 +2,19 @@ import {confirmPanjatPresence} from './helpers/panjat-presence.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {createSession} from '../packages/core/index.ts'
-import {oilSlipRatePerSec, PRIZES_17AN, pickPrize17an, computeGiftPhysics} from '../games/panjat-pinang/physics.ts'
+import {oilSlipRatePerSec, effectiveOilSlipPerSec, TURN_START_GRACE_SEC, PRIZES_17AN, pickPrize17an, computeGiftPhysics} from '../games/panjat-pinang/physics.ts'
 import {panjatPinang} from '../games/panjat-pinang/play.ts'
 import {panjatDefaults} from '../games/panjat-pinang/preset.ts'
 import {simulatorPanjatGift} from '../games/panjat-pinang/gifts.ts'
 
-test('v0.2.0-beta physics: 3 zona kadar oli 0-100%, 5 hadiah 17-an, dan efek 14 gift Helper vs Troll', () => {
+test('v0.2.0-beta physics: 4 zona kadar oli 0-100%, grace period 4 detik, 5 hadiah 17-an, dan efek 14 gift Helper vs Troll', () => {
   assert.equal(oilSlipRatePerSec(15), 0.12)
-  assert.equal(oilSlipRatePerSec(50), 0.25)
-  assert.equal(oilSlipRatePerSec(85), 0.45)
+  assert.equal(oilSlipRatePerSec(35), 0.16)
+  assert.equal(oilSlipRatePerSec(60), 0.24)
+  assert.equal(oilSlipRatePerSec(85), 0.38)
+  assert.equal(TURN_START_GRACE_SEC, 4)
+  assert.equal(effectiveOilSlipPerSec(35, 2), 0.04)
+  assert.equal(effectiveOilSlipPerSec(35, 5), 0.16)
   assert.equal(PRIZES_17AN.length, 5)
   assert.equal(pickPrize17an(0).id, PRIZES_17AN[0].id)
 

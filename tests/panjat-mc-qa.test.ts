@@ -253,3 +253,37 @@ test('orchestrator memicu Reactive Auto-Heal 1x saat sidecar 502 dan menahan thr
   assert.equal(heals, 2)
   orch.stop()
 })
+
+test('Mode Hiburan AI Saat Sepi (idleBanterEnabled) menghasilkan 1 klip jujur tanpa @username saat 0 komentar', async () => {
+  assert.equal(defaultMcQaConfig.idleBanterEnabled, true)
+  const synthesized: Array<{username: string; question: string; reply: string}> = []
+  let calls = 0
+  const orch = createMcQaOrchestrator({
+    initialConfig: {...defaultMcQaConfig, enabled: true, dryRunMode: false, idleBanterEnabled: true},
+    fetchFn: (async () => {
+      calls++
+      return new Response(JSON.stringify({
+        choices: [{message: {content: JSON.stringify({banter_text: 'Jalan-jalan ke pasar baru, lihat tiang pinang makin seru!'})}}]
+      }), {status: 200, headers: {'content-type': 'application/json'}})
+    }) as typeof fetch,
+    synthesizeClip: async (item) => {
+      synthesized.push({username: item.selectedComment.username, question: item.questionClean, reply: item.replyText})
+      return {id: 'idle-1', url: '/tts/idle-1.mp3', role: 'chef', engine: 'neural-edge', category: 'MC_QA', text: item.replyText, qaQuestion: item.questionClean, qaUsername: item.selectedComment.username, qaIndex: 1, qaTotal: 1}
+    }
+  })
+  orch.setSession('s-idle')
+  const ran = await orch.runCycleNow()
+  assert.equal(ran, true)
+  assert.equal(calls, 1)
+  assert.equal(synthesized.length, 1)
+  assert.equal(synthesized[0].username, '')
+  assert.ok(synthesized[0].question.includes('MC 17-an'))
+  assert.equal(orch.status().readyClipCount, 1)
+
+  // Saat idleBanterEnabled = false dan 0 komentar -> skip tanpa memanggil sidecar
+  orch.updateConfig({idleBanterEnabled: false})
+  const ranOff = await orch.runCycleNow()
+  assert.equal(ranOff, false)
+  assert.equal(calls, 1)
+  orch.stop()
+})

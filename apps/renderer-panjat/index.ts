@@ -96,8 +96,11 @@ const clientTts = createPanjatClientTts({
     qaCard.hidden = !card
     qaCard.classList.toggle('is-speaking', Boolean(card?.speaking))
     if (!card) return
-    qaHead.textContent = `💬 @${card.username} · Pertanyaan ${card.index}/${card.total}`
-    qaQuestionEl.textContent = card.question
+    qaHead.textContent = card.username
+      ? `💬 @${card.username} · Pertanyaan ${card.index}/${card.total}`
+      : card.question
+    qaQuestionEl.textContent = card.username ? card.question : ''
+    qaQuestionEl.hidden = !card.username
     qaAnswerEl.textContent = card.answer
   }
 })

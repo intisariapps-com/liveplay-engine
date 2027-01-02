@@ -3,19 +3,16 @@ import type {GamePlugin} from '../../packages/game-sdk/index.ts'
 import type {
   PanjatChatCueKind,
   PanjatClimber,
-  PanjatCrowdEmoteKind,
   PanjatRunState,
-  PanjatQueueVoiceCue,
-  PanjatQueueVoiceCueKind,
-  PanjatState,
-  PanjatWeatherKind
+  PanjatState
 } from '../../packages/client/panjat-pinang.ts'
+import {createPanjatSocialState} from './play-social.ts'
 import {PANJAT_PINANG_V3_CONFIG} from './config.ts'
 import {isPanjatSignatureBypass, panjatGiftMenu, resolvePanjatGift, type PanjatGiftEntry} from './gifts.ts'
 import {parsePanjatChatCommand, parsePanjatCrowdEmote, parsePanjatGimmick, parsePanjatMenuNumber, parsePanjatWeatherVote} from './phrases.ts'
 import {createPanjatLikeTracker} from './hype-speech.ts'
 import {createPanjatLikeFuel} from './like-fuel.ts'
-import {buildSessionConfig, isPanjatLiveRules, panjatDefaults, type PanjatPreset} from './preset.ts'
+import {buildSessionConfig, isPanjatLiveRules, mergePanjatLiveRules, panjatDefaults, type PanjatPreset} from './preset.ts'
 import {resolvePacingPhase} from './pacing.ts'
 import {createClimberQueue, createGiftBuffer} from './queue.ts'
 import {createPanjatHypeTank, type PanjatCameraCue, type PanjatHypeBurst} from './hype-tank.ts'
@@ -27,8 +24,8 @@ import {
   clampHeight,
   clampOil,
   computeGiftPhysics,
+  effectiveOilSlipPerSec,
   fatigueExtraSlipPerSec,
-  oilSlipRatePerSec,
   pickPrize17an
 } from './physics.ts'
 
@@ -148,64 +145,10 @@ export function panjatPinang(
   let chatCueSeq = 0
   let lastOutcome: PanjatState['lastOutcome']
   let kapurCooldownMs = 0
-  const weatherVotes = new Map<string, PanjatWeatherKind>()
-  let weatherVoteBanner: PanjatState['weatherVote']
-  let weatherVoteBannerMs = 0
-  let weatherOverride: {kind: PanjatWeatherKind; remainingMs: number} | undefined
-  let weatherCooldownMs = 0
-  let crowdEmote: PanjatState['crowdEmote']
-  let crowdEmoteMs = 0
-  let crowdEmoteCooldownMs = 0
-  let vipBubbles: {id: string; userId: string; username: string; text: string; remainingMs: number}[] = []
-  let vipBubbleSeq = 0
-  const recordVipBubble = (userId: string, username: string, rawMsg: string) => {
-    if (activePreset.vipBubblesEnabled === false) return
-    const clean = rawMsg.replace(/\s+/g, ' ').trim()
-    if (!clean || !queue.list().some(q => q.id === userId && q.vip)) return
-    const text = clean.length > 42 ? `${clean.slice(0, 41)}…` : clean
-    vipBubbles = [
-      ...vipBubbles.filter(b => b.userId !== userId),
-      {id: `vb-${++vipBubbleSeq}`, userId, username, text, remainingMs: 4500}
-    ].slice(-4)
-  }
-  const SOFT_PROMPT_USER_COOLDOWN_MS = 45000
-  const viewerSession = new Map<string, {attempts: number; fails: number; paidCoins: number; lastSoftPromptMs: number}>()
-  let queueVoiceCue: PanjatQueueVoiceCue | undefined
-  let queueVoiceCueMs = 0
-  let queueCueSeq = 0
-
-  function getViewerStat(userId: string) {
-    let stat = viewerSession.get(userId)
-    if (!stat) {
-      let attempts = 0, paidCoins = 0
-      try {
-        const prof = viewerStore?.find('panjat-pinang', sourceMode, userId)
-        if (prof) {
-          attempts = Math.max(prof.orders, prof.visits > 0 ? prof.visits : 0)
-          paidCoins = prof.totalCoins + (prof.gifts > 0 ? 1 : 0)
-        }
-      } catch {}
-      stat = {attempts, fails: 0, paidCoins, lastSoftPromptMs: -Infinity}
-      viewerSession.set(userId, stat)
-    }
-    return stat
-  }
-
-  function emitQueueVoiceCue(kind: PanjatQueueVoiceCueKind, userId: string, username: string, attempt: number, coins?: number) {
-    const stat = getViewerStat(userId)
-    if (kind !== 'rose-thanks') {
-      if (elapsedMs - stat.lastSoftPromptMs < SOFT_PROMPT_USER_COOLDOWN_MS) return
-      stat.lastSoftPromptMs = elapsedMs
-    }
-    queueVoiceCue = {
-      eventId: `pp-qcue-${++queueCueSeq}`,
-      kind,
-      username,
-      attempt,
-      ...(coins !== undefined ? {coins} : {})
-    }
-    queueVoiceCueMs = 4000
-  }
+  const social = createPanjatSocialState(viewerStore, sourceMode)
+  const getViewerStat = (userId: string) => social.getViewerStat(userId)
+  const emitQueueVoiceCue = (kind: Parameters<typeof social.emitQueueVoiceCue>[0], userId: string, username: string, attempt: number, coins?: number) =>
+    social.emitQueueVoiceCue(kind, userId, username, attempt, elapsedMs, coins)
 
   function isDemoClimber(c: PanjatClimber | null): boolean {
     return Boolean(c && c.id.startsWith('demo-'))
@@ -454,6 +397,19 @@ export function panjatPinang(
         reading = selected
         return true
       }
+      if (action === 'pp-trigger-ready-qa') {
+        if (liveSessionState().phase === 'closed') return false
+        if (runState === 'CALLING' || runState === 'COUNTDOWN' || runState === 'BREAK') return false
+        if (climber && !isDemoClimber(climber) && runState === 'CLIMBING') return false
+        if (!control.triggerReadyQaBreak()) return false
+        climber = null
+        completedTurn = false
+        reading = undefined
+        readingComments = []
+        readCommentIds.clear()
+        runState = 'BREAK'
+        return true
+      }
       if (action !== 'close-soon') return false
       const live = liveSessionState()
       if (live.phase === 'closed') return false
@@ -471,6 +427,16 @@ export function panjatPinang(
       if (seenEvents.has(eventKey)) return 'ignored'
       seenEvents.add(eventKey)
       if (seenEvents.size > 4096) seenEvents.delete(seenEvents.values().next().value!)
+      if (e.type === 'JOIN') {
+        const joinEnabled = activePreset.interaction?.joinEnabled ?? true
+        const joinCooldownSec = activePreset.interaction?.joinCooldownSec ?? 20
+        let isReturning = false
+        try {
+          isReturning = (viewerStore?.find('panjat-pinang', sourceMode, e.user.id)?.visits ?? 0) > 0
+        } catch {}
+        const cue = social.tryGreetJoin(e.user.id, e.user.username, elapsedMs, joinEnabled, joinCooldownSec, isReturning)
+        return cue ? 'accepted' : 'ignored'
+      }
       if (e.type === 'LIKE') {
         const breakLike = control.likes(e.data.count)
         const liked = likeTracker.add(e.user.id, e.data.count)
@@ -534,7 +500,7 @@ export function panjatPinang(
           enterHandover()
           return 'accepted'
         }
-        recordVipBubble(e.user.id, e.user.username, e.data.message)
+        social.recordVipBubble(activePreset.vipBubblesEnabled !== false, queue.list(), e.user.id, e.user.username, e.data.message)
         const menuNum = parsePanjatMenuNumber(e.data.message)
         if (parsePanjatGimmick(e.data.message) === 'protes') {
           emitChatCue('emote', e.user.username, likeTracker.nextProtesDetail())
@@ -640,39 +606,11 @@ export function panjatPinang(
         }
         const wVote = parsePanjatWeatherVote(normalizedMsg)
         if (wVote) {
-          if (weatherCooldownMs > 0) return 'ignored'
-          weatherVotes.set(e.user.id, wVote)
-          let tally = 0
-          for (const v of weatherVotes.values()) if (v === wVote) tally++
-          const wLabels: Record<PanjatWeatherKind, string> = {day: 'PAGI', sunset: 'SORE', night: 'MALAM', storm: 'HUJAN BADAI'}
-          if (tally >= 3) {
-            weatherOverride = {kind: wVote, remainingMs: 30000}
-            weatherCooldownMs = 45000
-            weatherVotes.clear()
-            weatherVoteBanner = undefined
-            weatherVoteBannerMs = 0
-            emitChatCue('weather', e.user.username, `ubah suasana jadi ${wLabels[wVote]}!`)
-          } else {
-            weatherVoteBanner = {kind: wVote, count: tally, target: 3}
-            weatherVoteBannerMs = 6000
-            emitChatCue('weather', e.user.username, `vote ${wLabels[wVote]} (${tally}/3)!`)
-          }
-          return 'accepted'
+          return social.voteWeather(e.user.id, e.user.username, wVote, emitChatCue) ? 'accepted' : 'ignored'
         }
         const cEmote = parsePanjatCrowdEmote(normalizedMsg)
         if (cEmote) {
-          if (crowdEmoteCooldownMs > 0) return acceptedComment ? 'accepted' : 'ignored'
-          crowdEmoteCooldownMs = 2000
-          crowdEmote = {id: `pp-emote-${++chatCueSeq}`, kind: cEmote, username: e.user.username}
-          crowdEmoteMs = 2500
-          const eText: Record<PanjatCrowdEmoteKind, string> = {
-            dance: 'bikin warga desa JOGET!',
-            jump: 'bikin arena LOMPAT heboh!',
-            cheer: 'teriak SEMANGAT!',
-            laugh: 'ketawa bareng warga!'
-          }
-          emitChatCue('emote', e.user.username, eText[cEmote])
-          return 'accepted'
+          return social.triggerEmote(e.user.username, cEmote, emitChatCue) ? 'accepted' : (acceptedComment ? 'accepted' : 'ignored')
         }
         if (acceptedComment) return 'accepted'
         explain?.('other')
@@ -776,30 +714,7 @@ export function panjatPinang(
     },
     configure(value) {
       if (!isPanjatLiveRules(value)) return false
-      activePreset = {
-        ...activePreset,
-        ...(value.sessionBreak !== undefined ? {sessionBreak: value.sessionBreak} : {}),
-        ...(value.durationMinutes !== undefined ? {durationMinutes: value.durationMinutes} : {}),
-        ...(value.autoDemo !== undefined ? {autoDemo: value.autoDemo} : {}),
-        ...(value.cooldown !== undefined ? {cooldown: value.cooldown} : {}),
-        ...(value.sessionDurationSec !== undefined ? {sessionDurationSec: value.sessionDurationSec} : {}),
-        ...(value.autoKillLiveStudio !== undefined ? {autoKillLiveStudio: value.autoKillLiveStudio} : {}),
-        ...(value.giftMode !== undefined ? {giftMode: value.giftMode} : {}),
-        ...(value.giftBoardStyle !== undefined ? {giftBoardStyle: value.giftBoardStyle} : {}),
-        ...(value.hypeOverflowCap !== undefined ? {hypeOverflowCap: value.hypeOverflowCap} : {}),
-        ...(value.giftPoints !== undefined ? {giftPoints: value.giftPoints} : {}),
-        ...(value.turnLimitSec !== undefined ? {turnLimitSec: value.turnLimitSec} : {}),
-        ...(value.oilScale !== undefined ? {oilScale: value.oilScale} : {}),
-        ...(value.vipShieldSec !== undefined ? {vipShieldSec: value.vipShieldSec} : {}),
-        ...(value.vipBubblesEnabled !== undefined ? {vipBubblesEnabled: value.vipBubblesEnabled} : {}),
-        ...(value.autoCam !== undefined ? {autoCam: value.autoCam} : {}),
-        ...(value.interaction !== undefined ? {interaction: {...activePreset.interaction, ...value.interaction}} : {}),
-        ...(value.tts !== undefined ? {tts: value.tts} : {}),
-        ...(value.ttsEngine !== undefined ? {ttsEngine: value.ttsEngine} : {}),
-        ...(value.sfxVolume !== undefined ? {sfxVolume: value.sfxVolume} : {}),
-        ...(value.ambienceMode !== undefined ? {ambienceMode: value.ambienceMode} : {}),
-        ...(value.ambienceVolume !== undefined ? {ambienceVolume: value.ambienceVolume} : {})
-      }
+      activePreset = mergePanjatLiveRules(activePreset, value)
       if (value.sessionDurationSec !== undefined) {
         sessionDurationMs = Math.max(0, value.sessionDurationSec * 1000)
       }
@@ -833,40 +748,13 @@ export function panjatPinang(
         }
       }
       if (kapurCooldownMs > 0) kapurCooldownMs = Math.max(0, kapurCooldownMs - ms)
-      if (weatherCooldownMs > 0) weatherCooldownMs = Math.max(0, weatherCooldownMs - ms)
-      if (crowdEmoteCooldownMs > 0) crowdEmoteCooldownMs = Math.max(0, crowdEmoteCooldownMs - ms)
-      if (queueVoiceCueMs > 0) {
-        queueVoiceCueMs = Math.max(0, queueVoiceCueMs - ms)
-        if (queueVoiceCueMs === 0) { queueVoiceCue = undefined; changed = true }
-      }
-      if (weatherVoteBannerMs > 0) {
-        weatherVoteBannerMs = Math.max(0, weatherVoteBannerMs - ms)
-        if (weatherVoteBannerMs === 0) { weatherVoteBanner = undefined; changed = true }
-      }
-      if (weatherOverride) {
-        const prevSec = Math.ceil(weatherOverride.remainingMs / 1000)
-        weatherOverride.remainingMs = Math.max(0, weatherOverride.remainingMs - ms)
-        if (weatherOverride.remainingMs === 0) { weatherOverride = undefined; changed = true }
-        else if (Math.ceil(weatherOverride.remainingMs / 1000) !== prevSec) changed = true
-      }
-      if (crowdEmoteMs > 0) {
-        crowdEmoteMs = Math.max(0, crowdEmoteMs - ms)
-        if (crowdEmoteMs === 0) { crowdEmote = undefined; changed = true }
-      }
+      if (social.tick(ms, queue.list())) changed = true
       if (goldenRoundMs > 0) {
         goldenRoundMs = Math.max(0, goldenRoundMs - ms)
       }
       if (crownCoupMs > 0) {
         crownCoupMs = Math.max(0, crownCoupMs - ms)
         if (crownCoupMs === 0) { crownCoup = undefined; changed = true }
-      }
-      if (vipBubbles.length) {
-        const prevLen = vipBubbles.length
-        const vipIds = new Set(queue.list().filter(q => q.vip).map(q => q.id))
-        vipBubbles = vipBubbles
-          .map(b => ({...b, remainingMs: Math.max(0, b.remainingMs - ms)}))
-          .filter(b => b.remainingMs > 0 && vipIds.has(b.userId))
-        if (vipBubbles.length !== prevLen) changed = true
       }
       if (runState === 'CALLING' || runState === 'COUNTDOWN' || runState === 'BREAK') {
         const transition = control.tick(ms)
@@ -974,7 +862,7 @@ export function panjatPinang(
         const fatigueSlip = isV3
           ? fatigueExtraSlipPerSec(turnElapsedMs / 1000, fatigueStart, turnCapSec)
           : 0
-        const slip = (oilSlipRatePerSec(oilLevel) * oilScale * staminaFactor + fatigueSlip) * (ms / 1000)
+        const slip = (effectiveOilSlipPerSec(oilLevel, turnElapsedMs / 1000) * oilScale * staminaFactor + fatigueSlip) * (ms / 1000)
         const nextH = clampHeight(heightM - slip)
         if (nextH !== heightM) {
           heightM = nextH
@@ -988,7 +876,8 @@ export function panjatPinang(
       const pacing = currentPacing()
       const phase = pacing.spec
       const liveSession = liveSessionState()
-      const overrideTod = weatherOverride && weatherOverride.kind !== 'storm' ? weatherOverride.kind : undefined
+      const socialSnap = social.snapshot(activePreset.vipBubblesEnabled ?? true)
+      const overrideTod = socialSnap.weatherOverride && socialSnap.weatherOverride.kind !== 'storm' ? socialSnap.weatherOverride.kind : undefined
       const timeOfDay = liveSession.phase === 'closing' || liveSession.phase === 'closed' ? 'night' : (overrideTod ?? phase.timeOfDay)
       return {
         versionTag: 'v3.0.0',
@@ -1025,11 +914,11 @@ export function panjatPinang(
           turnWarningTts: activePreset.interaction?.turnWarningTts ?? true,
           mcStyle: activePreset.interaction?.mcStyle ?? 'heboh',
           idleCallSec: activePreset.interaction?.idleCallSec ?? 12,
-          queueCueCooldownSec: activePreset.interaction?.queueCueCooldownSec ?? 8
+          queueCueCooldownSec: activePreset.interaction?.queueCueCooldownSec ?? 8,
+          joinEnabled: activePreset.interaction?.joinEnabled ?? true,
+          joinCooldownSec: activePreset.interaction?.joinCooldownSec ?? 20
         },
-        vipBubbles: (activePreset.vipBubblesEnabled ?? true)
-          ? vipBubbles.map(b => ({id: b.id, userId: b.userId, username: b.username, text: b.text, remainingSec: Number((b.remainingMs / 1000).toFixed(1))}))
-          : [],
+        vipBubbles: socialSnap.vipBubbles,
         giftBufferCount: giftBuffer.size(),
         phase: {
           id: phase.id,
@@ -1042,10 +931,11 @@ export function panjatPinang(
         },
         ...(activeGift ? {activeGift} : {}),
         ...(lastChatCue ? {lastChatCue} : {}),
-        ...(weatherVoteBanner ? {weatherVote: weatherVoteBanner} : {}),
-        ...(weatherOverride ? {weatherOverride: {kind: weatherOverride.kind, remainingSec: Math.ceil(weatherOverride.remainingMs / 1000)}} : {}),
-        ...(crowdEmote ? {crowdEmote} : {}),
-        ...(queueVoiceCue ? {queueVoiceCue} : {}),
+        ...(socialSnap.weatherVote ? {weatherVote: socialSnap.weatherVote} : {}),
+        ...(socialSnap.weatherOverride ? {weatherOverride: {kind: socialSnap.weatherOverride.kind, remainingSec: Math.ceil(socialSnap.weatherOverride.remainingMs / 1000)}} : {}),
+        ...(socialSnap.crowdEmote ? {crowdEmote: socialSnap.crowdEmote} : {}),
+        ...(socialSnap.queueVoiceCue ? {queueVoiceCue: socialSnap.queueVoiceCue} : {}),
+        ...(socialSnap.lastJoinCue ? {lastJoinCue: socialSnap.lastJoinCue} : {}),
         ...(lastOutcome ? {lastOutcome} : {}),
         hallOfFame: [...hofMap.values()].sort((a, b) => b.wins - a.wins).slice(0, 10),
         sultanBoard: [...sultanMap.values()].sort((a, b) => b.score - a.score).slice(0, 3),

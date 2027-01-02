@@ -3,6 +3,7 @@ export type McQaSelectionMode = 'questions_only' | 'balanced' | 'engagement'
 export type McQaConfig = {
   enabled: boolean
   dryRunMode: boolean
+  idleBanterEnabled: boolean
   sidecarUrl: string
   cycleIntervalSec: number
   maxRepliesPerCycle: number
@@ -38,6 +39,7 @@ export type ValidatedMcQaReply = {
 export const defaultMcQaConfig: McQaConfig = {
   enabled: false,
   dryRunMode: true,
+  idleBanterEnabled: true,
   sidecarUrl: 'http://127.0.0.1:4981',
   cycleIntervalSec: 180,
   maxRepliesPerCycle: 3,
@@ -96,6 +98,7 @@ export function validateMcQaConfig(input: Partial<McQaConfig> = {}): McQaConfig 
   return {
     enabled: Boolean(merged.enabled),
     dryRunMode: Boolean(merged.dryRunMode),
+    idleBanterEnabled: merged.idleBanterEnabled !== undefined ? Boolean(merged.idleBanterEnabled) : true,
     sidecarUrl,
     cycleIntervalSec: clampInt(merged.cycleIntervalSec, 180, 30, 600),
     maxRepliesPerCycle: clampInt(merged.maxRepliesPerCycle, 3, 1, 3),
@@ -243,6 +246,64 @@ export function parseAndValidateMcQaReplies(rawText: string, batch: IncomingMcQa
     })
   }
   return valid
+}
+
+export type McIdleBanterContext = {
+  phaseLabel?: string
+  oilLevel?: number
+  timeOfDay?: string
+  totalWins?: number
+}
+
+export const IDLE_BANTER_TOPICS = [
+  {id: 'pantun', label: 'Pantun 17-an', instruction: 'Buat 1 pantun jenaka 2–4 baris bertema lomba panjat pinang 17-an yang hangat dan ceria.'},
+  {id: 'tebak', label: 'Tebak-tebakan Ringan', instruction: 'Buat 1 tebak-tebakan atau fakta unik singkat & lucu seputar lomba kampung atau tiang pinang beserta jawabannya.'},
+  {id: 'arena', label: 'Komentar Spontan Arena', instruction: 'Buat 1 komentar spontan lucu mengomentari suasana arena saat ini (fase, kadar oli, cuaca) dengan gaya MC kampung.'},
+  {id: 'sapa', label: 'Sapaan Hangat Penonton', instruction: 'Buat 1 sapaan hangat santai untuk penonton yang sedang menonton siaran agar merasa ditemani tanpa memaksa tap/gift.'}
+] as const
+
+export function buildMcIdleBanterPrompt(
+  topic: (typeof IDLE_BANTER_TOPICS)[number],
+  cfg: McQaConfig,
+  recentBanter: string[],
+  context: McIdleBanterContext = {}
+): string {
+  const memory = recentBanter.length > 0 ? recentBanter.slice(-5).join('\n') : '(belum ada)'
+  const ctxLine = `Fase: ${context.phaseLabel ?? 'Lomba 17-an'} | Oli: ${context.oilLevel ?? 15}% | Suasana: ${context.timeOfDay ?? 'day'} | Juara hari ini: ${context.totalWins ?? 0}`
+  return [
+    '<SYSTEM_RULES>',
+    'Anda adalah MC Panjat Pinang 17-an yang menghibur penonton saat kolom komentar sedang sepi.',
+    `1. Tema kali ini: ${topic.label} — ${topic.instruction}`,
+    `2. Tulis HANYA 1–2 kalimat lisan singkat (maks ${Math.min(180, cfg.maxCharsPerReply)} karakter), natural diucapkan TTS, tanpa markdown, tanpa URL, tanpa emoji berlebihan, tanpa memaksa gift/follow/tap.`,
+    '3. JANGAN mengarang nama penonton atau berpura-pura membaca komentar palsu.',
+    '4. JANGAN mengulang ide atau kalimat dari <RECENT_BANTER_MEMORY>.',
+    `5. Hindari topik terlarang: ${cfg.blockedTopics.join(', ') || 'SARA, politik, promosi'}. Kembalikan HANYA JSON valid.`,
+    '</SYSTEM_RULES>',
+    `<ARENA_CONTEXT>\n${ctxLine}\n</ARENA_CONTEXT>`,
+    `<PERSONA_CONTEXT>\n${cfg.personaPrompt}\n</PERSONA_CONTEXT>`,
+    '<OUTPUT_SCHEMA>\n{"banter_text":"string"}\n</OUTPUT_SCHEMA>',
+    `<RECENT_BANTER_MEMORY>\n${memory}\n</RECENT_BANTER_MEMORY>`
+  ].join('\n\n')
+}
+
+export function parseAndValidateMcIdleBanter(rawText: string, cfg: McQaConfig): string | null {
+  const cleaned = rawText
+    .replace(/<FollowUp\b[^>]*\/?>/gi, '')
+    .replace(/```(?:json)?/gi, '')
+    .trim()
+  const start = cleaned.indexOf('{')
+  const end = cleaned.lastIndexOf('}')
+  if (start < 0 || end <= start) return null
+  let parsed: {banter_text?: unknown; reply_text?: unknown}
+  try {
+    parsed = JSON.parse(cleaned.slice(start, end + 1)) as {banter_text?: unknown; reply_text?: unknown}
+  } catch {
+    return null
+  }
+  const raw = typeof parsed.banter_text === 'string' ? parsed.banter_text : typeof parsed.reply_text === 'string' ? parsed.reply_text : ''
+  const text = normalizeCommentText(raw).replace(/[*_`#]/g, '').slice(0, Math.min(180, cfg.maxCharsPerReply)).trim()
+  if (text.length < 10 || URL_RE.test(text) || containsBlockedWord(text, cfg.blockedWords)) return null
+  return text
 }
 
 export function createCircuitBreaker(nowFn: () => number = () => Date.now()) {
