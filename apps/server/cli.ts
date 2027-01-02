@@ -1,10 +1,10 @@
 import {createInterface,clearLine,cursorTo} from 'node:readline'
 import type {Server} from 'node:net'
-import {existsSync,mkdirSync,readFileSync} from 'node:fs'
+import {existsSync,mkdirSync} from 'node:fs'
 import {createOperatorShutdownPipe} from './operator-launcher-control.ts'
 import {prepareLocalHttps} from './local-https-setup.ts'
+import {resolveAppRoot,resolveEngineVersion} from './runtime-paths.ts'
 import {join} from 'node:path'
-import {fileURLToPath} from 'node:url'
 import {homedir} from 'node:os'
 import {buildServer, type TunnelState} from './index.ts'
 import {formatEvalSummary, type createChatEvaluator} from './chat-eval.ts'
@@ -29,7 +29,7 @@ const tunnelConfig = createTunnelConfigStore(dir)
 // Token persisten 240-bit di %LOCALAPPDATA%\.liveplay\operator.token (rotasi lewat --rotate-token / rotasi-token).
 let token = loadOrCreateOperatorToken(dir, {rotate: cli.rotateToken})
 const autoLocalAuth = !cli.strictToken
-const {version}=JSON.parse(readFileSync(new URL('../../package.json',import.meta.url),'utf8'))
+const version=resolveEngineVersion(import.meta.url)
 const interactive=!!(process.stdin.isTTY && process.stdout.isTTY)
 const pending:string[]=[]
 let input:ReturnType<typeof createInterface>|undefined
@@ -96,7 +96,7 @@ function toggleTunnel(forceStart=false){
   controlTunnel('start')
 }
 const explicitTikPort = resolveTikFinityPort(cli.tikPort)
-const appDir=fileURLToPath(new URL('../../',import.meta.url))
+const appDir=resolveAppRoot(import.meta.url)
 const mkcertPath=join(appDir,'tools','mkcert.exe')
 const app=buildServer({
   report,

@@ -81,7 +81,6 @@ Source: "{#WebView2Bootstrapper}"; DestDir: "{tmp}"; Flags: deleteafterinstall
 
 [Icons]
 Name: "{group}\LivePlay"; Filename: "{app}\LivePlay.Operator.exe"; IconFilename: "{app}\LivePlay.Operator.exe"; WorkingDir: "{app}"
-Name: "{group}\LivePlay Dev (Terminal)"; Filename: "{app}\Start LivePlay.cmd"; IconFilename: "{app}\LivePlay.Operator.exe"; WorkingDir: "{app}"
 Name: "{autodesktop}\LivePlay"; Filename: "{app}\LivePlay.Operator.exe"; IconFilename: "{app}\LivePlay.Operator.exe"; WorkingDir: "{app}"
 
 [Run]

@@ -39,18 +39,10 @@ import {createViewerStore} from '../../games/warung-bakso/viewer-store.ts'
 import Fastify, {type FastifyInstance} from 'fastify'
 import websocket from '@fastify/websocket'
 import staticFiles from '@fastify/static'
-import {readFileSync} from 'node:fs'
 import {dirname, join} from 'node:path'
-import {fileURLToPath} from 'node:url'
 import {createSession} from '../../packages/core/index.ts'
-const ENGINE_VERSION: string = (() => {
-  try {
-    const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as {version?: unknown}
-    return typeof pkg.version === 'string' && pkg.version.trim() ? pkg.version.trim() : '0.0.0'
-  } catch {
-    return '0.0.0'
-  }
-})()
+import {resolveAppRoot, resolveEngineVersion} from './runtime-paths.ts'
+const ENGINE_VERSION: string = resolveEngineVersion(import.meta.url)
 export type TunnelState = {
   status: 'off' | 'connecting' | 'ready' | 'error'
   url?: string
@@ -103,8 +95,8 @@ export function buildServer({
   initialMode = 'simulator',
   autoStart = false,
   registry = defaultRegistry,
-  recordingsDir = fileURLToPath(new URL('../../recordings/', import.meta.url)),
-  logsDir = fileURLToPath(new URL('../../logs/', import.meta.url)),
+  recordingsDir = join(resolveAppRoot(import.meta.url), 'recordings'),
+  logsDir = join(resolveAppRoot(import.meta.url), 'logs'),
   evalChat = process.env.LIVEPLAY_EVAL_CHAT === '1',
   ttsProvider = createEdgeTtsProvider(),
   azureClient,
@@ -123,7 +115,7 @@ export function buildServer({
   const initialEntry = registry.getGame(gameId)
   if (!initialEntry) throw new Error('Unknown gameId: ' + gameId)
   const bundleNameFor = (id: string) => id === DEFAULT_GAME_ID ? 'game' : `game-${id}`
-  const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
+  const repoRoot = resolveAppRoot(import.meta.url)
   const shouldAutoHttps = localHttps ?? database !== ':memory:'
   const appDataDir = userDataDir ?? (database !== ':memory:' ? dirname(database) : undefined)
   const httpsCfg = !shouldAutoHttps
@@ -144,7 +136,7 @@ export function buildServer({
   voiceRuleEngine.ensureGameSeeded(initialEntry.gameId)
   const dailyCoins=createDailyCoinStore(db)
   const evalStore=createEvalStore(db)
-  const runtimeDir = secretsDir ?? (database === ':memory:' ? fileURLToPath(new URL('../../', import.meta.url)) : dirname(database))
+  const runtimeDir = secretsDir ?? (database === ':memory:' ? repoRoot : dirname(database))
   const resolvedCacheDir = cacheDir ?? join(runtimeDir, 'cache', 'tts')
   const secretStore = createAzureSecretStore(runtimeDir)
   const voiceProfiles = createVoiceProfileStore(db, registry)
@@ -423,11 +415,11 @@ export function buildServer({
     done(null,body)
   })
   app.register(staticFiles, {
-    root:fileURLToPath(new URL('../../dist/', import.meta.url)),
+    root:join(repoRoot, 'dist'),
     serve:false
   })
   if (dashboardDevReloadKey) registerDashboardDevReload(app, dashboardDevReloadKey)
-  const audioRoot=fileURLToPath(new URL('../../assets/ambience/',import.meta.url))
+  const audioRoot=join(repoRoot, 'assets', 'ambience')
   for(const scene of scenes){
     app.get('/'+scene+'.mp3',async(req,reply)=>reply.sendFile(scene+'.mp3',audioRoot))
   }

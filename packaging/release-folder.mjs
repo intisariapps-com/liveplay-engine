@@ -1,11 +1,13 @@
 import {cpSync, createReadStream, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
+import {createServer} from 'node:net'
 import {tmpdir} from 'node:os'
 import {dirname, join, resolve} from 'node:path'
-import {execFileSync} from 'node:child_process'
+import {execFileSync, spawn} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {listGames} from '../games/registry.ts'
 import {stage, assertPortable} from './stage.ts'
+import {bundleServerRuntime} from './bundle-server.mjs'
 import {
   buildReleaseManifest,
   formatReleaseFolderName,
@@ -227,124 +229,226 @@ function installProdDependencies(targetCwd) {
   )
 }
 
+async function getFreePort() {
+  return await new Promise((resolvePort, rejectPort) => {
+    const srv = createServer()
+    srv.once('error', rejectPort)
+    srv.listen(0, '127.0.0.1', () => {
+      const addr = srv.address()
+      const port = typeof addr === 'object' && addr ? addr.port : 0
+      srv.close(() => resolvePort(port))
+    })
+  })
+}
+
+async function runBundledServerSmoke(nodeBin, runtimeDir) {
+  const port = await getFreePort()
+  const fakeLocalAppData = mkdtempSync(join(tmpdir(), 'LivePlay-bundle-smoke-'))
+  const child = spawn(nodeBin, [join(runtimeDir, 'server.mjs'), '--no-open', '--http'], {
+    cwd: runtimeDir,
+    env: {...process.env, PORT: String(port), LOCALAPPDATA: fakeLocalAppData, LIVEPLAY_LOCAL_HTTPS: '0'},
+    stdio: 'ignore',
+    windowsHide: true
+  })
+  const base = `http://127.0.0.1:${port}`
+  try {
+    let healthy = false
+    for (let i = 0; i < 60; i++) {
+      if (child.exitCode !== null) throw Error(`Bundled server berhenti lebih awal (exit ${child.exitCode})`)
+      try {
+        const res = await fetch(base + '/health')
+        if (res.ok) {
+          healthy = true
+          break
+        }
+      } catch {}
+      await new Promise(r => setTimeout(r, 250))
+    }
+    if (!healthy) throw Error('Bundled server tidak siap di /health dalam 15 detik')
+    const token = readFileSync(join(fakeLocalAppData, '.liveplay', 'operator.token'), 'utf8').trim()
+    const opRes = await fetch(base + '/api/operator', {
+      method: 'POST',
+      headers: {authorization: 'Bearer ' + token, 'content-type': 'application/json'},
+      body: '{}'
+    })
+    if (!opRes.ok) throw Error('POST /api/operator gagal pada bundled server')
+    const op = await opRes.json()
+    if (!op.engineVersion || !Array.isArray(op.games) || op.games.length < 2) throw Error('Payload /api/operator tidak lengkap')
+    for (const scene of ['warung', 'angin', 'hujan']) {
+      const response = await fetch(base + '/' + scene + '.mp3')
+      if (!response.ok || (await response.arrayBuffer()).byteLength < 100000) throw Error('Audio hilang: ' + scene)
+    }
+    for (const page of ['dashboard', 'game']) {
+      for (const ext of ['', '.js', '.css']) {
+        const response = await fetch(base + '/' + page + ext)
+        if (!response.ok || !(await response.text()).trim()) throw Error('Bundle hilang: ' + page + ext)
+      }
+    }
+    for (const extra of ['game-panjat-pinang.js', 'game-panjat-pinang.css']) {
+      const response = await fetch(base + '/' + extra)
+      if (!response.ok || !(await response.text()).trim()) throw Error('Bundle hilang: ' + extra)
+    }
+    const favicon = await fetch(base + '/favicon.ico')
+    if (!favicon.ok || (await favicon.arrayBuffer()).byteLength < 1000) throw Error('Favicon Dashboard hilang')
+  } finally {
+    child.kill()
+    await new Promise(r => setTimeout(r, 300))
+    rmSync(fakeLocalAppData, {recursive: true, force: true, maxRetries: 5})
+  }
+}
+
 try {
   const runtimeDir = join(cwd, 'runtime')
-  const docsDir = join(cwd, 'docs')
   mkdirSync(runtimeDir, {recursive: true})
-  mkdirSync(docsDir, {recursive: true})
+  const nodeBin = join(runtimeDir, windows ? 'node.exe' : 'node')
 
-  stage(root, runtimeDir)
-  if (mkcertSource) {
-    const toolsDir = join(runtimeDir, 'tools')
-    mkdirSync(toolsDir, {recursive: true})
-    cpSync(mkcertSource, join(toolsDir, 'mkcert.exe'))
-    cpSync(join(root, 'packaging', 'windows', 'tools', 'MKCERT-LICENSE.txt'), join(toolsDir, 'MKCERT-LICENSE.txt'))
-  }
   if (setupRequested) {
+    console.log('  [Bundle] Mem-bundle server runtime dengan esbuild (ESM minified)...')
+    await bundleServerRuntime({root, outfile: join(runtimeDir, 'server.mjs'), engineVersion})
+    const distOut = join(runtimeDir, 'dist')
+    mkdirSync(distOut, {recursive: true})
+    for (const name of ['dashboard', 'game', 'game-panjat-pinang']) {
+      for (const ext of ['html', 'js', 'css']) {
+        cpSync(join(root, 'dist', `${name}.${ext}`), join(distOut, `${name}.${ext}`))
+      }
+    }
+    cpSync(join(root, 'dist', 'favicon.ico'), join(distOut, 'favicon.ico'))
+    const ambienceOut = join(runtimeDir, 'assets', 'ambience')
+    mkdirSync(ambienceOut, {recursive: true})
+    for (const audio of ['warung.mp3', 'angin.mp3', 'hujan.mp3']) {
+      cpSync(join(root, 'assets', 'ambience', audio), join(ambienceOut, audio))
+    }
+    const licensesDir = join(runtimeDir, 'licenses')
+    mkdirSync(licensesDir, {recursive: true})
+    if (mkcertSource) {
+      const toolsDir = join(runtimeDir, 'tools')
+      mkdirSync(toolsDir, {recursive: true})
+      cpSync(mkcertSource, join(toolsDir, 'mkcert.exe'))
+      cpSync(join(root, 'packaging', 'windows', 'tools', 'MKCERT-LICENSE.txt'), join(licensesDir, 'MKCERT-LICENSE.txt'))
+    }
     bootstrapperDir = mkdtempSync(join(tmpdir(), 'LivePlay-wv2-'))
     await stageWebView2Bootstrapper(bootstrapperDir)
     bootstrapperPath = join(bootstrapperDir, 'WebView2Bootstrapper.exe')
-  }
-  installProdDependencies(runtimeDir)
-  rmSync(join(runtimeDir, 'node_modules', '.bin'), {recursive: true, force: true})
-  rmSync(join(runtimeDir, 'pnpm-lock.yaml'), {force: true})
-  rmSync(join(runtimeDir, 'package-lock.json'), {force: true})
-
-  cpSync(join(root, 'docs', 'WINDOWS.md'), join(cwd, 'README.txt'))
-  cpSync(join(root, 'docs', 'MANUAL_TESTING.md'), join(docsDir, 'MANUAL_TESTING.md'))
-  cpSync(join(root, 'packaging', 'Start LivePlay.cmd'), join(cwd, 'Start LivePlay.cmd'))
-  cpSync(join(root, 'packaging', 'Start LivePlay (Admin).cmd'), join(cwd, 'Start LivePlay (Admin).cmd'))
-  cpSync(join(root, 'packaging', 'Cek LivePlay.cmd'), join(cwd, 'Cek LivePlay.cmd'))
-  cpSync(join(root, 'scripts', 'diagnostic.ts'), join(runtimeDir, 'scripts', 'diagnostic.ts'))
-
-  writeFileSync(join(cwd, 'RELEASE-MANIFEST.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8')
-  writeFileSync(join(cwd, 'VERSI.txt'), formatVersionReadme(manifest), 'utf8')
-
-  const nodeBin = join(runtimeDir, windows ? 'node.exe' : 'node')
-  cpSync(process.execPath, nodeBin)
-  if (windows) {
-    const license = join(dirname(process.execPath), 'LICENSE')
-    if (existsSync(license)) {
-      cpSync(license, join(docsDir, 'NODE-LICENSE.txt'))
-    } else {
-      const response = await fetch('https://raw.githubusercontent.com/nodejs/node/' + process.version + '/LICENSE')
-      if (!response.ok) throw Error('Node license unavailable')
-      writeFileSync(join(docsDir, 'NODE-LICENSE.txt'), await response.text())
+    cpSync(process.execPath, nodeBin)
+    if (windows) {
+      const license = join(dirname(process.execPath), 'LICENSE')
+      if (existsSync(license)) {
+        cpSync(license, join(licensesDir, 'NODE-LICENSE.txt'))
+      } else {
+        const response = await fetch('https://raw.githubusercontent.com/nodejs/node/' + process.version + '/LICENSE')
+        if (!response.ok) throw Error('Node license unavailable')
+        writeFileSync(join(licensesDir, 'NODE-LICENSE.txt'), await response.text())
+      }
     }
-  }
-
-  if (setupRequested) {
     console.log('\n[Setup] Membangun launcher Dashboard WebView2 tanpa console...')
     const launcherProject = join(root, 'packaging', 'windows', 'launcher', 'LivePlay.Operator.csproj')
     runCommand('dotnet', ['restore', launcherProject, '--locked-mode'], {timeout: 120000})
     const launcherBuild = join(cwd, '.launcher-build')
     runCommand('dotnet', ['build', launcherProject, '--configuration', 'Release', '--no-restore', '--output', launcherBuild], {timeout: 120000})
-    for (const file of ['LivePlay.Operator.exe', 'LivePlay.Operator.exe.config', 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll']) {
+    for (const file of ['LivePlay.Operator.exe', 'LivePlay.Operator.exe.config']) {
       const source = join(launcherBuild, file)
       if (!existsSync(source)) throw Error(`[Setup] Hasil build WebView2 tidak lengkap: ${file}`)
       cpSync(source, join(cwd, file))
+    }
+    const binDir = join(cwd, 'bin')
+    mkdirSync(binDir, {recursive: true})
+    for (const file of ['Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll']) {
+      const source = join(launcherBuild, file)
+      if (!existsSync(source)) throw Error(`[Setup] Hasil build WebView2 tidak lengkap: ${file}`)
+      cpSync(source, join(binDir, file))
     }
     const loader = join(launcherBuild, 'runtimes', 'win-x64', 'native', 'WebView2Loader.dll')
     if (!existsSync(loader)) throw Error('[Setup] WebView2Loader.dll untuk Windows x64 tidak ditemukan.')
     cpSync(loader, join(cwd, 'WebView2Loader.dll'))
     rmSync(launcherBuild, {recursive: true, force: true})
-    console.log('[Setup] Smoke test launcher: WebView2, server, Dashboard lokal, dan shutdown tertib...')
+    console.log('[Setup] Smoke test launcher: WebView2 (bin/ probing), server.mjs, Dashboard lokal, dan shutdown tertib...')
     runCommand(join(cwd, 'LivePlay.Operator.exe'), ['--smoke'], {cwd, timeout: 30000})
+  } else {
+    const docsDir = join(cwd, 'docs')
+    mkdirSync(docsDir, {recursive: true})
+    stage(root, runtimeDir)
+    installProdDependencies(runtimeDir)
+    rmSync(join(runtimeDir, 'node_modules', '.bin'), {recursive: true, force: true})
+    rmSync(join(runtimeDir, 'pnpm-lock.yaml'), {force: true})
+    rmSync(join(runtimeDir, 'package-lock.json'), {force: true})
+    cpSync(join(root, 'docs', 'WINDOWS.md'), join(cwd, 'README.txt'))
+    cpSync(join(root, 'docs', 'MANUAL_TESTING.md'), join(docsDir, 'MANUAL_TESTING.md'))
+    cpSync(join(root, 'packaging', 'Start LivePlay.cmd'), join(cwd, 'Start LivePlay.cmd'))
+    cpSync(join(root, 'packaging', 'Start LivePlay (Admin).cmd'), join(cwd, 'Start LivePlay (Admin).cmd'))
+    cpSync(join(root, 'packaging', 'Cek LivePlay.cmd'), join(cwd, 'Cek LivePlay.cmd'))
+    cpSync(join(root, 'scripts', 'diagnostic.ts'), join(runtimeDir, 'scripts', 'diagnostic.ts'))
+    writeFileSync(join(cwd, 'RELEASE-MANIFEST.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8')
+    writeFileSync(join(cwd, 'VERSI.txt'), formatVersionReadme(manifest), 'utf8')
+    cpSync(process.execPath, nodeBin)
+    if (windows) {
+      const license = join(dirname(process.execPath), 'LICENSE')
+      if (existsSync(license)) {
+        cpSync(license, join(docsDir, 'NODE-LICENSE.txt'))
+      } else {
+        const response = await fetch('https://raw.githubusercontent.com/nodejs/node/' + process.version + '/LICENSE')
+        if (!response.ok) throw Error('Node license unavailable')
+        writeFileSync(join(docsDir, 'NODE-LICENSE.txt'), await response.text())
+      }
+    }
   }
 
   assertPortable(cwd)
 
-  // 4. Portable Smoke Test lengkap (Dashboard + semua game + versi operator + audio)
-  console.log('\n[Release 4/6] Menjalankan portable smoke test...')
-  execFileSync(
-    nodeBin,
-    [
-      '--input-type=module',
-      '-e',
-      `
-      import {buildServer} from './apps/server/index.ts'
-      const app = buildServer({token: 'release-smoke-only'})
-      const base = await app.listen({host: '127.0.0.1', port: 0})
-      try {
-        const health = await fetch(base + '/health')
-        if (!health.ok) throw Error('Health check gagal')
-        const opRes = await fetch(base + '/api/operator', {
-          method: 'POST',
-          headers: {authorization: 'Bearer release-smoke-only', 'content-type': 'application/json'},
-          body: '{}'
-        })
-        if (!opRes.ok) throw Error('POST /api/operator gagal')
-        const op = await opRes.json()
-        if (!op.engineVersion) throw Error('engineVersion hilang dari /api/operator')
-        if (!Array.isArray(op.games) || op.games.length < 2) throw Error('Daftar games tidak lengkap')
-        for (const g of op.games) {
-          if (!g.version) throw Error('Versi game hilang: ' + g.gameId)
-        }
-        for (const scene of ['warung', 'angin', 'hujan']) {
-          const response = await fetch(base + '/' + scene + '.mp3')
-          if (!response.ok || (await response.arrayBuffer()).byteLength < 100000) {
-            throw Error('Audio hilang: ' + scene)
+  // 4. Smoke Test lengkap (Dashboard + semua game + versi operator + audio)
+  console.log('\n[Release 4/6] Menjalankan runtime smoke test...')
+  if (setupRequested) {
+    await runBundledServerSmoke(nodeBin, runtimeDir)
+  } else {
+    execFileSync(
+      nodeBin,
+      [
+        '--input-type=module',
+        '-e',
+        `
+        import {buildServer} from './apps/server/index.ts'
+        const app = buildServer({token: 'release-smoke-only'})
+        const base = await app.listen({host: '127.0.0.1', port: 0})
+        try {
+          const health = await fetch(base + '/health')
+          if (!health.ok) throw Error('Health check gagal')
+          const opRes = await fetch(base + '/api/operator', {
+            method: 'POST',
+            headers: {authorization: 'Bearer release-smoke-only', 'content-type': 'application/json'},
+            body: '{}'
+          })
+          if (!opRes.ok) throw Error('POST /api/operator gagal')
+          const op = await opRes.json()
+          if (!op.engineVersion) throw Error('engineVersion hilang dari /api/operator')
+          if (!Array.isArray(op.games) || op.games.length < 2) throw Error('Daftar games tidak lengkap')
+          for (const g of op.games) {
+            if (!g.version) throw Error('Versi game hilang: ' + g.gameId)
           }
-        }
-        for (const page of ['dashboard', 'game']) {
-          for (const ext of ['', '.js', '.css']) {
-            const response = await fetch(base + '/' + page + ext)
-            if (!response.ok || !(await response.text()).trim()) throw Error('Bundle hilang: ' + page + ext)
+          for (const scene of ['warung', 'angin', 'hujan']) {
+            const response = await fetch(base + '/' + scene + '.mp3')
+            if (!response.ok || (await response.arrayBuffer()).byteLength < 100000) {
+              throw Error('Audio hilang: ' + scene)
+            }
           }
+          for (const page of ['dashboard', 'game']) {
+            for (const ext of ['', '.js', '.css']) {
+              const response = await fetch(base + '/' + page + ext)
+              if (!response.ok || !(await response.text()).trim()) throw Error('Bundle hilang: ' + page + ext)
+            }
+          }
+          for (const extra of ['game-panjat-pinang.js', 'game-panjat-pinang.css']) {
+            const response = await fetch(base + '/' + extra)
+            if (!response.ok || !(await response.text()).trim()) throw Error('Bundle hilang: ' + extra)
+          }
+          const favicon = await fetch(base + '/favicon.ico')
+          if (!favicon.ok || (await favicon.arrayBuffer()).byteLength < 1000) throw Error('Favicon Dashboard hilang')
+        } finally {
+          await app.close()
         }
-        for (const extra of ['game-panjat-pinang.js', 'game-panjat-pinang.css']) {
-          const response = await fetch(base + '/' + extra)
-          if (!response.ok || !(await response.text()).trim()) throw Error('Bundle hilang: ' + extra)
-        }
-        const favicon = await fetch(base + '/favicon.ico')
-        if (!favicon.ok || (await favicon.arrayBuffer()).byteLength < 1000) throw Error('Favicon Dashboard hilang')
-      } finally {
-        await app.close()
-      }
-      `
-    ],
-    {cwd: runtimeDir, stdio: 'inherit', timeout: 30000}
-  )
+        `
+      ],
+      {cwd: runtimeDir, stdio: 'inherit', timeout: 30000}
+    )
+  }
 
   if (!smokeOnly) {
     console.log(`\n[Release 5/6] Menyalin folder rilis siap pakai (tanpa ZIP) ke:\n  ${targetDir}`)
@@ -373,7 +477,7 @@ try {
         ...process.env,
         LIVEPLAY_APP_VERSION: manifest.engineVersion,
         LIVEPLAY_FILE_VERSION: fileVersion,
-        LIVEPLAY_PAYLOAD_DIR: targetDir,
+        LIVEPLAY_PAYLOAD_DIR: cwd,
         LIVEPLAY_OUTPUT_DIR: setupOutputDir,
         LIVEPLAY_ASSETS_DIR: join(root, 'packaging', 'windows', 'assets'),
         LIVEPLAY_WEBVIEW2_BOOTSTRAPPER: bootstrapperPath,
@@ -387,6 +491,8 @@ try {
     for await (const chunk of createReadStream(compiledSetup)) hash.update(chunk)
     const setupHash = hash.digest('hex')
     writeFileSync(join(targetDir, 'SETUP-SHA256.txt'), `${setupHash}  ${setupName}\n`, 'utf8')
+    writeFileSync(join(targetDir, 'RELEASE-MANIFEST.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8')
+    writeFileSync(join(targetDir, 'VERSI.txt'), formatVersionReadme(manifest), 'utf8')
     console.log(`  Installer  : ${join(targetDir, setupName)}`)
     console.log(`  SHA-256    : ${setupHash}`)
   }

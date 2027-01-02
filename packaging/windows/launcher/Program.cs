@@ -174,7 +174,8 @@ namespace LivePlayOperator
 
                 string runtimeDir = Directory.Exists(Path.Combine(root, "runtime")) ? Path.Combine(root, "runtime") : root;
                 string node = Path.Combine(runtimeDir, "node.exe");
-                string cli = Path.Combine(runtimeDir, "apps", "server", "cli.ts");
+                string bundledServer = Path.Combine(runtimeDir, "server.mjs");
+                string cli = File.Exists(bundledServer) ? bundledServer : Path.Combine(runtimeDir, "apps", "server", "cli.ts");
                 if (!File.Exists(node) || !File.Exists(cli)) throw new FileNotFoundException("Payload Node LivePlay tidak lengkap.");
 
                 var start = new ProcessStartInfo(node);

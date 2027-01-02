@@ -5,6 +5,21 @@ import { tmpdir } from 'node:os'
 import { join, dirname, resolve, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { stage, files, assertPortable } from '../packaging/stage.ts'
+import { resolveAppRoot, resolveEngineVersion } from '../apps/server/runtime-paths.ts'
+
+test('resolveAppRoot mendukung mode source (apps/server) dan mode bundle (runtime/server.mjs)', t => {
+  const root = mkdtempSync(join(tmpdir(), 'liveplay-paths-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const bundleDir = join(root, 'runtime')
+  mkdirSync(join(bundleDir, 'dist'), { recursive: true })
+  const bundleUrl = new URL('file:///' + join(bundleDir, 'server.mjs').replaceAll('\\', '/')).href
+  assert.equal(resolveAppRoot(bundleUrl).replace(/[\\/]$/, ''), bundleDir)
+
+  const repoRoot = fileURLToPath(new URL('../', import.meta.url)).replace(/[\\/]$/, '')
+  const cliUrl = new URL('../apps/server/cli.ts', import.meta.url).href
+  assert.equal(resolveAppRoot(cliUrl).replace(/[\\/]$/, ''), repoRoot)
+  assert.match(resolveEngineVersion(cliUrl), /^\d+\.\d+\.\d+/)
+})
 
 test('paket mencakup seluruh impor relatif runtime CLI', () => {
   const root=fileURLToPath(new URL('../',import.meta.url))
