@@ -24,6 +24,7 @@
 | **12** | **Aplikasi Windows, Pengaturan Dashboard, HTTPS Lokal, dan Tema** | `P27`, `S30` (Dashboard WebView2 dan lifecycle close diimplementasikan; palet dan tampilan startup terimplementasi; visual DPI/instalasi/UAT masih perlu divalidasi; audit tema menyeluruh berjalan) | [12-aplikasi-windows-pengaturan-tema-dan-https.md](srs/12-aplikasi-windows-pengaturan-tema-dan-https.md) · [plan aplikasi Windows](plans/plan-aplikasi-windows-pengaturan-https-tema.md) · [plan audit UI/UX tema](plans/plan-audit-ui-ux-tema-dashboard.md) |
 | **13** | **Perbandingan & Paritas Fitur Multi-Game (`warung-bakso` vs `panjat-pinang`)** | `S31`, `PARITY-MATRIX` (`S31-01` s.d. `S31-08`) | [13-perbandingan-dan-paritas-multi-game.md](srs/13-perbandingan-dan-paritas-multi-game.md) |
 | **14** | **Standar Global Prioritas TTS, Sapaan Masuk (`JOIN`) & Anti-Pengulangan Lintas Game** | `S32` (`S32-01` s.d. `S32-04`) | [14-standar-prioritas-tts-dan-sapaan-lintas-game.md](srs/14-standar-prioritas-tts-dan-sapaan-lintas-game.md) |
+| **15** | **Live Game Hot-Swap (`Portal Switcher` — Tahap 1 Mode A + Kesiapan Hub Host Tahap 2)** | `S33` (`S33-01` s.d. `S33-05`) | [15-portal-switcher-hot-swap.md](srs/15-portal-switcher-hot-swap.md) |
 
 Perbaikan jalur keluar pelanggan Warung Bakso (tepi kiri/kanan, belok di ujung meja, fase `LEAVING` 3 detik) tercatat pada [SRS gameplay Warung Bakso](srs/warung-bakso/01-gameplay-alur-antrean-meja.md).
 
