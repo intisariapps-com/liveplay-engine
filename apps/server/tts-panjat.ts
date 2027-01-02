@@ -343,8 +343,7 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
     if (disposed) return null
     const text = normalizePanjatSpeech(rawText).trim()
     if (!text) return null
-    const requestedScope = activeScope
-    const requestedGeneration = generation
+    const requestedSessionId = sessionId
     const ctrl = new AbortController()
     const timer = setTimeout(() => ctrl.abort(), timeoutMs)
     if (typeof timer === 'object' && 'unref' in timer) timer.unref()
@@ -354,10 +353,9 @@ export function createPanjatServerTts(provider: TtsProvider, options: PanjatServ
         gameId: 'panjat-pinang',
         cacheable: false
       })
-      if (disposed || requestedGeneration !== generation) return null
+      if (disposed || (requestedSessionId && requestedSessionId !== sessionId)) return null
       return {
         ...storeClip(audio, 'chef', text, {category: 'MC_QA'}),
-        ...(requestedScope ? {panjatScope: requestedScope} : {}),
         ...meta
       }
     } catch {

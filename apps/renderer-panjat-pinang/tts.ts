@@ -132,7 +132,7 @@ export function createPanjatClientTts(options: {
           if (next.qaQuestion) {
             options.onCaption?.(null)
             options.onQaCard?.({
-              username: next.qaUsername || 'Penonton',
+              username: next.qaUsername ?? '',
               question: next.qaQuestion,
               answer: next.text || '',
               index: next.qaIndex ?? 1,
@@ -206,7 +206,7 @@ export function createPanjatClientTts(options: {
   function enqueueBrowser(text: string, role: 'chef' | 'customer' = 'chef', qa?: Omit<PanjatQaCard, 'speaking'>) {
     if (!synth || !text) return
     speechQueue.push({text, role, qa})
-    const cap = qa ? 3 : MAX_QUEUE
+    const cap = qa ? 5 : MAX_QUEUE
     if (speechQueue.length > cap) speechQueue.splice(0, speechQueue.length - cap)
     flushSpeech()
   }
@@ -246,7 +246,7 @@ export function createPanjatClientTts(options: {
         if (clip.text) {
           const qa = clip.qaQuestion
             ? {
-                username: clip.qaUsername || 'Penonton',
+                username: clip.qaUsername ?? '',
                 question: clip.qaQuestion,
                 answer: clip.text,
                 index: clip.qaIndex ?? 1,
@@ -258,7 +258,7 @@ export function createPanjatClientTts(options: {
         return
       }
       clipQueue.push(clip)
-      const cap = clip.qaQuestion ? 3 : MAX_QUEUE
+      const cap = clip.qaQuestion ? 5 : MAX_QUEUE
       if (clipQueue.length > cap) clipQueue.splice(0, clipQueue.length - cap)
       flushClips()
     },
