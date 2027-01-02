@@ -85,6 +85,10 @@ export function writeNetscapeCookiesAtomically(cookieDir, profileId, cookies) {
 
 export async function inspectGeminiDomAuth(activePage) {
   return activePage.evaluate(() => {
+    const host = (window.location.hostname || '').toLowerCase()
+    if (host !== 'gemini.google.com') {
+      return {hasSignInBtn: true, hasAccountChip: false, botChallenge: false}
+    }
     const signInEl = Array.from(document.querySelectorAll('a, button')).find(el => {
       const text = (el.textContent || '').trim().toLowerCase()
       const href = (el.getAttribute('href') || '').toLowerCase()
@@ -108,7 +112,7 @@ export async function extractGeminiCookiesForProfile({
   profileDir,
   cookieDir,
   headless = true,
-  loginWaitMs = 180_000
+  loginWaitMs = 600_000
 }) {
   fs.mkdirSync(profileDir, {recursive: true})
   const {chromium} = await import('playwright')
@@ -119,22 +123,46 @@ export async function extractGeminiCookiesForProfile({
   try {
     const page = context.pages()[0] || await context.newPage()
     await page.goto('https://gemini.google.com/', {waitUntil: 'domcontentloaded', timeout: 45_000})
-    await page.waitForTimeout(2500)
 
-    let dom = await inspectGeminiDomAuth(page)
-    if (!headless && !isGeminiPageAuthenticated(dom)) {
+    if (!headless) {
+      // Headed login mode: biarkan user menutup jendela Chrome secara mandiri.
+      // Sambil terbuka, simpan cookie otomatis tiap kali sesi Gemini terdeteksi valid.
+      let lastSaved = null
+      let lastDom = {hasSignInBtn: true, hasAccountChip: false, botChallenge: false}
+      const closedPromise = new Promise(resolve => {
+        context.once('close', () => resolve('closed'))
+      })
       const deadline = Date.now() + loginWaitMs
-      while (Date.now() < deadline && !page.isClosed()) {
-        await page.waitForTimeout(2000).catch(() => {})
-        if (page.isClosed()) break
-        dom = await inspectGeminiDomAuth(page).catch(() => ({hasSignInBtn: true, hasAccountChip: false, botChallenge: false}))
-        if (isGeminiPageAuthenticated(dom)) {
-          await page.waitForTimeout(2000)
-          break
-        }
+      while (Date.now() < deadline) {
+        const winner = await Promise.race([
+          closedPromise,
+          new Promise(r => setTimeout(() => r('tick'), 2000))
+        ])
+        if (winner === 'closed') break
+        try {
+          const activePages = context.pages().filter(p => !p.isClosed())
+          if (activePages.length === 0) break
+          const targetPage = activePages.find(p => p.url().includes('gemini.google.com')) || activePages[0]
+          lastDom = await inspectGeminiDomAuth(targetPage)
+          if (isGeminiPageAuthenticated(lastDom)) {
+            const rawCookies = await context.cookies(['https://gemini.google.com', 'https://google.com'])
+            const filtered = filterGeminiCookies(rawCookies)
+            if (hasRequiredGeminiCookies(filtered)) {
+              const written = writeNetscapeCookiesAtomically(cookieDir, profileId, filtered)
+              lastSaved = {profileId, status: 'synced', cookieCount: filtered.length, fileName: written.fileName}
+            }
+          }
+        } catch {}
       }
+      if (lastSaved) return lastSaved
+      if (lastDom.botChallenge && !isGeminiPageAuthenticated(lastDom)) {
+        return {profileId, status: 'failed', code: 'BOT_CHALLENGE'}
+      }
+      return {profileId, status: 'failed', code: 'LOGIN_REQUIRED'}
     }
 
+    await page.waitForTimeout(2500)
+    const dom = await inspectGeminiDomAuth(page)
     if (dom.botChallenge && !isGeminiPageAuthenticated(dom)) {
       return {profileId, status: 'failed', code: 'BOT_CHALLENGE'}
     }
@@ -155,6 +183,8 @@ export async function extractGeminiCookiesForProfile({
       fileName: written.fileName
     }
   } finally {
-    await context.close().catch(() => {})
+    if (headless) {
+      await context.close().catch(() => {})
+    }
   }
 }

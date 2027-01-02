@@ -148,7 +148,7 @@ export function registerGeminiSetupRoutes(options: {
     if (!existsSync(syncScript)) throw new Error('Skrip cookie harvester tidak ditemukan pada instalasi ini.')
     const {stdout} = await execFileAsync(process.execPath, [syncScript, ...args], {
       cwd: repoRoot,
-      timeout: 210_000,
+      timeout: targetProfile ? 620_000 : 210_000,
       windowsHide: targetProfile === null
     })
     const lastLine = stdout.trim().split(/\r?\n/).filter(Boolean).pop() ?? '{}'
