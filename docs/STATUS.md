@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.41 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-02 — SRS alur jadwal LIVE fleksibel saat siaran aktif
+
+- **Selesai:** Menetapkan SRS `S19.8` untuk mengizinkan edit/simpan jadwal saat LIVE tanpa menyentuh siaran, antre setelah LIVE berakhir, validasi offline fail-closed, snapshot konfigurasi, pembatalan aman, serta preflight sebelum perubahan game. PRD P18 dan TODO disinkronkan.
+- **Peta dampak:** (1) usulan state lifecycle `waiting_offline`, belum ada perubahan kontrak SDK/API/database; (2) server perlu mengelola antrean dan pemeriksaan status; (3) transport tetap memakai loopback/Stream Deck; (4) UI memisahkan edit, simpan, arm, dan antre; (5) berlaku lintas game dan simulator tidak boleh memanggil Stream Deck; (6) SRS 03, indeks SRS, PRD, TODO, STATUS disinkronkan.
+- **Keputusan/dampak:** Jadwal tersimpan dipisahkan dari antrean runtime dan antrean kembali disarmed setelah restart. Offline harus terbaca dua kali berurutan; mengantre tidak mengakhiri siaran aktif. Preflight dilakukan sebelum reset/switch game dan kembali sebelum Start LIVE.
+- **File utama:** `docs/srs/03-dashboard-live-cycle-coins.md`, `docs/SRS.md`, `docs/PRD.md`, `docs/TODO.md`, `docs/STATUS.md`.
+- **Pemeriksaan:** Perubahan dokumentasi; review klaim terhadap implementasi aktual UI, routes, dan live-cycle. Pemeriksaan diff dan tautan menyusul sebelum commit.
+- **Batasan:** SRS adalah rancangan, bukan fitur yang telah diterapkan. Tes kode maupun UAT LIVE Studio belum dijalankan untuk antrean baru.
+- **Langkah berikutnya dan syarat lulus:** Implementasikan S19.8 dengan tes perilaku dahulu, lalu jalankan `pnpm check`, `pnpm test`, `pnpm build`, dan `pnpm e2e`; lulus bila arm saat LIVE menunggu offline, unknown/paused fail-closed, tidak ada reset game sebelum preflight, dan konfigurasi tersimpan tetapi antre runtime tidak pulih otomatis setelah restart.
+
 ## Serah Terima 2027-01-02 — Tampilan startup Operator beridentitas LivePlay
 
 - **Selesai:** Panel startup kini memakai latar Midnight Navy, kartu gelap, ikon aplikasi, wordmark Live/Play putih-cyan, teks status putih/perak, tombol aksi gelap/cyan, dan progress bar indeterminate. Bar berhenti saat Dashboard siap atau startup gagal; teks tahap tetap menjelaskan pekerjaan nyata.

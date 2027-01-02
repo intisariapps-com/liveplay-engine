@@ -34,6 +34,24 @@ Daftar ini berisi pekerjaan yang direncanakan dan belum diterapkan. Progres dan 
 - Tab Pengaturan tersedia di semua game; tema tersimpan lintas reload/game; seluruh Dashboard dan dialog terbaca dalam dua tema; game 3D tetap konsisten.
 - `pnpm check`, `pnpm test`, `pnpm build`, `pnpm e2e`, packaging test dan smoke install/update/uninstall Windows lulus; UAT CEF LIVE Studio membuktikan HTTPS dan WSS tepercaya.
 
+## Jadwal LIVE fleksibel saat siaran aktif — S19.8 / P18
+
+**Status:** SRS dirancang; source saat ini membatasi editor dan arm jadwal LIVE ketika status Studio bukan `offline`. SRS baru memisahkan konfigurasi tersimpan dari state siklus aktif dan merancang antrean setelah LIVE berakhir. Belum diimplementasikan.
+
+- [ ] Pisahkan akses edit/simpan jadwal dari kontrol arm; tetap izinkan konfigurasi disunting saat LIVE, `paused`, atau status `unknown`, tetapi jangan mengirim aksi Stream Deck saat menyimpan.
+- [ ] Tambah mode antrekan saat Studio terbaca `live`: state `waiting_offline`, konfirmasi offline dua pembacaan berurutan, pembatalan aman, batas horizon 7 hari, dan disarmed setelah restart.
+- [ ] Pertahankan arm langsung hanya pada status `offline`; tolak `paused`/`unknown` di UI maupun API. Perbaiki badge sidebar agar `unknown` tidak tampil sebagai `OFF`.
+- [ ] Pindahkan preflight offline dan sumber URL ke sebelum perubahan game pada setiap ronde, lalu verifikasi ulang sebelum Start LIVE.
+- [ ] Pertahankan snapshot jadwal yang sudah di-arm, aturan stop aman, serta isolasi Simulator dari Stream Deck.
+- [ ] Tambahkan tes UI/API/state machine untuk simpan saat LIVE, antre live→offline, unknown/paused, cancel/restart, slot lewat, race status, manual End LIVE, dan verifikasi tanpa efek samping pada game/siaran.
+
+### Syarat lulus
+
+- Operator dapat menyusun dan menyimpan jadwal saat status Studio apa pun tanpa mengganggu sesi atau siaran aktif.
+- LIVE terverifikasi dapat diantrekan untuk dijalankan sesudah offline terverifikasi; status unknown/paused tidak pernah dianggap offline dan tidak dapat meng-arm.
+- Pada setiap ronde, kegagalan preflight mencegah reset/switch game yang tidak perlu dan tidak mengirim Start LIVE.
+- Jadwal konfigurasi dan snapshot aktif jelas terpisah; simulator, unit/API, dan browser tests relevan lulus. Implementasi belum lulus sampai ada bukti tes dan UAT LIVE Studio.
+
 ## Panjat Pinang — arena kampung 17 Agustus
 
 - [x] Perkaya arena, tambah siklus langit/cuaca, dan hidupkan kegiatan latar.
