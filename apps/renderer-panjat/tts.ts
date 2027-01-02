@@ -43,8 +43,18 @@ type SpeechSynthLike = {
   resume?(): void
 }
 
+export type PanjatQaCard = {
+  username: string
+  question: string
+  answer: string
+  index: number
+  total: number
+  speaking: boolean
+}
+
 const MAX_QUEUE = 2
 const FALLBACK_END_MS = 12000
+const QA_FALLBACK_END_MS = 25000
 
 /**
  * Pemutar TTS Klien Panjat Pinang 3D (v3.1.0):
@@ -56,6 +66,7 @@ export function createPanjatClientTts(options: {
   isPreview?: boolean
   onSpeakingChange?: (speaking: boolean) => void
   onCaption?: (text: string | null) => void
+  onQaCard?: (card: PanjatQaCard | null) => void
   createAudio?: (src: string) => AudioClipLike
   customSynth?: SpeechSynthLike
 } = {}) {
@@ -76,7 +87,7 @@ export function createPanjatClientTts(options: {
   let clipTimer: ReturnType<typeof setTimeout> | undefined
   let utterTimer: ReturnType<typeof setTimeout> | undefined
   const clipQueue: PanjatTtsClip[] = []
-  const speechQueue: {text: string; role: 'chef' | 'customer'}[] = []
+  const speechQueue: {text: string; role: 'chef' | 'customer'; qa?: Omit<PanjatQaCard, 'speaking'>}[] = []
 
   // Pelacakan snapshot untuk mode Browser SpeechSynthesis
   let prevSession = ''
@@ -111,6 +122,7 @@ export function createPanjatClientTts(options: {
         if (clipTimer) { clearTimeout(clipTimer); clipTimer = undefined }
         currentAudio = null
         options.onCaption?.(null)
+        options.onQaCard?.(null)
         flushClips()
         if (!currentAudio && !currentUtter) setSpeaking(false)
       }
@@ -118,16 +130,24 @@ export function createPanjatClientTts(options: {
         if (currentAudio === el) {
           setSpeaking(true)
           if (next.qaQuestion) {
-            const who = next.qaUsername ? `@${next.qaUsername}: ` : ''
-            options.onCaption?.(`${who}${next.qaQuestion}${next.text ? ' — ' + next.text : ''}`)
+            options.onCaption?.(null)
+            options.onQaCard?.({
+              username: next.qaUsername || 'Penonton',
+              question: next.qaQuestion,
+              answer: next.text || '',
+              index: next.qaIndex ?? 1,
+              total: next.qaTotal ?? 1,
+              speaking: true
+            })
           } else if (next.text) {
+            options.onQaCard?.(null)
             options.onCaption?.(next.text)
           }
         }
       }
       el.onended = finish
       el.onerror = finish
-      clipTimer = setTimeout(finish, FALLBACK_END_MS)
+      clipTimer = setTimeout(finish, next.qaQuestion ? QA_FALLBACK_END_MS : FALLBACK_END_MS)
       if (typeof clipTimer === 'object' && 'unref' in clipTimer) clipTimer.unref()
       const p = el.play()
       if (p && typeof p.catch === 'function') p.catch(finish)
@@ -155,13 +175,25 @@ export function createPanjatClientTts(options: {
         if (utterTimer) { clearTimeout(utterTimer); utterTimer = undefined }
         currentUtter = null
         options.onCaption?.(null)
+        options.onQaCard?.(null)
         flushSpeech()
         if (!currentAudio && !currentUtter) setSpeaking(false)
       }
-      utter.onstart = () => { if (currentUtter === utter) {setSpeaking(true); options.onCaption?.(utter.text)} }
+      utter.onstart = () => {
+        if (currentUtter === utter) {
+          setSpeaking(true)
+          if (next.qa) {
+            options.onCaption?.(null)
+            options.onQaCard?.({...next.qa, speaking: true})
+          } else {
+            options.onQaCard?.(null)
+            options.onCaption?.(utter.text)
+          }
+        }
+      }
       utter.onend = finish
       utter.onerror = finish
-      utterTimer = setTimeout(finish, FALLBACK_END_MS)
+      utterTimer = setTimeout(finish, next.qa ? QA_FALLBACK_END_MS : FALLBACK_END_MS)
       if (typeof utterTimer === 'object' && 'unref' in utterTimer) utterTimer.unref()
       if (synth.paused && typeof synth.resume === 'function') synth.resume()
       synth.speak(utter)
@@ -171,10 +203,11 @@ export function createPanjatClientTts(options: {
     }
   }
 
-  function enqueueBrowser(text: string, role: 'chef' | 'customer' = 'chef') {
+  function enqueueBrowser(text: string, role: 'chef' | 'customer' = 'chef', qa?: Omit<PanjatQaCard, 'speaking'>) {
     if (!synth || !text) return
-    speechQueue.push({text, role})
-    if (speechQueue.length > MAX_QUEUE) speechQueue.splice(0, speechQueue.length - MAX_QUEUE)
+    speechQueue.push({text, role, qa})
+    const cap = qa ? 3 : MAX_QUEUE
+    if (speechQueue.length > cap) speechQueue.splice(0, speechQueue.length - cap)
     flushSpeech()
   }
 
@@ -192,6 +225,7 @@ export function createPanjatClientTts(options: {
       try { synth?.cancel() } catch {}
     }
     options.onCaption?.(null)
+    options.onQaCard?.(null)
     setSpeaking(false)
   }
 
@@ -208,7 +242,21 @@ export function createPanjatClientTts(options: {
       if (clip.ownerDisplayId && clip.ownerDisplayId !== myDisplayId) return
       if (clip.id === lastClipId) return
       lastClipId = clip.id
-      if (clip.engine === 'browser') { if (clip.text) enqueueBrowser(clip.text, clip.role); return }
+      if (clip.engine === 'browser') {
+        if (clip.text) {
+          const qa = clip.qaQuestion
+            ? {
+                username: clip.qaUsername || 'Penonton',
+                question: clip.qaQuestion,
+                answer: clip.text,
+                index: clip.qaIndex ?? 1,
+                total: clip.qaTotal ?? 1
+              }
+            : undefined
+          enqueueBrowser(clip.text, clip.role, qa)
+        }
+        return
+      }
       clipQueue.push(clip)
       const cap = clip.qaQuestion ? 3 : MAX_QUEUE
       if (clipQueue.length > cap) clipQueue.splice(0, clipQueue.length - cap)

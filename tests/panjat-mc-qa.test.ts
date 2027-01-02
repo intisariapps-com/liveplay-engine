@@ -10,6 +10,7 @@ import {
   validateMcQaConfig
 } from '../apps/server/mc-qa-core.ts'
 import {createMcQaOrchestrator} from '../apps/server/mc-qa-orchestrator.ts'
+import {createPanjatClientTts, type PanjatQaCard} from '../apps/renderer-panjat/tts.ts'
 import {buildServer} from '../apps/server/index.ts'
 
 test('session-control mendukung mode mc-qa dan transisi break-qa -> resume/extend', () => {
@@ -187,4 +188,68 @@ test('API /api/panjat/mc-qa memerlukan token operator dan menyimpan konfigurasi 
   const saved = await save.json() as {config: {enabled: boolean; knowledgeSource: string}}
   assert.equal(saved.config.enabled, true)
   assert.equal(saved.config.knowledgeSource, 'Ketik PINANG untuk daftar antrean.')
+})
+
+test('renderer-panjat memisahkan kartu Q&A 2-baris + status bicara dari caption reguler', async () => {
+  const cards: (PanjatQaCard | null)[] = []
+  const captions: (string | null)[] = []
+  let playingCb: (() => void) | null | undefined
+  let endedCb: (() => void) | null | undefined
+  const tts = createPanjatClientTts({
+    onQaCard: c => cards.push(c),
+    onCaption: t => captions.push(t),
+    createAudio: () => ({
+      src: '/tts/a.mp3',
+      volume: 1,
+      paused: false,
+      set onplaying(fn: (() => void) | null | undefined) { playingCb = fn },
+      set onended(fn: (() => void) | null | undefined) { endedCb = fn },
+      set onerror(_fn: (() => void) | null | undefined) {},
+      play: async () => { playingCb?.() },
+      pause() {}
+    })
+  })
+  tts.playClip({
+    id: 'qa-1',
+    url: '/tts/a.mp3',
+    role: 'chef',
+    text: 'Ketik PINANG ya!',
+    qaQuestion: 'Cara ikut manjat?',
+    qaUsername: 'Rizal',
+    qaIndex: 1,
+    qaTotal: 2
+  }, 'd1', true, true)
+  assert.equal(cards.some(c => c?.username === 'Rizal' && c.question === 'Cara ikut manjat?' && c.answer === 'Ketik PINANG ya!' && c.speaking === true), true)
+  assert.equal(captions.every(t => t === null), true)
+  endedCb?.()
+  assert.equal(cards[cards.length - 1], null)
+  tts.dispose()
+})
+
+test('orchestrator memicu Reactive Auto-Heal 1x saat sidecar 502 dan menahan thrashing 20 menit', async () => {
+  let now = 10_000_000
+  let heals = 0
+  const orch = createMcQaOrchestrator({
+    initialConfig: {...defaultMcQaConfig, enabled: true, dryRunMode: false},
+    nowFn: () => now,
+    fetchFn: (async () => new Response(JSON.stringify({detail: {code: 'UNAUTHENTICATED'}}), {status: 502})) as typeof fetch,
+    synthesizeClip: async () => null,
+    onReactiveAutoHeal: async () => { heals++; return true }
+  })
+  orch.ingestComment({id: 'c1', userId: 'u1', username: 'A', text: 'Cara daftar gimana kak?', receivedAt: now})
+  await orch.runCycleNow()
+  assert.equal(heals, 1)
+
+  // 5 menit kemudian 502 lagi -> ditahan cooldown 20 menit
+  now += 5 * 60_000
+  orch.ingestComment({id: 'c2', userId: 'u2', username: 'B', text: 'Cara main gimana kak?', receivedAt: now})
+  await orch.runCycleNow()
+  assert.equal(heals, 1)
+
+  // 21 menit kemudian 502 lagi -> boleh auto-heal lagi
+  now += 21 * 60_000
+  orch.ingestComment({id: 'c3', userId: 'u3', username: 'C', text: 'Hadiahnya apa kak?', receivedAt: now})
+  await orch.runCycleNow()
+  assert.equal(heals, 2)
+  orch.stop()
 })

@@ -1,5 +1,16 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-02 — Kesiapan LIVE Tanya Jawab MC (Kartu Q&A 2-Baris, Equalizer Bicara, Auto-Lanjut, & Auto-Heal)
+
+- **Selesai:**
+  - **Tahap 1 (Kartu Q&A 2-baris & animasi bicara MC):** `apps/renderer-panjat/tts.ts`, `index.ts`, dan `style.css` kini memisahkan komentar penonton (`💬 @username · Pertanyaan i/N` + teks pertanyaan) dan jawaban MC (`🎙️ MC` + equalizer 4-bar animasi `.pp-qa-eq` + teks jawaban) ke kartu `.pp-qa-card` zona aman `9:16` yang menyala saat audio mulai (`onplaying`/`onstart`) dan berhenti saat selesai/gagal/batal.
+  - **Tahap 2 (Peringatan LIVE, fallback TTS `browser`, & auto-lanjut `break-qa`):** `McQaPanel` menampilkan peringatan jelas bila `Dry-Run = ON`, `TTS = OFF`, atau mode istirahat bukan `mc-qa`; `mc-qa-routes.ts` mendukung pengiriman klip Q&A untuk engine `browser` SpeechSynthesis maupun neural MP3, serta auto-lanjut antrean aman setelah estimasi durasi baca klip selesai (atau 4 detik jika 0 klip) agar `break-qa` tidak diam menunggu sisa 60 detik.
+  - **Tahap 3 (Auto-Roll 3 Jam & Reactive Auto-Heal `502`):** `mc-qa-orchestrator.ts` memicu 1x headless sync otomatis saat sidecar membalas `502 UNAUTHENTICATED`/`NO_ACTIVE_SESSIONS` dengan cooldown anti-thrashing `20` menit; `gemini-setup-routes.ts` menjalankan auto-roll cookie tiap `3` jam saat sidecar aktif dan dibersihkan di `onClose`. `apps/server/index.ts` tetap `996` baris (`< 1.000`).
+- **ID terkait:** `PP08-08` ([SRS 08](srs/panjat-pinang/08-giliran-kehadiran-dan-istirahat.md)).
+- **Pemeriksaan:** `npm run check`, `npm run build`, `NODE_OPTIONS=--use-system-ca npm test` (**758/758**, 0 gagal, 0 skip), dan `npm run audit:interactions -- panjat-pinang --json` (**16/16**, `ppPageErrors=0`, `diff=99.38%`, `fypSafe=true`) lulus.
+- **Batasan:** Pengujian otomatis memakai mock audio/sidecar; UAT visual kartu `.pp-qa-card` di layar 9:16 LIVE Studio dan suara TTS nyata tetap memerlukan uji perangkat pemilik.
+- **Langkah berikutnya dan syarat lulus:** Jalankan UAT LIVE Panjat Pinang dengan Sidecar Aktif, Dry-Run OFF, TTS ON, dan Mode Istirahat = `Tanya Jawab MC`; lulus bila kartu Q&A 2-baris tampil jelas tanpa overlap, equalizer bergerak sesuai suara MC, dan antrean otomatis lanjut setelah klip terakhir selesai.
+
 ## Serah Terima 2027-01-02 — Lifecycle 1-Klik Local Sidecar & Perbaikan Login Chrome Asli
 
 - **Selesai:**

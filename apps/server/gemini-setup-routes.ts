@@ -229,8 +229,32 @@ export function registerGeminiSetupRoutes(options: {
     return buildStatus()
   })
 
+  async function triggerHeadlessSync(): Promise<boolean> {
+    if (inFlightAll || inFlightProfile || !existsSync(syncScript)) return false
+    const reg = readRegistry(registryPath)
+    if (reg.profiles.length === 0) return false
+    inFlightAll = true
+    try {
+      await runHarvester(['--reload-sidecar', '--sidecar-url', sidecarUrl], null)
+      return true
+    } catch {
+      return false
+    } finally {
+      inFlightAll = false
+    }
+  }
+
+  // Auto-Rolling Cookie terjadwal setiap 3 jam (sekuensial, hanya jika ada profil & sidecar aktif)
+  const autoRollTimer = setInterval(async () => {
+    const health = await readSidecarHealth()
+    if (health.ok) void triggerHeadlessSync()
+  }, 3 * 3_600_000)
+  if (typeof autoRollTimer === 'object' && 'unref' in autoRollTimer) autoRollTimer.unref()
+
   return {
+    triggerHeadlessSync,
     stop() {
+      clearInterval(autoRollTimer)
       lifecycle.stop()
     }
   }

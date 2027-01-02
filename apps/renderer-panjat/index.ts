@@ -54,7 +54,27 @@ soundBtn.hidden = true
 const ttsCaption = document.createElement('div')
 ttsCaption.className = 'pp-tts-caption'
 ttsCaption.hidden = true
-stage.append(ttsCaption, soundBtn)
+const qaCard = document.createElement('div')
+qaCard.className = 'pp-qa-card'
+qaCard.hidden = true
+const qaHead = document.createElement('div')
+qaHead.className = 'pp-qa-q-head'
+const qaQuestionEl = document.createElement('div')
+qaQuestionEl.className = 'pp-qa-q-text'
+const qaAnswerRow = document.createElement('div')
+qaAnswerRow.className = 'pp-qa-a-row'
+const qaEq = document.createElement('span')
+qaEq.className = 'pp-qa-eq'
+qaEq.setAttribute('aria-hidden', 'true')
+qaEq.innerHTML = '<i></i><i></i><i></i><i></i>'
+const qaMcBadge = document.createElement('span')
+qaMcBadge.className = 'pp-qa-mc-badge'
+qaMcBadge.append('🎙️ MC ', qaEq)
+const qaAnswerEl = document.createElement('div')
+qaAnswerEl.className = 'pp-qa-a-text'
+qaAnswerRow.append(qaMcBadge, qaAnswerEl)
+qaCard.append(qaHead, qaQuestionEl, qaAnswerRow)
+stage.append(ttsCaption, qaCard, soundBtn)
 
 const ambience = createPanjatAmbience({
   preview: isPreview,
@@ -71,6 +91,14 @@ const clientTts = createPanjatClientTts({
   onCaption(text) {
     ttsCaption.hidden = !text
     ttsCaption.textContent = text ? `🎙️ ${text}` : ''
+  },
+  onQaCard(card) {
+    qaCard.hidden = !card
+    qaCard.classList.toggle('is-speaking', Boolean(card?.speaking))
+    if (!card) return
+    qaHead.textContent = `💬 @${card.username} · Pertanyaan ${card.index}/${card.total}`
+    qaQuestionEl.textContent = card.question
+    qaAnswerEl.textContent = card.answer
   }
 })
 soundBtn.addEventListener('click', () => {
@@ -384,6 +412,7 @@ window.addEventListener('pagehide', e => {
   clientTts.dispose()
   soundBtn.remove()
   ttsCaption.remove()
+  qaCard.remove()
   hud.dispose()
   vipCrowdHud.dispose()
   closingOverlay.dispose()

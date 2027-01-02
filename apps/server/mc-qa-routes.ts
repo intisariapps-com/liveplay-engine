@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto'
 import type {FastifyInstance} from 'fastify'
 import type {DatabaseSync} from 'node:sqlite'
 import {defaultMcQaConfig, validateMcQaConfig, type McQaConfig} from './mc-qa-core.ts'
@@ -56,23 +57,48 @@ export function createPanjatMcQaBridge(options: {
   app: FastifyInstance
   db: DatabaseSync
   synthesizeQaClip: (text: string, meta: {qaQuestion: string; qaUsername: string; qaIndex: number; qaTotal: number}) => Promise<TtsClip | null>
+  getTtsEngine?: () => string
+  onAutoResumeBreak?: (breakId: number) => void
+  onReactiveAutoHeal?: () => Promise<boolean>
   emitTtsClip: (clip: TtsClip) => void
   report?: (line: string) => void
 }) {
   const orchestrator = createMcQaOrchestrator({
     initialConfig: loadMcQaConfig(options.db),
-    synthesizeClip: async (item, _sid, index, total) =>
-      options.synthesizeQaClip(item.replyText, {
+    onReactiveAutoHeal: options.onReactiveAutoHeal,
+    synthesizeClip: async (item, _sid, index, total) => {
+      const meta = {
         qaQuestion: item.questionClean,
         qaUsername: item.selectedComment.username,
         qaIndex: index,
         qaTotal: total
-      }),
+      }
+      if (options.getTtsEngine?.() === 'browser') {
+        return {
+          id: randomUUID(),
+          url: '',
+          role: 'chef',
+          engine: 'browser',
+          category: 'MC_QA',
+          text: item.replyText,
+          ...meta
+        }
+      }
+      return options.synthesizeQaClip(item.replyText, meta)
+    },
     report: options.report
   })
   registerMcQaRoutes({app: options.app, db: options.db, orchestrator, report: options.report})
 
   let lastBreakKey = ''
+  let autoResumeTimer: ReturnType<typeof setTimeout> | null = null
+  function clearAutoResume() {
+    if (autoResumeTimer) {
+      clearTimeout(autoResumeTimer)
+      autoResumeTimer = null
+    }
+  }
+
   return {
     onComment(gameId: string, event: unknown) {
       if (gameId !== 'panjat-pinang') return
@@ -92,6 +118,7 @@ export function createPanjatMcQaBridge(options: {
       } | undefined
       if (snapshot.status !== 'running' || st?.liveSession?.phase === 'closed') {
         lastBreakKey = ''
+        clearAutoResume()
         orchestrator.clearReadyClips()
         return
       }
@@ -103,19 +130,33 @@ export function createPanjatMcQaBridge(options: {
         const key = `${snapshot.sessionId}:${sc.id}`
         if (lastBreakKey !== key) {
           lastBreakKey = key
+          clearAutoResume()
           const clips = orchestrator.drainReadyClipsForSession(snapshot.sessionId)
+          let estMs = 0
           for (const clip of clips) {
+            estMs += Math.max(4000, Math.min(18000, (clip.text?.length ?? 60) * 75))
             options.emitTtsClip({
               ...clip,
               panjatScope: `${snapshot.sessionId}:${sc.id}:break-qa:0`
             })
           }
+          if (options.onAutoResumeBreak) {
+            const breakId = sc.id
+            const delayMs = clips.length > 0 ? Math.min(58_000, estMs + 2500) : 4000
+            autoResumeTimer = setTimeout(() => {
+              autoResumeTimer = null
+              if (lastBreakKey === key) options.onAutoResumeBreak?.(breakId)
+            }, delayMs)
+            if (typeof autoResumeTimer === 'object' && 'unref' in autoResumeTimer) autoResumeTimer.unref()
+          }
         }
       } else {
         lastBreakKey = ''
+        clearAutoResume()
       }
     },
     stop() {
+      clearAutoResume()
       orchestrator.stop()
     }
   }

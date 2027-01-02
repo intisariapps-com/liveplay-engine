@@ -76,6 +76,13 @@ export function SessionBreakPanel({session, settings, showSettings, disabled, ap
     </form>}
     {note && <output role="status">{note}</output>}
   </section>
-  {showSettings && <McQaPanel disabled={disabled} request={request}/>}
+  {showSettings && <McQaPanel
+    disabled={disabled}
+    request={request}
+    ttsEnabled={session?.state?.audio?.tts}
+    ttsEngine={session?.state?.audio?.ttsEngine}
+    breakEnabled={config.enabled}
+    breakMode={config.mode}
+  />}
   </>
 }

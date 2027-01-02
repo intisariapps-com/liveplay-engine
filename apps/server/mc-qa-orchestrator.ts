@@ -46,11 +46,13 @@ export function createMcQaOrchestrator(options: {
   initialConfig?: Partial<McQaConfig>
   fetchFn?: typeof fetch
   synthesizeClip: (item: ValidatedMcQaReply, sessionId: string, index: number, total: number) => Promise<TtsClip | null>
+  onReactiveAutoHeal?: () => Promise<boolean>
   report?: (line: string) => void
   nowFn?: () => number
 }) {
   const fetchFn = options.fetchFn ?? fetch
   const nowFn = options.nowFn ?? (() => Date.now())
+  const REACTIVE_HEAL_COOLDOWN_MS = 20 * 60_000
   let config = validateMcQaConfig(options.initialConfig ?? defaultMcQaConfig)
   const buffer = createCommentBuffer(nowFn)
   const breaker = createCircuitBreaker(nowFn)
@@ -61,6 +63,7 @@ export function createMcQaOrchestrator(options: {
   let activeAbort: AbortController | null = null
   let recentReplies: string[] = []
   let readyClips: StoredQaClip[] = []
+  let lastHealAt = -Infinity
   let lastCycleAt: string | undefined
   let lastSkipReason: string | undefined
   let lastError: string | undefined
@@ -124,8 +127,10 @@ export function createMcQaOrchestrator(options: {
         signal: activeAbort.signal
       })
       if (!res.ok) {
-        const errText = (await res.text().catch(() => '')).slice(0, 120)
-        throw new Error(`Sidecar HTTP ${res.status}${errText ? ': ' + errText : ''}`)
+        const errText = (await res.text().catch(() => '')).slice(0, 160)
+        const err = new Error(`Sidecar HTTP ${res.status}${errText ? ': ' + errText : ''}`) as Error & {httpStatus?: number}
+        err.httpStatus = res.status
+        throw err
       }
       const data = (await res.json()) as {text?: string; raw_text?: string; account_id?: string; latency_ms?: number}
       const rawText = typeof data.text === 'string' ? data.text : typeof data.raw_text === 'string' ? data.raw_text : ''
@@ -180,7 +185,20 @@ export function createMcQaOrchestrator(options: {
       return true
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Sidecar gagal dihubungi'
+      const status = (err as {httpStatus?: number} | null)?.httpStatus
       lastError = msg
+      if (
+        status === 502 &&
+        /UNAUTHENTICATED|NO_ACTIVE_SESSIONS/i.test(msg) &&
+        options.onReactiveAutoHeal &&
+        nowFn() - lastHealAt >= REACTIVE_HEAL_COOLDOWN_MS
+      ) {
+        lastHealAt = nowFn()
+        options.report?.('[MC-QA] Sesi sidecar 502 — memicu Reactive Auto-Heal cookie (cooldown 20 menit)…')
+        await options.onReactiveAutoHeal().catch(() => false)
+        scheduleNext(15_000)
+        return false
+      }
       const bState = breaker.recordFailure()
       options.report?.(`[MC-QA] Kurasi gagal (${bState}): ${msg}`)
       scheduleNext(bState === 'OPEN' ? breaker.remainingOpenMs() : config.cycleIntervalSec * 1000)

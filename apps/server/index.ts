@@ -571,8 +571,8 @@ export function buildServer({
   const serverTts=createServerTts(ttsRouter,{onClip:emitTtsClip,onError:(error,_text,role)=>report?.(`[TTS] Sintesis ${role} gagal: ${error.message}`)})
   const panjatDialogueStore=createPanjatDialogueStore(db)
   const panjatTts=createPanjatServerTts(ttsRouter,{onClip:emitTtsClip,dialogueStore:panjatDialogueStore})
-  const panjatMcQa=createPanjatMcQaBridge({app,db,synthesizeQaClip:panjatTts.synthesizeQaClip,emitTtsClip,report})
   const geminiSetup=registerGeminiSetupRoutes({app,userDataDir:appDataDir,repoRoot,report})
+  const panjatMcQa=createPanjatMcQaBridge({app,db,synthesizeQaClip:panjatTts.synthesizeQaClip,emitTtsClip,report,getTtsEngine:()=>String((preset as {ttsEngine?:unknown})?.ttsEngine??'neural-edge'),onAutoResumeBreak:id=>{if(entry.gameId==='panjat-pinang'&&game.hostAction?.(game.snapshot().sessionId,`mcqa-${id}`,`pp-resume-${id}`)==='accepted')broadcast()},onReactiveAutoHeal:()=>geminiSetup.triggerHeadlessSync()})
   function activeServerTtsEngine(): ServerTtsEngine {
     const raw = (preset as {ttsEngine?: unknown})?.ttsEngine
     return raw === 'azure-tts' ? 'azure-tts' : 'neural-edge'

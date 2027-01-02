@@ -24,9 +24,13 @@ type McQaStatus = {
   }
 }
 
-export function McQaPanel({disabled, request}: {
+export function McQaPanel({disabled, request, ttsEnabled, ttsEngine, breakEnabled, breakMode}: {
   disabled: boolean
   request: (path: string, body: unknown) => Promise<Response>
+  ttsEnabled?: boolean
+  ttsEngine?: string
+  breakEnabled?: boolean
+  breakMode?: string
 }) {
   const [status, setStatus] = useState<McQaStatus | null>(null)
   const [busy, setBusy] = useState(false)
@@ -70,11 +74,17 @@ export function McQaPanel({disabled, request}: {
   }
 
   const cfg = status?.config
+  const warnings: string[] = []
+  if (cfg?.enabled && cfg.dryRunMode) warnings.push('Mode Dry-Run masih ON — hasil kurasi hanya tampil sebagai preview, belum diputar ke TTS/LIVE.')
+  if (cfg?.enabled && ttsEnabled === false) warnings.push('Suara Ucapan (TTS) masih OFF — aktifkan di tab Audio & Cuaca agar jawaban MC terdengar.')
+  if (cfg?.enabled && (!breakEnabled || breakMode !== 'mc-qa')) warnings.push('Sesi Istirahat belum disetel ke Aktif + Mode "Tanya Jawab MC (AI Sidecar)".')
   return <section className="settings panel">
     <h3>Tanya Jawab MC (AI Local Sidecar)</h3>
     <p role="status">
       Status: <strong>{status?.state ?? 'IDLE'}</strong> · Buffer: {status?.bufferCount ?? 0} · Klip siap: {status?.readyClipCount ?? 0} · Circuit: {status?.circuitState ?? 'CLOSED'}
+      {ttsEngine ? ` · TTS: ${ttsEngine}` : ''}
     </p>
+    {warnings.length > 0 && <div role="alert">{warnings.map((w, i) => <p key={i}>⚠️ {w}</p>)}</div>}
     {status?.lastError && <p role="alert">Error terakhir: {status.lastError}</p>}
     <div className="row">
       <button type="button" disabled={disabled || busy} onClick={() => void checkHealth()}>Cek Sidecar</button>
