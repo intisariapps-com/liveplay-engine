@@ -176,7 +176,7 @@ Tahap pertama dibatasi pada Warung Bakso. Classifier, bank, serta jalur runtime 
 Rincian perbandingan 8 dimensi, celah paritas, dan metrik berkas dicatat di [SRS 13 — Perbandingan & Paritas Multi-Game](srs/13-perbandingan-dan-paritas-multi-game.md).
 
 - [ ] **`S31-01` — Modularisasi `games/panjat-pinang/play.ts` (`< 900` baris):** ekstrak sub-modul helper agar turun dari `1.071` baris menjadi di bawah batas `1.000` baris sebelum menambah fitur baru.
-- [ ] **`S31-02` — Mode Sapaan Penonton Masuk (`JOIN_NEW` / `JOIN_RETURNING`) di Panjat Pinang:** hubungkan event `JOIN` ke bank SQLite yang sudah ada di `games/panjat-pinang/dialogue-store.ts`, tambah cooldown & sakelar `Sambut penonton masuk` (`joinEnabled`, default `false`) di Dashboard Panjat Pinang tanpa reset.
+- [ ] **`S31-02` — Mode Sapaan Penonton Masuk (`JOIN_NEW` / `JOIN_RETURNING`) di Panjat Pinang:** perbanyak bank dialog SQLite `JOIN_NEW` (`>= 12` kalimat) & `JOIN_RETURNING` (`>= 12` kalimat) di `games/panjat-pinang/dialogue-store.ts`, hubungkan event `JOIN` dengan cooldown & sakelar `Sambut penonton masuk` (`joinEnabled`, default **`true` / ON**) di Dashboard Panjat Pinang tanpa reset.
 - [ ] **`S31-03` — Ekspansi AI Q&A (Local Gemini Sidecar) ke Warung Bakso:** gunakan orkestrator Q&A yang sama saat momen *idle* Warung Bakso di bawah prioritas order/gift/drama V5.
 - [ ] **`S31-04` — Balas Komentar Luar Trigger (`Other Chat Reply`) di Panjat Pinang:** sambungkan `other-chat-router.ts` dengan sakelar default OFF tanpa bentrok dengan buffer AI MC Q&A.
 - [ ] **`S31-05` — Kontrol Volume SFX & Mode Ambience Live di Warung Bakso:** setarakan kontrol `sfxVolume`, `ambienceMode`, dan `ambienceVolume` tanpa reset seperti di Dashboard Panjat Pinang.
