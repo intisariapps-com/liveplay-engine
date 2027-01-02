@@ -13,10 +13,10 @@ test('host Nara adalah objek 3D dengan sambungan tubuh dan bagian wajah terpisah
 test('pose bicara menggerakkan mulut dan tangan; pose lain mereset mulut', () => {
   const host = createNaraHost()
   setNaraPose(host, 'speak', 0.5, 1)
-  assert.ok(host.mouth.scale.y > 1)
+  assert.ok(host.mouth.scale.y > 0.035 && host.mouth.scale.y < 0.12)
   assert.notEqual(host.rightShoulder.rotation.z, 0)
   setNaraPose(host, 'listen', 0.5)
-  assert.equal(host.mouth.scale.y, 1)
+  assert.equal(host.mouth.scale.y, 0.035)
   assert.notEqual(host.head.rotation.z, 0)
 })
 

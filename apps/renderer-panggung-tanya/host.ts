@@ -119,7 +119,7 @@ export function setNaraPose(host: NaraHost, pose: NaraPose, elapsedSec: number, 
   host.rightShoulder.rotation.set(0, 0, 0.06)
   host.leftElbow.rotation.z = 0
   host.rightElbow.rotation.z = 0
-  host.mouth.scale.y = 1
+  host.mouth.scale.y = 0.035
 
   if (pose === 'listen') {
     host.head.rotation.z = 0.12
@@ -133,7 +133,7 @@ export function setNaraPose(host: NaraHost, pose: NaraPose, elapsedSec: number, 
     host.head.rotation.x = Math.sin(t * 5) * 0.025
     host.rightShoulder.rotation.z = -0.48 + Math.sin(t * 2.5) * 0.11
     host.rightElbow.rotation.z = -0.38
-    host.mouth.scale.y = 1 + audio * (0.7 + Math.abs(Math.sin(t * 13)))
+    host.mouth.scale.y = 0.035 * (1 + audio * (0.7 + Math.abs(Math.sin(t * 13))))
   } else if (pose === 'celebrate') {
     host.leftShoulder.rotation.z = 2.4
     host.rightShoulder.rotation.z = -2.4

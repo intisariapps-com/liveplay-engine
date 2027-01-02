@@ -1,5 +1,13 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Latar teras bincang dan kamera hero Panggung Tanya
+
+- **Selesai:** Mengganti arena neon dengan teras low-poly hangat, meja besar, jendela, kanopi, tanaman bergerak dan aksesori. Kamera hero dekat menampilkan host prosedural sementara dengan skala besar; proporsi mulut prototipe diperbaiki agar tidak memanjang saat idle. State demo berganti idle/listen tiap enam detik, tanpa audio atau jawaban AI palsu.
+- **ID:** `P19`, `PT-VIS-01`–`PT-VIS-05`. Sumber: `apps/renderer-panggung-tanya/{stage.ts,preview.ts,preview.css,host.ts}`, tes stage/host, SRS 04.
+- **Verifikasi:** `pnpm check`, `pnpm build`, `npm run build:preview:tanya`, serta tes stage/host/packaging **11/11** lulus. Chromium 540×960 tanpa page error; gambar aktual di `recordings/panggung-tanya/hero-terrace.png` (tidak di-commit).
+- **Batasan/langkah berikutnya:** Model wanita anime final, game registry dan adaptor Q&A belum dibuat. Lanjutkan host final dan integrasi simulator; lulus bila ekspresi dan audio mengikuti state sesi serta audit S28 penuh lulus.
+
+
 ## Sinkronisasi `origin/dev` `14d97e8` ke `feat/tanya-jawab-live-host`
 
 - **Selesai:** Menarik refactor folder renderer Warung Bakso dan Panjat Pinang dari `dev`, menyelesaikan konflik tunggal di STATUS dengan mempertahankan riwayat kedua branch, serta menamai ulang renderer Panggung Tanya menjadi `apps/renderer-panggung-tanya/` sesuai aturan baru `apps/renderer-<gameId>/`. Impor tes, skrip pratinjau, dan tautan SRS Panggung Tanya ikut disesuaikan; tidak ada perubahan gameplay Panggung Tanya.

@@ -3,7 +3,7 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
 body { display: grid; place-items: center; background: #080d1d; color: #f6f3ed; font-family: system-ui, sans-serif; }
 #root { position: relative; width: min(100vw, 56.25vh); height: min(100vh, 177.7778vw); overflow: hidden; background: #10162c; }
 #root canvas { display: block; width: 100%; height: 100%; }
-.title { position: absolute; top: 6%; left: 8%; right: 8%; z-index: 2; text-align: center; letter-spacing: .16em; font-size: clamp(16px, 3.3vh, 29px); font-weight: 800; color: #f6e9c8; text-shadow: 0 2px 8px #10162c; }
-.subtitle { position: absolute; top: 11%; left: 8%; right: 8%; z-index: 2; text-align: center; font-size: clamp(11px, 1.55vh, 15px); color: #b5e8df; }
-.question { position: absolute; top: 39%; left: 55%; transform: translate(-50%, -50%); width: 35%; z-index: 2; text-align: center; font-size: clamp(10px, 1.38vh, 14px); line-height: 1.4; color: #d7e7e9; }
-.footer { position: absolute; bottom: 7%; left: 8%; right: 8%; z-index: 2; text-align: center; font-size: clamp(10px, 1.45vh, 14px); color: #d8e0ec; }
+.title { position: absolute; top: 6%; left: 8%; right: 8%; z-index: 2; text-align: center; letter-spacing: .16em; font-size: clamp(16px, 3.3vh, 29px); font-weight: 800; color: #fff9e7; text-shadow: 0 2px 8px #10162c; }
+.subtitle { position: absolute; top: 11%; left: 8%; right: 8%; z-index: 2; text-align: center; font-size: clamp(11px, 1.55vh, 15px); color: #fff3d3; }
+.question { position: absolute; top: 39%; left: 55%; transform: translate(-50%, -50%); width: 31%; z-index: 2; text-align: center; font-size: clamp(10px, 1.38vh, 14px); line-height: 1.4; color: #d7e7e9; }
+.footer { position: absolute; bottom: 7%; left: 8%; right: 8%; z-index: 2; text-align: center; font-size: clamp(10px, 1.45vh, 14px); color: #334e49; }

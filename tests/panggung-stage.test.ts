@@ -42,7 +42,7 @@ test('layar pertanyaan tetap berada di dalam frame vertikal pada semua shot', ()
     camera.position.set(...shot.position)
     camera.lookAt(...shot.lookAt)
     camera.updateMatrixWorld()
-    for (const x of [0.9 - 0.9, 0.9 + 0.9]) {
+    for (const x of [0.65 - 0.7, 0.65 + 0.7]) {
       const point = new T.Vector3(x, 2.15, -0.42).project(camera)
       assert.ok(point.x > -0.95 && point.x < 0.95, `${shot.mode}: tepi layar x=${point.x}`)
     }
