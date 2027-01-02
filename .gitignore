@@ -13,3 +13,9 @@ certs/
 # Local Windows launcher build outputs
 packaging/windows/launcher/bin/
 packaging/windows/launcher/obj/
+
+# Local Python sidecar virtualenvs & caches
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc

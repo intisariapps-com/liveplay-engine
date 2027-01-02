@@ -1,5 +1,17 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-02 — Implementasi Local Gemini WebAPI Sidecar (`127.0.0.1:4981`) & Cookie Harvester
+
+- **Selesai:** Mengimplementasikan layanan lokal 100% terisolasi di `services/gemini-sidecar/` sesuai [plan-local-gemini-sidecar.md](plans/plan-local-gemini-sidecar.md) (ATM dari `D:\INTISARI_SHORTMOVIE`):
+  - `services/gemini-sidecar/cookie_parser.py`, `gemini_session_manager.py`, `local_server.py`, `requirements.txt`, `README.md`: FastAPI loopback-only (`127.0.0.1:4981`) dengan `/v1/health`, `/v1/cookies/reload`, dan `/v1/chat/completions`; 1 `GeminiClient` persisten per akun terdeduplikasi (`sha256`), `asyncio.Lock` per akun, folder watcher 3 detik (debounce 0,75 detik), *atomic reload*, dan *round-robin failover*.
+  - `services/gemini-sidecar/cookie-harvester/extract-gemini-cookies.mjs` (+ `.d.mts`) & `sync-gemini-cookies.mjs`: Playwright Chromium persistent context sekuensial (`concurrency = 1`), filter ketat `KEEP_COOKIE_NAMES` (buang `__Host-*`/`COMPASS`/domain asing/expired), cek DOM auth (`hasAccountChip && !hasSignInBtn`), dan penulisan atomik Netscape 7-kolom ke `%LOCALAPPDATA%\.liveplay\gemini-sidecar\cookies\`.
+  - `package.json`: skrip `sidecar:start`, `sidecar:sync`, `sidecar:login`; `.gitignore`: abaikan `.venv/`, `__pycache__/`, `.pytest_cache/`, `*.pyc`.
+- **ID terkait:** `PP08-08` ([SRS 08](srs/panjat-pinang/08-giliran-kehadiran-dan-istirahat.md)).
+- **File utama:** `services/gemini-sidecar/{cookie_parser.py,gemini_session_manager.py,local_server.py,requirements.txt,README.md}`, `services/gemini-sidecar/cookie-harvester/{extract-gemini-cookies.mjs,extract-gemini-cookies.d.mts,sync-gemini-cookies.mjs}`, `services/gemini-sidecar/tests/test_sidecar.py`, `tests/gemini-cookie-harvester.test.ts`, `package.json`, `.gitignore`, `docs/TODO.md`, `docs/STATUS.md`.
+- **Pemeriksaan:** `python -m pytest services/gemini-sidecar/tests/test_sidecar.py -v` lulus **4/4** (`0,31 dtk`, 100% mock); `node --test tests/gemini-cookie-harvester.test.ts tests/packaging.test.ts tests/installer-config.test.ts` lulus **18/18**; `npm run check`, `npm run build`, dan `NODE_OPTIONS=--use-system-ca npm test` lulus **752/752** (0 gagal, 0 skip). Tidak ada file sidecar yang masuk `packaging/stage.ts` atau Setup publik.
+- **Batasan:** Pengujian memakai mock penuh (tanpa login Google atau pemanggilan Gemini WebAPI nyata). UAT nyata memerlukan login profil `--headed` dan `pip install -r services/gemini-sidecar/requirements.txt` pada mesin operator.
+- **Langkah berikutnya dan syarat lulus:** Pemilik menjalankan `npm run sidecar:login -- --profile prof_01`, lalu `npm run sidecar:start`, lalu klik **Cek Sidecar** & **Kurasi Sekarang** (`Dry-Run`) di Dashboard Panjat Pinang; atau lanjutkan eksekusi [plan-dashboard-gemini-sidecar-ui.md](plans/plan-dashboard-gemini-sidecar-ui.md) agar login & sync bisa dikontrol langsung dari Dashboard.
+
 ## Serah Terima 2027-01-02 — Pencatatan backlog lanjutan AI Sidecar & Multi-Game
 
 - **Selesai:** Mengarsipkan dua dokumen plan detail ([plan-local-gemini-sidecar.md](plans/plan-local-gemini-sidecar.md) dan [plan-dashboard-gemini-sidecar-ui.md](plans/plan-dashboard-gemini-sidecar-ui.md)) serta mencatat seluruh item lanjutan (implementasi Sidecar + Harvester, menu Dashboard 4-mode & Chrome Login, Lifecycle 1-klik, Fallback Gemini API Key DPAPI untuk Setup publik, dan Ekspansi Q&A Warung Bakso) beserta syarat lulusnya ke `docs/TODO.md`. Belum ada perubahan kode runtime pada serah terima ini.

@@ -29,7 +29,10 @@
     "viewer:data": "node scripts/viewer-data.mjs",
     "audit:interactions": "node scripts/audit-interactions.mjs",
     "eval:report": "node scripts/eval-report.mjs",
-    "e2e": "node scripts/browser.mjs"
+    "e2e": "node scripts/browser.mjs",
+    "sidecar:start": "python services/gemini-sidecar/local_server.py",
+    "sidecar:sync": "node services/gemini-sidecar/cookie-harvester/sync-gemini-cookies.mjs --reload-sidecar",
+    "sidecar:login": "node services/gemini-sidecar/cookie-harvester/sync-gemini-cookies.mjs --headed --reload-sidecar"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
