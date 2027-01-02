@@ -88,6 +88,7 @@ Snapshot Panjat Pinang menyediakan fase, waktu tersisa, dan nama peserta yang di
 - Kamera manual operator dan kamera gift tetap berprioritas. Bila override aktif, shot warga ditangguhkan dan kamera kembali ke komposisi istirahat pada slot sisi yang sedang berlaku setelah override selesai.
 - Shot tidak mengubah timer istirahat, target tap/komentar, antrean, fase, atau prioritas audio. HUD tetap memuat progres dan waktu istirahat; peserta yang mengantre tidak dijadikan fokus komposisi.
 - Sesudah BREAK, renderer kembali memakai kamera sesuai fase lomba dan aturan Auto-Cam sebelumnya.
+- **Sinkronisasi Durasi Ronde (`sessionDurationSec` → `buildSessionConfig`):** bila `sessionDurationSec > 0` diatur oleh operator atau `liveCycle`, `configure()` menyelaraskan `sessionCfg = buildSessionConfig(Math.max(4, Math.round(sessionDurationMs / 60_000)))` agar kurva 4 fase dan oli mengikuti durasi ronde aktual, bukan tetap terpaku pada `durationMinutes` lama.
 
 Kriteria penerimaan tambahan: pasangan shot kiri/kanan harus memiliki target visual berbeda; perpindahan halus; pause tidak memajukan pergantian sisi; override manual/gift menang; setelah override kamera masuk kembali ke sisi yang dihitung dari sesi.
 
