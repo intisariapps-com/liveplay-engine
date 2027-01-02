@@ -1,6 +1,6 @@
 # SRS Panggung Tanya 03 · Rencana integrasi kurasi AI dari `dev`
 
-**Game ID:** `panggung-tanya` · **Kebutuhan:** `P19`, `PT-AI-01` sampai `PT-AI-06` · **Status:** kode sidecar tersedia setelah merge `origin/dev` `2e269fc`; adaptor untuk game mandiri belum dibuat.
+**Game ID:** `panggung-tanya` · **Kebutuhan:** `P19`, `PT-AI-01` sampai `PT-AI-06` · **Status:** kode sidecar tersedia setelah merge `origin/dev` `2e269fc`; basis terbaru `14d97e8` menyeragamkan folder renderer. Adaptor untuk game mandiri belum dibuat.
 
 ## 1. Pemeriksaan acuan `origin/dev`
 

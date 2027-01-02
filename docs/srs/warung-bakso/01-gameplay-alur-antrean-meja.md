@@ -1,6 +1,6 @@
 # Warung Bakso 01 — Gameplay, Alur Antrean, Meja & Penutupan Sesi
 
-> **Sumber Kode:** `games/warung-bakso/play.ts`, `types.ts`, `preset.ts`, `activity.ts`, `npc.ts`, `apps/renderer/closing.ts`  
+> **Sumber Kode:** `games/warung-bakso/play.ts`, `types.ts`, `preset.ts`, `activity.ts`, `npc.ts`, `apps/renderer-warung-bakso/closing.ts`<br>
 > **ID Spesifikasi:** `S08`, `S11`, `S14`, `WB-NPC-RANDOM`, `WB-SESSION-CLOSE`
 
 ---
@@ -46,7 +46,7 @@ flowchart LR
    - Jika `tables[i].bowls >= maxBowlStack`, meja menjadi **tumpah (`spilled`)**, memicu efek visual tumpahan 3D, reaksi koki, dan pemicu Micro-Challenge `bersih`.
 3. **Auto-Clean & Sapu 1 Meja Panjang Utuh (`autoClean` & `autoCleanSec` — `S14-LONG-TABLE`):**
    - **1× `5 / BERSIH`, `autoClean`, atau aksi host `clean` menyapu seluruh slot kosong yang kotor pada 1 meja panjang sekaligus** (Meja Kiri `index genap 0,2,4,6,8,10` atau Meja Kanan `index ganjil 1,3,5,7,9,11`), sementara kursi yang sedang diduduki pelanggan tetap aman tidak terganggu.
-   - Koki berjalan menyusuri lorong tengah (`x = ±1.45`, bebas bangku) sambil mengelap sepanjang daun meja panjang (`z = 2.65 → 6.35`), dan tumpukan mangkuk kotor/tumpahan diletakkan rapi di atas daun meja (`apps/renderer/tables.ts`, `chef.ts`).
+   - Koki berjalan menyusuri lorong tengah (`x = ±1.45`, bebas bangku) sambil mengelap sepanjang daun meja panjang (`z = 2.65 → 6.35`), dan tumpukan mangkuk kotor/tumpahan diletakkan rapi di atas daun meja (`apps/renderer-warung-bakso/tables.ts`, `chef.ts`).
 
 ---
 
@@ -73,7 +73,7 @@ flowchart LR
 | :--- | :--- | :--- |
 | `open` | `remainingMs > 30.000 ms` (atau `durationSec === 0`) | Warung menerima pesanan & gift normal. |
 | `closing` | `0 < remainingMs <= 30.000 ms` | `ordersClosed = true`; pesanan baru ditutup ramah (*Last Call*); di `<= 14` detik terakhir `farewell = true` dan koki mengucapkan pamitan (`closingSpeech`). |
-| `closed` | `remainingMs <= 0` | Rolling shutter 3D turun menutup warung (`apps/renderer/closing.ts`), timer berhenti di `00:00`, dan bila opsi TikTok LIVE aktif, sinyal akhir siaran dikirim ke LIVE Studio. |
+| `closed` | `remainingMs <= 0` | Rolling shutter 3D turun menutup warung (`apps/renderer-warung-bakso/closing.ts`), timer berhenti di `00:00`, dan bila opsi TikTok LIVE aktif, sinyal akhir siaran dikirim ke LIVE Studio. |
 
 ---
 

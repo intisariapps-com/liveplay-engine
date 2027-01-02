@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {V3_GIFTS} from '../games/warung-bakso/gifts.ts'
-import {createGiftSfx, giftSfxPattern} from '../apps/renderer/gift-sfx.ts'
+import {createGiftSfx, giftSfxPattern} from '../apps/renderer-warung-bakso/gift-sfx.ts'
 
 test('Phase A giftSfxPattern menyediakan pola nada aman (gain <= 0.16) untuk semua 13 konsep V3 dan fallback', () => {
   for (const g of V3_GIFTS) {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {createNaraHost, setNaraPose} from '../apps/renderer-tanya/host.ts'
+import {createNaraHost, setNaraPose} from '../apps/renderer-panggung-tanya/host.ts'
 
 test('host Nara adalah objek 3D dengan sambungan tubuh dan bagian wajah terpisah', () => {
   const host = createNaraHost()

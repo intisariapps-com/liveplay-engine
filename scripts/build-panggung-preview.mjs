@@ -4,7 +4,7 @@ import {mkdir, writeFile} from 'node:fs/promises'
 const outdir = 'recordings/panggung-tanya/stage-preview'
 await mkdir(outdir, {recursive: true})
 await build({
-  entryPoints: {'panggung-preview': 'apps/renderer-tanya/preview.ts'},
+  entryPoints: {'panggung-preview': 'apps/renderer-panggung-tanya/preview.ts'},
   bundle: true,
   minify: true,
   outdir,

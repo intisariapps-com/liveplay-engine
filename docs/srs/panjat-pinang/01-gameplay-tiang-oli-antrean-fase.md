@@ -44,7 +44,7 @@ flowchart LR
   - Laju melorot alami `oilSlipRatePerSec(oilLevel)` memakai 4 zona bertahap agar transisi fase Sore (`oli 35%`) tidak menjatuhkan pemanjat dalam 6–7 detik: `<= 30%` = `0,12 m/dtk`, `31%–55%` = `0,16 m/dtk`, `56%–75%` = `0,24 m/dtk`, dan `> 75%` = `0,38 m/dtk`.
   - Pada **`4` detik pertama giliran (`TURN_START_GRACE_SEC = 4`)**, laju melorot alami diredam ke `0,04 m/dtk` sehingga pemanjat nyata memiliki ruang `12–15+` detik untuk menerima dorongan chat/like sebelum berisiko jatuh ke kolam lumpur.
 - **4 Fase Lomba 17-an:** `warmup` (Pemanasan FYP) → `rivalry` (Duel Kubu) → `chaos` (Tiang Licin) → `final_push` (Poin Ganda & Penentuan Juara).
-- **Penutupan Sesi:** Mendukung durasi LIVE terbatas, transisi `closing`, dan tirai penutupan (`apps/renderer-panjat/closing.ts`) + sinkronisasi `autoKillLiveStudio`.
+- **Penutupan Sesi:** Mendukung durasi LIVE terbatas, transisi `closing`, dan tirai penutupan (`apps/renderer-panjat-pinang/closing.ts`) + sinkronisasi `autoKillLiveStudio`.
 
 ## Kriteria penerimaan dan verifikasi
 

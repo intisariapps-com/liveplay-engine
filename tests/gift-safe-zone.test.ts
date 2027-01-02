@@ -2,18 +2,18 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
 import {V3_GIFTS} from '../games/warung-bakso/gifts.ts'
-import {createCameraRig, DEFAULT_CAMERA_FOV} from '../apps/renderer/camera.ts'
+import {createCameraRig, DEFAULT_CAMERA_FOV} from '../apps/renderer-warung-bakso/camera.ts'
 import {
   SAFE_ZONES,
   projectHologramAnchor,
   projectSafeLabel,
   resolveLabelStack
-} from '../apps/renderer/safe-zone.ts'
-import {getHologramAccent, createHologramSky} from '../apps/renderer/hologram.ts'
-import {createGiftWeather} from '../apps/renderer/gift-weather.ts'
-import {createGiftComedy} from '../apps/renderer/gift-comedy.ts'
-import {createGiftPremium} from '../apps/renderer/gift-premium.ts'
-import {giftEffects3d} from '../apps/renderer/gifts3d.ts'
+} from '../apps/renderer-warung-bakso/safe-zone.ts'
+import {getHologramAccent, createHologramSky} from '../apps/renderer-warung-bakso/hologram.ts'
+import {createGiftWeather} from '../apps/renderer-warung-bakso/gift-weather.ts'
+import {createGiftComedy} from '../apps/renderer-warung-bakso/gift-comedy.ts'
+import {createGiftPremium} from '../apps/renderer-warung-bakso/gift-premium.ts'
+import {giftEffects3d} from '../apps/renderer-warung-bakso/gifts3d.ts'
 
 test('S18/P13 projectHologramAnchor mengunci hologram di bawah papan toko untuk semua 13 preset kamera gift', () => {
   const cam = new T.PerspectiveCamera(DEFAULT_CAMERA_FOV, 9 / 16, 0.1, 120)

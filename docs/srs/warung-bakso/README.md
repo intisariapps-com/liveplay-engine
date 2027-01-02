@@ -33,7 +33,7 @@
 | `hype-speech.ts`, `order-gate.ts` | Akumulasi like dan gate kuota order/follow per sesi | `08`, `28`, `29` |
 | `serving-shot.ts` | Receipt kamera/suara 3 detik dan clock bersama jarak antar sajian berhasil | `29` |
 
-### B. Lapisan Visual 3D, HUD & Audio Klien (`apps/renderer/`)
+### B. Lapisan Visual 3D, HUD & Audio Klien (`apps/renderer-warung-bakso/`)
 
 | Kelompok | Berkas | Bagian SRS |
 | :--- | :--- | :---: |

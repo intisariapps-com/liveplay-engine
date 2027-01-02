@@ -75,10 +75,10 @@ test('S27-PANJAT-HYDRATE: Panjat Pinang menghidrasi riwayat antrean dari SQLite 
   }
 })
 
-test('S27-RENDERER-SYNC: apps/renderer/index.ts menyalin p.dashAnim & menampilkan formatReputationBadgeLabel pada v.label', () => {
-  const src = readFileSync(new URL('../apps/renderer/index.ts', import.meta.url), 'utf8')
-  assert.ok(src.includes('formatReputationBadgeLabel'), 'apps/renderer/index.ts wajib mengimpor & memakai formatReputationBadgeLabel')
-  assert.ok(src.includes('dashAnim =') || src.includes('dashAnim='), 'apps/renderer/index.ts wajib menyalin p.dashAnim ke objek visitor v')
+test('S27-RENDERER-SYNC: apps/renderer-warung-bakso/index.ts menyalin p.dashAnim & menampilkan formatReputationBadgeLabel pada v.label', () => {
+  const src = readFileSync(new URL('../apps/renderer-warung-bakso/index.ts', import.meta.url), 'utf8')
+  assert.ok(src.includes('formatReputationBadgeLabel'), 'apps/renderer-warung-bakso/index.ts wajib mengimpor & memakai formatReputationBadgeLabel')
+  assert.ok(src.includes('dashAnim =') || src.includes('dashAnim='), 'apps/renderer-warung-bakso/index.ts wajib menyalin p.dashAnim ke objek visitor v')
 })
 
 test('S27-SERVER-QUOTA-RESET & VOICE-RULES: POST /api/viewer/quota/reset berjalan & batas baris terjaga', async () => {

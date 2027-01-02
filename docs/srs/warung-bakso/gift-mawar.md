@@ -1,7 +1,7 @@
 # Warung Bakso — SRS Gift Mawar (T1)
 
 > **ID kebutuhan:** `S12`, `S16`, `S18`, `S25`, `WB-GIFT-ENTRY`
-> **Sumber perilaku:** `packages/game-sdk/gift-catalog.ts`, `games/warung-bakso/gifts.ts`, `games/warung-bakso/play.ts`, `games/warung-bakso/vip.ts`, `apps/renderer/gifts3d.ts`, `apps/renderer/gift-sfx.ts`
+> **Sumber perilaku:** `packages/game-sdk/gift-catalog.ts`, `games/warung-bakso/gifts.ts`, `games/warung-bakso/play.ts`, `games/warung-bakso/vip.ts`, `apps/renderer-warung-bakso/gifts3d.ts`, `apps/renderer-warung-bakso/gift-sfx.ts`
 
 ## Identitas dan pemetaan
 

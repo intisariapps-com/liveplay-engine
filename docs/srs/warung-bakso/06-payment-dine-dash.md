@@ -1,6 +1,6 @@
 # Warung Bakso 06 — Modul 8: `BAYAR/KELUAR`, `DINE_AND_DASH` & 6 Animasi 3D Komedi
 
-> **Sumber Kode:** `games/warung-bakso/dash-animation-config.ts`, `games/warung-bakso/payment-policy.ts`, `games/warung-bakso/play.ts`, `games/warung-bakso/types.ts`, `games/warung-bakso/viewer-store.ts`, `apps/renderer/dash-animations.ts`, `apps/renderer/index.ts`, `apps/dashboard/settings.tsx`
+> **Sumber Kode:** `games/warung-bakso/dash-animation-config.ts`, `games/warung-bakso/payment-policy.ts`, `games/warung-bakso/play.ts`, `games/warung-bakso/types.ts`, `games/warung-bakso/viewer-store.ts`, `apps/renderer-warung-bakso/dash-animations.ts`, `apps/renderer-warung-bakso/index.ts`, `apps/dashboard/settings.tsx`
 > **ID Spesifikasi:** `WB-MOD8-PAY`, `WB-PAY-WALK`, `WB-PAY-DIALOG`, `WB-GIFT-ENTRY`, `WB-MOD8-DASH`, `WB-MOD8-RESCUE` · PRD `P22`
 
 ---
@@ -25,7 +25,7 @@
 - **Clean Record:** Jika pelanggan berstatus `BURONAN` mengirim Gift (berapapun koinnya), `unpaid_bowls` di-reset ke `0` dan status `BURONAN` dicabut menjadi `NETRAL` (atau `TELADAN` bila memenuhi syarat).
 - **Guardrail Anti-Shadowban:** Seluruh kalimat TTS `DINE_AND_DASH`, `BURONAN_RETURN`, `BURONAN_REDEEM`, dan `DASH_RESCUE` wajib bergaya komedi hiburan — dilarang keras memuat paksaan gift/koin.
 
-## 3. Katalog 6 Animasi 3D Komedi (`apps/renderer/dash-animations.ts`)
+## 3. Katalog 6 Animasi 3D Komedi (`apps/renderer-warung-bakso/dash-animations.ts`)
 
 1. `CHEF_LADLE_CHASE` — Ayunan badan dan kaki zig-zag panik.
 2. `SLIP_FALL` — Badan miring bergoyang seolah terpeleset.
@@ -33,8 +33,8 @@
 4. `SNEAK_SPOTLIGHT` — Badan condong dan tangan bergerak pelan seperti mengendap.
 5. `LEFT_SHOE_DASH` — Ayunan badan terpincang.
 6. `PET_CHASE` — Badan melompat berulang dengan tangan terangkat.
-- Enam pose di atas menggerakkan rig karakter melalui `apps/renderer/dash-animations.ts`; pose tidak menambahkan objek fisik centong, mangkuk, lampu sorot, sandal, atau kucing. Efek properti 3D tambahan memerlukan implementasi dan SRS terpisah sebelum ditampilkan sebagai kemampuan UI.
-- **Sinkronisasi Snapshot → Renderer 3D (`apps/renderer/index.ts`):** Renderer wajib menyalin `p.dashAnim` dan `p.reputationBadge` dari snapshot ke objek karakter `v` setiap pembaruan, memutar animasi sesuai `v.dashAnim`, serta menempelkan label `⭐ Teladan` / `🚨 BURONAN` (`formatReputationBadgeLabel`) pada nameplate `v.label`.
+- Enam pose di atas menggerakkan rig karakter melalui `apps/renderer-warung-bakso/dash-animations.ts`; pose tidak menambahkan objek fisik centong, mangkuk, lampu sorot, sandal, atau kucing. Efek properti 3D tambahan memerlukan implementasi dan SRS terpisah sebelum ditampilkan sebagai kemampuan UI.
+- **Sinkronisasi Snapshot → Renderer 3D (`apps/renderer-warung-bakso/index.ts`):** Renderer wajib menyalin `p.dashAnim` dan `p.reputationBadge` dari snapshot ke objek karakter `v` setiap pembaruan, memutar animasi sesuai `v.dashAnim`, serta menempelkan label `⭐ Teladan` / `🚨 BURONAN` (`formatReputationBadgeLabel`) pada nameplate `v.label`.
 
 ## 4. Persistensi SQLite Khusus Warung Bakso (`settings.db`)
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {panjatVillageScene, panjatVillageEvent} from '../apps/renderer-panjat/village-cycle.ts'
+import {panjatVillageScene, panjatVillageEvent} from '../apps/renderer-panjat-pinang/village-cycle.ts'
 
 test('village sky cycles independently and honors votes and closing', () => {
   assert.deepEqual([0, 40, 80, 106, 120].map(s => panjatVillageScene(s)), [

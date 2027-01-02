@@ -18,7 +18,7 @@ test('Tahap 9: Dashboard Warung Bakso menyediakan Panel Tes SFX di Tab Audio & C
 })
 
 test('Tahap 9: Panjat Pinang HUD & VIP Crowd mendukung Badge Reputasi & Julukan 3D (Ratu Oli, Pahlawan Kapur, Setia)', async () => {
-  const mod = await import('../apps/renderer-panjat/hud.ts')
+  const mod = await import('../apps/renderer-panjat-pinang/hud.ts')
   assert.equal(typeof mod.resolvePanjatReputationBadge, 'function', 'resolvePanjatReputationBadge wajib diekspor')
   assert.equal(mod.resolvePanjatReputationBadge('u1', {sultanBoard: [{id: 'u1', username: 'SultanA', score: 500}]} as never), '👑 Sultan')
   assert.equal(mod.resolvePanjatReputationBadge('u2', {lastChatCue: {userId: 'u2', username: 'OliQueen', kind: 'licin', detail: ''}} as never), '🛢️ Ratu Oli')

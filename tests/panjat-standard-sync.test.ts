@@ -81,7 +81,7 @@ test('PP-LIKE-ACCURACY: totalLikes sesi utuh & carry poin Like per penonton (15+
 })
 
 test('PP-SAFE-ZONE: CSS Panjat Pinang mematuhi standar HP 9:19.5 (margin 6%, atas >=13.5%, antrean kanan-bawah >=12%)', () => {
-  const css = readFileSync('apps/renderer-panjat/style.css', 'utf8')
+  const css = readFileSync('apps/renderer-panjat-pinang/style.css', 'utf8')
   const phaseTop = Number(css.match(/\.pp-phase\{[^}]*top:(\d+(?:\.\d+)?)%/)?.[1] ?? 0)
   assert.ok(phaseTop >= 13.5, `.pp-phase harus di bawah bar HP TikTok >= 13.5% (aktual: ${phaseTop}%)`)
   assert.match(css, /\.pp-hype-hud\{[^}]*left:6%;right:6%/, '.pp-hype-hud wajib margin samping 6% anti-crop HP')
@@ -158,7 +158,7 @@ test('PP-TURN-LIMIT: batas waktu giliran 60d (warning <=15d, sudden-death <=10d,
 })
 
 test('PP-HUD-17AN-CLEAN: hype-hud.ts 100% bebas label makanan/hewan sisa Warung Bakso', () => {
-  const src = readFileSync('apps/renderer-panjat/hype-hud.ts', 'utf8')
+  const src = readFileSync('apps/renderer-panjat-pinang/hype-hud.ts', 'utf8')
   for (const forbidden of ['Corgi', 'Donat', 'Parfum', 'Es Krim', 'Cabai', '🐶']) {
     assert.ok(!src.includes(forbidden), `hype-hud.ts tidak boleh mengandung label sisa Warung Bakso: ${forbidden}`)
   }
@@ -366,8 +366,8 @@ test('PP-NATURAL-TYPO: parsePanjatChatCommand menerima ikut, mau ikut, baik, nai
 
 test('PP-NO-ENGAGEMENT-BAIT: menu-book.ts & pickPanjatCallHint bebas teks eksplisit Follow/Share/Fast-Track', async () => {
   const {readFileSync} = await import('node:fs')
-  const {pickPanjatCallHint} = await import('../apps/renderer-panjat/hud.ts')
-  const menuBookSrc = readFileSync(new URL('../apps/renderer-panjat/menu-book.ts', import.meta.url), 'utf8')
+  const {pickPanjatCallHint} = await import('../apps/renderer-panjat-pinang/hud.ts')
+  const menuBookSrc = readFileSync(new URL('../apps/renderer-panjat-pinang/menu-book.ts', import.meta.url), 'utf8')
   const baitRe = /\b(?:follow|share|fast-?track)\b/i
   assert.ok(!baitRe.test(menuBookSrc), 'menu-book.ts tidak boleh memuat teks engagement bait Follow/Share/Fast-Track')
   for (let t = 0; t < 36; t += 6) {
@@ -380,7 +380,7 @@ test('PP-NO-ENGAGEMENT-BAIT: menu-book.ts & pickPanjatCallHint bebas teks ekspli
 
 test('PP-AUTOCAM-DIRECTOR: createPanjatCameraRig merotasi sudut kamera halus >14 detik saat autoCam=true', async () => {
   const T = await import('three')
-  const {createPanjatCameraRig} = await import('../apps/renderer-panjat/camera.ts')
+  const {createPanjatCameraRig} = await import('../apps/renderer-panjat-pinang/camera.ts')
   const cam = new T.PerspectiveCamera(44, 9 / 16, 0.1, 200)
   const rig = createPanjatCameraRig(cam)
   // 0..10s -> fase climberFollow (z ~ 21.5)

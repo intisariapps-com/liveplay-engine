@@ -4,8 +4,8 @@ import * as T from 'three'
 import {createSession} from '../packages/core/index.ts'
 import {restaurant} from '../games/warung-bakso/play.ts'
 import {defaults} from '../games/warung-bakso/preset.ts'
-import {giftEffects3d} from '../apps/renderer/gifts3d.ts'
-import {chefStation} from '../apps/renderer/chef.ts'
+import {giftEffects3d} from '../apps/renderer-warung-bakso/gifts3d.ts'
+import {chefStation} from '../apps/renderer-warung-bakso/chef.ts'
 
 test('V3-4 Rose, Coffee, fallback berganti sesuai antrean tanpa mengubah permainan',()=>{
   const s=createSession({gameId:'warung-bakso',create:()=>restaurant({...defaults,giftPoints:false})})

@@ -154,7 +154,7 @@ Ucapan berikut dapat ditambahkan setelah pemilik menyepakati trigger dan bunyiny
 | Order/gameplay | `games/warung-bakso/play.ts` | Penerimaan, fase pelanggan, serial gate reguler, selesai penyajian, TTS, dan pemanggil VIP. |
 | Follow/urutan | `games/warung-bakso/order-gate.ts`, `games/warung-bakso/viewer-store.ts` | Status follow, counter order diterima per sesi, prioritas waiting reguler. |
 | Delivery VIP | `games/warung-bakso/vip.ts` | Antrean maksimal tiga order aktif, prep 10 dtk, delivery 4 dtk, handoff tepat sekali. |
-| Pose/camera | `apps/renderer/chef.ts`, `apps/renderer/camera.ts`, `apps/renderer/index.ts`, `games/warung-bakso/serving-shot.ts` | Pose layanan Koki, shot Auto, target event stabil, dan clock bersama interval sajian. |
+| Pose/camera | `apps/renderer-warung-bakso/chef.ts`, `apps/renderer-warung-bakso/camera.ts`, `apps/renderer-warung-bakso/index.ts`, `games/warung-bakso/serving-shot.ts` | Pose layanan Koki, shot Auto, target event stabil, dan clock bersama interval sajian. |
 | Dialog | `games/warung-bakso/dialogue-seed.ts`, `dialogue-store.ts`, `dialogue-engine.ts`, `director.ts` | Bank kategori, pemilihan, rotasi sesi, prioritas dan kelayakan ucapan. |
 | Dasbor dan tes | `apps/dashboard/settings.tsx`, `tests/follow-gated-order.test.ts`, `tests/warung-vip.test.ts`, tes gameplay/dialog | Kontrol serta bukti perilaku aktual. |
 

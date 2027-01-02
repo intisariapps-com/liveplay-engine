@@ -6,7 +6,7 @@ import {
   DEFAULT_CAMERA_FOV,
   DEFAULT_CAMERA_POS,
   DEFAULT_CAMERA_LOOK
-} from '../apps/renderer/camera.ts'
+} from '../apps/renderer-warung-bakso/camera.ts'
 
 test('Phase 1 PerspectiveCamera menjaga sudut default 9:16 yang menampilkan keempat meja dengan kedalaman 3D', () => {
   const cam = new T.PerspectiveCamera(DEFAULT_CAMERA_FOV, 9 / 16, 0.1, 120)

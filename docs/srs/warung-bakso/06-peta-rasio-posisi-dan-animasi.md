@@ -1,6 +1,6 @@
 # Warung Bakso 06 — Peta Rasio Posisi & Koordinat Animasi (Single Source of Truth)
 
-> **Sumber Kode Tunggal:** [`apps/renderer/safe-zone.ts`](../../../apps/renderer/safe-zone.ts) (`SAFE_ZONES`, `WARUNG_ANIMATION_ANCHORS`) & [`apps/renderer/style.css`](../../../apps/renderer/style.css) (`--menu-left: 6%; --menu-width: 88%`)  
+> **Sumber Kode Tunggal:** [`apps/renderer-warung-bakso/safe-zone.ts`](../../../apps/renderer-warung-bakso/safe-zone.ts) (`SAFE_ZONES`, `WARUNG_ANIMATION_ANCHORS`) & [`apps/renderer-warung-bakso/style.css`](../../../apps/renderer-warung-bakso/style.css) (`--menu-left: 6%; --menu-width: 88%`)<br>
 > **Tujuan:** Menyatukan seluruh batas horizontal, zona vertikal `9:16`, dan jangkar koordinat 3D animasi ke 1 acuan agar penambahan animasi/elemen baru bebas bentrok.
 
 ---

@@ -12,7 +12,7 @@ Game Panggung Tanya masih tahap pengembangan. Modul host prosedural dan pratinja
 ## Peta sumber kode dan verifikasi aktual
 
 - **Game plugin/registry:** `panggung-tanya` belum terdaftar; belum ada `games/panggung-tanya/`.
-- **Renderer:** `apps/renderer-tanya/host.ts` (host prosedural sementara), `stage.ts` (latar 3D), `preview.ts` dan `preview.css` (pratinjau mandiri). Kontrak: SRS 02 dan 04.
+- **Renderer:** `apps/renderer-panggung-tanya/host.ts` (host prosedural sementara), `stage.ts` (latar 3D), `preview.ts` dan `preview.css` (pratinjau mandiri). Kontrak: SRS 02 dan 04.
 - **Dashboard/server:** belum ada rute atau workspace game khusus. Modul Gemini Sidecar dan orkestrator dari `dev` tersedia tetapi masih khusus Panjat Pinang; kontrak adapter: SRS 03.
 - **Kontrak bersama:** `packages/game-sdk/anti-static.ts` dipakai oleh kamera pratinjau. Penerapan penuh S28 menunggu registrasi game.
 - **Verifikasi:** `tests/tanya-host.test.ts`, `tests/panggung-stage.test.ts`, build preview dan Chromium 540×960. Bukti terbaru dicatat di [STATUS](../../STATUS.md).

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import {createPanggungStage, getPanggungCameraPose} from '../apps/renderer-tanya/stage.ts'
+import {createPanggungStage, getPanggungCameraPose} from '../apps/renderer-panggung-tanya/stage.ts'
 
 test('latar Panggung Tanya memiliki panggung, layar pertanyaan, dan gerak suasana 3D', () => {
   const scene = new T.Scene()

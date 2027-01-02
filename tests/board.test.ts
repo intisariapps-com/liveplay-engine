@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {resolveBoardMessage, resolveLedText} from '../apps/renderer/board.ts'
+import {resolveBoardMessage, resolveLedText} from '../apps/renderer-warung-bakso/board.ts'
 import type {Snapshot} from '../packages/client/index.ts'
 
 function snap(extra: Partial<NonNullable<Snapshot['state']>> = {}): Snapshot {

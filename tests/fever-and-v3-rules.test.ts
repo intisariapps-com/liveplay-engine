@@ -4,8 +4,8 @@ import * as T from 'three'
 import {createSession} from '../packages/core/index.ts'
 import {restaurant} from '../games/warung-bakso/play.ts'
 import {V3_GIFTS, giftDurationMs, giftPointsFor, giftFeverGain, simulatorGift} from '../games/warung-bakso/gifts.ts'
-import {createCameraRig, DEFAULT_CAMERA_FOV, DEFAULT_CAMERA_POS} from '../apps/renderer/camera.ts'
-import {createHologramSky, createStageSpotlights, createFloatingBadgeSprite, createCrownMesh} from '../apps/renderer/hologram.ts'
+import {createCameraRig, DEFAULT_CAMERA_FOV, DEFAULT_CAMERA_POS} from '../apps/renderer-warung-bakso/camera.ts'
+import {createHologramSky, createStageSpotlights, createFloatingBadgeSprite, createCrownMesh} from '../apps/renderer-warung-bakso/hologram.ts'
 
 test('Blueprint V3: katalog gift memuat points, durationMs, dan feverGain presisi', () => {
   assert.equal(V3_GIFTS.length, 13)

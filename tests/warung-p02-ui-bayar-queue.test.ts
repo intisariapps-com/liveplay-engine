@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFileSync} from 'node:fs'
-import {formatQueuePill, pickCallHint} from '../apps/renderer/hud.ts'
+import {formatQueuePill, pickCallHint} from '../apps/renderer-warung-bakso/hud.ts'
 
 test('P0.2 pickCallHint mengedukasi alur 2-langkah BAYAR vs KELUAR tanpa perlu queueS08', () => {
   const hints = [0, 6, 12, 18, 24].map(sec => pickCallHint(sec, false, false))
@@ -23,7 +23,7 @@ test('P0.2 formatQueuePill menampilkan urutan #1-#3 pengantre nyata dan null saa
 })
 
 test('P0.2 Buku Menu & Dashboard Simulator menyertakan teks dan tombol BAYAR', () => {
-  const menuSrc = readFileSync(new URL('../apps/renderer/menu-book.ts', import.meta.url), 'utf8')
+  const menuSrc = readFileSync(new URL('../apps/renderer-warung-bakso/menu-book.ts', import.meta.url), 'utf8')
   assert.match(menuSrc, /BAYAR.*KELUAR/i)
   const wsSrc = readFileSync(new URL('../apps/dashboard/games/warung-bakso/workspace.tsx', import.meta.url), 'utf8')
   assert.match(wsSrc, /simulate\('COMMENT',\s*targetFor\('leave'\),\s*'bayar'\)/)

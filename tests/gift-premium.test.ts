@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import {createGiftPremium} from '../apps/renderer/gift-premium.ts'
-import {weatherOverrideForGift} from '../apps/renderer/gift-weather.ts'
-import {chefStation} from '../apps/renderer/chef.ts'
+import {createGiftPremium} from '../apps/renderer-warung-bakso/gift-premium.ts'
+import {weatherOverrideForGift} from '../apps/renderer-warung-bakso/gift-weather.ts'
+import {chefStation} from '../apps/renderer-warung-bakso/chef.ts'
 
 test('V3-8 tiga aksi premium menampilkan prop distinct, override cuaca galaxy pulih, dan bersih saat dispose', () => {
   assert.equal(weatherOverrideForGift('galaxy', 'warung'), 'malam')

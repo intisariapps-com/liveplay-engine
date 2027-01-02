@@ -23,7 +23,7 @@
 | `dialogue-store.ts` | Seed, pemilihan, cooldown, dan penyimpanan dialog game di SQLite | `05` |
 | `preset.ts` | Default, validasi preset dan aturan yang dapat diubah tanpa reset | `01`, `04`, `05`, `06` |
 
-### B. Lapisan Visual 3D, HUD & Audio Klien (`apps/renderer-panjat/`)
+### B. Lapisan Visual 3D, HUD & Audio Klien (`apps/renderer-panjat-pinang/`)
 
 | Kelompok | Berkas | Bagian SRS |
 | :--- | :--- | :---: |

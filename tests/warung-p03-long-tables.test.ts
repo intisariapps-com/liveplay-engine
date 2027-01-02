@@ -3,8 +3,8 @@ import test from 'node:test'
 import * as T from 'three'
 import {restaurant, SEAT_COUNT} from '../games/warung-bakso/play.ts'
 import {defaults} from '../games/warung-bakso/preset.ts'
-import {tables} from '../apps/renderer/layout.ts'
-import {createTableFurniture, createTableStacks} from '../apps/renderer/tables.ts'
+import {tables} from '../apps/renderer-warung-bakso/layout.ts'
+import {createTableFurniture, createTableStacks} from '../apps/renderer-warung-bakso/tables.ts'
 
 test('P0.3 Warung Bakso mendukung 12 kursi (2 meja panjang x 6 kanan-kiri) secara serentak tanpa tabrakan', () => {
   assert.equal(SEAT_COUNT, 12)

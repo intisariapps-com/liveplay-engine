@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {chefStation,sampleVipDelivery,type ChefState,type CounterServicePhase} from '../apps/renderer/chef.ts'
+import {chefStation,sampleVipDelivery,type ChefState,type CounterServicePhase} from '../apps/renderer-warung-bakso/chef.ts'
 
 function state(phase:ChefState['phase'],elapsedMs:number){
   return {phase,elapsedMs,durationMs:4000,batches:0,cleanups:0}

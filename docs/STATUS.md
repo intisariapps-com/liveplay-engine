@@ -1,10 +1,19 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Sinkronisasi `origin/dev` `14d97e8` ke `feat/tanya-jawab-live-host`
+
+- **Selesai:** Menarik refactor folder renderer Warung Bakso dan Panjat Pinang dari `dev`, menyelesaikan konflik tunggal di STATUS dengan mempertahankan riwayat kedua branch, serta menamai ulang renderer Panggung Tanya menjadi `apps/renderer-panggung-tanya/` sesuai aturan baru `apps/renderer-<gameId>/`. Impor tes, skrip pratinjau, dan tautan SRS Panggung Tanya ikut disesuaikan; tidak ada perubahan gameplay Panggung Tanya.
+- **ID terkait:** `S28`, `P19`, `PT-VIS-01`–`PT-VIS-05`.
+- **File utama:** `apps/renderer-panggung-tanya/`, `scripts/build-panggung-preview.mjs`, `tests/{panggung-stage.test.ts,tanya-host.test.ts}`, `docs/srs/panggung-tanya/`, `docs/STATUS.md`.
+- **Pemeriksaan:** `pnpm check`, `pnpm build`, `npm run build:preview:tanya` lulus; tes terarah host/stage/packaging **11/11**; `NODE_OPTIONS=--use-system-ca npm test` **766 lulus, 0 gagal, 3 skip**; `npm run audit:interactions -- --json` **25/25 Warung** dan **16/16 Panjat**, `wbPageErrors=0`, `ppPageErrors=0`, Anti-Static `diff=99,37%`/`99,42%`, `fypSafe=true`.
+- **Keterbatasan:** Game `panggung-tanya` belum didaftarkan; model anime final dan Q&A khusus game ini belum diimplementasikan. Pratinjau 9:16 baru membuktikan latar lokal, bukan UAT LIVE.
+- **Langkah berikutnya:** Bangun host anime orisinal dan plugin simulator Panggung Tanya di folder sesuai `gameId`; lulus bila renderer 9:16 serta tes multi-game, S28, dan packaging hijau.
+
 ## Integrasi branch `feat/tanya-jawab-live-host` dari `origin/dev`
 
 - **Selesai:** Menggabungkan basis kode `origin/dev` @ `2e269fc` ke branch fitur; dokumen P19 dan modul host Kak Nara tetap dipertahankan. Implementasi Gemini Sidecar kini tersedia sebagai kode, tetapi game `panggung-tanya` belum terdaftar dan Q&A runtime masih khusus Panjat Pinang.
 - **ID terkait:** `P19`, `PT-CHAR-01`–`PT-CHAR-10`, `PT-AI-01`–`PT-AI-06`.
-- **File utama:** `apps/renderer-tanya/host.ts`, `docs/srs/panggung-tanya/`, `apps/server/mc-qa-core.ts`, `apps/server/mc-qa-orchestrator.ts`, `services/gemini-sidecar/`.
+- **File utama:** `apps/renderer-panggung-tanya/host.ts`, `docs/srs/panggung-tanya/`, `apps/server/mc-qa-core.ts`, `apps/server/mc-qa-orchestrator.ts`, `services/gemini-sidecar/`.
 - **Pemeriksaan:** `pnpm check` dan `pnpm build` lulus; `node --test tests/packaging.test.ts tests/tanya-host.test.ts` **8/8** lulus; `NODE_OPTIONS=--use-system-ca npm test` **763 lulus, 0 gagal, 3 skip**; `npm run audit:interactions -- panjat-pinang --json` dan `-- warung-bakso --json` lulus (Anti-Static `diff=99,39%` dan `99,36%`, `fypSafe=true`, tanpa page error). Satu tes packaging mula-mula gagal di Linux karena URL uji `file:////tmp`; tes diperbaiki memakai `pathToFileURL()` dan suite penuh lulus.
 - **Keterbatasan:** Host masih prototipe mesh prosedural; model anime final, registrasi game, dan adaptor AI per game belum dikerjakan. Tes simulator tidak menggantikan UAT LIVE di perangkat operator.
 - **Langkah berikutnya:** Daftarkan prototype `panggung-tanya` dan hubungkan scene 9:16 ke simulator serta Q&A adapter terisolasi; lulus bila host bergerak, ronde 0–3 pertanyaan tayang, dan tes Panjat Pinang tetap hijau.
@@ -13,11 +22,17 @@
 
 - **Selesai:** Menambahkan studio 3D orisinal dengan area host kiri, layar pertanyaan kanan, lantai bundar, cahaya/ornamen bergerak, dan kamera otomatis tiga shot setiap 14 detik. Perintah `npm run preview:tanya` membangun dan melayani pratinjau loopback 9:16; berkas hasil berada di `recordings/` dan tidak masuk Git. `gameId` belum didaftarkan, sehingga ini baru fondasi visual, bukan game aktif.
 - **ID terkait:** `P19`, `PT-VIS-01`–`PT-VIS-05`, `S28` (bagian kamera/gerak latar pada pratinjau).
-- **File utama:** `apps/renderer-tanya/{stage.ts,preview.ts,preview.css}`, `scripts/{build-panggung-preview.mjs,serve-panggung-preview.mjs}`, `tests/panggung-stage.test.ts`, [SRS 04](srs/panggung-tanya/04-latar-studio-3d.md), `package.json`.
+- **File utama:** `apps/renderer-panggung-tanya/{stage.ts,preview.ts,preview.css}`, `scripts/{build-panggung-preview.mjs,serve-panggung-preview.mjs}`, `tests/panggung-stage.test.ts`, [SRS 04](srs/panggung-tanya/04-latar-studio-3d.md), `package.json`.
 - **Pemeriksaan:** `pnpm check` dan `pnpm build` lulus; `node --test tests/panggung-stage.test.ts tests/tanya-host.test.ts tests/packaging.test.ts` **10/10** lulus; `NODE_OPTIONS=--use-system-ca npm test` **765 lulus, 0 gagal, 3 skip**; `npm run build:preview:tanya` lulus. HTTP pratinjau merespons 200; Chromium 540×960 menampilkan satu canvas tanpa page error. Dua screenshot berjarak 1,2 detik berbeda pada 26.768 dari 518.400 piksel.
 - **Perbaikan visual dan GIF:** Shot `host` awal memotong tepi layar 9:16; kamera dilebarkan dan teks contoh diproyeksikan mengikuti layar 3D. Tes baru untuk ketiga shot gagal sebelum perbaikan, lalu `tests/panggung-stage.test.ts` + packaging **8/8** lulus. `pnpm check`, `pnpm build`, dan `npm run build:preview:tanya` lulus; rekaman Chromium 72 frame tanpa page error menghasilkan GIF 18 detik, 270×480, 752.449 byte di `recordings/panggung-tanya/panggung-tanya-latar-animasi.gif` (lokal, tidak di-commit).
 - **Keterbatasan:** Belum ada model anime final, gameplay/AI Q&A pada game ini, halaman `/game/panggung-tanya`, bank TTS, atau UAT LIVE. Audit S28 penuh berlaku setelah plugin game terdaftar.
 - **Langkah berikutnya:** Pasang model Kak Nara orisinal ke area host dan daftarkan game simulator dengan kontrak S28 lengkap; lulus bila host bergerak, kartu pertanyaan terbaca, dan audit interaksi 9:16 serta tes multi-game lulus.
+## Serah Terima 2027-01-02 — Penyeragaman Folder Renderer `apps/renderer-<gameId>/` & Standar Game Baru (`S28`)
+
+- **Selesai:** Menyeragamkan nama folder renderer 3D agar cocok 1:1 dengan `gameId` (`apps/renderer` → `apps/renderer-warung-bakso`, `apps/renderer-panjat` → `apps/renderer-panjat-pinang` via `git mv`), memperbarui `scripts/build.mjs`, 2 workspace Dashboard, 46 berkas unit test, 28 dokumen SRS/blueprint aktif, serta menetapkan konvensi permanen `apps/renderer-<gameId>/` di [SRS 10](srs/10-standar-game-baru-anti-static.md#4-standar-penamaan-folder--berkas-berbasis-gameid) dan [AGENTS.md](../AGENTS.md). Output `dist/game.html` & `dist/game-panjat-pinang.html`, server, dan installer tetap 100% kompatibel tanpa breaking change.
+- **ID terkait:** `S28` (`SRS 10`).
+- **Pemeriksaan:** `npm run check`, `npm run build`, `NODE_OPTIONS=--use-system-ca npm test` (**763/763**, 0 gagal, 0 skip), dan `npm run audit:interactions -- --json` (kedua game lulus penuh, `wbPageErrors=0`, `ppPageErrors=0`, Anti-Static Gate `diff=99.38% fypSafe=true`).
+- **Langkah berikutnya dan syarat lulus:** Lanjutkan UAT LIVE Panjat Pinang atau build kandidat installer (`npm run build:setup` / `npm run build:setupdev`); lulus bila build & smoke test berjalan bersih dengan struktur folder baru.
 
 ## Serah Terima 2027-01-02 — 5 Perbaikan Audit LIVE Nyata Panjat Pinang (`PP-PHYSICS-OIL35`, `PP08-02`, `PP08-08`, `S31-01`, `S31-02`)
 
@@ -1169,7 +1184,7 @@
 - **Keterbatasan:** Belum ada inspeksi visual browser atau UAT siaran/perangkat pemilik; tes membuktikan proyeksi tepi dan perilaku renderer secara otomatis.
 - **Langkah berikutnya:** UAT simulator/browser dengan beberapa karakter spawn bersamaan; lulus bila label tetap terpasang ke kepala masing-masing dan baru muncul setelah seluruh kotak label berada di frame.
 
-> **Branch kerja integrasi:** `feat/tanya-jawab-live-host` (basis `origin/main` @ `8d02c72`, menarik `origin/dev` @ `2e269fc`)<br>
+> **Branch kerja integrasi:** `feat/tanya-jawab-live-host` (basis `origin/main` @ `8d02c72`, terakhir menarik `origin/dev` @ `14d97e8`)<br>
 > **Kebijakan Dokumen:** Berkas ini **hanya** memuat fitur yang terbukti lulus pemeriksaan otomatis terbaru (`tsc --noEmit`, `node scripts/build.mjs`, `node --test tests/*.test.ts`). Fitur yang belum di-UAT pada perangkat nyata dipisahkan secara tegas di bagian bawah.
 
 ---

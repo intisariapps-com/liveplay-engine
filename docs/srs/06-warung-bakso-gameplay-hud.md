@@ -21,7 +21,7 @@
 - **Port TikFinity Dinamis:** terkunci di `127.0.0.1` port `1024–65535` (bawaan `21213`), prioritas `--tik-port` > `TIKFINITY_PORT` > SQLite `<gameId>/tikfinity-v1` > `21213`, rebind dinamis via `setPort()`.
 - **Diagnostik TikFinity:** `/api/operator` menyertakan agregat anonim `framesReceived`, `eventsMapped`, timestamp, dan detail aman frame malformed.
 
-## `S20` · Batas & Prioritas Teks Warung Bakso (`apps/renderer/shop-text-bounds.ts`)
+## `S20` · Batas & Prioritas Teks Warung Bakso (`apps/renderer-warung-bakso/shop-text-bounds.ts`)
 - Memproyeksikan tepi luar kanopi depan `market()` (`x=±3.731, y=3.86, z=-1.46`) hanya saat resize untuk menghitung `--shop-text-width`, `--shop-text-center`, dan `--shop-text-right` sehingga kamera gift/orbit tidak mengubah lebar HUD.
 - `projectSafeLabel()` menahan pusat label pada `21%–79%`; hologram gift maks 50% viewport di `42%` tinggi frame.
 - `S08` (antrean 10 posisi & teguran makan `8d`/`15d`) tersedia via toggle `queueS08` di aturan live.

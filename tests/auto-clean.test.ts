@@ -218,7 +218,7 @@ test('S14-LONG-TABLE: 1x BERSIH menyapu seluruh slot kosong kotor di 1 meja panj
 
 test('S14-AUTOCLEAN-REGISTRY: mergeLiveRules menyimpan live rules Mod8 & sampleChefClean keluar lewat samping gerobak (|x|>=3.5)', async () => {
   const {getGame} = await import('../games/registry.ts')
-  const {sampleChefClean} = await import('../apps/renderer/chef.ts')
+  const {sampleChefClean} = await import('../apps/renderer-warung-bakso/chef.ts')
   const wb = getGame('warung-bakso')!
   const merged = wb.mergeLiveRules!(wb.defaultPreset, {
     hypeOverflowCap: 'no-overflow',

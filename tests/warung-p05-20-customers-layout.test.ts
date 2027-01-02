@@ -4,8 +4,8 @@ import {DatabaseSync} from 'node:sqlite'
 import {restaurant, SEAT_COUNT} from '../games/warung-bakso/play.ts'
 import {defaults} from '../games/warung-bakso/preset.ts'
 import {createViewerStore} from '../games/warung-bakso/viewer-store.ts'
-import {leaveTarget, longTableCenters, position, projectSeat, seatFacing, tables} from '../apps/renderer/layout.ts'
-import {formatQueueCardRows} from '../apps/renderer/hud.ts'
+import {leaveTarget, longTableCenters, position, projectSeat, seatFacing, tables} from '../apps/renderer-warung-bakso/layout.ts'
+import {formatQueueCardRows} from '../apps/renderer-warung-bakso/hud.ts'
 
 test('P0.5 12 kursi kanan-kiri pada 2 meja panjang berada di luar daun meja dan memiliki hadap kursi valid', () => {
   assert.equal(SEAT_COUNT, 12)

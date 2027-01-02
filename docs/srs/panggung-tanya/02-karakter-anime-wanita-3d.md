@@ -14,7 +14,7 @@ Yang diambil sebagai **prinsip umum** ialah karakter 3D bergaya mainan dengan be
 
 **Batas pembeda:** jangan memakai rambut pirang pendek di dalam tudung abu-abu, kostum dan ekspresi wajah identik, posisi tokoh di balik meja warung, papan menu/kios, susunan HUD, atau properti yang dapat membuat hasil akhir tampak sebagai salinan gambar referensi. Gambar pemilik digunakan hanya untuk analisis internal; tidak ditambahkan sebagai aset game atau dokumentasi repo.
 
-[`apps/renderer-tanya/host.ts`](../../../apps/renderer-tanya/host.ts) adalah **prototipe mesh prosedural** yang sudah mendukung lima pose melalui kode. [Gambar konsep sebelumnya](kak-nara-konsep-3d.png) hanya eksplorasi bentuk awal dan **bukan keputusan tampilan anime wanita final**. Modul prosedural boleh menjadi fallback simulator selama model final disiapkan.
+[`apps/renderer-panggung-tanya/host.ts`](../../../apps/renderer-panggung-tanya/host.ts) adalah **prototipe mesh prosedural** yang sudah mendukung lima pose melalui kode. [Gambar konsep sebelumnya](kak-nara-konsep-3d.png) hanya eksplorasi bentuk awal dan **bukan keputusan tampilan anime wanita final**. Modul prosedural boleh menjadi fallback simulator selama model final disiapkan.
 
 ## 2. Kandidat sumber dan alat yang telah diperiksa
 
@@ -46,7 +46,7 @@ Lisensi **kode alat** berbeda dari lisensi **model, tekstur, dan aksesori**. Ase
 
 1. Buat desain Kak Nara di VRoid Studio dan simpan `.vroid`. Bila memakai `HairSample_Female` untuk eksperimen, buka `.vrm` di Blender dan simpan `.blend`; jangan menyebutnya sumber `.vroid` yang dapat diedit di Studio.
 2. Pilih satu versi VRM yang didukung adapter. Uji import, skeleton, ekspresi, tekstur, dan orientasi model secara terpisah sebelum mengubah registry game.
-3. Buat adapter di `apps/renderer-tanya/` yang menerjemahkan state Q&A menjadi pose humanoid dan ekspresi. Game hanya mengirim state/level audio; renderer menangani model dan animation mixer.
+3. Buat adapter di `apps/renderer-panggung-tanya/` yang menerjemahkan state Q&A menjadi pose humanoid dan ekspresi. Game hanya mengirim state/level audio; renderer menangani model dan animation mixer.
 4. Sambungkan ke scene simulator `panggung-tanya`, kamera 9:16, kartu pertanyaan, TTS stub, lalu TTS aktual. Jalankan tes unit, browser, anti-static, dan evaluasi visual sebelum UAT LIVE.
 
 **Belum diputuskan:** aset final, suara host, dan apakah jalur awal memakai model buatan sendiri atau mengadaptasi sampel CC0. Kandidat utama adalah membuat Kak Nara sendiri di VRoid Studio lalu menyempurnakan proporsi/rig di Blender agar identitas game konsisten dan sumber edit lengkap.

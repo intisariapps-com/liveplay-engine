@@ -30,3 +30,17 @@ Untuk menjamin setiap game baru LivePlay aman dari pembatasan visibilitas TikTok
 - **Frame Diff 3D (`computeFrameByteDiffRatio`):** mengambil 2 tangkapan layar berjarak ~1,2 detik dan memastikan buffer PNG berubah (`diffRatio > 0`) — menolak layar 3D yang membeku/statis.
 - **Regex Anti-Hard-Sell & Engagement Bait (`isFypSafeText`):** memindai teks HUD yang tampil di DOM agar bebas kata paksaan gift/koin maupun teks bait statis.
 - **Variasi TTS (`evaluateTtsVariety`):** diuji otomatis lewat unit test `tests/anti-static-gate.test.ts` (minimal 40 entri SQLite dan rasio unik `>= 0.65` pada panggilan beruntun).
+
+## 4. Standar Penamaan Folder & Berkas Berbasis `<gameId>`
+
+Untuk menjaga konsistensi multi-game dan memudahkan audit dampak lintas-lapisan, setiap game aktif maupun game baru **WAJIB** mengikuti konvensi penamaan berbasis `<gameId>` (`^[a-z0-9]+(?:-[a-z0-9]+)*$`):
+
+| Lapisan | Konvensi Wajib | Contoh Aktif |
+| :--- | :--- | :--- |
+| **Logika & Ekonomi Game** | `games/<gameId>/` | `games/warung-bakso/`, `games/panjat-pinang/` |
+| **Renderer 3D & HUD 9:16** | `apps/renderer-<gameId>/` | `apps/renderer-warung-bakso/`, `apps/renderer-panjat-pinang/` |
+| **Dashboard Workspace** | `apps/dashboard/games/<gameId>/` | `apps/dashboard/games/warung-bakso/`, `apps/dashboard/games/panjat-pinang/` |
+| **Dokumentasi SRS Per-Game** | `docs/srs/<gameId>/` | `docs/srs/warung-bakso/`, `docs/srs/panjat-pinang/` |
+| **Kontrak Klien / Snapshot** | `packages/client/<gameId>.ts` | `packages/client/panjat-pinang.ts` *(shared + default `warung-bakso` tetap di `index.ts`)* |
+| **Bundle Output (`scripts/build.mjs`)** | `dist/game-<gameId>.html` | `dist/game-panjat-pinang.html` *(default `warung-bakso` tetap `dist/game.html` demi kompatibilitas URL OBS/LIVE Studio)* |
+| **TTS Server Khusus Game** | `apps/server/tts-<gameId>.ts` | `apps/server/tts-panjat.ts` *(shared/default tetap `tts.ts`)* |

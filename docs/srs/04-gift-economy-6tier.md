@@ -17,7 +17,7 @@ Menggantikan daftar gift terfragmentasi lama dengan **Single Source of Truth** b
 
 ## `S12` · Ucapan Terima Kasih, Antrean Gift & 4 Kategori Efek 3D
 Ucapan ditampilkan melalui `state.thanks` (`{kind, username, giftName?, count?, eventId?}`), ditulis sebagai teks DOM dan membeku saat jeda. Gift mendapat adegan 3,5–10 detik dan antrean FIFO (maks 20 pending, selebihnya diringkas `compact`); ucapan sosial terbaru menunggu antrean gift kosong. Cooldown `LIKE` global sesi 6 detik. Filter moderasi memeriksa nama pemain, komentar, dan nama gift sebelum efek/ucapan.
-- Kategori 3D dasar (`flower`, `coffee`, `party`, `rain`) + SFX Web Audio prosedural (`apps/renderer/gift-sfx.ts`, gain tenang `<= 0.16`, cooldown `400 ms`, patuh ducking & previewMuted).
+- Kategori 3D dasar (`flower`, `coffee`, `party`, `rain`) + SFX Web Audio prosedural (`apps/renderer-warung-bakso/gift-sfx.ts`, gain tenang `<= 0.16`, cooldown `400 ms`, patuh ducking & previewMuted).
 
 ## `S16` · Ekonomi per game
 
@@ -25,7 +25,7 @@ Ucapan ditampilkan melalui `state.thanks` (`{kind, username, giftName?, count?, 
 - **Panjat Pinang:** Tangki Hype, Wave, dan opsi `hypeOverflowCap` tetap aktif sesuai [SRS Panjat Pinang](panjat-pinang/03-gift-6tier-hype-dan-animasi-3d.md).
 
 ## `S18` · Peta Zona Vertikal `9:16` & Upgrade Visual 13 Animasi Gift
-Menjamin **0% tumpang tindih** antar elemen HUD pada layar vertikal `9:16` (`apps/renderer/safe-zone.ts`):
+Menjamin **0% tumpang tindih** antar elemen HUD pada layar vertikal `9:16` (`apps/renderer-warung-bakso/safe-zone.ts`):
 - **Zona 0 (`0%–12.2%`)**: Ruang aman UI atas TikTok LIVE.
 - **Zona 1 (`12.2%–21.2%`)**: Header Buku Menu Warung Bakso; Panjat Pinang memakai HUD Hype miliknya sendiri.
 - **Zona 2 (`22.0%–28.0%`)**: Slot tunggal `.spotlight` / `.cook-pill` / `.chef-bubble`.
