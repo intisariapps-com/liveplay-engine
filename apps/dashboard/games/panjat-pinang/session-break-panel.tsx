@@ -3,10 +3,11 @@ import type {PanjatSnapshot} from '../../../../packages/client/panjat-pinang.ts'
 import {sessionControlDefaults, type SessionControlConfig} from '../../../../games/panjat-pinang/session-control.ts'
 import {McQaPanel} from './mc-qa-panel.tsx'
 
-export function SessionBreakPanel({session, settings, showSettings, disabled, applyLive, request}: {
+export function SessionBreakPanel({session, settings, showSettings, section = 'rules', disabled, applyLive, request}: {
   session?: PanjatSnapshot
   settings?: SessionControlConfig
   showSettings: boolean
+  section?: 'rules' | 'mc-qa'
   disabled: boolean
   applyLive: (rules: Record<string, unknown>) => Promise<string>
   request: (path: string, body: unknown) => Promise<Response>
@@ -16,7 +17,6 @@ export function SessionBreakPanel({session, settings, showSettings, disabled, ap
   const isBreak = Boolean(state?.phase.startsWith('break-'))
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
-  const [subTab, setSubTab] = useState<'rules' | 'mc-qa'>('rules')
   const actionDisabled = disabled || busy || session?.status !== 'running' || session?.state?.liveSession?.phase === 'closed'
   async function act(action: string) {
     if (!session || busy) return
@@ -28,11 +28,7 @@ export function SessionBreakPanel({session, settings, showSettings, disabled, ap
     finally { setBusy(false) }
   }
   return <>
-  {showSettings && <div className="panel-subtabs" role="tablist" aria-label="Sub-bagian Sesi Istirahat">
-    <button type="button" role="tab" aria-selected={subTab === 'rules'} onClick={() => setSubTab('rules')}>Aturan Istirahat</button>
-    <button type="button" role="tab" aria-selected={subTab === 'mc-qa'} onClick={() => setSubTab('mc-qa')}>Tanya Jawab MC (AI)</button>
-  </div>}
-  {(!showSettings || subTab === 'rules') && <section className="settings panel">
+  {(!showSettings || section === 'rules') && <section className="settings panel">
     <h2>Sesi Istirahat</h2>
     {state?.phase === 'calling' && <p role="status">@{state.username}, ketik HADIR · {Math.ceil(state.remainingMs / 1000)} detik</p>}
     {state?.phase === 'countdown' && <p role="status">@{state.username} mulai dalam {Math.ceil(state.remainingMs / 1000)}</p>}
@@ -82,7 +78,7 @@ export function SessionBreakPanel({session, settings, showSettings, disabled, ap
     </form>}
     {note && <output role="status">{note}</output>}
   </section>}
-  {showSettings && subTab === 'mc-qa' && <McQaPanel
+  {showSettings && section === 'mc-qa' && <McQaPanel
     disabled={disabled}
     request={request}
     ttsEnabled={session?.state?.audio?.tts}

@@ -372,7 +372,11 @@ aside h2{font-size:14px}
 :root[data-liveplay-theme="dark"] .app-theme-option:hover,:root[data-liveplay-theme="dark"] .app-theme-option.selected{border-color:#62a783;background:#22382c}
 :root[data-liveplay-theme="dark"] .app-theme-option.selected{box-shadow:0 0 0 2px rgba(98,167,131,.13)}
 :root[data-liveplay-theme="dark"] .app-theme-option input[type=radio]{accent-color:#76c99b}
-:root[data-liveplay-theme="dark"] .app-settings-note{color:var(--dashboard-muted)}
+:root[data-liveplay-theme="dark"] .app-settings-heading>p,
+:root[data-liveplay-theme="dark"] .app-settings-card-heading p,
+:root[data-liveplay-theme="dark"] .app-settings-actions small,
+:root[data-liveplay-theme="dark"] .app-theme-option small,
+:root[data-liveplay-theme="dark"] .app-settings-note{color:var(--dashboard-text)}
 :root[data-liveplay-theme="dark"] .sb-item:enabled:hover,
 :root[data-liveplay-theme="dark"] .mini-chip,
 :root[data-liveplay-theme="dark"] .live-refresh-btn,
@@ -436,7 +440,7 @@ aside h2{font-size:14px}
 :root[data-liveplay-theme="dark"] .tts-modal-sub,
 :root[data-liveplay-theme="dark"] .tts-health-msg,
 :root[data-liveplay-theme="dark"] .tts-modal-grid label,
-:root[data-liveplay-theme="dark"] .tts-check-row{color:var(--dashboard-muted)}
+:root[data-liveplay-theme="dark"] .tts-check-row{color:var(--dashboard-text)}
 :root[data-liveplay-theme="dark"] .tts-role-card strong{color:#d9eee4}
 :root[data-liveplay-theme="dark"] .tts-status-note{color:#a8e2be}
 :root[data-liveplay-theme="dark"] input:not([type=checkbox]):not([type=radio]),
@@ -509,7 +513,7 @@ aside h2{font-size:14px}
 :root[data-liveplay-theme="dark"] .unified-cmd input,
 :root[data-liveplay-theme="dark"] .sim-follow-choice select{color:var(--dashboard-text)}
 :root[data-liveplay-theme="dark"] .unified-cmd label,
-:root[data-liveplay-theme="dark"] .sim-follow-choice,
+:root[data-liveplay-theme="dark"] .sim-follow-choice{color:var(--dashboard-text)}
 :root[data-liveplay-theme="dark"] .sb-title,
 :root[data-liveplay-theme="dark"] .lf-empty,
 :root[data-liveplay-theme="dark"] .lf-more{color:var(--dashboard-muted)}
@@ -520,9 +524,9 @@ aside h2{font-size:14px}
 :root[data-liveplay-theme="dark"] .mcqa-warnings{border-color:#70582c;background:#332a1a;color:#f3d69c}
 :root[data-liveplay-theme="dark"] .gift-catalog{border-color:var(--dashboard-border);background:var(--dashboard-surface);color:var(--dashboard-text)}
 :root[data-liveplay-theme="dark"] .gift-seq-title h3{color:#e6f3ec}
-:root[data-liveplay-theme="dark"] .gift-note-line{color:var(--dashboard-muted)}
+:root[data-liveplay-theme="dark"] .gift-note-line{color:var(--dashboard-text)}
 :root[data-liveplay-theme="dark"] .gift-row-coins{color:#f3cf86}
-:root[data-liveplay-theme="dark"] .gi-sub{color:var(--dashboard-muted)}
+:root[data-liveplay-theme="dark"] .gi-sub{color:var(--dashboard-text)}
 :root[data-liveplay-theme="dark"] .gift-row-done{color:#8ee6b1}
 :root[data-liveplay-theme="dark"] .gift-sequence-list li{border-bottom-color:#2b3f36}
 :root[data-liveplay-theme="dark"] .gift-sequence-list button.gift-item{background:transparent;color:var(--dashboard-text)}
@@ -550,15 +554,15 @@ aside h2{font-size:14px}
 :root[data-liveplay-theme="dark"] .live-loop-note span,
 :root[data-liveplay-theme="dark"] .live-cycle-card>p,
 :root[data-liveplay-theme="dark"] .cycle-summary span,
-:root[data-liveplay-theme="dark"] .cycle-control>p{color:var(--dashboard-muted)}
+:root[data-liveplay-theme="dark"] .cycle-control>p{color:var(--dashboard-text)}
 :root[data-liveplay-theme="dark"] .live-loop-note,
 :root[data-liveplay-theme="dark"] .cycle-control,
 :root[data-liveplay-theme="dark"] .coin-daily-card{border-top-color:var(--dashboard-border)}
 :root[data-liveplay-theme="dark"] .live-loop-note strong,
-:root[data-liveplay-theme="dark"] .cycle-summary strong{color:#e0ebe5}
-:root[data-liveplay-theme="dark"] .coin-daily-head{color:#c9ddd3}
+:root[data-liveplay-theme="dark"] .cycle-summary strong{color:var(--dashboard-text)}
+:root[data-liveplay-theme="dark"] .coin-daily-head{color:var(--dashboard-text)}
 :root[data-liveplay-theme="dark"] .tunnel-meta,
-:root[data-liveplay-theme="dark"] .tunnel-row span{color:var(--dashboard-muted)}
+:root[data-liveplay-theme="dark"] .tunnel-row span{color:var(--dashboard-text)}
 :root[data-liveplay-theme="dark"] .tunnel-err{color:#ffc0b2}
 :root[data-liveplay-theme="dark"] .tikfinity-health small{color:#f2d29b}
 :root[data-liveplay-theme="dark"] .gemini-profile-row{border-color:var(--dashboard-border);background:var(--dashboard-control-bg);color:var(--dashboard-text)}

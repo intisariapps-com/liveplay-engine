@@ -1,6 +1,6 @@
 # Plan Artefak — Penggabungan Tab `Sesi Istirahat` ke `3. Gameplay` & Penyelarasan Penuh Warna Teks Mode Gelap (`S30-06B`)
 
-> **Status:** Menunggu Review & Persetujuan Pemilik (Belum menyentuh kode runtime)
+> **Status:** Selesai & Terverifikasi (`770/770` unit test + screenshot Playwright Mode Gelap pada 4 tab utama)
 > **Branch Kerja:** `dev` (sinkron `origin/dev` pada commit `668cc13`)
 > **Acuan SRS & Skill:** [SRS 12 — S30-04 & S30-06](../srs/12-aplikasi-windows-pengaturan-tema-dan-https.md), [Plan S30-06 Sebelumnya](plan-dashboard-subtabs-and-darkmode-standard.md)
 

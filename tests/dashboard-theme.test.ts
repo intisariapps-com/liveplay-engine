@@ -50,8 +50,8 @@ test('dark theme keeps simulation, S.A.N.J.U.N.G., and TTS controls readable wit
   assert.match(css, /:focus-visible\{outline:2px solid var\(--dashboard-focus\)/, 'keyboard focus must use the theme semantic focus color')
   assert.match(css, /:where\(\.app-shell main article,\.app-shell main \.sidebar-nav\) button\{[^}]*background:var\(--dashboard-control-bg\)[^}]*color:var\(--dashboard-control-text\)/, 'Dashboard buttons need semantic tokens without touching the preview')
   assert.match(css, /:root\[data-liveplay-theme="dark"\] \.sanjung-panel button:not\(\.send\)\{[^}]*background:var\(--dashboard-control-bg\)[^}]*color:var\(--dashboard-control-text\)/, 'custom style action in S.A.N.J.U.N.G. needs the dark control tokens')
-  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.tts-picker-sub[^}]*color:var\(--dashboard-muted\)/, 'TTS helper text needs the shared readable dark muted color')
-  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.tts-role-desc[^}]*color:var\(--dashboard-muted\)/, 'TTS role descriptions need the shared readable dark muted color')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.tts-picker-sub[^}]*color:var\(--dashboard-text\)/, 'TTS helper text needs the shared readable dark primary text color')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.tts-role-desc[^}]*color:var\(--dashboard-text\)/, 'TTS role descriptions need the shared readable dark primary text color')
   assert.match(css, /:root\[data-liveplay-theme="dark"\] \.tts-modal-actions button:not\(\.send\):not\(\.danger-btn\)\{[^}]*background:var\(--dashboard-control-bg\)[^}]*color:var\(--dashboard-control-text\)/, 'unclassified TTS modal actions need readable semantic dark controls')
   assert.match(css, /:root\[data-liveplay-theme="dark"\] \.tts-modal-actions button:disabled\{[^}]*background:var\(--dashboard-disabled-bg\)[^}]*color:var\(--dashboard-disabled-text\)/, 'disabled TTS actions need a readable distinct state')
   assert.match(css, /button:disabled\{[^}]*opacity:1/, 'disabled buttons must not dim their text through opacity')
@@ -81,7 +81,7 @@ test('dark theme aligns primary buttons, MC-QA textareas/KPIs, and Daftar 6 Gift
 
 test('S30-06: reusable .panel-subtabs standard and full dark mode alignment for Live, Connection, and App Settings', () => {
   const css = readFileSync('apps/dashboard/theme.css', 'utf8')
-  const breakPanel = readFileSync('apps/dashboard/games/panjat-pinang/session-break-panel.tsx', 'utf8')
+  const ppWorkspace = readFileSync('apps/dashboard/games/panjat-pinang/workspace.tsx', 'utf8')
   const appSettings = readFileSync('apps/dashboard/app-settings.tsx', 'utf8')
   const sanjungPanel = readFileSync('apps/dashboard/games/warung-bakso/sanjung-panel.tsx', 'utf8')
   const settingsPanel = readFileSync('apps/dashboard/settings.tsx', 'utf8')
@@ -91,7 +91,7 @@ test('S30-06: reusable .panel-subtabs standard and full dark mode alignment for 
   assert.match(css, /:root\[data-liveplay-theme="dark"\] \.panel-subtabs button\[aria-selected="true"\]/, 'dark mode active sub-tab style required')
   // Panel multi-bagian menggunakan .panel-subtabs + role="tablist"
   for (const [name, src] of [
-    ['session-break-panel', breakPanel],
+    ['panjat-pinang/workspace', ppWorkspace],
     ['app-settings', appSettings],
     ['sanjung-panel', sanjungPanel],
     ['settings', settingsPanel]
@@ -99,11 +99,17 @@ test('S30-06: reusable .panel-subtabs standard and full dark mode alignment for 
     assert.match(src, /className="panel-subtabs"/, `${name} must use .panel-subtabs`)
     assert.match(src, /role="tablist"/, `${name} must expose accessible tablist role`)
   }
-  // Penyelarasan penuh Mode Gelap untuk Siaran LIVE, Koneksi/Tunnel, dan Pengaturan Aplikasi
+  // Panjat Pinang 3. Gameplay menyatukan Aturan Gameplay, Sesi Istirahat, dan Tanya Jawab MC (AI)
+  assert.match(ppWorkspace, /Aturan Gameplay/, 'Panjat Pinang Gameplay tab must expose Aturan Gameplay sub-tab')
+  assert.match(ppWorkspace, /Sesi Istirahat/, 'Panjat Pinang Gameplay tab must expose Sesi Istirahat sub-tab')
+  assert.match(ppWorkspace, /Tanya Jawab MC \(AI\)/, 'Panjat Pinang Gameplay tab must expose Tanya Jawab MC (AI) sub-tab')
+  // Penyelarasan penuh Mode Gelap: seluruh label form & teks operasional memakai var(--dashboard-text) (#e0ebe5)
   assert.match(css, /:root\[data-liveplay-theme="dark"\] \.live-cycle-heading>div/, 'Siaran LIVE heading needs dark text')
   assert.match(css, /:root\[data-liveplay-theme="dark"\] \.cycle-summary strong/, 'Siaran LIVE cycle summary needs dark text')
   assert.match(css, /:root\[data-liveplay-theme="dark"\] \.coin-daily-head/, 'Siaran LIVE daily coin header needs dark text')
-  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.tunnel-meta/, 'Koneksi tunnel metadata needs dark muted text')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.tunnel-meta,\r?\n:root\[data-liveplay-theme="dark"\] \.tunnel-row span\{color:var\(--dashboard-text\)\}/, 'Koneksi tunnel metadata and labels must use primary --dashboard-text in dark mode')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.tts-check-row\{color:var\(--dashboard-text\)\}/, 'Audio & Cuaca TTS labels must use primary --dashboard-text in dark mode')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.app-settings-note\{color:var\(--dashboard-text\)\}/, 'Pengaturan Aplikasi descriptions must use primary --dashboard-text in dark mode')
   assert.match(css, /:root\[data-liveplay-theme="dark"\] \.tikfinity-health small/, 'Koneksi TikFinity hint needs readable dark text')
   assert.match(css, /:root\[data-liveplay-theme="dark"\] \.gemini-profile-row/, 'Pengaturan Aplikasi Gemini profile row needs dark border & surface')
 })

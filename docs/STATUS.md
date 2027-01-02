@@ -1,5 +1,15 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-02 — Penggabungan Tab `Sesi Istirahat` ke `3. Gameplay` & Penyelarasan Penuh Warna Teks Mode Gelap (`S30-06B`)
+
+- **Selesai:**
+  - **Paritas Sidebar Penuh & Penggabungan `3. Gameplay` Panjat Pinang:** menghapus tombol sidebar terpisah `4. Sesi Istirahat` di [index.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/index.tsx) (`903` baris, `< 1.000`) sehingga seluruh game memakai daftar sidebar 1:1 tanpa duplikasi nomor `4.`, dan menyatukan pengaturan gameplay Panjat Pinang di [panjat-pinang/workspace.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/games/panjat-pinang/workspace.tsx) + [session-break-panel.tsx](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/games/panjat-pinang/session-break-panel.tsx) menjadi 3 sub-tab horizontal `.panel-subtabs`: **`Aturan Gameplay` | `Sesi Istirahat` | `Tanya Jawab MC (AI)`**.
+  - **Keseragaman Warna Teks Mode Gelap (`var(--dashboard-text)` `#e0ebe5`):** menyelaraskan seluruh label input/form, deskripsi kartu, dan status operasional pada 5 tab (`Koneksi & Link`, `Siaran LIVE`, `Audio & Cuaca`, `Simulator & Pantau`, `Pengaturan Aplikasi`) di [theme.css](file:///d:/liveplay-engine/liveplay-engine/apps/dashboard/theme.css) (`572` baris) agar identik tajamnya dengan teks `Aktifkan sesi istirahat`, sementara `--dashboard-muted` hanya untuk placeholder/disabled/sub-tab nonaktif.
+  - **SRS & Skill:** diperbarui di [SRS 12](file:///d:/liveplay-engine/liveplay-engine/docs/srs/12-aplikasi-windows-pengaturan-tema-dan-https.md) (`S30-06`) dan `.agents/skills/dashboard-theme-audit/SKILL.md`.
+- **ID terkait:** `S30-04`, `S30-06`.
+- **Pemeriksaan:** `npm run check` (`0` error), `npm run build`, `node --test tests/dashboard-theme.test.ts tests/dashboard-multigame.test.ts` (**24/24**), `NODE_OPTIONS=--use-system-ca npm test` (**770/770**, `0` gagal, `0` skip), serta verifikasi visual Playwright Mode Gelap pada 4 tab (`Koneksi & Link`, `3. Gameplay` + sub-tab `Sesi Istirahat`, `Audio & Cuaca`, `Pengaturan Aplikasi`).
+- **Langkah berikutnya dan syarat lulus:** Muat ulang Dashboard (`Ctrl+F5`) untuk peninjauan akhir oleh pemilik; atau panggil `/session-end` untuk menutup sesi kerja hari ini.
+
 ## Serah Terima 2027-01-02 — Standar Sub-Tab Horizontal (*Zero-Scroll*) & Penyelarasan Penuh Mode Gelap (`S30-06`)
 
 - **Selesai:**

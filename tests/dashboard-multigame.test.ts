@@ -281,3 +281,9 @@ test('Gameplay Warung Bakso tidak menampilkan panel impor bank S.A.N.J.U.N.G.', 
   assert.doesNotMatch(ws, /SanjungImportPanel/, 'tab Gameplay tidak boleh merender panel impor bank')
   assert.match(sanjung, /<SanjungBankIo[^>]*hideImporter/, 'tab Dialog & Reaksi hanya mengelola bank, tanpa UI impor')
 })
+
+test('S30-06B: Sidebar Dashboard paritas penuh lintas game tanpa tombol 4. Sesi Istirahat terpisah', () => {
+  const indexSrc = readFileSync('apps/dashboard/index.tsx', 'utf8')
+  assert.doesNotMatch(indexSrc, /4\. Sesi Istirahat/, 'Sesi Istirahat harus menyatu di dalam 3. Gameplay Panjat Pinang, bukan tombol sidebar terpisah')
+  assert.doesNotMatch(indexSrc, /setTab\('break'\)/, 'state tab break terpisah tidak boleh ada di index.tsx')
+})

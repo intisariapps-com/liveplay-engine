@@ -19,7 +19,7 @@ import {
   type GiftCatalogItem
 } from '../../components/gift-sequence.ts'
 
-export type PanjatWorkspaceTab = 'main' | 'live' | 'break' | 'sanjung' | 'sound' | 'broadcast' | 'core' | 'database'
+export type PanjatWorkspaceTab = 'main' | 'live' | 'sanjung' | 'sound' | 'broadcast' | 'core' | 'database'
 
 const DURATION_OPTIONS = [
   [4, '4 menit (Uji Cepat)'],
@@ -80,6 +80,7 @@ export function PanjatPinangWorkspace({
   const [testedGifts, setTestedGifts] = useState<Set<string>>(() => new Set())
   const [liveNote, setLiveNote] = useState('')
   const [audioNote, setAudioNote] = useState('')
+  const [gameplayTab, setGameplayTab] = useState<'rules' | 'break' | 'mc-qa'>('rules')
   const [soundTab, setSoundTab] = useState<'tts' | 'sfx'>('tts')
   const testSfxRef = useRef<ReturnType<typeof createPanjatSfx> | null>(null)
 
@@ -168,11 +169,6 @@ export function PanjatPinangWorkspace({
   const presetAmbVol = Number(presetObj?.ambienceVolume ?? 45)
 
   return <>
-    {tab === 'break' && <SessionBreakPanel session={session}
-      settings={(operator?.preset as {sessionBreak?: SessionControlConfig})?.sessionBreak}
-      showSettings disabled={unavailable || isMismatch || busy}
-      applyLive={applyLive} request={request}/>}
-
     <div className="workspace-main" hidden={tab !== 'main'}>
       {isMismatch && (
         <section className="panel">
@@ -272,7 +268,12 @@ export function PanjatPinangWorkspace({
     </div>
 
     <div className="tab-scroll-pane" hidden={tab !== 'live'}>
-      <section className="settings panel">
+      <div className="panel-subtabs" role="tablist" aria-label="Sub-bagian Gameplay Panjat Pinang">
+        <button type="button" role="tab" aria-selected={gameplayTab === 'rules'} onClick={() => setGameplayTab('rules')}>Aturan Gameplay</button>
+        <button type="button" role="tab" aria-selected={gameplayTab === 'break'} onClick={() => setGameplayTab('break')}>Sesi Istirahat</button>
+        <button type="button" role="tab" aria-selected={gameplayTab === 'mc-qa'} onClick={() => setGameplayTab('mc-qa')}>Tanya Jawab MC (AI)</button>
+      </div>
+      {gameplayTab === 'rules' && <section className="settings panel">
         <div className="row"><h2>Aturan Gameplay (tanpa reset)</h2></div>
         <form onSubmit={async e => {
           e.preventDefault()
@@ -363,7 +364,16 @@ export function PanjatPinangWorkspace({
             🔄 Reset Kuota Sesi Penonton
           </button>
         </div>
-      </section>
+      </section>}
+      {gameplayTab !== 'rules' && <SessionBreakPanel
+        session={session}
+        settings={(operator?.preset as {sessionBreak?: SessionControlConfig})?.sessionBreak}
+        showSettings
+        section={gameplayTab === 'mc-qa' ? 'mc-qa' : 'rules'}
+        disabled={unavailable || isMismatch || busy}
+        applyLive={applyLive}
+        request={request}
+      />}
     </div>
 
     <div className="tab-scroll-pane" hidden={tab !== 'sanjung'}>
