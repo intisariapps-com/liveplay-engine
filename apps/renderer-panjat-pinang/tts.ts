@@ -158,9 +158,24 @@ export function createPanjatClientTts(options: {
   }
 
   function flushSpeech() {
-    if (!synth || currentUtter || speechQueue.length === 0) return
-    if (typeof globalThis.SpeechSynthesisUtterance !== 'function') return
+    if (currentUtter || speechQueue.length === 0) return
     const next = speechQueue.shift()!
+    const estMs = next.qa ? Math.max(4500, Math.min(14000, next.text.length * 75)) : FALLBACK_END_MS
+    if (!synth || typeof globalThis.SpeechSynthesisUtterance !== 'function') {
+      if (next.qa) {
+        setSpeaking(true)
+        options.onCaption?.(null)
+        options.onQaCard?.({...next.qa, speaking: true})
+        utterTimer = setTimeout(() => {
+          utterTimer = undefined
+          options.onQaCard?.(null)
+          flushSpeech()
+          if (!currentAudio && !currentUtter && !utterTimer) setSpeaking(false)
+        }, estMs)
+        if (typeof utterTimer === 'object' && 'unref' in utterTimer) utterTimer.unref()
+      }
+      return
+    }
     try {
       const utter = new SpeechSynthesisUtterance(normalizePanjatSpeech(next.text))
       utter.lang = 'id-ID'
@@ -179,6 +194,11 @@ export function createPanjatClientTts(options: {
         flushSpeech()
         if (!currentAudio && !currentUtter) setSpeaking(false)
       }
+      if (next.qa) {
+        setSpeaking(true)
+        options.onCaption?.(null)
+        options.onQaCard?.({...next.qa, speaking: true})
+      }
       utter.onstart = () => {
         if (currentUtter === utter) {
           setSpeaking(true)
@@ -193,7 +213,7 @@ export function createPanjatClientTts(options: {
       }
       utter.onend = finish
       utter.onerror = finish
-      utterTimer = setTimeout(finish, next.qa ? QA_FALLBACK_END_MS : FALLBACK_END_MS)
+      utterTimer = setTimeout(finish, next.qa ? estMs : FALLBACK_END_MS)
       if (typeof utterTimer === 'object' && 'unref' in utterTimer) utterTimer.unref()
       if (synth.paused && typeof synth.resume === 'function') synth.resume()
       synth.speak(utter)
@@ -204,7 +224,8 @@ export function createPanjatClientTts(options: {
   }
 
   function enqueueBrowser(text: string, role: 'chef' | 'customer' = 'chef', qa?: Omit<PanjatQaCard, 'speaking'>) {
-    if (!synth || !text) return
+    if (!text) return
+    if (!synth && !qa) return
     speechQueue.push({text, role, qa})
     const cap = qa ? 5 : MAX_QUEUE
     if (speechQueue.length > cap) speechQueue.splice(0, speechQueue.length - cap)

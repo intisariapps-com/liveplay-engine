@@ -86,18 +86,22 @@ export function createPanjatMcQaBridge(options: {
         qaIndex: index,
         qaTotal: total
       }
+      const makeBrowserClip = (): TtsClip => ({
+        id: randomUUID(),
+        url: '',
+        role: 'chef',
+        engine: 'browser',
+        category: 'MC_QA',
+        text: item.replyText,
+        ...meta
+      })
       if (options.getTtsEngine?.() === 'browser') {
-        return {
-          id: randomUUID(),
-          url: '',
-          role: 'chef',
-          engine: 'browser',
-          category: 'MC_QA',
-          text: item.replyText,
-          ...meta
-        }
+        return makeBrowserClip()
       }
-      return options.synthesizeQaClip(item.replyText, meta)
+      const neural = await options.synthesizeQaClip(item.replyText, meta)
+      if (neural) return neural
+      options.report?.('[MC-QA] Neural TTS gagal/timeout — fallback ke browser TTS & kartu Q&A 9:16')
+      return makeBrowserClip()
     },
     report: options.report
   })
