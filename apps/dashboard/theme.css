@@ -424,7 +424,7 @@ aside h2{font-size:14px}
 :root[data-liveplay-theme="dark"] .sanjung-panel .sanjung-list label,
 :root[data-liveplay-theme="dark"] .sanjung-panel .sanjung-list small,
 :root[data-liveplay-theme="dark"] .sanjung-panel .sanjung-form label{color:var(--dashboard-text)}
-:root[data-liveplay-theme="dark"] .sanjung-panel .sanjung-import-controls details{color:var(--dashboard-muted)!important}
+:root[data-liveplay-theme="dark"] .sanjung-panel .sanjung-import-controls details{color:var(--dashboard-text)!important}
 :root[data-liveplay-theme="dark"] .sanjung-panel .sanjung-import-controls code{border-radius:4px;background:#263a31;color:#d1eadb}
 :root[data-liveplay-theme="dark"] .sanjung-panel .sanjung-file-picker{border-color:#40574d!important;background:#202f29!important;color:var(--dashboard-text)}
 :root[data-liveplay-theme="dark"] .sanjung-panel .sanjung-rejected{border-color:#704b3c!important;background:#382920!important;color:#ffd1b4!important}
@@ -570,3 +570,25 @@ aside h2{font-size:14px}
 :root[data-liveplay-theme="dark"] .sim-toggle,:root[data-liveplay-theme="dark"] .sim-toggle span{color:var(--dashboard-text)}
 :root[data-liveplay-theme="dark"] .kill-note.studio-standard-note{background:var(--dashboard-card-bg);color:var(--dashboard-text);border-color:var(--dashboard-border)}
 :root[data-liveplay-theme="dark"] .kill-note.studio-standard-note strong,:root[data-liveplay-theme="dark"] .kill-note.studio-standard-note code{color:var(--dashboard-text)}
+/* S30-06C: Full Dark Mode text & divider sweep (Database Penonton, Modals, Empty Game, Output & MC-QA) */
+:root[data-liveplay-theme="dark"] .database-heading p,
+:root[data-liveplay-theme="dark"] .database-toolbar label,
+:root[data-liveplay-theme="dark"] .database-note,
+:root[data-liveplay-theme="dark"] .database-scope-note,
+:root[data-liveplay-theme="dark"] .database-pagination,
+:root[data-liveplay-theme="dark"] .cycle-modal-heading p,
+:root[data-liveplay-theme="dark"] .cycle-modal>p,
+:root[data-liveplay-theme="dark"] .cycle-section-title,
+:root[data-liveplay-theme="dark"] .cycle-preset-row,
+:root[data-liveplay-theme="dark"] .cycle-wd-after small,
+:root[data-liveplay-theme="dark"] .dashboard-confirm-eyebrow,
+:root[data-liveplay-theme="dark"] .dashboard-confirm-copy p,
+:root[data-liveplay-theme="dark"] .empty-game-guide h3,
+:root[data-liveplay-theme="dark"] .empty-game-guide ol,
+:root[data-liveplay-theme="dark"] .empty-game-meta,
+:root[data-liveplay-theme="dark"] .mcqa-kpi-pill small,
+:root[data-liveplay-theme="dark"] .mcqa-toggle-card small{color:var(--dashboard-text)}
+:root[data-liveplay-theme="dark"] .database-view-tabs{border-bottom-color:var(--dashboard-border)}
+:root[data-liveplay-theme="dark"] .database-table th,:root[data-liveplay-theme="dark"] .database-table td{border-bottom-color:var(--dashboard-border)}
+:root[data-liveplay-theme="dark"] .follow-unknown{background:#263730;color:var(--dashboard-text)}
+:root[data-liveplay-theme="dark"] output,:root[data-liveplay-theme="dark"] .live-cycle-actions>span{color:#f5d598}

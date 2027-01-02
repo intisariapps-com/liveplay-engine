@@ -110,6 +110,8 @@ test('S30-06: reusable .panel-subtabs standard and full dark mode alignment for 
   assert.match(css, /:root\[data-liveplay-theme="dark"\] \.tunnel-meta,\r?\n:root\[data-liveplay-theme="dark"\] \.tunnel-row span\{color:var\(--dashboard-text\)\}/, 'Koneksi tunnel metadata and labels must use primary --dashboard-text in dark mode')
   assert.match(css, /:root\[data-liveplay-theme="dark"\] \.tts-check-row\{color:var\(--dashboard-text\)\}/, 'Audio & Cuaca TTS labels must use primary --dashboard-text in dark mode')
   assert.match(css, /:root\[data-liveplay-theme="dark"\] \.app-settings-note\{color:var\(--dashboard-text\)\}/, 'Pengaturan Aplikasi descriptions must use primary --dashboard-text in dark mode')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.database-heading p,[\s\S]*\.database-toolbar label,[\s\S]*\.database-scope-note[\s\S]*color:var\(--dashboard-text\)/, 'Database Penonton labels and notes must use primary --dashboard-text in dark mode')
+  assert.match(css, /:root\[data-liveplay-theme="dark"\] \.database-view-tabs\{border-bottom-color:var\(--dashboard-border\)\}/, 'Database Penonton tab divider must use dark border')
   assert.match(css, /:root\[data-liveplay-theme="dark"\] \.tikfinity-health small/, 'Koneksi TikFinity hint needs readable dark text')
   assert.match(css, /:root\[data-liveplay-theme="dark"\] \.gemini-profile-row/, 'Pengaturan Aplikasi Gemini profile row needs dark border & surface')
 })
