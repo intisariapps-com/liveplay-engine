@@ -1,5 +1,13 @@
 # LivePlay v0.9.0-beta.7.43 · Status Fitur Teruji (*Verified-Only*)
 
+## Serah Terima 2027-01-03 — Pencatatan Backlog `S33` Live Game Hot-Swap (`Portal Switcher`)
+
+- **Selesai:**
+  - Menyusun dan mengarsipkan rencana teknis **Portal Switcher (Tahap 1 Mode A + Kesiapan Hub Host Tahap 2)** di [plan-portal-switcher-hot-swap.md](file:///d:/liveplay-engine/liveplay-engine/docs/plans/plan-portal-switcher-hot-swap.md) (`443e4d7`) serta menambahkannya sebagai item backlog `S33` beserta syarat lulus di [docs/TODO.md](file:///d:/liveplay-engine/liveplay-engine/docs/TODO.md) (belum diimplementasikan).
+- **ID terkait:** `S33` (backlog TODO; belum selesai/belum ada kode runtime).
+- **Pemeriksaan:** Review diff dokumentasi & `git diff --check`.
+- **Langkah berikutnya dan syarat lulus:** Saat pemilik siap mengeksekusi `S33`, mulai dari Fase 1 (`docs/srs/15-portal-switcher-hot-swap.md` + `docs/SRS.md`) lalu Fase 2–4 TDD hingga `npm run check`, `npm run build`, `npm test` (termasuk `tests/portal-switch.test.ts` & `tests/packaging.test.ts`), dan `audit:interactions` lulus penuh; atau panggil `/session-end` untuk menutup sesi hari ini.
+
 ## Serah Terima 2027-01-02 — Migrasi `flash-mission` (Misi Kilat) Warung Bakso dari Drama V5 ke Micro-Challenge (`WB-CHALLENGE-FLASH-MISSION`)
 
 - **Selesai:**

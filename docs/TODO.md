@@ -189,3 +189,18 @@ Rincian perbandingan 8 dimensi, celah paritas, dan metrik berkas dicatat di [SRS
 
 - Setiap item `S31-xx` dikerjakan dengan pendekatan TDD, menjaga semua berkas `< 1.000` baris, tidak merusak kontrak game lain, dan lulus `npm run check`, `npm run build`, `npm test`, serta `npm run audit:interactions` pada game terkait.
 - Status pada [SRS 13](srs/13-perbandingan-dan-paritas-multi-game.md), `docs/TODO.md`, dan `docs/STATUS.md` disinkronkan setelah tiap item terverifikasi.
+
+## Live Game Hot-Swap (`Portal Switcher` — Tahap 1 Mode A + Kesiapan Hub Host Tahap 2) — `S33`
+
+**Status:** TERENCANA (belum diimplementasikan). Rencana teknis lengkap diarsipkan di [plan-portal-switcher-hot-swap.md](plans/plan-portal-switcher-hot-swap.md). Prasyarat kebersihan server (`COMEBACK` `prevLastSeen`, hapus double-counting `evalStore.recordSpeech()`, sinkronisasi durasi Panjat Pinang) sudah selesai di `9dbf5de`.
+
+- [ ] **Dokumentasi SRS `S33`:** Buat `docs/srs/15-portal-switcher-hot-swap.md` dan daftarkan di `docs/SRS.md` sebelum mulai mengedit kode.
+- [ ] **State Machine & Transition Event Buffer (`apps/server/portal-switch.ts` & `portal-routes.ts`):** Implementasikan siklus `IDLE → COUNTDOWN (8–10 dtk, TTS P0) → TRANSITIONING (2–3 dtk) → LOCKED (default 300 dtk)`, *TikFinity Zero-Drop* (tanpa `bridge.stop()`), buffer `GIFT`/`FOLLOW` (maks 50 event / 5 dtk) dengan replay otomatis ke Game B, guardrails validasi + rollback aman, serta endpoint `/api/portal/{status,trigger,cancel,config}` — sambil menjaga `apps/server/index.ts < 1.000` baris (`~985` baris).
+- [ ] **Sinkronisasi `liveCycle` & `viewerWatchdog`:** Tambah `liveCycle.notifyHotSwap(newGameId, newSessionId)` (wariskan `remainingMs` ronde LIVE ke Game B, siapkan field opsional `returnToHubGameId` untuk Hub Host Tahap 2) dan `viewerWatchdog.rebindSession(newSessionId)` tanpa mereset timer sepi.
+- [ ] **Kontrak SDK, WS, Overlay `/game` & Packaging:** Tambah tipe `PortalSwitchRequest`, `SummonContext`, `PortalSnapshot`, hook `GamePlugin.onSummon?()`, komponen 9:16 FYP-Safe `packages/game-sdk/portal-overlay.ts`, eksplisit `dispose()` WebGL + audio sebelum reload di kedua renderer, dan daftarkan berkas runtime baru di `packaging/stage.ts`.
+- [ ] **Tes Otomatis (`tests/portal-switch.test.ts`):** Verifikasi hot-swap `warung-bakso ↔ panjat-pinang` saat `running` & `liveCycle.phase === 'live'` tanpa memutus `bridge`, replay `GIFT`/`FOLLOW` ke Game B + `daily_coin_ledger`, anti-switch saat `LOCKED`, pewarisan `remainingMs`, rollback aman, serta switch 3x berturut-turut + `dispose()` WebGL.
+
+### Syarat lulus
+
+- `npm run check`, `npm run build`, `NODE_OPTIONS=--use-system-ca npm test` (termasuk `tests/portal-switch.test.ts` & `tests/packaging.test.ts`), dan `npm run audit:interactions -- --json` lulus penuh pada kedua game.
+- Seluruh berkas tetap `< 1.000` baris (`apps/server/index.ts < 1.000`), `0` gift hilang saat jendela `TRANSITIONING`, dan tidak ada kebocoran VRAM/listener pada switch berulang di Simulator. UAT LIVE Studio dicatat terpisah.
