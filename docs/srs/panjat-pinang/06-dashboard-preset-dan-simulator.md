@@ -6,7 +6,7 @@
 ## 1. Panel Interaksi Simulator
 
 - Panel menerima nama penonton dan satu perintah teks. `PINANG`, `NAIK`, `LICIN`, dan `KAPUR` dikirim sebagai komentar sintetis; gift dapat dipilih lewat urutan `#1–#6`, alias atau nama yang dikenali katalog Panjat Pinang. Semua aksi masuk melalui jalur simulator dan parser runtime yang sama.
-- Tombol cepat komentar: **PINANG**, **HADIR**, **NAIK**, **LICIN**, **KAPUR**. Tombol sosial: **Like +100**, **Follow**, dan **Share**. Setiap tombol membuat event sintetis satu kali; efek akhirnya mengikuti aturan game pada SRS 02/03.
+- Tombol cepat komentar: **PINANG**, **HADIR**, **NAIK**, **LICIN**, **KAPUR**. Tombol sosial: **Like +1**, **Like +100**, **Follow**, **Share**, dan **Gabung**. Setiap tombol membuat event sintetis satu kali; efek akhirnya mengikuti aturan game pada SRS 02/03.
 - Kontrol simulasi penonton: **Auto-ganti penonton** mengubah rotasi identitas sintetis setelah aksi; **Acak nama** memilih penonton lain. Aksi dinonaktifkan bila sesi bukan `running`, game server tidak cocok, atau input nama/perintah tidak tersedia.
 - `GiftSequencePanel` memakai `panjatGiftSequenceCatalog()` sebagai sumber nama, key, tier, koin, key simulator, dan deskripsi efek. Panel mendukung kirim gift terpilih/berurutan, menandai gift yang sudah dicoba, serta reset penanda lokal. Reset penanda tidak menghapus state game atau data SQLite.
 - Footer simulator menampilkan Hype/Wave jika aktif, energi dan ambang berikutnya, progres Like, tinggi/oli/run state, pemanjat dan ukuran antrean, serta skor Sultan teratas.
@@ -27,6 +27,14 @@ Form **Aturan Gameplay (tanpa reset)** mengirim `PanjatLiveRules` lewat `applyLi
 | Batas Hype overflow | `cap-1-wave` | `cap-1-wave`, `no-overflow`, `unlimited`. Berlaku pada Tangki Hype Panjat Pinang. |
 | Durasi sesi | `60` menit | `4`, `30`, `60`, atau `120`; pilihan `120` memakai Wave Loop karena ambang konfigurasi `>= 90` menit. |
 | Demo otomatis | Mati | Mengaktifkan pemanjat demo saat antrean kosong. |
+| ⬆️ Naik per `NAIK` (`chatUpHeightM`) | `0.65` m | Input `0.10–3.00` (step `0.05`); tinggi dorongan komentar `NAIK` tanpa reset sesi. |
+| 🛢️ Turun per `LICIN` (`chatDownHeightM`) | `0.45` m | Input `0.05–2.50` (step `0.05`); tinggi melorot komentar `LICIN` tanpa reset sesi. |
+| 💧 Tambah Oli `LICIN` (`chatDownOilPct`) | `5` % | Input `0–20` (step `1`); persen tambahan oli komentar `LICIN`. |
+| ❤️ Batch Tap Like (`likeBatchSize`) | `5` tap | Input `1–25` (step `1`); jumlah tap untuk 1× dorongan (`1` = tiap 1 tap langsung mendorong). |
+| 🤝 Naik Tap Penonton (`likeSupporterBoostM`) | `0.08` m | Input `0.02–1.50` (step `0.02`); daya dorong per batch tap penonton lain. |
+| 💪 Naik Tap Pemilik Avatar (`likeSelfBoostM`) | `0.15` m | Input `0.02–2.00` (step `0.02`); daya dorong *Self-Tap Boost* pemilik avatar aktif. |
+
+Tersedia pula **3 tombol Preset Cepat** (**⚖️ Standar**, **🚀 Cepat Naik**, **🔥 Ekstrem Oli**) yang langsung menerapkan ke-6 parameter tuning tersebut via `POST /api/live` tanpa mereset sesi.
 
 Perubahan memakai aturan langsung saat sesi berjalan dan tidak mereset sesi. Server menolak update bila game aktif tidak cocok atau input tidak lolos validasi. Persistensi preset dan kontrak endpoint mengikuti SRS master; klaim ini tidak menyatakan UAT LIVE.
 
