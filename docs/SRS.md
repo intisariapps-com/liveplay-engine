@@ -64,7 +64,7 @@ Aturan keyword operator disimpan per game di SQLite; kontrak validasi dan API Wa
 
 ## Lampiran SRS Khusus & Referensi Teknis Lainnya
 
-- **Game `panggung-tanya` (`P19`, alur Q&A dan karakter anime wanita 3D):** [Indeks SRS khusus Panggung Tanya](srs/panggung-tanya/README.md) · [01 · Konsep dan alur](srs/panggung-tanya/01-konsep-host-dan-alur.md) · [02 · Karakter anime wanita](srs/panggung-tanya/02-karakter-anime-wanita-3d.md) · [03 · Integrasi AI dari dev](srs/panggung-tanya/03-integrasi-kurasi-ai-dari-dev.md). Saat ini baru modul karakter prosedural; belum terdaftar sebagai game aktif.
+- **Game target `panggung-tanya` (`P19`, alur Q&A dan karakter anime wanita 3D):** [Indeks SRS khusus Panggung Tanya](srs/panggung-tanya/README.md) · [01 · Konsep dan alur](srs/panggung-tanya/01-konsep-host-dan-alur.md) · [02 · Karakter anime wanita](srs/panggung-tanya/02-karakter-anime-wanita-3d.md) · [03 · Integrasi AI dari dev](srs/panggung-tanya/03-integrasi-kurasi-ai-dari-dev.md) · [04 · Latar studio 3D](srs/panggung-tanya/04-latar-studio-3d.md). Modul latar dan pratinjau tersedia; belum terdaftar sebagai game aktif.
 
 - **Blueprint Sistem 6 Lapisan (`CHANGE-IMPACT-GATE`):** [SRS-SYSTEM-BLUEPRINT.md](SRS-SYSTEM-BLUEPRINT.md)
 - **Batas Permanen Engine Core vs Game Plugin:** [ARCHITECTURE-PERMANENT-BOUNDARIES.md](ARCHITECTURE-PERMANENT-BOUNDARIES.md)

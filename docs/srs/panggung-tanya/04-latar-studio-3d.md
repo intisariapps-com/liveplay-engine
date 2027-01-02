@@ -1,0 +1,27 @@
+# SRS Panggung Tanya 04 · Latar studio 3D awal
+
+**Game ID target:** `panggung-tanya` · **ID:** `PT-VIS-01`–`PT-VIS-05` · **Status:** modul latar dan pratinjau simulator lokal tersedia; game belum terdaftar di registry.
+
+**Sumber kode aktual:** [`stage.ts`](../../../apps/renderer-tanya/stage.ts), [`preview.ts`](../../../apps/renderer-tanya/preview.ts), [`preview.css`](../../../apps/renderer-tanya/preview.css), [`build-panggung-preview.mjs`](../../../scripts/build-panggung-preview.mjs), [`serve-panggung-preview.mjs`](../../../scripts/serve-panggung-preview.mjs).
+
+## Konsep panggung
+
+Studio tanya jawab berbentuk arena bundar navy dengan dua cincin cahaya teal/ungu, penanda posisi host di kiri, dan layar pertanyaan melayang di kanan. Pilar cahaya di dinding belakang, ornamen kecil di lantai, dan dua partikel 3D menjaga kedalaman saat layar vertikal 9:16. Ini panggung orisinal yang tidak menggunakan kios, meja, menu, tata layar, atau karakter dari gambar referensi pemilik. Layar pertanyaan masih berisi teks contoh aman, bukan komentar penonton.
+
+## Perilaku yang sudah ada
+
+| ID | Kontrak dan bukti |
+| :--- | :--- |
+| `PT-VIS-01` | `createPanggungStage(scene)` menambah mesh panggung, layar, area host, dinding, lampu, dan ornamen 3D. Objek diberi nama untuk pengujian serta pemasangan host berikutnya. Bukti: `tests/panggung-stage.test.ts`. |
+| `PT-VIS-02` | `update(elapsedSec)` menggerakkan ornamen, layar, cincin, dan warna lampu pada tiga fase berulang 40 detik. Jeda waktu tidak valid ditangani aman; `dispose()` melepas geometri/material dari scene. Bukti: tes unit dan dua frame browser berbeda. |
+| `PT-VIS-03` | `getPanggungCameraPose(elapsedSec)` memakai `pickAutoCamAngle(..., 14)` dari S28 untuk rotasi `wide → host → question`. Pratinjau menghaluskan perpindahan posisi kamera; target tidak lebih dari 14 detik per shot. Bukti: tes unit. |
+| `PT-VIS-04` | `npm run preview:tanya` membangun berkas lokal di `recordings/panggung-tanya/stage-preview/` dan melayani pratinjau di loopback `127.0.0.1` dengan port acak. Berkas rekaman/pratinjau tidak di-commit. Bukti: HTTP 200, satu canvas, tanpa page error pada Chromium 540×960. |
+| `PT-VIS-05` | HUD pratinjau hanya menampilkan judul, status ruang, teks contoh layar, dan caption bawah; tidak meminta follow/gift atau menampilkan komentar mentah. Bukti: inspeksi teks dan frame browser. |
+
+## TARGET berikutnya
+
+- Tambah karakter Kak Nara anime wanita 3D yang sebenarnya pada `panggung-host-anchor`, dengan rig dan ekspresi sesuai [SRS 02](02-karakter-anime-wanita-3d.md). Penanda lantai saat ini **bukan** karakter final.
+- Daftarkan plugin game di `games/registry.ts`, sediakan `/game/panggung-tanya`, dashboard, preset, SQLite terisolasi, bank TTS ≥40 dengan LRU ≥10, dan audit interaksi/anti-static penuh sesuai [SRS 10](../10-standar-game-baru-anti-static.md). Pratinjau ini belum memenuhi seluruh gerbang game aktif.
+- Integrasikan Q&A sidecar dari basis `dev` melalui adapter per game sesuai [SRS 03](03-integrasi-kurasi-ai-dari-dev.md), lalu ganti teks contoh dengan kartu pertanyaan tervalidasi.
+
+**Batas verifikasi:** tes browser simulator lokal membuktikan scene tampil dan bergerak. Belum ada UAT perangkat LIVE, audio, karakter final, atau siklus komentar nyata.

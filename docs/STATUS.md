@@ -9,6 +9,15 @@
 - **Keterbatasan:** Host masih prototipe mesh prosedural; model anime final, registrasi game, dan adaptor AI per game belum dikerjakan. Tes simulator tidak menggantikan UAT LIVE di perangkat operator.
 - **Langkah berikutnya:** Daftarkan prototype `panggung-tanya` dan hubungkan scene 9:16 ke simulator serta Q&A adapter terisolasi; lulus bila host bergerak, ronde 0–3 pertanyaan tayang, dan tes Panjat Pinang tetap hijau.
 
+## Fondasi latar 3D Panggung Tanya (`P19`, `PT-VIS-01`–`PT-VIS-05`)
+
+- **Selesai:** Menambahkan studio 3D orisinal dengan area host kiri, layar pertanyaan kanan, lantai bundar, cahaya/ornamen bergerak, dan kamera otomatis tiga shot setiap 14 detik. Perintah `npm run preview:tanya` membangun dan melayani pratinjau loopback 9:16; berkas hasil berada di `recordings/` dan tidak masuk Git. `gameId` belum didaftarkan, sehingga ini baru fondasi visual, bukan game aktif.
+- **ID terkait:** `P19`, `PT-VIS-01`–`PT-VIS-05`, `S28` (bagian kamera/gerak latar pada pratinjau).
+- **File utama:** `apps/renderer-tanya/{stage.ts,preview.ts,preview.css}`, `scripts/{build-panggung-preview.mjs,serve-panggung-preview.mjs}`, `tests/panggung-stage.test.ts`, [SRS 04](srs/panggung-tanya/04-latar-studio-3d.md), `package.json`.
+- **Pemeriksaan:** `pnpm check` dan `pnpm build` lulus; `node --test tests/panggung-stage.test.ts tests/tanya-host.test.ts tests/packaging.test.ts` **10/10** lulus; `NODE_OPTIONS=--use-system-ca npm test` **765 lulus, 0 gagal, 3 skip**; `npm run build:preview:tanya` lulus. HTTP pratinjau merespons 200; Chromium 540×960 menampilkan satu canvas tanpa page error. Dua screenshot berjarak 1,2 detik berbeda pada 26.768 dari 518.400 piksel.
+- **Keterbatasan:** Belum ada model anime final, gameplay/AI Q&A pada game ini, halaman `/game/panggung-tanya`, bank TTS, atau UAT LIVE. Audit S28 penuh berlaku setelah plugin game terdaftar.
+- **Langkah berikutnya:** Pasang model Kak Nara orisinal ke area host dan daftarkan game simulator dengan kontrak S28 lengkap; lulus bila host bergerak, kartu pertanyaan terbaca, dan audit interaksi 9:16 serta tes multi-game lulus.
+
 ## Serah Terima 2027-01-02 — 5 Perbaikan Audit LIVE Nyata Panjat Pinang (`PP-PHYSICS-OIL35`, `PP08-02`, `PP08-08`, `S31-01`, `S31-02`)
 
 - **Selesai:**

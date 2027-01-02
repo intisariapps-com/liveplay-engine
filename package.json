@@ -13,6 +13,8 @@
     "demo": "node apps/simulator/demo.ts",
     "check": "tsc --noEmit",
     "build": "node scripts/build.mjs",
+    "build:preview:tanya": "node scripts/build-panggung-preview.mjs",
+    "preview:tanya": "node scripts/serve-panggung-preview.mjs",
     "clean:dist": "node scripts/clean-dist.mjs",
     "build:release": "node packaging/release-folder.mjs",
     "build:setup": "node packaging/release-folder.mjs --setup",

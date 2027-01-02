@@ -2,6 +2,12 @@
 
 Daftar ini berisi pekerjaan yang direncanakan dan belum diterapkan. Progres dan bukti tiap serah terima tetap dicatat di [`STATUS.md`](STATUS.md).
 
+## Game `panggung-tanya` — setelah fondasi latar 3D (`P19`)
+
+- [ ] Buat model Kak Nara anime wanita 3D yang orisinal dengan sumber edit dan lisensi jelas, lalu pasang di anchor kiri panggung. **Lulus:** rig kepala/bahu/siku dan ekspresi bergerak tanpa cacat mencolok pada pratinjau 9:16; lihat [SRS 02](srs/panggung-tanya/02-karakter-anime-wanita-3d.md).
+- [ ] Daftarkan `panggung-tanya` sebagai plugin game aktif, lengkapi preset, dashboard, rute `/game/panggung-tanya`, SQLite, bank dialog TTS ≥40 dengan LRU ≥10, dan audit S28. **Lulus:** check, build, unit test, audit interaksi 9:16 dan tes packaging tanpa regresi; lihat [SRS 04](srs/panggung-tanya/04-latar-studio-3d.md).
+- [ ] Adaptasi orkestrator Q&A yang sudah ditarik dari `dev` untuk game mandiri tanpa memakai rute/preset/fase Panjat Pinang. **Lulus:** 0–3 pertanyaan per ronde, audio serial, batal/reset aman, sidecar offline tidak membekukan scene, dan tes Panjat Pinang tetap hijau; lihat [SRS 03](srs/panggung-tanya/03-integrasi-kurasi-ai-dari-dev.md).
+
 ## UAT kamera Hero layanan dan jeda pelanggan nyata — P25/P26
 
 - [ ] Pada pratinjau 9:16 mode Hero, sajikan satu pesanan dengan minimal dua pelanggan lain mengantre. Pastikan Hero mengikuti Koki/penerima, avatar antrean tetap terlihat di luar frame (bukan hilang), kembali ke posisi antre setelah shot selesai, dan panel antre tetap terbaca.
