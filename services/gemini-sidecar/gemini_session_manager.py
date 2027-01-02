@@ -112,12 +112,15 @@ class GeminiSessionManager:
                     continue
 
                 candidate = self._client_factory(psid, psidts)
+                if hasattr(candidate, "cookies"):
+                    candidate.cookies = dict(cookies)
                 try:
                     await asyncio.wait_for(
                         candidate.init(
-                            timeout=self._init_timeout,
-                            auto_refresh=True,
-                            refresh_interval=self._refresh_interval,
+                            timeout=180.0,
+                            watchdog_timeout=45,
+                            auto_close=False,
+                            auto_refresh=False,
                             verbose=False,
                         ),
                         timeout=self._init_timeout + 5.0,
